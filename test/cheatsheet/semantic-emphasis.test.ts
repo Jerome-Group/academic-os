@@ -147,7 +147,11 @@ for (const monochrome of [false, true]) {
     const strokes = renderedStrokes(graphics);
     const backgrounds = renderedFills(graphics);
     const [majorBackground = ""] = backgrounds;
-    assert.equal(backgrounds.length, 1, "only the major section band uses a fill");
+    assert.equal(
+      backgrounds.length,
+      1,
+      "only the major section band uses a fill",
+    );
     for (const [heading, background, expected] of [
       ["M Major navigation", majorBackground, "233d57"],
       ["Navigation", "ffffff", "ffffff"],
@@ -194,14 +198,18 @@ for (const monochrome of [false, true]) {
             : closeColor(ink, color),
           `${label} prints in its role's ink`,
         );
-        assert.ok(contrast(ink, "ffffff") >= 7, `${label} contrasts with white`);
+        assert.ok(
+          contrast(ink, "ffffff") >= 7,
+          `${label} contrasts with white`,
+        );
         if (/^(Theorem |Lemma |Definition |Pf\.$|Sol\.$)/u.test(label)) {
-          const selected = label === "Theorem Pivot." || label === "Lemma Bound";
+          const selected =
+            label === "Theorem Pivot." || label === "Lemma Bound";
           assert.ok(
             strokes.some(
               (stroke) =>
                 stroke.thickness >= 0.2 &&
-                (stroke.thickness >= 0.35) === selected &&
+                stroke.thickness >= 0.35 === selected &&
                 stroke.height < 0.02 &&
                 stroke.width >= run.width * 0.45 &&
                 Math.abs(stroke.left - run.left) < 1 &&
@@ -227,7 +235,9 @@ for (const monochrome of [false, true]) {
       const run = runs.find(({ label }) => label.includes(passage));
       const ink = run?.ink ?? "";
       assert.ok(
-        monochrome ? /^([1-7][\da-f])\1\1$/u.test(ink) : closeColor(ink, "0037b3"),
+        monochrome
+          ? /^([1-7][\da-f])\1\1$/u.test(ink)
+          : closeColor(ink, "0037b3"),
         `${passage} prints in its passage ink`,
       );
       assert.ok(
@@ -302,12 +312,15 @@ Outer exercise.\par Inner paragraph.\par
 
 function renderedText(xml: string) {
   const colors = new Map(
-    [...xml.matchAll(/<fontspec id="(\d+)"[^>]* color="#([\da-f]{6})"/gu)]
-      .map(([, font, color]) => [font, color]),
+    [...xml.matchAll(/<fontspec id="(\d+)"[^>]* color="#([\da-f]{6})"/gu)].map(
+      ([, font, color]) => [font, color],
+    ),
   );
-  return [...xml.matchAll(
-    /<text top="([\d.]+)" left="([\d.]+)" width="([\d.]+)" height="([\d.]+)" font="(\d+)">([^\n]+)<\/text>/gu,
-  )].map(([, top, left, width, height, font, label]) => ({
+  return [
+    ...xml.matchAll(
+      /<text top="([\d.]+)" left="([\d.]+)" width="([\d.]+)" height="([\d.]+)" font="(\d+)">([^\n]+)<\/text>/gu,
+    ),
+  ].map(([, top, left, width, height, font, label]) => ({
     top: Number(top),
     left: Number(left),
     width: Number(width),
@@ -351,13 +364,14 @@ for (const monochrome of [false, true]) {
       const run = runs.find(({ label }) => label === `<b>${term}</b>`);
       assert.ok(run, `${term} prints in bold`);
       assert.equal(
-        strokes.some((stroke) =>
-          stroke.thickness >= 0.2 &&
-          stroke.height < 0.02 &&
-          stroke.left >= run.left - 1 &&
-          stroke.left < run.left + run.width &&
-          stroke.baseline >= run.bottom - 0.15 &&
-          stroke.baseline < run.bottom + 1.75
+        strokes.some(
+          (stroke) =>
+            stroke.thickness >= 0.2 &&
+            stroke.height < 0.02 &&
+            stroke.left >= run.left - 1 &&
+            stroke.left < run.left + run.width &&
+            stroke.baseline >= run.bottom - 0.15 &&
+            stroke.baseline < run.bottom + 1.75,
         ),
         underlined,
         `${term} underline`,
@@ -368,10 +382,22 @@ for (const monochrome of [false, true]) {
       const run = runs.find((entry) => entry.label.includes(label));
       assert.ok(run, label);
       const printedFill = fills[i] ?? "";
-      assert.ok(monochrome ? isGray.test(printedFill) : closeColor(printedFill, fill), label);
-      assert.ok(monochrome ? isGray.test(run.ink) : closeColor(run.ink, ink), label);
-      assert.ok(contrast(printedFill, "ffffff") > 1.05, `${label} fill shows on white`);
-      assert.ok(contrast(run.ink, printedFill) >= 7, `${label} contrasts with its fill`);
+      assert.ok(
+        monochrome ? isGray.test(printedFill) : closeColor(printedFill, fill),
+        label,
+      );
+      assert.ok(
+        monochrome ? isGray.test(run.ink) : closeColor(run.ink, ink),
+        label,
+      );
+      assert.ok(
+        contrast(printedFill, "ffffff") > 1.05,
+        `${label} fill shows on white`,
+      );
+      assert.ok(
+        contrast(run.ink, printedFill) >= 7,
+        `${label} contrasts with its fill`,
+      );
     }
     for (const label of [
       "Above the claim.",
@@ -412,11 +438,23 @@ for (const monochrome of [false, true]) {
       "Integrate the pieces.",
       "Conclude maximality.",
     ]) {
-      assert.equal(runs.find((run) => run.label.includes(label))?.ink, "000000", label);
+      assert.equal(
+        runs.find((run) => run.label.includes(label))?.ink,
+        "000000",
+        label,
+      );
     }
-    const printedClaim = runs.find((run) => run.label.includes("Second printed claim."));
-    assert.equal(printedClaim?.ink, runs.find((run) => run.label.includes("First printed claim."))?.ink);
-    assert.equal(runs.find((run) => run.label.includes("Inner term."))?.ink, printedClaim?.ink);
+    const printedClaim = runs.find((run) =>
+      run.label.includes("Second printed claim."),
+    );
+    assert.equal(
+      printedClaim?.ink,
+      runs.find((run) => run.label.includes("First printed claim."))?.ink,
+    );
+    assert.equal(
+      runs.find((run) => run.label.includes("Inner term."))?.ink,
+      printedClaim?.ink,
+    );
     assert.equal(
       runs.find((run) => run.label.includes("Inner paragraph."))?.ink,
       runs.find((run) => run.label.includes("Outer exercise."))?.ink,

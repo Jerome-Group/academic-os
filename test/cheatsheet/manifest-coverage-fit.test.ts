@@ -54,9 +54,10 @@ describe("cheatsheet manifest and coverage", () => {
 
   it("publishes a color example and reads historical monochrome manifests", async () => {
     const example = await readFile(
-      "skills/cheatsheet/references/manifest-example.yaml",
+      "skills/cheatsheet/references/manifest-example.json",
       "utf8",
     );
+    assert.equal(JSON.parse(example).constraints.color, "color");
     assert.equal(parseCheatsheetManifest(example).constraints.color, "color");
     assert.equal(
       parseCheatsheetManifest(manifest).constraints.color,

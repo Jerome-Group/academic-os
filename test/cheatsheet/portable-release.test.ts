@@ -51,32 +51,49 @@ it("requires a cue in each structured explanation and keeps a numbered tag whole
   for (const [cue, ordinary] of [
     [String.raw`\KeyTerm{the boundary}`, "the boundary"],
     [String.raw`\KeyTerm*{the image}`, "the image"],
-    [String.raw`\HighlightTag{exercise}{Change variables.}`, "Change variables."],
+    [
+      String.raw`\HighlightTag{exercise}{Change variables.}`,
+      "Change variables.",
+    ],
   ] as const) {
     assert.throws(
-      () => assertCheatsheetExplanationCues(body.replace(cue, `% ${cue}\n${ordinary}`)),
+      () =>
+        assertCheatsheetExplanationCues(
+          body.replace(cue, `% ${cue}\n${ordinary}`),
+        ),
       /needs a semantic color cue inside the explanation body/u,
     );
   }
   assert.throws(
-    () => assertCheatsheetExplanationCues(
-      body.replace(String.raw`\TaggedStatement{term}{Def.}{2.28}`, String.raw`Def. \HighlightTag{term}{2.28}`),
-    ),
+    () =>
+      assertCheatsheetExplanationCues(
+        body.replace(
+          String.raw`\TaggedStatement{term}{Def.}{2.28}`,
+          String.raw`Def. \HighlightTag{term}{2.28}`,
+        ),
+      ),
     /including its type/u,
   );
   assert.throws(
-    () => assertCheatsheetExplanationCues(
-      body.replace(String.raw`\KeyTerm*{the image}`, String.raw`\HighlightTag{term}{Pf.}`),
-    ),
+    () =>
+      assertCheatsheetExplanationCues(
+        body.replace(
+          String.raw`\KeyTerm*{the image}`,
+          String.raw`\HighlightTag{term}{Pf.}`,
+        ),
+      ),
     /needs a semantic color cue inside the explanation body/u,
   );
 });
 
 it("ships a filled specimen that passes the explanation cue check", async () => {
-  const specimen = await readFile(new URL(
-    "../../../seed-templates/70%20Learning/templates/mathematics-cheatsheet.template.tex",
-    import.meta.url,
-  ), "utf8");
+  const specimen = await readFile(
+    new URL(
+      "../../../seed-templates/70%20Learning/templates/mathematics-cheatsheet.template.tex",
+      import.meta.url,
+    ),
+    "utf8",
+  );
   assert.doesNotThrow(() => assertCheatsheetExplanationCues(specimen));
 });
 
@@ -87,17 +104,28 @@ it("checks rendered color on each page of a color release", {
   try {
     const colorSource = source
       .replace("\\pagestyle", "\\usepackage{xcolor}\n\\pagestyle")
-      .replace("Portable mathematical source:", "\\textcolor{blue}{Portable mathematical source:}");
+      .replace(
+        "Portable mathematical source:",
+        "\\textcolor{blue}{Portable mathematical source:}",
+      );
     const twoPages = colorSource.replace(
       "\\end{document}",
       "\\newpage\n\\fontsize{10}{12}\\selectfont Portable second page.\n\\end{document}",
     );
     for (const [tex, colorOnBoth] of [
       [twoPages, false],
-      [twoPages.replace("Portable second page.", "\\textcolor{blue}{Portable second page.}"), true],
+      [
+        twoPages.replace(
+          "Portable second page.",
+          "\\textcolor{blue}{Portable second page.}",
+        ),
+        true,
+      ],
     ] as const) {
       await writeFile(join(root, "sheet.tex"), tex);
-      await run("latexmk", ["-norc", "-pdf", "-halt-on-error", "sheet.tex"], { cwd: root });
+      await run("latexmk", ["-norc", "-pdf", "-halt-on-error", "sheet.tex"], {
+        cwd: root,
+      });
       const action = verifyPortableCheatsheetRelease({
         source: tex,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
@@ -106,7 +134,9 @@ it("checks rendered color on each page of a color release", {
       });
       if (colorOnBoth) {
         const result = await action;
-        assert.ok(result.evidence.includes("visible color found on every page"));
+        assert.ok(
+          result.evidence.includes("visible color found on every page"),
+        );
       } else {
         await assert.rejects(action, /PDF page 2 has no visible color/u);
       }

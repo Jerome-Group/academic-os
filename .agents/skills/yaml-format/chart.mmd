@@ -1,0 +1,14 @@
+---
+title: "Repository YAML formatting"
+---
+stateDiagram-v2
+  s0: YAML format requested
+  s1: First file ready to format
+  s2: Stopped with files preserved
+  s3: All files validated
+  s4: Formatting applied
+  [*] --> s0
+  s0 --> s1: inspect first YAML file
+  s1 --> s2: validate remaining YAML files
+  s1 --> s3: validate remaining YAML files
+  s3 --> s4: replace formatted files

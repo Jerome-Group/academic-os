@@ -9,7 +9,7 @@
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
     "src/conformance/definition-shape.ts": "6381d06c29f52d04a7e9959141dffe4d5179db46",
     "src/conformance/source-map.ts": "575cc186359e06b923b6ea37ceea8543c48caff3",
-    "src/conformance/validate-definition.ts": "6e68c22b91cb6375d063fc8e6aeb457a17a26f44",
+    "src/conformance/validate-definition.ts": "0da4e570e658542f4cfd40860340e6d7c269a11b",
     "src/conformance/validate-textbook-register.ts": "8dd79e67d17ab7de0a4cf9adc7be021e706ca2a9",
     "src/controls/canonical-json.ts": "990e94441e4ffce0c9632de5dcb486546d885bf4",
     "src/controls/read-controls.ts": "7b15a334718c72aa0abad81149ec73266baad292",
@@ -22,11 +22,11 @@
     "src/migration/stage-textbook-register.ts": "2da23d6456cf6e122d021ad6f7a12b67d7d4b48b",
     "src/migration/textbook-stage-files.ts": "e75302bbb309810114195729694ae034dd75ac55",
     "src/mounted/observe-module-controls.ts": "eb717223ab4dfe7874a41d57160a59a3f1f618d8",
-    "src/mounted/read-mounted-record-selection.ts": "c66a733e2d38d30d1a3edf5e4a50408cccfab6da",
+    "src/mounted/read-mounted-record-selection.ts": "a83068b6d4c0ba9faebe17877e01451cbb5528e7",
     "src/mounted/resolve-record-module.ts": "bb7c49dc3198e7f51fb038ed88329357e2d6cc31",
-    "src/operations/module-records-tool.ts": "63401b3e393b90c26705a4bc07b59d390122c5fd",
+    "src/operations/module-records-tool.ts": "fda7193033f0bb854fb35f40698e18000e8422de",
     "src/operations/run-operations-server.ts": "fad4003e6726884bbcb3955d4b32cb69ff5f07dc",
-    "test/migration/selected-module-records-cli.test.ts": "84f7200812c5b9b4e983b7b0953fd3fb2be1f1d7",
+    "test/migration/selected-module-records-cli.test.ts": "d860dfa37dabd34ed7e55fcfaa3dd5b4ec046d20",
     "test/migration/textbook-stage-cli.test.ts": "f4db44be54a456017dfda4cf2bc5805cb7f4b933"
   }
 }

@@ -1,14 +1,19 @@
+import { semesterNumber } from "../conformance/validate-definition.js";
 import {
-  recordAuthorityPaths,
   readRecordAuthority,
   readSelectedModuleRecords,
+  recordAuthorityPaths,
   selectedRecordReferences,
 } from "../controls/record-selection.js";
 import { OperationalError } from "../operational-error.js";
 import { observeControlFiles } from "./observe-module-controls.js";
 
-export async function readMountedRecordReport(root: string, module: string) {
-  const read = await readMountedRecordSelection(root, module);
+export async function readMountedRecordReport(
+  root: string,
+  module: string,
+  expectedSemester?: string,
+) {
+  const read = await readMountedRecordSelection(root, module, expectedSemester);
   return read.kind === "selected"
     ? {
         schemaVersion: 1,
@@ -21,7 +26,11 @@ export async function readMountedRecordReport(root: string, module: string) {
     : { schemaVersion: 1, outcome: read.kind, module };
 }
 
-export async function readMountedRecordSelection(root: string, module: string) {
+export async function readMountedRecordSelection(
+  root: string,
+  module: string,
+  expectedSemester?: string,
+) {
   const observeAuthority = async () =>
     readRecordAuthority(
       module,
@@ -29,6 +38,14 @@ export async function readMountedRecordSelection(root: string, module: string) {
     );
   const authority = await observeAuthority();
   if (authority.kind !== "selected") return authority;
+  if (
+    expectedSemester !== undefined &&
+    authority.selector.identity.semester !== semesterNumber(expectedSemester)
+  )
+    throw new OperationalError(
+      "invalid-target",
+      `Selected record identity differs from configured semester ${expectedSemester}.`,
+    );
 
   const paths = selectedRecordReferences(authority.selector).map(
     ({ path }) => path,

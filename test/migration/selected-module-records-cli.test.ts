@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
 import { createModuleRecordsTool } from "../../src/operations/module-records-tool.js";
@@ -139,7 +139,8 @@ test("reads only selected immutable records and reports the ordered Source Map",
 });
 
 test("the configured MCP action returns the compiled CLI authority and refuses a damaged selection", async (t) => {
-  const { root, drive, selector, authority, map, args } = await fixture(t);
+  const { root, drive, selector, authority, map, record, args } =
+    await fixture(t);
   await writeFile(selector, line(authority));
   const stateRoot = join(root, "state");
   await mkdir(stateRoot);
@@ -186,6 +187,23 @@ test("the configured MCP action returns the compiled CLI authority and refuses a
     report: JSON.parse(local.stdout),
   });
   assert.equal((await call("AB4321")).failed, true);
+  const otherTerm = await record("definition", {
+    ...definition,
+    offering: { ...definition.offering, semester: 2 },
+  });
+  await writeFile(
+    selector,
+    line({
+      ...authority,
+      identity: { ...identity, semester: 2 },
+      records: { ...authority.records, definition: otherTerm.hash },
+    }),
+  );
+  assert.equal((await runCli(...args)).exitCode, 0);
+  const wrongTerm = await call("AB1234");
+  assert.equal(wrongTerm.failed, true);
+  assert.match(wrongTerm.report.failure.message, /configured semester Y1S1/u);
+  await writeFile(selector, line(authority));
   await writeFile(map.path, "changed selected record");
   const refused = await call("AB1234");
   assert.equal(refused.failed, true);

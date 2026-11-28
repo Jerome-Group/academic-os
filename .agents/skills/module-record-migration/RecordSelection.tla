@@ -1,5 +1,5 @@
 ----------------------------- MODULE RecordSelection -----------------------------
-CONSTANT IgnoreSelectorChange
+CONSTANTS IgnoreSelectorChange, IgnoreConfiguredTerm
 VARIABLES phase, authority, bytes, sameSelector
 vars == <<phase, authority, bytes, sameSelector>>
 Init ==
@@ -10,7 +10,7 @@ Init ==
 
 Observe ==
   /\ phase = "Start"
-  /\ authority' \in {"legacy", "canonical", "selected", "unreadable", "contested"}
+  /\ authority' \in {"legacy", "canonical", "selected", "wrong-term", "unreadable", "contested"}
   /\ phase' = "Observed"
   /\ UNCHANGED <<bytes, sameSelector>>
 
@@ -22,13 +22,15 @@ ConcludeUnselected ==
 
 RefuseInvalid ==
   /\ phase = "Observed"
-  /\ authority \in {"unreadable", "contested"}
+  /\ (authority \in {"unreadable", "contested"}
+      \/ (authority = "wrong-term" /\ ~IgnoreConfiguredTerm))
   /\ phase' = "Refused"
   /\ UNCHANGED <<authority, bytes, sameSelector>>
 
 ReadSelected ==
   /\ phase = "Observed"
-  /\ authority = "selected"
+  /\ (authority = "selected"
+      \/ (authority = "wrong-term" /\ IgnoreConfiguredTerm))
   /\ bytes' \in {"exact", "invalid"}
   /\ phase' = "BytesRead"
   /\ UNCHANGED <<authority, sameSelector>>
@@ -48,7 +50,8 @@ Return ==
 Done == phase \in {"Unselected", "Accepted", "Refused"} /\ UNCHANGED vars
 Next == Observe \/ ConcludeUnselected \/ RefuseInvalid \/ ReadSelected \/ ConfirmSelector \/ Return \/ Done
 
-SelectedBytesMustMatch == phase # "Accepted" \/ (authority = "selected" /\ bytes = "exact")
+SelectedBytesMustMatch == phase # "Accepted" \/ (authority \in {"selected", "wrong-term"} /\ bytes = "exact")
 SelectorMustStayCurrent == phase # "Accepted" \/ sameSelector
 UndamagedFallbackOnly == phase # "Unselected" \/ authority \in {"legacy", "canonical"}
+ConfiguredTermMustMatch == phase # "Accepted" \/ authority # "wrong-term"
 =============================================================================

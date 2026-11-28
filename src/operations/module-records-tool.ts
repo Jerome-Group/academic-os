@@ -38,7 +38,11 @@ export function createModuleRecordsTool(configPath: string): OperationTool {
         ),
       );
       return {
-        report: await readMountedRecordReport(target.moduleRoot, target.module),
+        report: await readMountedRecordReport(
+          target.moduleRoot,
+          target.module,
+          target.semester,
+        ),
         failed: false,
       };
     },

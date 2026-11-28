@@ -86,17 +86,21 @@ runtime proof, model and chart together. Use pstack `/maintain-formal-verificati
 Run `node --test dist/test/migration/selected-module-records-cli.test.js`. Verify the same
 authority, digests and ordered Source Map units through the compiled command and configured
 MCP dispatcher. Require refusals for damaged bytes, wrong role or offering, competing
-selectors and a selector replaced during the read.
+selectors and a selector replaced during the read. A configured MCP target must refuse a
+selector and Definition that agree with each other but declare the wrong semester. The
+explicit-root CLI checks agreement within the pair.
 
 Use pstack `/statechart` on [RecordSelection.tla](RecordSelection.tla) with `selection.cfg`
 and `selection-view.mjs`. Reproduce [selection-chart.mmd](selection-chart.mmd).
-`selection-ignore-change.cfg` must violate `SelectorMustStayCurrent`. In a scratch product
-copy, remove the final authority reread and rebuild. The process fixture that changes the
-selector during observation must fail. Restore the checks and rerun.
+`selection-ignore-change.cfg` must violate `SelectorMustStayCurrent`.
+`selection-ignore-term.cfg` must violate `ConfiguredTermMustMatch`. In a scratch product
+copy, remove the final authority reread or configured-term comparison and rebuild. The
+corresponding fixture must fail. Restore the checks and rerun.
 
 | Selection step | Product behavior |
 | --- | --- |
 | Observe authorities | `readRecordAuthority` checks both selector paths and diagnoses competing or unreadable records before a fallback is reported. |
+| Bind offering | `readMountedRecordSelection` checks the selector term against the configured target term when supplied. |
 | Read selected hashes | `readSelectedModuleRecords` verifies the canonical envelope bytes, exact requested role, definition identity and relevant validators. |
 | Confirm | `readMountedRecordSelection` rereads both selector paths and returns only under the original selector digest. |
 

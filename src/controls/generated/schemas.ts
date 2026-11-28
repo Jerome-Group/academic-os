@@ -4104,6 +4104,71 @@ export const controlSchemas = [
   },
   {
     $schema: "http://json-schema.org/draft-07/schema#",
+    $id: "urn:academic-os:module-json-record:1",
+    title: "ModuleJsonRecord",
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      kind: {
+        type: "string",
+        enum: [
+          "definition",
+          "source-map",
+          "task-register",
+          "textbook-register",
+        ],
+      },
+      record: { type: "object", additionalProperties: true },
+      schemaVersion: { const: 1 },
+    },
+    required: ["kind", "record", "schemaVersion"],
+  },
+  {
+    $schema: "http://json-schema.org/draft-07/schema#",
+    $id: "urn:academic-os:module-record-selector:1",
+    title: "ModuleRecordSelector",
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      kind: { const: "module-record-selector" },
+      schemaVersion: { const: 1 },
+      identity: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          code: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+          academicYear: { type: "string", pattern: "^[0-9]{4}-[0-9]{4}$" },
+          semester: { type: "integer", enum: [1, 2] },
+        },
+        required: ["code", "academicYear", "semester"],
+      },
+      records: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          definition: { $ref: "#/definitions/hash" },
+          "source-map": { $ref: "#/definitions/optionalHash" },
+          "task-register": { $ref: "#/definitions/optionalHash" },
+          "textbook-register": { $ref: "#/definitions/optionalHash" },
+        },
+        required: [
+          "definition",
+          "source-map",
+          "task-register",
+          "textbook-register",
+        ],
+      },
+    },
+    required: ["kind", "schemaVersion", "identity", "records"],
+    definitions: {
+      hash: { type: "string", pattern: "^[a-f0-9]{64}$" },
+      optionalHash: {
+        anyOf: [{ $ref: "#/definitions/hash" }, { type: "null" }],
+      },
+    },
+  },
+  {
+    $schema: "http://json-schema.org/draft-07/schema#",
     $id: "urn:academic-os:module-verification:1",
     title: "ModuleVerificationContract",
     $ref: "#/definitions/WireAction",

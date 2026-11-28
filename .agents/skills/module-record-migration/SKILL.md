@@ -80,3 +80,31 @@ eventual recovery from a machine or filesystem failure require separate checks.
 Compare [coverage.json](coverage.json) with the named Git blobs before using the result.
 The commit introducing the binding records the verified version. Refresh the bindings,
 runtime proof, model and chart together. Use pstack `/maintain-formal-verification-skill` for stale proof.
+
+## Selected record readback
+
+Run `node --test dist/test/migration/selected-module-records-cli.test.js`. Verify the same
+authority, digests and ordered Source Map units through the compiled command and configured
+MCP dispatcher. Require refusals for damaged bytes, wrong role or offering, competing
+selectors and a selector replaced during the read. A configured MCP target must refuse a
+selector and Definition that agree with each other but declare the wrong semester. The
+explicit-root CLI checks agreement within the pair.
+
+Use pstack `/statechart` on [RecordSelection.tla](RecordSelection.tla) with `selection.cfg`
+and `selection-view.mjs`. Reproduce [selection-chart.mmd](selection-chart.mmd).
+`selection-ignore-change.cfg` must violate `SelectorMustStayCurrent`.
+`selection-ignore-term.cfg` must violate `ConfiguredTermMustMatch`. In a scratch product
+copy, remove the final authority reread or configured-term comparison and rebuild. The
+corresponding fixture must fail. Restore the checks and rerun.
+
+| Selection step | Product behavior |
+| --- | --- |
+| Observe authorities | `readRecordAuthority` checks both selector paths and diagnoses competing or unreadable records before a fallback is reported. |
+| Bind offering | `readMountedRecordSelection` checks the selector term against the configured target term when supplied. |
+| Read selected hashes | `readSelectedModuleRecords` verifies the canonical envelope bytes, exact requested role, definition identity and relevant validators. |
+| Confirm | `readMountedRecordSelection` rereads both selector paths and returns only under the original selector digest. |
+
+The model abstracts hash equality and individual record verification. It covers one observation
+and one possible selector change. The process fixtures check exact bytes and declaration order.
+Installed consumer compatibility, selector publication and Task refresh require their own
+compiled and live readback.

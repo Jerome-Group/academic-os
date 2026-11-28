@@ -5,15 +5,15 @@ import { writtenControlPaths } from "./control-paths.js";
 import {
   contextualAssessments,
   contextualWorkspaces,
+  type DeclaredImporterSource,
   declaredImporterRoots,
   declaredImporterSources,
-  type DeclaredImporterSource,
   readDefinitionIdentity,
   type ValidatedDefinition,
   validateDefinitionShape,
 } from "./definition-shape.js";
-import { isRecord, nonEmptyString } from "./value-shape.js";
 import type { Finding } from "./types.js";
+import { isRecord, nonEmptyString } from "./value-shape.js";
 
 const definitionPath = writtenControlPaths.definition;
 export const supportedContractVersion = 9 as const;
@@ -26,8 +26,10 @@ export function isCompatibleContractVersion(
   );
 }
 
-export type { ValidatedDefinition } from "./definition-shape.js";
-export type { DeclaredImporterSource } from "./definition-shape.js";
+export type {
+  DeclaredImporterSource,
+  ValidatedDefinition,
+} from "./definition-shape.js";
 
 export interface DefinitionValidation {
   findings: Finding[];
@@ -348,7 +350,7 @@ function validateReferenceList(
   }
 }
 
-function semesterNumber(semester: string): number | undefined {
+export function semesterNumber(semester: string): number | undefined {
   const match = /S([12])$/.exec(semester);
   return match === null ? undefined : Number(match[1]);
 }

@@ -1,8 +1,8 @@
 {
-  "productRevision": "79bbb36dc18c726f25349fd7266bfd88c21360c9",
+  "productRevision": "2bc8db822218899c9443b928eb245a99dace54f8",
   "base": "b81c7635a8122f11cd2e174842b036e8584ecbb3",
   "planningRevision": "c13d4b1af465ee7efa4cea380d77af83f6150c62",
-  "status": "Current source applicability mapping checked during the full candidate run recorded in coverage.json",
+  "status": "Current source applicability mapping checked in the selected record candidate run recorded in coverage.json",
   "properties": [
     {
       "id": "P1",
@@ -1590,9 +1590,9 @@
       {
         "path": "src/controls/schema-registry.ts",
         "symbol": "validateSupportedModuleData",
-        "sha256": "21f9cf3c537da4778428a928318d521e598f6e821366f6a4879e17e46ea59436",
-        "gitBlob": "fd0725d9173afa67ebe18f5f041661cff13cee79",
-        "symbolOccurrences": [71]
+        "sha256": "b19bdfb1f884d4577d41bb5e974d3d1e96a2ed665bb71bd42a8bc15fcb96fc38",
+        "gitBlob": "739b01c30cc98ea9e934c31e322e1a9d0dc47d97",
+        "symbolOccurrences": [79]
       },
       {
         "path": "src/controls/read-controls.ts",

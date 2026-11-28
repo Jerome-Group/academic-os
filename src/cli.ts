@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { runMigrationInventoryCommand } from "./commands/migration-inventory-command.js";
+import { runMigrationReadRecordsCommand } from "./commands/migration-read-records-command.js";
 import { runMigrationRecordsCommand } from "./commands/migration-records-command.js";
 import { runMigrationStageTextbookCommand } from "./commands/migration-stage-textbook-command.js";
 import { runCapabilitiesCommand } from "./capabilities/command.js";
@@ -71,6 +72,11 @@ try {
     arguments_[1] === "stage-textbook"
   ) {
     await runMigrationStageTextbookCommand(arguments_.slice(1), json);
+  } else if (
+    arguments_[0] === "migration" &&
+    arguments_[1] === "read-records"
+  ) {
+    await runMigrationReadRecordsCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "config" && arguments_[1] === "validate") {
     await runConfigValidateCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "naming" && arguments_[1] === "plan") {

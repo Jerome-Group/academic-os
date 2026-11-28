@@ -248,6 +248,24 @@ export const cliCapabilities: Capability[] = [
       "Durable private Textbook Register staging receipt or refusal. No Module writes or activation.",
   },
   {
+    ...cli("migration read-records", [], [], null, [
+      "test/migration/selected-module-records-cli.test.ts",
+    ]),
+    invocation:
+      "node dist/src/cli.js migration read-records --root <module-root> --json",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "physical readable Module root",
+    ],
+    reads: [
+      "authority files and only exact immutable records selected by digest",
+    ],
+    usage: ["academic-os migration read-records --root <module-root> --json"],
+    result:
+      "Reports selected records and Source Map unit order, a legacy or canonical authority, or structured refusal.",
+  },
+  {
     id: "migration inventory",
     surface: "cli",
     invocation:
@@ -1033,6 +1051,24 @@ export function capabilityIndex() {
     health: "not-observed",
     result:
       "Same complete-set proposal as naming plan; unresolved/refused are isError results. Admission stays unavailable pending contract 8 activation.",
+  });
+  actions.push({
+    id: "module_read_records",
+    surface: "mcp",
+    invocation: "MCP tools/call module_read_records",
+    prerequisites: [
+      "configured Operations server; Tailnet reachability; exact Module target",
+    ],
+    reads: ["Module authority files and exact selected immutable records"],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "src/operations/module-records-tool.ts",
+    tests: ["test/migration/selected-module-records-cli.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Same authority, digests and Source Map order as migration read-records. Refusals return isError.",
   });
   for (const prefix of ["tasks", "research_tasks"])
     for (const operation of ["create", "change", "complete", "read_register"]) {

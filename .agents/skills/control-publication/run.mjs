@@ -519,12 +519,20 @@ try {
   result.teardown = {
     directPids: result.commands.map((command) => ({
       pid: command.pid,
-      alive: alive(command.pid),
+      alive: command.aliveAfter,
     })),
     listenerCreated: false,
     ordinarySqliteSidecarContentAccess: false,
     retainedAtOriginalPaths: true,
   };
+  if (
+    result.outcome === "passed" &&
+    result.teardown.directPids.some(({ alive }) => alive)
+  ) {
+    result.outcome = "failed";
+    result.error =
+      "An owned direct command survived its completion observation.";
+  }
   await writeFile(
     join(evidence, "results.json"),
     JSON.stringify(result, null, 2),

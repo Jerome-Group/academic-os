@@ -1,8 +1,8 @@
 # Capability evidence
 
-Start with the compiled CLI's `capabilities index --json`. Its action metadata is the
-feature-to-verification map. Inspect the selected action's prerequisites, effects and risk flags
-before invoking it; ordinary diagnostics can still write private observations or mirrors.
+Run `capabilities index --json` to list action IDs. Use `capabilities index --action "<exact-id>" --json`
+when you know the action. Read its prerequisites, effects, risk flags, and verification entries
+before invoking it. Diagnostics can write private observations or mirrors.
 
 `capabilities health` observes local tool readiness. A configured executable's existence establishes
 readiness, while successful maintenance requires a completed pass, schema-valid domain evidence
@@ -19,14 +19,15 @@ the [project verify skill](../../.agents/skills/verify/SKILL.md). `fast` checks 
 build and generated schema/runtime parity. Verification-selection and rule-coverage changes
 require `coverage`; teaching and template changes require `templates`; formal covered-source
 changes require the [formal skill](../../.agents/skills/seed-ownership/SKILL.md).
-`full` remains the complete local gate. [ADR-0047](../adr/0047-product-verification-runs-locally.md)
-records this execution boundary.
+`full` runs the repository gate and seed ownership proof. Run the publication, Module activity,
+and publication formal profiles when they apply. [ADR-0047](../adr/0047-product-verification-runs-locally.md)
+records the local execution boundary.
 
 The `formal` profile runs bounded seed ownership models, compiled adapter schedules and real cleanup mutations.
 The local `publication-formal` profile runs the separate source-bound publisher model, compiled fault schedules and eight real source mutants with restored controls.
 Use `.agents/skills/control-publication/SKILL.md` and retain its nested raw evidence. A `bug` or `model-only` outcome does not pass the gate.
 It requires Java 21, the pinned TLC jar or download access, a clean Git checkout and the exact covered source bytes recorded by the formal skill.
-The `full` profile includes that same verification. Expected syscall-race and concurrent-writer counterexamples remain product limits.
+The `full` profile includes the seed ownership verification. Expected syscall-race and concurrent-writer counterexamples remain product limits.
 Java health observes the selected executable's version invocation. The formal runner separately enforces major version 21 and the TLC checksum.
 Configured health rejects aliases into its declared mount. Other actions cannot discover private
 mount configuration: select a private local-state or disposable temporary destination explicitly.

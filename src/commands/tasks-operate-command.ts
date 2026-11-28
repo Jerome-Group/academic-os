@@ -1,11 +1,19 @@
 import type { TaskOperationName } from "../tasks/types.js";
 
-const retiredOperations = new Set(["create", "change", "complete", "cancel"]);
+export const retiredTaskOperations = [
+  "create",
+  "change",
+  "complete",
+  "cancel",
+] as const satisfies readonly TaskOperationName[];
+
+export const retiredTaskOperationMessage =
+  "Read tasks refresh, then submit a versioned immutable plan with tasks apply-plan --config <path> --plan <path>.";
 
 export function isTaskOperation(
   value: string | undefined,
 ): value is TaskOperationName {
-  return value !== undefined && retiredOperations.has(value);
+  return retiredTaskOperations.some((operation) => operation === value);
 }
 
 export async function runTasksOperateCommand(
@@ -18,8 +26,7 @@ export async function runTasksOperateCommand(
     command: `tasks ${name}`,
     outcome: "conflict",
     code: "exact-plan-required",
-    message:
-      "Read tasks refresh, then submit a versioned immutable plan with tasks apply-plan --config <path> --plan <path>.",
+    message: retiredTaskOperationMessage,
   };
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${report.message}\n`,

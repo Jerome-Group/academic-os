@@ -104,8 +104,90 @@ it("reports complete capability usage with executable workflow names", async () 
   assert.equal(actions.length, 4);
   for (const action of actions)
     assert.deepEqual(action.usage, [
-      "Usage: academic-os capabilities index|health|check|verify [health: --config <private-config>] [--profile fast|tests|privacy|templates|coverage|formal|publication|module-activity|publication-formal|full] [--workflow module-activity|discovery|imports|recovery|services|teaching|maintenance] [--log <private-new-file>] [--json]",
+      "Usage: academic-os capabilities index|health|check|verify [index: --action <exact-id>] [health: --config <private-config>] [--profile fast|tests|privacy|templates|coverage|formal|publication|module-activity|publication-formal|full] [--workflow module-activity|discovery|imports|recovery|services|teaching|maintenance] [--log <private-new-file>] [--json]",
     ]);
+});
+
+it("returns the same action entry through focused and full discovery", async () => {
+  const full = await runCli("capabilities", "index", "--json");
+  assert.equal(full.exitCode, 0, full.stdout);
+  const index: { actions: { id: string }[] } = JSON.parse(full.stdout);
+  for (const actionId of [
+    "controls inspect-candidate",
+    "module_activity_prepare",
+  ]) {
+    const focused = await runCli(
+      "capabilities",
+      "index",
+      "--action",
+      actionId,
+      "--json",
+    );
+    assert.equal(focused.exitCode, 0, focused.stdout);
+    assert.deepEqual(JSON.parse(focused.stdout), {
+      ...index,
+      actions: index.actions.filter(({ id }) => id === actionId),
+    });
+  }
+  for (const args of [
+    ["index", "--action", "controls"],
+    ["index", "--action", ""],
+    ["health", "--action", "controls inspect-candidate"],
+  ]) {
+    const refused = await runCli("capabilities", ...args, "--json");
+    assert.equal(refused.exitCode, 2);
+    assert.equal(JSON.parse(refused.stdout).error.code, "invalid-arguments");
+  }
+});
+
+it("advertises usable activity and publication arguments and the retired Tasks refusal", async () => {
+  const result = await runCli("capabilities", "index", "--json");
+  assert.equal(result.exitCode, 0, result.stdout);
+  const index: {
+    actions: {
+      id: string;
+      surface: string;
+      invocation: string;
+      usage: string[];
+      result: string;
+    }[];
+  } = JSON.parse(result.stdout);
+  for (const action of index.actions.filter(({ surface }) => surface === "cli"))
+    assert.ok(action.usage.length > 0, `${action.id} has no usage`);
+
+  const action = (id: string) => {
+    const entry = index.actions.find((value) => value.id === id);
+    assert.ok(entry, `Missing ${id}`);
+    return entry;
+  };
+  for (const operation of ["prepare", "submit", "close"]) {
+    const entry = action(`module activity ${operation}`);
+    assert.match(entry.usage[0] ?? "", /--input <packet\.json\|->/u);
+    const response = await runCli("module", "activity", operation, "--json");
+    assert.equal(response.exitCode, 2);
+    assert.match(response.stdout, /Supply --input/u);
+  }
+  assert.match(
+    action("controls create-generated-candidate").invocation,
+    /--request <request-id> --identity <identity\.json>/u,
+  );
+  assert.match(
+    action("controls publish-generation").invocation,
+    /--request <request-id> --candidate <candidate-id> --bundle <bundle> \(--expect-absent \| --expected-head <sha256>\)/u,
+  );
+  assert.match(
+    action("controls inspect-candidate").invocation,
+    /--candidate <candidate-id>/u,
+  );
+  for (const operation of ["create", "change", "complete", "cancel"]) {
+    const entry = action(`tasks ${operation}`);
+    assert.doesNotMatch(entry.invocation, /--config/u);
+    const refused = await runCli("tasks", operation, "--json");
+    assert.equal(refused.exitCode, 2);
+    const response = JSON.parse(refused.stdout);
+    assert.equal(response.code, "exact-plan-required");
+    assert.equal(entry.result, response.message);
+  }
 });
 
 it("reports module usage matching each public argument refusal", async () => {

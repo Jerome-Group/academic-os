@@ -75,6 +75,7 @@ and body cues separately in the review. Reserve `\KeyTerm*{...}` for a term that
 method choice or is especially important to find quickly.
 
 Keep fills disjoint and check wrapped statements for seams, stripes and edge collisions.
+The preamble uses `soul` from the TeX distribution for breakable inline backgrounds.
 `PassageHighlight` supplies a solid background for a short standalone passage, including a
 short display in an open-book statement. Mark a method where it determines how to start
 or changes the next step. In long reasoning color the decisive phrase and keep ordinary text

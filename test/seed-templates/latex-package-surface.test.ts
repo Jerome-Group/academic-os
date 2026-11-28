@@ -39,6 +39,7 @@ const packagesByPreamble = new Map([
       "mathtools",
       "multicol",
       "needspace",
+      "soul",
       "tikz",
       "ulem",
       "xcolor",

@@ -54,5 +54,5 @@ after checking the new procedure, implementation and suites together.
 | Surface | Git blob |
 |---|---|
 | `seed-templates/docs/40 Cheatsheet Procedure.template.md`, sections 1 and 5 | `aeebec703da93275cc697b28f4ce6697db5c5638` |
-| `seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex`, semantic macros | `4e90e0d76b22a2422f2be5987445dbcfcd8ce1ab` |
+| `seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex`, semantic macros | `e81dc705c8515e406cf58b8bed57c3dde22a9a1f` |
 | `src/cheatsheet/manifest.ts`, `parseCheatsheetManifest` | `9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac` |

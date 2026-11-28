@@ -4,14 +4,9 @@ import { escapeRegex, sectionBody } from "./markdown-control-helpers.js";
 import type { Finding } from "./types.js";
 
 const agentsPath = pinnedDocumentPaths.agents;
-const agentSections = [
-  "What this folder is",
-  "Start here",
-  "Routes",
-  "Domain language",
-  "Safety",
-  "Updating these instructions",
-];
+const legacyTitle = "What this folder is";
+const agentSections = ["Start here", "Routes", "Domain language", "Safety"];
+const updates = "Updating these instructions";
 const routes = [
   "Curation",
   "Teaching",
@@ -26,14 +21,17 @@ const routes = [
 const domainLanguagePointers = ["CONTEXT.md", "docs/adr/"];
 const repositoryWorkflowTerms = ["git", "pull request", "coding standard"];
 
-export function validateAgents(source: string | undefined): Finding {
+export function validateAgents(
+  source: string | undefined,
+  moduleCode: string,
+): Finding {
   if (source === undefined) {
     return failedControl("MF-AGENTS-001", agentsPath, [
       `No readable control exists at ${agentsPath}.`,
     ]);
   }
   const problems = [
-    ...sectionProblems(source),
+    ...sectionProblems(source, moduleCode),
     ...routeProblems(sectionBody(source, "Routes")),
     ...domainLanguageProblems(sectionBody(source, "Domain language")),
     ...repositoryWorkflowProblems(source),
@@ -43,13 +41,13 @@ export function validateAgents(source: string | undefined): Finding {
         "MF-AGENTS-001",
         agentsPath,
         "pass",
-        "AGENTS.md has the six local sections, all nine route pointers, and both domain-documentation pointers.",
+        "AGENTS.md has a supported ordered layout, all nine route pointers, and both domain-documentation pointers.",
         "Module instructions are a concise local router.",
       )
     : failedControl("MF-AGENTS-001", agentsPath, problems);
 }
 
-function sectionProblems(source: string): string[] {
+function sectionProblems(source: string, moduleCode: string): string[] {
   const headings = source
     .split(/\r?\n/)
     .flatMap((line) =>
@@ -59,11 +57,15 @@ function sectionProblems(source: string): string[] {
           ? [line.slice(3)]
           : [],
     );
-  return headings.length === agentSections.length &&
-    headings.every((heading, index) => heading === agentSections[index])
+  const expected =
+    headings[0] === legacyTitle
+      ? [legacyTitle, ...agentSections, updates]
+      : [moduleCode, ...agentSections, "Verify the result", updates];
+  return headings.length === expected.length &&
+    headings.every((heading, index) => heading === expected[index])
     ? []
     : [
-        `Section headings are ${JSON.stringify(headings)}; expected ${JSON.stringify(agentSections)}.`,
+        `Section headings are ${JSON.stringify(headings)}; expected ${JSON.stringify(expected)}.`,
       ];
 }
 

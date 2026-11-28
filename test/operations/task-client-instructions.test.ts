@@ -5,6 +5,7 @@ import { validateAgents } from "../../src/conformance/validate-agents.js";
 import { planResearchProjectConformance } from "../../src/conformance/index.js";
 import { loadModuleContract } from "../../src/contract/load-module-contract.js";
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
+import { interpolateModuleCode } from "../../src/contract/pinned-documents.js";
 import {
   createMcpDispatcher,
   createTaskTools,
@@ -32,7 +33,10 @@ test("shipped routers and settlement procedures reach the served direct Task too
     loadResearchProjectContract(),
     readFile("docs/machine-setup.md", "utf8"),
   ]);
-  const moduleRouter = validateAgents(module.pinnedDocuments.agents);
+  const moduleRouter = validateAgents(
+    interpolateModuleCode(module.pinnedDocuments.agents, "MH2100"),
+    "MH2100",
+  );
   assert.equal(moduleRouter.status, "pass", moduleRouter.evidence);
   const researchRouter = planResearchProjectConformance({
     contract: research,

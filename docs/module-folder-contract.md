@@ -218,9 +218,10 @@ distinguished from folder drift.
 ### Agent and domain controls
 
 **MF-AGENTS-001 (deterministic).** `AGENTS.md` is the module's router, and it is fully local: it
-carries no git, GitHub, pull-request, generic coding-standard or repository workflow. Its sections
-are these six, in this order: What this folder is; Start here; Routes; Domain language; Safety;
-Updating these instructions.
+carries no git, GitHub, pull-request, generic coding-standard or repository workflow. The current
+form begins with the exact Module code and follows with Start here, Routes, Domain language,
+Safety, Verify the result, and Updating these instructions, in that order. The legacy form
+begins with What this folder is and continues through those same sections without Verify the result.
 
 Routes are these nine, each a bullet opening with its area in bold and pointing at the procedure
 or file the work runs by:

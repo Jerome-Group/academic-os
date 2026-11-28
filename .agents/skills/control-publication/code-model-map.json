@@ -1,8 +1,8 @@
 {
-  "productRevision": "09b37d1dc8bfdfac2a45f35f9d57fd848df109ef",
+  "productRevision": "79bbb36dc18c726f25349fd7266bfd88c21360c9",
   "base": "b81c7635a8122f11cd2e174842b036e8584ecbb3",
   "planningRevision": "c13d4b1af465ee7efa4cea380d77af83f6150c62",
-  "status": "current Module v2 source applicability mapping; original complete native proof retained at its own revision",
+  "status": "Current source applicability mapping checked during the full candidate run recorded in coverage.json",
   "properties": [
     {
       "id": "P1",

@@ -1,0 +1,20 @@
+---
+title: "Control publication selection and settlement"
+---
+stateDiagram-v2
+  s0: Awaiting publication
+  s1: Publication owner held
+  s2: Immutable generation verified
+  s3: Changed expected head refused
+  s4: Candidate selected
+  s5: Selected bytes observed
+  s6: Receipt retained
+  s7: Publication settled
+  [*] --> s0
+  s0 --> s1: claim the owner and observe the head
+  s1 --> s2: retain and verify the generation
+  s2 --> s3: head differs from expected
+  s2 --> s4: replace the selected head
+  s4 --> s5: reread the selected header
+  s5 --> s6: retain the publication receipt
+  s6 --> s7: settle the publication

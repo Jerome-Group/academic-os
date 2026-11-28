@@ -33,7 +33,7 @@ export function auditModuleControls(
     validateTaskRegister(controls.taskRegister, definition.importerRoots),
     validateSourceMap(controls.sourceMap),
     validateTextbookRegister(controls.textbookRegister, moduleCode),
-    validateAgents(controls.agents),
+    validateAgents(controls.agents, moduleCode),
     validateClaude(controls.claude),
     validateContext(controls.context, definition.definition),
     ...validatePinnedDocuments(controls, moduleCode, contract.pinnedDocuments),

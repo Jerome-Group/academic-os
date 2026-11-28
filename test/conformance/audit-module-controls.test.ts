@@ -2,11 +2,31 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { auditModuleControls } from "../../src/conformance/index.js";
+import { validateAgents } from "../../src/conformance/validate-agents.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 
 describe("auditModuleControls", () => {
+  it("recognizes the historical router and requires the new Module identity and verification section", () => {
+    const { agents } = validModuleControls();
+    assert.ok(agents);
+    const legacy = agents
+      .replace("# MH2100", "# What this folder is")
+      .replace(
+        /## Verify the result\n[\s\S]*?(?=## Updating these instructions)/u,
+        "",
+      );
+    assert.equal(validateAgents(legacy, "MH2100").status, "pass");
+    assert.equal(validateAgents(agents, "MH2100").status, "pass");
+    assert.equal(validateAgents(agents, "MH2101").status, "fail");
+    assert.equal(
+      validateAgents(agents.replace("## Verify the result", ""), "MH2100")
+        .status,
+      "fail",
+    );
+  });
+
   it("accepts valid controls [MF-AGENTS-001] [MF-AGENTS-002] [MF-AGENTS-004] [MF-CONTEXT-001] [MF-CURATION-001] [MF-DEFINITION-001] [MF-DEFINITION-002] [MF-PROFILE-001] [MF-PROFILE-003]", () => {
     const result = auditModuleControls(
       {

@@ -17,6 +17,8 @@ The CLI and Operations server read and update target-specific Tasks and Calendar
 - Research-project milestone proposals require explicit evidence status and a verification Task for provisional claims.
 - Operations serves structured task tools through HTTP and enforces its listening-address boundary.
 - Scheduler installers preview jobs and replace only their owned LaunchAgents.
+- Statecharts cover [Task journal identity and replay](../../tasks-recovery/SKILL.md) and
+  [Calendar promotion receipts and mirror readback](../../calendar-promotion/SKILL.md).
 
 ## How to get to it (user POV)
 
@@ -54,6 +56,8 @@ Public prepare-to-refresh journeys confirm deletion invalidation from exact sour
 Deletion invalidation preserves completed-receipt retries and unjournaled recovery from an exact accepted plan prefix. A source that returns to its original state without an accepted prefix still requires re-preview, including deletion discovered by Promote's own Refresh.
 Accepted writes require exact normalized content and identity; omitted/regular default event types are equivalent, while mismatches still refuse.
 Receipt process fixtures cover competing and killed owners across duplicate-read, append and sync boundaries without PID takeover. This coordinates receipts, not all provider mutations.
+When changing a covered journal or promotion path, run its formal skill as well as the service
+workflow. Retain fresh binding checks, passing and failing schedules, and the regenerated chart.
 Operations journeys open an owned temporary HTTP listener, call it and close it.
 Scheduler journeys use a recording launchctl adapter and inspect the plist, replacement order, rollback and retained recovery bytes.
 The installer-to-morning-runner PATH journey belongs to maintenance.

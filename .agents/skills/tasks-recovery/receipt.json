@@ -1,0 +1,76 @@
+{
+  "base": "2811dff037dad09c9c856401d047b8c01b9dbe49",
+  "compiledExecutionSuite": {
+    "command": "node --test dist/test/tasks/task-execution.test.js",
+    "failed": 0,
+    "passed": 33,
+    "tests": 33
+  },
+  "model": {
+    "distinctStates": 27,
+    "exitCode": 0,
+    "generatedStates": 130,
+    "maxDepth": 4,
+    "statesLeft": 0
+  },
+  "modelMutation": {
+    "counterexample": [
+      {
+        "phase": "empty",
+        "planDigest": 0,
+        "step": "initialize"
+      },
+      {
+        "phase": "prepared",
+        "planDigest": 1,
+        "step": "prepare first plan"
+      },
+      {
+        "phase": "prepared",
+        "planDigest": 2,
+        "step": "replace the retained plan"
+      }
+    ],
+    "exitCode": 12,
+    "violatedInvariant": "IdentityPreserved"
+  },
+  "mutations": {
+    "plan-digest": {
+      "actual": false,
+      "assertion": "exact journal identity mutation must be rejected",
+      "expected": true,
+      "status": 1
+    },
+    "task-id": {
+      "actual": false,
+      "assertion": "exact journal identity mutation must be rejected",
+      "expected": true,
+      "status": 1
+    }
+  },
+  "positive": {
+    "assertion": "confirmed journal identity preserved across new-owner replay",
+    "exitCode": 0,
+    "schedules": 30
+  },
+  "restored": {
+    "assertion": "confirmed journal identity preserved across new-owner replay",
+    "exitCode": 0,
+    "schedules": 30
+  },
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
+    "src/tasks/task-execution-plan.ts": "a25ca8a96cb5d94c6929a605a942421d704a8d740226cbc5709cf6186bdf1822",
+    "src/tasks/task-execution.ts": "ef008d618e512dda38e929297d734adde394b6acc479af10f106ad0595db96a7",
+    "src/tasks/task-operation-journal-file.ts": "d5dae85e9e7d3538429ccb087dc07890c8c4856524c360faf7a98e4335830f7c"
+  },
+  "statechart": {
+    "chartArrows": 18,
+    "chartStates": 9,
+    "hiddenSelfLabelSteps": 53,
+    "states": 27,
+    "steps": 117
+  },
+  "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f"
+}

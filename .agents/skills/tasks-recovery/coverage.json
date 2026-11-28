@@ -1,0 +1,16 @@
+{
+  "syncRevision": "2811dff037dad09c9c856401d047b8c01b9dbe49",
+  "sourceHashes": {
+    "src/tasks/task-operation-journal-file.ts": "d5dae85e9e7d3538429ccb087dc07890c8c4856524c360faf7a98e4335830f7c",
+    "src/tasks/task-execution.ts": "ef008d618e512dda38e929297d734adde394b6acc479af10f106ad0595db96a7",
+    "src/tasks/task-execution-plan.ts": "a25ca8a96cb5d94c6929a605a942421d704a8d740226cbc5709cf6186bdf1822",
+    "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c"
+  },
+  "sourceBlobs": {
+    "src/tasks/task-operation-journal-file.ts": "2f02944e36ec44a11a5d50ab4cd72bca47a03ec6",
+    "src/tasks/task-execution.ts": "3af4e867d820e42d7c1cc3516d481b9cc742f8e1",
+    "src/tasks/task-execution-plan.ts": "892722c17181b88e49bf1e0790c7d3be9c4cda21",
+    "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748"
+  },
+  "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f"
+}

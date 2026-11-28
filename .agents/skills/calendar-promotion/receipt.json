@@ -1,0 +1,105 @@
+{
+  "base": "2811dff037dad09c9c856401d047b8c01b9dbe49",
+  "bindings": {
+    "src/calendar/calendar-occupancy.ts": {
+      "gitBlob": "9d38c7e694493b99ccae1e1345515bad2bc9db8d",
+      "sha256": "bda220008d6df4fd47cf362307d9ef80bbaa5dfbbf5a21a34331ef281afbdba1"
+    },
+    "src/calendar/file-calendar-promotion-journal.ts": {
+      "gitBlob": "4f0c2f9eea069912543c7db457d59582c81f1201",
+      "sha256": "2f3564f3a8748358c3e5368e1650b90e87c4cc5656290a00cef4c923419fd6a1"
+    },
+    "src/calendar/promote-calendar-proposal.ts": {
+      "gitBlob": "35d78b735897b89588e8e2f1a4d9f31b187732d4",
+      "sha256": "5ba602d7fb19ed87437439cf9b00e7c6cd65f1798a741b44bdf739d1d32b2f2d"
+    },
+    "src/commands/calendar-promote-command.ts": {
+      "gitBlob": "1c43845c1441112f93b9a5898a85374d069f75e3",
+      "sha256": "c159d24771b14036332f60a8ea2342d0d5e32e53f562474acd79f2f99b015e58"
+    },
+    "test/cli/calendar-promote-cli.test.ts": {
+      "gitBlob": "7f8e76f7d5b9742557244c86392369cbdb57b8fb",
+      "sha256": "5a938c7e43d4e793a1c9225ac837d861413fd172e470ee535ed03eb53bb3741e"
+    },
+    "test/support/fake-calendar-preload.ts": {
+      "gitBlob": "3efbf2b9f1b59a888b2a5ca1d983f33d49d549cf",
+      "sha256": "a9b1e1ad1dd0fd89dd939f0158cb05a7d3411136f845ca317f6eadd879661709"
+    },
+    "test/support/run-cli.ts": {
+      "gitBlob": "859f8c2bb7c7301ad4eb3aad0494ed1bb96a140a",
+      "sha256": "a08e23a808956759f4881002cc64d7edc451fac101cd7c283ba2b5d8fbe261e9"
+    }
+  },
+  "checks": [
+    {
+      "label": "baseline-build",
+      "status": 0
+    },
+    {
+      "label": "baseline-cli",
+      "status": 0
+    },
+    {
+      "label": "missing-mirror-build",
+      "status": 0
+    },
+    {
+      "label": "missing-mirror-cli",
+      "status": 1
+    },
+    {
+      "label": "missing-journal-build",
+      "status": 0
+    },
+    {
+      "label": "missing-journal-cli",
+      "status": 1
+    },
+    {
+      "label": "restored-build",
+      "status": 0
+    },
+    {
+      "label": "restored-cli",
+      "status": 0
+    },
+    {
+      "label": "java-settings",
+      "status": 0
+    },
+    {
+      "label": "tlc-Promotion",
+      "status": 0
+    },
+    {
+      "label": "tlc-MissingMirror",
+      "status": 12
+    },
+    {
+      "label": "tlc-MissingJournal",
+      "status": 12
+    }
+  ],
+  "compilationTests": {
+    "normalPassing": 2,
+    "restoredPassing": 2,
+    "skipped": 0
+  },
+  "model": {
+    "distinctStates": 17,
+    "generatedStates": 23,
+    "maxDepth": 10,
+    "statesLeft": 0
+  },
+  "outcome": "PASS",
+  "schemaVersion": 1,
+  "sourceMutations": [
+    "completion without observed mirror",
+    "completion without retained promotion receipt"
+  ],
+  "statechart": {
+    "arrows": 8,
+    "states": 7
+  },
+  "violatedInvariant": "CompletionBindsReceiptAndMirror"
+}

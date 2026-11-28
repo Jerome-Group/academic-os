@@ -115,7 +115,7 @@ const workOrder = createModuleMaintenanceWorkOrder({
 
 describe("module maintenance work order", () => {
   it("covers every registered domain with rules and concrete preflight evidence", () => {
-    assert.equal(workOrder.schemaVersion, 1);
+    assert.equal(workOrder.schemaVersion, 2);
     assert.deepEqual(
       workOrder.domains.map(({ domain }) => domain),
       MAINTENANCE_DOMAINS.map(({ id }) => id),

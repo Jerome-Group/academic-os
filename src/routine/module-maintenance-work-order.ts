@@ -48,7 +48,7 @@ export interface MaintenanceLearningUnit {
 }
 
 export interface ModuleMaintenanceWorkOrder {
-  schemaVersion: 1;
+  schemaVersion: 2;
   module: { code: string; semester: string };
   observedAt: string;
   contractVersion: number | "unavailable";
@@ -58,7 +58,9 @@ export interface ModuleMaintenanceWorkOrder {
     omittedFindings: number;
     proposedDirectories: string[];
   };
-  curation: MaintenanceCurationObservation;
+  curation: MaintenanceCurationObservation & {
+    bulkHistoricalSourcePaths: number;
+  };
   imports: MaintenanceImportObservation;
   learningSources: {
     outcome: LearningMaterialsAssessment["outcome"];
@@ -98,7 +100,7 @@ export function createModuleMaintenanceWorkOrder(input: {
     .slice(0, maximumLearningUnits)
     .map(maintenanceLearningUnit);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...(input.safetyProcedure === undefined
       ? {}
       : { safetyProcedure: input.safetyProcedure }),
@@ -111,7 +113,7 @@ export function createModuleMaintenanceWorkOrder(input: {
       omittedFindings: attentionFindings.length - findings.length,
       proposedDirectories,
     },
-    curation: input.curation,
+    curation: curationWorkOrder(input.curation),
     imports: input.imports,
     learningSources: {
       outcome: input.learningSources.outcome,
@@ -149,6 +151,24 @@ export function createModuleMaintenanceWorkOrder(input: {
           .map(({ path }) => path),
       };
     }),
+  };
+}
+
+function curationWorkOrder(
+  observation: MaintenanceCurationObservation,
+): ModuleMaintenanceWorkOrder["curation"] {
+  const missing = observation.counts["missing-recorded-source"];
+  if (missing < 2) return { ...observation, bulkHistoricalSourcePaths: 0 };
+  const worklist = observation.worklist.filter(
+    ({ kind }) => kind !== "missing-recorded-source",
+  );
+  const omittedHistorical =
+    missing - (observation.worklist.length - worklist.length);
+  return {
+    ...observation,
+    worklist,
+    omittedItems: observation.omittedItems - omittedHistorical,
+    bulkHistoricalSourcePaths: missing,
   };
 }
 

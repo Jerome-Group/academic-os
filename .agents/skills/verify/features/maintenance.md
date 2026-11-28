@@ -4,7 +4,7 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
 
 ## Sub-features
 
-- Morning curation pins a sorted bounded path/standing-decision worklist and counts, then independently observes postflight pending and unavailable findings.
+- Morning curation puts actionable paths in a bounded worklist and reports bulk historical absences as one count. Independent postflight retains its own path observations and reports pending work and unavailable inputs.
 - Morning maintenance preserves Module scope, excludes overlapping runs and keeps journal evidence without a session deadline.
 - Repository status distinguishes healthy, attention and unobserved results.
 - Repository repair respects protected delivery and retained evidence.
@@ -50,6 +50,7 @@ model and effort settings. It requires the per-invocation experimental context-m
 local shell filesystem guidance for Module and journal operations. Unattended sessions override inherited
 experimental context management and direct recovery through local files while retaining normal automatic compaction.
 The synthetic Module runner also leaves an imported attachment untouched while returning model success, then requires identical curation-before/after observations and an actionable curation-pending failure. Observer fixtures distinguish source-only, recorded ambiguity, normalized-path collisions, missing placed outputs, unavailable inventory/registers and exact canonical NTULearn metadata paths. These prove path coverage only; materialization, provenance validity, byte fidelity and placement judgment remain unverified.
+The same runner checks both sides of the 100-item limit. Bulk paths stay out of the daily worklist and its overflow. The independent postflight still counts the bulk paths and pending arrivals. Follow [morning curation handoff](../../maintenance-curation/SKILL.md) after changes to this route.
 This proves invocation transport, not native model recovery after compaction or real curation completion.
 The captured instructions distinguish reserved operational metadata path observations from referenced material,
 apply the existing source-only procedure, preserve append-only/no-op rules and report incomplete publication or unexpected leaves.

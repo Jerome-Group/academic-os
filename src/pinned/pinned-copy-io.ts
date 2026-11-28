@@ -2,6 +2,7 @@ import { lstat, readFile, realpath } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
 import { sha256, sha256Bytes } from "../checksum.js";
+import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
 import {
   createMountedFile,
@@ -24,20 +25,19 @@ export interface ProvenPinnedCopyTarget {
   label: string;
 }
 
-export async function provePinnedCopyTarget(input: {
-  rewrite: PinnedCopyBytes;
+type CopyLocation = {
   root: string;
   driveMount: string;
   relativePath: string;
   label: string;
-  missingParentEvidence: string;
-}): Promise<
-  | { target: ProvenPinnedCopyTarget; original?: Uint8Array }
-  | { refusal: string }
-> {
+};
+
+async function resolvePinnedCopy(
+  input: CopyLocation,
+): Promise<ProvenPinnedCopyTarget> {
   const target = join(input.root, input.relativePath);
   if (!isContainedBy(input.root, target)) {
-    return { refusal: `${input.label}: the path escapes its configured root.` };
+    throw new Error("the path escapes its configured root.");
   }
   const resolvedRoot = await realpath(input.root).catch(() => undefined);
   if (
@@ -45,9 +45,9 @@ export async function provePinnedCopyTarget(input: {
     !(await isOrdinaryDirectory(input.root)) ||
     !isContainedBy(input.driveMount, resolvedRoot)
   ) {
-    return { refusal: `${input.label}: the configured root is not safe.` };
+    throw new Error("the configured root is not safe.");
   }
-  const proof: ProvenPinnedCopyTarget = {
+  return {
     path: target,
     root: input.root,
     resolvedRoot,
@@ -55,8 +55,26 @@ export async function provePinnedCopyTarget(input: {
     relativePath: input.relativePath,
     label: input.label,
   };
+}
+
+export async function observePinnedCopy(input: CopyLocation) {
+  const proof = await resolvePinnedCopy(input);
+  return readProvedText(proof);
+}
+
+export async function provePinnedCopyTarget(
+  input: CopyLocation & {
+    rewrite: PinnedCopyBytes;
+    missingParentEvidence: string;
+  },
+): Promise<
+  | { target: ProvenPinnedCopyTarget; original?: Uint8Array }
+  | { refusal: string }
+> {
+  let proof: ProvenPinnedCopyTarget;
   let original: Uint8Array | undefined;
   try {
+    proof = await resolvePinnedCopy(input);
     original = await readProvedBytes(proof);
   } catch (error) {
     if (
@@ -73,7 +91,7 @@ export async function provePinnedCopyTarget(input: {
     if (original !== undefined) {
       return { refusal: `${input.label}: the name is already taken.` };
     }
-    if (!(await isOrdinaryDirectory(dirname(target)))) {
+    if (!(await isOrdinaryDirectory(dirname(proof.path)))) {
       return { refusal: `${input.label}: ${input.missingParentEvidence}` };
     }
     return { target: proof };
@@ -162,6 +180,7 @@ async function proveOrdinaryTarget(
   if (!isContainedBy(target.resolvedRoot, resolved)) {
     throw new Error("the target resolves outside its configured root.");
   }
+  await ensureMaterialized(target.path, "entry");
   return true;
 }
 
@@ -178,6 +197,7 @@ async function proveOrdinaryAncestors(
       "the configured root changed or is not an ordinary directory.",
     );
   }
+  await ensureMaterialized(target.root, "entry");
   const parentRelative = relative(target.root, dirname(target.path));
   let current = target.root;
   for (const part of parentRelative === "" ? [] : parentRelative.split(sep)) {
@@ -192,6 +212,7 @@ async function proveOrdinaryAncestors(
     if (metadata.isSymbolicLink() || !metadata.isDirectory()) {
       throw new Error(`ancestor ${part} is not an ordinary directory.`);
     }
+    await ensureMaterialized(current, "entry");
   }
   const resolvedParent = await realpath(dirname(target.path)).catch(
     () => undefined,

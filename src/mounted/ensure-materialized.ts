@@ -5,7 +5,10 @@ import { OperationalError } from "../operational-error.js";
 
 const executeFile = promisify(execFile);
 
-export async function ensureMaterialized(root: string): Promise<void> {
+export async function ensureMaterialized(
+  root: string,
+  scope: "tree" | "entry" = "tree",
+): Promise<void> {
   if (process.platform !== "darwin") {
     return;
   }
@@ -15,6 +18,7 @@ export async function ensureMaterialized(root: string): Promise<void> {
     const result = await executeFile("/usr/bin/find", [
       "-x",
       root,
+      ...(scope === "entry" ? ["-prune"] : []),
       "-flags",
       "+dataless",
       "-print",

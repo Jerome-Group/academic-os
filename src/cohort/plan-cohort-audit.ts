@@ -43,8 +43,16 @@ export function resolveConfiguredAuditTarget(
   };
 }
 
-export function planCohortAudit(config: AcademicConfig): CohortAuditPlan {
+export function planCohortAudit(
+  config: AcademicConfig,
+  requestedSemester = config.activeSemester,
+): CohortAuditPlan {
   validateCohortConfig(config);
+  if (config.semesters[requestedSemester] === undefined)
+    throw new OperationalError(
+      "missing-target",
+      `Semester ${requestedSemester} is not configured.`,
+    );
   const included: ConfiguredModule[] = [];
   const excluded: ExcludedModule[] = [];
   const unresolved: CohortSelection["unresolved"] = [];
@@ -73,7 +81,7 @@ export function planCohortAudit(config: AcademicConfig): CohortAuditPlan {
         }
         continue;
       }
-      if (semester === config.activeSemester) {
+      if (semester === requestedSemester) {
         included.push({ semester, module });
         targets.push({
           driveMount: config.driveMount,

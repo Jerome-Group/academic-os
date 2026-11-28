@@ -20,6 +20,7 @@ import type {
 export function planPinnedDocumentRefresh(input: {
   modules: readonly ObservedModuleCopies[];
   pinnedDocuments: PinnedDocumentBodies;
+  documents?: readonly PinnedDocumentName[];
 }): PinnedRefreshPlan {
   const counts: Record<PinnedCopyState, number> = {
     current: 0,
@@ -30,7 +31,7 @@ export function planPinnedDocumentRefresh(input: {
   for (const observed of [...input.modules].sort((left, right) =>
     left.module.localeCompare(right.module),
   )) {
-    for (const document of pinnedDocumentNames) {
+    for (const document of input.documents ?? pinnedDocumentNames) {
       const expected = interpolateModuleCode(
         input.pinnedDocuments[document],
         observed.module,

@@ -1,8 +1,6 @@
-# What this folder is
+# MODULE_CODE
 
-The MODULE_CODE module folder: one module's material, laid out to a pinned
-contract. This file is the router — every piece of work starts at a route
-below and runs by its procedure.
+Choose the route for the requested work and follow its pinned procedure.
 
 ## Start here
 
@@ -95,6 +93,17 @@ not.
 - Records append or supersede. Their existence proves neither completion nor understanding.
 - Structure changes only through the structure doc — a directory it does
   not name is an Owner decision.
+
+## Verify the result
+
+Use `capabilities index --action "<action id>" --json` in the installed Academic OS CLI to
+find the exact arguments, prerequisites, effects and verification route for an operation.
+Use the configured Module identity when calling an Operations tool.
+
+After a change, reread the affected record and artifact through the supported tool or
+the procedure’s readback step. Match the Module, exact path or provider ID, and expected
+result. For rendered work, check the produced pages against the source and the route’s
+criteria. Record the checked evidence and name any outcome still awaiting readback.
 
 ## Updating these instructions
 

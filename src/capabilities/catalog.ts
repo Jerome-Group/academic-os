@@ -393,15 +393,29 @@ export const cliCapabilities: Capability[] = [
       "test/repair/repair-journal-ownership.test.ts",
     ],
   ),
-  cli(
-    "pinned refresh",
-    ["private backups/journal", "mounted pinned content with --apply"],
-    [
-      "complete cohort coverage before Module apply",
-      "active Research project before Research shared-control apply",
+  {
+    ...cli(
+      "pinned refresh",
+      ["private backups/journal", "mounted pinned content with --apply"],
+      [
+        "complete selected cohort coverage before Module apply",
+        "active Research project before Research shared-control apply",
+      ],
+      "omit --apply",
+      ["test/cli/pinned-refresh-cli.test.ts"],
+    ),
+    usage: [
+      "academic-os pinned refresh --config <private-config> [--semester <id>] [--document <pinned-path>] [--apply] --json",
+      "academic-os pinned refresh --config <private-config> --research-project <key> [--apply] --json",
     ],
-    "omit --apply",
-  ),
+    options: {
+      "--semester":
+        "Select a configured Module cohort. Defaults to the active cohort.",
+      "--document": "Select one exact pinned Module path, such as AGENTS.md.",
+      "--apply":
+        "Retain original bytes and apply the selected pinned replacements.",
+    },
+  },
   cli(
     "curation migrate",
     [

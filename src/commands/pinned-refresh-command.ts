@@ -1,5 +1,10 @@
 import { loadLocalConfig } from "../config/index.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
+import {
+  pinnedDocumentNames,
+  pinnedDocumentPaths,
+  type PinnedDocumentName,
+} from "../contract/pinned-documents.js";
 import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import {
   inspectMountedResearchProject,
@@ -17,7 +22,7 @@ import {
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 const usage =
-  "Usage: academic-os pinned refresh --config <path> [--research-project <key>] [--apply] [--json]";
+  "Usage: academic-os pinned refresh --config <path> [--semester <id>] [--document <pinned-path>] [--apply] [--json] or pinned refresh --config <path> --research-project <key> [--apply] [--json]";
 
 export async function runPinnedRefreshCommand(
   arguments_: string[],
@@ -61,12 +66,18 @@ export async function runPinnedRefreshCommand(
       "Refreshing pinned copies reads the active cohort, which this config does not declare.",
     );
   }
-  const cohort = await observeCohortPinnedCopies(config);
+  const cohort = await observeCohortPinnedCopies(config, {
+    ...(parsed.semester === undefined ? {} : { semester: parsed.semester }),
+    ...(parsed.document === undefined ? {} : { document: parsed.document }),
+  });
   const contract = await loadModuleContract();
   const report = await executePinnedDocumentRefresh({
     plan: planPinnedDocumentRefresh({
       modules: cohort.modules,
       pinnedDocuments: contract.pinnedDocuments,
+      ...(parsed.document === undefined
+        ? {}
+        : { documents: [parsed.document] }),
     }),
     cohort,
     mode: parsed.apply ? "apply" : "preview",
@@ -81,11 +92,13 @@ function parsePinnedRefreshArguments(arguments_: string[]): {
   configPath: string;
   apply: boolean;
   researchProject?: string;
+  semester?: string;
+  document?: PinnedDocumentName;
 } {
   const { values, flags } = parseArgumentTokens({
     arguments: arguments_,
     command: "refresh",
-    valueFlags: ["--config", "--research-project"],
+    valueFlags: ["--config", "--research-project", "--semester", "--document"],
     booleanFlags: ["--apply", "--json"],
     usage,
   });
@@ -94,10 +107,27 @@ function parsePinnedRefreshArguments(arguments_: string[]): {
     throw new OperationalError("invalid-arguments", usage);
   }
   const researchProject = values.get("--research-project");
+  const semester = values.get("--semester");
+  const path = values.get("--document");
+  const document = pinnedDocumentNames.find(
+    (name) => pinnedDocumentPaths[name] === path,
+  );
+  if (path !== undefined && document === undefined)
+    throw new OperationalError(
+      "invalid-arguments",
+      "Select an exact pinned Module document path.",
+    );
+  if (
+    researchProject !== undefined &&
+    (semester !== undefined || document !== undefined)
+  )
+    throw new OperationalError("invalid-arguments", usage);
   return {
     configPath,
     apply: flags.has("--apply"),
     ...(researchProject === undefined ? {} : { researchProject }),
+    ...(semester === undefined ? {} : { semester }),
+    ...(document === undefined ? {} : { document }),
   };
 }
 

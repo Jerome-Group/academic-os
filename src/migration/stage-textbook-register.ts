@@ -10,6 +10,7 @@ import {
   moduleHeadPath,
   sha256,
 } from "../controls/index.js";
+import { recordSelectorPath } from "../controls/record-selection.js";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
 import { observeControlFiles } from "../mounted/observe-module-controls.js";
@@ -30,6 +31,7 @@ const paths = [
   sourcePath,
   sourcePath.replace(/\.yaml$/u, ".json"),
   moduleHeadPath,
+  recordSelectorPath,
 ];
 
 export async function stageTextbookRegister(request: Request) {

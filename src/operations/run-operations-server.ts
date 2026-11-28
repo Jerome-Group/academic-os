@@ -8,6 +8,7 @@ import { createConfiguredCompletionPlanning } from "./configured-completion-plan
 import { configuredTaskTools } from "./configured-task-tools.js";
 import { createMcpDispatcher } from "./dispatch-mcp-message.js";
 import { createModuleCompletionTools } from "./module-completion-tools.js";
+import { createModuleRecordsTool } from "./module-records-tool.js";
 import { createNamingTools } from "./naming-tools.js";
 import {
   OPERATIONS_PORT,
@@ -86,6 +87,7 @@ export async function createConfiguredOperationsTools(
   return [
     ...guarded,
     ...createModuleCompletionTools(completion?.port),
+    createModuleRecordsTool(configPath),
     ...createNamingTools(),
     ...createModuleActivityTools(publicationContext),
     ...createPublicationTools(publicationContext),

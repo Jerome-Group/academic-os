@@ -64,6 +64,33 @@ export type SourceMapRead =
       readonly finding: Finding;
     };
 
+export function jsonSourceMapUnitOrder(
+  record: Record<string, unknown>,
+): readonly string[] | undefined {
+  if (
+    !Array.isArray(record.units) ||
+    undeclaredFields(record, ["units", "exercise_sets"], "Source Map").length >
+      0
+  )
+    return undefined;
+  const units = new Set<string>();
+  for (const entry of record.units) {
+    if (
+      !isRecord(entry) ||
+      Object.keys(entry).length !== 2 ||
+      typeof entry.unit !== "string" ||
+      units.has(entry.unit) ||
+      unitProblems(entry.unit, entry.source).length > 0
+    )
+      return undefined;
+    units.add(entry.unit);
+  }
+  const order = [...units];
+  return exerciseSetProblems(record.exercise_sets, order).length === 0
+    ? order
+    : undefined;
+}
+
 export function readSourceMap(source: string | undefined): SourceMapRead {
   const invalid = (problems: string[]): SourceMapRead => ({
     kind: "invalid",

@@ -1,0 +1,30 @@
+---
+title: "Module record authority and readback"
+---
+stateDiagram-v2
+  s0: Awaiting Module observation
+  s1: Existing authority found
+  s2: Record authority unavailable or contested
+  s3: JSON record selector found
+  s4: Existing authority reported
+  s5: Observation refused
+  s6: Selected records verified
+  s7: Selected records invalid
+  s8: Authority changed
+  s9: Authority unchanged
+  s10: Selected records returned
+  [*] --> s0
+  s0 --> s1: inspect the exact authority paths
+  s0 --> s2: inspect the exact authority paths
+  s0 --> s3: inspect the exact authority paths
+  s1 --> s4: report the existing authority
+  s2 --> s5: refuse ambiguous or unreadable authority
+  s3 --> s6: read the selected record paths
+  s3 --> s7: read the selected record paths
+  s6 --> s8: observe the authority again
+  s6 --> s9: observe the authority again
+  s7 --> s8: observe the authority again
+  s7 --> s9: observe the authority again
+  s8 --> s5: decide the result
+  s9 --> s10: decide the result
+  s9 --> s5: decide the result

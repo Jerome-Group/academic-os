@@ -11,15 +11,17 @@ import {
   moduleHeadPath,
   sha256,
 } from "../controls/index.js";
+import type { ModuleJsonRecord } from "../controls/generated/module-json-record-1.js";
+import { recordSelectorPath } from "../controls/record-selection.js";
 
 const legacyRecords = [
   ["definition", writtenControlPaths.definition],
   ["task-register", writtenControlPaths.taskRegister],
   ["source-map", writtenControlPaths.sourceMap],
   ["textbook-register", writtenControlPaths.textbookRegister],
-] as const;
+] as const satisfies readonly [ModuleJsonRecord["kind"], string][];
 
-type RecordKind = (typeof legacyRecords)[number][0];
+export type RecordKind = ModuleJsonRecord["kind"];
 const recordPaths = legacyRecords.map(([kind, sourcePath]) => ({
   kind,
   sourcePath,
@@ -28,6 +30,7 @@ const recordPaths = legacyRecords.map(([kind, sourcePath]) => ({
 
 export const moduleRecordPreviewPaths = [
   moduleHeadPath,
+  recordSelectorPath,
   ...recordPaths.flatMap(({ sourcePath, targetPath }) => [
     sourcePath,
     targetPath,
@@ -72,7 +75,7 @@ export function planModuleJsonRecords(input: {
 }) {
   const observed = new Map(input.files.map((file) => [file.path, file]));
   const records: RecordPlan[] = recordPaths.map((paths) => {
-    if (observed.has(moduleHeadPath))
+    if (observed.has(moduleHeadPath) || observed.has(recordSelectorPath))
       return { ...paths, outcome: "refused", code: "canonical-head-present" };
     if (observed.has(paths.targetPath))
       return { ...paths, outcome: "refused", code: "target-already-present" };

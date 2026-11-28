@@ -10,6 +10,7 @@ before a migration. The preview prints paths and checksums and leaves the record
 - Preserve Source Map declaration order in a JSON array.
 - Record absent controls and existing destinations. Flag source comments for later preservation.
 - Stage and verify one Textbook Register outside the Module using both preview digests.
+- Read a selected set of canonical JSON records using an offering identity and exact digests.
 
 ## How to get to it (user POV)
 
@@ -19,6 +20,10 @@ For a private Textbook Register stage, look up `migration stage-textbook` with
 `capabilities index --action "migration stage-textbook" --json`. Use an existing mode 0700
 directory outside the Module and repository. Allow the stage to retain its original YAML
 and candidate JSON and read `receipt.json` for the accepted hashes.
+Use `migration read-records --root <module-root> --json` for selected-record readback.
+The configured Operations action `module_read_records` takes the exact semester and Module and
+returns the same report. A canonical head reported without a record selector can be validated
+through `module validate`.
 
 ## Driving it with the compiled CLI
 
@@ -33,6 +38,9 @@ Read both the process outcome and the fixture result. Require byte-identical rep
 exact source and candidate digest checks, and the expected refusal when input is unsafely
 representable or the destination exists.
 For staging, run the focused process fixture and follow its interruption and stale-source checks.
+For selection, drive the CLI and MCP fixture and require exact, repeated digests and declared
+unit order. Refuse concurrent selector replacement, missing or damaged records, mismatched
+identity and competing authority.
 
 ## Gotchas
 

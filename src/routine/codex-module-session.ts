@@ -22,9 +22,9 @@ import {
   createModuleMaintenanceWorkOrder,
   type MaintenanceImportObservation,
 } from "./module-maintenance-work-order.js";
-import { observeMaintenanceCuration } from "./observe-maintenance-curation.js";
 import { MODULE_PASS_SCHEMA } from "./module-pass-schema.js";
 import { morningSessionPrompt } from "./morning-session-prompt.js";
+import { observeMaintenanceCuration } from "./observe-maintenance-curation.js";
 import { readModulePassOutcome } from "./read-module-pass-outcome.js";
 import { failedModulePass, routineFailure } from "./routine-failure.js";
 import {
@@ -240,9 +240,10 @@ async function runSession(input: {
   const safetyProcedure = await stageMaintenanceSafetyEvidence({
     artifacts: input.artifacts,
   });
-  const curation = observeMaintenanceCuration({
+  const curation = await observeMaintenanceCuration({
     module: input.module.module,
     semester: input.module.semester,
+    moduleRoot: before.target.moduleRoot,
     inventory: before.inventory,
     controls: before.controls,
     imports,
@@ -436,9 +437,10 @@ async function postflightAudit(input: {
 }> {
   try {
     const after = await inspectMountedModule(input.configured);
-    const curation = observeMaintenanceCuration({
+    const curation = await observeMaintenanceCuration({
       module: after.target.module,
       semester: after.target.semester,
+      moduleRoot: after.target.moduleRoot,
       inventory: after.inventory,
       controls: after.controls,
       imports: await importObservation(

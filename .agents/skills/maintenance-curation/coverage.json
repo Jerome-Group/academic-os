@@ -1,10 +1,15 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/routine/codex-module-session.ts": "3ca9f90f1259b450eb2eeb19d3fa60153bf9bddd",
+    "src/mounted/observe-module-controls.ts": "eb717223ab4dfe7874a41d57160a59a3f1f618d8",
+    "src/routine/codex-module-session.ts": "1f0fbf3d612fab2051cf6c3758a975da91ac9363",
+    "src/routine/historical-curation-sources.ts": "39d1d326a8ae6faa556f05bafd3098fc12b751ab",
     "src/routine/module-maintenance-work-order.ts": "de2ed3b2a3a2abbe89b4d5a8161938ed49f2635f",
     "src/routine/morning-session-prompt.ts": "737dfe4233dc63921d3506e1782d7da98d6836cd",
-    "src/routine/observe-maintenance-curation.ts": "76564776f3b52f2fc1af3dc1b02c832009d5941b",
-    "test/routine/codex-module-session.test.ts": "9d320a1421109638e1f96bcc0324e03dd460a04b"
+    "src/routine/observe-maintenance-curation.ts": "0c248df93cb73969ae09fd2cde25d26f12bf3b74",
+    "test/routine/codex-module-session.test.ts": "9d320a1421109638e1f96bcc0324e03dd460a04b",
+    "test/routine/module-maintenance-work-order.test.ts": "723fc41b78327867b11808336da6680f4c97c6c4",
+    "test/routine/morning-session-prompt.test.ts": "c40cbb2a206869345361f243f68f07d8952a0d21",
+    "test/routine/observe-maintenance-curation.test.ts": "9901bc8fa1633977a716693a34f2eb073de01796"
   }
 }

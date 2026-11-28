@@ -530,6 +530,25 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
       /understanding-evidence-missing/,
     );
     await unchangedLedger("read-only-actions", beforeReadOnlyActions);
+    const beforeFrozenPlanCheck = await readFile(ledger);
+    const changedPlan = {
+      ...planA.plan,
+      logicalResult: {
+        ...planA.plan.logicalResult,
+        sessionStatus:
+          planA.plan.logicalResult.sessionStatus === "complete"
+            ? "partial"
+            : "complete",
+      },
+    };
+    const frozenPlanRefused = await activity("close", { plan: changedPlan }, 2);
+    assert.equal(frozenPlanRefused.kind, "refused");
+    assert.equal(frozenPlanRefused.code, "invalid-packet");
+    assert.match(
+      frozenPlanRefused.evidence.join(" "),
+      /differ from rederivation/u,
+    );
+    await unchangedLedger("changed-frozen-plan", beforeFrozenPlanCheck);
     await writeFile(checkpoint, JSON.stringify({ edge: "after-head-rename" }));
     const closeAPath = await packet("close-a", { plan: planA.plan });
     const killed = await command(

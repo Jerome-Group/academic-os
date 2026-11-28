@@ -78,7 +78,7 @@
     "src/operations/module-records-tool.ts": "fda7193033f0bb854fb35f40698e18000e8422de",
     "src/operations/run-operations-server.ts": "fad4003e6726884bbcb3955d4b32cb69ff5f07dc",
     "src/report/audit-report.ts": "c957f5c38346f29c69efbc761534ee32b69168c9",
-    "src/routine/codex-module-session.ts": "d8404d08beafeb774921c1dcec72881161f8dad5",
+    "src/routine/codex-module-session.ts": "4d8193c859aa13e669297d3c1d4c39429d687a1c",
     "src/routine/maintenance-control-authority.ts": "66dfcb3043cb03760cac861df9cfb286b79b929f",
     "src/routine/module-maintenance-work-order.ts": "8b80bb9f77319496bdd32dbaec3cc0d8da5bf26c",
     "src/tasks/deferred-task-register-store.ts": "a8cad269842de3016d84f84462c2d0d6305947dd",

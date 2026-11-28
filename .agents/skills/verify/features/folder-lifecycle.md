@@ -5,6 +5,7 @@ The CLI audits configured folders, previews changes and publishes approved contr
 ## Sub-features
 
 - Module and Research-project seeding preview before publication.
+- Five Research-project control templates use strict JSON sources; seeding derives their existing YAML paths. Active folders and caller-supplied Definition bytes remain unchanged.
 - Research manifest v2 supplies an approved complete Meeting and its caller-owned schedule. Manifest v1 keeps its original plan identity and meeting-free behavior.
 - Interrupted seed publication requires explicit `--apply --resume` against the claimed destination.
 - Seed and repair apply hold one same-host owner for the exact journal before continuation reads and effects; reliable private SQLite locking is required.
@@ -38,6 +39,9 @@ file or symlink replacements fail and unrelated hidden directories still require
 The Definition regression reports a v7 folder as needing transition to requested v8; fixture
 checks do not perform the Owner-approved transition of an active Module.
 Research-project journeys check profile-derived folders, meeting-free seeding and complete manifest-v2 Meeting intake.
+The JSON seed regression checks all five original control values, deterministic YAML bytes, repeated preview plans, published register bytes and replay, then audits the published project.
+Host-required GitHub workflow and Dependabot configuration, plus skill `agents/openai.yaml` metadata, remain YAML.
+The seed ownership model begins with an approved plan; JSON conversion is covered by these runtime assertions, outside that model. Its covered ownership sources and bindings remain unchanged.
 They compare exact note, schedule and binary payload bytes after publication and replay, then audit the result through the compiled CLI.
 Meeting-note journeys accept LF and CRLF front matter and preserve the approved note bytes through preview, publication, replay and audit.
 CRLF notes with incomplete delimiters, malformed YAML or a mismatched date refuse before publication.

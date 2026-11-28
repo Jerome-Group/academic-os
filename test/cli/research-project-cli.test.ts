@@ -112,6 +112,12 @@ describe("academic-os research-project CLI", () => {
     assert.equal(preview.exitCode, 0, preview.stderr);
     assert.equal(JSON.parse(preview.stdout).outcome, "preview");
     assert.deepEqual(await readdir(fixture.projectRoot), ["Icon\r"]);
+    const repeatedPreview = await runCli(...target, "--json");
+    assert.equal(repeatedPreview.exitCode, 0, repeatedPreview.stderr);
+    assert.deepEqual(
+      JSON.parse(repeatedPreview.stdout),
+      JSON.parse(preview.stdout),
+    );
 
     const applied = await runCli(...target, "--apply", "--json");
     assert.equal(applied.exitCode, 0, applied.stderr);
@@ -124,6 +130,29 @@ describe("academic-os research-project CLI", () => {
       await readFile(join(fixture.projectRoot, "Icon\r"), "utf8"),
       "",
     );
+    const expectedControls = new Map([
+      [
+        "10 Project Definition.yaml",
+        await readFile(fixture.definitionPath, "utf8"),
+      ],
+      ["20 Source Register.yaml", "sources: []\n"],
+      ["30 Task Register.yaml", "tasks: []\n"],
+      ["40 Research Map.yaml", "threads: []\n"],
+      ["50 Deliverable Register.yaml", "deliverables: []\n"],
+    ]);
+    const replay = await runCli(...target, "--apply", "--resume", "--json");
+    assert.equal(replay.exitCode, 0, replay.stdout + replay.stderr);
+    assert.deepEqual(JSON.parse(replay.stdout).operations, []);
+    for (const [name, expected] of expectedControls) {
+      assert.equal(
+        await readFile(
+          join(fixture.projectRoot, "00 Project Admin", name),
+          "utf8",
+        ),
+        expected,
+        name,
+      );
+    }
     await assertSavedPolicyBinding(fixture, target, "add-v2");
 
     const audit = await runCli(

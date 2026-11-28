@@ -1,11 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stringify } from "yaml";
 
 import {
   type ResearchProjectContract,
   researchProjectContract,
 } from "../conformance/research-project-contract.js";
+import { readStrictJson } from "../controls/strict-json.js";
 import { OperationalError } from "../operational-error.js";
 import { researchProjectUniversalStructure } from "./research-project-structure.js";
 import {
@@ -13,6 +15,19 @@ import {
   isSeedSourceTemplate,
   seedSourceTemplatePath,
 } from "./seed-source-template-path.js";
+
+const dataTemplates = new Map(
+  [
+    "10 Project Definition",
+    "20 Source Register",
+    "30 Task Register",
+    "40 Research Map",
+    "50 Deliverable Register",
+  ].map((name) => [
+    `00 Project Admin/${name}.template.json`,
+    `00 Project Admin/${name}.yaml`,
+  ]),
+);
 
 const templateRoot = new URL(
   "../../../seed-templates/research-project/",
@@ -38,11 +53,20 @@ export async function loadResearchProjectContract(): Promise<ResearchProjectCont
       "Research seed-source templates cannot be read: seed-templates/research-project/.",
     );
   }
+  const destinations = sourcePaths.map(
+    (path) => dataTemplates.get(path) ?? destinationPath(path),
+  );
+  if (new Set(destinations).size !== destinations.length) {
+    throw new OperationalError(
+      "operational-failure",
+      "Research seed-source templates have duplicate destinations.",
+    );
+  }
   const seedFiles = Object.fromEntries(
     await Promise.all(
       sourcePaths.map(async (path) => [
-        destinationPath(path),
-        await readFile(join(root, path), "utf8"),
+        dataTemplates.get(path) ?? destinationPath(path),
+        await readTemplate(root, path),
       ]),
     ),
   );
@@ -58,7 +82,16 @@ export async function loadResearchProjectContract(): Promise<ResearchProjectCont
     const details = [
       ...(missing.length === 0
         ? []
-        : [`missing ${missing.map(seedSourceTemplatePath).join(", ")}`]),
+        : [
+            `missing ${missing
+              .map(
+                (path) =>
+                  [...dataTemplates].find(
+                    ([, destination]) => destination === path,
+                  )?.[0] ?? seedSourceTemplatePath(path),
+              )
+              .join(", ")}`,
+          ]),
       ...(unexpected.length === 0
         ? []
         : [`unrecognized ${unexpected.join(", ")}`]),
@@ -69,4 +102,17 @@ export async function loadResearchProjectContract(): Promise<ResearchProjectCont
     );
   }
   return researchProjectContract(seedFiles);
+}
+
+async function readTemplate(root: string, path: string): Promise<string> {
+  const bytes = await readFile(join(root, path));
+  if (!dataTemplates.has(path)) return bytes.toString("utf8");
+  const parsed = readStrictJson(bytes, path);
+  if (parsed.kind === "invalid") {
+    throw new OperationalError(
+      "operational-failure",
+      `Research seed-source template requires strict JSON: ${path}.`,
+    );
+  }
+  return stringify(parsed.value, { indent: 2, lineWidth: 0 });
 }

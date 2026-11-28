@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/commands/migration-records-command.ts": "c654a8da524ccc979132aa95dbc35a9d13662770",
+    "src/conformance/control-document.ts": "dda984961a203a34f811892303b0328a715a5209",
+    "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
+    "src/conformance/definition-shape.ts": "6381d06c29f52d04a7e9959141dffe4d5179db46",
+    "src/conformance/source-map.ts": "6f5b0da469507b1bbdd66ceaa57a63df65d78621",
+    "src/conformance/validate-definition.ts": "6e68c22b91cb6375d063fc8e6aeb457a17a26f44",
+    "src/controls/canonical-json.ts": "990e94441e4ffce0c9632de5dcb486546d885bf4",
+    "src/controls/read-controls.ts": "7b15a334718c72aa0abad81149ec73266baad292",
+    "src/migration/module-records.ts": "dc694efc46da3f86b717f30640e659213f69cc66",
+    "src/mounted/observe-module-controls.ts": "eb717223ab4dfe7874a41d57160a59a3f1f618d8"
+  }
+}

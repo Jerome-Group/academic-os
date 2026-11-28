@@ -27,10 +27,16 @@ export async function observeModuleControls(
     )
     .map((entry) => entry.path);
   const present = new Set(inventory.entries.map((entry) => entry.path));
+  return observeControlFiles(root, [...new Set([...known, ...paths])], present);
+}
+
+export async function observeControlFiles(
+  root: string,
+  paths: readonly string[],
+  present?: ReadonlySet<string>,
+): Promise<ControlObservation[]> {
   const observed = await Promise.all(
-    [...new Set([...known, ...paths])].map((path) =>
-      observe(root, path, present.has(path)),
-    ),
+    paths.map((path) => observe(root, path, present?.has(path) ?? false)),
   );
   return observed.filter(
     (file): file is ControlObservation => file !== undefined,

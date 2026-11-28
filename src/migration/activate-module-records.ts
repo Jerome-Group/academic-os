@@ -2,6 +2,7 @@ import { lstat, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import { loadLocalConfig } from "../config/index.js";
+import { semesterNumber } from "../conformance/validate-definition.js";
 import { sha256 } from "../controls/index.js";
 import {
   recordSelectorPath,
@@ -10,11 +11,11 @@ import {
 import { withModuleRecordOwner } from "../mounted/module-record-owner.js";
 import { observeControlFiles } from "../mounted/observe-module-controls.js";
 import { readMountedRecordSelection } from "../mounted/read-mounted-record-selection.js";
+import { resolveTarget } from "../mounted/resolve-target.js";
 import {
   ordinaryDirectory,
   retainExactFile,
 } from "../mounted/retain-exact-record.js";
-import { resolveTarget } from "../mounted/resolve-target.js";
 import {
   moduleRecordPreviewPaths,
   projectModuleRecord,
@@ -121,6 +122,10 @@ export async function applyModuleRecords(
       plan.rootSha256 !== sha256(Buffer.from(resolved.moduleRoot))
     )
       throw refusal("Staged plan names a different configured Module.");
+    if (plan.selector.identity.semester !== semesterNumber(resolved.semester))
+      throw refusal(
+        `Staged offering differs from configured semester ${resolved.semester}.`,
+      );
     const candidates = await verifyArtifacts(directory, plan);
     const intent = line({
       schemaVersion: 1,
@@ -138,6 +143,7 @@ export async function applyModuleRecords(
     const authority = await readMountedRecordSelection(
       resolved.moduleRoot,
       input.module,
+      resolved.semester,
     );
     if (authority.kind === "selected") {
       if (
@@ -211,6 +217,7 @@ export async function applyModuleRecords(
       const selected = await readMountedRecordSelection(
         resolved.moduleRoot,
         input.module,
+        resolved.semester,
       );
       if (
         selected.kind !== "selected" ||

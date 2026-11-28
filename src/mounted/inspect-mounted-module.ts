@@ -1,7 +1,7 @@
-import { inventoryMountedModule } from "./inventory-mounted-module.js";
-import { readModuleControlView } from "./read-module-control-view.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { OperationalError } from "../operational-error.js";
+import { inventoryMountedModule } from "./inventory-mounted-module.js";
+import { readModuleControlView } from "./read-module-control-view.js";
 import type { LocalConfig, MountedAuditInputResult } from "./types.js";
 
 export async function inspectMountedModule(
@@ -16,6 +16,7 @@ export async function inspectMountedModule(
   const view = await readModuleControlView(
     mounted.target.moduleRoot,
     mounted.inventory,
+    mounted.target.semester,
   );
   const controlRead = view.read;
   if (view.kind === "selected") {

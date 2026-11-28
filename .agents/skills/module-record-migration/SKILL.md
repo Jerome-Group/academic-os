@@ -147,6 +147,25 @@ The chart assumes an already confirmed provider change and bounds one competing 
 change and one interruption. It reduces file, directory and owner barriers to checked steps.
 The fixtures exercise those steps on a local filesystem with simulated provider data.
 
+## Configured offering admission
+
+Run `node --test dist/test/tasks/selected-task-register-store.test.js dist/test/migration/record-activation-cli.test.js`.
+The wrong-term fixtures require refusal before a Task provider request or activation plan is
+retained. The ownership lock may be acquired without creating either effect. Require the exact
+legacy source and selector bytes to remain intact on refusal.
+
+Run pstack `/statechart` on `ConfiguredOffering.tla` with `offering.cfg` and `offering-view.mjs`.
+Compare [offering-chart.mmd](offering-chart.mmd). `offering-ignore-term.cfg` must break
+`AdmissionNeedsConfiguredTerm`. A scratch copy that ignores the configured term in the mounted
+Task read or activation stage must fail its corresponding compiled fixture. Restore and rerun.
+
+`createDeferredTaskRegisterStore` passes the resolved target to the store, which uses its semester
+when first reading provider list identity and after publishing. `buildActivationPlan` checks the
+Definition term before retaining a private plan. `applyModuleRecords` checks the stored selector
+term against the configured target before retaining records or publishing. The model checks one
+route and one term comparison. Dates, private file durability, and record identity apart from the
+term remain the responsibility of the separate activation and selected-record checks.
+
 ## Import and learning consumers
 
 Run `node --test dist/test/migration/selected-consumers.test.js` after building the application

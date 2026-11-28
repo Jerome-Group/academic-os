@@ -20,8 +20,6 @@ import {
   encodeCanonicalJson,
   sha256,
 } from "../../src/controls/canonical-json.js";
-import { verifyMaintenanceControlAuthority } from "../../src/routine/maintenance-control-authority.js";
-
 import {
   codexSessionArguments,
   createCodexModuleSession,
@@ -38,6 +36,7 @@ import {
   sessionSpawnOptions,
   WRITE_JOURNAL_FILENAME,
 } from "../../src/routine/index.js";
+import { verifyMaintenanceControlAuthority } from "../../src/routine/maintenance-control-authority.js";
 import { renderPublicMorningReport } from "../../src/routine/render-public-morning-report.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { syntheticMaintenanceCoverage } from "../fixtures/maintenance-coverage.js";
@@ -1149,6 +1148,7 @@ it("refuses a first selector appearing after legacy preflight", async () => {
     verifyMaintenanceControlAuthority({
       moduleRoot: fixture.moduleRoot,
       module: "MH2100",
+      semester: "Y2S1",
       selected: undefined,
     }),
     /authority changed/u,

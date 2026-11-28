@@ -2,21 +2,21 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
-import { OperationalError } from "../operational-error.js";
-import { recordAuthorityPaths } from "../controls/record-selection.js";
-import { selectedAuthorityText } from "../conformance/selected-control-authority.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { planModuleConformance } from "../conformance/index.js";
+import { selectedAuthorityText } from "../conformance/selected-control-authority.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
+import { recordAuthorityPaths } from "../controls/record-selection.js";
 import { assessLearningMaterials } from "../learning-materials/index.js";
 import {
   inspectMountedModule,
   observeModuleImportStatus,
 } from "../mounted/index.js";
+import { OperationalError } from "../operational-error.js";
 import { codexSearchDirectories } from "./codex-search-path.js";
 import { moduleSessionDirectory } from "./file-routine-artifacts.js";
-import { runMaintenanceProcess } from "./maintenance-process.js";
 import { verifyMaintenanceControlAuthority } from "./maintenance-control-authority.js";
+import { runMaintenanceProcess } from "./maintenance-process.js";
 import {
   stageMaintenanceSafetyEvidence,
   verifyMaintenanceSafetyEvidence,
@@ -305,6 +305,7 @@ async function runSession(input: {
     await verifyMaintenanceControlAuthority({
       moduleRoot: before.target.moduleRoot,
       module: input.module.module,
+      semester: input.module.semester,
       selected: before.selectedControls,
     });
   } catch (error) {
@@ -382,6 +383,7 @@ async function runSession(input: {
     await verifyMaintenanceControlAuthority({
       moduleRoot: before.target.moduleRoot,
       module: input.module.module,
+      semester: input.module.semester,
       selected: before.selectedControls,
     });
   } catch (error) {

@@ -19,6 +19,7 @@ import {
   createMcpDispatcher,
   createTaskTools,
 } from "../../src/operations/index.js";
+import { createDeferredTaskRegisterStore } from "../../src/tasks/deferred-task-register-store.js";
 import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
 import { createFakeTaskList } from "../support/fake-task-list.js";
 
@@ -85,7 +86,12 @@ async function fixture(t: TestContext) {
     },
     schemaVersion: 1,
   };
-  const location = { moduleRoot, module: moduleCode, stateRoot };
+  const location = {
+    moduleRoot,
+    module: moduleCode,
+    semester: "Y1S1",
+    stateRoot,
+  };
   const create = () => createModuleTaskRegisterStore(location);
   async function selectedTask() {
     const value = JSON.parse(await readFile(selectorPath, "utf8"));
@@ -427,6 +433,82 @@ fs.rename = async (from, to) => {
   );
   assert.deepEqual(result, { status: 0, signal: null });
   assert.deepEqual(await selectedTask(), { list_id: listId, tasks: [] });
+});
+
+test("configured Task MCP refuses a matching wrong-term Definition and selector before provider access", async (t) => {
+  const { root, stateRoot, selectorPath, selector, seed, legacy } =
+    await fixture(t);
+  const otherTerm = await seed("definition", {
+    contract_version: 3,
+    module: { code: moduleCode, title: "Fixture in the other term" },
+    offering: { academic_year: "2025-2026", semester: 2, status: "past" },
+    schema_version: 2,
+  });
+  const wrong = line({
+    ...selector,
+    identity: { ...selector.identity, semester: 2 },
+    records: { ...selector.records, definition: otherTerm.digest },
+  });
+  await writeFile(selectorPath, wrong);
+  const list = createFakeTaskList({ listId, tasks: [] });
+  let providerCalls = 0;
+  const tools = createTaskTools({
+    target: ({ semester, module }) => ({
+      semester,
+      module,
+      registerStore: createDeferredTaskRegisterStore({
+        driveMount: join(root, "Drive"),
+        stateRoot,
+        semester,
+        module,
+        semesterRoots: { Y1S1: "Modules/Y1S1" },
+      }),
+    }),
+    reader: {
+      listTasks: async (input) => {
+        providerCalls++;
+        return list.reader.listTasks(input);
+      },
+    },
+    writer: {
+      ...list.writer,
+      patchTask: async (input) => {
+        providerCalls++;
+        return list.writer.patchTask(input);
+      },
+    },
+  });
+  const dispatch = createMcpDispatcher({
+    tools,
+    serverInfo: { name: "academic-os", title: "Academic OS", version: "2.1.0" },
+  });
+  for (const [name, extra] of [
+    ["tasks_read_register", {}],
+    ["tasks_change", { task_id: taskId, title: "Unexpected provider edit" }],
+  ] as const) {
+    const response = await dispatch({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name,
+        arguments: { semester: "Y1S1", module: moduleCode, ...extra },
+      },
+    });
+    assert.ok(response && !response.error);
+    assert.equal(providerCalls, 0);
+    const result = response.result as {
+      isError: boolean;
+      content: { text: string }[];
+    };
+    assert.equal(result.isError, true);
+    assert.match(
+      result.content[0]?.text ?? "",
+      /differs from configured semester Y1S1/u,
+    );
+  }
+  assert.equal(await readFile(selectorPath, "utf8"), wrong);
+  assert.equal(await readFile(legacy, "utf8"), line(record));
 });
 
 test("MCP refresh catches up a confirmed provider change after a stale selector without resending it", async (t) => {

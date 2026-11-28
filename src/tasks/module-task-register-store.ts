@@ -14,16 +14,17 @@ import {
   recordSelectorPath,
   selectedRecordReferences,
 } from "../controls/record-selection.js";
+import { isContainedBy } from "../mounted/is-contained-by.js";
 import { withModuleRecordOwner } from "../mounted/module-record-owner.js";
+import { observeControlFiles } from "../mounted/observe-module-controls.js";
+import { readMountedRecordSelection } from "../mounted/read-mounted-record-selection.js";
+import { replaceMountedFile } from "../mounted/replace-mounted-file.js";
 import {
   ordinaryDirectory,
   retainExactFile,
   syncDirectory,
 } from "../mounted/retain-exact-record.js";
-import { isContainedBy } from "../mounted/is-contained-by.js";
-import { observeControlFiles } from "../mounted/observe-module-controls.js";
-import { readMountedRecordSelection } from "../mounted/read-mounted-record-selection.js";
-import { replaceMountedFile } from "../mounted/replace-mounted-file.js";
+import type { ResolvedTarget } from "../mounted/types.js";
 import { OperationalError } from "../operational-error.js";
 import { createFileTaskRegisterStore } from "./file-task-register-store.js";
 import {
@@ -32,7 +33,10 @@ import {
 } from "./task-register-value.js";
 import type { TaskRegister, TaskRegisterStore } from "./types.js";
 
-type StoreLocation = { moduleRoot: string; module: string; stateRoot: string };
+type StoreLocation = Pick<
+  ResolvedTarget,
+  "moduleRoot" | "module" | "semester" | "stateRoot"
+>;
 type Selected = Extract<
   Awaited<ReturnType<typeof readMountedRecordSelection>>,
   { kind: "selected" }
@@ -54,6 +58,7 @@ export function createModuleTaskRegisterStore(
     const observed = await readMountedRecordSelection(
       location.moduleRoot,
       location.module,
+      location.semester,
     );
     if (observed.kind === "selected") return observed;
     if (observed.kind === "legacy") return { kind: "legacy" };
@@ -188,6 +193,7 @@ async function publishTaskRegister(
   const current = await readMountedRecordSelection(
     location.moduleRoot,
     location.module,
+    location.semester,
   );
   if (
     current.kind !== "selected" ||

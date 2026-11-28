@@ -16421,13 +16421,18 @@ var init_observe_module_controls = __esm({
 });
 
 // src/mounted/read-mounted-record-selection.ts
-async function readMountedRecordSelection(root, module) {
+async function readMountedRecordSelection(root, module, expectedSemester) {
   const observeAuthority = async () => readRecordAuthority(
     module,
     await observeControlFiles(root, recordAuthorityPaths)
   );
   const authority = await observeAuthority();
   if (authority.kind !== "selected") return authority;
+  if (expectedSemester !== void 0 && authority.selector.identity.semester !== semesterNumber(expectedSemester))
+    throw new OperationalError(
+      "invalid-target",
+      `Selected record identity differs from configured semester ${expectedSemester}.`
+    );
   const paths = selectedRecordReferences(authority.selector).map(
     ({ path }) => path
   );
@@ -16444,6 +16449,7 @@ async function readMountedRecordSelection(root, module) {
 var init_read_mounted_record_selection = __esm({
   "src/mounted/read-mounted-record-selection.ts"() {
     "use strict";
+    init_validate_definition();
     init_record_selection();
     init_evidence();
     init_operational_error();
@@ -16458,8 +16464,8 @@ __export(read_selected_control_exports, {
   selectedControl: () => selectedControl,
   selectedControlEvidence: () => selectedControlEvidence
 });
-async function readSelectedControls(root, module) {
-  const selection = await readMountedRecordSelection(root, module);
+async function readSelectedControls(root, module, semester) {
+  const selection = await readMountedRecordSelection(root, module, semester);
   if (selection.kind === "legacy") return void 0;
   if (selection.kind !== "selected")
     throw new OperationalError(

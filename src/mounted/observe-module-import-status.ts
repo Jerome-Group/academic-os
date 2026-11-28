@@ -35,7 +35,11 @@ export async function observeModuleImportStatus(input: {
   selectedControls?: ReturnType<typeof selectedControlEvidence>;
 }> {
   const target = await resolveTarget(input.config);
-  const selected = await readSelectedControls(target.moduleRoot, target.module);
+  const selected = await readSelectedControls(
+    target.moduleRoot,
+    target.module,
+    target.semester,
+  );
   const definition = selected
     ? selectedControl(selected, "definition").text
     : await readSafeFile(

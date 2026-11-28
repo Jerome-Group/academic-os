@@ -10,8 +10,12 @@ export type SelectedRecords = Extract<
   { kind: "selected" }
 >;
 
-export async function readSelectedControls(root: string, module: string) {
-  const selection = await readMountedRecordSelection(root, module);
+export async function readSelectedControls(
+  root: string,
+  module: string,
+  semester?: string,
+) {
+  const selection = await readMountedRecordSelection(root, module, semester);
   if (selection.kind === "legacy") return undefined;
   if (selection.kind !== "selected")
     throw new OperationalError(

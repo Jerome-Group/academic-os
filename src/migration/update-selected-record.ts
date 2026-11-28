@@ -1,13 +1,13 @@
-import { open, constants } from "node:fs/promises";
+import { constants, open } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { validateDefinition } from "../conformance/validate-definition.js";
 import { isRecord } from "../conformance/value-shape.js";
 import { sha256 } from "../controls/canonical-json.js";
-import { readStrictJson } from "../controls/strict-json.js";
 import {
   recordSelectorPath,
   selectedRecordReferences,
 } from "../controls/record-selection.js";
+import { readStrictJson } from "../controls/strict-json.js";
 import { withModuleRecordOwner } from "../mounted/module-record-owner.js";
 import { observeControlFiles } from "../mounted/observe-module-controls.js";
 import { readMountedRecordSelection } from "../mounted/read-mounted-record-selection.js";
@@ -59,6 +59,7 @@ export async function updateSelectedRecord(input: Request, apply: boolean) {
     const previous = await readMountedRecordSelection(
       target.moduleRoot,
       input.module,
+      target.semester,
     );
     if (previous.kind !== "selected")
       throw refusal("This action requires selected JSON records.");
@@ -174,6 +175,7 @@ export async function updateSelectedRecord(input: Request, apply: boolean) {
       const selected = await readMountedRecordSelection(
         target.moduleRoot,
         input.module,
+        target.semester,
       );
       if (selected.kind !== "selected" || selected.selectorSha256 !== expected)
         throw refusal("Module selector changed during record update.");

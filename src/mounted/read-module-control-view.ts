@@ -1,7 +1,7 @@
-import { OperationalError } from "../operational-error.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { Inventory, ModuleControls } from "../conformance/types.js";
 import { readControls } from "../controls/index.js";
+import { OperationalError } from "../operational-error.js";
 import { observeModuleControls } from "./observe-module-controls.js";
 import { readMountedRecordSelection } from "./read-mounted-record-selection.js";
 import {
@@ -19,13 +19,19 @@ export const selectedControlNames = {
 export async function readModuleControlView(
   root: string,
   inventory: Inventory,
+  semester?: string,
 ) {
   const selection = await readMountedRecordSelection(
     root,
     inventory.moduleCode,
+    semester,
   );
   const files = await observeModuleControls(root, inventory);
-  const current = await readMountedRecordSelection(root, inventory.moduleCode);
+  const current = await readMountedRecordSelection(
+    root,
+    inventory.moduleCode,
+    semester,
+  );
   if (
     current.kind !== selection.kind ||
     (current.kind === "selected" &&

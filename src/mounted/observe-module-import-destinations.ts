@@ -24,7 +24,11 @@ export async function observeModuleImportDestinations(
   selectedControls?: ReturnType<typeof selectedControlEvidence>;
 }> {
   const target = await resolveTarget(config);
-  const selected = await readSelectedControls(target.moduleRoot, target.module);
+  const selected = await readSelectedControls(
+    target.moduleRoot,
+    target.module,
+    target.semester,
+  );
   const source = selected
     ? selectedControl(selected, "definition").text
     : await readSafeFile(

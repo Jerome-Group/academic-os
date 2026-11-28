@@ -1,0 +1,18 @@
+---
+title: "Configured Module offering admission"
+---
+stateDiagram-v2
+  s0: Awaiting the configured Module
+  s1: Offering conflicts
+  s2: Offering matches
+  s3: Existing plan may proceed to source validation
+  s4: Refused before provider or selector effects
+  s5: Private activation plan may be retained
+  s6: Task register may supply provider identity
+  [*] --> s0
+  s0 --> s1: read the exact configured and record term
+  s0 --> s2: read the exact configured and record term
+  s1 --> s4: check the offering
+  s2 --> s3: check the offering
+  s2 --> s5: check the offering
+  s2 --> s6: check the offering

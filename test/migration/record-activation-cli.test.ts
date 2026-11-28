@@ -6,12 +6,13 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rename,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { withJournalMutationOwner } from "../../src/journal-mutation-owner.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
@@ -140,6 +141,67 @@ test("compiled stage/apply preserves raw legacy bytes, optional absence and exac
   assert.equal(JSON.parse(repeated.stdout).outcome, "already-selected");
   assert.equal((await lstat(f.selector)).ino, inode);
   assert.equal(await readFile(f.source, "utf8"), definition);
+});
+
+test("configured activation refuses an initially mismatched offering before retaining a plan", async (t) => {
+  const f = await fixture(t);
+  const otherTerm = definition.replace("semester: 1", "semester: 2");
+  await writeFile(f.source, otherTerm);
+  const result = await runCli("migration", "stage-records", ...f.args);
+  assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+  assert.match(
+    result.stdout,
+    /offering differs from configured semester Y1S1/u,
+  );
+  await assert.rejects(lstat(join(f.state, "module-record-activations")), {
+    code: "ENOENT",
+  });
+  await assert.rejects(lstat(f.selector), { code: "ENOENT" });
+  assert.equal(await readFile(f.source, "utf8"), otherTerm);
+});
+
+test("configured apply refuses a byte-bound stage containing the wrong offering", async (t) => {
+  const f = await fixture(t);
+  const config = JSON.parse(await readFile(f.config, "utf8"));
+  const otherTerm = definition.replace("semester: 1", "semester: 2");
+  await writeFile(f.source, otherTerm);
+  await writeFile(
+    f.config,
+    JSON.stringify({
+      ...config,
+      activeSemester: "Y1S2",
+      semesters: { Y1S2: config.semesters.Y1S1 },
+    }),
+  );
+  const staged = await runCli(
+    "migration",
+    "stage-records",
+    ...f.args.map((arg) => (arg === "Y1S1" ? "Y1S2" : arg)),
+  );
+  assert.equal(staged.exitCode, 0, staged.stdout + staged.stderr);
+  const stageRoot = join(f.state, "module-record-activations");
+  const original = join(stageRoot, JSON.parse(staged.stdout).planSha256);
+  const plan = JSON.parse(await readFile(join(original, "plan.json"), "utf8"));
+  assert.equal(plan.selector.identity.semester, 2);
+  const staleBytes = `${JSON.stringify({ ...plan, semester: "Y1S1" })}\n`;
+  const staleDigest = hash(staleBytes);
+  const stale = join(stageRoot, staleDigest);
+  await rename(original, stale);
+  await writeFile(join(stale, "plan.json"), staleBytes);
+  await writeFile(f.config, JSON.stringify(config));
+
+  const result = await runCli(...f.applyArgs(staleDigest));
+  assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+  await assert.rejects(lstat(f.selector), { code: "ENOENT" });
+  await assert.rejects(lstat(join(stale, "apply-intent.json")), {
+    code: "ENOENT",
+  });
+  assert.match(
+    result.stdout,
+    /Staged offering differs from configured semester Y1S1/u,
+  );
+  assert.equal(await readFile(join(stale, "plan.json"), "utf8"), staleBytes);
+  assert.equal(await readFile(f.source, "utf8"), otherTerm);
 });
 for (const change of [
   "bytes",

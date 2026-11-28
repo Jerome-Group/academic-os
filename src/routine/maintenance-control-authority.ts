@@ -1,7 +1,7 @@
 import { readMountedRecordSelection } from "../mounted/read-mounted-record-selection.js";
 import {
-  selectedControlEvidence,
   type SelectedControlEvidence,
+  selectedControlEvidence,
 } from "../mounted/read-selected-control.js";
 import { OperationalError } from "../operational-error.js";
 
@@ -10,11 +10,13 @@ import { OperationalError } from "../operational-error.js";
 export async function verifyMaintenanceControlAuthority(input: {
   moduleRoot: string;
   module: string;
+  semester: string;
   selected: SelectedControlEvidence | undefined;
 }): Promise<void> {
   const current = await readMountedRecordSelection(
     input.moduleRoot,
     input.module,
+    input.semester,
   );
   const unchanged =
     input.selected === undefined

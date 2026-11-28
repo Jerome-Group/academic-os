@@ -1,17 +1,18 @@
 import { Ajv } from "ajv";
 import { readDefinitionIdentity } from "../conformance/definition-shape.js";
-import { encodeCanonicalJson, sha256 } from "../controls/index.js";
-import { validateModuleRecordSelector } from "../controls/schema-registry.js";
+import { semesterNumber } from "../conformance/validate-definition.js";
 import type { ModuleRecordSelector } from "../controls/generated/module-record-selector-1.js";
+import { encodeCanonicalJson, sha256 } from "../controls/index.js";
 import {
   readRecordAuthority,
   readSelectedModuleRecords,
   recordSelectorPath,
   selectedRecordReferences,
 } from "../controls/record-selection.js";
+import { validateModuleRecordSelector } from "../controls/schema-registry.js";
 import {
-  projectModuleRecord,
   planModuleJsonRecords,
+  projectModuleRecord,
   type RecordKind,
 } from "./module-records.js";
 import {
@@ -177,6 +178,10 @@ export async function buildActivationPlan(
     (identity.semester !== 1 && identity.semester !== 2)
   )
     throw refusal("Invalid activation offering.");
+  if (identity.semester !== semesterNumber(semester))
+    throw refusal(
+      `Definition offering differs from configured semester ${semester}.`,
+    );
   const selector: ModuleRecordSelector = {
     kind: "module-record-selector",
     schemaVersion: 1,

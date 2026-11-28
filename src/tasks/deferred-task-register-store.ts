@@ -9,10 +9,9 @@ import type { TaskRegisterProvenance, TaskRegisterStore } from "./types.js";
 export function createDeferredTaskRegisterStore(
   config: LocalConfig,
 ): TaskRegisterStore {
-  return deferStore(async () => {
-    const { moduleRoot, module, stateRoot } = await resolveTarget(config);
-    return createModuleTaskRegisterStore({ moduleRoot, module, stateRoot });
-  });
+  return deferStore(async () =>
+    createModuleTaskRegisterStore(await resolveTarget(config)),
+  );
 }
 
 export function createDeferredPathTaskRegisterStore(input: {

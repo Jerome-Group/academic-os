@@ -1,4 +1,4 @@
-import { lstat, readdir, readFile, rm } from "node:fs/promises";
+import { lstat, readdir, readFile, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,19 +16,29 @@ const existing = await lstat(output).catch((error) => {
 });
 if (existing !== undefined) {
   if (!existing.isDirectory()) refuse(output);
+  const generated = [];
+  let preserveDirectory = false;
   for (const entry of await readdir(output, { withFileTypes: true })) {
     const path = join(output, entry.name);
+    if (entry.name === ".DS_Store" && entry.isFile()) {
+      preserveDirectory = true;
+      continue;
+    }
     if (!["src", "test"].includes(entry.name) || !entry.isDirectory())
       refuse(path);
     await inspectArtifacts(path);
+    generated.push(path);
   }
-  await rm(output, { recursive: true });
+  for (const path of generated) await rm(path, { recursive: true });
+  if (!preserveDirectory) await rmdir(output);
 }
 
 async function inspectArtifacts(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) await inspectArtifacts(path);
+    if (entry.name === ".DS_Store") {
+      if (!entry.isFile()) refuse(path);
+    } else if (entry.isDirectory()) await inspectArtifacts(path);
     else if (
       !entry.isFile() ||
       (!/\.(js|d\.ts)$/u.test(entry.name) &&

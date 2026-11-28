@@ -29,7 +29,9 @@ Require all required boundaries to have outcome `passed`, eight mapped public mu
 Require the numeric/event checks, stable snapshots, expiry, bootstrap, CLI/MCP/extracted standalone journey and immutable byte readbacks.
 Require all four orphan-append/barrier interruptions to retain the old physical attempt and select a different claimed attempt.
 Require the fresh competing-call schedule to keep both supplied expectations unchanged, refuse B as busy while A holds ownership, then refuse the unchanged B as stale after A succeeds. This schedule uses no crash.
-Require all recorded child PIDs to have exited.
+Require every owned direct child to have exited at command completion. The final
+summary uses the captured completion observations because the OS can reuse a numeric PID.
+Read runtime process-group evidence at the individual fixture boundary.
 `model-only`, `failed` and `bug` are incomplete outcomes and exit nonzero.
 A `bug` result preserves a current-code counterexample. Never relabel it a passed gate.
 

@@ -38,6 +38,13 @@ Explain the shortest failing path in the product's words and compare it to the r
 Explain the successful state flow even when a separate property fails.
 The statechart tool's interpreter is separate from the pinned checker identity.
 
+[Selection and settlement](chart.mmd) is the statechart for the one-owner boundary in
+`PublicationBoundary.tla`. Run TLC with `chart.cfg`, then export with `view.mjs`.
+Repeat with `chart-ignore-expected.cfg` and `chart-settle-early.cfg`.
+The first fault selects after a stale expectation. The second settles after readback before retaining the receipt.
+The chart reduces the owner-held public journey to selection, readback, receipt and settlement.
+Use the complete suite for contention, restart, orphan handling and native policy.
+
 ## Scope
 
 [Coverage](coverage.md) maps actions, source functions, runtime observations and reductions.

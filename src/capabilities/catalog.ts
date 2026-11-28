@@ -1,3 +1,7 @@
+import {
+  retiredTaskOperationMessage,
+  retiredTaskOperations,
+} from "../commands/tasks-operate-command.js";
 import { createPublicationTools } from "../controls-publication/tools.js";
 import {
   createModuleActivityTools,
@@ -9,6 +13,14 @@ const buildPrerequisite =
   "built runtime from npm ci && npm run build; macOS compilation requires Xcode Command Line Tools (/usr/bin/xcrun clang)";
 const replayAccountingPrerequisite =
   "64-bit arm64 or x64; Node 24 with V8 13, or Node 25/26 with V8 14, for bounded mixed-ledger replay";
+const publicationCliArguments = {
+  "create-generated-candidate":
+    "--request <request-id> --identity <identity.json>",
+  "publish-generation":
+    "--request <request-id> --candidate <candidate-id> --bundle <bundle> (--expect-absent | --expected-head <sha256>)",
+  "inspect-candidate":
+    "--candidate <candidate-id> [--generation <generation-id>]",
+};
 
 export interface Capability {
   id: string;
@@ -24,6 +36,7 @@ export interface Capability {
   status: "supported";
   health: "not-observed";
   result: string;
+  usage?: string[];
   options?: Record<string, string>;
 }
 
@@ -103,6 +116,9 @@ export const cliCapabilities: Capability[] = [
       id: action.cli.join(" "),
       surface: "cli",
       invocation: `node dist/src/cli.js ${action.cli.join(" ")} --input <packet.json> --json`,
+      usage: [
+        `Usage: academic-os ${action.cli.join(" ")} --input <packet.json|-> [--json]`,
+      ],
       prerequisites: [...action.prerequisites],
       reads: ["selected and portable exact Module control closure"],
       writes: [...action.effects],
@@ -120,15 +136,14 @@ export const cliCapabilities: Capability[] = [
       result: `Strict ${action.input} to ${action.output}; actual CLI/MCP schema validated output; generated control evidence only.`,
     }),
   ),
-  ...[
-    "create-generated-candidate",
-    "publish-generation",
-    "inspect-candidate",
-  ].map(
-    (operation): Capability => ({
+  ...Object.entries(publicationCliArguments).map(
+    ([operation, arguments_]): Capability => ({
       id: `controls ${operation}`,
       surface: "cli",
-      invocation: `node dist/src/cli.js controls ${operation} --json`,
+      invocation: `node dist/src/cli.js controls ${operation} ${arguments_} --json`,
+      usage: [
+        `Usage: academic-os controls ${operation} ${arguments_} [--json]`,
+      ],
       prerequisites: [
         replayAccountingPrerequisite,
         "npm ci && npm run build",
@@ -444,19 +459,24 @@ export const cliCapabilities: Capability[] = [
       "test/cli/research-tasks-cli.test.ts",
     ],
   ),
-  ...["create", "change", "complete", "cancel"].map((action) =>
-    cli(
-      `tasks ${action}`,
-      [],
-      [
-        "retired direct-write alias; use tasks apply-plan and a fresh tasks refresh token",
-      ],
-      null,
-      [
-        "test/cli/tasks-operate-cli.test.ts",
-        "test/cli/research-tasks-cli.test.ts",
-      ],
-    ),
+  ...retiredTaskOperations.map(
+    (action): Capability => ({
+      ...cli(
+        `tasks ${action}`,
+        [],
+        [
+          "retired direct-write alias; use tasks apply-plan and a fresh tasks refresh token",
+        ],
+        null,
+        [
+          "test/cli/tasks-operate-cli.test.ts",
+          "test/cli/research-tasks-cli.test.ts",
+        ],
+      ),
+      invocation: `node dist/src/cli.js tasks ${action} --json`,
+      usage: [`Usage: academic-os tasks ${action} [--json]`],
+      result: retiredTaskOperationMessage,
+    }),
   ),
   {
     ...cli(
@@ -741,7 +761,7 @@ export const cliCapabilities: Capability[] = [
   },
 ];
 
-export function capabilityIndex(): object {
+export function capabilityIndex() {
   const actions = [...cliCapabilities];
   for (const operation of [
     "register",

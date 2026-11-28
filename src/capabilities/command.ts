@@ -10,7 +10,7 @@ import { parseArgumentTokens } from "../commands/argument-tokens.js";
 import { loadLocalConfig, resolveRoutineConfig } from "../config/index.js";
 import { OperationalError } from "../mounted/index.js";
 import { inspectRoutineExecutables } from "../routine/index.js";
-import { capabilityIndex } from "./catalog.js";
+import { type Capability, capabilityIndex } from "./catalog.js";
 import {
   type CheckProfile,
   checkProfiles,
@@ -22,7 +22,54 @@ import {
 } from "./checks.js";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const usage = `Usage: academic-os capabilities index|health|check|verify [health: --config <private-config>] [--profile ${Object.keys(checkProfiles).join("|")}] [--workflow ${verificationWorkflows.join("|")}] [--log <private-new-file>] [--json]`;
+const usage = `Usage: academic-os capabilities index|health|check|verify [index: --action <exact-id>] [health: --config <private-config>] [--profile ${Object.keys(checkProfiles).join("|")}] [--workflow ${verificationWorkflows.join("|")}] [--log <private-new-file>] [--json]`;
+
+async function indexActions(actions: Capability[]) {
+  const sourceReads = new Map<string, Promise<string>>();
+  return Promise.all(
+    actions.map(async (action) => ({
+      ...action,
+      usage: await usageForAction(action, sourceReads),
+      verification: {
+        status: action.tests.length > 0 ? "mapped" : "untested",
+        evidence: action.tests,
+        scope: "mapping only; run checks for current evidence",
+      },
+    })),
+  );
+}
+
+async function usageForAction(
+  action: Capability,
+  sourceReads: Map<string, Promise<string>>,
+): Promise<string[]> {
+  if (action.usage !== undefined) return action.usage;
+  if (action.id.startsWith("capabilities ")) return [usage];
+  const sourcePath = resolve(root, action.implementation);
+  if (action.id.startsWith("schedule "))
+    return [
+      `Usage: node ${sourcePath} --config <absolute-path> [--dry-run]\n       node ${sourcePath} --remove`,
+    ];
+  let sourceRead = sourceReads.get(sourcePath);
+  if (sourceRead === undefined) {
+    sourceRead = readFile(sourcePath, "utf8");
+    sourceReads.set(sourcePath, sourceRead);
+  }
+  const source = await sourceRead;
+  return [...source.matchAll(/Usage:[^"`\n]+| {2}cheatsheet-tool [^`\n]+/g)]
+    .map((match) => match[0])
+    .filter(
+      (line) =>
+        (!action.id.startsWith("tasks ") ||
+          line.includes(`academic-os ${action.id} `)) &&
+        (!action.id.startsWith("module ") ||
+          line.includes(`academic-os ${action.id} `)) &&
+        (!action.id.startsWith("cheatsheet ") ||
+          line.includes(
+            `cheatsheet-tool ${action.id.slice("cheatsheet ".length)}`,
+          )),
+    );
+}
 
 export async function runCapabilitiesCommand(
   arguments_: string[],
@@ -33,11 +80,12 @@ export async function runCapabilitiesCommand(
   const { values } = parseArgumentTokens({
     arguments: [operation ?? "", ...arguments_.slice(2)],
     command: operation ?? "",
-    valueFlags: ["--profile", "--workflow", "--log", "--config"],
+    valueFlags: ["--profile", "--workflow", "--log", "--config", "--action"],
     booleanFlags: ["--json"],
     usage,
   });
   if (
+    (operation !== "index" && values.has("--action")) ||
     (operation !== "check" && values.has("--profile")) ||
     (operation !== "verify" && values.has("--workflow")) ||
     (operation !== "health" && values.has("--config"))
@@ -48,54 +96,20 @@ export async function runCapabilitiesCommand(
   if (log !== undefined) await validateLogDestination(log);
   let result: object;
   if (operation === "index") {
-    const index = capabilityIndex() as {
-      actions: {
-        implementation: string;
-        id: string;
-        tests: string[];
-        usage?: string[];
-        verification?: object;
-      }[];
-    };
-    for (const action of index.actions) {
-      action.verification = {
-        status: action.tests.length > 0 ? "mapped" : "untested",
-        evidence: action.tests,
-        scope: "mapping only; run checks for current evidence",
-      };
-      if (action.id.startsWith("capabilities ")) {
-        action.usage = [usage];
-        continue;
-      }
-      if (action.id.startsWith("schedule ")) {
-        const scriptPath = resolve(root, action.implementation);
-        action.usage = [
-          `Usage: node ${scriptPath} --config <absolute-path> [--dry-run]\n       node ${scriptPath} --remove`,
-        ];
-        continue;
-      }
-      const source = await readFile(
-        resolve(root, action.implementation),
-        "utf8",
+    const index = capabilityIndex();
+    const actionId = values.get("--action");
+    const actions =
+      actionId === undefined
+        ? index.actions
+        : index.actions.filter(({ id }) => id === actionId);
+    if (actionId !== undefined && actions.length === 0)
+      throw new OperationalError(
+        "invalid-arguments",
+        "Unknown action ID. Read capabilities index --json for exact IDs.",
       );
-      action.usage = [
-        ...source.matchAll(/Usage:[^"`\n]+| {2}cheatsheet-tool [^`\n]+/g),
-      ]
-        .map((match) => match[0])
-        .filter(
-          (line) =>
-            (!action.id.startsWith("tasks ") ||
-              line.includes(`academic-os ${action.id} `)) &&
-            (!action.id.startsWith("module ") ||
-              line.includes(`academic-os ${action.id} `)) &&
-            (!action.id.startsWith("cheatsheet ") ||
-              line.includes(
-                `cheatsheet-tool ${action.id.slice("cheatsheet ".length)}`,
-              )),
-        );
-    }
     result = {
       ...index,
+      actions: await indexActions(actions),
       profiles: checkProfiles,
       workflows: verificationWorkflows,
       exitCodes: {

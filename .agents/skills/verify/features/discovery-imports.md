@@ -5,6 +5,7 @@ An agent discovers supported actions and reads importer lifecycle, counts and fr
 ## Sub-features
 
 - Index and help expose the same supported actions, prerequisites, effects and test mappings.
+- Exact action lookup returns the same metadata and usage in a one-action index.
 - Health distinguishes local tools from unobserved credentials and services.
 - Configuration validation reads strict UTF-8 JSON into schema-derived local, cohort or service types and reports only shape/version metadata.
 - Naming plans resolve accepted metadata against complete candidate and occupied sets without changing artifacts.
@@ -32,6 +33,7 @@ Preconditions: the parent skill's build and fresh doctor succeeded. Use syntheti
 
 ```sh
 node dist/src/cli.js --help > "$aos_proof/help.json"
+node dist/src/cli.js capabilities index --action "controls inspect-candidate" --json --log "$aos_proof/action.json"
 node dist/src/cli.js capabilities verify --workflow discovery --json --log "$aos_proof/discovery.json"
 node dist/src/cli.js capabilities verify --workflow imports --json --log "$aos_proof/imports.json"
 node dist/src/cli.js capabilities check --profile full --json --log "$aos_proof/full.json"
@@ -47,6 +49,9 @@ The discovery journey also drives portable and configured module inspection. It 
 The same journey validates full candidates through portable and configured CLI routes. It asserts complete role requirements, exact selected byte hashes, duplicate identities, missing and wrong-kind references, supersession cycles and revision blocks crossing unit boundaries. Public cases retain unknown historical target/status, distinguish coverage from unaided understanding and provider state, and cover native metadata, provisional assessments and evidence-backed decisions. Native consistency cases reject malformed raw names and link targets, repeated xattr names, conflicting known inode facts, incoherent roots, missing or nondirectory parents, bundle cycles and impossible calendar dates. Valid controls retain nested nonUTF8 paths, external and dangling links, unknown metadata and disputed alternatives without following links. Fixture manifests prove inspection and candidate validation leave bytes unchanged.
 Version2 fixtures retain 18 distinct roles and support 20 role/schema pairs. Only verification and learning-records gain v2 alternatives. Cases cover unsupported pairs, explicit foreign Module/component decisions, numeric versus weighting allocations and preserved historical assessment order. Fragment cases reject contradictory full-extraction and empty hashes across all supported extraction recipes; genuine unobserved subranges remain supported. Require unchanged inputs and matching human/JSON results. V2 reports `verification: not-implemented`; v1 retains its existing output shape.
 The mapped CLI journeys assert help parity, unsafe-log refusals, human/JSON import parity and receipt freshness.
+Discovery compares an exact CLI or MCP action against its full-index entry. It also checks an unknown ID,
+a partial ID, and retired Tasks CLI refusals. Use the listed replacement planning route for a write.
+After a discovery change, run the [action lookup skill](../../capability-discovery/SKILL.md).
 The duplicate cohort-mapping importer fixture compares mounted fixture UTF-8 contents before and after.
 The duplicate-flag fixture checks argument refusal without a file comparison. Successful import journeys assert output and classifications.
 The process-observer journey injects a failing process and a timeout, then proves a successful retry.
@@ -59,7 +64,8 @@ Run `fast` for formatting, lint, build and generated schema/runtime parity. `tes
 compiled test, while `privacy` runs the publication assertions. Verification-selection and
 rule-coverage changes require `coverage`, including passing behavioral rule evidence. Teaching
 and template changes require `templates`, including the synthetic cheatsheet journey. Covered
-ownership changes require the formal skill and `formal`. `full` retains the complete gate.
+ownership changes require the formal skill and `formal`. `full` runs the repository gate. The
+publication, Module activity, and publication formal profiles have separate commands.
 
 For workflow or prose changes, run relevant checks and compare source bytes with retained proof.
 Repeat heavy behavioral, template or formal checks when their source, selection or assertions

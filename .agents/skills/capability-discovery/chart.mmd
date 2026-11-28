@@ -1,0 +1,18 @@
+---
+title: "Agent action discovery"
+---
+stateDiagram-v2
+  s0: Awaiting a discovery request
+  s1: Incomplete or unknown ID requested
+  s2: Exact action requested
+  s3: Full index requested
+  s4: Full index returned
+  s5: Exact action returned
+  s6: Unknown ID refused
+  [*] --> s0
+  s0 --> s1: ask for the index
+  s0 --> s2: ask for the index
+  s0 --> s3: ask for the index
+  s1 --> s6: resolve action ID
+  s2 --> s5: resolve action ID
+  s3 --> s4: resolve action ID

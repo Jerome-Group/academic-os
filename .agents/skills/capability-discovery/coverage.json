@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "cc2a3d38effeb19d464e949ec8b714ccaaa653d5",
+    "src/capabilities/catalog.ts": "278148cc8089a64708092fb2d830d4e2809c9a98",
     "src/capabilities/command.ts": "77557a60fc470be3a0bce617a20cb3654d626430",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
     "src/controls-publication/command.ts": "88a793bcacb2829b3f81222fce5642251f50e4aa"

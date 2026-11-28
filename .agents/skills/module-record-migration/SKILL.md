@@ -1,14 +1,14 @@
 ---
 name: module-record-migration
-description: Check the Module JSON conversion preview after changes to supported records, format, path observation, or destination refusal.
+description: Verify Module JSON conversion and private Textbook Register staging after changes to projection, path observation, ownership, or recovery.
 ---
 
-# Module JSON record preview
+# Module JSON record migration
 
 A conversion candidate needs one supported YAML source and an unused destination.
 Returning a candidate when another destination or canonical selector exists can give later tooling two authorities.
 
-## Run
+## Preview
 
 Follow [verify](../verify/SKILL.md) for the build and external scratch and evidence paths.
 Drive the actual CLI through its fixture.
@@ -45,6 +45,37 @@ TLC checks seven observation categories for one record. The chart omits terminal
 The compiled fixture checks all four record types and observes the overall Module result.
 This is a read-only preview. It leaves concurrent snapshot, approval, application, interruption,
 rollback, domain authority, and provider parity to later migration verification.
+
+## Private Textbook Register staging
+
+Run `node --test dist/test/migration/textbook-stage-cli.test.js`. The fixture drives
+`migration stage-textbook` with the preview digests and reads the artifacts independently.
+Require the original YAML bytes and annotations, all extraction fields, extraction order,
+canonical JSON bytes and private receipt to match. Repeat the command and check that it reuses
+the saved file. Require refusal for an unsafe stage, stale source, invalid extraction and
+conflicting staged records. The fixture interrupts a real child after it saves the original
+and checks that the next invocation completes the same stage.
+
+Run pstack `/statechart` on [TextbookStage.tla](TextbookStage.tla) with
+`stage.cfg` and `stage-view.mjs` in owned external scratch. Require all invariants and
+deadlock checking to pass. Compare the output with [stage-chart.mmd](stage-chart.mmd).
+Run `stage-ignore-source.cfg` and `stage-skip-candidate.cfg` and require
+`ReceiptBindsCurrentSource` and `ReceiptHasEveryArtifact` to fail, respectively.
+In scratch, remove the pre-receipt `observeSource` call, rebuild and run the fixture named
+“withholds the receipt”. Require the assertion that the receipt is absent to fail.
+Restore the source and rerun the compiled fixture and both normal models.
+
+| Stage step | Product code |
+| --- | --- |
+| Inspect and claim ownership | `stageTextbookRegister` binds source and candidate hashes, validates extraction shape and the private directory, and calls `withJournalMutationOwner`. |
+| Retain payload and recover | `verifyStageFiles` requires an exact prefix. `writeStageFile` installs each record under the owner, then the caller syncs the directory. |
+| Return receipt | `stageTextbookRegister` observes the source before writing the receipt and reads back the full artifact set before returning. |
+
+The model checks one request with interrupted retries, a protected destination scope and sources
+that can become stale or compete with JSON. It abstracts the hash, file-system ownership,
+and durability primitives. The process fixture checks a killed child and a source change
+between candidate and receipt. Staging writes private evidence only. Module activation and
+eventual recovery from a machine or filesystem failure require separate checks.
 
 Compare [coverage.json](coverage.json) with the named Git blobs before using the result.
 The commit introducing the binding records the verified version. Refresh the bindings,

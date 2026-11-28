@@ -1,0 +1,35 @@
+---
+title: "Private Textbook Register staging"
+---
+stateDiagram-v2
+  s0: Awaiting stage request
+  s1: Inspect source and destination
+  s2: Stage refused
+  state "Staging" as s3 {
+    s4: No records written
+    s5: Source changed before receipt
+    s6: Intent retained
+    s7: Original retained
+    s8: Candidate retained
+  }
+  s9: Interrupted with retained prefix
+  s10: Read back completed stage
+  [*] --> s0
+  s0 --> s1: observe expected source and destination
+  s1 --> s2: refuse stale or unsafe input
+  s1 --> s4: confirm scope and claim write ownership
+  s4 --> s5: source changes or competing JSON appears
+  s4 --> s6: preserve exact preview binding
+  s5 --> s2: refuse changed source
+  s9 --> s4: confirm scope and claim write ownership
+  s6 --> s5: source changes or competing JSON appears
+  s6 --> s7: preserve original YAML bytes
+  s9 --> s2: refuse stale or unsafe input
+  s9 --> s6: confirm scope and claim write ownership
+  s7 --> s5: source changes or competing JSON appears
+  s7 --> s8: preserve canonical JSON bytes
+  s9 --> s7: confirm scope and claim write ownership
+  s8 --> s5: source changes or competing JSON appears
+  s8 --> s10: bind the current source and complete
+  s9 --> s8: confirm scope and claim write ownership
+  s3 --> s9: process stops

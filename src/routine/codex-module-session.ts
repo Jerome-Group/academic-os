@@ -109,7 +109,7 @@ Use bounded inventories and targeted excerpts, with explicit output limits and p
     input.schemaPath,
     "--output-last-message",
     input.resultPath,
-    input.prompt,
+    "Run the assigned Module Maintenance pass and return its structured report.",
   ];
 }
 

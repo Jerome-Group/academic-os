@@ -19,6 +19,8 @@ node --test dist/test/routine/codex-module-session.test.js
 
 Require both bulk cases, the single missing source, and the missing derived output cases to pass.
 The fixtures read the private work order, the actual session arguments, and independent postflight output.
+For initial and correction attempts, require one full assignment in the developer instructions
+and a short positional start message. Check that the full recovery instructions still survive.
 
 Copy `CurationHandoff.tla`, both configurations, and `view.mjs` to owned external scratch.
 Use pstack `/statechart` with `normal.cfg`, the repository's pinned TLC from
@@ -34,6 +36,21 @@ Run the same model with `retain-bulk.cfg`. It must fail `BulkRemainsObservation`
 In a scratch copy of `curationWorkOrder`, always return the observation with a zero bulk count.
 Build and run the same Module-session fixtures. Both bulk cases must fail.
 Restore the source, rebuild, and confirm the fixtures and unmodified model pass again.
+
+## Assignment delivery
+
+Run pstack `/statechart` on [PromptDelivery.tla](PromptDelivery.tla), with
+`delivery.cfg` and `delivery-view.mjs`. Compare [delivery-chart.mmd](delivery-chart.mmd).
+`duplicate-delivery.cfg` must violate `AssignmentExactlyOnce`. In a scratch product copy,
+restore the full assignment as the positional argument and rebuild. The compiled one-copy
+and byte-count assertions must fail. Restore and rerun.
+
+Retain before and after encoded argument bytes for the same representative work orders.
+Use an ephemeral read-only Codex CLI call against a synthetic work order to confirm the
+developer instructions reach the model and produce the expected structured result.
+The model check covers initial and correction delivery counts. The process receipts measure
+argument bytes and verify that synthetic result. Evaluate production token use and duration
+from completed scheduled receipts.
 
 ## Source and bounds
 

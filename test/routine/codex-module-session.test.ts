@@ -52,6 +52,15 @@ function flagValue(flag: string): string | undefined {
   return arguments_[arguments_.indexOf(flag) + 1];
 }
 
+function developerAssignment(arguments_: readonly string[]): string {
+  const prefix = "developer_instructions=";
+  const override = arguments_.find((argument) => argument.startsWith(prefix));
+  assert.ok(override);
+  const assignment: unknown = JSON.parse(override.slice(prefix.length));
+  assert.ok(typeof assignment === "string");
+  return assignment;
+}
+
 describe("the Codex invocation a module pass runs under", () => {
   it("runs headless, on the named model at the named effort", () => {
     assert.equal(arguments_[0], "exec");
@@ -189,9 +198,44 @@ describe("the Codex invocation a module pass runs under", () => {
     }
   });
 
-  it("expects a module folder rather than a checkout, and ends on the prompt", () => {
+  it("supplies the complete assignment once and starts the Module pass", () => {
     assert.ok(arguments_.includes("--skip-git-repo-check"));
-    assert.equal(arguments_.at(-1), "the morning's prompt");
+    assert.ok(
+      developerAssignment(arguments_).startsWith("the morning's prompt"),
+    );
+    assert.equal(
+      arguments_.filter((argument) => argument.includes("the morning's prompt"))
+        .length,
+      1,
+    );
+    assert.equal(
+      arguments_.at(-1),
+      "Run the assigned Module Maintenance pass and return its structured report.",
+    );
+  });
+
+  it("avoids sending a second copy of a large work order", () => {
+    const prompt = JSON.stringify({
+      findings: Array.from({ length: 100 }, (_, index) => ({
+        ruleId: "fixture-rule",
+        evidence: `Synthetic evidence for maintained finding ${index}`,
+      })),
+    });
+    const args = codexSessionArguments({
+      prompt,
+      schemaPath: "/state/result-schema.json",
+      resultPath: "/state/result.json",
+      writeJournalDirectory: "/state/write-journal",
+    });
+    assert.ok(developerAssignment(args).startsWith(prompt));
+    const oldPayload = [...args.slice(0, -1), prompt];
+    const argumentBytes = (values: string[]) =>
+      values.reduce((sum, value) => sum + Buffer.byteLength(value) + 1, 0);
+    assert.equal(
+      argumentBytes(oldPayload) - argumentBytes(args),
+      Buffer.byteLength(prompt) - Buffer.byteLength(args.at(-1) ?? ""),
+    );
+    assert.ok(argumentBytes(args) < argumentBytes(oldPayload) * 0.65);
   });
 });
 
@@ -281,24 +325,19 @@ describe("the module maintenance session", () => {
           ),
           originalSourceMap,
         );
-        const prompt = arguments_.at(-1) ?? "";
+        const instructions = developerAssignment(arguments_);
         const contextConfig = arguments_.indexOf(
           "features.context_management=false",
         );
         assert.ok(contextConfig > 0);
         assert.equal(arguments_[contextConfig - 1], "--config");
-        assert.match(prompt, /<maintenance-work-order>/u);
-        assert.match(prompt, /"learningSources"/u);
-        assert.match(prompt, /"documentation-lifecycle"/u);
-        const durableConfig = arguments_.find((argument) =>
-          argument.startsWith("developer_instructions="),
+        assert.match(instructions, /<maintenance-work-order>/u);
+        assert.match(instructions, /"learningSources"/u);
+        assert.match(instructions, /"documentation-lifecycle"/u);
+        assert.doesNotMatch(
+          arguments_.at(-1) ?? "",
+          /<maintenance-work-order>/u,
         );
-        assert.ok(durableConfig);
-        const instructions: unknown = JSON.parse(
-          durableConfig.slice("developer_instructions=".length),
-        );
-        assert.ok(typeof instructions === "string");
-        assert.ok(instructions.startsWith(prompt));
         assert.match(
           instructions,
           /Register JSONL uses the local event schema/u,
@@ -501,7 +540,7 @@ describe("the module maintenance session", () => {
       clock: () => new Date("2026-08-22T22:00:00.000Z"),
       runner: async ({ arguments: arguments_ }) => {
         invoked = true;
-        const prompt = arguments_.at(-1) ?? "";
+        const prompt = developerAssignment(arguments_);
         assert.match(prompt, /"status": "stale"/u);
         assert.match(prompt, /do not infer withdrawals/u);
         const resultPath =
@@ -627,7 +666,14 @@ describe("the module maintenance session", () => {
         const resultPath = flagFrom(arguments_, "--output-last-message");
         const artifacts = dirname(resultPath);
         if (calls === 2) {
-          assert.match(arguments_.at(-1) ?? "", /Bounded correction attempt/u);
+          assert.match(
+            developerAssignment(arguments_),
+            /Bounded correction attempt/u,
+          );
+          assert.doesNotMatch(
+            arguments_.at(-1) ?? "",
+            /Bounded correction attempt/u,
+          );
           await mkdir(join(moduleRoot, "30 Assessments", "10 Quizzes"));
           await writeSuccessfulJournal(
             join(
@@ -1064,7 +1110,7 @@ it("supplies the canonical safety procedure read-only from the production Module
         input.arguments.filter((argument) => argument === "--add-dir").length,
         1,
       );
-      const prompt = input.arguments.at(-1) ?? "";
+      const prompt = developerAssignment(input.arguments);
       assert.ok(prompt.includes(evidence.snapshotPath));
       assert.ok(prompt.includes(evidence.sha256));
       assert.ok(!prompt.includes("No verified safety procedure was supplied"));

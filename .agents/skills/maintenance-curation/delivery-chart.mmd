@@ -1,0 +1,13 @@
+---
+title: "Morning Codex assignment delivery"
+---
+stateDiagram-v2
+  s0: Awaiting Module attempt
+  s1: Correction prepared
+  s2: Initial work order prepared
+  s3: Complete assignment delivered once
+  [*] --> s0
+  s0 --> s1: prepare the requested attempt
+  s0 --> s2: prepare the requested attempt
+  s1 --> s3: start Codex with durable instructions
+  s2 --> s3: start Codex with durable instructions

@@ -6,6 +6,8 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
 
 - Morning curation puts actionable paths in a bounded worklist and reports bulk historical absences as one count. Independent postflight retains its own path observations and reports pending work and unavailable inputs.
 - Morning maintenance preserves Module scope, excludes overlapping runs and keeps journal evidence without a session deadline.
+- The [formal and compiled delivery checks](../../maintenance-curation/SKILL.md) cover one full
+  work order per initial or corrected attempt, with recovery instructions intact.
 - Repository status distinguishes healthy, attention and unobserved results.
 - Repository repair respects protected delivery and retained evidence.
 - Curation migration and rederivation preserve decision history.

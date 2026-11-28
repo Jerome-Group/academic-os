@@ -1,0 +1,32 @@
+---
+title: "Exact Task journal identity"
+---
+stateDiagram-v2
+  s0: No journal
+  s1: prepared: identity unknown
+  s2: rejected: identity unknown
+  s3: uncertain: identity unknown
+  s4: prepared: identity retained
+  s5: rejected: identity retained
+  s6: uncertain: identity retained
+  s7: verified: identity retained
+  s8: applied: identity retained
+  [*] --> s0
+  s0 --> s1: Persist plan before sending
+  s1 --> s2: Persist allowed result or retry
+  s1 --> s3: Persist allowed result or retry
+  s1 --> s4: Persist allowed result or retry
+  s1 --> s5: Persist allowed result or retry
+  s1 --> s6: Persist allowed result or retry
+  s1 --> s7: Persist allowed result or retry
+  s2 --> s5: Persist allowed result or retry
+  s3 --> s2: Persist allowed result or retry
+  s3 --> s5: Persist allowed result or retry
+  s3 --> s6: Persist allowed result or retry
+  s3 --> s7: Persist allowed result or retry
+  s4 --> s5: Persist allowed result or retry
+  s4 --> s6: Persist allowed result or retry
+  s4 --> s7: Persist allowed result or retry
+  s6 --> s5: Persist allowed result or retry
+  s6 --> s7: Persist allowed result or retry
+  s7 --> s8: Persist allowed result or retry

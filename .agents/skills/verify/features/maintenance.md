@@ -5,6 +5,9 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
 ## Sub-features
 
 - Morning curation puts actionable paths in a bounded worklist and reports bulk historical absences as one count. Independent postflight retains its own path observations and reports pending work and unavailable inputs.
+- The [historical-key checks](../../maintenance-curation/SKILL.md#historical-ntulearn-root-keys)
+  require the exact declared NTULearn root and current source digest before reusing a historical
+  register decision. Missing, changed or competing evidence leaves the source actionable.
 - Morning maintenance preserves Module scope, excludes overlapping runs and keeps journal evidence without a session deadline.
 - The [formal and compiled delivery checks](../../maintenance-curation/SKILL.md) cover one full
   work order per initial or corrected attempt, with recovery instructions intact.

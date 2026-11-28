@@ -52,6 +52,26 @@ The model check covers initial and correction delivery counts. The process recei
 argument bytes and verify that synthetic result. Evaluate production token use and duration
 from completed scheduled receipts.
 
+## Historical NTULearn root keys
+
+Run `node --test dist/test/routine/observe-maintenance-curation.test.js`. The historical-key
+fixture must reconcile one matching file and keep changed bytes, links, wrong roots, conflicting
+keys and a current open decision actionable. Removing a receipt also prevents historical reuse.
+In an isolated copy, bypass only the source-digest comparison. The same-length changed-byte
+fixture must fail. Restore and rerun the compiled observer and Module session checks.
+
+Run pstack `/statechart` on `HistoricalCurationKeys.tla` with `historical.cfg` and
+`historical-view.mjs`. Compare [historical-chart.mmd](historical-chart.mmd).
+`historical-ignore-digest.cfg` must violate `ReuseNeedsExactBytes`.
+
+`observeMaintenanceCuration` checks complete inventory, current receipts and current decisions
+before consulting `historicalCurationSources`. The latter matches one historical root key to an
+ordinary source in its exact declared destination and compares its SHA-256. Until the digest
+matches, the source stays actionable. Existing destination and decision checks still apply.
+The model bounds one observation; the runtime restricts candidate reads to at most 100 files and
+32 MiB per observation. It proves the matched source bytes at observation time. Output bytes,
+provider-wide consistency and model completion require separate evidence.
+
 ## Source and bounds
 
 | Model step | Product code |

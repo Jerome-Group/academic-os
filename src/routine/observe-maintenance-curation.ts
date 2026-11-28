@@ -1,15 +1,16 @@
+import type { Inventory, ModuleControls } from "../conformance/types.js";
+import { validateCurationRegister } from "../conformance/validate-curation-register.js";
 import {
   readDefinitionImporterSources,
   validateDefinition,
 } from "../conformance/validate-definition.js";
-import { validateCurationRegister } from "../conformance/validate-curation-register.js";
-import type { Inventory, ModuleControls } from "../conformance/types.js";
 import {
   readCurationRegisterEvents,
   standingCurationItems,
   walkedCurationItems,
 } from "../curation/read-curation-register.js";
 import { unnumberedSourcePath } from "../curation/unnumbered-source-path.js";
+import { historicalCurationSources } from "./historical-curation-sources.js";
 import type { MaintenanceImportObservation } from "./module-maintenance-work-order.js";
 
 export type CurationAttention =
@@ -32,17 +33,19 @@ export interface MaintenanceCurationObservation {
   };
   worklist: Array<{ kind: CurationAttention; key: string; paths: string[] }>;
   omittedItems: number;
+  historicalKeyMatches?: number;
 }
 
-// This observer proves path coverage only. Classification, materialization and byte equality remain
-// the Curation procedure's responsibility, even when a standing decision and its output both exist.
-export function observeMaintenanceCuration(input: {
+// Curation decisions stay with the procedure. Historical destination keys require a source digest
+// before they can satisfy the same path checks as current keys.
+export async function observeMaintenanceCuration(input: {
   module: string;
   semester: string;
+  moduleRoot?: string;
   inventory: Inventory;
   controls: ModuleControls;
   imports: MaintenanceImportObservation;
-}): MaintenanceCurationObservation {
+}): Promise<MaintenanceCurationObservation> {
   const problems: string[] = [];
   if (input.inventory.provenance?.completeness !== "complete")
     problems.push(
@@ -95,14 +98,15 @@ export function observeMaintenanceCuration(input: {
   const pathCounts = new Map<string, number>();
   for (const { path } of input.inventory.entries)
     pathCounts.set(path, (pathCounts.get(path) ?? 0) + 1);
-  const standing = registerValid
-    ? standingCurationItems(
-        walkedCurationItems(
-          readCurationRegisterEvents(input.controls.curationRegister ?? ""),
-          sources.map(({ integration }) => integration),
-        ),
-      )
+  const events = registerValid
+    ? readCurationRegisterEvents(input.controls.curationRegister ?? "")
     : [];
+  const standing = standingCurationItems(
+    walkedCurationItems(
+      events,
+      sources.map(({ integration }) => integration),
+    ),
+  );
   const decisions = new Map(standing.map((item) => [item.key, item]));
   const mirror = new Map<string, string[]>();
   const pendingMetadata = new Map<string, string[]>();
@@ -170,13 +174,34 @@ export function observeMaintenanceCuration(input: {
 
   for (const [key, paths] of pendingMetadata)
     add("requires-decision", key, paths);
-  for (const [key, paths] of mirror) {
+  const historical = historicalCurationSources({
+    moduleRoot: problems.length === 0 ? input.moduleRoot : undefined,
+    roots: sources
+      .filter(({ integration }) => integration === "ntulearn")
+      .flatMap(({ destinations }) => destinations)
+      .filter((root) => root === "NTULearn" || root === "NTULearn_Tutorial"),
+    events,
+  });
+  let historicalKeyMatches = 0;
+  for (const [key, paths] of [...mirror].sort(([a], [b]) =>
+    compareText(a, b),
+  )) {
     if (paths.length > 1) {
       add("normalized-path-collision", key, paths);
       continue;
     }
     if (!registerValid) continue;
-    const item = decisions.get(key);
+    const direct = decisions.get(key);
+    const path = paths[0];
+    const alias =
+      direct === undefined && path !== undefined
+        ? await historical(entries.get(path))
+        : undefined;
+    if (alias) {
+      standing.push({ ...alias, key });
+      historicalKeyMatches++;
+    }
+    const item = direct ?? alias;
     if (item === undefined || item.standing.decision === "withdrawn")
       add("unrecorded", key, paths);
     else if (item.standing.decision === "requires-decision")
@@ -240,6 +265,7 @@ export function observeMaintenanceCuration(input: {
     counts,
     worklist: worklist.slice(0, 100),
     omittedItems: Math.max(0, worklist.length - 100),
+    ...(historicalKeyMatches === 0 ? {} : { historicalKeyMatches }),
   };
 }
 

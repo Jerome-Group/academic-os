@@ -1,8 +1,8 @@
 {
-  "productRevision": "79bbb36dc18c726f25349fd7266bfd88c21360c9",
+  "productRevision": "2bc8db822218899c9443b928eb245a99dace54f8",
   "base": "b81c7635a8122f11cd2e174842b036e8584ecbb3",
   "planningRevision": "c13d4b1af465ee7efa4cea380d77af83f6150c62",
-  "status": "Current source applicability mapping checked during the full candidate run recorded in coverage.json",
+  "status": "Current source applicability mapping checked in the selected record candidate run recorded in coverage.json",
   "properties": [
     {
       "id": "P1",

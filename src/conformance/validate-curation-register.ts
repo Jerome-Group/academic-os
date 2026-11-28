@@ -38,13 +38,13 @@ export function validateCurationRegister(source: string | undefined): Finding {
       "An empty register contains no malformed events.",
     );
   }
-  const problems: string[] = [];
   const lines = source.split(/\r?\n/);
   if (lines.at(-1) === "") lines.pop();
+  const records = lines.map((line) => ({ line, problems: [] as string[] }));
   const parsed: Array<Record<string, unknown> | undefined> = [];
   const hashes = new Map<string, number[]>();
   const eventProblems: string[][] = [];
-  for (const [index, line] of lines.entries()) {
+  for (const [index, { line, problems }] of records.entries()) {
     const lineNumber = index + 1;
     eventProblems.push([]);
     if (line.trim() === "") {
@@ -55,10 +55,8 @@ export function validateCurationRegister(source: string | undefined): Finding {
     let value: unknown;
     try {
       value = JSON.parse(line);
-    } catch (error) {
-      problems.push(
-        `Line ${lineNumber} is not JSON: ${error instanceof Error ? error.message : String(error)}.`,
-      );
+    } catch {
+      problems.push(`Line ${lineNumber} is not JSON.`);
       parsed.push(undefined);
       continue;
     }
@@ -69,7 +67,8 @@ export function validateCurationRegister(source: string | undefined): Finding {
   }
   const reconciled = new Set<number>();
   const destinationsReconciled = new Set<number>();
-  for (const [index, event] of parsed.entries()) {
+  for (const [index, { problems }] of records.entries()) {
+    const event = parsed[index];
     if (!event) continue;
     if (event.reconciliation === "original-curated-destination-unrecorded") {
       const targetIndex = reconcileMissingDestination({
@@ -164,7 +163,8 @@ export function validateCurationRegister(source: string | undefined): Finding {
     }
     reconciled.add(targetIndex);
   }
-  for (const [index, entries] of eventProblems.entries()) {
+  for (const [index, { problems }] of records.entries()) {
+    const entries = eventProblems[index] ?? [];
     problems.push(
       ...entries.filter(
         (problem) =>
@@ -173,14 +173,14 @@ export function validateCurationRegister(source: string | undefined): Finding {
             `Line ${index + 1} curated decision requires destination.`,
       ),
     );
-  }
-  for (const [index, event] of parsed.entries()) {
+    const event = parsed[index];
     if (event && !Object.hasOwn(event, "timestamp") && reconciled.has(index))
       continue;
     if (event && !nonEmptyString(event.timestamp)) {
       problems.push(`Line ${index + 1} requires non-empty timestamp.`);
     }
   }
+  const problems = records.flatMap((record) => record.problems);
   return problems.length === 0
     ? controlFinding(
         "MF-CURATION-001",

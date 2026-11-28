@@ -49,6 +49,12 @@ it("normal rebuilds remove deleted modules and tests and execute the current sou
     "dist/test/build/retired.test.d.ts",
   ])
     assert.ok((await lstat(join(installation, path))).isFile(), path);
+  const finderMetadata = join(installation, "dist/.DS_Store");
+  await writeFile(finderMetadata, "root Finder metadata");
+  await writeFile(
+    join(installation, "dist/src/retired/.DS_Store"),
+    "generated tree Finder metadata",
+  );
 
   await rename(retiredSource, join(installation, "src/current"));
   await writeFile(
@@ -66,6 +72,7 @@ it("normal rebuilds remove deleted modules and tests and execute the current sou
   );
 
   run({ cwd: installation, program: "npm", args: ["run", "build"] });
+  assert.equal(await readFile(finderMetadata, "utf8"), "root Finder metadata");
   const tests = run({ cwd: installation, program: "npm", args: ["test"] });
   assert.match(tests.stdout, /current branch suite/u);
   assert.doesNotMatch(
@@ -118,11 +125,13 @@ it("refuses unsupported output entries before removing generated files", async (
   for (const { kind, path } of [
     { kind: "directory-link", path: "src/unowned" },
     { kind: "file-link", path: "src/unowned.js" },
+    { kind: "file-link", path: ".DS_Store" },
     { kind: "file", path: "src/notes.txt" },
     { kind: "directory", path: "unowned" },
+    { kind: "directory", path: "src/.DS_Store" },
   ])
-    await context.test(kind, async (child) => {
-      const { root, installation } = await buildFixture(child);
+    await context.test(`${kind} at ${path}`, async (child) => {
+      const { root, installation } = await cleanerFixture(child);
       const output = join(installation, "dist");
       await mkdir(join(output, "src"), { recursive: true });
       const generated = join(output, "src/previous.js");
@@ -138,7 +147,13 @@ it("refuses unsupported output entries before removing generated files", async (
       else if (kind === "directory") await mkdir(unexpected);
       else await writeFile(unexpected, "unknown real file\n");
 
-      assertBuildRefused(installation);
+      const result = run({
+        cwd: installation,
+        program: process.execPath,
+        args: ["scripts/clean-build-output.mjs"],
+        expectedStatus: 1,
+      });
+      assert.match(result.stderr, /Refusing to clean build output/u);
       assert.equal(
         await readFile(generated, "utf8"),
         "previous compiled output\n",
@@ -180,9 +195,7 @@ it("refuses an output location outside the owned build directory", async (contex
 });
 
 async function buildFixture(context: TestContext) {
-  const root = await mkdtemp(join(tmpdir(), "academic-build-provenance-"));
-  context.diagnostic(`Retained build fixture ${root}`);
-  const installation = join(root, "installation with spaces");
+  const { root, installation } = await fixtureRoot(context);
   await mkdir(join(installation, "src"), { recursive: true });
   await mkdir(join(installation, "test/build"), { recursive: true });
   for (const name of [
@@ -205,6 +218,22 @@ async function buildFixture(context: TestContext) {
     join(installation, "source-sentinel.txt"),
     "outside the compiler output\n",
   );
+  return { root, installation };
+}
+
+async function cleanerFixture(context: TestContext) {
+  const { root, installation } = await fixtureRoot(context);
+  await mkdir(join(installation, "scripts"), { recursive: true });
+  await cp("tsconfig.json", join(installation, "tsconfig.json"));
+  const script = "scripts/clean-build-output.mjs";
+  await cp(script, join(installation, script));
+  return { root, installation };
+}
+
+async function fixtureRoot(context: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), "academic-build-provenance-"));
+  context.diagnostic(`Retained build fixture ${root}`);
+  const installation = join(root, "installation with spaces");
   return { root, installation };
 }
 

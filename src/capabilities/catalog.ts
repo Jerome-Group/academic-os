@@ -222,6 +222,32 @@ export const cliCapabilities: Capability[] = [
       "Read-only JSON conversion preview with source and candidate checksums, absence, and refusal evidence. No files are written or admitted.",
   },
   {
+    ...cli(
+      "migration stage-textbook",
+      ["private immutable staging bytes, intent and receipt"],
+      [],
+      "migration records",
+      ["test/migration/textbook-stage-cli.test.ts"],
+    ),
+    invocation:
+      "node dist/src/cli.js migration stage-textbook --root <module-root> --stage-dir <private-directory> --source-sha256 <preview-sha256> --candidate-sha256 <preview-sha256> --json",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "ordinary private mode 0700 stage directory outside the Module and repository",
+      "local state with reliable SQLite filesystem locking",
+      "source and candidate checksums from the compiled conversion preview",
+    ],
+    reads: [
+      "exact Textbook Register source, candidate path presence and staging records",
+    ],
+    usage: [
+      "academic-os migration stage-textbook --root <module-root> --stage-dir <private-directory> --source-sha256 <preview-sha256> --candidate-sha256 <preview-sha256> --json",
+    ],
+    result:
+      "Durable private Textbook Register staging receipt or refusal. No Module writes or activation.",
+  },
+  {
     id: "migration inventory",
     surface: "cli",
     invocation:

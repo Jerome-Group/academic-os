@@ -2,6 +2,7 @@
 
 import { runMigrationInventoryCommand } from "./commands/migration-inventory-command.js";
 import { runMigrationRecordsCommand } from "./commands/migration-records-command.js";
+import { runMigrationStageTextbookCommand } from "./commands/migration-stage-textbook-command.js";
 import { runCapabilitiesCommand } from "./capabilities/command.js";
 import { runAuditCommand } from "./commands/audit-command.js";
 import { runCalendarPromoteCommand } from "./commands/calendar-promote-command.js";
@@ -65,6 +66,11 @@ try {
     await runMigrationInventoryCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "migration" && arguments_[1] === "records") {
     await runMigrationRecordsCommand(arguments_.slice(1), json);
+  } else if (
+    arguments_[0] === "migration" &&
+    arguments_[1] === "stage-textbook"
+  ) {
+    await runMigrationStageTextbookCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "config" && arguments_[1] === "validate") {
     await runConfigValidateCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "naming" && arguments_[1] === "plan") {

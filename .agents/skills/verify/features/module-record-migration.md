@@ -9,11 +9,16 @@ before a migration. The preview prints paths and checksums and leaves the record
 - Use UTF-8 JSON with sorted object keys and one final newline.
 - Preserve Source Map declaration order in a JSON array.
 - Record absent controls and existing destinations. Flag source comments for later preservation.
+- Stage and verify one Textbook Register outside the Module using both preview digests.
 
 ## How to get to it (user POV)
 
 Use `migration records --root <module-root> --json` against an ordinary Module directory.
 Select the Module code as the root basename.
+For a private Textbook Register stage, look up `migration stage-textbook` with
+`capabilities index --action "migration stage-textbook" --json`. Use an existing mode 0700
+directory outside the Module and repository. Allow the stage to retain its original YAML
+and candidate JSON and read `receipt.json` for the accepted hashes.
 
 ## Driving it with the compiled CLI
 
@@ -27,10 +32,11 @@ node dist/src/cli.js capabilities verify --workflow discovery --json --log "$aos
 Read both the process outcome and the fixture result. Require byte-identical repeat output,
 exact source and candidate digest checks, and the expected refusal when input is unsafely
 representable or the destination exists.
+For staging, run the focused process fixture and follow its interruption and stale-source checks.
 
 ## Gotchas
 
 The plan describes observed files one record at a time. It grants no activation or publication
 authority. Live rollout also requires CLI and MCP writer/readback, consumer parity, an interruption
-recovery proof, and readback on the actual Module cohort. A candidate checksum establishes none of
-those later outcomes.
+recovery proof at the Module boundary, and readback on the actual Module cohort. The private
+stage keeps the source untouched and leaves final authority with the Module's existing records.

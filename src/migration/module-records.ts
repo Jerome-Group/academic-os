@@ -111,7 +111,7 @@ export function planModuleJsonRecords(input: {
   };
 }
 
-function projectModuleRecord(
+export function projectModuleRecord(
   kind: RecordKind,
   module: string,
   bytes: Uint8Array,

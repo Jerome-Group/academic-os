@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "seed-templates/AGENTS.template.md": "fa6671cf8d0a3adba3a749275f51da19df4dbe6a",
+    "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
+    "src/commands/pinned-refresh-command.ts": "b10e366a9f5ad346431b826b950cd9fb48eba529",
+    "src/mounted/ensure-materialized.ts": "f5e04639b3f45c9cdb3f4f7626e4376020feabda",
+    "src/mounted/replace-mounted-file.ts": "15daaaa8b11fde7541e05f02b8ec592bf9719d70",
+    "src/pinned/backup-pinned-copy.ts": "29014c4e0b6651ee88602f00c99fe0283c4dcb2f",
+    "src/pinned/execute-pinned-document-refresh.ts": "412da0b944fef6c070d8f1d13d007a1e0ae83ad4",
+    "src/pinned/observe-cohort-pinned-copies.ts": "c46928034776ab8161b3cb2aadbbe695178d6ad6",
+    "src/pinned/pinned-copy-io.ts": "1533736dc5ff26ae1f2628d64e250407ad1318d0",
+    "src/pinned/plan-pinned-document-refresh.ts": "59ba0d990a7aeec1a678eefe4cdbe94c5143271c",
+    "test/cli/pinned-refresh-cli.test.ts": "5d9dabf9d8a8b6d6cf0468575193e02663def2bf"
+  }
+}

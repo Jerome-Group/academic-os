@@ -1,0 +1,19 @@
+---
+title: "Scoped pinned document refresh"
+---
+stateDiagram-v2
+  s0: Awaiting refresh
+  s1: Exact historical document selected
+  s2: Original bytes backed up
+  s3: Previewed source changed
+  s4: Selected copy updated and read back
+  s5: Refresh refused
+  s6: Backed-up source changed
+  [*] --> s0
+  s0 --> s1: preview one historical cohort and path
+  s1 --> s2: verify and retain the original
+  s1 --> s3: source bytes change
+  s2 --> s4: replace and reread the selected copy
+  s2 --> s6: source bytes change
+  s3 --> s5: refuse a stale source
+  s6 --> s5: refuse a stale source

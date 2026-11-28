@@ -137,6 +137,81 @@ async function treeSnapshot(root: string) {
 }
 
 describe("academic-os pinned refresh", () => {
+  it("refreshes and verifies only AGENTS.md in a selected historical semester", async () => {
+    const fixture = await cohortFixture(["MH2100"]);
+    const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
+    config.semesters.Y1S2 = {
+      root: "Modules/Y1S2",
+      status: "past",
+      modules: ["AB1234"],
+    };
+    await writeFile(fixture.configPath, JSON.stringify(config));
+    const historical = join(config.driveMount, "Modules/Y1S2/AB1234");
+    await mkdir(join(historical, "docs"), { recursive: true });
+    const oldAgents =
+      "# Historical instructions\r\nEvidence from the old version.\r\n";
+    const agents = join(historical, "AGENTS.md");
+    const nearby = join(historical, teachingProcedure);
+    await writeFile(agents, oldAgents);
+    await writeFile(nearby, "# Nearby pinned copy\n");
+    await writeFile(join(historical, "local-notes.md"), "# Local notes\n");
+    const previous = await treeSnapshot(config.driveMount);
+    const args = [
+      "pinned",
+      "refresh",
+      "--config",
+      fixture.configPath,
+      "--semester",
+      "Y1S2",
+      "--document",
+      "AGENTS.md",
+      "--json",
+    ];
+    const preview = await runCli(...args);
+    assert.equal(preview.exitCode, 1, preview.stdout);
+    const plan = JSON.parse(preview.stdout);
+    assert.deepEqual(
+      plan.rewrites.map(
+        ({ path, semester }: { path: string; semester: string }) => ({
+          path,
+          semester,
+        }),
+      ),
+      [{ path: "AGENTS.md", semester: "Y1S2" }],
+    );
+    assert.deepEqual(await treeSnapshot(config.driveMount), previous);
+
+    const apply = await runCli(...args, "--apply");
+    assert.equal(apply.exitCode, 0, apply.stdout);
+    const result = JSON.parse(apply.stdout);
+    assert.equal(result.rewritten, 1);
+    const current = await readFile(agents, "utf8");
+    assert.equal(
+      current,
+      interpolateModuleCode(
+        testModuleContract.pinnedDocuments.agents,
+        "AB1234",
+      ),
+    );
+    assert.match(current, /capabilities index --action/u);
+    const retained = (await readFile(result.journal, "utf8"))
+      .trimEnd()
+      .split("\n")
+      .map((row) => JSON.parse(row))
+      .find(({ type }) => type === "backup");
+    assert.equal(await readFile(retained.backup, "utf8"), oldAgents);
+    const changed = "Modules/Y1S2/AB1234/AGENTS.md";
+    assert.deepEqual(
+      (await treeSnapshot(config.driveMount)).filter(
+        ({ path }) => path !== changed,
+      ),
+      previous.filter(({ path }) => path !== changed),
+    );
+    const repeat = await runCli(...args, "--apply");
+    assert.equal(repeat.exitCode, 0, repeat.stdout);
+    assert.equal(JSON.parse(repeat.stdout).rewritten, 0);
+  });
+
   it("reports a current cohort and exits zero", async () => {
     const fixture = await cohortFixture();
 

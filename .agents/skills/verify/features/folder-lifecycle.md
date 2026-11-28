@@ -10,6 +10,8 @@ The CLI audits configured folders, previews changes and publishes approved contr
 - Seed and repair apply hold one same-host owner for the exact journal before continuation reads and effects; reliable private SQLite locking is required.
 - Audit and cohort audit report contract violations and retain observations.
 - Pinned refresh backs up originals and replaces only owned controls.
+- [Scoped pinned refresh](../../pinned-refresh/SKILL.md) checks the exact historical cohort
+  and path, original-byte backup, replacement and repeat readback.
 - Repair previews an approved plan and enforces identity and recovery requirements.
 
 ## How to get to it (user POV)
@@ -18,6 +20,8 @@ Use the index entries for `seed`, `audit`, `repair` and `pinned refresh`.
 Audit an academic configuration without an explicit target to select its cohort.
 Seed and audit support `--research-project`.
 Pinned refresh also supports `--research-project` and requires academic/cohort configuration.
+For one Module cohort and document, select `--semester <id> --document AGENTS.md`.
+Preview first and check that all reported replacements have the selected semester and path.
 Read each action's current usage before selecting a target or using `--apply`.
 
 ## Driving it with the compiled CLI

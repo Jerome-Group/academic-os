@@ -44,7 +44,15 @@ export function journalProcess(
   child.stderr.on("data", (chunk) => {
     stderr += String(chunk);
   });
-  const watchdog = setTimeout(() => child.kill("SIGKILL"), 45_000);
+  let watchdog: NodeJS.Timeout | undefined;
+  const waitFor = (phase: string) => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      stderr += `\nJournal fixture timed out during ${phase}.\n`;
+      child.kill("SIGKILL");
+    }, 45_000);
+  };
+  waitFor("startup");
   t.after(() => {
     clearTimeout(watchdog);
     if (child.exitCode === null && child.signalCode === null)
@@ -54,6 +62,7 @@ export function journalProcess(
     messages.push(message);
     if (typeof message !== "object" || message === null || !("kind" in message))
       return;
+    if (message.kind === "barrier") waitFor("barrier hold");
     for (const waiter of waiters.splice(0)) {
       if (message.kind === waiter.kind) waiter.resolve();
       else waiters.push(waiter);
@@ -89,6 +98,10 @@ export function journalProcess(
   return {
     child,
     done,
+    release() {
+      waitFor("resume");
+      child.send("release");
+    },
     async wait(kind: string) {
       if (
         messages.some(

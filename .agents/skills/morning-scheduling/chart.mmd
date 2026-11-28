@@ -1,0 +1,18 @@
+---
+title: "Morning Module session scheduling"
+---
+stateDiagram-v2
+  s0: Shared prelude
+  s1: Ready for Module work
+  s2: 1 Module sessions active
+  s3: 2 Module sessions active
+  s4: Every Module finished
+  s5: Report published
+  [*] --> s0
+  s0 --> s1: finish the prelude
+  s1 --> s2: start the next configured Module
+  s2 --> s1: record a Module outcome
+  s2 --> s3: start the next configured Module
+  s3 --> s2: record a Module outcome
+  s2 --> s4: record a Module outcome
+  s4 --> s5: publish the cohort report

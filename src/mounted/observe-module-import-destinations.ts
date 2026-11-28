@@ -5,6 +5,11 @@ import { validateDefinition } from "../conformance/validate-definition.js";
 import { OperationalError } from "../operational-error.js";
 import { isContainedBy } from "./is-contained-by.js";
 import { readSafeFile } from "./read-safe-file.js";
+import {
+  readSelectedControls,
+  selectedControl,
+  selectedControlEvidence,
+} from "./read-selected-control.js";
 import { resolveTarget } from "./resolve-target.js";
 import type { LocalConfig } from "./types.js";
 
@@ -16,13 +21,21 @@ export async function observeModuleImportDestinations(
   config: LocalConfig,
 ): Promise<{
   roots: Array<{ destination: string; physical: ImportDirectoryObservation }>;
+  selectedControls?: ReturnType<typeof selectedControlEvidence>;
 }> {
   const target = await resolveTarget(config);
-  const source = await readSafeFile(
+  const selected = await readSelectedControls(
     target.moduleRoot,
-    ["00 Module Admin", "10 Module Definition.yaml"],
-    "Module Definition",
+    target.module,
+    target.semester,
   );
+  const source = selected
+    ? selectedControl(selected, "definition").text
+    : await readSafeFile(
+        target.moduleRoot,
+        ["00 Module Admin", "10 Module Definition.yaml"],
+        "Module Definition",
+      );
   const validation = validateDefinition(source, target.module, target.semester);
   const problems = validation.findings.filter(
     ({ status }) => status !== "pass",
@@ -34,6 +47,9 @@ export async function observeModuleImportDestinations(
     );
   }
   return {
+    ...(selected
+      ? { selectedControls: selectedControlEvidence(selected) }
+      : {}),
     roots: await Promise.all(
       validation.importerRoots.map(async (destination) => ({
         destination,

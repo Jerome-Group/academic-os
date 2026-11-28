@@ -1,5 +1,9 @@
 import { planCohortAudit, type CohortSelection } from "../cohort/index.js";
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
+import {
+  selectedAuthorityFinding,
+  selectedAuthorityText,
+} from "../conformance/selected-control-authority.js";
 import { auditModuleControls } from "../conformance/audit-module-controls.js";
 import { readControlDocument } from "../conformance/control-document.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
@@ -46,6 +50,7 @@ type NextAction = {
 
 interface ModuleReadiness {
   module: ConfiguredModule;
+  selectedControls?: MountedAuditInputResult["selectedControls"];
   outcome: Readiness;
   checks: {
     controls: ReadinessCheck<AuditResult>;
@@ -89,9 +94,19 @@ export async function runOfferingReadiness(input: {
       observedAt: input.observedAt,
       maxAgeHours: input.maxAgeHours,
     });
+    let selectedControls: MountedAuditInputResult["selectedControls"];
     let mountedChecks: Omit<ModuleReadiness["checks"], "imports">;
     try {
-      const mounted = await inspectMountedModule(config);
+      const mounted = await inspectMountedModule(config, { controls: "any" });
+      selectedControls = mounted.selectedControls;
+      if (
+        mounted.controlRead.kind !== "legacy" &&
+        mounted.controlRead.kind !== "selected"
+      )
+        throw new OperationalError(
+          "invalid-target",
+          "Canonical readiness is unavailable.",
+        );
       mountedChecks = {
         controls: assessControls(mounted, contract),
         learningMaterials: assessMaterials(mounted),
@@ -110,7 +125,13 @@ export async function runOfferingReadiness(input: {
       Object.values(checks).map(({ status }) => status),
     );
     const module = { semester: config.semester, module: config.module };
-    modules.push({ module, outcome, checks, nextActions: nextActions(checks) });
+    modules.push({
+      module,
+      outcome,
+      checks,
+      nextActions: nextActions(checks),
+      ...(selectedControls === undefined ? {} : { selectedControls }),
+    });
   }
   return {
     schemaVersion: 1,
@@ -157,6 +178,9 @@ function assessControls(
         moduleCode: mounted.target.module,
         semester: mounted.target.semester,
         controls: mounted.controls,
+        ...(mounted.selectedControls === undefined
+          ? {}
+          : { selectedControls: mounted.selectedControls }),
       },
       contract.value,
     );
@@ -179,13 +203,18 @@ function assessMaterials(
   mounted: MountedAuditInputResult,
 ): ReadinessCheck<LearningMaterialsAssessment> {
   try {
-    const sourceMap = mounted.inventory.entries.some(
-      ({ path, kind }) =>
-        path === moduleControlPaths.sourceMap && kind === "file",
-    )
-      ? mounted.controls.sourceMap
-      : undefined;
+    const sourceMap =
+      mounted.selectedControls !== undefined ||
+      mounted.inventory.entries.some(
+        ({ path, kind }) =>
+          path === moduleControlPaths.sourceMap && kind === "file",
+      )
+        ? mounted.controls.sourceMap
+        : undefined;
     const evidence = assessLearningMaterials(sourceMap, mounted.inventory);
+    evidence.problems = evidence.problems.map((problem) =>
+      selectedAuthorityText(problem, mounted.selectedControls),
+    );
     const status =
       evidence.outcome === "available"
         ? "ready"
@@ -208,7 +237,10 @@ function assessTasks(
       mounted.target.semester,
     );
     const source = mounted.controls.taskRegister;
-    const validation = validateTaskRegister(source, definition.importerRoots);
+    const validation = selectedAuthorityFinding(
+      validateTaskRegister(source, definition.importerRoots),
+      mounted.selectedControls,
+    );
     const base = {
       source: "local-register",
       liveFreshness: "unverified",

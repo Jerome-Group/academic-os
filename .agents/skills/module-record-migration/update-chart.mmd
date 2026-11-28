@@ -1,0 +1,11 @@
+stateDiagram-v2
+  [*] --> Requested
+  Requested --> Owned: shared Module owner
+  Owned --> Refused: selector / digest / semantic / history mismatch
+  Owned --> Validated: bind exact offering, selector and candidate
+  Validated --> Retained: durable exact intent and immutable candidate
+  Retained --> Interrupted: process exits
+  Interrupted --> Owned: same request retries
+  Retained --> Selected: guarded atomic selector replacement
+  Selected --> Verified: exact complete selection reread
+  Verified --> [*]: retain receipt

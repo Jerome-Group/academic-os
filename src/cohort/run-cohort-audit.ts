@@ -43,8 +43,18 @@ export async function runCohortAudit(
   const modules: CohortAuditReport["modules"] = [];
   for (const targetConfig of plan.targets) {
     try {
-      const { target, inventory, controls } =
-        await inspectMountedModule(targetConfig);
+      const mounted = await inspectMountedModule(targetConfig, {
+        controls: "any",
+      });
+      if (
+        mounted.controlRead.kind !== "legacy" &&
+        mounted.controlRead.kind !== "selected"
+      )
+        throw new OperationalError(
+          "invalid-target",
+          "Canonical conformance audit is unavailable.",
+        );
+      const { target, inventory, controls, selectedControls } = mounted;
       const history = await readMountedAuditHistory(target);
       const result = planModuleConformance({
         contract,
@@ -55,6 +65,7 @@ export async function runCohortAudit(
         },
         inventory,
         controls,
+        ...(selectedControls === undefined ? {} : { selectedControls }),
         ...(history.previous === undefined
           ? {}
           : { priorObservation: history.previous }),

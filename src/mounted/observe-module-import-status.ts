@@ -10,6 +10,11 @@ import {
 import { OperationalError } from "../operational-error.js";
 import { isContainedBy } from "./is-contained-by.js";
 import { readNoFollow, readSafeFile } from "./read-safe-file.js";
+import {
+  readSelectedControls,
+  selectedControl,
+  selectedControlEvidence,
+} from "./read-selected-control.js";
 import { resolveTarget } from "./resolve-target.js";
 import type { LocalConfig } from "./types.js";
 
@@ -27,13 +32,21 @@ export async function observeModuleImportStatus(input: {
 }): Promise<{
   module: { semester: string; module: string };
   roots: ImportRootStatus[];
+  selectedControls?: ReturnType<typeof selectedControlEvidence>;
 }> {
   const target = await resolveTarget(input.config);
-  const definition = await readSafeFile(
+  const selected = await readSelectedControls(
     target.moduleRoot,
-    definitionComponents,
-    "Module Definition",
+    target.module,
+    target.semester,
   );
+  const definition = selected
+    ? selectedControl(selected, "definition").text
+    : await readSafeFile(
+        target.moduleRoot,
+        definitionComponents,
+        "Module Definition",
+      );
   const validation = validateDefinition(
     definition,
     target.module,
@@ -62,6 +75,9 @@ export async function observeModuleImportStatus(input: {
     ),
   );
   return {
+    ...(selected
+      ? { selectedControls: selectedControlEvidence(selected) }
+      : {}),
     module: { semester: target.semester, module: target.module },
     roots,
   };

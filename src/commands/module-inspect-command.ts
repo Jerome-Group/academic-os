@@ -2,10 +2,9 @@ import { lstat, realpath } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { loadLocalConfig, requireLocalConfig } from "../config/index.js";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
-import { readControls } from "../controls/index.js";
+import { readModuleControlView } from "../mounted/read-module-control-view.js";
 import { inspectMountedModule, OperationalError } from "../mounted/index.js";
 import { inventoryDirectory } from "../mounted/inventory-mounted-module.js";
-import { observeModuleControls } from "../mounted/observe-module-controls.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 export async function runModuleInspectCommand(
@@ -67,12 +66,15 @@ export async function runModuleInspectCommand(
             },
           ]
         : read.diagnostics,
-    evidence: read.evidence.map(({ bytesBase64: _bytes, ...item }) => item),
+    evidence: read.evidence.map((item) => {
+      const { bytesBase64: _bytes, ...evidence } = item;
+      return evidence;
+    }),
   };
   process.stdout.write(
     json
       ? `${JSON.stringify(report, null, 2)}\n`
-      : `${report.outcome}: ${report.kind}; coverage=${report.coverage}\n${read.kind === "canonical" && read.readiness.verification ? "verification: not-implemented; structural validation only.\n" : ""}${report.diagnostics.map((item) => `${item.code} ${item.path}${item.pointer}: ${item.message} ${item.remediation}`).join("\n")}\n`,
+      : `${report.outcome}: ${report.kind}; coverage=${report.coverage}\n${read.kind === "selected" ? `Selected authority: ${read.selectedControls.selectorPath}; SHA256 ${read.selectedControls.selectorSha256}.\n${read.selectedControls.records.map(({ kind, path, sha256 }) => `${kind}: ${path}; SHA256 ${sha256}`).join("\n")}\n` : ""}${read.kind === "canonical" && read.readiness.verification ? "verification: not-implemented; structural validation only.\n" : ""}${report.diagnostics.map((item) => `${item.code} ${item.path}${item.pointer}: ${item.message} ${item.remediation}`).join("\n")}\n`,
   );
   process.exitCode = refused ? 2 : 0;
 }
@@ -116,8 +118,5 @@ async function inspectRoot(input: string) {
       "Portable root basename must be a 2–4 letter module code, four digits and optional uppercase suffix.",
     );
   const inventory = { moduleCode, entries: await inventoryDirectory(root) };
-  return readControls({
-    moduleCode,
-    files: await observeModuleControls(root, inventory),
-  });
+  return (await readModuleControlView(root, inventory)).read;
 }

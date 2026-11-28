@@ -21,6 +21,7 @@ Copy this directory's `CheatsheetReview.tla`, `CheatsheetReview.cfg` and `view.m
 scratch. Use pstack `/statechart` to check and read the model with the repository's pinned TLC
 and Java 21. Read the pinned tool identity from [seed ownership](../seed-ownership/SKILL.md).
 Require both invariants and deadlock checking to pass. Retain the report and shortest paths.
+Compare the output with [chart.mmd](chart.mmd).
 
 ## Coverage and mutations
 
@@ -48,11 +49,5 @@ continuation for body cues, labels and emphasis on the reviewed digest.
 
 ## Source binding
 
-Compare the Git blob identities below when you change the named surfaces. Update the binding only
+Compare the Git blobs in [coverage.json](coverage.json) when you change the named surfaces. Update the binding only
 after checking the new procedure, implementation and suites together.
-
-| Surface | Git blob |
-|---|---|
-| `seed-templates/docs/40 Cheatsheet Procedure.template.md`, sections 1 and 5 | `aeebec703da93275cc697b28f4ce6697db5c5638` |
-| `seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex`, semantic macros | `e81dc705c8515e406cf58b8bed57c3dde22a9a1f` |
-| `src/cheatsheet/manifest.ts`, `parseCheatsheetManifest` | `9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac` |

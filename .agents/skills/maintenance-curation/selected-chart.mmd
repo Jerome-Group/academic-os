@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> Prepared
+  Prepared --> Refused: authority changed before dispatch
+  Prepared --> Child: selector and records revalidated
+  Child --> Observed: child returns or fails
+  Observed --> Done: revalidate authority and inspect prohibited writes
+  Done --> Verified: unchanged authority and no prohibited write
+  Done --> Actionable: changed or unreadable authority; park reconciliation

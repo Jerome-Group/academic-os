@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/commands/routine-morning-command.ts": "4182c3bd24fffdeb6ef75977b0d0b77783cf44e7",
+    "src/config/generated/configuration-1.d.ts": "77ed96898ceec0c475d1ae9cdb79487727fea7c9",
+    "src/config/generated/schema.ts": "d2233f849993218a3a0a307e96f8aaa1d596fbc6",
+    "src/config/schemas/configuration-1.schema.json": "e9bf6fcf6f5e55c68c7df64e0b8afbbd8a81e979",
+    "src/routine/run-morning-routine.ts": "9a46745c9838f656db79d955f08d4b626cae6867",
+    "test/config/configuration-boundary.test.ts": "71cd55f95ed73ae9dfb01a7692de0b06694afc3c",
+    "test/routine/run-morning-routine.test.ts": "ee7bf72b8d0a9d8387f35ca58f714155f80c9e71"
+  }
+}

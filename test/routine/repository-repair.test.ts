@@ -63,7 +63,12 @@ async function fixture() {
     })),
   };
   const ports: RepositoryRepairPorts = {
-    snapshot: async () => ({ base: "base", clean: true, toolsDigest: "tools" }),
+    snapshot: async () => ({
+      base: "base",
+      clean: true,
+      baselineOnly: false,
+      toolsDigest: "tools",
+    }),
     createCandidate: async (input) => ({
       root: input.directory,
       base: input.base,
@@ -430,6 +435,7 @@ test("shared private directory permissions refuse; known preflight refusal relea
     f.ports.snapshot = async () => ({
       base: "base",
       clean: false,
+      baselineOnly: false,
       toolsDigest: "tools",
     });
     for (let n = 0; n < 2; n++)

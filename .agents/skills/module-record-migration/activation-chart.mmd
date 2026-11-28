@@ -1,0 +1,44 @@
+---
+title: "First Module record activation"
+---
+stateDiagram-v2
+  s0: Legacy authority
+  s1: Retaining exact private source and candidates
+  s2: Retaining exact private source and candidates: source or competing authority changed
+  s3: Interrupted with exact retained state
+  s4: Digest-confirmed private plan
+  s5: Source or authority changed: refused
+  s6: Digest-confirmed private plan: source or competing authority changed
+  s7: Module owner held and sources rechecked
+  s8: Module owner held and sources rechecked: source or competing authority changed
+  s9: Immutable records exclusively retained
+  s10: Immutable records exclusively retained: source or competing authority changed
+  s11: First selector exclusively retained
+  s12: Selected records and untouched legacy verified
+  [*] --> s0
+  s0 --> s1: stage exact configured Module
+  s1 --> s2: source or competing authority changes
+  s1 --> s3: process exits
+  s1 --> s4: confirm coherent sources and private plan
+  s2 --> s5: refuse changed preconditions
+  s2 --> s3: process exits
+  s3 --> s0: retry exact plan
+  s4 --> s6: source or competing authority changes
+  s4 --> s7: confirm plan digest and acquire Module owner
+  s6 --> s5: refuse changed preconditions
+  s7 --> s8: source or competing authority changes
+  s7 --> s9: reread sources and sync exclusive records
+  s7 --> s3: process exits
+  s0 --> s2: stage exact configured Module
+  s8 --> s5: refuse changed preconditions
+  s8 --> s3: process exits
+  s9 --> s10: source or competing authority changes
+  s9 --> s11: reread sources and create first selector
+  s9 --> s3: process exits
+  s3 --> s4: retry exact plan
+  s10 --> s5: refuse changed preconditions
+  s10 --> s3: process exits
+  s11 --> s12: verify selector and retain before/after receipt
+  s11 --> s3: process exits
+  s3 --> s6: retry exact plan
+  s3 --> s11: retry exact plan

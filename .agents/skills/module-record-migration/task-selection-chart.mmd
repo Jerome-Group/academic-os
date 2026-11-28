@@ -1,0 +1,25 @@
+---
+title: "Selected Task Register refresh"
+---
+stateDiagram-v2
+  s0: Provider change confirmed
+  s1: Reading Task Register and selector
+  s2: Writing unselected temporary records
+  s3: Selector changed during refresh
+  s4: Intent and immutable Task Register retained
+  s5: Interrupted before selection
+  s6: Register refresh reports stale
+  s7: New Task Register selected
+  s8: Selected Task Register verified
+  [*] --> s0
+  s0 --> s1: refresh the local register
+  s1 --> s2: start retaining the intent and candidate
+  s1 --> s3: another change selects a different record
+  s2 --> s4: keep a verified candidate
+  s2 --> s5: process exits
+  s3 --> s6: refuse the stale selector
+  s4 --> s7: replace the selector
+  s4 --> s5: process exits
+  s5 --> s1: read the current selector and retry the refresh
+  s6 --> s1: read the current selector and retry the refresh
+  s7 --> s8: verify the selected register

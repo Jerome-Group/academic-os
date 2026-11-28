@@ -1,4 +1,5 @@
 import type { ConfiguredModule } from "../config/index.js";
+import type { selectedControlEvidence } from "../mounted/read-selected-control.js";
 import type { ImportCounts, ImportStatus } from "./types.js";
 
 export interface ImportRootStatus {
@@ -17,6 +18,7 @@ export interface ModuleImportStatus {
   module: ConfiguredModule;
   status: "observed" | "invalid";
   roots: ImportRootStatus[];
+  selectedControls?: ReturnType<typeof selectedControlEvidence>;
   error?: { code: string; message: string };
 }
 

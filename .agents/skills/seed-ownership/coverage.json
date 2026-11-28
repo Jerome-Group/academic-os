@@ -1,8 +1,8 @@
 {
-  "syncRevision": "1e9ec8b475e9c46ea9f6e6075728b5c8e55486dc",
-  "lastInspectedRevision": "1e9ec8b475e9c46ea9f6e6075728b5c8e55486dc",
+  "syncRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
+  "lastInspectedRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
   "outcome": "updated",
-  "reason": "All 23 covered files were inspected from 857b6c4 through 1e9ec8b, including the 31b9ce8 squash and 93a0147 optional-field fix. Only the curation CLI test changes: a nullable-history regression raises its positive suite from nine to ten tests. The probe now requires exactly ten passing tests; models, ownership promises and bounds remain unchanged. The full candidate passed all model, runtime, mutation and restored controls. Parser completeness remains outside the formal claim.",
+  "reason": "The shared journal fixture bounds startup, barrier hold and resume separately. The actual ownership runtime, mutations and restores passed with the updated fixture.",
   "files": [
     "src/mounted/seed-mounted-module.ts",
     "src/mounted/seed-mounted-research-project.ts",
@@ -51,11 +51,18 @@
     "src/mounted/run-journal.ts": "d11252219311b22d8c65ed69493335f3e330efe74c73b46268c6c6f3fd21765f",
     "test/cli/curation-register-ownership-cli.test.ts": "fb7334d3888f5a5987c4bf38f2b6ed69e6babdfc8d2c8dec00bac0efbf6b54f3",
     "test/support/curation-ownership-preload.mjs": "35db12d4e3cf6b7cf40807ee4b2555d0aa244ee97e958d94f6a0edf2f8108498",
-    "test/support/journal-process.ts": "a585f8eed7c534ae17b20144019d2caedd46faaea197b3c9cb7f4c9f1fa0ac76"
+    "test/support/journal-process.ts": "a1772f781812c6409e99cdaf56c9462ae368606f02f31c41a1346e7dd70ef025"
   },
   "checks": {
     "seedFilesystem": "in sync",
     "journalMutationOwner": "in sync",
     "curationRegister": "updated"
+  },
+  "fixtureTimingMaintenance": {
+    "previousSyncRevision": "1e9ec8b475e9c46ea9f6e6075728b5c8e55486dc",
+    "testedRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
+    "changedPaths": ["test/support/journal-process.ts"],
+    "resultsSha256": "f785785721e993facca5008e2acae9ced1f78dc4356c995640679c920eba02ce",
+    "survivingPids": []
   }
 }

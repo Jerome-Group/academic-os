@@ -1,7 +1,7 @@
 {
-  "syncRevision": "2bc8db822218899c9443b928eb245a99dace54f8",
+  "syncRevision": "c47d51ad5372265c66ed02e7a13847a7c87d32fa",
   "outcome": "updated",
-  "reason": "Selected JSON record discovery adds exact role and schema observations. The complete native publication candidate suite passed and shared selector and Module data validation remained applicable.",
+  "reason": "The integrated native suite completed after selected consumers split the shared reader dependencies, after capability changes and after the fixture waited for observed owner phases. Actual source bindings and all retained fault controls passed.",
   "bounds": {
     "writers": 2,
     "candidates": 2,
@@ -23,10 +23,10 @@
     "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
     "scripts/clean-build-output.mjs": "4a028084fcf66e96d9854751547b4fe4be7a01da81f5d79043fa2c9a7f8693ab",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
-    "scripts/generate-control-types.mjs": "84e25abecc41d90b853c947cbd5337bfc82ad22af7b49ff8c89b36d08d4c08f3",
-    "src/capabilities/catalog.ts": "07ec94709a8e6d7247c14fca6c7611199cd21d69ee20fe6b842ac0e4aceb5232",
-    "src/cli.ts": "e107524669c650228a5c561114874eff12fa589ae6746b1996a078042c68f4c0",
-    "src/commands/module-inspect-command.ts": "16c9c7939b71de3664fb99ca30e20553b91571a07f7aba824cc69d3380ec8ae6",
+    "scripts/generate-control-types.mjs": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
+    "src/capabilities/catalog.ts": "f9f65d82e30206e8e2fb492a6b270ab43fa09daf49c0845e8e1591601ce1c92e",
+    "src/cli.ts": "6405980cad36fc1392027a701560ed7df8bdd7a163fc6acfa95991ead0fc45f5",
+    "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
     "src/conformance/control-document.ts": "e0c95fec7272f92bc0d54e12f88f1e55c42e82e63e33991584fa59b2bbe7a81f",
     "src/conformance/control-finding.ts": "1f782d2344d7331615aca1f1f9d13c866b47f29775932b311b5b291c5ba83592",
@@ -88,6 +88,7 @@
     "src/controls/activity-packets.ts": "5af1c70741fdd3bdcf24e40a5a2c3a2737e9ea0a98d14f9160ba286411d18d86",
     "src/controls/activity-preparation.ts": "2d0d7e117ba1240bb0f9610826938994e344ea445692470b5f42c567ddb38e1e",
     "src/controls/activity-registry.ts": "043c448221929f57f2a674b7774a29c6c7f4e926034e1f078d9daa8f4598a221",
+    "src/controls/authority-paths.ts": "f160b5f301f71f68d8957f6c7c98707fe7dbf3348ea19142ed9c8d324846ccaa",
     "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
     "src/controls/detect-control-shape.ts": "b035ce172deecc959ad18607b4f68ebe1931eed4e3698326c260e5d76f1192c8",
     "src/controls/evidence.ts": "3dc255076920aceafe7bec529d60e9513dab189720d4642a8d853426d72c66eb",
@@ -105,8 +106,9 @@
     "src/controls/legacy/read-module-controls.ts": "f58489fa40624e15be21cd5c2e20827ff6f7db2178c1a95c9c12f8b7b1aa1db8",
     "src/controls/module-activity.ts": "4d9cb1dd924457b2ed3a41379289fe50ee90e504dcedcbc1d38bbcc9c1676190",
     "src/controls/module-data-formats.ts": "e522999a04c9aa0775e9d9b3b455c17c00b6c9ab3726bb2086adb37e332d0b6f",
-    "src/controls/read-controls.ts": "82b983fb50ed4077b1dc1711b86a99e2cfe9bbc83a0466dba459c3f1116c033b",
-    "src/controls/schema-registry.ts": "b19bdfb1f884d4577d41bb5e974d3d1e96a2ed665bb71bd42a8bc15fcb96fc38",
+    "src/controls/read-controls.ts": "9649d76a7cc0c39f9978ee78c0cc7a8b480d809ab4de94651369df6e3da1b9b5",
+    "src/controls/safe-relative-path.ts": "b9e6fd7e5d866dba4e2ed9d05bf3761aa6617ee05e3c15a8e20e2562c99da349",
+    "src/controls/schema-registry.ts": "89d7946ef669f47b61a23e8d24677b122b3ed057fbf567c50e00a025d0110426",
     "src/controls/schemas/control-generation-1.schema.json": "822b768600835979770c948fa1143c0e898a1518b3bd78ffef3a64e386f7a818",
     "src/controls/schemas/control-generation-2.schema.json": "82aa079d0451fe261580a4322a01bd83b3b5ba0c699e09fe0fad261ef1bb2285",
     "src/controls/schemas/module-data-1.schema.json": "05342f8c51ea144104526ff71965a91a9c37fb4b1dadfcfd7128a68611fc6d20",
@@ -215,7 +217,7 @@
     "test/module-activity/module-activity.test.ts": "a1ab510ca3b3732716c7029e884706163fd0eaa14b3f9d5a0b07275c67b36abe",
     "test/module-activity/transport-compatibility.test.ts": "2553466b50d1ab1392c3a97ab62200dea88a3c34615a82556c219194d63363b4",
     "test/support/curation-ownership-preload.mjs": "35db12d4e3cf6b7cf40807ee4b2555d0aa244ee97e958d94f6a0edf2f8108498",
-    "test/support/journal-process.ts": "a585f8eed7c534ae17b20144019d2caedd46faaea197b3c9cb7f4c9f1fa0ac76"
+    "test/support/journal-process.ts": "a1772f781812c6409e99cdaf56c9462ae368606f02f31c41a1346e7dd70ef025"
   },
   "previousSyncRevision": "dbe0be191cd60275e40c44164c6edb40fa6a75f2",
   "modelMaintenance": {

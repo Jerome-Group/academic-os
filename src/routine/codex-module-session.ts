@@ -4,14 +4,18 @@ import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { planModuleConformance } from "../conformance/index.js";
+import { selectedAuthorityText } from "../conformance/selected-control-authority.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
+import { recordAuthorityPaths } from "../controls/record-selection.js";
 import { assessLearningMaterials } from "../learning-materials/index.js";
 import {
   inspectMountedModule,
   observeModuleImportStatus,
 } from "../mounted/index.js";
+import { OperationalError } from "../operational-error.js";
 import { codexSearchDirectories } from "./codex-search-path.js";
 import { moduleSessionDirectory } from "./file-routine-artifacts.js";
+import { verifyMaintenanceControlAuthority } from "./maintenance-control-authority.js";
 import { runMaintenanceProcess } from "./maintenance-process.js";
 import {
   stageMaintenanceSafetyEvidence,
@@ -192,11 +196,22 @@ async function runSession(input: {
   );
   const observedAt = (input.clock ?? (() => new Date()))().toISOString();
   const contract = await loadModuleContract();
-  const before = await inspectMountedModule(configured);
+  const before = await inspectMountedModule(configured, { controls: "any" });
+  if (
+    before.controlRead.kind !== "legacy" &&
+    before.controlRead.kind !== "selected"
+  )
+    throw new OperationalError(
+      "invalid-target",
+      "Canonical morning planning is unavailable.",
+    );
   const beforePlan = planModuleConformance({
     contract,
     target: observationTarget(before.target),
     controls: before.controls,
+    ...(before.selectedControls === undefined
+      ? {}
+      : { selectedControls: before.selectedControls }),
     inventory: before.inventory,
     observedAt,
   });
@@ -213,7 +228,19 @@ async function runSession(input: {
   await mkdir(writeJournalDirectory);
   await writeFile(writeJournalPath, "");
   await preserveOriginalControls(
-    before.controls,
+    before.selectedControls === undefined
+      ? before.controls
+      : Object.fromEntries(
+          Object.entries(before.controls).filter(
+            ([name]) =>
+              ![
+                "definition",
+                "sourceMap",
+                "taskRegister",
+                "textbookRegister",
+              ].includes(name),
+          ),
+        ),
     before.inventory.entries,
     input.artifacts,
   );
@@ -229,13 +256,17 @@ async function runSession(input: {
     preflightFailures,
   );
   const learningSources = assessLearningMaterials(
-    before.inventory.entries.some(
-      ({ path, kind }) =>
-        path === moduleControlPaths.sourceMap && kind === "file",
-    )
+    before.selectedControls !== undefined ||
+      before.inventory.entries.some(
+        ({ path, kind }) =>
+          path === moduleControlPaths.sourceMap && kind === "file",
+      )
       ? before.controls.sourceMap
       : undefined,
     before.inventory,
+  );
+  learningSources.problems = learningSources.problems.map((problem) =>
+    selectedAuthorityText(problem, before.selectedControls),
   );
   const safetyProcedure = await stageMaintenanceSafetyEvidence({
     artifacts: input.artifacts,
@@ -270,6 +301,40 @@ async function runSession(input: {
   await writeJson(schemaPath, MODULE_PASS_SCHEMA);
 
   await verifyMaintenanceSafetyEvidence(safetyProcedure);
+  try {
+    await verifyMaintenanceControlAuthority({
+      moduleRoot: before.target.moduleRoot,
+      module: input.module.module,
+      semester: input.module.semester,
+      selected: before.selectedControls,
+    });
+  } catch (error) {
+    const outcome = failedModulePass(error, "maintenance-authority-changed");
+    outcome.parked.push({
+      item: "Module control authority",
+      reason:
+        "Authority changed or became unreadable before dispatch; no child was launched. Reconcile in an attended session.",
+      evidence: error instanceof Error ? error.message : String(error),
+    });
+    await writeJson(
+      join(input.artifacts, MORNING_SESSION_VALIDATED_OUTCOME_FILENAME),
+      {
+        schemaVersion: 1,
+        journal: validateWriteJournal({
+          contents: "",
+          outcome,
+          changedPaths: [],
+        }),
+        outcome,
+      },
+    );
+    return {
+      artifacts: input.artifacts,
+      retryable: false,
+      correction: "",
+      outcome,
+    };
+  }
 
   let exitCode = 1;
   let runnerFailure: RoutineFailure | undefined;
@@ -313,6 +378,27 @@ async function runSession(input: {
     });
   }
 
+  let authorityUnchanged = true;
+  try {
+    await verifyMaintenanceControlAuthority({
+      moduleRoot: before.target.moduleRoot,
+      module: input.module.module,
+      semester: input.module.semester,
+      selected: before.selectedControls,
+    });
+  } catch (error) {
+    authorityUnchanged = false;
+    outcome.failures.push(
+      routineFailure(error, "maintenance-authority-changed"),
+    );
+    outcome.parked.push({
+      item: "Module control authority",
+      reason:
+        "Attended reconciliation required; child and concurrent changes cannot be attributed from this observation.",
+      evidence: error instanceof Error ? error.message : String(error),
+    });
+  }
+
   const postflight = await postflightAudit({
     configured,
     contract,
@@ -322,6 +408,34 @@ async function runSession(input: {
     outcome,
     ...(input.clock === undefined ? {} : { clock: input.clock }),
   });
+  const prohibitedChanges = postflight.changedPaths.filter(
+    (path) =>
+      recordAuthorityPaths.includes(path) ||
+      (before.selectedControls !== undefined &&
+        (path.startsWith(".academic-os/module-records/") ||
+          [
+            moduleControlPaths.definition,
+            moduleControlPaths.sourceMap,
+            moduleControlPaths.taskRegister,
+            moduleControlPaths.textbookRegister,
+          ].some((control) => control === path))),
+  );
+  if (prohibitedChanges.length > 0) {
+    authorityUnchanged = false;
+    outcome.failures.push({
+      code: "maintenance-control-write-prohibited",
+      message: `Unattended control publication/amendment is unauthorized: ${prohibitedChanges.join(", ")}. Reconcile these observed changes in an attended session.`,
+    });
+  }
+  if (!authorityUnchanged)
+    outcome.maintenance = outcome.maintenance.map((entry) => ({
+      ...entry,
+      status: "failed",
+      evidence: [
+        ...entry.evidence,
+        "Control authority or protected records changed; this pass cannot verify completion against its preflight basis.",
+      ],
+    }));
   let journal = {
     valid: false,
     operations: 0,
@@ -355,6 +469,7 @@ async function runSession(input: {
       code !== "curation-observation-unavailable",
   );
   const retryable =
+    authorityUnchanged &&
     exitCode === 0 &&
     parsed &&
     journal.valid &&
@@ -436,7 +551,16 @@ async function postflightAudit(input: {
   proposedDirectories: string[];
 }> {
   try {
-    const after = await inspectMountedModule(input.configured);
+    const after = await inspectMountedModule(input.configured, {
+      controls: "any",
+    });
+    if (
+      after.controlRead.kind !== "legacy" &&
+      after.controlRead.kind !== "selected"
+    )
+      throw new Error(
+        "Module control authority is unavailable after the child.",
+      );
     const curation = await observeMaintenanceCuration({
       module: after.target.module,
       semester: after.target.semester,
@@ -480,6 +604,9 @@ async function postflightAudit(input: {
       contract: input.contract,
       target: observationTarget(after.target),
       controls: after.controls,
+      ...(after.selectedControls === undefined
+        ? {}
+        : { selectedControls: after.selectedControls }),
       inventory: after.inventory,
       priorObservation: input.beforePlan.observation,
       observedAt: (input.clock ?? (() => new Date()))().toISOString(),

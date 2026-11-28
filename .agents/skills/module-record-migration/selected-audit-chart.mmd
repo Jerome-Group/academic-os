@@ -1,0 +1,19 @@
+---
+title: "Selected Module audit and planning boundary (compiled fixture)"
+---
+flowchart TD
+  authority[Verify selected records and selector digest] --> adjacent[Observe pinned Markdown and Curation JSONL]
+  adjacent --> confirm{Authority digest still matches?}
+  confirm -->|no| refuse[Refuse without retained YAML fallback]
+  confirm -->|yes| project[Project Definition, ordered Source Map, optional Task and Textbook]
+  project --> inspect[Portable and configured inspect report selected records]
+  project --> audit[Run all native conformance validators]
+  project --> readiness[Assess local controls, materials and task binding]
+  project --> workorder[Persist compiled morning audit and work order]
+  workorder --> verify[Revalidate authority before child]
+  verify --> child[Dispatch selected Maintenance prompt]
+  child --> reconcile[Revalidate authority and journal after child]
+  reconcile --> result[Validated outcome or actionable reconciliation failure]
+  audit --> evidence[Report selected paths and digests]
+  readiness --> evidence
+  inspect --> evidence

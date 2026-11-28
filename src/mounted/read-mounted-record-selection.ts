@@ -5,6 +5,7 @@ import {
   recordAuthorityPaths,
   selectedRecordReferences,
 } from "../controls/record-selection.js";
+import { controlEvidence } from "../controls/evidence.js";
 import { OperationalError } from "../operational-error.js";
 import { observeControlFiles } from "./observe-module-controls.js";
 
@@ -50,10 +51,8 @@ export async function readMountedRecordSelection(
   const paths = selectedRecordReferences(authority.selector).map(
     ({ path }) => path,
   );
-  const selected = readSelectedModuleRecords(
-    authority,
-    await observeControlFiles(root, paths),
-  );
+  const files = await observeControlFiles(root, paths);
+  const selected = readSelectedModuleRecords(authority, files);
   const after = await observeAuthority();
   if (
     after.kind !== "selected" ||
@@ -63,5 +62,5 @@ export async function readMountedRecordSelection(
       "invalid-target",
       "Module record authority changed during observation.",
     );
-  return { ...authority, ...selected };
+  return { ...authority, ...selected, evidence: controlEvidence(files) };
 }

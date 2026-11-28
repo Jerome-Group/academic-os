@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { lstat, readFile, readdir, writeFile } from "node:fs/promises";
+import { lstat, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -75,7 +75,7 @@ for (const kind of ["module", "research"] as const) {
         0,
         "loser must not read continuation or perform mounted/journal effects",
       );
-      owner.child.send("release");
+      owner.release();
       const completed = await owner.done;
       assert.equal(
         completed.code,

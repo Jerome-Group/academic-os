@@ -1,5 +1,15 @@
 # Textbook Procedure
 
+For a Module with `00 Module Admin/01 Module Records.json`, read the exact selected
+records through `migration read-records --root <module-root> --json`. For Definition,
+ordered Source Map or Textbook changes, prepare a canonical JSON record envelope in
+private scratch. Use `module records preview` then `module records apply` with the same
+`--config`, `--semester`, `--module`, `--role`, `--candidate`,
+`--expected-selector-sha256` and `--candidate-sha256`. Proceed only for an Owner-authorized
+content change. Preserve other roles; Textbook append keeps every existing extraction in
+order. Keep retained YAML and immutable history. Task records use the provider-aware Task
+writer. When no record selector exists, follow the legacy YAML steps below.
+
 "Get me chapter 3 of Rosen", in the MODULE_CODE folder: one division of a book on the Textbook
 shelf becomes a PDF in `10 Learning Materials/20 Textbook Chapters/` and an entry in
 `00 Module Admin/50 Textbook Register.yaml`.

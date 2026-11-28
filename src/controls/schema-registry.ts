@@ -6,8 +6,6 @@ import type { ModuleDataGeneration } from "./generated/control-generation-2.js";
 import type { ModuleDataControl } from "./generated/module-data-1.js";
 import type { ModuleHead } from "./generated/module-head-1.js";
 import type { ModuleIdentity } from "./generated/module-identity-1.js";
-import type { ModuleJsonRecord } from "./generated/module-json-record-1.js";
-import type { ModuleRecordSelector } from "./generated/module-record-selector-1.js";
 import { controlSchemas } from "./generated/schemas.js";
 import {
   supportedControlSchemas,
@@ -43,12 +41,10 @@ export const validateHead = validator<ModuleHead>(headSchemaId);
 export const validateGeneration =
   validator<ControlGeneration>(generationSchemaId);
 export const validateIdentity = validator<ModuleIdentity>(identitySchemaId);
-export const validateModuleJsonRecord = validator<ModuleJsonRecord>(
-  "urn:academic-os:module-json-record:1",
-);
-export const validateModuleRecordSelector = validator<ModuleRecordSelector>(
-  "urn:academic-os:module-record-selector:1",
-);
+export {
+  validateModuleJsonRecord,
+  validateModuleRecordSelector,
+} from "./record-schema-registry.js";
 export const validateModuleDataGeneration = validator<ModuleDataGeneration>(
   moduleDataGenerationSchemaId,
 );

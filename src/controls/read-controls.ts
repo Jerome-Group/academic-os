@@ -1,4 +1,3 @@
-import { posix, win32 } from "node:path";
 import { isRecord } from "../conformance/value-shape.js";
 import { byteSha256, controlEvidence } from "./evidence.js";
 import { readLegacyModuleControls } from "./legacy/read-module-controls.js";
@@ -27,7 +26,10 @@ import {
   type ControlReadInput,
 } from "./types.js";
 
-export const moduleHeadPath = "00 Module Admin/00 Module.json";
+import { safeRelativePath } from "./safe-relative-path.js";
+export { safeRelativePath } from "./safe-relative-path.js";
+import { moduleHeadPath } from "./authority-paths.js";
+export { moduleHeadPath } from "./authority-paths.js";
 
 export function readControls(input: ControlReadInput): ControlRead {
   const evidence = controlEvidence(input.files);
@@ -373,17 +375,5 @@ function unsupportedSchema(path: string, schema: string): ControlDiagnostic {
     path,
     `Unsupported referenced schema ${JSON.stringify(schema)}.`,
     "Use a schema supported by this installed reader or install a reviewed compatible reader; legacy fallback is disabled.",
-  );
-}
-export function safeRelativePath(path: string): boolean {
-  return (
-    path.length > 0 &&
-    !path.includes("\\") &&
-    !path.includes("\0") &&
-    !win32.isAbsolute(path) &&
-    !posix.isAbsolute(path) &&
-    path
-      .split("/")
-      .every((part) => part !== "" && part !== "." && part !== "..")
   );
 }

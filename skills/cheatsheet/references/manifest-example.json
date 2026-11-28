@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "artifact": {
+    "id": "final-aid",
+    "title": "Final aid",
+    "scope": "Current issued syllabus",
+    "release_tex": "10 Learning Materials/30 Personal Notes/Final Aid.tex",
+    "release_pdf": "10 Learning Materials/30 Personal Notes/Final Aid.pdf",
+    "support": "10 Learning Materials/30 Personal Notes/support/final-aid"
+  },
+  "authoring": {
+    "kind": "self-contained",
+    "path": "10 Learning Materials/30 Personal Notes/Final Aid.tex",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "constraints": {
+    "paper": "A4",
+    "mode": "dense",
+    "pages": {
+      "exact": 2
+    },
+    "color": "color",
+    "columns": 4,
+    "body_pt": {
+      "preferred": 4,
+      "floor": 4
+    },
+    "layout": {
+      "margins_mm": {
+        "left": 2,
+        "right": 2,
+        "top": 6,
+        "bottom": 6
+      },
+      "header_bottom_mm": 5,
+      "footer_top_mm": 292
+    }
+  },
+  "sources": [
+    {
+      "id": "issued-1",
+      "path": "NTULearn/assessment.pdf",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "authority": "issued-current",
+      "locators": [
+        "definition 1",
+        "question 1(a)",
+        "question 1(b)",
+        "solution 1(a)",
+        "solution 1(b)"
+      ],
+      "required_locators": [
+        "definition 1",
+        "question 1(a)",
+        "question 1(b)",
+        "solution 1(a)",
+        "solution 1(b)"
+      ]
+    }
+  ],
+  "coverage": "10 Learning Materials/30 Personal Notes/support/final-aid/coverage.csv",
+  "release": {
+    "tex_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pdf_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "review": {
+      "status": "unreviewed"
+    }
+  }
+}

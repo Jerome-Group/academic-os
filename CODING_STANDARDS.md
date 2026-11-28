@@ -103,7 +103,11 @@ Two shapes are settled, so no repository re-argues them:
 where tests are written, naming or layout rules particular to this codebase, and anything the
 core leaves open. Add them here; they evolve through this repository's normal pull-request flow.
 
-TypeScript targets Node 24 or later. Biome owns formatting and linting; `tsc` owns type checking.
+TypeScript targets Node 24 or later. Biome owns formatting and linting, and `tsc` owns type checking.
+Run `npm run format` to format repository YAML and Biome inputs. YAML uses two-space indentation,
+LF endings and compact inline collections. Keep mapping order and comments. Fix drift in the
+organisation-owned conformance workflow upstream.
+Use the [YAML format skill](.agents/skills/yaml-format/SKILL.md) after formatter changes.
 Production code lives in `src/`, and tests mirror its public seams in `test/`.
 
 The Owner directs this personal system to use local agent verification and hosted Organisation

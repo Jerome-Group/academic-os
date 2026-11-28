@@ -12,7 +12,8 @@ export function state({ phase, pdf, checked, reviewed }) {
     return reviewed === pdf ? "Review recorded" : "Older review recorded";
   }
   if (phase === "Frozen") return "PDF frozen";
-  if (checked.length === Object.keys(checkLabels).length) return "Draft checked";
+  if (checked.length === Object.keys(checkLabels).length)
+    return "Draft checked";
   if (checked.length) return "Checks in progress";
   return "Draft needs checks";
 }

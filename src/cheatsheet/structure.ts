@@ -5,8 +5,9 @@ const explanationCue =
   /\\(?:KeyTerm|Method|Hypothesis|Result|Conclusion|Pitfall|KeyFormula)(?![A-Za-z@])\*?\s*\{\s*[^}\s]/gu;
 
 export function assertCheatsheetExplanationCues(source: string): void {
-  const uncommented = source.replace(/(^|[^\\])(?:\\\\)*%[^\n]*/gmu, (comment) =>
-    comment.slice(0, comment.indexOf("%")),
+  const uncommented = source.replace(
+    /(^|[^\\])(?:\\\\)*%[^\n]*/gmu,
+    (comment) => comment.slice(0, comment.indexOf("%")),
   );
   const document = /\\begin\s*\{document\}/u.exec(uncommented);
   if (!document) return;
@@ -21,7 +22,11 @@ export function assertCheatsheetExplanationCues(source: string): void {
       const brace = texArgumentStart(body, end);
       if (body[brace] !== "{") return groups;
       end = texGroupEnd(body, brace);
-      groups.push({ start: brace + 1, end: end - 1, text: body.slice(brace + 1, end - 1) });
+      groups.push({
+        start: brace + 1,
+        end: end - 1,
+        text: body.slice(brace + 1, end - 1),
+      });
     }
     return groups;
   }
@@ -39,31 +44,44 @@ export function assertCheatsheetExplanationCues(source: string): void {
       (/^(?:theorem|lemma|exercise|paper)$/u.test(name) ||
         /\b(?:Def|Thm|Lem|Prop|Ex|Eg)\.?\s*$/iu.test(prior))
     ) {
-      throw new Error("A highlight contains only the number of a typed item. Tag the complete label, including its type.");
+      throw new Error(
+        "A highlight contains only the number of a typed item. Tag the complete label, including its type.",
+      );
     }
-    return name === "paper" || /^\s*(?:Pf|Sol|Proof|Solution)\.?\s*$/iu.test(content.text)
+    return name === "paper" ||
+      /^\s*(?:Pf|Sol|Proof|Solution)\.?\s*$/iu.test(content.text)
       ? []
       : [{ ...content, passage: match[1] === "PassageHighlight" }];
   });
 
-  for (const match of body.matchAll(/\\(Proof|Worked|QuestionPart)(?![A-Za-z@])/gu)) {
+  for (const match of body.matchAll(
+    /\\(Proof|Worked|QuestionPart)(?![A-Za-z@])/gu,
+  )) {
     if (texEscaped(body, match.index)) continue;
-    const count = explanationArguments[match[1] as keyof typeof explanationArguments];
+    const count =
+      explanationArguments[match[1] as keyof typeof explanationArguments];
     const arguments_ = argumentsAt(match.index + match[0].length, count);
     const explanation = arguments_[count - 1];
     if (!explanation) continue;
-    const emphasized = highlights.some((highlight) =>
-      (highlight.start >= explanation.start && highlight.end <= explanation.end) ||
-      (highlight.passage && highlight.start <= explanation.start && highlight.end >= explanation.end),
+    const emphasized = highlights.some(
+      (highlight) =>
+        (highlight.start >= explanation.start &&
+          highlight.end <= explanation.end) ||
+        (highlight.passage &&
+          highlight.start <= explanation.start &&
+          highlight.end >= explanation.end),
     );
     const inline = [...explanation.text.matchAll(explanationCue)].some(
       (cue) => !texEscaped(explanation.text, cue.index),
     );
     if (!emphasized && !inline) {
-      const identity = match[1] === "Proof"
-        ? explanation.text.trim().replace(/\s+/gu, " ").slice(0, 60)
-        : arguments_[0]?.text.trim().slice(0, 60);
-      throw new Error(`\\${match[1]} ${identity ?? ""} needs a semantic color cue inside the explanation body.`);
+      const identity =
+        match[1] === "Proof"
+          ? explanation.text.trim().replace(/\s+/gu, " ").slice(0, 60)
+          : arguments_[0]?.text.trim().slice(0, 60);
+      throw new Error(
+        `\\${match[1]} ${identity ?? ""} needs a semantic color cue inside the explanation body.`,
+      );
     }
   }
 }

@@ -35,8 +35,12 @@ An assessment name means prepare: create, or revise the one release for the same
 Follow the pinned procedure for every operation. On create/revise, activate
 [the required pstack skills](references/verification-skills.md) at the indicated steps.
 Run bundled `scripts/cheatsheet-tool.mjs schema` before creating evidence. The helper needs Node 24
-and runs against a Module root. The [manifest example](references/manifest-example.yaml) shows the
-shape. Read the [layout interface](references/layout-interface.md) before drafting or auditing.
+and runs against a Module root. Use the [JSON manifest example](references/manifest-example.json)
+for the record shape. Record a passed review only with the exact reviewed PDF digest.
+Keep optional construction provenance separate from the top-level TeX authoring authority.
+For open book, use `open-book`, two columns, and an 8-point body for the example's default.
+Set the page limit from the assessment rules. Read the [layout interface](references/layout-interface.md)
+before drafting or auditing.
 Make routine scope, source, layout and prioritization decisions from the evidence in the Module.
 
 Completion: the procedure's completion criterion for the selected operation is satisfied and the

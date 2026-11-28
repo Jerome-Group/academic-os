@@ -19,7 +19,7 @@ const skillPath = "skills/cheatsheet/SKILL.md";
 const manifestPath = "skills/cheatsheet/agents/openai.yaml";
 const finderPath = "skills/cheatsheet/scripts/find-candidates.zsh";
 const toolPath = "skills/cheatsheet/scripts/cheatsheet-tool.mjs";
-const examplePath = "skills/cheatsheet/references/manifest-example.yaml";
+const examplePath = "skills/cheatsheet/references/manifest-example.json";
 
 describe("the cheatsheet router skill", () => {
   it("is user-invoked and delegates conduct to the pinned procedure", async () => {
@@ -56,8 +56,9 @@ describe("the cheatsheet router skill", () => {
       "--manifest",
       "--destination",
     ]);
-    assert.match(example, /schema_version: 1/u);
-    assert.match(example, /review: \{status: unreviewed\}/u);
+    const parsed = JSON.parse(example);
+    assert.equal(parsed.schema_version, 1);
+    assert.deepEqual(parsed.release.review, { status: "unreviewed" });
   });
 
   it("refuses unknown and duplicate arguments with structured failure", async () => {

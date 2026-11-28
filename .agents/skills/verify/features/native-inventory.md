@@ -17,6 +17,8 @@ node dist/src/cli.js capabilities verify --workflow discovery --json --log "$aos
 
 Require `passed` and passed child checks. Inspect the retained fixture evidence under `$aos_proof/fixtures`.
 The capability index maps the action to `test/migration/native-inventory-cli.test.ts` and its portable boundary assertions.
+When scanner binding, walk comparison or fingerprint admission changes, run the
+[source-bound inventory skill](../../native-inventory/SKILL.md) and regenerate its statechart.
 
 On macOS the native journey checks dot files, scratch directories, `Icon\r`, `.DS_Store`, file hashes, hardlink groups, internal, outward and dangling links.
 It observes raw link targets, actual ACL payloads, flags, birthtime, xattrs and resource-fork bytes.

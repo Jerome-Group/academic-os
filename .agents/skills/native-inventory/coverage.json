@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "scripts/build-native-inventory.mjs": "ba83b32c27a73a6f500aaf331d4822a84ad7ca05",
+    "src/commands/migration-inventory-command.ts": "a15e638048dadf17926c2fbcc2d6dd78a8f3d903",
+    "src/migration/native-inventory/assemble.ts": "220d6294a403b93f382b12e7af70093d63503519",
+    "src/migration/native-inventory/generated/native-inventory-1.d.ts": "c26b4d61b7fc373a37c3b6492b6c57721067a3a9",
+    "src/migration/native-inventory/generated/native-scan-record-1.d.ts": "15566612ab558fc1b1a36bb091fe17f3210646fd",
+    "src/migration/native-inventory/generated/schemas.ts": "d3255126ba1d5ae619ec98138e852bf372af1fa8",
+    "src/migration/native-inventory/index.ts": "5fabaeec208b8a1363155adf91f33f0a4f064d65",
+    "src/migration/native-inventory/native/helper-binding.d.ts": "6ae48747e07dc7b37296c226ae71a0bb221df066",
+    "src/migration/native-inventory/native/scan-core.c": "11c7b58510fed474b5eb71053bed25aa46fa2013",
+    "src/migration/native-inventory/native/scan-core.h": "ec6a7ad3c6c8c9a45363e0f4074b7df5d6b532a9",
+    "src/migration/native-inventory/native/scan.c": "b57417df1e1319333005a6dccde4a478dfe00451",
+    "src/migration/native-inventory/schema.ts": "5eff3f9602f4163eb5095fc370a3f6f62f782f31",
+    "src/migration/native-inventory/schemas/native-inventory-1.schema.json": "23a781a90a74cc79ed59e40faae323da79b91590",
+    "src/migration/native-inventory/schemas/native-scan-record-1.schema.json": "e0377985704a95cf15f8f0d7f3d53c865a6d97ac",
+    "test/migration/native-inventory-cli.test.ts": "26a02c52222a7ea09d68eb2159182a4f2a93799c",
+    "test/migration/native-inventory.test.ts": "802bd61b6c5329a91d4a81ade8e1041d548eb856"
+  }
+}

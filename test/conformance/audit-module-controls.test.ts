@@ -147,7 +147,7 @@ describe("auditModuleControls", () => {
     assert.match(
       result.findings.find(({ ruleId }) => ruleId === "MF-CURATION-001")
         ?.evidence ?? "",
-      /Line 1 requires non-empty source_id.*Line 2 is not JSON/u,
+      /Line 1 requires non-empty source_id.*Line 2 is not JSON\.$/u,
     );
     assert.equal(
       result.findings.find(({ ruleId }) => ruleId === "MF-PROFILE-001")?.status,

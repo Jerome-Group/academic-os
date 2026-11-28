@@ -4,14 +4,15 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { pathToFileURL } from "node:url";
 
 import {
   beginWeeklyObservation,
@@ -20,7 +21,7 @@ import {
 } from "../../src/routine/index.js";
 import { parsePublication } from "../../src/routine/weekly-review-state.js";
 import { writeWeeklyGhFixture } from "../fixtures/weekly-gh-provider.js";
-import { runCli } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 
@@ -39,6 +40,64 @@ async function configFile(contents: Record<string, unknown>): Promise<string> {
 }
 
 describe("academic-os routine morning", () => {
+  it("uses the configured checkout for repository repair and skips it for Modules-only runs", async () => {
+    const root = await mkdtemp(join(tmpdir(), "routine-configured-checkout-"));
+    temporaryRoots.push(root);
+    const driveMount = join(root, "drive");
+    const stateRoot = join(root, "state");
+    const repositoryCheckout = join(root, "missing-automation-checkout");
+    const marker = join(root, "observed-checkout.txt");
+    const hook = join(root, "observe-checkout.mjs");
+    await Promise.all([mkdir(driveMount), mkdir(stateRoot, { mode: 0o700 })]);
+    await writeFile(
+      hook,
+      `import fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
+const realpath=fs.realpath;
+fs.realpath=async (path,...args)=>{
+  if(path===${JSON.stringify(repositoryCheckout)}) await fs.writeFile(${JSON.stringify(marker)},path);
+  if(path===${JSON.stringify(process.cwd())}) throw new Error('Fixture excludes the actual checkout');
+  return realpath(path,...args);
+};
+syncBuiltinESMExports();
+`,
+    );
+    const { ghPath } = await writeWeeklyGhFixture(root);
+    const config = await configFile({
+      driveMount,
+      stateRoot,
+      activeSemester: "Y2S1",
+      semesters: { Y2S1: { root: "Semester", status: "active", modules: [] } },
+      routine: { codexPath: join(root, "unused"), ghPath, repositoryCheckout },
+    });
+    const args = [
+      "routine",
+      "morning",
+      "--config",
+      config,
+      "--retain-artifacts",
+      "--json",
+    ];
+    const environment = {
+      NODE_OPTIONS: `--import=${pathToFileURL(hook).href}`,
+    };
+    const full = await runCliWithEnvironment(environment, ...args);
+    assert.equal(full.exitCode, 0, full.stdout);
+    const report = JSON.parse(full.stdout);
+    assert.equal(report.repositoryRepair.code, "repository-repair-unavailable");
+    assert.equal(await readFile(marker, "utf8"), repositoryCheckout);
+
+    await rm(marker);
+    const scoped = await runCliWithEnvironment(
+      environment,
+      ...args,
+      "--modules-only",
+    );
+    assert.equal(scoped.exitCode, 0, scoped.stdout);
+    assert.equal(JSON.parse(scoped.stdout).repositoryRepair, undefined);
+    await assert.rejects(lstat(marker), { code: "ENOENT" });
+  });
+
   it("states its usage when no config is named", async () => {
     const result = await runCli("routine", "morning", "--json");
 

@@ -105,9 +105,9 @@ export async function runRoutineMorningCommand(
         : {
             repositoryRepair: () =>
               runRepositoryRepair({
-                repositoryRoot: fileURLToPath(
-                  new URL("../../../", import.meta.url),
-                ),
+                repositoryRoot:
+                  routine.repositoryCheckout ??
+                  fileURLToPath(new URL("../../../", import.meta.url)),
                 privateStateRoot: stateRoot,
                 codexPath: routine.codexPath,
                 ghPath: routine.ghPath,

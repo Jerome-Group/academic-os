@@ -220,6 +220,10 @@
         },
         "moduleConcurrency": {
           "enum": [1, 2, 3, 4]
+        },
+        "repositoryCheckout": {
+          "type": "string",
+          "format": "absolute-path"
         }
       },
       "required": ["codexPath", "ghPath"],

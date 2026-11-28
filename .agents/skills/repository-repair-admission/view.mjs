@@ -1,6 +1,6 @@
 export const title = "Repository repair admission";
 const states = {
-  Observed: "Observe checkout and upstream",
+  Observed: "Observe the chosen checkout and upstream",
   Candidate: "Check isolated candidate",
   FailedBaseline: "Baseline failed",
   Healthy: "Healthy baseline",

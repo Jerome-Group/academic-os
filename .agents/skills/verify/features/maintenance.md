@@ -14,6 +14,8 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
 - The [formal and compiled delivery checks](../../maintenance-curation/SKILL.md) cover one full
   work order per initial or corrected attempt, with recovery instructions intact.
 - Repository status distinguishes healthy, attention and unobserved results.
+- The [repository admission checks](../../repository-repair-admission/SKILL.md) bind configured
+  checkout selection to the existing clean, current `main` and detached-release gates.
 - Repository repair respects protected delivery and retained evidence.
 - Curation migration and rederivation preserve decision history.
 - Textbook catch-up and migration hold a canonical Shelf owner across fresh planning and publication.

@@ -165,6 +165,7 @@ export const configurationSchema = {
         codexPath: { type: "string", format: "absolute-path" },
         ghPath: { type: "string", format: "absolute-path" },
         moduleConcurrency: { enum: [1, 2, 3, 4] },
+        repositoryCheckout: { type: "string", format: "absolute-path" },
       },
       required: ["codexPath", "ghPath"],
       additionalProperties: false,

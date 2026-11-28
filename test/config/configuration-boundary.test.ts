@@ -89,6 +89,18 @@ describe("schema-derived configuration boundary", () => {
     }
   });
 
+  it("requires an absolute optional repository repair checkout", () => {
+    const routine = { codexPath: "/codex", ghPath: "/gh" };
+    const configured = {
+      ...academic,
+      routine: { ...routine, repositoryCheckout: "/external/maintenance" },
+    };
+    assert.deepEqual(parseConfig(bytes(configured)), configured);
+    for (const repositoryCheckout of ["", "relative/checkout", false]) {
+      refused({ ...academic, routine: { ...routine, repositoryCheckout } });
+    }
+  });
+
   it("validates every nested owner and rejects unknown fields without reflecting supplied data", () => {
     const secret = "synthetic-credential-value-keep-private";
     const cases = [

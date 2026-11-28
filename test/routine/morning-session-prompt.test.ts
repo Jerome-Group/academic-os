@@ -5,20 +5,24 @@ import { describe, it } from "node:test";
 import {
   isCalendarDay,
   MAINTENANCE_DOMAINS,
+  MODULE_PASS_SCHEMA,
   type ModuleMaintenanceWorkOrder,
   morningSessionPrompt,
   offeringCalendarDay,
 } from "../../src/routine/index.js";
 
 const workOrder = {
-  schemaVersion: 1,
-  curation: observeMaintenanceCuration({
-    module: "AB1234",
-    semester: "Y2S1",
-    inventory: { moduleCode: "AB1234", entries: [] },
-    controls: {},
-    imports: { available: false, roots: [] },
-  }),
+  schemaVersion: 2,
+  curation: {
+    ...observeMaintenanceCuration({
+      module: "AB1234",
+      semester: "Y2S1",
+      inventory: { moduleCode: "AB1234", entries: [] },
+      controls: {},
+      imports: { available: false, roots: [] },
+    }),
+    bulkHistoricalSourcePaths: 0,
+  },
   module: { code: "AB1234", semester: "Y2S1" },
   observedAt: "2026-08-23T06:00:00+08:00",
   contractVersion: 7,
@@ -63,7 +67,7 @@ const workOrder = {
     findings: [],
     proposedDirectories: [],
   })),
-} as ModuleMaintenanceWorkOrder;
+} satisfies ModuleMaintenanceWorkOrder;
 
 const prompt = morningSessionPrompt("AB1234", workOrder);
 
@@ -168,6 +172,10 @@ describe("the module session's prompt", () => {
       /Withdraw only after a complete, current importer walk/u,
     );
     assert.match(prompt, /Park a bulk disappearance/u);
+    assert.match(
+      prompt,
+      /Do not enumerate, attribute upstream removal, or withdraw paths from that bulk set/u,
+    );
   });
 
   it("requires complete evidenced maintenance coverage plus the action buckets", () => {
@@ -181,17 +189,8 @@ describe("the module session's prompt", () => {
       /including evidenced improvements beyond unattended authority/u,
     );
     assert.match(prompt, /at least one nonblank evidence line/u);
-    for (const bucket of [
-      "curated",
-      "rederived",
-      "superseded",
-      "withdrawn",
-      "parked",
-      "docWrites",
-      "failures",
-      "noted",
-    ])
-      assert.match(prompt, new RegExp(`${bucket}`, "u"));
+    for (const bucket of MODULE_PASS_SCHEMA.required)
+      assert.ok(prompt.includes(`\`${bucket}\``), `missing bucket ${bucket}`);
   });
 
   it("does full maintenance even with no arrivals or after a small fix", () => {

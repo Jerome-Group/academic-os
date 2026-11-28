@@ -4,9 +4,7 @@ import { describe, it } from "node:test";
 import { renderModulePassSummary } from "../../src/commands/render-module-pass-summary.js";
 import {
   MODULE_PASS_SCHEMA,
-  type ModuleMaintenanceWorkOrder,
   type ModulePassOutcome,
-  morningSessionPrompt,
   readModulePassOutcome,
   renderMorningReport,
 } from "../../src/routine/index.js";
@@ -93,19 +91,6 @@ describe("the buckets a module pass reports", () => {
       assert.ok(
         summary.includes(`0 ${title}`),
         `the terminal summary counts no ${bucket}`,
-      );
-    }
-  });
-
-  it("is the same list the session prompt names", () => {
-    const prompt = morningSessionPrompt("AB1234", {
-      schemaVersion: 1,
-    } as ModuleMaintenanceWorkOrder);
-
-    for (const bucket of buckets) {
-      assert.ok(
-        prompt.includes(`\`${bucket}\``),
-        `the session prompt never names ${bucket}`,
       );
     }
   });

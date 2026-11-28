@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/routine/codex-module-session.ts": "cfb6f180dea43fc2d729c5ef69ac70b20591b6d9",
+    "src/routine/module-maintenance-work-order.ts": "de2ed3b2a3a2abbe89b4d5a8161938ed49f2635f",
+    "src/routine/morning-session-prompt.ts": "737dfe4233dc63921d3506e1782d7da98d6836cd",
+    "src/routine/observe-maintenance-curation.ts": "76564776f3b52f2fc1af3dc1b02c832009d5941b"
+  }
+}

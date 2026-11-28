@@ -1,35 +1,34 @@
 import { lstat, mkdir, open, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-
+import { planCohortAudit } from "../cohort/index.js";
 import {
   type AcademicConfig,
   loadLocalConfig,
   resolveRoutineConfig,
   resolveStateRoot,
 } from "../config/index.js";
-import { planCohortAudit } from "../cohort/index.js";
 import { OperationalError } from "../mounted/index.js";
+import { createGhWeeklyRepositoryHistory } from "../routine/gh-weekly-repository-history.js";
 import {
   createCodexModuleSession,
   createCohortPrelude,
   createFileRoutineArtifactStore,
+  createGhMorningIssue,
   createRetainedRoutineRoot,
-  validateMorningSessionOverride,
   MORNING_SESSION_MODEL,
   MORNING_SESSION_REASONING_EFFORT,
-  type MorningSessionSettings,
-  createGhMorningIssue,
   type MorningRoutineReport,
   type MorningRunEvidence,
+  type MorningSessionSettings,
   offeringCalendarDay,
   type PreludeStepReport,
   runMorningRoutine,
+  validateMorningSessionOverride,
 } from "../routine/index.js";
+import { runRepositoryRepair } from "../routine/repository-repair.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 import { renderModulePassSummary } from "./render-module-pass-summary.js";
-import { runRepositoryRepair } from "../routine/repository-repair.js";
-import { createGhWeeklyRepositoryHistory } from "../routine/gh-weekly-repository-history.js";
 
 const usage =
   "Usage: academic-os routine morning --config <path> [--retain-artifacts] [--modules-only] [--model gpt-6.1-sol --reasoning-effort <effort>] [--json]";
@@ -79,6 +78,9 @@ export async function runRoutineMorningCommand(
       date,
       cohort: config.activeSemester,
       modules,
+      ...(routine.moduleConcurrency === undefined
+        ? {}
+        : { moduleConcurrency: routine.moduleConcurrency }),
       prelude: createCohortPrelude(config, {
         modulesOnly: options.modulesOnly,
       }),

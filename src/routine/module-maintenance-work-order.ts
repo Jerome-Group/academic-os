@@ -48,6 +48,7 @@ export interface MaintenanceLearningUnit {
 }
 
 export interface ModuleMaintenanceWorkOrder {
+  selectedControls?: ModuleConformancePlan["selectedControls"];
   schemaVersion: 2;
   module: { code: string; semester: string };
   observedAt: string;
@@ -101,6 +102,9 @@ export function createModuleMaintenanceWorkOrder(input: {
     .map(maintenanceLearningUnit);
   return {
     schemaVersion: 2,
+    ...(input.plan.selectedControls === undefined
+      ? {}
+      : { selectedControls: input.plan.selectedControls }),
     ...(input.safetyProcedure === undefined
       ? {}
       : { safetyProcedure: input.safetyProcedure }),
@@ -173,6 +177,7 @@ function curationWorkOrder(
 }
 
 export function auditEvidence(plan: ModuleConformancePlan): {
+  selectedControls?: ModuleConformancePlan["selectedControls"];
   schemaVersion: 1;
   observedAt: string;
   outcome: ModuleConformancePlan["outcome"];
@@ -184,6 +189,9 @@ export function auditEvidence(plan: ModuleConformancePlan): {
   return {
     schemaVersion: 1,
     observedAt: plan.observation.observedAt,
+    ...(plan.selectedControls === undefined
+      ? {}
+      : { selectedControls: plan.selectedControls }),
     outcome: plan.outcome,
     inventory: {
       entries: plan.observation.inventory.entries.length,

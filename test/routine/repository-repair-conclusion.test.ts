@@ -244,6 +244,7 @@ test("public controller refuses substituted publication ownership before any rem
       ...f.ports,
       snapshot: async () => ({
         clean: true,
+        baselineOnly: false,
         base: head,
         toolsDigest: "tools",
       }),
@@ -488,6 +489,7 @@ for (const mode of ["no-op-comment", "lost-comment-response"])
       ...f.ports,
       snapshot: async () => ({
         clean: true,
+        baselineOnly: false,
         base: "base",
         toolsDigest: "tools",
       }),

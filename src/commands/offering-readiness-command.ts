@@ -63,6 +63,10 @@ function renderHuman(report: OfferingReadinessReport): string {
       lines.push(
         `Module ${module.module.module} (${module.module.semester}): ${outcome}`,
       );
+      if (module.selectedControls !== undefined)
+        lines.push(
+          `  Selected authority: ${module.selectedControls.selectorPath}; SHA256 ${module.selectedControls.selectorSha256}.`,
+        );
       for (const [name, check] of Object.entries(module.checks)) {
         lines.push(`  ${name}: ${check.status}`);
         if (check.kind === "unavailable")

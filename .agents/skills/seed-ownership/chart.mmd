@@ -1,0 +1,20 @@
+---
+title: "Seed stage ownership and publication"
+---
+stateDiagram-v2
+  s0: Seed plan accepted
+  s1: Stage ownership observed
+  s2: Unclaimed stage refused
+  s3: Seed payload staged
+  s4: Seed payload published
+  s5: Published files verified
+  s6: Owned stage cleared
+  s7: Seed completion recorded
+  [*] --> s0
+  s0 --> s1: check the recorded stage claim
+  s1 --> s2: stop before staging
+  s1 --> s3: write approved stage bytes
+  s3 --> s4: publish approved paths
+  s4 --> s5: read back published identities and bytes
+  s5 --> s6: clear the verified owned staging tree
+  s6 --> s7: retain the completion receipt

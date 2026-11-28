@@ -1,5 +1,15 @@
 # Curation Procedure
 
+For a Module with `00 Module Admin/01 Module Records.json`, read the exact selected
+records through `migration read-records --root <module-root> --json`. For Definition,
+ordered Source Map or Textbook changes, prepare a canonical JSON record envelope in
+private scratch. Use `module records preview` then `module records apply` with the same
+`--config`, `--semester`, `--module`, `--role`, `--candidate`,
+`--expected-selector-sha256` and `--candidate-sha256`. Proceed only for an Owner-authorized
+content change. Preserve other roles; Textbook append keeps every existing extraction in
+order. Keep retained YAML and immutable history. Task records use the provider-aware Task
+writer. When no record selector exists, follow the legacy YAML steps below.
+
 Everything an importer has left for MODULE_CODE, decided and recorded. One pass walks each importer
 root in full, gives every item it finds a line in `00 Module Admin/20 Curation Register.jsonl`, and
 copies out the files that belong in the module's own directories under their curated names.

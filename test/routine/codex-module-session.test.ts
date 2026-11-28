@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readdir,
@@ -14,6 +15,12 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { sha256Bytes } from "../../src/checksum.js";
+import { readControlDocument } from "../../src/conformance/control-document.js";
+import {
+  encodeCanonicalJson,
+  sha256,
+} from "../../src/controls/canonical-json.js";
+import { verifyMaintenanceControlAuthority } from "../../src/routine/maintenance-control-authority.js";
 
 import {
   codexSessionArguments,
@@ -901,6 +908,305 @@ function passOutcomeBase() {
     noted: [] as Array<{ item: string; note: string }>,
   };
 }
+
+async function selectedMaintenanceFixture() {
+  const fixture = await maintenanceFixture();
+  const legacy = validModuleControls();
+  assert.ok(legacy.definition);
+  const definition = readControlDocument(legacy.definition);
+  assert.ok("value" in definition);
+  const record = async (kind: string, value: unknown) => {
+    const bytes = Buffer.concat([
+      encodeCanonicalJson({ schemaVersion: 1, kind, record: value }),
+      Buffer.from("\n"),
+    ]);
+    const digest = sha256(bytes);
+    const path = `.academic-os/module-records/${kind}/${digest}.json`;
+    await mkdir(dirname(join(fixture.moduleRoot, path)), { recursive: true });
+    await writeFile(join(fixture.moduleRoot, path), bytes);
+    return { digest, path, bytes };
+  };
+  const def = await record("definition", definition.value);
+  const map = await record("source-map", {
+    units: Array.from({ length: 51 }, (_, index) => ({
+      unit: `Selected ${index}`,
+      source: {
+        topics: [`Topic ${index}`],
+        lectures: [],
+        textbook: [],
+        tutorials: [],
+      },
+    })),
+  });
+  const selectorPath = "00 Module Admin/01 Module Records.json";
+  const selector = Buffer.concat([
+    encodeCanonicalJson({
+      schemaVersion: 1,
+      kind: "module-record-selector",
+      identity: { code: "MH2100", academicYear: "2026-2027", semester: 1 },
+      records: {
+        definition: def.digest,
+        "source-map": map.digest,
+        "task-register": null,
+        "textbook-register": null,
+      },
+    }),
+    Buffer.from("\n"),
+  ]);
+  await writeFile(join(fixture.moduleRoot, selectorPath), selector);
+  await writeFile(
+    join(fixture.moduleRoot, "00 Module Admin/40 Source Map.yaml"),
+    "stale: retained YAML is not authority\n",
+  );
+  return { ...fixture, def, map, selector, selectorPath };
+}
+
+it("dispatches selected maintenance with authority-bound overflow and journal-safe ordinary documentation", async () => {
+  const fixture = await selectedMaintenanceFixture();
+  let launches = 0;
+  const session = createCodexModuleSession({
+    config: fixture.config,
+    codexPath: "/synthetic/codex",
+    date: "2026-08-23",
+    clock: () => new Date("2026-08-22T22:00:00Z"),
+    runner: async ({ arguments: argv }) => {
+      launches += 1;
+      const prompt = developerAssignment(argv);
+      assert.match(prompt, /Selected Module records govern/u);
+      assert.match(prompt, new RegExp(fixture.map.digest));
+      assert.match(prompt, /record.units/u);
+      assert.match(prompt, /ordered unit array/u);
+      assert.match(prompt, /smallest proposed change/u);
+      assert.doesNotMatch(
+        prompt,
+        /enumerate all units in `00 Module Admin\/40 Source Map.yaml`/u,
+      );
+      assert.doesNotMatch(prompt, /stale: retained YAML/u);
+      const resultPath = argv[argv.indexOf("--output-last-message") + 1];
+      assert.ok(resultPath);
+      const order = JSON.parse(
+        await readFile(join(dirname(resultPath), "work-order.json"), "utf8"),
+      );
+      assert.equal(order.learningSources.units.length, 50);
+      assert.equal(order.learningSources.omittedUnits, 1);
+      const fullMap = JSON.parse(
+        await readFile(join(fixture.moduleRoot, fixture.map.path), "utf8"),
+      );
+      assert.equal(fullMap.record.units[50].unit, "Selected 50");
+      await writeSuccessfulJournal(
+        order.writeJournalPath,
+        "RESOURCES.md",
+        "create-file",
+      );
+      await writeFile(
+        join(fixture.moduleRoot, "RESOURCES.md"),
+        "Synthetic current source link\n",
+      );
+      await writeFile(
+        resultPath,
+        JSON.stringify(
+          passOutcome({
+            docWrites: [
+              {
+                file: "RESOURCES.md",
+                summary: "Current synthetic source link",
+              },
+            ],
+            parked: [
+              {
+                item: fixture.map.path,
+                reason:
+                  "Proposed source-map amendment requires attended publication",
+                evidence: `Current digest ${fixture.map.digest}; add named reference after attended revalidation.`,
+              },
+            ],
+          }),
+        ),
+      );
+      return 0;
+    },
+  });
+  const result = await session.run({ module: "MH2100", semester: "Y2S1" });
+  assert.equal(launches, 1);
+  assert.deepEqual(
+    await readFile(join(fixture.moduleRoot, fixture.selectorPath)),
+    fixture.selector,
+  );
+  const validated = JSON.parse(
+    await readFile(join(result.artifacts, "validated-outcome.json"), "utf8"),
+  );
+  assert.equal(validated.journal.valid, true);
+  assert.ok(result.docWrites.some(({ file }) => file === "RESOURCES.md"));
+  const after = JSON.parse(
+    await readFile(join(result.artifacts, "audit-after.json"), "utf8"),
+  );
+  assert.equal(after.selectedControls.selectorSha256, sha256(fixture.selector));
+  assert.ok(
+    !result.failures.some(({ code }) => code === "post-audit-unreadable"),
+  );
+});
+
+for (const defect of [
+  "damaged-record",
+  "selector-removed",
+  "selector-reselected",
+  "unpublished-record",
+  "invalid-result",
+  "nonzero-exit",
+] as const) {
+  it(`retains selected ${defect} failure and suppresses correction`, async () => {
+    const fixture = await selectedMaintenanceFixture();
+    let launches = 0;
+    const session = createCodexModuleSession({
+      config: fixture.config,
+      codexPath: "/synthetic/codex",
+      date: "2026-08-23",
+      runner: async ({ arguments: argv }) => {
+        launches += 1;
+        if (defect === "damaged-record")
+          await writeFile(
+            join(fixture.moduleRoot, fixture.map.path),
+            "damaged\n",
+          );
+        if (defect === "selector-removed")
+          await rm(join(fixture.moduleRoot, fixture.selectorPath));
+        if (defect === "selector-reselected") {
+          const map = JSON.parse(fixture.map.bytes.toString());
+          map.record.units[0].source.topics = ["Concurrent observed amendment"];
+          const bytes = Buffer.concat([
+            encodeCanonicalJson(map),
+            Buffer.from("\n"),
+          ]);
+          const digest = sha256(bytes);
+          await writeFile(
+            join(
+              fixture.moduleRoot,
+              dirname(fixture.map.path),
+              `${digest}.json`,
+            ),
+            bytes,
+          );
+          const selector = JSON.parse(fixture.selector.toString());
+          selector.records["source-map"] = digest;
+          await writeFile(
+            join(fixture.moduleRoot, fixture.selectorPath),
+            Buffer.concat([encodeCanonicalJson(selector), Buffer.from("\n")]),
+          );
+        }
+        if (defect === "unpublished-record")
+          await writeFile(
+            join(
+              fixture.moduleRoot,
+              dirname(fixture.map.path),
+              "unauthorized.json",
+            ),
+            "{}\n",
+          );
+        const resultPath = argv[argv.indexOf("--output-last-message") + 1];
+        assert.ok(resultPath);
+        await writeFile(
+          resultPath,
+          defect === "invalid-result"
+            ? "invalid"
+            : JSON.stringify(passOutcome()),
+        );
+        return defect === "nonzero-exit" ? 3 : 0;
+      },
+    });
+    const result = await session.run({ module: "MH2100", semester: "Y2S1" });
+    assert.equal(launches, 1);
+    assert.ok(result.failures.length > 0);
+    if (
+      ["damaged-record", "selector-removed", "selector-reselected"].some(
+        (item) => item === defect,
+      )
+    )
+      assert.ok(
+        result.parked.some(({ item }) => item === "Module control authority"),
+      );
+    if (defect === "unpublished-record")
+      assert.ok(
+        result.failures.some(
+          ({ code }) => code === "maintenance-control-write-prohibited",
+        ),
+      );
+    if (
+      [
+        "damaged-record",
+        "selector-removed",
+        "selector-reselected",
+        "unpublished-record",
+      ].some((item) => item === defect)
+    )
+      assert.ok(result.maintenance.every(({ status }) => status === "failed"));
+    await readFile(join(result.artifacts, "validated-outcome.json"));
+  });
+}
+
+it("refuses a first selector appearing after legacy preflight", async () => {
+  const fixture = await selectedMaintenanceFixture();
+  await assert.rejects(
+    verifyMaintenanceControlAuthority({
+      moduleRoot: fixture.moduleRoot,
+      module: "MH2100",
+      selected: undefined,
+    }),
+    /authority changed/u,
+  );
+});
+
+it("delivers selected authority through actual fake-child argv and validates its result", async () => {
+  const fixture = await selectedMaintenanceFixture();
+  const codexPath = join(fixture.stateRoot, "fake-codex.mjs");
+  await writeFile(
+    codexPath,
+    `#!/usr/bin/env node
+import { writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+const argv = process.argv.slice(2);
+const resultPath = argv[argv.indexOf("--output-last-message") + 1];
+const assignment = JSON.parse(argv.find(value => value.startsWith("developer_instructions=")).slice("developer_instructions=".length));
+if (!assignment.includes(${JSON.stringify(fixture.map.digest)}) || !assignment.includes("record.units") || !assignment.includes("smallest proposed change")) process.exit(7);
+await writeFile(join(dirname(resultPath), "actual-argv.json"), JSON.stringify(argv));
+await writeFile(resultPath, ${JSON.stringify(JSON.stringify(passOutcome({ parked: [{ item: "synthetic", reason: "Attended amendment", evidence: "Synthetic selected path and digest" }] })))});
+`,
+  );
+  await chmod(codexPath, 0o700);
+  const result = await createCodexModuleSession({
+    config: fixture.config,
+    codexPath,
+    date: "2026-08-23",
+  }).run({ module: "MH2100", semester: "Y2S1" });
+  const argv = JSON.parse(
+    await readFile(join(result.artifacts, "actual-argv.json"), "utf8"),
+  );
+  assert.equal(argv[0], "exec");
+  assert.equal(
+    argv.at(-1),
+    "Run the assigned Module Maintenance pass and return its structured report.",
+  );
+  const validated = JSON.parse(
+    await readFile(join(result.artifacts, "validated-outcome.json"), "utf8"),
+  );
+  assert.equal(validated.journal.valid, true);
+  assert.ok(
+    !result.failures.some(({ code }) =>
+      ["session-exit", "session-result-unreadable"].includes(code),
+    ),
+  );
+  const evidenceRoot = process.env.AOS_SELECTED_MAINTENANCE_EVIDENCE;
+  if (evidenceRoot !== undefined)
+    for (const name of [
+      "actual-argv.json",
+      "work-order.json",
+      "validated-outcome.json",
+      "audit-after.json",
+    ])
+      await writeFile(
+        join(evidenceRoot, name),
+        await readFile(join(result.artifacts, name)),
+      );
+});
 
 async function writeSuccessfulJournal(
   path: string,

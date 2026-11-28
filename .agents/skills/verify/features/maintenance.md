@@ -6,6 +6,8 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
 
 - Morning curation puts actionable paths in a bounded worklist and reports bulk historical absences as one count. Independent postflight retains its own path observations and reports pending work and unavailable inputs.
 - Morning maintenance preserves Module scope, excludes overlapping runs and keeps journal evidence without a session deadline.
+- The [Module scheduling checks](../../morning-scheduling/SKILL.md) exercise the configured slot limit,
+  failure isolation, prelude and report order with controlled compiled sessions.
 - The [formal and compiled delivery checks](../../maintenance-curation/SKILL.md) cover one full
   work order per initial or corrected attempt, with recovery instructions intact.
 - Repository status distinguishes healthy, attention and unobserved results.
@@ -72,6 +74,8 @@ It runs real `npm ci`, `npm run`, bare `node` and a bare executable outside Node
 It checks the selected Node executable, custom command output, an unrelated inherited variable and a completed private launcher receipt.
 
 ## Gotchas
+
+Repository-repair checkout fixtures use a real isolated Git remote and linked worktrees sharing a common directory. They admit clean detached HEAD only at freshly fetched `origin/main`, refuse stale, dirty and mutable non-main checkouts, and read back both original worktrees after creating an isolated candidate. Candidate checks are synthetic; this proves baseline routing and Git isolation, not the complete repository check suite. Detached releases run baseline checks only: an unhealthy baseline returns `detached-release-requires-mutable-repair-checkout` before issue creation, model dispatch or publication. A pending mutable publication also cannot resume from a detached release, and its prior state remains intact. Follow the separate [repository admission formal check](../../repository-repair-admission/SKILL.md) after changes to this boundary. Full repair and in-place rollout require a clean mutable `main` checkout; selecting a durable repair checkout and deploying a new versioned service release remain separate installation work.
 
 Repository-repair CLI coverage currently proves argument refusals. Its domain tests do not prove a real model repair or protected GitHub merge.
 GitHub issue bodies have no atomic compare-and-swap: an unseen edit can still race the final prewrite read.

@@ -11,6 +11,7 @@ before a migration. The preview prints paths and checksums and leaves the record
 - Record absent controls and existing destinations. Flag source comments for later preservation.
 - Stage and verify one Textbook Register outside the Module using both preview digests.
 - Read a selected set of canonical JSON records using an offering identity and exact digests.
+- Refresh a selected Task Register through the normal CLI and Operations actions.
 
 ## How to get to it (user POV)
 
@@ -41,6 +42,9 @@ For staging, run the focused process fixture and follow its interruption and sta
 For selection, drive the CLI and MCP fixture and require exact, repeated digests and declared
 unit order. Refuse concurrent selector replacement, missing or damaged records, mismatched
 identity and competing authority.
+For a selected Task Register, run the focused fixture in the formal skill. Check the new
+payload hash, retained originals, unchanged repeat and stale-selector refresh without a
+second provider write.
 
 ## Gotchas
 

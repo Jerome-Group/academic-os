@@ -150,3 +150,15 @@ Inspect the rendered weekly review comments and retain complete transfer snapsho
 purge. Post-merge check-only repository execution verifies the deployed entrypoint without a model
 worker or a live Module maintenance replay. Future scheduled execution remains unobserved until it
 actually fires.
+
+
+Selected Module morning passes use the selector and digest-checked immutable records for
+Definition, ordered Source Map, and optional Task/Textbook roles. The assignment names those
+paths/digests; overflow is recovered from selected `record.units`, never retained YAML.
+Safe curation and ordinary docs retain the existing safety procedure and intent/result journal.
+Selected amendments are parked with the affected role/path, current digest, evidence, smallest
+proposed change and attended publication step. Unattended maintenance publishes no selector
+and rewrites no selected record. Tasks and Calendar remain read-only. Authority is revalidated
+before and after the child; observed changes require attended reconciliation and suppress
+correction, without claiming whether the child or another writer caused them. This is bounded
+observation, not an atomic snapshot or prevention of a disobedient child's filesystem writes.

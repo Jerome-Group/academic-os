@@ -102,11 +102,22 @@ export async function prepareCheatsheet(input: {
     definition: "00 Module Admin/10 Module Definition.yaml",
     sourceMap: "00 Module Admin/40 Source Map.yaml",
   };
+  const { readSelectedControls, selectedControl, selectedControlEvidence } =
+    await import("../mounted/read-selected-control.js");
+  const selected = await readSelectedControls(
+    input.moduleRoot,
+    input.moduleCode,
+  );
   const controls = await Promise.all(
     Object.entries(paths).map(async ([kind, path]) => ({
       kind,
       path,
-      ...(await readCheatsheetModuleText(input.moduleRoot, path)),
+      ...(selected && (kind === "definition" || kind === "sourceMap")
+        ? selectedControl(
+            selected,
+            kind === "definition" ? "definition" : "source-map",
+          )
+        : await readCheatsheetModuleText(input.moduleRoot, path)),
     })),
   );
   const profile = controls.find(({ kind }) => kind === "profile")?.text ?? "";
@@ -132,7 +143,12 @@ export async function prepareCheatsheet(input: {
     controls.find(({ kind }) => kind === "sourceMap")?.text ?? "";
   const read = readSourceMap(sourceMap);
   if (read.kind === "invalid") throw new Error(read.finding.evidence);
-  const candidates = read.units.flatMap(declaredCandidates);
+  const units = selected
+    ? selected.unitOrder.flatMap((unit) =>
+        read.units.filter((entry) => entry.unit === unit),
+      )
+    : read.units;
+  const candidates = units.flatMap(declaredCandidates);
   const digests = new Map<string, string>();
   for (const candidate of candidates) {
     try {
@@ -201,6 +217,9 @@ export async function prepareCheatsheet(input: {
   return {
     status: unresolved.length > 0 ? "needs-choice" : "context-discovered",
     module: identity,
+    ...(selected
+      ? { selectedControls: selectedControlEvidence(selected) }
+      : {}),
     assessmentRequest: input.assessment,
     assessments,
     controlFindings,

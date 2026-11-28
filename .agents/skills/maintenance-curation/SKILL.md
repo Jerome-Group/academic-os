@@ -68,3 +68,28 @@ Model judgment, file placement, provider completeness, and enforcement of withdr
 Compare [coverage.json](coverage.json) with the named Git blobs before relying on this proof.
 The Git commit introducing the binding records the verified version. Refresh the bindings, runtime proof,
 model, and chart together after covered changes. Use pstack `/maintain-formal-verification-skill` for stale proof.
+
+
+## Selected maintenance authority
+
+Run the compiled selected cases in `codex-module-session.test.ts` and
+`selected-audit-readiness.test.ts`. Require selected dispatch, ordered overflow recovery,
+actual fake-child argv, validated results, journal-safe ordinary docs, damaged/removed
+selected authority, unpublished record writes, invalid result and nonzero exit coverage.
+Legacy correction remains covered by the same Module-session suite.
+
+The assignment names the selector and each immutable role path/digest. Omitted units come
+from the selected source-map record's ordered `record.units`; retained YAML supplies no
+selected role. Selected control amendments become structured parked proposals. Curation
+and ordinary docs retain their existing journal and safety proofs. Tasks/Calendar remain
+read-only, and neither legacy nor selected maintenance may publish a first/replacement selector.
+
+Copy `SelectedMaintenance.tla` and its `selected*.cfg` files to external scratch. With pinned
+TLC and external Java temp/disabled PerfData, require `selected.cfg` to pass both invariants
+and deadlock checks. `selected-ignore-before.cfg` must fail `FreshDispatch`;
+`selected-ignore-after.cfg` must fail `VerifiedBasis`. Compare `selected-chart.mmd`.
+The product bindings are `verifyMaintenanceControlAuthority` immediately before/after the
+child and the prohibited-write observation in `codex-module-session.ts`. Authority changes
+are reported without claiming the child caused them. The bounded model covers authority
+reconciliation, not atomic snapshots, child obedience, byte-fidelity curation or external APIs.
+A change reverted between observations is outside this detection boundary.

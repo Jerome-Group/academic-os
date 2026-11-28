@@ -262,6 +262,20 @@ export async function runRepositoryRepair(input: {
       previous.evidence &&
       !input.checkOnly
     ) {
+      const admission = await ports.snapshot().catch(() => undefined);
+      if (!admission || admission.baselineOnly) {
+        terminal = true;
+        return result("blocked", {
+          code: admission
+            ? "detached-release-requires-mutable-repair-checkout"
+            : "repository-resume-preflight-unavailable",
+          fingerprint: previous.fingerprint,
+          issue: previous.issue,
+          pullRequest: previous.pullRequest,
+          head: previous.head,
+          evidence,
+        });
+      }
       mutationBegun = true;
       fingerprint = previous.fingerprint;
       issue = previous.issue;
@@ -366,6 +380,18 @@ export async function runRepositoryRepair(input: {
       terminal = true;
       return result("blocked", {
         code: "checks-failed",
+        fingerprint,
+        evidence,
+      });
+    }
+    if (snapshot.baselineOnly) {
+      await stage("blocked", {
+        code: "detached-release-requires-mutable-repair-checkout",
+        baseline,
+      });
+      terminal = true;
+      return result("blocked", {
+        code: "detached-release-requires-mutable-repair-checkout",
         fingerprint,
         evidence,
       });

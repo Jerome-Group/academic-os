@@ -2,14 +2,14 @@ import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import { OperationalError, resolveTarget } from "../mounted/index.js";
 import {
   configuredResearchProjectTaskTarget,
-  createFileTaskRegisterStore,
   createGoogleTaskListReader,
   createGoogleTaskListWriter,
   provisionModuleTaskList,
   provisionTaskList,
-  type TaskResearchProjectProvisionReport,
   type TaskProvisionReport,
+  type TaskResearchProjectProvisionReport,
 } from "../tasks/index.js";
+import { createModuleTaskRegisterStore } from "../tasks/module-task-register-store.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 import { loadCohortTasksConfig } from "./load-cohort-tasks-config.js";
 
@@ -89,19 +89,12 @@ async function provisionModule(
     target.semester,
     target.module,
   );
-  const { moduleRoot, stateRoot } = await resolveTarget(configured);
+  const resolved = await resolveTarget(configured);
   return await provisionModuleTaskList({
     module: { semester: target.semester, module: target.module },
     reader: createGoogleTaskListReader(tasks.credentials.scheduledRead),
     writer: createGoogleTaskListWriter(tasks.credentials.interactiveWrite),
-    registerStore: createFileTaskRegisterStore(
-      moduleRoot,
-      undefined,
-      undefined,
-      {
-        stateRoot,
-      },
-    ),
+    registerStore: createModuleTaskRegisterStore(resolved),
     apply,
   });
 }

@@ -120,6 +120,38 @@ them, so this rule is the mount's alone.
 
 ## Module controls
 
+### Selected JSON records
+
+`00 Module Admin/01 Module Records.json` selects the Module Definition, Source Map,
+Task Register and Textbook Register. Without a selector or native Module head, the
+legacy YAML paths below supply those controls.
+
+The version 1 selector binds the Module code, academic year and semester. It names
+each role by SHA-256 or by explicit `null` for an absent optional record. The
+Definition is required. Each digest names the exact
+`.academic-os/module-records/<role>/<sha256>.json` file. The record envelope
+contains `kind`, `record` and `schemaVersion`. Encode the selector and each envelope
+as UTF-8 JSON with sorted object keys and one final LF. A Source Map uses an ordered
+`units` array with `unit` and `source` per entry.
+
+Readers verify the offering, role and digest and confirm that the selector stayed
+current during observation. A damaged selection or coexistence with the native
+`00 Module.json` head makes the authority invalid. An optional null role stays
+absent when a retained legacy file exists.
+
+`migration stage-records` retains one configured Module's originals and projected
+records in private state. `migration apply-records` confirms that exact plan digest,
+rechecks the sources and installs the selector after retaining all selected bytes.
+Keep the original YAML and its annotations. Module Profile, Curation Register, and
+Markdown procedure paths continue to follow their own rules below.
+
+For an already selected Module, `module records preview` and `module records apply`
+bind one configured offering, the approved current selector digest and candidate digest.
+They update one Definition, ordered Source Map or Textbook Register under the shared
+Module mutation owner, validate the resulting selection, retain prior immutable records
+and verify the exact selected readback. Ordinary Textbook append preserves all existing
+extraction entries in order. Task records use the provider-aware Task writer.
+
 ### Profile
 
 **MF-PROFILE-001 (deterministic).** `00 Module Profile.md` contains these seven anchor headings,
@@ -170,7 +202,7 @@ the same value.
 
 ### Definition
 
-**MF-DEFINITION-001 (deterministic).** `10 Module Definition.yaml` is the machine authority for
+**MF-DEFINITION-001 (deterministic).** The selected Definition or legacy `10 Module Definition.yaml` is the machine authority for
 schema and contract versions, module identity, offering, applicable context-derived structure,
 declared importer roots and their evidence. It contains module-relative paths only: no absolute
 Drive paths, credentials, deadlines, prose workflows, inventories or learner progress.

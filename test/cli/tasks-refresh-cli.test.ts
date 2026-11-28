@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
@@ -48,6 +56,108 @@ afterEach(async () => {
 });
 
 describe("academic-os tasks refresh", () => {
+  it("pulls real CLI observations into selected JSON and keeps the original YAML", async () => {
+    const fixture = await setupFixture();
+    const legacy = fixture.registers.MH2100;
+    await writeFile(legacy, seededRegister);
+    const admin = dirname(legacy);
+    const recordsRoot = join(dirname(admin), ".academic-os", "module-records");
+    const hash = (value: string) =>
+      createHash("sha256").update(value).digest("hex");
+    const record = async (kind: string, value: unknown) => {
+      const contents = `${JSON.stringify({ kind, record: value, schemaVersion: 1 })}\n`;
+      const digest = hash(contents);
+      await mkdir(join(recordsRoot, kind), { recursive: true });
+      await writeFile(join(recordsRoot, kind, `${digest}.json`), contents);
+      return { contents, digest };
+    };
+    const definition = await record("definition", {
+      contract_version: 3,
+      module: { code: "MH2100", title: "Synthetic module" },
+      offering: { academic_year: "2026-2027", semester: 1, status: "active" },
+      schema_version: 2,
+    });
+    const original = await record("task-register", {
+      list_id: "first-list",
+      tasks: [
+        {
+          do_date: "2026-08-21",
+          notes: "Deadline Friday",
+          provenance: {
+            assessment: "Midterm",
+            milestone: "Submission",
+            source: "Announcements",
+          },
+          status: "open",
+          task_id: "ticked",
+          title: "Read chapter",
+        },
+      ],
+    });
+    const selectorPath = join(admin, "01 Module Records.json");
+    await writeFile(
+      selectorPath,
+      `${JSON.stringify({
+        identity: { academicYear: "2026-2027", code: "MH2100", semester: 1 },
+        kind: "module-record-selector",
+        records: {
+          definition: definition.digest,
+          "source-map": null,
+          "task-register": original.digest,
+          "textbook-register": null,
+        },
+        schemaVersion: 1,
+      })}\n`,
+    );
+    const refresh = () =>
+      runTasksRefresh(
+        fixture,
+        "--semester",
+        "Y2S1",
+        "--module",
+        "MH2100",
+        "--json",
+      );
+    const result = await refresh();
+    assert.equal(result.exitCode, 0, JSON.stringify(result));
+    assert.equal(JSON.parse(result.stdout).modules[0].freshness, "fresh");
+    const selected = JSON.parse(await readFile(selectorPath, "utf8"));
+    const digest = selected.records["task-register"];
+    assert.notEqual(digest, original.digest);
+    const updated = await readFile(
+      join(recordsRoot, "task-register", `${digest}.json`),
+      "utf8",
+    );
+    assert.equal(hash(updated), digest);
+    assert.deepEqual(JSON.parse(updated).record.tasks[0], {
+      do_date: "2026-08-24",
+      notes: "Deadline Friday",
+      provenance: {
+        assessment: "Midterm",
+        milestone: "Submission",
+        source: "Announcements",
+      },
+      status: "completed",
+      task_id: "ticked",
+      title: "Read chapter after the lecture",
+    });
+    const selectorStat = await lstat(selectorPath);
+    const repeated = await refresh();
+    assert.equal(repeated.exitCode, 0, JSON.stringify(repeated));
+    assert.equal((await lstat(selectorPath)).ino, selectorStat.ino);
+    assert.equal(await readFile(legacy, "utf8"), seededRegister);
+    assert.equal(
+      await readFile(
+        join(recordsRoot, "task-register", `${original.digest}.json`),
+        "utf8",
+      ),
+      original.contents,
+    );
+    const provider = await readProvider(fixture);
+    assert.ok(provider.requests.length >= 2);
+    assert.ok(provider.requests.every(({ method }) => method === "GET"));
+  });
+
   it("lands ticks, date changes, additions and cancellations without writing to Google", async () => {
     const fixture = await setupFixture();
     await writeFile(fixture.registers.MH2100, seededRegister);

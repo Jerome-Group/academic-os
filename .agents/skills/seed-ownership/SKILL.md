@@ -62,6 +62,11 @@ Set `TLC_OLD_JAR` to an existing 1.7.4 artifact to include its real pre-model re
 [Curation coverage](curation-coverage.md) maps its distinct append order, identity key, bounds, and exclusions.
 The ordinary run compares exact source bytes, so a squash merge does not require the original product commit object.
 Read every TLA+ result with pstack `statechart`, including its shortest paths and real-code replay.
+The [seed publication chart](chart.mmd) shows durable claim, staging, publication, readback and cleanup.
+Use `SeedPublicationBoundary.tla`, `chart.cfg` and `seed-chart-view.mjs` with the same pinned checker.
+`chart-skip-claim.cfg` must violate `ClaimBeforeStageEffect` by writing before a recorded claim.
+This chart reduces one operation to its lifecycle. The full configurations and compiled probes below
+drive interruption, competing owners and the individual filesystem barriers.
 Record its tool identity separately. Its interpretation does not replace the pinned runner gate.
 TLC checks a bounded model. The compiled schedules and real-code mutation connect that model to the TypeScript implementation.
 Their combined result is model safety plus implementation evidence.

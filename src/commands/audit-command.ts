@@ -106,7 +106,10 @@ async function runTargetAudit(
   json: boolean,
 ): Promise<void> {
   const mounted = await inspectMountedModule(config, { controls: "any" });
-  if (mounted.controlRead.kind !== "legacy") {
+  if (
+    mounted.controlRead.kind !== "legacy" &&
+    mounted.controlRead.kind !== "selected"
+  ) {
     const read = mounted.controlRead;
     const refusal = {
       outcome: "unsupported-controls",
@@ -139,6 +142,9 @@ async function runTargetAudit(
     },
     inventory,
     controls,
+    ...(mounted.selectedControls === undefined
+      ? {}
+      : { selectedControls: mounted.selectedControls }),
     ...(history.previous === undefined
       ? {}
       : { priorObservation: history.previous }),
@@ -154,7 +160,7 @@ async function runTargetAudit(
   process.stdout.write(
     json
       ? `${JSON.stringify({ ...createJsonAuditReport(target, result, recorded, mode), controlShape: mounted.controlRead.shape, controlReadCoverage: mounted.controlRead.coverage }, null, 2)}\n`
-      : `${renderHumanAuditReport(target, result, recorded, mode)}\nControl shape: ${mounted.controlRead.kind}; schema=${JSON.stringify(mounted.controlRead.shape.declared.schemaVersion)}; contract=${JSON.stringify(mounted.controlRead.shape.declared.contractVersion)}; coverage=${mounted.controlRead.coverage}.\n`,
+      : `${renderHumanAuditReport(target, result, recorded, mode)}\nControl shape: ${mounted.controlRead.kind}; ${mounted.controlRead.kind === "legacy" ? `schema=${JSON.stringify(mounted.controlRead.shape.declared.schemaVersion)}; contract=${JSON.stringify(mounted.controlRead.shape.declared.contractVersion)}` : `authority=${JSON.stringify(mounted.controlRead.shape)}`}; coverage=${mounted.controlRead.coverage}.\n`,
   );
   process.exitCode = exitCodeForOutcome(result.outcome);
 }

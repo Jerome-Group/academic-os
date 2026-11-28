@@ -191,12 +191,14 @@ export function createRepositoryRepairPorts(input: {
       await git(["fetch", "origin", "main"]);
       const head = await git(["rev-parse", "HEAD"]),
         base = await git(["rev-parse", "origin/main"]);
+      const branch = await git(["branch", "--show-current"]);
       return {
         base,
         clean:
           (await git(["status", "--porcelain"])) === "" &&
           head === base &&
-          (await git(["branch", "--show-current"])) === "main",
+          (branch === "main" || branch === ""),
+        baselineOnly: branch === "",
         toolsDigest: sha(
           Buffer.concat([
             await readFile(input.codexPath),

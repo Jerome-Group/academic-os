@@ -1,3 +1,4 @@
+import { selectedAuthorityStructure } from "./selected-control-authority.js";
 import { pinnedDocumentNames } from "../contract/pinned-documents.js";
 import {
   compareAuditObservations,
@@ -34,6 +35,7 @@ export function planModuleConformance(input: {
   contract: ModuleContract;
   target: ObservationTarget;
   controls: ModuleControls;
+  selectedControls?: import("../mounted/read-selected-control.js").SelectedControlEvidence;
   inventory: Inventory;
   priorObservation?: AuditObservation;
   observedAt: string;
@@ -44,6 +46,9 @@ export function planModuleConformance(input: {
       moduleCode: input.target.moduleCode,
       semester: input.target.semester,
       controls: input.controls,
+      ...(input.selectedControls === undefined
+        ? {}
+        : { selectedControls: input.selectedControls }),
       inventory: input.inventory,
     },
     input.contract,
@@ -83,21 +88,24 @@ function assertUsableContract(contract: ModuleContract): void {
 function proposedOperations(input: {
   contract: ModuleContract;
   controls: ModuleControls;
+  selectedControls?: import("../mounted/read-selected-control.js").SelectedControlEvidence;
   inventory: Inventory;
 }): ProposedConformanceOperation[] {
   const applicable = applicableRuleIds(input.contract);
   const present = new Set(input.inventory.entries.map(({ path }) => path));
-  const universal = input.contract.universalStructure.flatMap(
-    ([path, kind]): ProposedConformanceOperation[] =>
-      present.has(path) || !applicable.has("MF-UNIVERSAL-001")
-        ? []
-        : [
-            {
-              kind: kind === "directory" ? "create-directory" : "create-file",
-              path,
-              ruleId: "MF-UNIVERSAL-001",
-            },
-          ],
+  const universal = selectedAuthorityStructure(
+    input.contract.universalStructure,
+    input.selectedControls,
+  ).flatMap(([path, kind]): ProposedConformanceOperation[] =>
+    present.has(path) || !applicable.has("MF-UNIVERSAL-001")
+      ? []
+      : [
+          {
+            kind: kind === "directory" ? "create-directory" : "create-file",
+            path,
+            ruleId: "MF-UNIVERSAL-001",
+          },
+        ],
   );
   const workspace = input.contract.learningWorkspace.flatMap(
     ([path, kind]): ProposedConformanceOperation[] =>

@@ -12,6 +12,7 @@ import type {
 import type { ObservationComparison } from "../observation/index.js";
 
 export interface JsonAuditReport {
+  selectedControls?: AuditResult["selectedControls"];
   schemaVersion: 1;
   mode: "monitoring" | "target" | "migration";
   module: {
@@ -55,6 +56,9 @@ export function createJsonAuditReport(
     },
     outcome: result.outcome,
     findings: result.findings,
+    ...(result.selectedControls === undefined
+      ? {}
+      : { selectedControls: result.selectedControls }),
     comparison: recorded.comparison,
     historyDiagnostics: recorded.historyDiagnostics,
     inventoryProvenance:
@@ -91,6 +95,11 @@ export function renderHumanJsonAuditReport(report: JsonAuditReport): string {
     `Audit ${report.module.code} (${report.module.semester})`,
     `Mode: ${report.mode}`,
     `Outcome: ${report.outcome}`,
+    ...(report.selectedControls === undefined
+      ? []
+      : [
+          `Selected authority: ${report.selectedControls.selectorPath}; SHA256 ${report.selectedControls.selectorSha256}.`,
+        ]),
     `Inventory: ${report.inventoryProvenance.source} (${report.inventoryProvenance.completeness})`,
     `Inventory target: ${report.inventoryProvenance.target}`,
     `Excluded trashed items: ${report.inventoryProvenance.excludedTrashedItems}`,

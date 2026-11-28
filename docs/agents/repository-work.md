@@ -21,6 +21,9 @@ criteria and report drift under [`acceptance-criteria.md`](acceptance-criteria.m
 Product checks run locally through [capability profiles](capabilities.md) and the project verify
 skill. Retain the exact source revision and relevant outcomes before delivery. Hosted Organisation
 conformance supplies separate policy evidence.
+For a change to covered formal source, follow the owning skill. Replay the compiled cases and
+counterexamples, regenerate its statechart and refresh the binding in the same pull request.
+Run `node scripts/check-formal-bindings.mjs` for the source and chart checks before the full profile.
 `CONTRIBUTING.md` owns issue, branch, pull-request and attribution requirements. Merge authority
 comes from the Owner's current request.
 

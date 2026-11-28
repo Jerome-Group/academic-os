@@ -2,13 +2,18 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "src/conformance/selected-control-authority.ts": "648242bc8e3cbd153723acf9b93d83f86d07c612",
+    "src/mounted/observe-module-controls.ts": "1f8e29a6845e0428dda837c3423db6e9ac9bec1d",
     "src/mounted/read-module-control-view.ts": "06552c4dee3bdd9f958f6834d9134614812f0aef",
-    "src/routine/codex-module-session.ts": "40b17ebd5a2fbc153bef479c7ea87d89483384b5",
+    "src/routine/codex-module-session.ts": "b7cc2515b1e16db70d68d4b82a70b38a4a4ef89f",
+    "src/routine/historical-curation-sources.ts": "39d1d326a8ae6faa556f05bafd3098fc12b751ab",
     "src/routine/maintenance-control-authority.ts": "2c791852beca42c8f50eb262ff16f2308410a00a",
     "src/routine/module-maintenance-work-order.ts": "8b80bb9f77319496bdd32dbaec3cc0d8da5bf26c",
     "src/routine/morning-session-prompt.ts": "cd71214719e463d0f514a4f663255ae12b3868c3",
-    "src/routine/observe-maintenance-curation.ts": "76564776f3b52f2fc1af3dc1b02c832009d5941b",
+    "src/routine/observe-maintenance-curation.ts": "0c248df93cb73969ae09fd2cde25d26f12bf3b74",
     "test/migration/selected-audit-readiness.test.ts": "f58e80bfbf80c553edbee4514c84e2f837e87290",
-    "test/routine/codex-module-session.test.ts": "b752d02ea1cadb5ea57d286d4e7a18fb1f1ff77a"
+    "test/routine/codex-module-session.test.ts": "b752d02ea1cadb5ea57d286d4e7a18fb1f1ff77a",
+    "test/routine/module-maintenance-work-order.test.ts": "723fc41b78327867b11808336da6680f4c97c6c4",
+    "test/routine/morning-session-prompt.test.ts": "c40cbb2a206869345361f243f68f07d8952a0d21",
+    "test/routine/observe-maintenance-curation.test.ts": "9901bc8fa1633977a716693a34f2eb073de01796"
   }
 }

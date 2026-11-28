@@ -1,0 +1,23 @@
+---
+title: "Historical NTULearn curation keys"
+---
+stateDiagram-v2
+  s0: Observe importer sources
+  s1: No safe historical match
+  s2: Current decision found
+  s3: One historical key in the declared root
+  s4: Keep source in the worklist
+  s5: Evaluate current decision and output
+  s6: Source digest unverified
+  s7: Exact source digest confirmed
+  s8: Evaluate historical decision and output
+  [*] --> s0
+  s0 --> s1: look up the current decision and root key
+  s0 --> s2: look up the current decision and root key
+  s0 --> s3: look up the current decision and root key
+  s1 --> s4: leave review pending
+  s2 --> s5: keep the current decision
+  s3 --> s6: compare the observed source digest
+  s3 --> s7: compare the observed source digest
+  s6 --> s4: apply the digest check
+  s7 --> s8: apply the digest check

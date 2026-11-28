@@ -1,15 +1,14 @@
-import { observeMaintenanceCuration } from "../../src/routine/observe-maintenance-curation.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
 import { planModuleConformance } from "../../src/conformance/index.js";
 import type { LearningMaterialsAssessment } from "../../src/learning-materials/index.js";
 import {
   createModuleMaintenanceWorkOrder,
   MAINTENANCE_DOMAINS,
 } from "../../src/routine/index.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import { observeMaintenanceCuration } from "../../src/routine/observe-maintenance-curation.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
+import { validModuleControls } from "../fixtures/module-controls.js";
 
 const observedAt = "2026-08-23T06:00:00+08:00";
 const controls = validModuleControls();
@@ -83,7 +82,7 @@ const learningSources = {
 } as LearningMaterialsAssessment;
 
 const workOrder = createModuleMaintenanceWorkOrder({
-  curation: observeMaintenanceCuration({
+  curation: await observeMaintenanceCuration({
     module: "MH2100",
     semester: "Y2S1",
     inventory,

@@ -1,7 +1,5 @@
-import { observeMaintenanceCuration } from "../../src/routine/observe-maintenance-curation.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
 import {
   isCalendarDay,
   MAINTENANCE_DOMAINS,
@@ -10,17 +8,18 @@ import {
   morningSessionPrompt,
   offeringCalendarDay,
 } from "../../src/routine/index.js";
+import { observeMaintenanceCuration } from "../../src/routine/observe-maintenance-curation.js";
 
 const workOrder = {
   schemaVersion: 2,
   curation: {
-    ...observeMaintenanceCuration({
+    ...(await observeMaintenanceCuration({
       module: "AB1234",
       semester: "Y2S1",
       inventory: { moduleCode: "AB1234", entries: [] },
       controls: {},
       imports: { available: false, roots: [] },
-    }),
+    })),
     bulkHistoricalSourcePaths: 0,
   },
   module: { code: "AB1234", semester: "Y2S1" },

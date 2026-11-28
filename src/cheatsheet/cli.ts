@@ -36,7 +36,7 @@ import {
   cheatsheetExecutables,
   findCheatsheetExecutable,
 } from "./toolchain.js";
-import { cheatsheetAuthorities } from "./types.js";
+import { cheatsheetAuthorities, cheatsheetLayouts } from "./types.js";
 
 const usage = `Usage:
   cheatsheet-tool schema
@@ -92,6 +92,11 @@ const inputSchema = {
       "release",
     ],
     sourceAuthorities: cheatsheetAuthorities,
+    layouts: {
+      mode: cheatsheetLayouts,
+      pages: ["exact", "maximum", "unlimited"],
+      openBook: { columns: 2, bodyPt: 8 },
+    },
     releaseReview: {
       status: ["unreviewed", "pending", "passed"],
       passedReviewDigestKey: "reviewed_pdf_sha256",

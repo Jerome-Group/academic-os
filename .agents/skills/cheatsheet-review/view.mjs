@@ -1,21 +1,25 @@
-export const title = "Cheatsheet emphasis review";
+export const title = "Cheatsheet release review";
+const checkLabels = {
+  sources: "check methods and priorities",
+  fit: "check measured layout",
+  driver: "run the Module verification skill",
+  formal: "check this sheet's statechart",
+  color: "inspect color",
+  grayscale: "inspect grayscale",
+};
 export function state({ phase, pdf, checked, reviewed }) {
   if (phase === "Passed") {
     return reviewed === pdf ? "Review recorded" : "Older review recorded";
   }
   if (phase === "Frozen") return "PDF frozen";
-  if (checked.length === 3) return "Draft checked";
+  if (checked.length === Object.keys(checkLabels).length) return "Draft checked";
   if (checked.length) return "Checks in progress";
   return "Draft needs checks";
 }
 export function step(action, from, to) {
   const inspected = to.checked.find((check) => !from.checked.includes(check));
   if (inspected) {
-    return {
-      sources: "check methods and priorities",
-      color: "inspect color",
-      grayscale: "inspect grayscale",
-    }[inspected];
+    return checkLabels[inspected];
   }
   return {
     Revise: "edit and rebuild",

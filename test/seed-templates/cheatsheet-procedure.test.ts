@@ -41,5 +41,5 @@ it("keeps transformed generation under one authority and current build evidence"
     procedure,
     /Unknown geometry or review\nobservations remain unknown/u,
   );
-  assert.match(procedure, /Around\n4 pt is a configurable/u);
+  assert.match(procedure, /4 pt and four columns by\s+default/u);
 });

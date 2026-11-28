@@ -7360,7 +7360,7 @@ var require_dist = __commonJS({
 });
 
 // src/cheatsheet/cli.ts
-import { readFile as readFile12 } from "node:fs/promises";
+import { readFile as readFile11 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { execFile as execFile4 } from "node:child_process";
 import { promisify as promisify4 } from "node:util";
@@ -7977,6 +7977,7 @@ var cheatsheetAuthorities = [
   "historical",
   "original-example"
 ];
+var cheatsheetLayouts = ["dense", "open-book"];
 
 // src/cheatsheet/manifest.ts
 var sha256Pattern = /^[a-f0-9]{64}$/u;
@@ -8067,17 +8068,24 @@ function constraintsAt(value) {
     throw new Error("constraints.color must be color or monochrome.");
   }
   const pages = objectAt(constraints.pages, "constraints.pages");
-  const exact = pages.exact;
-  const maximum = pages.maximum;
-  if (exact === void 0 === (maximum === void 0)) {
+  const { exact, maximum, unlimited } = pages;
+  const { mode } = constraints;
+  if (mode !== void 0 && mode !== "dense" && mode !== "open-book")
+    throw new Error("constraints.mode must be dense or open-book.");
+  if ([exact, maximum, unlimited].filter((value2) => value2 !== void 0).length !== 1)
     throw new Error(
-      "constraints.pages requires exactly one of exact or maximum."
+      "constraints.pages requires exactly one of exact, maximum or unlimited."
     );
-  }
-  const pageLimit2 = numberAt(exact ?? maximum, "constraints.pages limit");
-  if (!Number.isInteger(pageLimit2) || pageLimit2 < 1) {
-    throw new Error("constraints.pages limit must be a positive integer.");
-  }
+  const pageLimit = (value2) => {
+    const number = numberAt(value2, "constraints.pages limit");
+    if (!Number.isInteger(number) || number < 1)
+      throw new Error("constraints.pages limit must be a positive integer.");
+    return number;
+  };
+  if (unlimited !== void 0 && (unlimited !== true || mode !== "open-book"))
+    throw new Error(
+      "constraints.pages.unlimited must be true and requires open-book mode."
+    );
   const columns2 = numberAt(constraints.columns, "constraints.columns");
   if (!Number.isInteger(columns2) || columns2 < 1 || columns2 > 6) {
     throw new Error("constraints.columns must be an integer from 1 to 6.");
@@ -8090,6 +8098,12 @@ function constraintsAt(value) {
       "preferred body size must be at or above its positive floor."
     );
   }
+  if (mode !== void 0 && color !== "color")
+    throw new Error("A declared cheatsheet mode requires color.");
+  if (mode === "open-book" && (columns2 !== 2 || floor !== 8 || preferred !== 8))
+    throw new Error(
+      "Open-book mode requires two columns and native 8 pt type."
+    );
   let layout;
   if (constraints.layout !== void 0) {
     const raw = objectAt(constraints.layout, "constraints.layout");
@@ -8130,7 +8144,8 @@ function constraintsAt(value) {
   }
   return {
     paper: "A4",
-    pages: exact === void 0 ? { maximum: pageLimit2 } : { exact: pageLimit2 },
+    ...mode === void 0 ? {} : { mode },
+    pages: unlimited === true ? { unlimited } : exact === void 0 ? { maximum: pageLimit(maximum) } : { exact: pageLimit(exact) },
     color,
     columns: columns2,
     bodyPt: { preferred, floor },
@@ -8823,9 +8838,7 @@ var priorityRank = {
   useful: 2,
   extension: 3
 };
-function pageLimit(constraints) {
-  return constraints.pages.exact ?? constraints.pages.maximum;
-}
+var denseDoubleSidedTailMm = 6;
 function included(item) {
   return item.disposition !== "excluded" && item.disposition !== "pending";
 }
@@ -8851,9 +8864,14 @@ function planCheatsheetFit(input) {
   if (hardFailures.length > 0) {
     return { kind: "blocked", reasons: hardFailures };
   }
-  const limit = pageLimit(input.constraints);
-  const overflow = input.measurements.pages > limit;
+  const limit = input.constraints.pages.exact ?? input.constraints.pages.maximum;
+  const overflow = limit !== void 0 && input.measurements.pages > limit;
   if (overflow) {
+    if (input.constraints.mode === "open-book")
+      return {
+        kind: "user-choice",
+        reason: "Complete open-book content exceeds the issued page limit at 8 pt."
+      };
     const candidate = input.coverage.filter((item) => included(item) && item.priority !== "required").sort(
       (left, right) => priorityRank[right.priority] - priorityRank[left.priority]
     ).map((item) => ({ item, operation: optionalCompression(item) })).find(
@@ -8895,7 +8913,9 @@ function planCheatsheetFit(input) {
     };
   }
   const exactPages = input.constraints.pages.exact;
-  const sparse = exactPages !== void 0 && input.measurements.pages < exactPages || input.measurements.finalColumnUnusedMm > 12 || input.measurements.internalVoidBaselines > 3;
+  const doubleSided = input.constraints.mode === "dense" && exactPages === 2;
+  const underfilled = input.constraints.mode !== "open-book" && (input.measurements.finalColumnUnusedMm > (doubleSided ? denseDoubleSidedTailMm : 12) || input.measurements.internalVoidBaselines > 3);
+  const sparse = exactPages !== void 0 && input.measurements.pages < exactPages || underfilled;
   if (sparse) {
     const candidate = input.coverage.filter((item) => item.disposition === "pending").sort(
       (left, right) => priorityRank[left.priority] - priorityRank[right.priority]
@@ -8912,6 +8932,14 @@ function planCheatsheetFit(input) {
         kind: "blocked",
         reasons: [
           `Release has ${input.measurements.pages} pages; exactly ${exactPages} are required and no sourced expansion remains.`
+        ]
+      };
+    }
+    if (doubleSided && underfilled) {
+      return {
+        kind: "blocked",
+        reasons: [
+          `Dense double-sided columns allow at most ${denseDoubleSidedTailMm} mm unused at the bottom and three empty baselines within the body.`
         ]
       };
     }
@@ -9272,7 +9300,10 @@ async function fitCheatsheetRelease(input) {
 }
 
 // src/cheatsheet/prepare.ts
-import { readFile as readFile5 } from "node:fs/promises";
+import { createHash as createHash2 } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { lstat as lstat2, opendir, realpath as realpath2 } from "node:fs/promises";
+import { extname, join as join2, posix } from "node:path";
 
 // src/conformance/control-document.ts
 var import_yaml2 = __toESM(require_dist(), 1);
@@ -10773,6 +10804,60 @@ function sameAcademicYear(actual, expected) {
 }
 
 // src/cheatsheet/prepare.ts
+var sourceExtensions = /* @__PURE__ */ new Set([
+  ".csv",
+  ".doc",
+  ".docx",
+  ".gdoc",
+  ".gslides",
+  ".heic",
+  ".html",
+  ".ipynb",
+  ".jpeg",
+  ".jpg",
+  ".key",
+  ".md",
+  ".odp",
+  ".odt",
+  ".pdf",
+  ".png",
+  ".ppt",
+  ".pptx",
+  ".tex",
+  ".txt",
+  ".url",
+  ".webloc",
+  ".xlsx",
+  ".zip"
+]);
+async function inventorySources(moduleRoot, mapped) {
+  const root = await realpath2(moduleRoot);
+  const unmappedFiles = [];
+  const gaps = [];
+  async function visit2(relativePath) {
+    const path = join2(root, relativePath);
+    try {
+      if (!(await lstat2(path)).isDirectory()) {
+        gaps.push(relativePath);
+        return;
+      }
+      for await (const entry of await opendir(path)) {
+        if (entry.name.startsWith(".")) continue;
+        const relative4 = posix.join(relativePath, entry.name);
+        if (relative4 === "70 Learning/templates") continue;
+        if (entry.isDirectory()) await visit2(relative4);
+        else if (entry.isSymbolicLink()) gaps.push(relative4);
+        else if (entry.isFile() && !mapped.has(relative4) && sourceExtensions.has(extname(entry.name).toLowerCase())) {
+          unmappedFiles.push(relative4);
+        }
+      }
+    } catch {
+      gaps.push(relativePath || ".");
+    }
+  }
+  await visit2("");
+  return { unmappedFiles: unmappedFiles.sort(), gaps: gaps.sort() };
+}
 async function prepareCheatsheet(input) {
   const paths = {
     profile: "00 Module Admin/00 Module Profile.md",
@@ -10806,26 +10891,37 @@ async function prepareCheatsheet(input) {
   const read = readSourceMap(sourceMap);
   if (read.kind === "invalid") throw new Error(read.finding.evidence);
   const candidates = read.units.flatMap(declaredCandidates);
+  const digests = /* @__PURE__ */ new Map();
   for (const candidate of candidates) {
     try {
-      candidate.sha256 = sha256Bytes(
-        await readFile5(
-          await resolveModuleFile(input.moduleRoot, candidate.path)
-        )
-      );
+      let digest2 = digests.get(candidate.path);
+      if (digest2 === void 0) {
+        const hash = createHash2("sha256");
+        const path = await resolveModuleFile(input.moduleRoot, candidate.path);
+        for await (const chunk of createReadStream(path)) hash.update(chunk);
+        digest2 = hash.digest("hex");
+        digests.set(candidate.path, digest2);
+      }
+      candidate.sha256 = digest2;
       candidate.availability = "observed";
     } catch (error) {
       candidate.reason = error instanceof Error ? error.message : String(error);
     }
   }
+  const inventory = await inventorySources(
+    input.moduleRoot,
+    /* @__PURE__ */ new Set([...candidates.map(({ path }) => path), ...Object.values(paths)])
+  );
   const rows = firstDirectTableRows(
     sectionBody(profile, "Assessment Structure")
   );
   const header = rows[0] ?? [];
   const component = header.indexOf("Component");
-  const assessments = rows.slice(2).filter(
-    (row) => (row[component] ?? "").toLowerCase().includes(input.assessment.toLowerCase())
-  ).map(
+  const requested = input.assessment.trim().toLowerCase();
+  if (requested === "") throw new Error("An assessment name is required.");
+  const componentName = (row) => (row[component] ?? "").trim().toLowerCase();
+  const exactMatches = rows.slice(2).filter((row) => componentName(row) === requested);
+  const assessments = (exactMatches.length > 0 ? exactMatches : rows.slice(2).filter((row) => componentName(row).includes(requested))).map(
     (row) => Object.fromEntries(header.map((key, index) => [key, row[index] ?? ""]))
   );
   const unresolved = [
@@ -10859,9 +10955,10 @@ async function prepareCheatsheet(input) {
       knownGaps: sectionBody(profile, "Known Gaps")
     },
     candidates,
+    inventory,
     unresolved,
     limits: [
-      "Mapped files and digests prove local availability, not current upstream completeness, assessment relevance, or permission to bring a sheet.",
+      "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
       "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work."
     ]
   };
@@ -10919,13 +11016,13 @@ import { execFile as execFile2 } from "node:child_process";
 import {
   mkdtemp,
   mkdir,
-  readFile as readFile8,
+  readFile as readFile7,
   readdir,
   rm,
   writeFile as writeFile2
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join as join5 } from "node:path";
+import { basename, join as join6 } from "node:path";
 import { promisify as promisify2 } from "node:util";
 
 // src/cheatsheet/structure.ts
@@ -11005,18 +11102,18 @@ function assertCheatsheetParagraphStructure(source) {
 }
 
 // src/cheatsheet/retained-build.ts
-import { copyFile, readFile as readFile6, writeFile } from "node:fs/promises";
-import { join as join2 } from "node:path";
+import { copyFile, readFile as readFile5, writeFile } from "node:fs/promises";
+import { join as join3 } from "node:path";
 async function retainCheatsheetBuild(input) {
   const copy = async (from, path) => {
-    await copyFile(from, join2(input.destination, path));
+    await copyFile(from, join3(input.destination, path));
     return {
       path,
-      sha256: sha256Bytes(await readFile6(join2(input.destination, path)))
+      sha256: sha256Bytes(await readFile5(join3(input.destination, path)))
     };
   };
   const save = async (body, path) => {
-    await writeFile(join2(input.destination, path), body, { flag: "wx" });
+    await writeFile(join3(input.destination, path), body, { flag: "wx" });
     return { path, sha256: sha256Bytes(Buffer.from(body, "utf8")) };
   };
   const artifacts = {
@@ -11049,14 +11146,14 @@ async function retainCheatsheetBuild(input) {
 
 // src/cheatsheet/portable-build.ts
 import { execFile } from "node:child_process";
-import { readFile as readFile7, realpath as realpath2 } from "node:fs/promises";
-import { dirname, isAbsolute as isAbsolute3, join as join4, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
+import { readFile as readFile6, realpath as realpath3 } from "node:fs/promises";
+import { dirname, isAbsolute as isAbsolute3, join as join5, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
 import { promisify } from "node:util";
 
 // src/cheatsheet/toolchain.ts
 import { accessSync, constants } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, join as join3 } from "node:path";
+import { delimiter, join as join4 } from "node:path";
 var cheatsheetExecutables = [
   "latexmk",
   "kpsewhich",
@@ -11068,7 +11165,7 @@ var cheatsheetExecutables = [
 ];
 function cheatsheetExecutablePath(env = process.env) {
   if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
-  const dependencies = join3(
+  const dependencies = join4(
     homedir(),
     ".cache/codex-runtimes/codex-primary-runtime/dependencies"
   );
@@ -11077,18 +11174,18 @@ function cheatsheetExecutablePath(env = process.env) {
       [
         ...(env.PATH ?? "").split(delimiter),
         ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
-        join3(dependencies, "bin/override"),
-        join3(dependencies, "bin/fallback"),
-        join3(dependencies, "native/poppler/poppler/bin"),
-        join3(homedir(), "Library/TinyTeX/bin/universal-darwin"),
-        join3(homedir(), ".TinyTeX/bin/universal-darwin")
+        join4(dependencies, "bin/override"),
+        join4(dependencies, "bin/fallback"),
+        join4(dependencies, "native/poppler/poppler/bin"),
+        join4(homedir(), "Library/TinyTeX/bin/universal-darwin"),
+        join4(homedir(), ".TinyTeX/bin/universal-darwin")
       ].filter(Boolean)
     )
   ].join(delimiter);
 }
 function findCheatsheetExecutable(executable, env = process.env) {
   for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
-    const path = join3(directory, executable);
+    const path = join4(directory, executable);
     try {
       accessSync(path, constants.X_OK);
       return path;
@@ -11114,9 +11211,9 @@ async function compilePortableSource(root, filename) {
     PATH: cheatsheetExecutablePath(),
     HOME: workspace,
     TMPDIR: workspace,
-    TEXMFHOME: join4(workspace, "texmf-home"),
-    TEXMFCONFIG: join4(workspace, "texmf-config"),
-    TEXMFVAR: join4(workspace, "texmf-var"),
+    TEXMFHOME: join5(workspace, "texmf-home"),
+    TEXMFCONFIG: join5(workspace, "texmf-config"),
+    TEXMFVAR: join5(workspace, "texmf-var"),
     openin_any: "p",
     openout_any: "p",
     shell_escape: "f"
@@ -11147,7 +11244,7 @@ async function compilePortableSource(root, filename) {
     if (!isAbsolute3(path))
       throw new Error(`TeX distribution path ${variable} is not absolute.`);
     try {
-      distributionRoots.push(await realpath2(path));
+      distributionRoots.push(await realpath3(path));
     } catch (error) {
       if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
         throw error;
@@ -11156,7 +11253,7 @@ async function compilePortableSource(root, filename) {
   if (distributionRoots.length === 0)
     throw new Error("TeX distribution resources are unavailable.");
   const configurations = await Promise.all(
-    (await command2("kpsewhich", ["-all", "texmf.cnf"])).trim().split(/\r?\n/u).filter(Boolean).map((path) => realpath2(path))
+    (await command2("kpsewhich", ["-all", "texmf.cnf"])).trim().split(/\r?\n/u).filter(Boolean).map((path) => realpath3(path))
   );
   await command2("latexmk", [
     "-norc",
@@ -11169,16 +11266,16 @@ async function compilePortableSource(root, filename) {
     "-auxdir=aux",
     `./${filename}`
   ]);
-  const recorder = await readFile7(
-    join4(root, "aux", filename.replace(/\.tex$/u, ".fls")),
+  const recorder = await readFile6(
+    join5(root, "aux", filename.replace(/\.tex$/u, ".fls")),
     "utf8"
   );
-  const buildRoot = await realpath2(root);
-  const source = await realpath2(join4(root, filename));
+  const buildRoot = await realpath3(root);
+  const source = await realpath3(join5(root, filename));
   const inputs = /* @__PURE__ */ new Set();
   for (const line of recorder.split(/\r?\n/u)) {
     if (!line.startsWith("INPUT ")) continue;
-    const input = await realpath2(resolve2(root, line.slice(6)));
+    const input = await realpath3(resolve2(root, line.slice(6)));
     inputs.add(input);
     if (!within(buildRoot, input) && !distributionRoots.some((directory) => within(directory, input)) && !configurations.includes(input))
       throw new Error(
@@ -11261,16 +11358,19 @@ async function renderedDigests(root, pdf, prefix) {
   await command("pdftoppm", ["-png", "-r", "180", pdf, prefix], root);
   const names = (await readdir(root)).filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")).sort();
   return Promise.all(
-    names.map(async (name) => sha256Bytes(await readFile8(join5(root, name))))
+    names.map(async (name) => sha256Bytes(await readFile7(join6(root, name))))
   );
 }
 async function assertRenderedColor(root, pdf, pageCount, layout) {
   await command("pdftoppm", ["-r", "90", pdf, "color-proof"], root);
   const names = (await readdir(root)).filter((name) => /^color-proof-\d+\.ppm$/u.test(name)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
-  if (names.length !== pageCount) throw new Error("Incomplete PDF color render.");
+  if (names.length !== pageCount)
+    throw new Error("Incomplete PDF color render.");
   for (const [index, name] of names.entries()) {
-    const raster = await readFile8(join5(root, name));
-    const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(raster.subarray(0, 64).toString("ascii"));
+    const raster = await readFile7(join6(root, name));
+    const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(
+      raster.subarray(0, 64).toString("ascii")
+    );
     const width = Number(header?.[1]);
     const height = Number(header?.[2]);
     const start = header?.[0].length ?? 0;
@@ -11294,45 +11394,49 @@ async function assertRenderedColor(root, pdf, pageCount, layout) {
         }
       }
     }
-    if (!hasColor) throw new Error(`PDF page ${index + 1} has no visible color in its checked area.`);
+    if (!hasColor)
+      throw new Error(
+        `PDF page ${index + 1} has no visible color in its checked area.`
+      );
   }
 }
 async function verifyPortableCheatsheetRelease(input) {
   assertCheatsheetParagraphStructure(input.source);
-  if (input.constraints.color === "color") assertCheatsheetExplanationCues(input.source);
+  if (input.constraints.color === "color")
+    assertCheatsheetExplanationCues(input.source);
   if (/\\(?:resizebox|scalebox)\b/u.test(input.source)) {
     throw new Error("Release source uses hidden geometric scaling.");
   }
   if (input.evidenceDestination !== void 0)
     await mkdir(input.evidenceDestination);
-  const workspace = await mkdtemp(join5(tmpdir(), "cheatsheet-portable-"));
+  const workspace = await mkdtemp(join6(tmpdir(), "cheatsheet-portable-"));
   try {
-    const buildRoot = join5(workspace, "build");
-    const referenceRoot = join5(workspace, "reference");
-    const renderRoot = join5(workspace, "renders");
+    const buildRoot = join6(workspace, "build");
+    const referenceRoot = join6(workspace, "reference");
+    const renderRoot = join6(workspace, "renders");
     const texName = basename(input.filename);
     if (!texName.endsWith(".tex")) {
       throw new Error("Release filename must end in .tex.");
     }
     const builtPdfName = texName.replace(/\.tex$/u, ".pdf");
     await Promise.all([
-      mkdir(join5(buildRoot, "aux"), { recursive: true }),
+      mkdir(join6(buildRoot, "aux"), { recursive: true }),
       mkdir(referenceRoot),
       mkdir(renderRoot)
     ]);
-    const referencePdf = join5(referenceRoot, "released.pdf");
+    const referencePdf = join6(referenceRoot, "released.pdf");
     await Promise.all([
-      writeFile2(join5(buildRoot, texName), input.source, "utf8"),
+      writeFile2(join6(buildRoot, texName), input.source, "utf8"),
       writeFile2(referencePdf, input.releasedPdf)
     ]);
     const recordedInputs = await compilePortableSource(buildRoot, texName);
-    const latexLog = await readFile8(
-      join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+    const latexLog = await readFile7(
+      join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       "utf8"
     );
     if ((input.requiredLabels?.length ?? 0) > 0) {
-      const auxiliary = await readFile8(
-        join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+      const auxiliary = await readFile7(
+        join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
         "utf8"
       );
       const compiledLabels = new Set(
@@ -11359,7 +11463,27 @@ async function verifyPortableCheatsheetRelease(input) {
         "Isolated build has unresolved references or PDF destinations."
       );
     const declaredBodyPointSize = /^CHEATSHEET-BODY-PT=([0-9]+(?:\.[0-9]+)?)$/mu.exec(latexLog)?.[1];
-    const builtPdf = join5(buildRoot, builtPdfName);
+    if (input.constraints.mode !== void 0) {
+      const declarations = [
+        ["LAYOUT", input.constraints.mode],
+        ["COLUMNS", String(input.constraints.columns)]
+      ];
+      for (const [field, expected] of declarations) {
+        const values = [
+          ...latexLog.matchAll(new RegExp(`^CHEATSHEET-${field}=(.+)$`, "gmu"))
+        ].map((match) => match[1]);
+        if (values.length === 0 || values.some((value) => value !== expected))
+          throw new Error(
+            `Isolated build must report CHEATSHEET-${field}=${expected}.`
+          );
+      }
+      const nativeSize = Number(declaredBodyPointSize);
+      if (!Number.isFinite(nativeSize) || nativeSize < input.constraints.bodyPt.floor || nativeSize > input.constraints.bodyPt.preferred)
+        throw new Error(
+          "Isolated build must declare a native size within its layout constraints."
+        );
+    }
+    const builtPdf = join6(buildRoot, builtPdfName);
     const fontXml = await command(
       "pdftohtml",
       [
@@ -11446,19 +11570,24 @@ async function verifyPortableCheatsheetRelease(input) {
       throw new Error("Released PDF does not match the isolated source build.");
     }
     if (input.constraints.color === "color") {
-      await assertRenderedColor(renderRoot, referencePdf, pageCount, input.constraints.layout);
+      await assertRenderedColor(
+        renderRoot,
+        referencePdf,
+        pageCount,
+        input.constraints.layout
+      );
     }
-    const builtPdfBytes = await readFile8(builtPdf);
+    const builtPdfBytes = await readFile7(builtPdf);
     const renderPaths = async (prefix) => (await readdir(renderRoot)).filter(
       (name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")
-    ).sort((a, b) => a.localeCompare(b, void 0, { numeric: true })).map((name) => join5(renderRoot, name));
+    ).sort((a, b) => a.localeCompare(b, void 0, { numeric: true })).map((name) => join6(renderRoot, name));
     const buildEvidence = input.evidenceDestination === void 0 ? void 0 : await retainCheatsheetBuild({
       destination: input.evidenceDestination,
-      source: join5(buildRoot, texName),
+      source: join6(buildRoot, texName),
       pdf: builtPdf,
       releasedPdf: referencePdf,
-      aux: join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
-      log: join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+      aux: join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+      log: join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       pdfInfo: pdfinfo,
       fontXml,
       fullXml,
@@ -11484,13 +11613,15 @@ async function verifyPortableCheatsheetRelease(input) {
         `${input.requiredLabels?.length ?? 0} declared included labels checked against compiled auxiliary evidence`,
         declaredBodyPointSize === void 0 ? `PDF dominant text size ${bodyPointSize}pt (measurement tolerance ${fontMeasurementTolerance}pt)` : `PDF dominant text size ${bodyPointSize}pt corroborates declared body size ${declaredBodyPointSize}pt`,
         "extracted text and 180 dpi renders match released PDF",
-        ...input.constraints.color === "color" ? [`visible color found on every page${input.constraints.layout ? " within declared body margins" : ""}`] : [],
+        ...input.constraints.color === "color" ? [
+          `visible color found on every page${input.constraints.layout ? " within declared body margins" : ""}`
+        ] : [],
         `rebuilt PDF bytes ${sha256Bytes(builtPdfBytes)}`
       ]
     };
     if (input.evidenceDestination !== void 0)
       await writeFile2(
-        join5(input.evidenceDestination, "verification.json"),
+        join6(input.evidenceDestination, "verification.json"),
         `${JSON.stringify(verification, null, 2)}
 `,
         { flag: "wx" }
@@ -11499,7 +11630,7 @@ async function verifyPortableCheatsheetRelease(input) {
   } catch (error) {
     if (input.evidenceDestination !== void 0)
       await writeFile2(
-        join5(input.evidenceDestination, "failure.json"),
+        join6(input.evidenceDestination, "failure.json"),
         JSON.stringify({
           error: error instanceof Error ? error.message : String(error)
         }),
@@ -11513,16 +11644,16 @@ async function verifyPortableCheatsheetRelease(input) {
 
 // src/cheatsheet/review-package.ts
 import { randomUUID } from "node:crypto";
-import { lstat as lstat3, mkdir as mkdir4, readFile as readFile11, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname4, join as join8 } from "node:path";
+import { lstat as lstat4, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname4, join as join9 } from "node:path";
 
 // src/cheatsheet/package-publication.ts
-import { mkdir as mkdir3, readFile as readFile10, readdir as readdir3, realpath as realpath3 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname3, join as join7, resolve as resolve4 } from "node:path";
+import { mkdir as mkdir3, readFile as readFile9, readdir as readdir3, realpath as realpath4 } from "node:fs/promises";
+import { basename as basename2, dirname as dirname3, join as join8, resolve as resolve4 } from "node:path";
 
 // src/mounted/seed-target-state.ts
-import { lstat as lstat2, mkdir as mkdir2, readFile as readFile9, readdir as readdir2, writeFile as writeFile3 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute4, join as join6, relative as relative3, resolve as resolve3 } from "node:path";
+import { lstat as lstat3, mkdir as mkdir2, readFile as readFile8, readdir as readdir2, writeFile as writeFile3 } from "node:fs/promises";
+import { dirname as dirname2, isAbsolute as isAbsolute4, join as join7, relative as relative3, resolve as resolve3 } from "node:path";
 
 // src/conformance/contextual-structure.ts
 var assessmentPaths = {
@@ -11593,9 +11724,9 @@ var shelfOwned = new Set(shelfOwnedKeys);
 var recordedKeys = new Set(extractionKeys);
 
 // src/conformance/contract-paths.ts
-import { posix } from "node:path";
+import { posix as posix2 } from "node:path";
 var controlPaths = new Map(
-  Object.values(moduleControlPaths).filter(isGovernedControlHome).sort().map((path) => [posix.basename(path), path])
+  Object.values(moduleControlPaths).filter(isGovernedControlHome).sort().map((path) => [posix2.basename(path), path])
 );
 var fixedPaths = new Map(
   [...universalStructurePaths, ...learningWorkspacePaths].map(([path]) => [
@@ -11668,7 +11799,7 @@ async function createSeedOperation(root, operation) {
 }
 async function optionalLstat(path) {
   try {
-    return await lstat2(path);
+    return await lstat3(path);
   } catch (error) {
     if (isNodeError(error) && error.code === "ENOENT") return void 0;
     throw error;
@@ -11692,7 +11823,7 @@ function isNodeError(error) {
 // src/cheatsheet/package-publication.ts
 async function publishCheatsheetPackage(staging, destination, checkpoint) {
   const requested = resolve4(destination);
-  const root = join7(await realpath3(dirname3(requested)), basename2(requested));
+  const root = join8(await realpath4(dirname3(requested)), basename2(requested));
   await mkdir3(root);
   const identities = /* @__PURE__ */ new Map();
   try {
@@ -11719,7 +11850,7 @@ async function publishCheatsheetPackage(staging, destination, checkpoint) {
   }
 }
 async function copyTree(staging, destination, path, identities) {
-  for (const entry of (await readdir3(join7(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of (await readdir3(join8(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
     const child = path === "" ? entry.name : `${path}/${entry.name}`;
     await verifyDirectories(identities);
     let operation;
@@ -11728,7 +11859,7 @@ async function copyTree(staging, destination, path, identities) {
       operation = {
         kind: "file",
         path: child,
-        contentsBase64: (await readFile10(join7(staging, child))).toString(
+        contentsBase64: (await readFile9(join8(staging, child))).toString(
           "base64"
         )
       };
@@ -11737,7 +11868,7 @@ async function copyTree(staging, destination, path, identities) {
     await verifyDirectories(identities);
     await createSeedOperation(destination, operation);
     if (operation.kind === "directory") {
-      await recordDirectoryIdentity(join7(destination, child), identities);
+      await recordDirectoryIdentity(join8(destination, child), identities);
       await copyTree(staging, destination, child, identities);
     }
     await verifyDirectories(identities);
@@ -11745,7 +11876,7 @@ async function copyTree(staging, destination, path, identities) {
 }
 async function recordDirectoryIdentity(path, identities) {
   const metadata = await optionalLstat(path);
-  if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || await realpath3(path) !== path)
+  if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || await realpath4(path) !== path)
     throw new Error(
       "Package directory identity is unavailable or traverses a symbolic link."
     );
@@ -11756,7 +11887,7 @@ async function recordDirectoryIdentity(path, identities) {
 async function verifyDirectories(identities) {
   for (const [path, expected] of identities) {
     const metadata = await optionalLstat(path);
-    if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || metadata.dev !== expected.device || metadata.ino !== expected.inode || await realpath3(path) !== path)
+    if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || metadata.dev !== expected.device || metadata.ino !== expected.inode || await realpath4(path) !== path)
       throw new Error(
         "Package directory identity changed; publication refused."
       );
@@ -11765,11 +11896,11 @@ async function verifyDirectories(identities) {
 
 // src/cheatsheet/review-package.ts
 async function addFile(input) {
-  const destination = join8(input.root, input.path);
+  const destination = join9(input.root, input.path);
   await mkdir4(dirname4(destination), { recursive: true });
   await writeFile4(destination, input.bytes);
   input.checksums.push(
-    `${sha256Bytes(await readFile11(destination))}  ${input.path}`
+    `${sha256Bytes(await readFile10(destination))}  ${input.path}`
   );
 }
 async function verifyChecksums(root, checksums) {
@@ -11777,7 +11908,7 @@ async function verifyChecksums(root, checksums) {
     const separator = line.indexOf("  ");
     const expected = line.slice(0, separator);
     const path = line.slice(separator + 2);
-    if (sha256Bytes(await readFile11(join8(root, path))) !== expected) {
+    if (sha256Bytes(await readFile10(join9(root, path))) !== expected) {
       throw new Error(`Packaged checksum failed for ${path}.`);
     }
   }
@@ -11786,14 +11917,14 @@ async function createCheatsheetReviewPackage(input) {
   const evidence = await loadCheatsheetEvidence(input);
   assertCheatsheetReleaseReady(evidence);
   try {
-    await lstat3(input.destination);
+    await lstat4(input.destination);
     throw new Error("Review package destination already exists.");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
   const parent = dirname4(input.destination);
   await mkdir4(parent, { recursive: true });
-  const staging = join8(parent, `.cheatsheet-review-${randomUUID()}`);
+  const staging = join9(parent, `.cheatsheet-review-${randomUUID()}`);
   await mkdir4(staging);
   try {
     const checksums = [];
@@ -11827,7 +11958,7 @@ async function createCheatsheetReviewPackage(input) {
     const sourceFiles = [];
     const sourceProvenance = [];
     for (const [index, source] of evidence.manifest.sources.entries()) {
-      const bytes = await readFile11(
+      const bytes = await readFile10(
         await resolveModuleFile(input.moduleRoot, source.path)
       );
       if (sha256Bytes(bytes) !== source.sha256)
@@ -11850,7 +11981,7 @@ async function createCheatsheetReviewPackage(input) {
           evidence.manifest.artifact.support.length + 1
         );
         const bundlePath = `authoring/${relativeFragment}`;
-        const bytes = await readFile11(
+        const bytes = await readFile10(
           await resolveModuleFile(input.moduleRoot, fragment.path)
         );
         if (sha256Bytes(bytes) !== fragment.sha256) {
@@ -11874,7 +12005,7 @@ async function createCheatsheetReviewPackage(input) {
         construction.recipe,
         ...construction.inputs
       ].entries()) {
-        const bytes = await readFile11(
+        const bytes = await readFile10(
           await resolveModuleFile(input.moduleRoot, inputFile.path)
         );
         if (sha256Bytes(bytes) !== inputFile.sha256)
@@ -11900,10 +12031,10 @@ async function createCheatsheetReviewPackage(input) {
     }
     const verification = await verifyPortableCheatsheetRelease({
       source: decodeCheatsheetText(
-        await readFile11(join8(staging, texName)),
+        await readFile10(join9(staging, texName)),
         texName
       ),
-      releasedPdf: await readFile11(join8(staging, pdfName)),
+      releasedPdf: await readFile10(join9(staging, pdfName)),
       filename: texName,
       constraints: evidence.manifest.constraints,
       requiredLabels: evidence.coverage.flatMap(
@@ -11920,14 +12051,14 @@ async function createCheatsheetReviewPackage(input) {
     });
     checksums.sort();
     await writeFile4(
-      join8(staging, "SHA256SUMS"),
+      join9(staging, "SHA256SUMS"),
       `${checksums.join("\n")}
 `,
       "utf8"
     );
     await verifyChecksums(staging, checksums);
     await writeFile4(
-      join8(staging, "README.md"),
+      join9(staging, "README.md"),
       `# Cheatsheet review package
 
 This exact package passed isolated compilation and release comparison. Recompile its single dependency-free top-level release source from this directory:
@@ -12019,6 +12150,11 @@ var inputSchema = {
       "release"
     ],
     sourceAuthorities: cheatsheetAuthorities,
+    layouts: {
+      mode: cheatsheetLayouts,
+      pages: ["exact", "maximum", "unlimited"],
+      openBook: { columns: 2, bodyPt: 8 }
+    },
     releaseReview: {
       status: ["unreviewed", "pending", "passed"],
       passedReviewDigestKey: "reviewed_pdf_sha256"
@@ -12068,7 +12204,7 @@ async function doctor() {
   };
   const ready = nodeReady && executables.every(({ status }) => status === "available");
   process.stdout.write(
-    `${JSON.stringify({ schemaVersion: 1, status: ready ? "ready" : "incomplete", entrypointSha256: sha256Bytes(await readFile12(fileURLToPath(import.meta.url))), node, executables }, null, 2)}
+    `${JSON.stringify({ schemaVersion: 1, status: ready ? "ready" : "incomplete", entrypointSha256: sha256Bytes(await readFile11(fileURLToPath(import.meta.url))), node, executables }, null, 2)}
 `
   );
   if (!ready) process.exitCode = 2;
@@ -12096,7 +12232,7 @@ async function main() {
   const [operation, ...rest] = process.argv.slice(2);
   if (operation === "schema" && rest.length === 0) {
     process.stdout.write(
-      `${JSON.stringify({ ...inputSchema, entrypointSha256: sha256Bytes(await readFile12(fileURLToPath(import.meta.url))) }, null, 2)}
+      `${JSON.stringify({ ...inputSchema, entrypointSha256: sha256Bytes(await readFile11(fileURLToPath(import.meta.url))) }, null, 2)}
 `
     );
     return;

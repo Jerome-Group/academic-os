@@ -1,6 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { lstat, opendir, realpath } from "node:fs/promises";
+import { extname, join, posix } from "node:path";
 
-import { sha256Bytes } from "../checksum.js";
 import { readControlDocument } from "../conformance/control-document.js";
 import { readDefinitionIdentity } from "../conformance/definition-shape.js";
 import {
@@ -27,6 +29,66 @@ export interface CheatsheetCandidate {
   availability: "observed" | "unavailable";
   sha256?: string;
   reason?: string;
+}
+
+const sourceExtensions = new Set([
+  ".csv",
+  ".doc",
+  ".docx",
+  ".gdoc",
+  ".gslides",
+  ".heic",
+  ".html",
+  ".ipynb",
+  ".jpeg",
+  ".jpg",
+  ".key",
+  ".md",
+  ".odp",
+  ".odt",
+  ".pdf",
+  ".png",
+  ".ppt",
+  ".pptx",
+  ".tex",
+  ".txt",
+  ".url",
+  ".webloc",
+  ".xlsx",
+  ".zip",
+]);
+
+async function inventorySources(moduleRoot: string, mapped: Set<string>) {
+  const root = await realpath(moduleRoot);
+  const unmappedFiles: string[] = [];
+  const gaps: string[] = [];
+  async function visit(relativePath: string): Promise<void> {
+    const path = join(root, relativePath);
+    try {
+      if (!(await lstat(path)).isDirectory()) {
+        gaps.push(relativePath);
+        return;
+      }
+      for await (const entry of await opendir(path)) {
+        if (entry.name.startsWith(".")) continue;
+        const relative = posix.join(relativePath, entry.name);
+        if (relative === "70 Learning/templates") continue;
+        if (entry.isDirectory()) await visit(relative);
+        else if (entry.isSymbolicLink()) gaps.push(relative);
+        else if (
+          entry.isFile() &&
+          !mapped.has(relative) &&
+          sourceExtensions.has(extname(entry.name).toLowerCase())
+        ) {
+          unmappedFiles.push(relative);
+        }
+      }
+    } catch {
+      gaps.push(relativePath || ".");
+    }
+  }
+  await visit("");
+  return { unmappedFiles: unmappedFiles.sort(), gaps: gaps.sort() };
 }
 
 /** Read-only context evidence; the pinned procedure decides relevance and authority. */
@@ -71,33 +133,46 @@ export async function prepareCheatsheet(input: {
   const read = readSourceMap(sourceMap);
   if (read.kind === "invalid") throw new Error(read.finding.evidence);
   const candidates = read.units.flatMap(declaredCandidates);
+  const digests = new Map<string, string>();
   for (const candidate of candidates) {
     try {
-      candidate.sha256 = sha256Bytes(
-        await readFile(
-          await resolveModuleFile(input.moduleRoot, candidate.path),
-        ),
-      );
+      let digest = digests.get(candidate.path);
+      if (digest === undefined) {
+        const hash = createHash("sha256");
+        const path = await resolveModuleFile(input.moduleRoot, candidate.path);
+        for await (const chunk of createReadStream(path)) hash.update(chunk);
+        digest = hash.digest("hex");
+        digests.set(candidate.path, digest);
+      }
+      candidate.sha256 = digest;
       candidate.availability = "observed";
     } catch (error) {
       candidate.reason = error instanceof Error ? error.message : String(error);
     }
   }
+  const inventory = await inventorySources(
+    input.moduleRoot,
+    new Set([...candidates.map(({ path }) => path), ...Object.values(paths)]),
+  );
   const rows = firstDirectTableRows(
     sectionBody(profile, "Assessment Structure"),
   );
   const header = rows[0] ?? [];
   const component = header.indexOf("Component");
-  const assessments = rows
+  const requested = input.assessment.trim().toLowerCase();
+  if (requested === "") throw new Error("An assessment name is required.");
+  const componentName = (row: string[]) =>
+    (row[component] ?? "").trim().toLowerCase();
+  const exactMatches = rows
     .slice(2)
-    .filter((row) =>
-      (row[component] ?? "")
-        .toLowerCase()
-        .includes(input.assessment.toLowerCase()),
-    )
-    .map((row) =>
-      Object.fromEntries(header.map((key, index) => [key, row[index] ?? ""])),
-    );
+    .filter((row) => componentName(row) === requested);
+  const assessments = (
+    exactMatches.length > 0
+      ? exactMatches
+      : rows.slice(2).filter((row) => componentName(row).includes(requested))
+  ).map((row) =>
+    Object.fromEntries(header.map((key, index) => [key, row[index] ?? ""])),
+  );
   const unresolved = [
     ...controlFindings
       .filter(({ status }) => status !== "pass" && status !== "not-applicable")
@@ -139,9 +214,10 @@ export async function prepareCheatsheet(input: {
       knownGaps: sectionBody(profile, "Known Gaps"),
     },
     candidates,
+    inventory,
     unresolved,
     limits: [
-      "Mapped files and digests prove local availability, not current upstream completeness, assessment relevance, or permission to bring a sheet.",
+      "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
       "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work.",
     ],
   };

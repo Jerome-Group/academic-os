@@ -3,7 +3,20 @@
 set -eu
 setopt null_glob
 
-module_code="${1:?usage: find-candidates.zsh MODULE_CODE [cloud-root] [volumes-root]}"
+if (( $# == 0 )); then
+  candidate="${PWD:A}"
+  while [[ "$candidate" != / ]]; do
+    if [[ -f "$candidate/docs/40 Cheatsheet Procedure.md" &&
+          -f "$candidate/00 Module Admin/10 Module Definition.yaml" ]]; then
+      print -r -- "$candidate"
+      exit 0
+    fi
+    candidate="${candidate:h}"
+  done
+  exit 0
+fi
+
+module_code="$1"
 cloud_storage_root="${2:-$HOME/Library/CloudStorage}"
 volumes_root="${3:-/Volumes}"
 

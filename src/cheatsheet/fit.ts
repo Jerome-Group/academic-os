@@ -13,9 +13,7 @@ const priorityRank: Record<CheatsheetPriority, number> = {
   extension: 3,
 };
 
-function pageLimit(constraints: CheatsheetConstraints): number {
-  return constraints.pages.exact ?? constraints.pages.maximum;
-}
+const denseDoubleSidedTailMm = 6;
 
 function included(item: CheatsheetCoverageItem): boolean {
   return item.disposition !== "excluded" && item.disposition !== "pending";
@@ -61,9 +59,16 @@ export function planCheatsheetFit(input: {
     return { kind: "blocked", reasons: hardFailures };
   }
 
-  const limit = pageLimit(input.constraints);
-  const overflow = input.measurements.pages > limit;
+  const limit =
+    input.constraints.pages.exact ?? input.constraints.pages.maximum;
+  const overflow = limit !== undefined && input.measurements.pages > limit;
   if (overflow) {
+    if (input.constraints.mode === "open-book")
+      return {
+        kind: "user-choice",
+        reason:
+          "Complete open-book content exceeds the issued page limit at 8 pt.",
+      };
     const candidate = input.coverage
       .filter((item) => included(item) && item.priority !== "required")
       .sort(
@@ -122,10 +127,15 @@ export function planCheatsheetFit(input: {
   }
 
   const exactPages = input.constraints.pages.exact;
+  const doubleSided = input.constraints.mode === "dense" && exactPages === 2;
+  const underfilled =
+    input.constraints.mode !== "open-book" &&
+    (input.measurements.finalColumnUnusedMm >
+      (doubleSided ? denseDoubleSidedTailMm : 12) ||
+      input.measurements.internalVoidBaselines > 3);
   const sparse =
     (exactPages !== undefined && input.measurements.pages < exactPages) ||
-    input.measurements.finalColumnUnusedMm > 12 ||
-    input.measurements.internalVoidBaselines > 3;
+    underfilled;
   if (sparse) {
     const candidate = input.coverage
       .filter((item) => item.disposition === "pending")
@@ -147,6 +157,14 @@ export function planCheatsheetFit(input: {
         kind: "blocked",
         reasons: [
           `Release has ${input.measurements.pages} pages; exactly ${exactPages} are required and no sourced expansion remains.`,
+        ],
+      };
+    }
+    if (doubleSided && underfilled) {
+      return {
+        kind: "blocked",
+        reasons: [
+          `Dense double-sided columns allow at most ${denseDoubleSidedTailMm} mm unused at the bottom and three empty baselines within the body.`,
         ],
       };
     }

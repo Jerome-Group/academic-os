@@ -2,7 +2,7 @@
 name: cheatsheet
 description: Prepare or revise a cheatsheet with source coverage, bound build evidence and portable review.
 disable-model-invocation: true
-argument-hint: "<module code> <create|revise|audit|verify|package-review> [artifact or constraints]"
+argument-hint: "[module code] <assessment name | create | revise | audit | verify | package-review>"
 ---
 
 # Cheatsheet
@@ -12,10 +12,10 @@ module's pinned procedure; follow that procedure when this route and it differ.
 
 ## 1. Find the module
 
-Run `scripts/find-candidates.zsh <module code>`. It searches the two standard macOS Drive mounts and
-deduplicates resolved paths. Resolve the module from the invocation, including preparation requests
-naming a module and assessment. Ask when none or more than one distinct module is found; otherwise
-state the resolved folder.
+For an assessment-only request, run `scripts/find-candidates.zsh` from the working directory. It
+identifies a Module from its local controls. An explicit Module code selects the two standard Drive
+mounts and deduplicates resolved paths. Ask when there is no candidate or several distinct matches.
+State the resolved folder.
 
 Completion: exactly one module folder is selected.
 
@@ -31,27 +31,13 @@ instructions are identified.
 
 ## 3. Run the operation
 
-Resolve `create`, `revise`, `audit`, `verify` or `package-review` from the intent. Preparation
-means create, or revise when one existing release matches the assessment; the pinned procedure
-resolves assessment context and source choices. Run the complete requested outcome through it.
-Create and revise in color. Apply the shared semantic palette to the released PDF and use
-grayscale to check legibility. Put a visible color cue inside each worked solution, proof
-sketch and substantive explanation. Use judgment to choose the key term, formula, condition
-or step that earns the cue. Use the shared styles for contrast and weight. Key terms are bold.
-Underline the few that matter most for quick lookup. Highlight complete printed labels
-such as `Def. 2.28` as a unit.
-For a final, use the procedure's past-paper ranking and wording order before drafting or
-choosing highlights. Make routine priority decisions from the evidence you find.
-Use this skill's bundled
-`scripts/cheatsheet-tool.mjs`; it needs Node 24, the selected module root and no repository checkout
-or Academic OS configuration. Run `scripts/cheatsheet-tool.mjs schema` before creating evidence;
-`references/manifest-example.yaml` is the synthetic manifest shape. For create, revise or audit, read
-[the layout interface](references/layout-interface.md) for semantic emphasis and per-sheet layout.
-The executable audits manifest/source/release correspondence, plans fitting, verifies a portable
-build and builds a verified review package. For color releases, `verify` checks the shared explanation
-wrappers for body cues and obvious number-only highlights, then checks for visible color on
-every rendered page. Follow the pinned procedure's required rendered review of every column.
-Ask only when the procedure exposes a material unresolved choice.
+An assessment name means prepare: create, or revise the one release for the same assessment.
+Follow the pinned procedure for every operation. On create/revise, activate
+[the required pstack skills](references/verification-skills.md) at the indicated steps.
+Run bundled `scripts/cheatsheet-tool.mjs schema` before creating evidence. The helper needs Node 24
+and runs against a Module root. The [manifest example](references/manifest-example.yaml) shows the
+shape. Read the [layout interface](references/layout-interface.md) before drafting or auditing.
+Make routine scope, source, layout and prioritization decisions from the evidence in the Module.
 
 Completion: the procedure's completion criterion for the selected operation is satisfied and the
 handoff names the release pair and exact verification/review state.

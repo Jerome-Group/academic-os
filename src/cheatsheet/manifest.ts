@@ -111,17 +111,27 @@ function constraintsAt(value: unknown): CheatsheetConstraints {
     throw new Error("constraints.color must be color or monochrome.");
   }
   const pages = objectAt(constraints.pages, "constraints.pages");
-  const exact = pages.exact;
-  const maximum = pages.maximum;
-  if ((exact === undefined) === (maximum === undefined)) {
+  const { exact, maximum, unlimited } = pages;
+  const { mode } = constraints;
+  if (mode !== undefined && mode !== "dense" && mode !== "open-book")
+    throw new Error("constraints.mode must be dense or open-book.");
+  if (
+    [exact, maximum, unlimited].filter((value) => value !== undefined)
+      .length !== 1
+  )
     throw new Error(
-      "constraints.pages requires exactly one of exact or maximum.",
+      "constraints.pages requires exactly one of exact, maximum or unlimited.",
     );
-  }
-  const pageLimit = numberAt(exact ?? maximum, "constraints.pages limit");
-  if (!Number.isInteger(pageLimit) || pageLimit < 1) {
-    throw new Error("constraints.pages limit must be a positive integer.");
-  }
+  const pageLimit = (value: unknown): number => {
+    const number = numberAt(value, "constraints.pages limit");
+    if (!Number.isInteger(number) || number < 1)
+      throw new Error("constraints.pages limit must be a positive integer.");
+    return number;
+  };
+  if (unlimited !== undefined && (unlimited !== true || mode !== "open-book"))
+    throw new Error(
+      "constraints.pages.unlimited must be true and requires open-book mode.",
+    );
   const columns = numberAt(constraints.columns, "constraints.columns");
   if (!Number.isInteger(columns) || columns < 1 || columns > 6) {
     throw new Error("constraints.columns must be an integer from 1 to 6.");
@@ -134,6 +144,12 @@ function constraintsAt(value: unknown): CheatsheetConstraints {
       "preferred body size must be at or above its positive floor.",
     );
   }
+  if (mode !== undefined && color !== "color")
+    throw new Error("A declared cheatsheet mode requires color.");
+  if (mode === "open-book" && (columns !== 2 || floor !== 8 || preferred !== 8))
+    throw new Error(
+      "Open-book mode requires two columns and native 8 pt type.",
+    );
   let layout:
     | {
         marginsMm: Record<"left" | "right" | "top" | "bottom", number>;
@@ -187,7 +203,13 @@ function constraintsAt(value: unknown): CheatsheetConstraints {
   }
   return {
     paper: "A4",
-    pages: exact === undefined ? { maximum: pageLimit } : { exact: pageLimit },
+    ...(mode === undefined ? {} : { mode }),
+    pages:
+      unlimited === true
+        ? { unlimited }
+        : exact === undefined
+          ? { maximum: pageLimit(maximum) }
+          : { exact: pageLimit(exact) },
     color,
     columns,
     bodyPt: { preferred, floor },

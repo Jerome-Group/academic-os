@@ -1,40 +1,78 @@
 # Cheatsheet Procedure
 
-How MODULE_CODE creates, revises, audits, verifies and packages a source-led cheatsheet. The
-Owner's assessment scope, page limit, native font floor, content and furniture govern this run.
-Existing authorization covers routine reversible work. Ask only for incompatible constraints or a
-material unresolved source choice. Keep coursework and operational evidence inside the Module.
+How MODULE_CODE prepares an exam reference from an assessment name. Use issued scope and rules,
+then apply Owner constraints that fit those rules. The preparation runs through packaging.
+Ask only for incompatible constraints or missing facts that change scope or exam permission.
+Keep coursework and evidence private to the Module.
 
 The `/cheatsheet` route supplies `cheatsheet-tool.mjs`. Run `schema` before creating evidence;
 use its current command and measurement schemas. Commands name this Module root and the
 module-relative `support/<artifact-id>/manifest.yaml`; no repository configuration is needed.
+For create/revise, execute the installed skill's `references/verification-skills.md` at the named
+steps. It routes the shared Module verifier and the sheet-specific formal skill.
 
 ## 1. Resolve assessment context and enumerate sources
 
 For preparation, run `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`.
-It reads the normative Source Map in declaration order, including tutorial roles and missing
-solutions. Read the Profile assessment rows and cited notices; discover relevant importer material
-when the map is incomplete. Check offering, issued dates, scope and permitted materials against
-current assessment evidence. A local hash proves bytes, not upstream freshness. Historical material
-can supply practice and solutions; it cannot establish current assessment scope or permission.
+Use the source inventory alongside the Source Map in declaration order, including tutorial roles
+and missing solutions. Traverse the Module's assessment notices, teaching material, importer
+mirror, tutorials, papers and solutions, learning records and existing sheets. Follow relevant
+links and inspect pertinent unlisted files. Account for unreadable directories and meaningful gaps.
+Read Profile rows and current issued notices to establish offering, deadline, examinable units,
+format and permitted material. Historical papers supply practice. Verify scope and permission
+against current evidence.
+
+Pair annotated lectures, notes, slides and handouts with their ordinary editions by offering,
+unit and content. Use the applicable annotated copy as the reading and coverage authority where
+available. Recover missing or illegible passages from its paired ordinary edition and record
+what was recovered. Resolve mathematical conflicts against current issued corrections and mark
+scheme conventions. Record candidate selection, exclusions, exact locators and hashes in support.
 
 Use color for every new and revised cheatsheet. Apply the semantic ink and highlights in
 `references/layout-interface.md`. Grayscale is a legibility check on the color release.
 If issued assessment rules explicitly prohibit color, identify the rule and its source and
-flag the conflict before claiming the file is permitted in the exam.
+raise the material conflict with the Owner before treating the sheet as exam-ready.
 
-Establish page count, native body-size preference and floor, columns and furniture.
-Confirm the deadline. Around
-4 pt is a configurable dense-sheet starting preference, never a universal assessment permission.
-The Owner or assessment may require larger type. Show the proposed source selection with locators,
-authority, hashes, gaps and exclusions; reuse an explicit selection already supplied. Resolve an
-unambiguous selection autonomously. Ask one targeted question only for a material ambiguity.
+Select `constraints.mode: dense` for a capped sheet. Use Latin Modern at 4 pt and four columns by
+default. Set the actual native size, floor and column count from higher-priority constraints.
+Use `pages: {exact: 2}` for a double-sided allowance and `{exact: 1}` for a single side.
+Select `mode: open-book` only when current instructions allow full notes. Use two columns, native
+8 pt Latin Modern and `pages: {unlimited: true}` when the permission has no cap. Record any issued
+page cap. An ambiguous permission rule needs resolution before claiming exam readiness.
 
-Read every selected source completely. Enumerate definitions, results, hypotheses, examples,
-exercises, tutorial/test questions, historical questions with solutions, and every numbered or
+Read every selected source completely. Enumerate definitions, results, proofs, examples, exercises,
+tutorial/test questions, historical questions with solutions, and every numbered or
 lettered subpart. Distinguish example `Eg.` from exercise `Ex.` even when numbers coincide. Give
-each item a stable ID, source locator and type; record omitted optional items with reasons. A
-Source Map entry, label count or keyword match is not an enumeration of its contents.
+each item a stable ID, source locator and type. Record excluded items and their evidence. Treat
+cross-topic exercises at the point where their decisive method is taught, with an internal link
+from the other topic if it helps retrieval.
+
+### Decide coverage and proof depth
+
+- Every assessment includes every in-scope named result and definition in the applicable teaching
+  sources. Keep each hypothesis, exceptional case and conclusion. Consolidate duplicate statements
+  only with a coverage row for every source identity and a tested link to the complete statement.
+- A midterm or comparable test carries shortened rigorous proofs for in-scope results. Preserve
+  all nontrivial implications and justification. Record any restriction in the issued assessment.
+- A dense final prioritizes complete rigorous proofs for assessed, repeated, foundational or
+  hard-to-reconstruct arguments. Omit a trivial or unlikely proof only with an item-level reason.
+  In proof-heavy courses retain the rigor the issued papers, guidance and marking require.
+- Full open book retains the complete in-scope statements, proofs, examples, questions, subparts
+  and solutions from the selected sources. Preserve issued language and working verbatim where
+  available and appropriate. Label corrections and supply a complete derived solution when no
+  official solution exists. Let the document flow across the authorized number of pages.
+
+### Pick worked questions
+
+Map every in-scope part in the available past exams and tutorials to the method it tests.
+Prioritize past sittings of the exact assessment, then other past sittings with applicable scope
+and format. For a midterm, its own past sittings come before past finals. Include worked
+representatives of each distinct examinable task and materially different variant. Cover any
+examinable topic the past papers miss with a worked tutorial question. Use the strongest
+alternative source and record the gap if no tutorial covers it. On dense sheets, cross-reference
+duplicate question patterns only after keeping a complete worked representative and accounting
+for all distinct subparts. Give each retained question a recoverable prompt, method, valid working
+and final answer. On open book, retain questions and solutions in full.
 
 Read `70 Learning/REVISIT.md` and relevant lecture, tutorial, revision and past-paper session
 records. Open the underlying attempts or feedback when cited. Record each recurring or costly
@@ -170,9 +208,10 @@ item and prior-content disposition; manifest, source and release hashes agree.
 
 ## 4. Author rigorous, breakable content and fit it
 
-Use the mathematics-cheatsheet semantic interface. Configure geometry, columns, native body/math
-sizes and furniture per sheet. Organize the body around the decisions the Owner makes when solving a
-problem. Put each relevant definition, result or counterexample next to the decision it changes.
+Use the versioned mathematics-cheatsheet assets and the chosen layout profile. Organize by the
+source chapter, lecture or handout sequence and its topics. Within each topic place definitions,
+results, proofs, method choices and worked questions where they support a solving decision.
+Preserve the reason a learner chooses the method, including the cues that rule out nearby methods.
 
 Turn each selected learning gap into usable running text. Name the observable cue for choosing a
 method, the condition that permits it, the decisive calculation or proof step, and the check that
@@ -201,10 +240,14 @@ Keep surrounding exposition regular weight. Short run-in proof stages remain bre
 `KeepBlock` reserves opening lines rather than boxing an entire argument. Nested semantic wrappers
 must not create empty paragraphs. Avoid long minipages or boxes that force a large unused tail.
 
-Keep the sheet white with black running text. Apply the five color roles in
-`references/layout-interface.md` to selected material. Prefer short highlights for statement
-labels, exercise titles or decisive moves, terms, and paper IDs. Highlight the complete
-numbered label as one unit, including its type and identifier, as in `Def. 2.28`.
+Use the fixed palette in `references/layout-interface.md`. Set definitions as
+`Def. 2.28 (term)` with the full title highlighted. Give each theorem, lemma, proposition and
+corollary its typed identifier and recognizable name in parentheses, with the whole statement
+highlighted across wrapped lines. Preserve original names where supplied. Use a concise
+recognizable description where only a number is issued. A standard abbreviation may shorten a
+long name if it aids retrieval. Keep ordinary body text black on white. In dense mode let named
+items and worked reasoning run in. Start new lines at section headings and when display math
+requires them. In open-book mode start each named result on its own line and use readable spacing.
 
 Put at least one visible color cue inside the body of every worked solution, proof sketch
 and substantive explanation. Highlight the term the Owner needs to find, the condition that
@@ -218,29 +261,30 @@ Use the shared `Worked`, `QuestionPart` and `Proof` wrappers for new worked item
 Put each cue inside the reasoning argument. A colored `Sol.` or `Pf.` label, an exercise title,
 and a colored paper ID serve navigation. Every worked explanation still needs its own cue.
 
-Choose highlights from recurring mistakes, exam patterns and the Owner's learning gaps. Give
-a compact theorem or lemma one solid background when its conditions and conclusion are best
-read together. Highlight each lookup term at its most useful occurrence. Give any point on
-the page one fill. Use a single opaque field behind a passage and disjoint fills for separate
-tags. Keep adjacent routine text on white. Use rust ink for pitfalls and retain the headings,
-underlines and boxes for grayscale.
+Choose additional body cues from recurring mistakes, exam patterns and the Owner's learning gaps.
+Highlight each lookup term at its most useful occurrence. Give any point on the page one fill.
+Keep adjacent routine text on white. Use rust ink for pitfalls and retain the headings, underlines
+and boxes for grayscale.
 
-Provide slim, distinct top/bottom navigation bands configured for this sheet, a compact page/section
-map and page numbers. A map describes real labels; any claimed page/column range must match the
-current build. Every split identifies the exact continued item and direction, including resumed
-proof or question subparts. Inspect navigation against the rendered break positions after fitting.
-Reserve and measure its clearance from body text and furniture.
+Use a compact assessment identity and navigation that speeds retrieval, such as section labels,
+a concise palette key or labeled continuations. Keep source page numbers, provenance, credits and
+other non-exam furniture in support. Short paper/sitting IDs and question numbers support lookup
+when they distinguish items. Any printed page or column reference names the current sheet.
+Identify each split proof or question part at its continuation and verify the actual break.
 
 Compile serially: one build owns its fresh output directory until completion. Begin at the preferred
 font size, then measure the actual current PDF.
 
-- Spare space: restore required content first, then deepen explanations and worked reasoning, then
-  add useful counterexamples. Optional final extensions come last and are identified as extensions.
-  Expand highest-priority source-backed material before spacing; remaining space does not justify
-  filler or weakening layout clearances.
+- Sparse dense columns: restore required content first, then deepen explanations and worked reasoning, then
+  add examined edge cases or representative questions. On an exact two-page dense sheet measure
+  every column. Limit tails to 6 mm and interior voids to three baselines. Use balanced, sourced
+  expansion and report a fit blocker if useful expansion is exhausted.
 - Overflow: remove duplicate framing, cross-reference repeats, condense while preserving the full
   argument, then remove lowest-priority optional material. Only then adjust native font size within
   the permitted floor. Geometric scaling is outside the interface.
+
+On open book, let complete in-scope content flow at 8 pt. If the issued constraints cap an
+open-book guide, report a conflict when it exceeds that cap.
 
 Save schema-versioned fit observations with their measurement/manual/unknown evidence and exact
 build identity. Run `fit`, apply one returned step and measure again. Unknown geometry or review
@@ -307,6 +351,10 @@ Freeze the PDF SHA-256 before review. Reviewers independent of authoring assess 
    Check emphasis in color and grayscale, all-ink bounds, clipping, collisions, navigation/body
    clearances, voids and every continuation.
 6. **Portability:** inspect the fresh isolated build, recorded inputs and release correspondence.
+
+Run the Module driver and this sheet's formal skill. Retain the statechart model, report, chart
+and mutation/restored-run evidence in support. Bind the driver and both print reviews to the
+current PDF hash and corresponding source, fit and build evidence.
 
 Retain each verdict with its scope, reviewer provenance and exact PDF hash. A mechanical pass cannot
 stand in for a mathematical or visual pass. A targeted mutation must fail for its intended semantic

@@ -207,6 +207,21 @@ export const cliCapabilities: Capability[] = [
       "Structural module data validation or refusal, including verification and learning-records module-data:2. Candidate verification explicitly remains unimplemented; no runtime, grading, mathematical correctness or evaluation acceptance claim. No writes.",
   },
   {
+    ...cli("migration records", [], [], null, [
+      "test/migration/module-records-cli.test.ts",
+    ]),
+    invocation:
+      "node dist/src/cli.js migration records --root <module-root> --json",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "physical readable Module root",
+    ],
+    reads: ["exact legacy Module controls and candidate path presence"],
+    result:
+      "Read-only JSON conversion preview with source and candidate checksums, absence, and refusal evidence. No files are written or admitted.",
+  },
+  {
     id: "migration inventory",
     surface: "cli",
     invocation:

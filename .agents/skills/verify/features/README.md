@@ -13,6 +13,7 @@ Keep raw fixture proof after process teardown. Record each feature as passed, fa
 | [Generated control publication](controls-publication.md) | `publication` and `publication-formal` check profiles |
 | [Generated Module activity evidence](module-activity.md) | `module-activity` workflow and check profile |
 | [Native inventory](native-inventory.md) | `discovery` |
+| [Module JSON records](module-record-migration.md) | `discovery` |
 | [Module and Research-project lifecycle](folder-lifecycle.md) | `recovery` |
 | [Tasks, Calendar and Operations](services.md) | `services` |
 | [Teaching and cheatsheet releases](teaching.md) | `teaching` |

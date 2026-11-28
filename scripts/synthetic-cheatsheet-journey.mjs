@@ -12,7 +12,7 @@ const root = join(workspace, "Modules/Y2S1/MH2100");
 const personal = "10 Learning Materials/30 Personal Notes";
 const support = `${personal}/support/midterm-aid`;
 const source = `Synthetic acceptance source; not actual MH2100 coursework.
-Assessment: synthetic midterm, one A4 monochrome page, body >= 10pt, two columns allowed.
+Assessment: synthetic midterm, one A4 color page, body >= 10pt, two columns allowed.
 Scope: limits of difference quotients, derivative at a point, chain rule.
 Q1: Prove x^2 has derivative 2a at every real a using the difference quotient.
 Q2: Differentiate sin(x^2); explain composition and the chain rule.
@@ -85,6 +85,11 @@ for (const operation of seedPlan.operations) {
 }
 await mkdir(join(root, support), { recursive: true });
 await writeFile(join(root, "NTULearn/synthetic-notice.md"), source);
+const annotatedPath = "NTULearn/annotated-lecture.md";
+await writeFile(
+  join(root, annotatedPath),
+  "# Synthetic annotated lecture\nCheck the domain before cancelling.\n",
+);
 await writeFile(
   join(root, "00 Module Admin/40 Source Map.yaml"),
   "units:\n  Unit 1:\n    topics: [Derivative, Chain rule]\n    lectures: [NTULearn/synthetic-notice.md]\n    textbook: []\n    tutorials: []\n",
@@ -107,6 +112,15 @@ const prepare = command("prepare", [
   "--assessment",
   "midterm",
 ]);
+if (!prepare.inventory.unmappedFiles.includes(annotatedPath))
+  throw new Error("Preparation missed an unmapped annotated lecture.");
+if (
+  JSON.stringify(prepare) !==
+  JSON.stringify(
+    command("prepare", ["--module-code", "MH2100", "--assessment", "midterm"]),
+  )
+)
+  throw new Error("Repeated context differs without input changes.");
 const preamble = await readFile(
   "seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex",
   "utf8",
@@ -210,8 +224,9 @@ authoring:
   sha256: ${hash(tex)}
 constraints:
   paper: A4
+  mode: dense
   pages: {maximum: 1}
-  color: monochrome
+  color: color
   columns: 2
   body_pt: {preferred: 10, floor: 10}
 sources:
@@ -232,14 +247,6 @@ await writeFile(
   join(root, support, "coverage.csv"),
   "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,notice,Q1,derivative,required,condensed,Q1,\nq2,notice,Q2,chain-rule,required,condensed,Q2,\nq3,notice,Q3,corner,required,condensed,Q3,\n",
 );
-const repeated = command("prepare", [
-  "--module-code",
-  "MH2100",
-  "--assessment",
-  "midterm",
-]);
-if (JSON.stringify(prepare) !== JSON.stringify(repeated))
-  throw new Error("Repeated context differs without input changes.");
 const audit = command("audit", ["--manifest", manifestPath]);
 const verify = command("verify", [
   "--manifest",
@@ -450,6 +457,169 @@ await writeFile(join(root, "NTULearn/synthetic-notice.md"), source);
 const recovered = command("audit", ["--manifest", manifestPath]);
 if (recovered.texSha256 !== audit.texSha256)
   throw new Error("Recovery changed authoring identity.");
+
+async function verifyLayout(mode, body, settings, bodyPt, pages) {
+  const title = `Synthetic ${mode} layout`;
+  const folder = `${personal}/support/${mode}-layout`;
+  const path = `${folder}/manifest.yaml`;
+  const releaseTex = `${personal}/${title}.tex`;
+  const releasePdf = `${personal}/${title}.pdf`;
+  const sourceTex = String.raw`\documentclass{article}
+\newcommand{\ChatGPTLogo}{}
+\newcommand{\SheetLayout}{${mode}}
+${settings}
+${preamble}
+\SheetSetup{title={${title}}}
+\begin{document}
+${body}
+\end{document}
+`;
+  await mkdir(join(root, folder), { recursive: true });
+  await writeFile(join(root, releaseTex), sourceTex);
+  execFileSync(
+    "latexmk",
+    [
+      "-norc",
+      "-pdf",
+      "-interaction=nonstopmode",
+      "-halt-on-error",
+      "-no-shell-escape",
+      `-auxdir=${join(workspace, mode)}`,
+      `${title}.tex`,
+    ],
+    { cwd: join(root, personal), stdio: "pipe" },
+  );
+  const releasePdfHash = hash(await readFile(join(root, releasePdf)));
+  const changedManifest = manifest
+    .replaceAll("midterm-aid", `${mode}-layout`)
+    .replaceAll("Synthetic Midterm Aid", title)
+    .replaceAll(hash(tex), hash(sourceTex))
+    .replace(hash(pdf), releasePdfHash)
+    .replace("mode: dense", `mode: ${mode}`)
+    .replace("pages: {maximum: 1}", `pages: {${pages}}`)
+    .replace(
+      "{preferred: 10, floor: 10}",
+      `{preferred: ${bodyPt}, floor: ${bodyPt}}`,
+    )
+    .replaceAll("[Q1, Q2, Q3]", "[Q1]");
+  await writeFile(join(root, path), changedManifest);
+  await writeFile(
+    join(root, folder, "coverage.csv"),
+    "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,notice,Q1,derivative,required,verbatim,Q1,\n",
+  );
+  const report = command("verify", [
+    "--manifest",
+    path,
+    "--evidence-directory",
+    `${folder}/build`,
+  ]);
+  return { report, path, changedManifest };
+}
+
+const openBook = await verifyLayout(
+  "open-book",
+  String.raw`\begin{CheatSheet}
+\NamedDefinition{1}{derivative}{Limit of the difference quotient.}
+\NamedResult{theorem}{Thm.}{2}{Power rule for squares}{For $f(x)=x^2$, $f'(a)=2a$.}\label{Q1}
+${String.raw`The \Method{limit step} cancels a nonzero increment. `.repeat(850)}
+\end{CheatSheet}`,
+  "",
+  8,
+  "unlimited: true",
+);
+if (openBook.report.pageCount < 3)
+  throw new Error("Open-book content did not flow beyond two pages.");
+command("package-review", [
+  "--manifest",
+  openBook.path,
+  "--destination",
+  join(workspace, "open-book-review"),
+]);
+
+const dense = await verifyLayout(
+  "dense",
+  String.raw`\begin{CheatSheet}
+\MajorBlock{1}{Square}\label{Q1}
+\NamedResult{theorem}{Thm.}{2}{Power rule for squares}{For $f(x)=x^2$, $f'(a)=2a$.}
+\columnbreak
+\MajorBlock{2}{Proof}
+\Proof{\HighlightTag{method}{Cancel} nonzero $h$, then take the limit of $2a+h$.}
+\end{CheatSheet}
+\newpage
+\begin{CheatSheet}
+\MajorBlock{3}{Check}
+$a=0$ gives zero.
+\columnbreak
+\MajorBlock{4}{Answer}
+For every real $a$, $f'(a)=2a$.
+\end{CheatSheet}`,
+  String.raw`\newcommand{\SheetColumns}{2}`,
+  4,
+  "exact: 2",
+);
+const denseBuild = dense.report.buildEvidence;
+const denseMeasurement = {
+  schemaVersion: 2,
+  release: {
+    artifactId: "dense-layout",
+    manifestSha256: hash(dense.changedManifest),
+    texSha256: dense.report.texSha256,
+    pdfSha256: dense.report.pdfSha256,
+  },
+  build: denseBuild,
+  metrics: {
+    pages: observed(2, "pdfinfo", [denseBuild.pdfInfo]),
+    bodyPt: observed(4, "visible XML", [denseBuild.fontXml]),
+    overfullBoxes: observed(0, "LaTeX log", [denseBuild.log]),
+    missingGlyphs: observed(0, "LaTeX log", [denseBuild.log]),
+  },
+  columns: denseBuild.releasedRenders.flatMap((render) =>
+    [1, 2].map((column) => ({
+      page: render.page,
+      column,
+      geometry: observed(
+        {
+          topMm: 4,
+          bottomMm: 291,
+          contentTopMm: 4,
+          contentBottomMm: 20,
+          largestInternalGapBaselines: 0,
+        },
+        "Conservative 20 mm bound on deliberately short columns in the released renders.",
+        [render],
+        "manual",
+      ),
+      continuation: observed(
+        { status: "none" },
+        "Each short column begins with its own section.",
+        [render],
+        "manual",
+      ),
+    })),
+  ),
+};
+const denseMeasurementsPath = join(workspace, "dense-measurements.json");
+await writeFile(denseMeasurementsPath, JSON.stringify(denseMeasurement));
+let denseFit;
+try {
+  denseFit = command("fit", [
+    "--manifest",
+    dense.path,
+    "--measurements",
+    denseMeasurementsPath,
+  ]);
+} catch (error) {
+  if (error.status !== 2) throw error;
+  denseFit = JSON.parse(error.stdout);
+}
+if (
+  denseFit.kind !== "blocked" ||
+  !denseFit.reasons?.some((reason) => reason.includes("6 mm"))
+)
+  throw new Error(
+    "A two-sided dense PDF with underfilled columns escaped the fit gate.",
+  );
+
 execFileSync(
   "pdftoppm",
   [
@@ -474,6 +644,17 @@ console.log(
         operations: seedPlan.operations.length,
       },
       prepare,
+      layoutProfiles: {
+        openBook: {
+          pages: openBook.report.pageCount,
+          pdfSha256: openBook.report.pdfSha256,
+        },
+        dense: {
+          pages: dense.report.pageCount,
+          pdfSha256: dense.report.pdfSha256,
+          fit: denseFit.kind,
+        },
+      },
       proposedSelection: {
         source: "NTULearn/synthetic-notice.md",
         locators: ["Q1", "Q2", "Q3"],
@@ -483,7 +664,7 @@ console.log(
           maximumPages: 1,
           bodyPtFloor: 10,
           columns: 2,
-          color: "monochrome",
+          color: "color",
         },
         evidence: "synthetic notice text",
       },

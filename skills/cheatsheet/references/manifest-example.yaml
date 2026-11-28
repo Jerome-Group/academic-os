@@ -12,10 +12,11 @@ authoring:
   sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 constraints:
   paper: A4
+  mode: dense
   pages: {exact: 2}
   color: color
   columns: 4
-  body_pt: {preferred: 4, floor: 3.8}
+  body_pt: {preferred: 4, floor: 4}
   layout:
     margins_mm: {left: 2, right: 2, top: 6, bottom: 6}
     header_bottom_mm: 5
@@ -36,3 +37,6 @@ release:
 # review: {status: passed, reviewed_pdf_sha256: <exact current PDF SHA-256>}
 # Optional self-contained construction records the recipe/inputs and base_tex_sha256/output_tex_sha256.
 # It supplies provenance; the top-level TeX remains the only authoring authority.
+# Full open book uses mode: open-book, pages: {unlimited: true}, columns: 2 and
+# body_pt: {preferred: 8, floor: 8}. Use maximum instead of unlimited if required.
+# Historical manifests without a mode retain their declared constraints.

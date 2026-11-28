@@ -27,8 +27,11 @@ export interface CheatsheetSource {
 }
 
 export type CheatsheetPageConstraint =
-  | { exact: number; maximum?: never }
-  | { maximum: number; exact?: never };
+  | { exact: number; maximum?: never; unlimited?: never }
+  | { maximum: number; exact?: never; unlimited?: never }
+  | { unlimited: true; exact?: never; maximum?: never };
+
+export const cheatsheetLayouts = ["dense", "open-book"] as const;
 
 export type CheatsheetAuthoringAuthority =
   | {
@@ -44,6 +47,7 @@ export type CheatsheetAuthoringAuthority =
 
 export interface CheatsheetConstraints {
   paper: "A4";
+  mode?: (typeof cheatsheetLayouts)[number];
   pages: CheatsheetPageConstraint;
   color: "monochrome" | "color";
   columns: number;

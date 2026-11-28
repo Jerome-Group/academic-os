@@ -24,10 +24,10 @@ Require both invariants and deadlock checking to pass. Retain the report and sho
 
 ## Coverage and mutations
 
-- `CurrentChecks` models the print and source passes in the pinned Cheatsheet Procedure. It
-  tracks two revisions of a color PDF, three observations in any order, and one edit before or after
-  freeze. An edit clears the observations. Set `SkipGrayscale = TRUE` in a scratch config to see
-  freeze succeed after source and color checks alone. Replay the missing-cue risk by replacing the
+- `CurrentChecks` models the source, fit, driver, formal and two print passes in the pinned
+  Cheatsheet Procedure. It tracks two PDF revisions, six observations in any order, and one edit
+  before or after freeze. An edit clears the observations. Set `SkipGrayscale = TRUE` in scratch
+  to see freeze succeed without the grayscale pass. Replay the missing-cue risk by replacing the
   shared preamble's `\uline{#2}` with `#2` in a scratch copy of the fixture layout. The compiled
   PDF fixture must fail on the statement underline even though the label remains bold.
 - `ExactReviewedPdf` models `parseCheatsheetManifest` rejecting a passed review whose digest
@@ -53,6 +53,6 @@ after checking the new procedure, implementation and suites together.
 
 | Surface | Git blob |
 |---|---|
-| `seed-templates/docs/40 Cheatsheet Procedure.template.md`, sections 1 and 5 | `cb401498f93d48c2207dd984fae6f1c71e1a5c63` |
-| `seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex`, semantic macros | `6a5c60625728e0fa457a3158b16e088c8f9631d5` |
-| `src/cheatsheet/manifest.ts`, `parseCheatsheetManifest` | `04fba91da73cd42681f600fe6bc9f12f57ff499c` |
+| `seed-templates/docs/40 Cheatsheet Procedure.template.md`, sections 1 and 5 | `aeebec703da93275cc697b28f4ce6697db5c5638` |
+| `seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex`, semantic macros | `e81dc705c8515e406cf58b8bed57c3dde22a9a1f` |
+| `src/cheatsheet/manifest.ts`, `parseCheatsheetManifest` | `9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac` |

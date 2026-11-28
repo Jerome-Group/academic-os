@@ -10,7 +10,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { describe, it } from "node:test";
 
@@ -99,6 +99,11 @@ describe("the cheatsheet router skill", () => {
       await symlink(module, join(volumes, "Disk/My Drive/Modules/Y2S1/MH2500"));
       const { stdout } = await run(finderPath, ["MH2500", cloud, volumes]);
       assert.deepEqual(stdout.trim().split("\n"), [await realpath(module)]);
+      const admin = join(module, "00 Module Admin");
+      await mkdir(admin);
+      await writeFile(join(admin, "10 Module Definition.yaml"), "fixture");
+      const local = await run(resolve(finderPath), [], { cwd: admin });
+      assert.equal(local.stdout.trim(), await realpath(module));
     } finally {
       await rm(fixture, { recursive: true, force: true });
     }

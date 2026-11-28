@@ -162,6 +162,61 @@ const item = (
 });
 
 describe("cheatsheet fitting", () => {
+  it("requires both sides and usable geometry in every column of a new dense two-sided sheet", () => {
+    const fit = (measurements: typeof baseMeasurements) =>
+      planCheatsheetFit({
+        constraints: { ...constraints, mode: "dense", color: "color" },
+        coverage: [item("required", "required", "condensed")],
+        measurements,
+      }).kind;
+    assert.equal(fit({ ...baseMeasurements, pages: 1 }), "blocked");
+    assert.equal(
+      fit({ ...baseMeasurements, finalColumnUnusedMm: 6.1 }),
+      "blocked",
+    );
+    assert.equal(
+      fit({ ...baseMeasurements, internalVoidBaselines: 4 }),
+      "blocked",
+    );
+    assert.equal(
+      fit({ ...baseMeasurements, finalColumnUnusedMm: 6 }),
+      "accept",
+    );
+  });
+
+  it("allows natural open-book flow and preserves complete content at an issued cap", () => {
+    const openBook = {
+      ...constraints,
+      mode: "open-book",
+      color: "color",
+      columns: 2,
+      bodyPt: { preferred: 8, floor: 8 },
+    } as const;
+    const measurements = {
+      ...baseMeasurements,
+      bodyPt: 8,
+      pages: 7,
+      finalColumnUnusedMm: 150,
+    };
+    const coverage = [item("required", "required", "verbatim")];
+    assert.equal(
+      planCheatsheetFit({
+        constraints: { ...openBook, pages: { unlimited: true } },
+        coverage,
+        measurements,
+      }).kind,
+      "accept",
+    );
+    assert.equal(
+      planCheatsheetFit({
+        constraints: { ...openBook, pages: { maximum: 6 } },
+        coverage,
+        measurements,
+      }).kind,
+      "user-choice",
+    );
+  });
+
   it("expands the strongest pending source when sparse", () => {
     assert.deepEqual(
       planCheatsheetFit({

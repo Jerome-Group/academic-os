@@ -150,20 +150,30 @@ async function assertRenderedColor(
   const names = (await readdir(root))
     .filter((name) => /^color-proof-\d+\.ppm$/u.test(name))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  if (names.length !== pageCount) throw new Error("Incomplete PDF color render.");
+  if (names.length !== pageCount)
+    throw new Error("Incomplete PDF color render.");
   for (const [index, name] of names.entries()) {
     const raster = await readFile(join(root, name));
-    const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(raster.subarray(0, 64).toString("ascii"));
+    const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(
+      raster.subarray(0, 64).toString("ascii"),
+    );
     const width = Number(header?.[1]);
     const height = Number(header?.[2]);
     const start = header?.[0].length ?? 0;
-    if (!header || width < 1 || height < 1 || raster.length !== start + width * height * 3) {
+    if (
+      !header ||
+      width < 1 ||
+      height < 1 ||
+      raster.length !== start + width * height * 3
+    ) {
       throw new Error(`Invalid color render for PDF page ${index + 1}.`);
     }
-    const top = Math.round((layout?.marginsMm.top ?? 0) * height / 297);
-    const bottom = height - Math.round((layout?.marginsMm.bottom ?? 0) * height / 297);
-    const left = Math.round((layout?.marginsMm.left ?? 0) * width / 210);
-    const right = width - Math.round((layout?.marginsMm.right ?? 0) * width / 210);
+    const top = Math.round(((layout?.marginsMm.top ?? 0) * height) / 297);
+    const bottom =
+      height - Math.round(((layout?.marginsMm.bottom ?? 0) * height) / 297);
+    const left = Math.round(((layout?.marginsMm.left ?? 0) * width) / 210);
+    const right =
+      width - Math.round(((layout?.marginsMm.right ?? 0) * width) / 210);
     let hasColor = false;
     for (let y = top; y < bottom && !hasColor; y++) {
       for (let x = left; x < right; x++) {
@@ -177,7 +187,10 @@ async function assertRenderedColor(
         }
       }
     }
-    if (!hasColor) throw new Error(`PDF page ${index + 1} has no visible color in its checked area.`);
+    if (!hasColor)
+      throw new Error(
+        `PDF page ${index + 1} has no visible color in its checked area.`,
+      );
   }
 }
 
@@ -190,7 +203,8 @@ export async function verifyPortableCheatsheetRelease(input: {
   evidenceDestination?: string;
 }): Promise<CheatsheetReleaseVerification> {
   assertCheatsheetParagraphStructure(input.source);
-  if (input.constraints.color === "color") assertCheatsheetExplanationCues(input.source);
+  if (input.constraints.color === "color")
+    assertCheatsheetExplanationCues(input.source);
   if (/\\(?:resizebox|scalebox)\b/u.test(input.source)) {
     throw new Error("Release source uses hidden geometric scaling.");
   }
@@ -253,6 +267,30 @@ export async function verifyPortableCheatsheetRelease(input: {
       );
     const declaredBodyPointSize =
       /^CHEATSHEET-BODY-PT=([0-9]+(?:\.[0-9]+)?)$/mu.exec(latexLog)?.[1];
+    if (input.constraints.mode !== undefined) {
+      const declarations = [
+        ["LAYOUT", input.constraints.mode],
+        ["COLUMNS", String(input.constraints.columns)],
+      ];
+      for (const [field, expected] of declarations) {
+        const values = [
+          ...latexLog.matchAll(new RegExp(`^CHEATSHEET-${field}=(.+)$`, "gmu")),
+        ].map((match) => match[1]);
+        if (values.length === 0 || values.some((value) => value !== expected))
+          throw new Error(
+            `Isolated build must report CHEATSHEET-${field}=${expected}.`,
+          );
+      }
+      const nativeSize = Number(declaredBodyPointSize);
+      if (
+        !Number.isFinite(nativeSize) ||
+        nativeSize < input.constraints.bodyPt.floor ||
+        nativeSize > input.constraints.bodyPt.preferred
+      )
+        throw new Error(
+          "Isolated build must declare a native size within its layout constraints.",
+        );
+    }
     const builtPdf = join(buildRoot, builtPdfName);
     const fontXml = await command(
       "pdftohtml",
@@ -360,7 +398,12 @@ export async function verifyPortableCheatsheetRelease(input: {
       throw new Error("Released PDF does not match the isolated source build.");
     }
     if (input.constraints.color === "color") {
-      await assertRenderedColor(renderRoot, referencePdf, pageCount, input.constraints.layout);
+      await assertRenderedColor(
+        renderRoot,
+        referencePdf,
+        pageCount,
+        input.constraints.layout,
+      );
     }
     const builtPdfBytes = await readFile(builtPdf);
     const renderPaths = async (prefix: string) =>
@@ -410,7 +453,9 @@ export async function verifyPortableCheatsheetRelease(input: {
           : `PDF dominant text size ${bodyPointSize}pt corroborates declared body size ${declaredBodyPointSize}pt`,
         "extracted text and 180 dpi renders match released PDF",
         ...(input.constraints.color === "color"
-          ? [`visible color found on every page${input.constraints.layout ? " within declared body margins" : ""}`]
+          ? [
+              `visible color found on every page${input.constraints.layout ? " within declared body margins" : ""}`,
+            ]
           : []),
         `rebuilt PDF bytes ${sha256Bytes(builtPdfBytes)}`,
       ],

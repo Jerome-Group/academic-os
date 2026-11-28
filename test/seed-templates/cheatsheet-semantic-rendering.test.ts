@@ -31,8 +31,8 @@ async function render(
     );
     const source = String.raw`\documentclass[a4paper]{article}
 \newcommand{\ChatGPTLogo}{}
-\newcommand{\SheetColumns}{1}
 ${options}
+\ifdefined\SheetLayout\else\providecommand{\SheetColumns}{1}\fi
 ${preamble}
 \SheetSetup{title={},credit={},disclaimer={},publisher={},logo={}}
 \begin{document}
@@ -79,6 +79,33 @@ it("nested KeepBlock preserves the same printed baselines without empty paragrap
   assert.equal(baselines(flat.positions).length, 2);
   assert.deepEqual(baselines(nested.positions), baselines(flat.positions));
   assert.doesNotMatch(nested.log, /Overfull \\[hv]box/u);
+});
+
+it("runs named items together in dense print and starts each on a new line in open book", {
+  skip: !available,
+}, async () => {
+  const body = String.raw`\NamedDefinition{1}{Identity}{The neutral element.}
+\NamedResult{theorem}{Thm.}{2}{Uniqueness}{For every group $G$, the identity is unique.}`;
+  const dense = await render(body, String.raw`\newcommand{\SheetColumns}{1}`);
+  const openBook = await render(
+    body + "\n" + "An arbitrary example illustrates the claim. ".repeat(950),
+    String.raw`\newcommand{\SheetLayout}{open-book}`,
+  );
+  const row = (xml: string, word: string) =>
+    [...xml.matchAll(/<word[^>]*yMin="([^"]+)"[^>]*>([^<]+)<\/word>/gu)].find(
+      (match) => match[2] === word,
+    )?.[1];
+  const denseDefinition = row(dense.positions, "Def.");
+  const denseTheorem = row(dense.positions, "Thm.");
+  const openDefinition = row(openBook.positions, "Def.");
+  const openTheorem = row(openBook.positions, "Thm.");
+  assert.ok(denseDefinition && denseTheorem && openDefinition && openTheorem);
+  assert.equal(denseDefinition, denseTheorem);
+  assert.ok(Number(openTheorem) > Number(openDefinition));
+  assert.match(openBook.log, /CHEATSHEET-BODY-PT=8/u);
+  assert.match(openBook.log, /CHEATSHEET-COLUMNS=2/u);
+  assert.ok([...openBook.positions.matchAll(/<page /gu)].length > 2);
+  assert.doesNotMatch(openBook.log, /Overfull \\[hv]box/u);
 });
 
 it("prints typed item references and keeps long staged proofs breakable at configured native size", {

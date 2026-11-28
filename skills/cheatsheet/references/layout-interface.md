@@ -11,14 +11,25 @@ of Academic OS; existing release files do not change merely because the shared s
 Set layout commands before loading the preamble: `SheetLeftMargin`, `SheetRightMargin`,
 `SheetTopMargin`, `SheetBottomMargin`, `SheetColumns`, `SheetColumnGap`, `SheetBodyPointSize`,
 `SheetBodyLeading`, `SheetMathScriptPointSize`, `SheetMathScriptScriptPointSize`.
-The native dense default is 4 pt; assessment/Owner constraints select the actual preference/floor.
+Use the canonical preamble, specimen and logo from the installed skill's commit-versioned
+release. The assets are at `../../seed-templates/70 Learning/templates/` from the resolved skill
+directory. Stage that revision under the new artifact's support tree and inline the staged
+preamble for release. The specimen demonstrates layout and macro usage.
+
+Latin Modern Roman body, Latin Modern Sans navigation and native Latin Modern math are fixed.
+Dense uses native 4 pt type, 4.1 pt leading and four columns by default. Set `SheetColumns` before
+the preamble for a permitted count from one to six. Change the dense size only when authorized.
+For full open book, define `\newcommand{\SheetLayout}{open-book}` before the preamble.
+This profile fixes two columns, native 8 pt body and 10 pt leading, and gives each named item
+its own line. Set `constraints.mode` to the matching mode and use
+`pages: {unlimited: true}` for an unrestricted guide.
 
 Navigation uses `SheetHeaderBaseline` (depth from top), `SheetFooterBaseline` (height from bottom),
 `SheetNavigationGap`, `SheetNavigationPointSize` and `SheetNavigationLeading`. Configure visible
 `title`, `credit`, `disclaimer`, `publisher`, `logo`, `top-navigation` and `bottom-navigation` through
-`SheetSetup{key={value},...}`. Empty navigation keys draw no map. Reserve body margins for the
-chosen bands and measure all-ink clearance in the rendered result; the template cannot infer the
-space occupied by arbitrary supplied text. Use distinct concise maps, not two copies of one band.
+`SheetSetup{key={value},...}`. Default to the assessment identity and page number. Add furniture
+when it earns space. Keep provenance in support. Reserve body margins for the chosen bands and
+measure their all-ink clearance in the render.
 
 ## Color and print hierarchy
 
@@ -36,17 +47,23 @@ space occupied by arbitrary supplied text. Use distinct concise maps, not two co
 |---|---|---|---|
 | `theorem` | Pale blue `#DCEAFF` | Cobalt `#0037B3` | Short theorem, with hypotheses and conclusion |
 | `lemma` | Lilac `#ECDDFF` | Plum `#4F246E` | Short supporting lemma reused in solutions |
+| `proposition` | Peach `#F8D2BF` | Brown `#662600` | Proposition |
+| `corollary` | Lime `#DCEAB9` | Olive `#314500` | Corollary |
+| `remark` | Slate `#E3E8EF` | Charcoal `#303849` | Remark or source convention |
+| `example` | Cyan `#CBECF2` | Deep cyan `#004457` | Example |
 | `exercise` | Mint `#CCF0DB` | Dark green `#004C35` | Representative prompt, first move or exercise label |
-| `term` | Yellow `#FFF0A8` | Dark ochre `#594200` | Bold lookup term. Underline the highest-priority terms with `KeyTerm*` |
-| `paper` | Rose `#F8DAE6` | Berry `#741943` | The exact session or question identifier from a past paper |
+| `term` | Yellow `#FFF0A8` | Dark ochre `#594200` | Complete definition label and lookup terms |
+| `test` | Periwinkle `#D9DFFC` | Indigo `#30336B` | Past midterm or test identity |
+| `paper` | Rose `#F8DAE6` | Berry `#741943` | Past final identity |
+| `method` | Teal `#BFE9DD` | Deep teal `#004638` | Diagnostic cue or decisive move |
+| `check` | Apricot `#FFDEB9` | Umber `#633300` | Sanity check |
+| `answer` | Orchid `#F4CDEB` | Deep violet `#602154` | Required answer form or conclusion |
 
-Default to `TaggedStatement` for numbered statement labels and `HighlightTag` for short phrases
-or identifiers. Tags keep the dimensions of the same bold phrase. Choose the few priorities
-identified in the pinned procedure. Preserve the exact printed labels and identifiers.
-Keep the type and identifier in the same highlight, for example
-`\TaggedStatement{term}{Def.}{2.28}{...}` for `Def. 2.28`.
-Pass the complete typed reference to `HighlightTag` when coloring an exercise or cited
-item in running text.
+Use `\NamedDefinition{2.28}{prime ideal}{...}` for the complete highlighted definition label.
+Use `\NamedResult{theorem}{Thm.}{2.29}{Prime quotient}{...}` for the complete named result.
+Use inline `$...$` in a running statement. Keep the type, number and name in the label.
+Use `HighlightTag` for short additional cues and source IDs. Apply the fixed roles across
+assessments and preserve the issued identifiers.
 
 Put color inside each worked solution, proof sketch and substantive explanation. Use
 `\KeyTerm{absolute Jacobian}` for bold dark text on yellow, a mint
@@ -57,20 +74,12 @@ cues in the body at the final print size, including across continuations. Consid
 and body cues separately in the review. Reserve `\KeyTerm*{...}` for a term that changes
 method choice or is especially important to find quickly.
 
-Use `HighlightedStatement` or `PassageHighlight` when one short paragraph benefits from a full
-background. Draw one flat, opaque fill behind it. Preserve its leading and inspect the fit near
-column breaks. Keep separate highlights disjoint. Inside another highlight, a tag keeps its bold
-text and uses the outer fill. The paper ID and a separate exercise title can carry different
-colors on the same line when each has its own space. Inspect the rendered fill for seams,
-stripes and edge collisions at print size.
-
-Use a starred statement for a short theorem that the Owner repeatedly needs to find or
-misapplies. Blue covers the label, hypotheses, conclusion and math even across wrapped lines.
-For a longer theorem, use an ordinary statement with a short `KeyTerm`, `Hypothesis` or
-`Result` to mark the part needed under exam pressure. Mark a term at the occurrence that helps
-the reader find it. Keep repetitions black. Mark a method where it determines how to start or
-changes the next step. In a long proof or caution, color the decisive phrase and keep the
-explanation black. Leave white behind ordinary text.
+Keep fills disjoint and check wrapped statements for seams, stripes and edge collisions.
+The preamble uses `soul` from the TeX distribution for breakable inline backgrounds.
+`PassageHighlight` supplies a solid background for a short standalone passage, including a
+short display in an open-book statement. Mark a method where it determines how to start
+or changes the next step. In long reasoning color the decisive phrase and keep ordinary text
+on white.
 
 At native 4 pt, check at least 7:1 contrast for accent text against its actual background
 in both print modes. Make adjacent paragraphs readable in black so the
@@ -84,6 +93,8 @@ pinned procedure.
 | Macro | Arguments / purpose |
 |---|---|
 | `Topic[id]{title}` | Stable topic target and heading |
+| `NamedDefinition{id}{term}{body}` | Highlighted typed definition label and term, followed by the breakable body |
+| `NamedResult{role}{kind}{id}{name}{body}` | Highlighted typed result label and wrapped statement |
 | `Statement{kind}{display}{body}` | Named definition/result with an underlined label |
 | `FormalStatement{kind}{display}{source}{locator}{body}` | Underlined statement with source and optional locator |
 | `Statement*`, `FormalStatement*` | Same arguments, with the complete selected claim in cobalt |

@@ -1,9 +1,14 @@
 import { createHash } from "node:crypto";
 import { lstat, realpath } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { readSourceMap } from "../conformance/source-map.js";
 import { hashMaterializedSource } from "../mounted/hash-materialized-source.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
+import {
+  readSelectedControls,
+  selectedControl,
+  selectedControlEvidence,
+} from "../mounted/read-selected-control.js";
 import { readSafeFile } from "../mounted/read-safe-file.js";
 import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
@@ -32,8 +37,13 @@ export async function runLearningExerciseCommand(
       "Exercise selection requires an ordinary module root.",
     );
   const mapPath = ["00 Module Admin", "40 Source Map.yaml"];
-  await ensureMaterialized(join(root, ...mapPath));
-  const source = await readSafeFile(root, mapPath, "Source Map");
+  const selected = await readSelectedControls(root, basename(root));
+  const selectedMap = selected
+    ? selectedControl(selected, "source-map")
+    : undefined;
+  if (!selectedMap) await ensureMaterialized(join(root, ...mapPath));
+  const source =
+    selectedMap?.text ?? (await readSafeFile(root, mapPath, "Source Map"));
   const map = readSourceMap(source);
   if (map.kind !== "valid")
     throw new OperationalError("invalid-target", map.finding.evidence);
@@ -50,7 +60,14 @@ export async function runLearningExerciseCommand(
       ...(await hashMaterializedSource(root, entry.file)),
     });
   }
-  if ((await readSafeFile(root, mapPath, "Source Map")) !== source)
+  const after = selected
+    ? await readSelectedControls(root, basename(root))
+    : undefined;
+  if (
+    selected
+      ? after?.selectorSha256 !== selected.selectorSha256
+      : (await readSafeFile(root, mapPath, "Source Map")) !== source
+  )
     throw new OperationalError(
       "invalid-target",
       "Source Map changed during selection.",
@@ -63,7 +80,14 @@ export async function runLearningExerciseCommand(
     units: set.units,
     exercises: set.exercises,
     workspace: `70 Learning/20 Tutorials/${set.block}`,
-    sourceMapSha256: createHash("sha256").update(source).digest("hex"),
+    sourceMapSha256:
+      selectedMap?.sha256 ?? createHash("sha256").update(source).digest("hex"),
+    ...(selected
+      ? {
+          selectedControls: selectedControlEvidence(selected),
+          sourceMapPath: selectedMap?.path,
+        }
+      : {}),
     sources,
     writes: [],
   };

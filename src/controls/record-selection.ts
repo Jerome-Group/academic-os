@@ -12,11 +12,11 @@ import { OperationalError } from "../operational-error.js";
 import { encodeCanonicalJson, sha256 } from "./canonical-json.js";
 import type { ModuleJsonRecord } from "./generated/module-json-record-1.js";
 import type { ModuleRecordSelector } from "./generated/module-record-selector-1.js";
-import { moduleHeadPath } from "./read-controls.js";
+import { moduleHeadPath } from "./authority-paths.js";
 import {
   validateModuleJsonRecord,
   validateModuleRecordSelector,
-} from "./schema-registry.js";
+} from "./record-schema-registry.js";
 import { readStrictJson } from "./strict-json.js";
 import type { ControlObservation } from "./types.js";
 

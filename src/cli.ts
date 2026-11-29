@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { runModuleRecordUpdateCommand } from "./commands/module-record-update-command.js";
+import { runMigrationActivateRecordsCommand } from "./commands/migration-activate-records-command.js";
 
 import { runMigrationInventoryCommand } from "./commands/migration-inventory-command.js";
 import { runMigrationReadRecordsCommand } from "./commands/migration-read-records-command.js";
@@ -51,7 +53,9 @@ const arguments_ = process.argv.slice(2);
 const json = arguments_.includes("--json");
 
 try {
-  if (arguments_[0] === "module" && arguments_[1] === "activity") {
+  if (arguments_[0] === "module" && arguments_[1] === "records") {
+    await runModuleRecordUpdateCommand(arguments_.slice(2), json);
+  } else if (arguments_[0] === "module" && arguments_[1] === "activity") {
     await runModuleActivityCommand(arguments_.slice(2));
   } else if (arguments_[0] === "controls") {
     await runControlsPublicationCommand(arguments_.slice(1));
@@ -65,6 +69,11 @@ try {
     await runCapabilitiesCommand(["capabilities", "index", "--json"]);
   } else if (arguments_[0] === "migration" && arguments_[1] === "inventory") {
     await runMigrationInventoryCommand(arguments_.slice(1), json);
+  } else if (
+    arguments_[0] === "migration" &&
+    ["stage-records", "apply-records"].includes(arguments_[1] ?? "")
+  ) {
+    await runMigrationActivateRecordsCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "migration" && arguments_[1] === "records") {
     await runMigrationRecordsCommand(arguments_.slice(1), json);
   } else if (

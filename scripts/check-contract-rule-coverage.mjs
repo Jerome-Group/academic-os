@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runPassingTests } from "./check-contract-tests.mjs";
+import { checkFormalBindings } from "./check-formal-bindings.mjs";
 import { researchContractRuleEnforcement } from "../dist/src/conformance/research-rule-enforcement.js";
 import { contractRuleEnforcement } from "../dist/src/conformance/rule-enforcement.js";
 import {
@@ -8,6 +9,11 @@ import {
   readResearchRuleEvidence,
   readRuleEvidence,
 } from "../dist/test/support/rule-evidence.js";
+
+const { formalSkills, bindings } = await checkFormalBindings();
+console.log(
+  `${formalSkills} formal skills and ${bindings} source bindings match.`,
+);
 
 const normativeRules = uniqueMatches(
   await readFile("docs/module-folder-contract.md", "utf8"),

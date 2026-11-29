@@ -3,17 +3,17 @@ import { describe, it } from "node:test";
 
 import type { ConfiguredModule } from "../../src/config/index.js";
 import {
-  WEEKLY_ISSUE_LABELS,
   type ModulePassOutcome,
   type ModulePassReport,
-  type WeeklyDiscussionPort,
   type MorningPreludePort,
   type PreludeStepReport,
   type RoutineArtifactStore,
   runMorningRoutine,
+  WEEKLY_ISSUE_LABELS,
+  type WeeklyDiscussionPort,
 } from "../../src/routine/index.js";
-import { weeklyFixture } from "../fixtures/weekly-discussion.js";
 import { syntheticMaintenanceCoverage } from "../fixtures/maintenance-coverage.js";
+import { weeklyFixture } from "../fixtures/weekly-discussion.js";
 
 const date = "2026-08-23";
 const cohort: ConfiguredModule[] = [
@@ -198,6 +198,108 @@ describe("one firing of the morning routine", () => {
       { code: "session-failed", message: "the mount went away" },
     ]);
     assert.deepEqual(report.modules[2]?.failures, []);
+  });
+
+  it("limits active modules while retaining report order across out-of-order failure and completion", {
+    timeout: 10_000,
+  }, async () => {
+    const morning = syntheticMorning({});
+    const signals = () =>
+      new Map(
+        cohort.map(({ module }) => [module, Promise.withResolvers<void>()]),
+      );
+    const starts = signals();
+    const releases = signals();
+    const started: string[] = [];
+    let active = 0;
+    let peak = 0;
+    let activeAtRepair: number | undefined;
+    const running = runMorningRoutine({
+      date,
+      modules: cohort,
+      ...morning,
+      moduleConcurrency: 2,
+      session: {
+        run: async (target) => {
+          active += 1;
+          peak = Math.max(peak, active);
+          started.push(target.module);
+          const start = starts.get(target.module);
+          const release = releases.get(target.module);
+          assert.ok(start && release);
+          start.resolve();
+          try {
+            await release.promise;
+            if (target.module === "CD5678")
+              throw new Error("independent failure");
+            return await morning.session.run(target);
+          } finally {
+            active -= 1;
+          }
+        },
+      },
+      repositoryRepair: async () => {
+        activeAtRepair = active;
+        throw new Error("synthetic repair failure");
+      },
+    });
+    try {
+      await starts.get("CD5678")?.promise;
+      assert.deepEqual(
+        morning.calls.filter((call) => call.startsWith("prelude:")),
+        ["prelude:imports", "prelude:shelf", "prelude:tasks"],
+      );
+      assert.deepEqual(started, ["AB1234", "CD5678"]);
+      assert.equal(active, 2);
+      releases.get("CD5678")?.resolve();
+      await starts.get("EF9012")?.promise;
+      assert.equal(active, 2);
+      assert.ok(!morning.calls.includes("report"));
+      releases.get("EF9012")?.resolve();
+    } finally {
+      for (const release of releases.values()) release.resolve();
+    }
+    const result = await running;
+    assert.equal(peak, 2);
+    assert.equal(activeAtRepair, 0);
+    assert.deepEqual(started, ["AB1234", "CD5678", "EF9012"]);
+    assert.deepEqual(
+      result.modules.map(({ module }) => module),
+      ["AB1234", "CD5678", "EF9012"],
+    );
+    assert.equal(
+      result.modules[1]?.failures[0]?.message,
+      "independent failure",
+    );
+    assert.deepEqual(result.modules[0]?.failures, []);
+    assert.deepEqual(result.modules[2]?.failures, []);
+  });
+
+  it("keeps repeated Module identities serial even when the config permits overlap", async () => {
+    const morning = syntheticMorning({});
+    const module = { semester: "Y2S1", module: "AB1234" };
+    let active = 0;
+    let peak = 0;
+    const report = await runMorningRoutine({
+      date,
+      modules: [module, module],
+      ...morning,
+      moduleConcurrency: 2,
+      session: {
+        run: async (target) => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await new Promise<void>((resolve) => setImmediate(resolve));
+          active -= 1;
+          return morning.session.run(target);
+        },
+      },
+    });
+    assert.equal(peak, 1);
+    assert.deepEqual(
+      report.modules.map(({ module }) => module),
+      ["AB1234", "AB1234"],
+    );
   });
 
   it("keeps a prelude step that fails from costing the morning", async () => {

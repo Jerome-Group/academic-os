@@ -71,6 +71,24 @@ describe("schema-derived configuration boundary", () => {
       refused({ ...local, schemaVersion }, "unsupported-config-version");
   });
 
+  it("validates optional bounded morning Module concurrency", () => {
+    const routine = { codexPath: "/codex", ghPath: "/gh" };
+    assert.deepEqual(parseConfig(bytes({ ...base, routine })), {
+      ...base,
+      routine,
+    });
+    for (const moduleConcurrency of [1, 2, 3, 4]) {
+      const configured = {
+        ...base,
+        routine: { ...routine, moduleConcurrency },
+      };
+      assert.deepEqual(parseConfig(bytes(configured)), configured);
+    }
+    for (const moduleConcurrency of [0, 5, 1.5, "2"]) {
+      refused({ ...base, routine: { ...routine, moduleConcurrency } });
+    }
+  });
+
   it("validates every nested owner and rejects unknown fields without reflecting supplied data", () => {
     const secret = "synthetic-credential-value-keep-private";
     const cases = [

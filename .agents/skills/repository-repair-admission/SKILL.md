@@ -1,0 +1,60 @@
+---
+name: repository-repair-admission
+description: Check detached baseline and mutable repair admission after changes to repository snapshot, repair dispatch, or publication resume.
+---
+
+# Repository repair admission
+
+A clean detached release may check an isolated candidate at freshly fetched `origin/main`.
+Full repair needs a mutable `main` checkout because rollout advances and rebuilds that checkout.
+A detached release with failing checks stops before issue creation, model dispatch or publication.
+Existing publication resume also requires a mutable checkout and retains its original receipt on refusal.
+An unavailable resume observation retains the same receipt and identifiers for the next attempt.
+
+## Run
+
+Follow the project [verify skill](../verify/SKILL.md) for external storage, build and fresh health.
+Use Java 21 through `JAVA`, with an external `java.io.tmpdir` and PerfData disabled.
+The runner enforces those runtime settings, checks the Java version and uses the checksum-pinned TLC
+from [seed ownership](../seed-ownership/SKILL.md).
+
+```sh
+node --test dist/test/routine/repository-repair-checkout.test.js
+node .agents/skills/repository-repair-admission/run.mjs
+```
+
+Require every compiled fixture, exact [source binding](coverage.json), normal model, deliberate
+`DetachedBaselineNeverRepairs` counterexample and restored normal model to pass.
+Read the retained `results.json` and three TLC logs at their original external paths.
+The maintenance workflow selects the compiled fixture through its routine test area.
+Its binding assertion requires this formal record to match the tested implementation.
+
+Use pstack statechart on `RepositoryRepairAdmission.tla`, `normal.cfg` and `view.mjs` in external
+scratch. Repeat with `detached-repair.cfg`. Compare the normal chart with [chart.mmd](chart.mmd).
+The deliberate path is observed clean detached checkout, isolated candidate, failed baseline,
+repair authorization. It must violate `DetachedBaselineNeverRepairs` before any repair effect.
+
+Replay that path by temporarily bypassing only the controller's `snapshot.baselineOnly` refusal
+in an owned scratch checkout. Recompile and run the isolated candidate fixture; require its
+expected detached refusal to fail. Restore source, recompile and require the same fixture to pass.
+A binding mismatch alone is not a successful product mutation control.
+
+## Bounds and source mapping
+
+The finite model chooses main, detached or mutable feature branch; clean/dirty, current/stale,
+healthy/failed baseline, and a fresh run or pending publication. Pending publication considers
+main and detached only. `Observe` maps to `snapshot` and the controller's publication-resume guard;
+`ResumeUnavailable` maps to a failed snapshot read before the existing checkpoint can change;
+`Check` maps to owned candidate creation/checking; `Authorize` maps to the detached refusal;
+`Mutate` abstracts issue/model/publication effects or existing protected publication resume.
+Terminal self-loops are omitted from the chart.
+
+Git observations and the effect gate are atomic model steps. Actual linked-worktree fixtures
+supply clean/stale/dirty/non-main behavior and read back both original worktrees. Checks are
+synthetic, while candidate creation uses real Git and npm. This model does not prove concurrent
+Git mutation, check quality, protected GitHub delivery, sandboxing or service deployment.
+The mutable resume route retains its existing reconciliation and rollout preconditions.
+A durable mutable repair checkout and versioned service release deployment remain separate
+installation work, with no machine path encoded in this policy.
+
+Refresh source hashes, model/chart and compiled mutation evidence together after covered changes.

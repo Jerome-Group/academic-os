@@ -1,6 +1,6 @@
 ---
 name: module-record-migration
-description: Verify Module JSON conversion and private Textbook Register staging after changes to projection, path observation, ownership, or recovery.
+description: Verify Module JSON projection, private staging, first selected activation, readback and Task refresh after changes to authority, ownership or recovery.
 ---
 
 # Module JSON record migration
@@ -106,5 +106,166 @@ corresponding fixture must fail. Restore the checks and rerun.
 
 The model abstracts hash equality and individual record verification. It covers one observation
 and one possible selector change. The process fixtures check exact bytes and declaration order.
-Installed consumer compatibility, selector publication and Task refresh require their own
+Selector publication, Task refresh and installed host compatibility require their own
 compiled and live readback.
+
+## Selected Task Register refresh
+
+Run the compiled CLI pull and MCP/Task-store integration fixtures.
+
+```sh
+node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/selected-task-register-store.test.js
+```
+
+Require stable task and list IDs, status, date and provenance. Read the new selector and
+exact payload bytes separately. Check that the old payload and YAML remain byte-identical
+and a repeated pull preserves the selector inode. The stale-selector MCP fixture must
+report a confirmed provider change with stale local state. A later pull observes the same
+Task ID and fresh register with one provider mutation across both calls.
+The interrupted-write fixtures kill a process after partial intent or candidate bytes.
+Require an unchanged retry to succeed from the old selector and verify the new record.
+The exclusive-install fixture kills after the candidate name is linked. Require retry to
+keep the exact candidate inode and remove only its verified temporary link.
+For the first Task Register, observe the intent-directory and role-directory parent
+syncs before the selector rename. The bounded model groups those barriers in the retained state.
+
+Run pstack `/statechart` on [TaskRegisterSelection.tla](TaskRegisterSelection.tla) with
+`task-selection.cfg` and `task-selection-view.mjs`. Compare [task-selection-chart.mmd](task-selection-chart.mmd).
+`task-selection-ignore-change.cfg` must violate `SelectionRequiresCapturedAuthority`.
+`task-selection-skip-candidate.cfg` must violate `SelectionRequiresDurableCandidate`.
+Compile a scratch product copy with the captured-selector comparison bypassed.
+Require both the stale store rejection and MCP stale-report assertions to fail. Restore the
+source and rerun the compiled cases.
+
+| Step | Product code and evidence |
+| --- | --- |
+| Observe and refuse changes | `createModuleTaskRegisterStore` checks the observed selector again with the Module owner held. Native publication and competing authorities refuse. |
+| Retain before selection | `publishTaskRegister` syncs temporary writes and uses exclusive linking for new names under the Module owner. A killed child leaves any partial temporary bytes unselected and the old selector visible. |
+| Retry and read back | `refreshTaskTargetSnapshot` pulls the provider state and writes against a newly observed selector. The store rereads its selected digest before the refresh reports fresh. |
+
+The chart assumes an already confirmed provider change and bounds one competing selector
+change and one interruption. It reduces file, directory and owner barriers to checked steps.
+The fixtures exercise those steps on a local filesystem with simulated provider data.
+
+## Configured offering admission
+
+Run `node --test dist/test/tasks/selected-task-register-store.test.js dist/test/migration/record-activation-cli.test.js`.
+The wrong-term fixtures require refusal before a Task provider request or activation plan is
+retained. The ownership lock may be acquired without creating either effect. Require the exact
+legacy source and selector bytes to remain intact on refusal.
+
+Run pstack `/statechart` on `ConfiguredOffering.tla` with `offering.cfg` and `offering-view.mjs`.
+Compare [offering-chart.mmd](offering-chart.mmd). `offering-ignore-term.cfg` must break
+`AdmissionNeedsConfiguredTerm`. A scratch copy that ignores the configured term in the mounted
+Task read or activation stage must fail its corresponding compiled fixture. Restore and rerun.
+
+`createDeferredTaskRegisterStore` passes the resolved target to the store, which uses its semester
+when first reading provider list identity and after publishing. `buildActivationPlan` checks the
+Definition term before retaining a private plan. `applyModuleRecords` checks the stored selector
+term against the configured target before retaining records or publishing. The model checks one
+route and one term comparison. Dates, private file durability, and record identity apart from the
+term remain the responsibility of the separate activation and selected-record checks.
+
+## Import and learning consumers
+
+Run `node --test dist/test/migration/selected-consumers.test.js` after building the application
+and `npm run cheatsheet-runtime:build`. The synthetic Module deliberately retains different
+YAML: selected importer roots include an additional destination, and selected Source Map units
+`10`, `2` supply exercise and cheatsheet sources absent from the retained map. Require exact
+immutable record paths and digests through import status, exercise selection, preparation API
+and shipped helper; require candidate order `10`, `2`. Damage, remove and compete with the
+selected map and require every consumer to refuse. Run the existing import status, exercise
+and cheatsheet preparation suites to retain YAML-only compatibility evidence.
+
+`readSelectedControls` uses the modeled mounted selection before projecting into the existing
+Definition and Source Map validators. [consumer-chart.mmd](consumer-chart.mmd) shows the consumer
+boundary. The formal selection chart ends when verified records are returned; it does not prove
+projection semantics, source-file hashing, consumer output, or a concurrent multi-file snapshot.
+The compiled consumer fixture supplies those bounded projection and output assertions.
+Record envelopes and selectors use the two schema projections emitted by
+`generate-control-types.mjs`; `record-schema-registry` owns their shared validators. The path
+guard and authority constant stay dependency-light so read-only consumers avoid initializing
+the unrelated canonical control and activity registries.
+
+## First selected activation
+
+Run `node --test dist/test/migration/record-activation-cli.test.js` after rebuilding.
+The compiled `migration stage-records` command accepts one exact configured semester and Module.
+Its private `stateRoot/module-record-activations/<plan-sha256>/` holds raw originals, candidates,
+source metadata and optional-presence assertions. `plan.json` is installed last. Apply requires
+that exact digest through `migration apply-records --plan-sha256`; it uses the same canonical
+Module-root owner key as Task refresh. Preserve the stage and `apply-intent.json` after an
+interruption. Resume with the original digest. `receipt.json` records the verified before/after
+source assertions and selected digest. Never substitute a regenerated plan for a missing stage.
+
+Run pstack `/statechart` on [RecordActivation.tla](RecordActivation.tla) with `activation.cfg`
+and `activation-view.mjs` in external scratch. Compare [activation-chart.mmd](activation-chart.mmd).
+Require `SelectionBindsCurrentSource`, `SelectionRequiresRetention` and deadlock checking to pass.
+`activation-ignore-source.cfg` and `activation-skip-retention.cfg` must violate their respective
+source and retention invariants. A product control bypassing `checkCurrent` must fail the compiled
+“withholds selection” fixture; restore the source and rerun the fixture after that control.
+
+| Activation step | Bound product behavior |
+| --- | --- |
+| Stage and keep plan | `buildActivationPlan` projects exact original bytes, validates the complete proposed selection and compares repeated metadata/presence observations; `stageModuleRecords` retains originals and candidates privately before the immutable plan. |
+| Apply and retain | `applyModuleRecords` checks the confirmed plan, reacquires the Task writer's Module owner, verifies the private artifacts and compares current sources before exclusive immutable installation. |
+| Select and read back | Candidate bytes are reread from their installed paths, sources and configuration are checked again, and the first selector is installed exclusively. Final selected readback and source assertions precede the retained receipt. |
+| Interrupted repeat | Exact retained bytes and owned temporary hard links are reconciled by `retainExactFile`; an already selected exact plan is reread without replacing its selector inode. |
+
+The model bounds one source/authority change and one interruption. It abstracts checksums,
+SQLite exclusion, materialization, directory identities and filesystem durability. Process fixtures
+exercise those barriers on synthetic local trees, including source metadata changes, native and
+legacy JSON conflicts, stage corruption, shared-owner contention and killed children. Legacy YAML
+and optional absence are preserved. This evidence does not establish cross-provider atomicity,
+consumer parity, installed-host behavior or permission for live Module activation.
+
+## Module audit and morning planning
+
+Run `node --test dist/test/migration/selected-audit-readiness.test.js` and retain the existing
+Module inspect, audit, cohort, offering-readiness and Codex Module-session suites. The fixture
+uses deliberately stale retained YAML. Require equivalent portable/configured selected reports,
+all native validators, exact immutable finding paths, Task/Textbook absence parity, ordered units
+`10`, `2`, and pinned Markdown/Curation JSONL byte preservation. Audit and cohort reports identify
+the selector digest and selected record paths. A selector changed while adjacent controls are
+observed must refuse; remove `readModuleControlView`'s final authority comparison in a scratch
+compiled copy and require that assertion to fail, then restore and rerun.
+
+Run the mounted inspector and learning-materials CLI cases for a symlinked admin ancestor.
+The inventory-based audit view omits controls under a known unusable admin entry and preserves
+the existing missing-control diagnostic. The direct selected reader still refuses that ancestor.
+No file behind the unsuitable entry supplies control bytes in either report.
+
+[The audit chart](selected-audit-chart.mmd) extends the consumer boundary after the unchanged
+RecordSelection model. Morning planning persists its audit and work order using selected inputs,
+then dispatches an authority-aware, bounded Maintenance assignment. Require the selected prompt
+and validated outcome, not merely preflight planning. Full `module validate` still requires native
+module-data generation2 coverage. Selector publication and selected Task/Textbook writes remain
+outside unattended authority. The [maintenance proof](../maintenance-curation/SKILL.md) owns
+selected dispatch, before/after authority reconciliation, protected-change detection and its bounds.
+Selected reads do not establish live provider freshness or a transactional multi-file snapshot.
+
+## Selected Definition, Source Map and Textbook updates
+
+Run `node --test dist/test/migration/selected-record-update-cli.test.js` after building.
+Require compiled preview, apply, owned repeat, stale selector, candidate digest, role,
+invalid semantics, shared-owner exclusion, Textbook history retention and interrupted
+candidate installation, post-rename retry and competing-selector checks. The action never
+writes Task records. In a scratch copy, disable the Textbook extraction-prefix guard,
+rebuild, and require the history-refusal fixture to fail. Restore and rerun.
+
+Check `SelectedRecordUpdate.tla` with `update.cfg`; compare `update-chart.mmd`.
+The three `update-*.cfg` controls must violate `SelectionBound` or `SelectionRetained`.
+
+| Model step | Product boundary |
+| --- | --- |
+| Own | `withModuleRecordOwner`, shared with activation and Task publication owner path |
+| Validate | `updateSelectedRecord`: both digests, configured offering, complete selected validation and extraction prefix |
+| Retain | `retainExactFile`: intent and candidate kept before selector replacement |
+| Select | `replaceMountedFile`: repeated authority check before rename |
+| Reread | `readMountedRecordSelection`: exact selector digest and complete selected validation before receipt |
+
+Bounds: one cooperating writer and one changed authority, candidate or semantic input.
+The model abstracts hash collision resistance, filesystem primitives and role preservation;
+the compiled fixture exercises actual retained records and process interruption. This does
+not prove external writers obey the owner, physical crash durability or native/provider parity.
+Refresh `coverage.json` source blobs whenever these boundaries change.

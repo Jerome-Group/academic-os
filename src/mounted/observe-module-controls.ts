@@ -3,8 +3,9 @@ import { lstat, open, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { Inventory } from "../conformance/types.js";
-import { moduleHeadPath, type ControlObservation } from "../controls/index.js";
-import { safeRelativePath } from "../controls/read-controls.js";
+import { moduleHeadPath } from "../controls/authority-paths.js";
+import type { ControlObservation } from "../controls/types.js";
+import { safeRelativePath } from "../controls/safe-relative-path.js";
 import { isContainedBy } from "./is-contained-by.js";
 
 export async function observeModuleControls(

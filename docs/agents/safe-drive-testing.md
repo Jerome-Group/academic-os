@@ -83,6 +83,14 @@ atomic rename. A later write failure reports
 `partially-rewritten`; the journal names the completed paths and each backup needed for recovery.
 Its authority is MF-AGENTS-004 or RP-AGENTS-004.
 
+Selected Module record activation adds immutable JSON and one exact selector.
+Stage the source checksums, file identities, optional absences, original YAML and
+candidate bytes in protected state. Apply the confirmed plan under the same Module
+owner used by Task Register refresh. Recheck the source snapshot and both selector
+paths before taking the selector name exclusively. Verify the selected bytes and
+unchanged originals and retain the receipt. A changed offering, path, source or
+competing authority requires fresh staging or reconciliation.
+
 Through the API, paths are human evidence, not mutation identity: inventory and mutation use Drive
 IDs, request every page, reject incomplete results, and treat absent checksums or revisions as
 unavailable rather than equal.

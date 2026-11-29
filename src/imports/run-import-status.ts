@@ -29,6 +29,9 @@ export async function runImportStatus(input: {
         module: observed.module,
         status: "observed",
         roots: observed.roots,
+        ...(observed.selectedControls
+          ? { selectedControls: observed.selectedControls }
+          : {}),
       });
     } catch (error) {
       const operationalError =

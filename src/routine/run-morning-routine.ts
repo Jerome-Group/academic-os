@@ -1,4 +1,4 @@
-import type { ConfiguredModule } from "../config/index.js";
+import type { ConfiguredModule, RoutineConfig } from "../config/index.js";
 import { isQuietMaintenanceCoverage } from "./maintenance-domains.js";
 import { planRetentionPurge } from "./plan-retention-purge.js";
 import { renderMorningReport } from "./render-morning-report.js";
@@ -7,7 +7,6 @@ import { failedModulePass, routineFailure } from "./routine-failure.js";
 import type {
   ModulePassReport,
   ModuleSessionPort,
-  WeeklyDiscussionPort,
   MorningIssueReport,
   MorningPreludePort,
   MorningRoutineReport,
@@ -16,6 +15,7 @@ import type {
   PreludeStepReport,
   RetentionPurge,
   RoutineArtifactStore,
+  WeeklyDiscussionPort,
   WeeklyRepositorySummary,
 } from "./types.js";
 import {
@@ -24,13 +24,11 @@ import {
   reconcileWeeklyIssue,
 } from "./weekly-review.js";
 
-// One firing, in the one order that matters: the deterministic prelude, then a session per cohort
-// module in sequence, then the purge, then the report. Nothing between the steps can end the run —
-// a step that throws becomes a line the Owner reads, so one bad module never costs the cohort.
 export async function runMorningRoutine(input: {
   date: string;
   cohort: string;
   modules: readonly ConfiguredModule[];
+  moduleConcurrency?: RoutineConfig["moduleConcurrency"];
   prelude: MorningPreludePort;
   session: ModuleSessionPort;
   artifacts: RoutineArtifactStore;
@@ -66,10 +64,11 @@ export async function runMorningRoutine(input: {
       input.prelude.pullTaskRegisters(),
     ),
   ];
-  const modules: ModulePassReport[] = [];
-  for (const module of input.modules) {
-    modules.push(await modulePass(input.session, module));
-  }
+  const modules = await runModulePasses(
+    input.session,
+    input.modules,
+    input.moduleConcurrency ?? 1,
+  );
   const repositoryRepair = await runRepositoryRepair(input.repositoryRepair);
   let repository =
     input.weeklyRepository ??
@@ -200,6 +199,28 @@ export async function runMorningRoutine(input: {
     ...(repositoryRepair === undefined ? {} : { repositoryRepair }),
     ...(input.run === undefined ? {} : { run: input.run }),
   };
+}
+
+async function runModulePasses(
+  session: ModuleSessionPort,
+  modules: readonly ConfiguredModule[],
+  concurrency: NonNullable<RoutineConfig["moduleConcurrency"]>,
+): Promise<ModulePassReport[]> {
+  const identities = new Set(
+    modules.map(({ semester, module }) => `${semester}/${module}`),
+  );
+  const limit = identities.size === modules.length ? concurrency : 1;
+  const pending = modules.entries();
+  const reports: ModulePassReport[] = [];
+  const workers = Array.from(
+    { length: Math.min(limit, modules.length) },
+    async () => {
+      for (const [index, module] of pending)
+        reports[index] = await modulePass(session, module);
+    },
+  );
+  await Promise.all(workers);
+  return reports;
 }
 
 async function preludeStep(

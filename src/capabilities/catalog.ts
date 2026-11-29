@@ -248,6 +248,80 @@ export const cliCapabilities: Capability[] = [
       "Durable private Textbook Register staging receipt or refusal. No Module writes or activation.",
   },
   {
+    ...cli(
+      "migration stage-records",
+      ["private exact originals, candidates and immutable activation plan"],
+      [],
+      "migration records",
+      ["test/migration/record-activation-cli.test.ts"],
+    ),
+    invocation:
+      "node dist/src/cli.js migration stage-records --config <private-config> --semester <key> --module <code> --json",
+    implementation: "src/commands/migration-activate-records-command.ts",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "one exact configured Module; private state outside the Drive mount",
+      "reliable SQLite filesystem locking",
+    ],
+    reads: [
+      "coherent legacy control bytes, metadata, optional presence and offering; conflicting authority paths",
+    ],
+    result:
+      "Private immutable plan digest or refusal. Module controls stay untouched; consumer parity and live rollout remain separate.",
+  },
+  {
+    ...cli(
+      "migration apply-records",
+      [
+        "exclusive immutable Module records and first selector; private intent and before/after receipt",
+      ],
+      [],
+      "migration stage-records",
+      ["test/migration/record-activation-cli.test.ts"],
+    ),
+    invocation:
+      "node dist/src/cli.js migration apply-records --config <private-config> --semester <key> --module <code> --plan-sha256 <confirmed-digest> --json",
+    implementation: "src/commands/migration-activate-records-command.ts",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "exact retained stage and confirmed plan digest",
+      "unchanged configured Module sources and optional absence",
+      "shared Module mutation owner available",
+    ],
+    reads: [
+      "private original and candidate bytes, plan, fresh Module authorities, metadata and offering",
+    ],
+    result:
+      "Verified first selection, exact repeat or refusal. Existing names and legacy YAML are preserved. This does not establish consumer or provider parity.",
+  },
+  ...["preview", "apply"].map(
+    (operation): Capability => ({
+      ...cli(
+        `module records ${operation}`,
+        operation === "apply"
+          ? [
+              "private intent and receipt; immutable candidate and selected record pointer",
+            ]
+          : [],
+        [
+          "approved current selector and candidate digests",
+          "shared Module mutation owner",
+        ],
+        operation === "apply" ? "module records preview" : null,
+        ["test/migration/selected-record-update-cli.test.ts"],
+      ),
+      implementation: "src/commands/module-record-update-command.ts",
+      usage: [
+        `academic-os module records ${operation} --config <path> --semester <key> --module <code> --role <definition|source-map|textbook-register> --candidate <path> --expected-selector-sha256 <digest> --candidate-sha256 <digest> --json`,
+      ],
+      invocation: `node dist/src/cli.js module records ${operation} --config <path> --semester <key> --module <code> --role <definition|source-map|textbook-register> --candidate <path> --expected-selector-sha256 <digest> --candidate-sha256 <digest> --json`,
+      result:
+        "Validated one-role selection, exact repeat or refusal. Other selected roles and prior immutable records remain; ordinary Textbook append preserves existing extractions. Task writes use their provider-aware action.",
+    }),
+  ),
+  {
     ...cli("migration read-records", [], [], null, [
       "test/migration/selected-module-records-cli.test.ts",
     ]),
@@ -711,6 +785,7 @@ export const cliCapabilities: Capability[] = [
         "test/routine/gh-morning-issue.test.ts",
         "test/routine/repository-repair.test.ts",
         "test/routine/repository-repair-conclusion.test.ts",
+        "test/routine/repository-repair-checkout.test.ts",
         "test/routine/file-weekly-evidence.test.ts",
         "test/routine/gh-weekly-repository-history.test.ts",
       ],
@@ -737,13 +812,14 @@ export const cliCapabilities: Capability[] = [
       ],
       [
         "configured Codex and gh executables",
-        "clean main checkout; macOS Codex sandbox; available repository checks",
+        "clean current main checkout for repair; detached current main baseline checks only; macOS Codex sandbox; available repository checks",
         "repo repair/merge authority; strict required checks and fresh independent review",
       ],
       "--check-only",
       [
         "test/routine/repository-repair.test.ts",
         "test/routine/repository-repair-conclusion.test.ts",
+        "test/routine/repository-repair-checkout.test.ts",
         "test/cli/routine-repository-repair-cli.test.ts",
       ],
     ),

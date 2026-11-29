@@ -1583,23 +1583,23 @@
       {
         "path": "scripts/generate-control-types.mjs",
         "symbol": "localProjection",
-        "sha256": "84e25abecc41d90b853c947cbd5337bfc82ad22af7b49ff8c89b36d08d4c08f3",
-        "gitBlob": "6b22465900f2b8f9e739232e02047fc1ce3479c5",
-        "symbolOccurrences": [220, 266]
+        "sha256": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
+        "gitBlob": "492dca71176ab6ac8c87ebcdac7b29e2dcb08feb",
+        "symbolOccurrences": [227, 273]
       },
       {
         "path": "src/controls/schema-registry.ts",
         "symbol": "validateSupportedModuleData",
-        "sha256": "b19bdfb1f884d4577d41bb5e974d3d1e96a2ed665bb71bd42a8bc15fcb96fc38",
-        "gitBlob": "739b01c30cc98ea9e934c31e322e1a9d0dc47d97",
-        "symbolOccurrences": [79]
+        "sha256": "89d7946ef669f47b61a23e8d24677b122b3ed057fbf567c50e00a025d0110426",
+        "gitBlob": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5",
+        "symbolOccurrences": [75]
       },
       {
         "path": "src/controls/read-controls.ts",
         "symbol": "candidateVerification",
-        "sha256": "82b983fb50ed4077b1dc1711b86a99e2cfe9bbc83a0466dba459c3f1116c033b",
-        "gitBlob": "7b15a334718c72aa0abad81149ec73266baad292",
-        "symbolOccurrences": [253, 270, 276]
+        "sha256": "9649d76a7cc0c39f9978ee78c0cc7a8b480d809ab4de94651369df6e3da1b9b5",
+        "gitBlob": "df3b2e023e1531310b0de6a2a59266738a79b3b6",
+        "symbolOccurrences": [255, 272, 278]
       },
       {
         "path": "src/controls/validate-module-graph.ts",
@@ -1632,9 +1632,9 @@
       {
         "path": "src/commands/module-inspect-command.ts",
         "symbol": "verification: not-implemented",
-        "sha256": "16c9c7939b71de3664fb99ca30e20553b91571a07f7aba824cc69d3380ec8ae6",
-        "gitBlob": "a6412a96e560f9f1ca50ec146fb640fca9d6b88e",
-        "symbolOccurrences": [75]
+        "sha256": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
+        "gitBlob": "63bff7144c5b3e8b59a2bfce57bc9598d842a3f9",
+        "symbolOccurrences": [77]
       },
       {
         "path": "test/controls/decision-scope-cli.test.ts",
@@ -1677,6 +1677,20 @@
         "sha256": "eaf2ea398a51b97b2b2ab404674fa0f7f01332c8cc3654777cdaba8834cb4b07",
         "gitBlob": "7dd214948142b30aee681d64c3e56a52e69b5607",
         "symbolOccurrences": [32, 93, 680]
+      },
+      {
+        "path": "src/controls/authority-paths.ts",
+        "symbol": "moduleHeadPath",
+        "sha256": "f160b5f301f71f68d8957f6c7c98707fe7dbf3348ea19142ed9c8d324846ccaa",
+        "gitBlob": "7d7405cfb8661836cd8ea895a8f365d7fa5ca796",
+        "symbolOccurrences": [1]
+      },
+      {
+        "path": "src/controls/safe-relative-path.ts",
+        "symbol": "safeRelativePath",
+        "sha256": "b9e6fd7e5d866dba4e2ed9d05bf3761aa6617ee05e3c15a8e20e2562c99da349",
+        "gitBlob": "81bd95ed566f0be278dd65b75b12dbac391e6afb",
+        "symbolOccurrences": [3]
       }
     ],
     "boundedModelRun": {

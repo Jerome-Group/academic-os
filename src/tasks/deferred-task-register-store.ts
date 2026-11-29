@@ -1,6 +1,6 @@
 import { type LocalConfig, resolveTarget } from "../mounted/index.js";
-import { taskRegisterPath } from "../contract/task-register.js";
 import { createFileTaskRegisterStore } from "./file-task-register-store.js";
+import { createModuleTaskRegisterStore } from "./module-task-register-store.js";
 import type { TaskRegisterProvenance, TaskRegisterStore } from "./types.js";
 
 // Resolving a module folder is a Drive read that can fail on its own, so a cohort refresh defers
@@ -9,11 +9,9 @@ import type { TaskRegisterProvenance, TaskRegisterStore } from "./types.js";
 export function createDeferredTaskRegisterStore(
   config: LocalConfig,
 ): TaskRegisterStore {
-  return createDeferredPathTaskRegisterStore({
-    resolveRoot: async () => (await resolveTarget(config)).moduleRoot,
-    registerPath: taskRegisterPath,
-    stateRoot: config.stateRoot,
-  });
+  return deferStore(async () =>
+    createModuleTaskRegisterStore(await resolveTarget(config)),
+  );
 }
 
 export function createDeferredPathTaskRegisterStore(input: {
@@ -22,18 +20,22 @@ export function createDeferredPathTaskRegisterStore(input: {
   provenanceKeys?: readonly (keyof TaskRegisterProvenance)[];
   stateRoot?: string;
 }): TaskRegisterStore {
+  return deferStore(async () =>
+    createFileTaskRegisterStore(
+      await input.resolveRoot(),
+      input.registerPath,
+      input.provenanceKeys,
+      input.stateRoot === undefined ? {} : { stateRoot: input.stateRoot },
+    ),
+  );
+}
+
+function deferStore(
+  create: () => Promise<TaskRegisterStore>,
+): TaskRegisterStore {
   let store: Promise<TaskRegisterStore> | undefined;
   const resolved = (): Promise<TaskRegisterStore> => {
-    store ??= input
-      .resolveRoot()
-      .then((targetRoot) =>
-        createFileTaskRegisterStore(
-          targetRoot,
-          input.registerPath,
-          input.provenanceKeys,
-          input.stateRoot === undefined ? {} : { stateRoot: input.stateRoot },
-        ),
-      );
+    store ??= create();
     return store;
   };
   return {

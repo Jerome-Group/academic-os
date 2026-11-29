@@ -13,7 +13,7 @@ writer. When no record selector exists, follow the legacy YAML steps below.
 How MODULE_CODE is worked through in `70 Learning/`. A session selects one activity target, works
 from its exact sources, leaves durable artifacts, and records only what happened.
 
-Read `00 Module Admin/40 Source Map.yaml` and
+Read the Source Map through the authority route above and read
 `70 Learning/templates/preferences.md` before every session. If
 `70 Learning/preferences.local.md` exists, read it afterwards; it may refine the shared preferences
 for this module. `docs/00 Structure and Naming.md` governs anything that leaves this workspace.

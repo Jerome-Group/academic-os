@@ -9,17 +9,15 @@ below leave a material choice unresolved.
 
 ## The universal tree
 
-Every module folder holds exactly this, whatever the module is:
+This is the shared tree with selected JSON records. Legacy Module control paths follow below.
 
 ```text
 MODULE_CODE/
 ├── 00 Module Admin/
 │   ├── 00 Module Profile.md
-│   ├── 10 Module Definition.yaml
-│   ├── 20 Curation Register.jsonl
-│   ├── 30 Task Register.yaml
-│   ├── 40 Source Map.yaml
-│   └── 50 Textbook Register.yaml
+│   ├── 01 Module Records.json
+│   └── 20 Curation Register.jsonl
+├── .academic-os/module-records/
 ├── 10 Learning Materials/
 │   ├── 10 Lecture Materials/
 │   ├── 20 Textbook Chapters/
@@ -71,7 +69,16 @@ MODULE_CODE/
 | `NTULearn/` | The importer's mirror — read-only, and the source curation copies out of. |
 | `docs/` | The five pinned procedure docs and this module's own ADRs. |
 
-Module root holds the three control files and nothing loose beside them.
+The JSON selector names immutable Definition, Source Map, Task and Textbook records in
+`.academic-os/module-records/`. Read them through the authority route in `AGENTS.md`.
+Only when no selector exists, use the legacy paths under `00 Module Admin/`:
+
+| Role | Legacy file |
+| --- | --- |
+| Definition | `10 Module Definition.yaml` |
+| Task Register | `30 Task Register.yaml` |
+| Source Map | `40 Source Map.yaml` |
+| Textbook Register | `50 Textbook Register.yaml` |
 
 **A mount artifact is not module content.** Finder leaves a `.DS_Store` in any folder it displays,
 and a folder given a custom icon holds a zero-byte `Icon\r` — inside an importer root as much as
@@ -84,8 +91,8 @@ use.
 
 ## What the Module Definition adds
 
-`00 Module Admin/10 Module Definition.yaml` is the authority for everything the tree above leaves
-open. Read it; the material in front of you is never the evidence for a category.
+The Module Definition declares the offering-specific structure. Check its evidence before
+classifying material.
 
 - **Tutorial layout** — `flat` puts sheets directly in `20 Tutorials/`; `grouped` puts them in the
   exact group directories the Definition names.

@@ -12,7 +12,7 @@ writer. When no record selector exists, follow the legacy YAML steps below.
 
 "Get me chapter 3 of Rosen", in the MODULE_CODE folder: one division of a book on the Textbook
 shelf becomes a PDF in `10 Learning Materials/20 Textbook Chapters/` and an entry in
-`00 Module Admin/50 Textbook Register.yaml`.
+the Textbook Register.
 
 Before writing, name the indexed book, page range, destination file, and register append. The shelf
 stays read-only and the register preserves unrelated entries. Authorization for the requested cut
@@ -70,7 +70,7 @@ Five steps, in order. A step that cannot complete parks the request where it sta
    where the book prints roman, and appendix letters stay as printed. Titles are the book's own
    table-of-contents titles, Title_Cased, and may be shortened here because the register keeps the
    full one. The edition stays out of the filename — the key resolves it.
-5. **Record the cut.** Append to `00 Module Admin/50 Textbook Register.yaml`:
+5. **Record the cut.** Append through the register route above:
 
    ```yaml
    extractions:

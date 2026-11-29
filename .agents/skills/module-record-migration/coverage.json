@@ -65,7 +65,7 @@
     "src/mounted/observe-module-controls.ts": "1f8e29a6845e0428dda837c3423db6e9ac9bec1d",
     "src/mounted/observe-module-import-destinations.ts": "33c16939a3a712a55336d91871d7537b54faa53e",
     "src/mounted/observe-module-import-status.ts": "6f5d073cee2bde151d01d3a67926286a3a83de0d",
-    "src/mounted/read-module-control-view.ts": "dbbcb3499977ad2f0df5d948a7b6e5882c04fd9d",
+    "src/mounted/read-module-control-view.ts": "b61ba33825376f79befb63fcc0da000333b48e55",
     "src/mounted/read-mounted-record-selection.ts": "543f02bf15234fdfb5f9bfb5db579393b98dbbb1",
     "src/mounted/read-selected-control.ts": "8bb3ae20f9a69a343df2790b5aa2af2e0177456d",
     "src/mounted/replace-mounted-file.ts": "15daaaa8b11fde7541e05f02b8ec592bf9719d70",
@@ -85,6 +85,7 @@
     "src/tasks/file-task-register-store.ts": "f818b03d7400e634893320e1ccd431ea8e31fcab",
     "src/tasks/module-task-register-store.ts": "94d888e0f3d559a6a7eddc27acd8b05372940cad",
     "src/tasks/task-register-value.ts": "c70c2a2187a81a318989c1b47c02f161c0fb5f9d",
+    "test/cli/learning-materials-cli.test.ts": "1c83c8d44cc7c30659c73613d98e497085aadd34",
     "test/cli/tasks-refresh-cli.test.ts": "92315607f14e28e4abd3c3af67cbed708a6ca960",
     "test/migration/record-activation-cli.test.ts": "cdeb316b7e1a78df7db5608074dab7067d86d25f",
     "test/migration/selected-audit-readiness.test.ts": "f58e80bfbf80c553edbee4514c84e2f837e87290",
@@ -92,6 +93,7 @@
     "test/migration/selected-module-records-cli.test.ts": "d860dfa37dabd34ed7e55fcfaa3dd5b4ec046d20",
     "test/migration/selected-record-update-cli.test.ts": "7fc7281e8ecc4c4e597251680411ced42f72c6a9",
     "test/migration/textbook-stage-cli.test.ts": "f4db44be54a456017dfda4cf2bc5805cb7f4b933",
+    "test/mounted/inspect-mounted-module.test.ts": "9cf99232aaaa194ca82bc4e44365da9795cfbf21",
     "test/tasks/selected-task-register-store.test.ts": "5d9896de459c7cf25fce28b237f3ccd4c50059f3"
   }
 }

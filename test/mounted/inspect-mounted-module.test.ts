@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import { inspectMountedModule } from "../../src/mounted/index.js";
+import { readMountedRecordSelection } from "../../src/mounted/read-mounted-record-selection.js";
 import type { LocalConfig } from "../../src/mounted/types.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 
@@ -76,11 +77,16 @@ describe("inspectMountedModule", () => {
       join(outside, "00 Module Profile.md"),
       "# External profile\n",
     );
+    await writeFile(join(outside, "01 Module Records.json"), "{}\n");
+    await writeFile(join(outside, "00 Module.json"), "{}\n");
     await symlink(outside, join(moduleRoot, "00 Module Admin"));
 
     const result = await inspectMountedModule(config);
 
     assert.equal(result.controls.profile, undefined);
+    await assert.rejects(
+      readMountedRecordSelection(moduleRoot, config.module, config.semester),
+    );
   });
 });
 

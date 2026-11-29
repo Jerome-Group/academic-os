@@ -21,6 +21,21 @@ export async function readModuleControlView(
   inventory: Inventory,
   semester?: string,
 ) {
+  const existing = (
+    files: Awaited<ReturnType<typeof observeModuleControls>>,
+  ) => ({
+    kind: "existing" as const,
+    read: readControls({ moduleCode: inventory.moduleCode, files }),
+  });
+  const admin = inventory.entries.find(
+    ({ path }) => path === "00 Module Admin",
+  );
+  if (admin !== undefined && admin.kind !== "directory") {
+    const files = await observeModuleControls(root, inventory);
+    return existing(
+      files.filter(({ path }) => !path.startsWith("00 Module Admin/")),
+    );
+  }
   const selection = await readMountedRecordSelection(
     root,
     inventory.moduleCode,
@@ -42,11 +57,7 @@ export async function readModuleControlView(
       "invalid-target",
       "Module record authority changed during observation.",
     );
-  if (selection.kind !== "selected")
-    return {
-      kind: "existing" as const,
-      read: readControls({ moduleCode: inventory.moduleCode, files }),
-    };
+  if (selection.kind !== "selected") return existing(files);
   const excluded = new Set<string>(
     Object.keys(selectedControlNames).map(
       (name) => moduleControlPaths[name as keyof typeof selectedControlNames],

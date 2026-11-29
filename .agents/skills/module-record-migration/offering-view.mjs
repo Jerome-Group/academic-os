@@ -8,13 +8,15 @@ const admitted = {
 
 export function state({ phase, route, termsAgree }) {
   if (phase === "Awaiting") return "Awaiting the configured Module";
-  if (phase === "Observed") return termsAgree ? "Offering matches" : "Offering conflicts";
+  if (phase === "Observed")
+    return termsAgree ? "Offering matches" : "Offering conflicts";
   if (phase === "Admitted") return admitted[route];
   return "Refused before provider or selector effects";
 }
 
-export const step = (action) => ({
-  Observe: "read the exact configured and record term",
-  Decide: "check the offering",
-  Done: "finish admission",
-}[action]);
+export const step = (action) =>
+  ({
+    Observe: "read the exact configured and record term",
+    Decide: "check the offering",
+    Done: "finish admission",
+  })[action];

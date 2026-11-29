@@ -2,6 +2,8 @@
 title: "Selected Module audit and planning boundary (compiled fixture)"
 ---
 flowchart TD
+  admin{Is the inventoried admin entry usable?} -->|no| missing[Report admin controls absent with existing audit diagnostics]
+  admin -->|yes or not inventoried| authority
   authority[Verify selected records and selector digest] --> adjacent[Observe pinned Markdown and Curation JSONL]
   adjacent --> confirm{Authority digest still matches?}
   confirm -->|no| refuse[Refuse without retained YAML fallback]

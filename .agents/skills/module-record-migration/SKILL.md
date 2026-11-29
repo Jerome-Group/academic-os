@@ -230,6 +230,11 @@ the selector digest and selected record paths. A selector changed while adjacent
 observed must refuse; remove `readModuleControlView`'s final authority comparison in a scratch
 compiled copy and require that assertion to fail, then restore and rerun.
 
+Run the mounted inspector and learning-materials CLI cases for a symlinked admin ancestor.
+The inventory-based audit view omits controls under a known unusable admin entry and preserves
+the existing missing-control diagnostic. The direct selected reader still refuses that ancestor.
+No file behind the unsuitable entry supplies control bytes in either report.
+
 [The audit chart](selected-audit-chart.mmd) extends the consumer boundary after the unchanged
 RecordSelection model. Morning planning persists its audit and work order using selected inputs,
 then dispatches an authority-aware, bounded Maintenance assignment. Require the selected prompt

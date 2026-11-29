@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "src/conformance/selected-control-authority.ts": "648242bc8e3cbd153723acf9b93d83f86d07c612",
     "src/mounted/observe-module-controls.ts": "1f8e29a6845e0428dda837c3423db6e9ac9bec1d",
-    "src/mounted/read-module-control-view.ts": "dbbcb3499977ad2f0df5d948a7b6e5882c04fd9d",
+    "src/mounted/read-module-control-view.ts": "b61ba33825376f79befb63fcc0da000333b48e55",
     "src/routine/codex-module-session.ts": "4d8193c859aa13e669297d3c1d4c39429d687a1c",
     "src/routine/historical-curation-sources.ts": "39d1d326a8ae6faa556f05bafd3098fc12b751ab",
     "src/routine/maintenance-control-authority.ts": "66dfcb3043cb03760cac861df9cfb286b79b929f",

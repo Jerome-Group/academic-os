@@ -6,7 +6,8 @@ export function state({ phase, authority, bytes, sameSelector }) {
     if (authority === "legacy" || authority === "canonical")
       return "Existing authority found";
     if (authority === "selected") return "JSON record selector found";
-    if (authority === "wrong-term") return "Selector conflicts with configured semester";
+    if (authority === "wrong-term")
+      return "Selector conflicts with configured semester";
     return "Record authority unavailable or contested";
   }
   if (phase === "BytesRead")

@@ -53,7 +53,10 @@ Mounted fixtures also exercise staged Meeting interruption and exact-plan resume
 Public URECA and generic audits reject undeclared first-level Deliverable and Resource directories under RP-ROOT-002. Required categories, universal Unclassified, nesting inside permitted homes and direct files at the category roots remain conformant.
 The Module seed CLI journey interrupts publication and proves explicit resume completes it.
 Pinned-refresh journeys compare backups and resulting bytes and reject changed preconditions.
-Recovery selects all mounted, repair, seed and pinned suites, including competing, missing and replaced root claims.
+Recovery selects all mounted, repair, seed and pinned suites, including competing, missing and
+replaced root claims. Allow up to 20 minutes for this complete suite. Journal fixture idle timers
+reset only on observed progress before a barrier or after release. An absolute phase limit still
+bounds a stalled fixture that keeps emitting events.
 Compiled seed processes exercise interruption, competition, death and explicit resume.
 Repair CLI fixtures cover preview/parity, unsafe snapshot roots, malformed planned parents and competing apply/resume refusal before effects.
 Successful repair apply/resume and retained-recovery inspection are domain-executor fixtures with fake providers.

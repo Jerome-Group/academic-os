@@ -237,6 +237,8 @@ export async function runWorkflowChecks(
       executable: process.execPath,
       arguments: ["--test", "--test-concurrency=4", ...files],
       cwd: root,
+      // Recovery includes the complete mounted seed and subprocess barriers.
+      ...(workflow === "recovery" ? { timeoutMs: 20 * 60_000 } : {}),
     }),
   ];
   if (workflow === "teaching")

@@ -44,24 +44,43 @@ export function journalProcess(
   child.stderr.on("data", (chunk) => {
     stderr += String(chunk);
   });
-  let watchdog: NodeJS.Timeout | undefined;
-  const waitFor = (phase: string) => {
-    clearTimeout(watchdog);
-    watchdog = setTimeout(() => {
-      stderr += `\nJournal fixture timed out during ${phase}.\n`;
+  const idleLimitMs = 45_000;
+  const activePhaseLimitMs = 2 * idleLimitMs;
+  let idleDeadline: NodeJS.Timeout | undefined;
+  let phaseDeadline: NodeJS.Timeout | undefined;
+  let mayReportProgress = false;
+  let progressEvents = 0;
+  const clearDeadlines = () => {
+    clearTimeout(idleDeadline);
+    clearTimeout(phaseDeadline);
+  };
+  const waitFor = (phase: "startup" | "barrier hold" | "resume") => {
+    clearDeadlines();
+    mayReportProgress = phase !== "barrier hold";
+    const expire = (reason: "idle" | "phase") => {
+      clearDeadlines();
+      stderr += `\nJournal fixture timed out during ${phase} (${reason}).\n`;
       child.kill("SIGKILL");
-    }, 45_000);
+    };
+    idleDeadline = setTimeout(() => expire("idle"), idleLimitMs);
+    if (mayReportProgress)
+      phaseDeadline = setTimeout(() => expire("phase"), activePhaseLimitMs);
   };
   waitFor("startup");
   t.after(() => {
-    clearTimeout(watchdog);
+    clearDeadlines();
     if (child.exitCode === null && child.signalCode === null)
       child.kill("SIGKILL");
   });
   child.on("message", (message) => {
-    messages.push(message);
     if (typeof message !== "object" || message === null || !("kind" in message))
       return;
+    if (message.kind === "progress") {
+      progressEvents += 1;
+      if (mayReportProgress) idleDeadline?.refresh();
+      return;
+    }
+    messages.push(message);
     if (message.kind === "barrier") waitFor("barrier hold");
     for (const waiter of waiters.splice(0)) {
       if (message.kind === waiter.kind) waiter.resolve();
@@ -76,12 +95,16 @@ export function journalProcess(
   }>((resolve, reject) => {
     child.on("error", reject);
     child.on("close", async (code, signal) => {
-      clearTimeout(watchdog);
+      clearDeadlines();
       const result = { code, signal, stdout, stderr };
       try {
         await writeFile(
           join(root, `${name}.json`),
-          JSON.stringify({ args, messages, ...result }, null, 2),
+          JSON.stringify(
+            { args, messages, progressEvents, ...result },
+            null,
+            2,
+          ),
         );
         for (const waiter of waiters.splice(0))
           waiter.reject(

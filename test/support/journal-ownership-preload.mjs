@@ -10,6 +10,8 @@ let paused = false;
 
 async function record(kind) {
   if (trace) await original.appendFile(trace, `${kind}\n`);
+  if (point || process.env.AOS_JOURNAL_PROGRESS === "1")
+    process.send?.({ kind: "progress" });
 }
 
 async function pause(candidate) {

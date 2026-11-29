@@ -253,7 +253,8 @@ candidate installation, post-rename retry and competing-selector checks. The act
 writes Task records. In a scratch copy, disable the Textbook extraction-prefix guard,
 rebuild, and require the history-refusal fixture to fail. Restore and rerun.
 
-Check `SelectedRecordUpdate.tla` with `update.cfg`; compare `update-chart.mmd`.
+Run pstack `/statechart` on [SelectedRecordUpdate.tla](SelectedRecordUpdate.tla) with
+`update.cfg` and `update-view.mjs`. Compare [update-chart.mmd](update-chart.mmd).
 The three `update-*.cfg` controls must violate `SelectionBound` or `SelectionRetained`.
 
 | Model step | Product boundary |

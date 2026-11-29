@@ -23,6 +23,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { test } from "node:test";
+import { repositorySandboxFixture } from "../support/repository-fixtures.js";
 import type { NativeInventory } from "../../src/migration/native-inventory/index.js";
 import { validateNativeInventory } from "../../src/migration/native-inventory/schema.js";
 
@@ -110,13 +111,20 @@ test("native CLI includes all raw membership, bytes, link targets, ACL, xattrs a
     Buffer.from(`${root}/raw-`),
     Buffer.from([255, 254]),
   ]);
-  let rawCreated = false;
+  let rawNameRefusal: string | undefined;
   try {
     await writeFile(rawName, "raw");
-    rawCreated = true;
   } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "EILSEQ"))
+    if (
+      !(
+        error instanceof Error &&
+        "code" in error &&
+        (error.code === "EILSEQ" ||
+          (repositorySandboxFixture && error.code === "EPERM"))
+      )
+    )
       throw error;
+    rawNameRefusal = error.code;
   }
   execFileSync("/usr/bin/xattr", ["-wx", "academic-os.test", "00ff0a", file]);
   execFileSync("/usr/bin/xattr", [
@@ -144,11 +152,11 @@ test("native CLI includes all raw membership, bytes, link targets, ACL, xattrs a
   assert(entries.has(hex("Icon\r")));
   assert(entries.has(hex(".DS_Store")));
   assert(entries.has(hex(".scratch")));
-  if (!rawCreated)
+  if (rawNameRefusal !== undefined)
     context.diagnostic(
-      "Filesystem rejected a non-UTF8 filename with EILSEQ; raw target and portable raw membership remain exercised.",
+      `Raw filename creation refused with ${rawNameRefusal}. The fixture still exercises the raw link target and portable membership.`,
     );
-  if (rawCreated)
+  if (rawNameRefusal === undefined)
     assert(
       entries.has(
         Buffer.concat([Buffer.from("raw-"), Buffer.from([255, 254])]).toString(

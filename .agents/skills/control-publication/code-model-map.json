@@ -37,7 +37,7 @@
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "holds the permanent account gate",
           "symbolOccurrences": [437],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         }
       ],
@@ -85,7 +85,7 @@
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "refuses cross-family and internal bridge",
           "symbolOccurrences": [113],
-          "sha256": "b2ee689d7070c918f5c831581291524f2c40118175f9c03e45670f2ed67468e4",
+          "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "2081ed80888c0aaf317aefb42432f99a94597b95"
         },
         {
@@ -165,7 +165,7 @@
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "actual older release",
           "symbolOccurrences": [302, 307],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         }
       ],
@@ -231,7 +231,7 @@
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "replays completed generated and native output",
           "symbolOccurrences": [10],
-          "sha256": "b2ee689d7070c918f5c831581291524f2c40118175f9c03e45670f2ed67468e4",
+          "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "2081ed80888c0aaf317aefb42432f99a94597b95"
         },
         {
@@ -328,14 +328,14 @@
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "converges new unchanged",
           "symbolOccurrences": [273],
-          "sha256": "b2ee689d7070c918f5c831581291524f2c40118175f9c03e45670f2ed67468e4",
+          "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "2081ed80888c0aaf317aefb42432f99a94597b95"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "equal-byte replacement",
           "symbolOccurrences": [271],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         }
       ],
@@ -390,14 +390,14 @@
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "installs, updates and retries",
           "symbolOccurrences": [26],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "equal-byte replacement",
           "symbolOccurrences": [271],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         }
       ],
@@ -515,7 +515,7 @@
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "retries retained",
           "symbolOccurrences": [163],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         },
         {
@@ -616,14 +616,14 @@
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "rejects an oversized",
           "symbolOccurrences": [234],
-          "sha256": "b2ee689d7070c918f5c831581291524f2c40118175f9c03e45670f2ed67468e4",
+          "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "2081ed80888c0aaf317aefb42432f99a94597b95"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "exhausts exactly three attempts",
           "symbolOccurrences": [227],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         }
       ],
@@ -785,7 +785,7 @@
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "refuses unavailable registration",
           "symbolOccurrences": [100],
-          "sha256": "77a2add4b543d91e1f5977c604fdb25d14553cbd70c7751481df3d1d616e82fb",
+          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
           "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
         }
       ],
@@ -1417,8 +1417,8 @@
       {
         "path": "test/migration/native-inventory-cli.test.ts",
         "symbol": "the synchronous scanner supports a C++ consumer",
-        "symbolOccurrences": [465],
-        "sha256": "c913e706c80db828657a021fa4d766b227b2d57c7430742653f16fad6376d51f",
+        "symbolOccurrences": [473],
+        "sha256": "55c1ef34aa426124f8a60357b02e7351592f696844f11b9d901aa7451e25c2fb",
         "gitBlob": "26a02c52222a7ea09d68eb2159182a4f2a93799c"
       },
       {
@@ -1674,9 +1674,9 @@
       {
         "path": "test/module-activity/journey.ts",
         "symbol": "activityFixture",
-        "sha256": "caff911c96fefb1bb00ecca870463a15237d773c2bd2d25879a26585160b34c8",
+        "sha256": "cea8ed9bbb7eb56c88be5ab8af8e5825dc6c49a670b3a204f16281d4b980bc0c",
         "gitBlob": "5f03e281e1992395d108bc830778695b12f25bca",
-        "symbolOccurrences": [32, 93, 699]
+        "symbolOccurrences": [32, 95, 706]
       },
       {
         "path": "src/controls/authority-paths.ts",

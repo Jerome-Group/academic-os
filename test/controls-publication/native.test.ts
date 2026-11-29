@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, describe, it } from "node:test";
+import { repositorySandboxFixture } from "../support/repository-fixtures.js";
 import { PublicationStore } from "../../src/controls-publication/store.js";
 import { PublicationFailure } from "../../src/controls-publication/failure.js";
 import {
@@ -320,7 +321,7 @@ describe("same-process publication native boundary", {
         parent: f().anchor.directory,
         name: name(raw),
       }),
-      "unsupported-host",
+      repositorySandboxFixture ? "unsafe-ancestry" : "unsupported-host",
     );
     const target = file("raw-component", Buffer.from("raw"));
     assert.equal(ok(f().native.observe(target)).metadata.mode, 0o600);

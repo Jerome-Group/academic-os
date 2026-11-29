@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { request, type Server } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import type { Server } from "node:http";
 import { after, before, describe, it } from "node:test";
 
 import {
   createMcpDispatcher,
   OPERATIONS_ENDPOINT_PATH,
-  type OperationsServerHandle,
   type OperationTool,
   startOperationsServer,
 } from "../../src/operations/index.js";
+import {
+  repositorySandboxFixture,
+  startOperationsHttpFixture,
+} from "../support/repository-fixtures.js";
 
 const tool: OperationTool = {
   name: "echo",
@@ -24,68 +24,16 @@ const tool: OperationTool = {
   }),
 };
 
-const unixFixture =
-  process.env.ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT === "unix";
-const originalCwd = process.cwd();
-let fixtureRoot: string | undefined;
-let server: OperationsServerHandle | undefined;
-const sockets = new Map<string, string>();
-async function fixtureListen(server: Server, host: string): Promise<number> {
-  const socket = host.includes(":") ? "ipv6.sock" : "ipv4.sock";
-  sockets.set(host, socket);
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(socket, () => {
-      server.removeListener("error", reject);
-      resolve();
-    });
-  });
-  return 0;
-}
-async function http(url: string, options: RequestInit = {}): Promise<Response> {
-  if (!unixFixture) return await fetch(url, options);
-  const target = new URL(url);
-  const host = target.hostname.replace(/^\[|\]$/gu, "");
-  return await new Promise((resolve, reject) => {
-    const call = request(
-      {
-        socketPath: sockets.get(host),
-        path: target.pathname,
-        method: options.method ?? "GET",
-        headers: options.headers as Record<string, string>,
-      },
-      (response) => {
-        const chunks: Buffer[] = [];
-        response.on("data", (chunk) => chunks.push(chunk));
-        response.on("end", () =>
-          resolve(
-            new Response(Buffer.concat(chunks), {
-              status: response.statusCode ?? 500,
-              headers: response.headers as Record<string, string>,
-            }),
-          ),
-        );
-        response.on("error", reject);
-      },
-    );
-    call.on("error", reject);
-    call.end(options.body);
-  });
-}
+let server: Awaited<ReturnType<typeof startOperationsHttpFixture>> | undefined;
 let url: string;
 let origin: string;
 
 before(async () => {
-  if (unixFixture) {
-    fixtureRoot = await mkdtemp(join(tmpdir(), "academic-os-operations-http-"));
-    process.chdir(fixtureRoot);
-  }
-  server = await startOperationsServer({
+  server = await startOperationsHttpFixture({
     // The mini binds its tailnet addresses; a test binds loopback in both families, which is the
     // same address-by-address rule on a machine with no tailnet.
     hosts: ["127.0.0.1", "::1"],
     port: 0,
-    ...(unixFixture ? { listen: fixtureListen } : {}),
     dispatch: createMcpDispatcher({
       tools: [tool],
       serverInfo: {
@@ -101,11 +49,12 @@ before(async () => {
 
 after(async () => {
   await server?.close();
-  if (fixtureRoot) {
-    process.chdir(originalCwd);
-    await rm(fixtureRoot, { recursive: true, force: true });
-  }
 });
+
+async function http(url: string, options?: RequestInit) {
+  assert.ok(server);
+  return await server.fetch(url, options);
+}
 
 async function post(
   body: string,
@@ -248,7 +197,7 @@ it("preserves original listen failure while cleaning partially started servers",
   assert.equal(cleanupAttempted, true);
 });
 it("controller fixture sandbox refuses the default TCP listener; local host verification exercises TCP success", async () => {
-  if (unixFixture)
+  if (repositorySandboxFixture)
     await assert.rejects(
       startOperationsServer({
         hosts: ["127.0.0.1"],

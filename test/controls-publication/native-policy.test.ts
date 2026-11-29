@@ -21,7 +21,7 @@ import {
 } from "../../src/controls-publication/codec.js";
 import { fixture, raw, repository } from "./native-policy-fixture.js";
 
-const base = "53069cd55db399cef26d88ae806bb71c54e914bf";
+const base = "b81c7635a8122f11cd2e174842b036e8584ecbb3";
 
 it("installs, updates and retries exact policy receipts through host and extracted deployment entrypoints", {
   skip: process.platform !== "darwin",

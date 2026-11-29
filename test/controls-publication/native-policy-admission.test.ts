@@ -240,11 +240,11 @@ it("rejects an oversized determinable registration before namespace bootstrap an
   let parent = join(f.root, "deep");
   await mkdir(parent, { mode: 0o700 });
   for (let index = 0; index < 160; index++) {
-    parent = join(parent, `p${String(index).padStart(3, "0")}`);
+    parent = join(parent, "p");
     await mkdir(parent, { mode: 0o700 });
   }
   const repositories = [];
-  for (let index = 0; index < 50; index++) {
+  for (let index = 0; index < 55; index++) {
     const path = join(parent, `repository-${index}`);
     await mkdir(path, { mode: 0o700 });
     repositories.push(raw(path));

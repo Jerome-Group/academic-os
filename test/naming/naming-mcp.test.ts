@@ -11,7 +11,7 @@ import {
   createConfiguredOperationsTools,
   OPERATIONS_SERVER_INFO,
 } from "../../src/operations/run-operations-server.js";
-import { startOperationsServer } from "../../src/operations/serve-operations.js";
+import { startOperationsHttpFixture } from "../support/repository-fixtures.js";
 import { artifact, request } from "./fixtures.js";
 
 it("plans through actual configured Operations HTTP and official MCP SDK without live providers", async () => {
@@ -35,7 +35,7 @@ it("plans through actual configured Operations HTTP and official MCP SDK without
     }),
   );
   const before = await readFile(configPath);
-  const server = await startOperationsServer({
+  const server = await startOperationsHttpFixture({
     hosts: ["127.0.0.1"],
     port: 0,
     dispatch: createMcpDispatcher({
@@ -50,7 +50,11 @@ it("plans through actual configured Operations HTTP and official MCP SDK without
   try {
     const endpoint = server.urls[0];
     assert.ok(endpoint);
-    await client.connect(new StreamableHTTPClientTransport(new URL(endpoint)));
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(endpoint), {
+        fetch: server.fetch,
+      }),
+    );
     const list = await client.listTools();
     const tool = list.tools.find(({ name }) => name === "naming_plan");
     assert.ok(tool);

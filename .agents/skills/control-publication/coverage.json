@@ -1,7 +1,7 @@
 {
-  "syncRevision": "c47d51ad5372265c66ed02e7a13847a7c87d32fa",
+  "syncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
   "outcome": "updated",
-  "reason": "The integrated native suite completed after selected consumers split the shared reader dependencies, after capability changes and after the fixture waited for observed owner phases. Actual source bindings and all retained fault controls passed.",
+  "reason": "The public harness uses captured command completion. The ownership fixture follows observed progress. Module Activity exercises a changed frozen plan.",
   "bounds": {
     "writers": 2,
     "candidates": 2,
@@ -213,11 +213,11 @@
     "test/migration/native-scan-core-fixture.cc": "25762434d023f008eb2c8652c24df5403a14487d4bb826bdbe565b614faba3e7",
     "test/module-activity/fixtures.ts": "bba9bc187f89a4d857f5e0a5826bfaefd800df978979f8aef99b24d202552018",
     "test/module-activity/journey.test.ts": "99fbcf866c3b5b8c78574363fbcb4cc0092a40edb547451d7ac852bf977e391c",
-    "test/module-activity/journey.ts": "eaf2ea398a51b97b2b2ab404674fa0f7f01332c8cc3654777cdaba8834cb4b07",
+    "test/module-activity/journey.ts": "caff911c96fefb1bb00ecca870463a15237d773c2bd2d25879a26585160b34c8",
     "test/module-activity/module-activity.test.ts": "a1ab510ca3b3732716c7029e884706163fd0eaa14b3f9d5a0b07275c67b36abe",
     "test/module-activity/transport-compatibility.test.ts": "2553466b50d1ab1392c3a97ab62200dea88a3c34615a82556c219194d63363b4",
     "test/support/curation-ownership-preload.mjs": "35db12d4e3cf6b7cf40807ee4b2555d0aa244ee97e958d94f6a0edf2f8108498",
-    "test/support/journal-process.ts": "a1772f781812c6409e99cdaf56c9462ae368606f02f31c41a1346e7dd70ef025"
+    "test/support/journal-process.ts": "caa9e72eebbb5b758cb97966b689e11fd17da32bac071390b7531d7b3f0857a4"
   },
   "previousSyncRevision": "dbe0be191cd60275e40c44164c6edb40fa6a75f2",
   "modelMaintenance": {

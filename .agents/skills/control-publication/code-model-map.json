@@ -1674,9 +1674,9 @@
       {
         "path": "test/module-activity/journey.ts",
         "symbol": "activityFixture",
-        "sha256": "eaf2ea398a51b97b2b2ab404674fa0f7f01332c8cc3654777cdaba8834cb4b07",
-        "gitBlob": "7dd214948142b30aee681d64c3e56a52e69b5607",
-        "symbolOccurrences": [32, 93, 680]
+        "sha256": "caff911c96fefb1bb00ecca870463a15237d773c2bd2d25879a26585160b34c8",
+        "gitBlob": "5f03e281e1992395d108bc830778695b12f25bca",
+        "symbolOccurrences": [32, 93, 699]
       },
       {
         "path": "src/controls/authority-paths.ts",

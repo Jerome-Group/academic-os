@@ -1,3 +1,4 @@
+import type { LearningMaterialsReport } from "../../src/learning-materials/types.js";
 import assert from "node:assert/strict";
 import {
   mkdir,
@@ -9,7 +10,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, it } from "node:test";
 
 import { inventoryDirectory } from "../../src/mounted/inventory-mounted-module.js";
@@ -328,4 +329,212 @@ it("does not follow a Source Map through a symlinked ancestor", async () => {
   const module = JSON.parse(result.stdout).modules[0];
   assert.equal(module.outcome, "invalid");
   assert.match(module.assessment.problems[0], /No readable control/u);
+});
+
+it("reads YAML-free selected Source Maps in exact order and isolates missing, absent and corrupt records", async () => {
+  const root = await mkdtemp(join(tmpdir(), "learning-selected-"));
+  temporaryRoots.push(root);
+  const driveMount = join(root, "Drive"),
+    stateRoot = join(root, "State"),
+    semesterRoot = join(driveMount, "Modules/Y2S1");
+  await mkdir(stateRoot);
+  const { validModuleControls } = await import(
+    "../fixtures/module-controls.js"
+  );
+  const { projectModuleRecord } = await import(
+    "../../src/migration/module-records.js"
+  );
+  const { line } = await import(
+    "../../src/migration/record-activation-plan.js"
+  );
+  const { sha256 } = await import("../../src/controls/canonical-json.js");
+  const paths = new Map<
+    string,
+    { root: string; sourceMap: string | null; selector: Buffer }
+  >();
+  const available = "10 Learning Materials/10 Lecture Materials/available.pdf",
+    missing = "20 Tutorials/missing.pdf";
+  for (const code of ["MH2100", "MH2101", "MH2102", "MH2103"]) {
+    const moduleRoot = join(semesterRoot, code);
+    await mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true });
+    await mkdir(
+      join(moduleRoot, "10 Learning Materials/10 Lecture Materials"),
+      { recursive: true },
+    );
+    await writeFile(join(moduleRoot, available), "fixture source");
+    const definition = projectModuleRecord(
+      "definition",
+      code,
+      Buffer.from(
+        (validModuleControls().definition ?? "").replaceAll("MH2100", code),
+      ),
+    );
+    assert.equal(definition.outcome, "projected");
+    if (definition.outcome !== "projected") throw Error("definition fixture");
+    const definitionHash = sha256(definition.bytes);
+    const definitionPath = join(
+      moduleRoot,
+      `.academic-os/module-records/definition/${definitionHash}.json`,
+    );
+    await mkdir(join(moduleRoot, ".academic-os/module-records/definition"), {
+      recursive: true,
+    });
+    await writeFile(definitionPath, definition.bytes);
+    let sourceMap: string | null = null;
+    if (code !== "MH2102") {
+      const units = (code === "MH2100" ? ["10", "2"] : ["10"]).map(
+        (unit, index) => ({
+          unit,
+          source: {
+            topics: [`Unit ${unit}`],
+            lectures: [index === 0 ? available : missing],
+            textbook: [],
+            tutorials: [],
+          },
+        }),
+      );
+      const bytes = line({
+        schemaVersion: 1,
+        kind: "source-map",
+        record: { units },
+      });
+      const digest = sha256(bytes);
+      sourceMap = `.academic-os/module-records/source-map/${digest}.json`;
+      await mkdir(join(moduleRoot, ".academic-os/module-records/source-map"), {
+        recursive: true,
+      });
+      await writeFile(
+        join(moduleRoot, sourceMap),
+        code === "MH2103" ? "{}\n" : bytes,
+      );
+    }
+    const selector = line({
+      kind: "module-record-selector",
+      schemaVersion: 1,
+      identity: { code, academicYear: "2026-2027", semester: 1 },
+      records: {
+        definition: definitionHash,
+        "source-map": sourceMap?.split("/").at(-1)?.slice(0, -5) ?? null,
+        "task-register": null,
+        "textbook-register": null,
+      },
+    });
+    await writeFile(
+      join(moduleRoot, "00 Module Admin/01 Module Records.json"),
+      selector,
+    );
+    paths.set(code, { root: moduleRoot, sourceMap, selector });
+  }
+  const config = join(root, "config.json");
+  await writeFile(
+    config,
+    JSON.stringify({
+      driveMount,
+      stateRoot,
+      activeSemester: "Y2S1",
+      semesters: {
+        Y2S1: {
+          root: "Modules/Y2S1",
+          status: "active",
+          modules: [...paths.keys()],
+        },
+      },
+    }),
+  );
+  const run = async (): Promise<LearningMaterialsReport> => {
+    const result = await runCli(
+      "learning",
+      "materials",
+      "--config",
+      config,
+      "--json",
+    );
+    assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  const report = await run();
+  const modules = new Map(
+    report.modules.map((entry) => [entry.module.module, entry]),
+  );
+  const ordered = modules.get("MH2100");
+  assert.ok(ordered?.assessment);
+  assert.ok(ordered.sourceMap?.record);
+  assert.equal(ordered.outcome, "gaps");
+  assert.deepEqual(
+    ordered.assessment.units.map((unit) => unit.unit),
+    ["10", "2"],
+  );
+  assert.equal(ordered.assessment.summary.available, 1);
+  assert.deepEqual(ordered.assessment.missingFiles, [missing]);
+  assert.equal(ordered.sourceMap.kind, "selected");
+  assert.equal(ordered.sourceMap.record.path, paths.get("MH2100")?.sourceMap);
+  const exact = paths.get("MH2100");
+  assert.ok(exact?.sourceMap);
+  assert.equal(
+    ordered.sourceMap.record.sha256,
+    sha256(await readFile(join(exact.root, exact.sourceMap))),
+  );
+  assert.equal(
+    ordered.sourceMap.selectorSha256,
+    sha256(paths.get("MH2100")?.selector ?? Buffer.alloc(0)),
+  );
+  assert.equal(modules.get("MH2101")?.outcome, "available");
+  assert.equal(modules.get("MH2102")?.outcome, "invalid");
+  assert.equal(modules.get("MH2102")?.sourceMap?.record, null);
+  assert.equal(modules.get("MH2103")?.outcome, "incomplete");
+  assert.equal(modules.get("MH2103")?.error?.code, "invalid-target");
+  const absent = paths.get("MH2102");
+  assert.ok(absent);
+  await writeFile(
+    join(absent.root, "00 Module Admin/40 Source Map.yaml"),
+    "units: {legacy: {topics: [Wrong], lectures: [], textbook: [], tutorials: []}}\n",
+  );
+  const human = await runCli("learning", "materials", "--config", config);
+  assert.equal(human.exitCode, 2, human.stdout + human.stderr);
+  assert.ok(
+    human.stdout.includes(
+      `${ordered.sourceMap.record.path}; SHA256 ${ordered.sourceMap.record.sha256}`,
+    ),
+  );
+  assert.ok(human.stdout.includes("Source Map: absent"));
+  const repeated = await run();
+  assert.deepEqual(repeated.modules, report.modules);
+  for (const entry of paths.values())
+    assert.deepEqual(
+      await readFile(
+        join(entry.root, "00 Module Admin/01 Module Records.json"),
+      ),
+      entry.selector,
+    );
+});
+
+it("refuses a valid unsupported native authority instead of borrowing its legacy Source Map", async () => {
+  const target = await fixture();
+  const { canonicalFixture } = await import("../controls/fixtures.js");
+  for (const file of canonicalFixture({
+    head: { moduleCode: "MH2100" },
+    generation: { moduleCode: "MH2100" },
+    identity: { moduleCode: "MH2100" },
+  })) {
+    await mkdir(dirname(join(target.moduleRoot, file.path)), {
+      recursive: true,
+    });
+    await writeFile(join(target.moduleRoot, file.path), file.bytes);
+  }
+  const result = await runCli(
+    "learning",
+    "materials",
+    "--config",
+    target.configPath,
+    "--json",
+  );
+  assert.equal(result.exitCode, 2, result.stdout);
+  const report: LearningMaterialsReport = JSON.parse(result.stdout);
+  assert.equal(report.modules[0]?.outcome, "incomplete");
+  assert.equal(report.modules[0]?.error?.code, "invalid-target");
+  assert.match(
+    report.modules[0]?.error?.message ?? "",
+    /native control authority/u,
+  );
+  assert.equal(report.modules[0]?.assessment, undefined);
 });

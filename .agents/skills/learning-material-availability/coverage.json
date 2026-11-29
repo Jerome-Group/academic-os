@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/commands/learning-materials-command.ts": "845b2d5c7eea3a4e961f1d2a785f56e551305e27",
+    "src/conformance/source-map.ts": "575cc186359e06b923b6ea37ceea8543c48caff3",
+    "src/learning-materials/assess-learning-materials.ts": "96c0141a0616213df31348aec1f4598d3a68d5bf",
+    "src/learning-materials/run-learning-materials.ts": "482aaff99c591eab2c7611fc9d8d779d4c27e597",
+    "src/learning-materials/types.ts": "9dec51aa12a0742d08a9680eb7533cf80a8b6a60",
+    "test/cli/learning-materials-cli.test.ts": "1c83c8d44cc7c30659c73613d98e497085aadd34",
+    "test/learning-materials/assess-learning-materials.test.ts": "1ed656f44dbc5fec988d700f99e0cd85383136b2",
+    "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
+    "test/migration/selected-consumers.test.ts": "13cd537e69e381bb1026cb2081624752912915bf"
+  }
+}

@@ -4,7 +4,8 @@ Agents locate declared learning materials and use the shipped cheatsheet runtime
 
 ## Sub-features
 
-- Learning-material status reports Source Map availability and declared gaps.
+- [Learning-material availability](../../learning-material-availability/SKILL.md) checks Source Map gaps,
+  observed file kinds and the distinction between missing and incomplete evidence.
 - Native exercise selection resolves a module-level Source Map block with explicit multi-unit scope, tutorial pattern and materialized source hashes, without recording coverage or completion.
 - Installed router instructions preserve Module and Research-project ownership boundaries.
 - The `learn` router also accepts an explicit absolute personal teaching-folder path with existing materialized controls.

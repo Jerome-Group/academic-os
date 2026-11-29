@@ -1,5 +1,6 @@
 import { planCohortAudit } from "../cohort/index.js";
 import type { AcademicConfig } from "../config/index.js";
+import { selectedAuthorityText } from "../conformance/selected-control-authority.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { inspectMountedModule, OperationalError } from "../mounted/index.js";
 import { assessLearningMaterials } from "./assess-learning-materials.js";
@@ -15,15 +16,47 @@ export async function runLearningMaterials(
   const modules: LearningMaterialsReport["modules"] = [];
   for (const targetConfig of plan.targets) {
     try {
-      const mounted = await inspectMountedModule(targetConfig);
-      const sourceMap = mounted.inventory.entries.some(
-        ({ path, kind }) =>
-          path === moduleControlPaths.sourceMap && kind === "file",
+      const mounted = await inspectMountedModule(targetConfig, {
+        controls: "any",
+      });
+      if (
+        mounted.controlRead.kind !== "legacy" &&
+        mounted.controlRead.kind !== "selected"
       )
-        ? mounted.controls.sourceMap
-        : undefined;
+        throw new OperationalError(
+          "invalid-target",
+          "Learning materials does not support this native control authority.",
+        );
+      const selected = mounted.selectedControls;
+      const sourceMap =
+        selected !== undefined ||
+        mounted.inventory.entries.some(
+          ({ path, kind }) =>
+            path === moduleControlPaths.sourceMap && kind === "file",
+        )
+          ? mounted.controls.sourceMap
+          : undefined;
       const assessment = assessLearningMaterials(sourceMap, mounted.inventory);
+      assessment.problems = assessment.problems.map((problem) =>
+        selectedAuthorityText(problem, selected),
+      );
+      const reference = selected?.records.find(
+        ({ kind }) => kind === "source-map",
+      );
       modules.push({
+        ...(selected === undefined
+          ? {}
+          : {
+              sourceMap: {
+                kind: "selected" as const,
+                selectorPath: selected.selectorPath,
+                selectorSha256: selected.selectorSha256,
+                record:
+                  reference === undefined
+                    ? null
+                    : { path: reference.path, sha256: reference.sha256 },
+              },
+            }),
         module: {
           semester: targetConfig.semester,
           module: targetConfig.module,

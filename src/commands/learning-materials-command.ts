@@ -58,6 +58,12 @@ function renderHuman(report: LearningMaterialsReport): string {
       lines.push(`  Error [${module.error.code}]: ${module.error.message}`);
       continue;
     }
+    if (module.sourceMap !== undefined) {
+      const selected = module.sourceMap;
+      lines.push(
+        `  Source Map: ${selected.record === null ? "absent" : `${selected.record.path}; SHA256 ${selected.record.sha256}`} (selector ${selected.selectorPath}; SHA256 ${selected.selectorSha256})`,
+      );
+    }
     const assessment = module.assessment;
     if (assessment === undefined) continue;
     for (const unit of assessment.units) {

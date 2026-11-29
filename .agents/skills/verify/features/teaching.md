@@ -68,3 +68,8 @@ Router document assertions do not measure the quality of a model-led teaching se
 The personal teaching-folder route has router-text assertions, not an executed teaching session.
 Router finder execution assertions require macOS and skip on other platforms.
 Missing TeX, `kpsewhich` or Poppler prevents release verification. Record the attempted command and missing executable.
+
+Learning materials accepts legacy or selected JSON controls. Selected reports name the selector
+and Source Map path/digest, or explicit absence, and preserve ordered unit declarations. Retained
+YAML does not fill a selected role; corrupt selection and unsupported native authorities remain
+Module-scoped failures. Follow the learning-material-availability authority chart and compiled CLI case.

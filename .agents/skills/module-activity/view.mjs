@@ -16,14 +16,16 @@ const inputs = {
   "old-release": "Plan belongs to a different release",
 };
 
-export const state = ({ phase, plan }) => phase === "Observed" ? inputs[plan] : states[phase];
+export const state = ({ phase, plan }) =>
+  phase === "Observed" ? inputs[plan] : states[phase];
 
-export const step = (action) => ({
-  ReadPlan: "read the submitted plan",
-  Check: "check release and rederive closeout",
-  Select: "select a complete generation",
-  Settle: "retain the selected receipt",
-  LaterSelection: "select a later generation",
-  Replay: "replay the original request",
-  Done: "return the outcome",
-}[action]);
+export const step = (action) =>
+  ({
+    ReadPlan: "read the submitted plan",
+    Check: "check release and rederive closeout",
+    Select: "select a complete generation",
+    Settle: "retain the selected receipt",
+    LaterSelection: "select a later generation",
+    Replay: "replay the original request",
+    Done: "return the outcome",
+  })[action];

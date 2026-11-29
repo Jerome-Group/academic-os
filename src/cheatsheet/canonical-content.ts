@@ -51,6 +51,30 @@ export const canonicalContentEnvironments = [
   "gather*",
   "split",
 ];
+export const canonicalHighlightRoles = [
+  "theorem",
+  "lemma",
+  "proposition",
+  "corollary",
+  "remark",
+  "example",
+  "exercise",
+  "term",
+  "test",
+  "paper",
+  "method",
+  "check",
+  "answer",
+];
+const highlightRoles = new Set(canonicalHighlightRoles);
+const roleCommands = new Set([
+  "NamedResult",
+  "TaggedStatement",
+  "HighlightedStatement",
+  "PassageHighlight",
+  "HighlightTag",
+]);
+const positionEnvironments = new Set(["aligned", "alignedat", "gathered"]);
 const commands = new Set(canonicalContentCommands);
 const environments = new Set(canonicalContentEnvironments);
 const symbols = new Set([
@@ -117,12 +141,34 @@ export function assertCanonicalCheatsheetContent(body: string): void {
       throw new Error(
         `Canonical content does not support \\${command}; use the fixed semantic interface.`,
       );
+    if (roleCommands.has(command)) {
+      const role = /^\{([a-z]+)\}/u.exec(
+        body.slice(afterTrivia(body, index)),
+      )?.[1];
+      if (role === undefined || !highlightRoles.has(role))
+        throw new Error(
+          "Canonical semantic highlights require one literal enumerated palette role.",
+        );
+    }
     if (command === "begin" || command === "end") {
       const environment = /^\s*\{([A-Za-z*]+)\}/u.exec(body.slice(index));
       if (environment?.[1] === undefined || !environments.has(environment[1]))
         throw new Error(
           "Canonical content contains an unsupported environment.",
         );
+      if (command === "begin") {
+        const remainder = body.slice(
+          afterTrivia(body, index + environment[0].length),
+        );
+        if (
+          remainder.startsWith("[") &&
+          (!positionEnvironments.has(environment[1]) ||
+            !/^\[[tcb]\]/u.test(remainder))
+        )
+          throw new Error(
+            "Canonical math environments permit only literal t, c or b positioning where supported.",
+          );
+      }
     }
     index--;
   }

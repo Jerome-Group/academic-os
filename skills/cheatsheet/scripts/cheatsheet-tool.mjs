@@ -16572,6 +16572,30 @@ var canonicalContentEnvironments = [
   "gather*",
   "split"
 ];
+var canonicalHighlightRoles = [
+  "theorem",
+  "lemma",
+  "proposition",
+  "corollary",
+  "remark",
+  "example",
+  "exercise",
+  "term",
+  "test",
+  "paper",
+  "method",
+  "check",
+  "answer"
+];
+var highlightRoles = new Set(canonicalHighlightRoles);
+var roleCommands = /* @__PURE__ */ new Set([
+  "NamedResult",
+  "TaggedStatement",
+  "HighlightedStatement",
+  "PassageHighlight",
+  "HighlightTag"
+]);
+var positionEnvironments = /* @__PURE__ */ new Set(["aligned", "alignedat", "gathered"]);
 var commands = new Set(canonicalContentCommands);
 var environments = new Set(canonicalContentEnvironments);
 var symbols = /* @__PURE__ */ new Set([
@@ -16636,12 +16660,30 @@ function assertCanonicalCheatsheetContent(body) {
       throw new Error(
         `Canonical content does not support \\${command2}; use the fixed semantic interface.`
       );
+    if (roleCommands.has(command2)) {
+      const role = /^\{([a-z]+)\}/u.exec(
+        body.slice(afterTrivia(body, index))
+      )?.[1];
+      if (role === void 0 || !highlightRoles.has(role))
+        throw new Error(
+          "Canonical semantic highlights require one literal enumerated palette role."
+        );
+    }
     if (command2 === "begin" || command2 === "end") {
       const environment = /^\s*\{([A-Za-z*]+)\}/u.exec(body.slice(index));
       if (environment?.[1] === void 0 || !environments.has(environment[1]))
         throw new Error(
           "Canonical content contains an unsupported environment."
         );
+      if (command2 === "begin") {
+        const remainder = body.slice(
+          afterTrivia(body, index + environment[0].length)
+        );
+        if (remainder.startsWith("[") && (!positionEnvironments.has(environment[1]) || !/^\[[tcb]\]/u.test(remainder)))
+          throw new Error(
+            "Canonical math environments permit only literal t, c or b positioning where supported."
+          );
+      }
     }
     index--;
   }
@@ -20429,6 +20471,7 @@ var inputSchema = {
   },
   canonicalTemplate: canonicalTemplateIdentity,
   canonicalContent: {
+    roles: canonicalHighlightRoles,
     commands: canonicalContentCommands,
     environments: canonicalContentEnvironments
   },

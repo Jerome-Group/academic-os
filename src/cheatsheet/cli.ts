@@ -44,6 +44,7 @@ import {
 import { cheatsheetAuthorities, cheatsheetLayouts } from "./types.js";
 
 import {
+  canonicalHighlightRoles,
   canonicalContentCommands,
   canonicalContentEnvironments,
 } from "./canonical-content.js";
@@ -103,6 +104,7 @@ const inputSchema = {
   },
   canonicalTemplate: canonicalTemplateIdentity,
   canonicalContent: {
+    roles: canonicalHighlightRoles,
     commands: canonicalContentCommands,
     environments: canonicalContentEnvironments,
   },

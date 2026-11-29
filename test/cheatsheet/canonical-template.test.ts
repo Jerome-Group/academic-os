@@ -174,6 +174,15 @@ it("keeps legacy verification explicit and requires the lock for new work", asyn
 
 it("rejects direct and indirect styling controls before any build output", async () => {
   const forbidden = [
+    String.raw`\HighlightTag{term!0!red}{Changed palette}`,
+    String.raw`\NamedResult{theorem!0!red}{Thm.}{1}{Name}{Statement}`,
+    String.raw`\TaggedStatement{lemma!20!red}{Lemma}{1}{Statement}`,
+    String.raw`\HighlightedStatement{theorem!0!red}{Thm.}{1}{Statement}`,
+    String.raw`\PassageHighlight{method!20!red}{Changed palette}`,
+    String.raw`\Proof{Nested \HighlightTag{term!0!red}{Changed palette}}`,
+    String.raw`\HighlightTag{unknown}{Changed palette}`,
+    String.raw`\begin{aligned}[t+10pt]x=1\end{aligned}`,
+    String.raw`\begin{equation}[t]x=1\end{equation}`,
     String.raw`\colorlet{SheetNavigation}{red}`,
     String.raw`\parskip=10pt`,
     String.raw`\definecolor{SheetNavigation}{HTML}{FF0000}`,
@@ -227,7 +236,7 @@ it("compiles supported real mathematics in both locked profiles", {
       await mkdir(join(folder, "aux"), { recursive: true });
       const mathematics = String.raw`\Topic{Synthetic mathematical notation}
 \Proof{For $n\in\mathbb{N}$, use the \KeyTerm{telescoping step}:
-\[\begin{aligned}\sum_{k=1}^{n}\frac{1}{k(k+1)} &= \sum_{k=1}^{n}\left(\frac1k-\frac1{k+1}\right) \\ &= 1-\frac1{n+1}.\end{aligned}\]
+\[\begin{aligned}[t]\sum_{k=1}^{n}\frac{1}{k(k+1)} &= \sum_{k=1}^{n}\left(\frac1k-\frac1{k+1}\right) \\ &= 1-\frac1{n+1}.\end{aligned}\]
 The \Result{boundary terms} give the claimed identity.}
 \Worked{S1}{A matrix check}{Compute the determinant of $\begin{pmatrix}1&2\\3&4\end{pmatrix}$.}{Use the \KeyTerm{diagonal products}: $\det A=1\cdot4-2\cdot3=-2$.}
 % Styling commands in a comment are inert: \parskip=10pt

@@ -23,6 +23,8 @@ A locked source is checked even without the flag. Use `--template historical` fo
 Content uses the helper schema's supported command and environment lists. Unknown controls,
 style assignments, custom line-break spacing and TeX character-code rewriting are refused.
 Use the existing semantic macros for emphasis and standard supported math for formulas.
+Every role argument must be one literal role from the palette below. Supported aligned/gathered
+environments accept only literal `t`, `c` or `b` positioning; other environment options are refused.
 An additional command needs a reviewed policy change; direct TeX style changes are not authoring content.
 
 Both profiles use Latin Modern Roman body, Latin Modern Sans navigation and native math.

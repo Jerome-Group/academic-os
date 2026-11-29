@@ -1,0 +1,25 @@
+---
+title: "Textbook Shelf publication and reconciliation"
+---
+stateDiagram-v2
+  s0: Original index and separate proposal
+  s1: Publication intent retained
+  s2: Observe unfinished book work
+  s3: Proposal canonical and original captured
+  s4: Observe the original pair
+  s5: Partial evidence preserved
+  s6: Captured original changed
+  s7: Observe the exchanged pair
+  s8: Unapplied from exact readback
+  s9: Applied from exact readback
+  [*] --> s0
+  s0 --> s1: record book evidence and intent
+  s1 --> s2: inspect the retained paths
+  s1 --> s3: exchange index and proposal
+  s1 --> s4: inspect the retained paths
+  s2 --> s5: return observed outcome
+  s3 --> s6: observe late owner edit
+  s3 --> s7: inspect the retained paths
+  s4 --> s8: return observed outcome
+  s6 --> s5: return observed outcome
+  s7 --> s9: return observed outcome

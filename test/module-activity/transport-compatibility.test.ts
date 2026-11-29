@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { createModuleActivityTools } from "../../src/module-activity/actions.js";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
-import { startOperationsServer } from "../../src/operations/serve-operations.js";
+import { startOperationsHttpFixture } from "../support/repository-fixtures.js";
 
 it("preserves generic JSON-RPC numeric spellings and long IDs while bounding activity envelopes before invocation", async () => {
-  const server = await startOperationsServer({
+  const server = await startOperationsHttpFixture({
     hosts: ["127.0.0.1"],
     port: 0,
     dispatch: createMcpDispatcher({
@@ -38,7 +38,7 @@ it("preserves generic JSON-RPC numeric spellings and long IDs while bounding act
       "-0",
       JSON.stringify("x".repeat(300)),
     ]) {
-      const response: Response = await fetch(url, {
+      const response: Response = await server.fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: `{"jsonrpc":"2.0","id":${id},"method":"tools/call","params":{"name":"legacy","arguments":{}}}`,
@@ -51,7 +51,7 @@ it("preserves generic JSON-RPC numeric spellings and long IDs while bounding act
         legacy: true,
       });
     }
-    const response: Response = await fetch(url, {
+    const response: Response = await server.fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({

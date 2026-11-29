@@ -34,6 +34,8 @@ import {
   activitySubmission,
 } from "./fixtures.js";
 
+import { startOperationsHttpFixture } from "../support/repository-fixtures.js";
+
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 export async function runModuleActivityJourney(
@@ -450,19 +452,24 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
   const { startOperationsServer } = await import(
     pathToFileURL(join(host, "src/operations/serve-operations.js")).href
   );
-  const server = await startOperationsServer({
-    hosts: ["127.0.0.1"],
-    port: 0,
-    dispatch: createMcpDispatcher({
-      tools: createModuleActivityTools({ exclusionPaths: [inputs] }),
-      serverInfo: {
-        name: "synthetic-activity",
-        title: "Synthetic activity",
-        version: "1",
-      },
-    }),
-  });
+  const server = await startOperationsHttpFixture(
+    {
+      hosts: ["127.0.0.1"],
+      port: 0,
+      dispatch: createMcpDispatcher({
+        tools: createModuleActivityTools({ exclusionPaths: [inputs] }),
+        serverInfo: {
+          name: "synthetic-activity",
+          title: "Synthetic activity",
+          version: "1",
+        },
+      }),
+    },
+    startOperationsServer,
+  );
   try {
+    const endpoint =
+      server.urls[0] ?? assert.fail("Expected an Operations endpoint");
     async function mcp(method: string, params?: unknown) {
       const request = {
         jsonrpc: "2.0",
@@ -470,7 +477,7 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
         method,
         ...(params ? { params } : {}),
       };
-      const response = await fetch(server.urls[0], {
+      const response = await server.fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(request),
@@ -680,7 +687,7 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
     );
     assert.equal(limitResult.code, "invalid-packet");
     assert.match(limitResult.evidence.join(" "), /limit 8388608/);
-    const malformed = await fetch(server.urls[0], {
+    const malformed = await server.fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: Buffer.from([123, 34, 120, 34, 58, 34, 255, 34, 125]),

@@ -27,6 +27,8 @@ Use `--evidence-parent /absolute/private/directory` after `--` to choose its par
 Read the printed `results.json`, every model log, fixture `result.json`, `commands.json`, fault marker and mutation record at its original path.
 Require all required boundaries to have outcome `passed`, eight mapped public mutation failures and eight restored passes.
 Require the numeric/event checks, stable snapshots, expiry, bootstrap, CLI/MCP/extracted standalone journey and immutable byte readbacks.
+The older compatibility consumer is built from a published main ancestor available in a clean clone.
+The oversized registration fixture uses short path components and enough retained identities to cross the encoded limit.
 Require all nine native public contract suite receipts. Each suite runs serially with its own
 subprocess bound and retained stdout/stderr.
 Require all four orphan-append/barrier interruptions to retain the old physical attempt and select a different claimed attempt.

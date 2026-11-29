@@ -6,7 +6,9 @@
     "src/operations/serve-operations.ts": "e7c68d6d2adc7e2e1d932763b6fee68abe411cde",
     "src/operations/tool-arguments.ts": "d48764c0d64e7ae0a3c8e4a453dab2a0e7057fbb",
     "src/operations/types.ts": "9cd94b8f9d9ed436950a62713424de2273b646ad",
+    "test/naming/naming-mcp.test.ts": "b5ee1c70554035abc1f1896e22eb3f5a31beb88f",
     "test/operations/dispatch-mcp-message.test.ts": "0413a0dac72f9645ff6e759c2e87bbe3c0e154ab",
-    "test/operations/serve-operations.test.ts": "a0465408487d72336a6b7fcef9d4f35905a85087"
+    "test/operations/serve-operations.test.ts": "7c4e7c7f71fb5134cdf4e672621c654f6783883e",
+    "test/support/repository-fixtures.ts": "6f0688dea1c7b5f2960beed2d3d33aec745470fb"
   }
 }

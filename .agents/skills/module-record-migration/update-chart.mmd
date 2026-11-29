@@ -1,11 +1,33 @@
+---
+title: "Selected Module record update"
+---
 stateDiagram-v2
-  [*] --> Requested
-  Requested --> Owned: shared Module owner
-  Owned --> Refused: selector / digest / semantic / history mismatch
-  Owned --> Validated: bind exact offering, selector and candidate
-  Validated --> Retained: durable exact intent and immutable candidate
-  Retained --> Interrupted: process exits
-  Interrupted --> Owned: same request retries
-  Retained --> Selected: guarded atomic selector replacement
-  Selected --> Verified: exact complete selection reread
-  Verified --> [*]: retain receipt
+  s0: Exact update requested
+  s1: Module owner held
+  s2: Module owner held with unsatisfied checks
+  s3: Current selector and candidate verified
+  s4: Refused conflicting authority or invalid record
+  s5: Current selector and candidate verified with unsatisfied checks
+  s6: Intent and immutable candidate retained
+  s7: Intent and immutable candidate retained with unsatisfied checks
+  s8: Interrupted with staged artifacts
+  s9: Updated selector installed
+  s10: Interrupted with staged artifacts with unsatisfied checks
+  s11: Complete selected records reread
+  [*] --> s0
+  s0 --> s1: acquire the Module owner
+  s1 --> s2: observe missing extraction history or observe a changed selector or observe invalid semantics or observe a changed candidate digest
+  s1 --> s3: recheck authority and exact candidate
+  s2 --> s4: withhold selector replacement
+  s3 --> s5: observe a changed selector
+  s3 --> s6: retain intent and candidate
+  s5 --> s4: withhold selector replacement
+  s5 --> s7: retain intent and candidate
+  s6 --> s7: observe a changed selector
+  s6 --> s8: process exits
+  s6 --> s9: replace the guarded selector
+  s7 --> s10: process exits
+  s7 --> s4: withhold selector replacement
+  s8 --> s1: retry the same request
+  s9 --> s11: reread selection before keeping receipt
+  s10 --> s2: retry the same request

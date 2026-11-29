@@ -208,13 +208,15 @@ the real mark and exact error in a graded-feedback PDF. Grading alone proves no 
 ### 5. Verify the result
 
 Check every mathematical claim against the selected sources or state its independent derivation.
-Compile changed LaTeX with:
+Set `teaching_source` to the absolute path of the selected `.tex` in its Teaching workspace, then
+compile that source:
 
 ```bash
-latexmk -pdf -auxdir=build
+latexmk -cd -pdf -auxdir=build "$teaching_source"
 ```
 
-The PDF remains beside its `.tex`; `build/` contains disposable auxiliary output. Inspect the
+The command runs in the source's directory. The PDF remains beside its `.tex`, and the workspace's
+`build/` contains disposable auxiliary output. Inspect the
 rendered pages at a scale proportionate to the change, including equations, glyphs, overflow, and
 page boundaries. When compilation tooling is unavailable, retain the `.tex`, record the missing
 PDF, and park only that output.

@@ -1,0 +1,34 @@
+---
+title: "NTULearn import receipt freshness"
+---
+stateDiagram-v2
+  s0: Awaiting configured import root
+  s1: Receipt invalid
+  s2: Receipt missing
+  s3: Older completed evidence
+  s4: Importer failed
+  s5: Importer completed partially
+  s6: Importer still running
+  s7: Recent completed evidence
+  s8: Receipt invalid reported
+  s9: Receipt missing reported
+  s10: Completed receipt too old reported
+  s11: Importer failed reported
+  s12: Importer completed partially reported
+  s13: Importer still running reported
+  s14: Current completed receipt reported
+  [*] --> s0
+  s0 --> s1: read configured producer evidence
+  s0 --> s2: read configured producer evidence
+  s0 --> s3: read configured producer evidence
+  s0 --> s4: read configured producer evidence
+  s0 --> s5: read configured producer evidence
+  s0 --> s6: read configured producer evidence
+  s0 --> s7: read configured producer evidence
+  s1 --> s8: validate status and freshness
+  s2 --> s9: validate status and freshness
+  s3 --> s10: validate status and freshness
+  s4 --> s11: validate status and freshness
+  s5 --> s12: validate status and freshness
+  s6 --> s13: validate status and freshness
+  s7 --> s14: validate status and freshness

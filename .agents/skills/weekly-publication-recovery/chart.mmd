@@ -1,0 +1,22 @@
+---
+title: "Weekly publication recovery"
+---
+stateDiagram-v2
+  s0: Operation prepared
+  s1: Exact intent retained
+  s2: No matching publication observed
+  s3: Matching publication observed
+  s4: Untrusted publication ignored
+  s5: Exact trusted provider object reread
+  s6: Existing intent settled by receipt
+  [*] --> s0
+  s0 --> s1: retain intent before mutation
+  s1 --> s2: send once
+  s2 --> s3: enumerate current provider evidence
+  s2 --> s4: enumerate current provider evidence
+  s3 --> s2: enumerate current provider evidence
+  s3 --> s4: enumerate current provider evidence
+  s3 --> s5: reread exact identity and body
+  s4 --> s2: enumerate current provider evidence
+  s4 --> s3: enumerate current provider evidence
+  s5 --> s6: retain the receipt

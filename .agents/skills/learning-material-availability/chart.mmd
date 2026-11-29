@@ -1,0 +1,26 @@
+---
+title: "Teaching source availability"
+---
+stateDiagram-v2
+  s0: Awaiting Source Map and inventory
+  s1: Source Map refused
+  s2: Reference absent from partial inventory
+  s3: Expected file observed
+  s4: Different file kind observed
+  s5: Reference absent from complete inventory
+  s6: Invalid Source Map reported
+  s7: Reference left unavailable
+  s8: Ordinary file reported available
+  s9: Wrong file kind reported
+  s10: Missing reference reported
+  [*] --> s0
+  s0 --> s1: observe inputs
+  s0 --> s2: observe inputs
+  s0 --> s3: observe inputs
+  s0 --> s4: observe inputs
+  s0 --> s5: observe inputs
+  s1 --> s6: classify the reference
+  s2 --> s7: classify the reference
+  s3 --> s8: classify the reference
+  s4 --> s9: classify the reference
+  s5 --> s10: classify the reference

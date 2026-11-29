@@ -206,7 +206,9 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
           error instanceof Error &&
           "stdout" in error &&
           typeof error.stdout === "string" &&
-          /Canonical cheatsheet template required/u.test(error.stdout),
+          /Canonical cheatsheet template required|require canonical manifest\.json/u.test(
+            error.stdout,
+          ),
       );
       assert.equal(existsSync(destination), false);
     }

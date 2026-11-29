@@ -19,7 +19,10 @@ import {
   formatCheatsheetReferences,
   parseCheatsheetReferences,
 } from "./references.js";
-import { parseCheatsheetManifest } from "./manifest.js";
+import {
+  readCheatsheetManifestDocument,
+  planCheatsheetManifestJson,
+} from "./manifest-json.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
 import { assertCheatsheetMathematicsPreserved } from "./revision.js";
 import { cheatsheetCoverageHeader } from "./coverage.js";
@@ -52,6 +55,7 @@ import {
 const usage = `Usage:
   cheatsheet-tool schema
   cheatsheet-tool template --mode dense|open-book
+  cheatsheet-tool manifest-json --module-root <absolute-path> --manifest <module-relative-path>
   cheatsheet-tool doctor
   cheatsheet-tool prepare --module-root <absolute-path> --module-code <code> --assessment <name>
   cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path> [--template canonical|historical]
@@ -72,6 +76,7 @@ const inputSchema = {
   commands: {
     doctor: [],
     template: ["--mode"],
+    "manifest-json": ["--module-root", "--manifest"],
     prepare: ["--module-root", "--module-code", "--assessment"],
     audit: ["--module-root", "--manifest", "--template"],
     fit: ["--module-root", "--manifest", "--measurements"],
@@ -109,7 +114,15 @@ const inputSchema = {
     environments: canonicalContentEnvironments,
   },
   manifest: {
-    format: "YAML",
+    format: "canonical JSON; historical YAML read compatibility",
+    currentFilename: "manifest.json",
+    historicalFilename: "manifest.yaml",
+    encoding: {
+      keyOrder: "UTF-8 byte lexicographic",
+      whitespace: "none plus final LF",
+      numbers: "finite JSON numbers; no negative zero or unsafe integers",
+      duplicateKeys: "refused",
+    },
     schemaVersion: 1,
     requiredTopLevel: [
       "schema_version",
@@ -222,6 +235,7 @@ async function main(): Promise<void> {
     return;
   }
   if (
+    operation !== "manifest-json" &&
     operation !== "template" &&
     operation !== "prepare" &&
     operation !== "audit" &&
@@ -290,6 +304,12 @@ async function main(): Promise<void> {
     return;
   }
   const manifestPath = requiredFlag(parsed, "--manifest");
+  if (operation === "manifest-json") {
+    process.stdout.write(
+      `${JSON.stringify(await planCheatsheetManifestJson({ moduleRoot, manifestPath }), null, 2)}\n`,
+    );
+    return;
+  }
   if (operation === "package-review") {
     const result = await createCheatsheetReviewPackage({
       moduleRoot,
@@ -312,15 +332,11 @@ async function main(): Promise<void> {
     return;
   }
   if (operation === "regeneration-check") {
-    const manifestDocument = await readCheatsheetModuleText(
+    const manifestDocument = await readCheatsheetManifestDocument({
       moduleRoot,
       manifestPath,
-    );
-    const manifest = parseCheatsheetManifest(manifestDocument.text);
-    if (manifestPath !== `${manifest.artifact.support}/manifest.yaml`)
-      throw new Error(
-        "Regeneration manifest must be the selected artifact support manifest.",
-      );
+    });
+    const manifest = manifestDocument.manifest;
     if (manifest.authoring.kind !== "self-contained")
       throw new Error(
         "Staged transformed regeneration applies to self-contained authority.",
@@ -378,6 +394,13 @@ async function main(): Promise<void> {
       `${JSON.stringify(
         {
           artifact: evidence.manifest.artifact.id,
+          manifest: {
+            path: manifestPath,
+            sha256: evidence.manifestSha256,
+            format: manifestPath.endsWith(".json")
+              ? "canonical-json"
+              : "historical-yaml",
+          },
           template: {
             status: assertCanonicalCheatsheetTemplate({
               source: evidence.releaseSource,

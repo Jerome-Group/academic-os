@@ -1,0 +1,19 @@
+---
+title: "Recoverable Module YAML retirement"
+---
+stateDiagram-v2
+  s0: Retirement requested
+  s1: Observe JSON lineage and backup filesystem
+  s2: Retirement refused
+  s3: Exact source plan retained
+  s4: Independent originals verified
+  s5: Source or authority changed
+  s6: Live YAML moved into recovery
+  [*] --> s0
+  s0 --> s1: read exact sources and authority
+  s1 --> s2: preserve live paths
+  s1 --> s3: retain the approved source plan
+  s3 --> s4: sync and reread originals independently
+  s3 --> s5: observe changed input
+  s4 --> s6: move exact live paths into recovery
+  s5 --> s2: preserve live paths

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
+    "docs/module-folder-contract.md": "459eacd66762a4c1b2448efdfe2881d79321202a",
+    "src/capabilities/catalog.ts": "d521d5c3135453c1ef0e8780a74c0a41af373853",
+    "src/cli.ts": "5f32091b4d5cfcd09f19e80d47f00194785976af",
+    "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
+    "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
+    "src/migration/module-yaml-retirement-plan.ts": "7f1208da62eed35bf1c0076c7a3fe8895cabd409",
+    "src/migration/move-retired-yaml.ts": "810619ff60057fc6b3e9550363276bbb1f1f5aad",
+    "src/migration/record-activation-snapshot.ts": "46c21f418f70af48c4c9c1e5729a6f67177b60db",
+    "src/migration/retire-module-yaml.ts": "222d2c80d166d763ebd90abdd4892e9314e184c8",
+    "src/mounted/module-record-owner.ts": "f97afa7ca24b1b634a9c38d8f0e57888abd091fa",
+    "src/mounted/retain-exact-record.ts": "b4fca7d9246b3152650be79f1185fdeedac521c1",
+    "test/migration/retire-module-yaml-cli.test.ts": "68bec7387f5e0f700b3970c7e0e6cd1df4b4146e"
+  }
+}

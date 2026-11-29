@@ -33,7 +33,7 @@
     },
     "module-record-migration": {
       "workflows": ["discovery"],
-      "formalSkills": ["module-record-migration"]
+      "formalSkills": ["module-record-migration", "module-yaml-retirement"]
     },
     "native-inventory": {
       "workflows": ["discovery"],

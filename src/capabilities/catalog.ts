@@ -296,6 +296,32 @@ export const cliCapabilities: Capability[] = [
     result:
       "Verified first selection, exact repeat or refusal. Existing names and legacy YAML are preserved. This does not establish consumer or provider parity.",
   },
+  {
+    ...cli(
+      "module records retire-yaml",
+      [
+        "independent durable originals backup; recoverable mounted retirement of four legacy YAML paths; private plan and receipt",
+      ],
+      [
+        "valid selected JSON and byte-exact immutable lineage for every existing YAML",
+        "independent canonical backup filesystem",
+        "Darwin/Linux with a working C compiler for exclusive mounted moves",
+        "shared Module record owner",
+      ],
+      "module records retire-yaml --stage",
+      ["test/migration/retire-module-yaml-cli.test.ts"],
+    ),
+    riskFlags: [
+      "writes-state",
+      "academic-content",
+      "requires-target-authorization",
+    ],
+    implementation: "src/commands/module-record-retire-yaml-command.ts",
+    invocation:
+      "node dist/src/cli.js module records retire-yaml --config <path> --semester <key> --module <code> --backup-root <absolute-directory> --apply --plan-sha256 <staged-digest> --json",
+    result:
+      "Exact staged YAML originals backed up independently and moved into mounted recovery; selected JSON remains unchanged. Changed or unproven lineage refuses before retirement.",
+  },
   ...["preview", "apply"].map(
     (operation): Capability => ({
       ...cli(

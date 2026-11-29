@@ -52,3 +52,8 @@ The plan describes observed files one record at a time. It grants no activation 
 authority. Live rollout also requires CLI and MCP writer/readback, consumer parity, an interruption
 recovery proof at the Module boundary, and readback on the actual Module cohort. The private
 stage keeps the source untouched and leaves final authority with the Module's existing records.
+
+For authorized legacy YAML retirement, follow
+[module-yaml-retirement](../../module-yaml-retirement/SKILL.md). The actual CLI stages lineage and
+an exact plan, independently verifies backups and moves the four Admin YAML paths into mounted
+recovery without changing selected JSON. Missing lineage or changed sources refuse.

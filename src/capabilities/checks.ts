@@ -37,6 +37,11 @@ export const checkProfiles = {
 } as const;
 export type CheckProfile = keyof typeof checkProfiles;
 
+const checkProfileTimeouts: Partial<Record<CheckProfile, number>> = {
+  full: FULL_CHECK_PROFILE_TIMEOUT_MS,
+  "publication-formal": 4 * CHECK_PROFILE_TIMEOUT_MS,
+};
+
 export interface ProcessEvidence {
   action: string;
   outcome: "passed" | "failed" | "timed-out" | "unavailable";
@@ -129,9 +134,7 @@ export async function runChecks(
   const results: ProcessEvidence[] = [];
   const started = performance.now();
   const profileTimeoutMs =
-    profile === "full"
-      ? FULL_CHECK_PROFILE_TIMEOUT_MS
-      : CHECK_PROFILE_TIMEOUT_MS;
+    checkProfileTimeouts[profile] ?? CHECK_PROFILE_TIMEOUT_MS;
   for (const script of checkProfiles[profile])
     results.push(
       await observeProcess({
@@ -237,6 +240,8 @@ export async function runWorkflowChecks(
       executable: process.execPath,
       arguments: ["--test", "--test-concurrency=4", ...files],
       cwd: root,
+      // Recovery includes the complete mounted seed and subprocess barriers.
+      ...(workflow === "recovery" ? { timeoutMs: 20 * 60_000 } : {}),
     }),
   ];
   if (workflow === "teaching")

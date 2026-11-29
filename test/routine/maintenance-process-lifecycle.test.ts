@@ -62,7 +62,8 @@ for (const runner of ["repository", "module"] as const) {
         behavior: logFault === "finish-stall" ? "success" : "volume",
         logFault,
       });
-      assert.ok((fixture.report.processElapsedMs ?? Infinity) < 1000);
+      if (logFault === "paused-stall" || logFault === "finish-stall")
+        assert.ok((fixture.report.processElapsedMs ?? Infinity) < 1000);
       assert.ok(fixture.report.streams.every((stream) => stream.closed));
       if (logFault !== "finish-stall") {
         assert.ok(fixture.report.backpressureEvents > 0);

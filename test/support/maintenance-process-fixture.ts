@@ -127,6 +127,12 @@ if (behavior === 'ignore-term' || behavior === 'descendant') {
       }),
     );
   }
+  const exercisesExpiry =
+    input.behavior === "ignore-term" ||
+    input.logFault === "paused-stall" ||
+    input.logFault === "finish-stall";
+  const repositoryTimeoutMs =
+    input.timeoutMs ?? (exercisesExpiry ? 250 : 1_500);
   const runner = join(root, "runner.mjs");
   const repositoryApi = new URL(
     "../../src/routine/repository-repair-process.js",
@@ -187,7 +193,7 @@ await new Promise(resolve => setTimeout(resolve, ${input.startupDelayMs ?? 0}));
 const started = performance.now();
 let result;
 try {
-  if (${JSON.stringify(input.runner)} === 'repository') result = await runRepositoryProcess({executable:${JSON.stringify(input.unavailable ? join(root, "missing") : executable)},args:[],cwd:${JSON.stringify(root)},log:${JSON.stringify(log)},timeoutMs:${input.timeoutMs ?? 250}});
+  if (${JSON.stringify(input.runner)} === 'repository') result = await runRepositoryProcess({executable:${JSON.stringify(input.unavailable ? join(root, "missing") : executable)},args:[],cwd:${JSON.stringify(root)},log:${JSON.stringify(log)},timeoutMs:${repositoryTimeoutMs}});
   else if (${JSON.stringify(input.runner)} === 'check-budget') {
     const originalTimeout = globalThis.setTimeout;
     globalThis.setTimeout = (callback,delay,...args)=>originalTimeout(callback,delay >= 480000 ? delay/1000 : delay,...args);

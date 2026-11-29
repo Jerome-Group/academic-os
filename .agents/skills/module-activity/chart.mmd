@@ -1,0 +1,25 @@
+---
+title: "Generated Module Activity closeout"
+---
+stateDiagram-v2
+  s0: Prepared activity evidence
+  s1: Changed frozen plan
+  s2: Exact frozen plan
+  s3: Plan belongs to a different release
+  s4: Plan rederived and admitted
+  s5: Refused with ledger unchanged
+  s6: Generation selected before receipt
+  s7: Original receipt retained
+  s8: A later generation is current
+  s9: Original receipt returned
+  [*] --> s0
+  s0 --> s1: read the submitted plan
+  s0 --> s2: read the submitted plan
+  s0 --> s3: read the submitted plan
+  s1 --> s5: check release and rederive closeout
+  s2 --> s4: check release and rederive closeout
+  s3 --> s5: check release and rederive closeout
+  s4 --> s6: select a complete generation
+  s6 --> s7: retain the selected receipt
+  s7 --> s8: select a later generation
+  s8 --> s9: replay the original request

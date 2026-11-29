@@ -17,6 +17,8 @@ history refusal, CLI preparation and submission, actual HTTP MCP output schemas 
 coverage without an unaided attempt, selected-before-receipt interruption, pending A settlement
 before stale B refusal, unchanged A replay after B, request rebinding, raw protocol/history/check
 forgery refusals, whole-packet limits and extracted current and pinned readers.
+The [closeout skill](../../module-activity/SKILL.md) checks the complete frozen plan against
+actual rederivation before publication. A schema-valid changed result must leave the ledger unchanged.
 HTTP MCP also prepares the same closure as CLI and refuses unaided understanding without its
 attempt evidence. Public failures cover unsupported native sources and procedures, foreign
 targets and supersession, ambiguous extensions, session preference conflicts, release conflicts,
@@ -40,5 +42,4 @@ bindings. Real exact procedure/preference recognition needs separate retained co
 All 22 registered real revision profiles park native note or verified reuse prerequisites. Their
 synthetic-target acceptance evidence does not establish a real lesson or artifact result.
 Native sources, official assessment effects, providers, live Module migration and `/learn` stay
-unavailable. Independent source-bound transition/formal verification and product review remain
-separate delivery gates.
+unavailable. Apply the source-bound proof and independent product review to covered changes.

@@ -131,12 +131,14 @@ for (const kind of ["module", "research"] as const) {
     assert.deepEqual(await productSnapshot(fixture), before);
     resumed.child.kill("SIGKILL");
     assert.equal((await resumed.done).signal, "SIGKILL");
-    const next = await journalProcess(t, root, "successor", [
-      cli,
-      ...fixture.args,
-      "--apply",
-      "--resume",
-    ]).done;
+    const next = await journalProcess(
+      t,
+      root,
+      "successor",
+      ["--import", preload, cli, ...fixture.args, "--apply", "--resume"],
+      { AOS_JOURNAL_PROGRESS: "1", AOS_JOURNAL_MOUNT: fixture.driveMount },
+    ).done;
+    assert.equal(next.code, 0, next.stderr);
     assert.equal(JSON.parse(next.stdout).outcome, "completed", next.stderr);
     assertContiguous(await onlyJournal(fixture.stateRoot));
   });

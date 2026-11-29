@@ -1,8 +1,8 @@
 {
-  "syncRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
-  "lastInspectedRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
+  "syncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
+  "lastInspectedRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
   "outcome": "updated",
-  "reason": "The shared journal fixture bounds startup, barrier hold and resume separately. The actual ownership runtime, mutations and restores passed with the updated fixture.",
+  "reason": "The fixture retains an idle limit and a hard phase cap. Module and Research successor processes report observed work. The Recovery workflow passed with these test bytes.",
   "files": [
     "src/mounted/seed-mounted-module.ts",
     "src/mounted/seed-mounted-research-project.ts",
@@ -26,7 +26,9 @@
     "src/mounted/run-journal.ts",
     "test/cli/curation-register-ownership-cli.test.ts",
     "test/support/curation-ownership-preload.mjs",
-    "test/support/journal-process.ts"
+    "test/support/journal-process.ts",
+    "test/cli/journal-ownership-cli.test.ts",
+    "test/support/journal-ownership-preload.mjs"
   ],
   "sourceHashes": {
     "src/mounted/seed-mounted-module.ts": "2fb149978e279f34f8e781206af161792c5d02e7933e714c2a2ebeb713b1b6c3",
@@ -51,7 +53,9 @@
     "src/mounted/run-journal.ts": "d11252219311b22d8c65ed69493335f3e330efe74c73b46268c6c6f3fd21765f",
     "test/cli/curation-register-ownership-cli.test.ts": "fb7334d3888f5a5987c4bf38f2b6ed69e6babdfc8d2c8dec00bac0efbf6b54f3",
     "test/support/curation-ownership-preload.mjs": "35db12d4e3cf6b7cf40807ee4b2555d0aa244ee97e958d94f6a0edf2f8108498",
-    "test/support/journal-process.ts": "a1772f781812c6409e99cdaf56c9462ae368606f02f31c41a1346e7dd70ef025"
+    "test/support/journal-process.ts": "caa9e72eebbb5b758cb97966b689e11fd17da32bac071390b7531d7b3f0857a4",
+    "test/cli/journal-ownership-cli.test.ts": "22310b8895bf94e92613ea0273c9252939eac297e122cce9b25214a138e7bf20",
+    "test/support/journal-ownership-preload.mjs": "b2b5cd1ce101ec914028abc3d35d11ab2cbd651e6d3c47fd838149a116814acb"
   },
   "checks": {
     "seedFilesystem": "in sync",
@@ -59,10 +63,13 @@
     "curationRegister": "updated"
   },
   "fixtureTimingMaintenance": {
-    "previousSyncRevision": "1e9ec8b475e9c46ea9f6e6075728b5c8e55486dc",
-    "testedRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
-    "changedPaths": ["test/support/journal-process.ts"],
-    "resultsSha256": "f785785721e993facca5008e2acae9ced1f78dc4356c995640679c920eba02ce",
-    "survivingPids": []
+    "previousSyncRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
+    "testedRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
+    "changedPaths": [
+      "test/cli/journal-ownership-cli.test.ts",
+      "test/support/journal-ownership-preload.mjs",
+      "test/support/journal-process.ts"
+    ],
+    "recoveryResultsSha256": "d26d7be2b0e8d0f05cfe3d894a7e50dc345696b19eb54cb9dbcb91fb04812992"
   }
 }

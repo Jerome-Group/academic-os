@@ -133,9 +133,13 @@ it("reports a failing selected CLI journey and a clean retry through the public 
   }
 });
 
-for (const { profile, script } of [
-  { profile: "formal", script: "seed-ownership:check" },
-  { profile: "publication-formal", script: "control-publication:check" },
+for (const { profile, script, timeoutMs } of [
+  { profile: "formal", script: "seed-ownership:check", timeoutMs: 900_000 },
+  {
+    profile: "publication-formal",
+    script: "control-publication:check",
+    timeoutMs: 3_600_000,
+  },
 ])
   it(`propagates ${profile} profile failure and a restored retry through the public command`, async () => {
     const fixture = await mkdtemp(join(tmpdir(), "academic-formal-profile-"));
@@ -155,12 +159,25 @@ for (const { profile, script } of [
         }),
       );
       const sentinel = join(installation, "formal-sentinel.mjs");
+      const timerProbe = join(installation, "timer-probe.mjs");
+      await writeFile(
+        timerProbe,
+        `import { writeFileSync } from "node:fs";
+const schedule = globalThis.setTimeout;
+globalThis.setTimeout = (callback, delay, ...args) => {
+  if (delay >= 800_000) writeFileSync("profile-timeout", String(delay));
+  return schedule(callback, delay, ...args);
+};
+`,
+      );
       const environment = { ...process.env };
       delete environment.NODE_TEST_CONTEXT;
       const run = (log: string) =>
         spawnSync(
           process.execPath,
           [
+            "--import",
+            timerProbe,
             join(installation, "dist/src/cli.js"),
             "capabilities",
             "check",
@@ -193,6 +210,13 @@ for (const { profile, script } of [
       const retry = run("retry.json");
       assert.equal(retry.status, 0, retry.stdout + retry.stderr);
       assert.equal(JSON.parse(retry.stdout).outcome, "passed");
+      const observedTimeout = Number(
+        await readFile(join(installation, "profile-timeout"), "utf8"),
+      );
+      assert.ok(
+        observedTimeout > timeoutMs - 5_000 && observedTimeout <= timeoutMs,
+        `${profile} scheduled ${observedTimeout} ms, expected up to ${timeoutMs} ms`,
+      );
     } finally {
       await rm(fixture, { recursive: true, force: true });
     }

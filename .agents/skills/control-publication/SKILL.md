@@ -27,10 +27,15 @@ Use `--evidence-parent /absolute/private/directory` after `--` to choose its par
 Read the printed `results.json`, every model log, fixture `result.json`, `commands.json`, fault marker and mutation record at its original path.
 Require all required boundaries to have outcome `passed`, eight mapped public mutation failures and eight restored passes.
 Require the numeric/event checks, stable snapshots, expiry, bootstrap, CLI/MCP/extracted standalone journey and immutable byte readbacks.
+Require all nine native public contract suite receipts. Each suite runs serially with its own
+subprocess bound and retained stdout/stderr.
 Require all four orphan-append/barrier interruptions to retain the old physical attempt and select a different claimed attempt.
 Require the fresh competing-call schedule to keep both supplied expectations unchanged, refuse B as busy while A holds ownership, then refuse the unchanged B as stale after A succeeds. This schedule uses no crash.
-Require every owned direct child to have exited at command completion. The final
-summary uses the captured completion observations because the OS can reuse a numeric PID.
+The three durability cases keep their 30-second subprocess bounds and allow for all ten commands
+plus fixture setup and retained readback. Require every owned direct child to have exited at command completion. The final
+summary and fixture save checks use the captured exit or signal and completion observation.
+The OS can reuse a numeric PID after that observation. Stopped checkpoints record the observed
+wait in milliseconds and require the exact child marker within a 30-second fixture deadline.
 Read runtime process-group evidence at the individual fixture boundary.
 `model-only`, `failed` and `bug` are incomplete outcomes and exit nonzero.
 A `bug` result preserves a current-code counterexample. Never relabel it a passed gate.
@@ -90,8 +95,8 @@ fresh complete publication run. Preserve the earlier full-run identity and repor
 
 ## Native host policy
 
-Read `code-model-map.json` for the eleven source-bound properties and explicit reductions. Require21 TLC cases in every full run: six positive configurations and fifteen intentional counterexamples. Require the original eight and added eight actual-code mutant families, each with its predicted harmful observable and exact restored behavior. Read the native public-contract, repeated-history and unique-pressure results, planner accounting, physical output readbacks and actual produced/extracted-package evidence.
+Read `code-model-map.json` for the eleven source-bound properties and explicit reductions. Require 21 TLC cases in every full run: six positive configurations and fifteen intentional counterexamples. Require the original eight and added eight actual-code mutant families, each with its predicted harmful observable and exact restored behavior. Read the native public-contract, repeated-history and unique-pressure results, planner accounting, physical output readbacks and actual produced/extracted-package evidence.
 
 Native fixtures use the OS temporary directory. Set `TMPDIR`, `TMP` and `TEMP` to the same existing private directory on a supported local filesystem before building or running. Model outputs, logs and checker state may use a separate evidence parent. Never relax private-ancestry guards to accommodate an evidence volume. The runner retains fixture paths separately from model/log paths. Inspect SQLite sidecars through metadata only.
 
-Require the source-derived49/70 native row vectors and all six added selector-move rows. Preserve the source-profile accounting premises and finite historical replay limit. Completed output retrieval is required only after supported history loads and physically verifies. Generated retries reserve the next complete path and retained obligations, without an invented attempt ceiling. Source identity, exact scope/metadata/bytes, dependency resolution, filesystem and process behavior remain runtime obligations. No acquisition, corpus preservation, total heap/RSS, infinite completion, power-loss or malicious-bootstrap theorem follows.
+Require the source-derived 49/70 native row vectors and all six added selector-move rows. Preserve the source-profile accounting premises and finite historical replay limit. Completed output retrieval is required only after supported history loads and physically verifies. Generated retries reserve the next complete path and retained obligations, without an invented attempt ceiling. Source identity, exact scope/metadata/bytes, dependency resolution, filesystem and process behavior remain runtime obligations. No acquisition, corpus preservation, total heap/RSS, infinite completion, power-loss or malicious-bootstrap theorem follows.

@@ -31,11 +31,13 @@ import { publicationFixture } from "./fixtures.js";
 import { bindFixtureRuntime } from "./runtime-fixture.js";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const commandTimeoutMs = 30_000;
 
 for (const placement of ["namespace", "catalog", "nested"] as const)
   it(`completes replayed ${placement} parent barriers before success and leaves inspect read-only`, {
     skip: process.platform !== "darwin",
-    timeout: 60_000,
+    // Ten bounded commands plus fixture setup and retained readbacks.
+    timeout: 11 * commandTimeoutMs,
   }, async (context) => {
     const evidence = await mkdtemp(
       join(await realpath(tmpdir()), `publication-durability-${placement}-`),
@@ -55,7 +57,7 @@ for (const placement of ["namespace", "catalog", "nested"] as const)
       const result = spawnSync(process.execPath, args, {
         cwd: repository,
         encoding: "utf8",
-        timeout: 30_000,
+        timeout: commandTimeoutMs,
         maxBuffer: 16 * 1024 * 1024,
       });
       let aliveAfter = false;

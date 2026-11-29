@@ -18,7 +18,7 @@ import {
   preparePinnedTlc,
   tlcJavaEnvironment,
 } from "../seed-ownership/tlc-toolchain.mjs";
-import { alive, hash } from "./fixture.mjs";
+import { alive, commandCompleted, hash } from "./fixture.mjs";
 import { nativeModels } from "./native-models.mjs";
 import { nativeMutations } from "./native-runtime.mjs";
 import { verifySourceMap } from "./source-map.mjs";
@@ -106,6 +106,7 @@ function command(executable, args, cwd, label, env = process.env) {
 async function checked(executable, args, cwd, label, env) {
   const value = command(executable, args, cwd, label, env);
   await value.persist();
+  assert.equal(value.error, undefined, `${label}: ${value.error}`);
   assert.equal(value.status, 0, value.output);
   return value;
 }
@@ -400,26 +401,27 @@ try {
       root,
       "numeric-event-limits",
     );
-    await checked(
-      process.execPath,
-      [
-        "--test",
-        "--test-concurrency=1",
-        ...[
-          "bootstrap-request",
-          "generated-pending-host",
-          "native-policy",
-          "native-policy-admission",
-          "native-policy-boundary",
-          "runtime-consistency",
-          "policy-roots",
-          "host-results",
-          "packaged-policy",
-        ].map((name) => `dist/test/controls-publication/${name}.test.js`),
-      ],
-      root,
-      "native-public-contract",
-    );
+    for (const suite of [
+      "bootstrap-request",
+      "generated-pending-host",
+      "native-policy",
+      "native-policy-admission",
+      "native-policy-boundary",
+      "runtime-consistency",
+      "policy-roots",
+      "host-results",
+      "packaged-policy",
+    ])
+      await checked(
+        process.execPath,
+        [
+          "--test",
+          "--test-concurrency=1",
+          `dist/test/controls-publication/${suite}.test.js`,
+        ],
+        root,
+        `native-public-contract-${suite}`,
+      );
     await checked(
       process.execPath,
       [
@@ -459,8 +461,8 @@ try {
     };
     assert.equal(result.publicJourney.result.complete, true);
     assert.ok(
-      result.publicJourney.processes.every((process) => !alive(process.pid)),
-      "Public journey owned children ended",
+      result.publicJourney.processes.every(commandCompleted),
+      "Every public journey command recorded termination",
     );
     assert.ok(
       result.runtime.schedules.every(
@@ -525,10 +527,7 @@ try {
     ordinarySqliteSidecarContentAccess: false,
     retainedAtOriginalPaths: true,
   };
-  if (
-    result.outcome === "passed" &&
-    result.teardown.directPids.some(({ alive }) => alive)
-  ) {
+  if (result.outcome === "passed" && !result.commands.every(commandCompleted)) {
     result.outcome = "failed";
     result.error =
       "An owned direct command survived its completion observation.";

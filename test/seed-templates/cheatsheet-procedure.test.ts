@@ -7,7 +7,7 @@ const procedurePath = "seed-templates/docs/40 Cheatsheet Procedure.template.md";
 it("keeps independent source enumeration, preservation and frozen review gates explicit", async () => {
   const procedure = await readFile(procedurePath, "utf8");
   assert.match(procedure, /Read every selected source completely/u);
-  assert.match(procedure, /every numbered or\nlettered subpart/u);
+  assert.match(procedure, /every numbered or\s+lettered subpart/u);
   for (const gate of [
     "Source completeness",
     "Prior-content preservation",
@@ -32,14 +32,22 @@ it("keeps independent source enumeration, preservation and frozen review gates e
 
 it("keeps transformed generation under one authority and current build evidence", async () => {
   const procedure = await readFile(procedurePath, "utf8");
-  assert.match(procedure, /Declare exactly\none composition mode/u);
-  assert.match(procedure, /Transformations must\nbe materialized/u);
+  assert.match(procedure, /Declare exactly\s+one composition mode/u);
+  assert.match(procedure, /Transformations must\s+be materialized/u);
   assert.match(procedure, /fresh staging/u);
   assert.match(procedure, /full `pdftohtml -xml -hidden` output/u);
   assert.match(procedure, /resolve paths from the current report/u);
   assert.match(
     procedure,
-    /Unknown geometry or review\nobservations remain unknown/u,
+    /Unknown geometry or review\s+observations remain unknown/u,
   );
-  assert.match(procedure, /4 pt and four columns by\s+default/u);
+  assert.match(procedure, /native 4 pt and four columns/u);
+  assert.match(
+    procedure,
+    /`template --mode dense` or\s+`template --mode open-book` output\. Edit only its marked content/u,
+  );
+  assert.match(
+    procedure,
+    /`--template historical` only for an unchanged release/u,
+  );
 });

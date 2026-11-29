@@ -10,6 +10,7 @@
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
     "src/cheatsheet/review-package.ts": "50fca43f95339642e5c1601aa9c0427bf9ec81ef",
     "test/cheatsheet/canonical-template.test.ts": "8e9ea0a3807a18fa0c103b14739a5ffa5941a72b",
-    "test/cheatsheet/manifest-json.test.ts": "bb9b289ca210fbf39ab011bb11cd56fec1049f2c"
+    "test/cheatsheet/manifest-json.test.ts": "bb9b289ca210fbf39ab011bb11cd56fec1049f2c",
+    "test/seed-templates/cheatsheet-procedure.test.ts": "35ff09566ef9029085561b4b073b913a907398cc"
   }
 }

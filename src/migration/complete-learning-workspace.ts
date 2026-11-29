@@ -142,44 +142,63 @@ export async function completeLearningWorkspace(
           throw refusal("Staged workspace candidate changed.");
       }
     }
+    const entriesByPath = new Map(
+      plan.entries.map((entry) => [entry.path, entry]),
+    );
+    const checkEntry = async (entry: Entry, recover: boolean) => {
+      const actual = await observe(target.moduleRoot, entry.path, entry.kind);
+      const expected = claims.get(entry.path) ?? entry.before;
+      if (!line(actual).equals(line(expected))) {
+        if (!recover)
+          throw refusal(
+            `Workspace path changed before creation: ${entry.path}.`,
+          );
+        // A file linked before interruption remains bound to its retained mounted alias.
+        const index = plan.entries.indexOf(entry),
+          alias = aliasPath(entry.path, planSha256, index);
+        const aliasObservation = await observe(
+          target.moduleRoot,
+          alias,
+          "file",
+        );
+        const aliasClaim = await observeControlFiles(directory, [
+          `${index}.alias.json`,
+        ]);
+        if (
+          entry.before.kind !== "absent" ||
+          entry.kind !== "file" ||
+          claims.has(entry.path) ||
+          actual.kind !== "file" ||
+          aliasObservation.kind !== "file" ||
+          !line(actual).equals(line(aliasObservation)) ||
+          actual.sha256 !== entry.candidateSha256 ||
+          !readableSource(aliasClaim, `${index}.alias.json`).equals(
+            line(aliasObservation),
+          )
+        )
+          throw refusal(
+            `Workspace path changed or lacks an owned claim: ${entry.path}.`,
+          );
+        await retainExactFile(
+          join(directory, `${index}.claim.json`),
+          line(actual),
+        );
+        claims.set(entry.path, actual);
+      }
+    };
     const check = async () => {
       await checkAuthority();
-      for (const entry of plan.entries) {
-        const actual = await observe(target.moduleRoot, entry.path, entry.kind);
-        const expected = claims.get(entry.path) ?? entry.before;
-        if (!line(actual).equals(line(expected))) {
-          // A file linked before interruption remains bound to its retained mounted alias.
-          const index = plan.entries.indexOf(entry),
-            alias = aliasPath(entry.path, planSha256, index);
-          const aliasObservation = await observe(
-            target.moduleRoot,
-            alias,
-            "file",
-          );
-          const aliasClaim = await observeControlFiles(directory, [
-            `${index}.alias.json`,
-          ]);
-          if (
-            entry.before.kind !== "absent" ||
-            entry.kind !== "file" ||
-            claims.has(entry.path) ||
-            actual.kind !== "file" ||
-            aliasObservation.kind !== "file" ||
-            !line(actual).equals(line(aliasObservation)) ||
-            actual.sha256 !== entry.candidateSha256 ||
-            !readableSource(aliasClaim, `${index}.alias.json`).equals(
-              line(aliasObservation),
-            )
-          )
-            throw refusal(
-              `Workspace path changed or lacks an owned claim: ${entry.path}.`,
-            );
-          await retainExactFile(
-            join(directory, `${index}.claim.json`),
-            line(actual),
-          );
-          claims.set(entry.path, actual);
-        }
+      for (const entry of plan.entries) await checkEntry(entry, true);
+    };
+    const checkOperation = async (entry: Entry) => {
+      await checkAuthority();
+      const parts = entry.path.split("/");
+      for (let length = 1; length <= parts.length; length++) {
+        const path = parts.slice(0, length).join("/");
+        const planned = entriesByPath.get(path);
+        if (planned === undefined)
+          throw refusal("Workspace ancestor is not in the approved plan.");
+        await checkEntry(planned, false);
       }
     };
     await check();
@@ -189,7 +208,6 @@ export async function completeLearningWorkspace(
     );
     for (const [index, entry] of plan.entries.entries()) {
       if (entry.before.kind !== "absent" || claims.has(entry.path)) continue;
-      await check();
       await retainExactFile(
         join(directory, `${index}.intent.json`),
         line({
@@ -198,6 +216,7 @@ export async function completeLearningWorkspace(
           candidateSha256: entry.candidateSha256,
         }),
       );
+      await checkOperation(entry);
       const absolute = join(target.moduleRoot, entry.path);
       await ordinaryDirectory(dirname(absolute));
       if (entry.kind === "directory") await mkdir(absolute, { mode: 0o700 });
@@ -224,7 +243,7 @@ export async function completeLearningWorkspace(
           join(directory, `${index}.alias.json`),
           line(await observe(target.moduleRoot, relativeAlias, "file")),
         );
-        await checkAuthority();
+        await checkOperation(entry);
         await link(alias, absolute);
       }
       await syncDirectory(dirname(absolute));
@@ -241,10 +260,6 @@ export async function completeLearningWorkspace(
       claims.set(entry.path, claim);
     }
     await check();
-    await retainExactFile(
-      join(directory, "receipt.json"),
-      line({ ...report(plan, planSha256, "completed"), claims: [...claims] }),
-    );
     for (const [index, entry] of plan.entries.entries()) {
       if (entry.before.kind !== "absent" || entry.kind !== "file") continue;
       const relativeAlias = aliasPath(entry.path, planSha256, index);
@@ -256,6 +271,10 @@ export async function completeLearningWorkspace(
       await syncDirectory(dirname(join(target.moduleRoot, entry.path)));
     }
     await check();
+    await retainExactFile(
+      join(directory, "receipt.json"),
+      line({ ...report(plan, planSha256, "completed"), claims: [...claims] }),
+    );
     return report(plan, planSha256, "completed");
 
     async function checkAuthority() {

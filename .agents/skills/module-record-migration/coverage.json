@@ -101,8 +101,8 @@
     "src/commands/module-workspace-command.ts": "5b6898dc07333f2c401302db3db209e0b0d83451",
     "src/contract/learning-workspace.ts": "1429d6c7a1e0437896ce1f5743d9f6e418ec4f5d",
     "src/contract/load-module-contract.ts": "57d06cf2a0571d814b7c66b11719ebdf0cf008de",
-    "src/migration/complete-learning-workspace.ts": "8bcb3ee6a7c4901a4d0d40ee5647aa659188ec25",
+    "src/migration/complete-learning-workspace.ts": "ab9d129347b5c845d5c6dedfc381dac8438e0dbc",
     "src/migration/learning-workspace-plan.ts": "3bb27c8deb7b6a8d38125a9e65c8953ef06a9773",
-    "test/migration/learning-workspace-cli.test.ts": "43998464175d4532b5988a2cc3b8b890d637bc1d"
+    "test/migration/learning-workspace-cli.test.ts": "717561091a0ef4839f185d38a38b2b536fdbd6a3"
   }
 }

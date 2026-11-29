@@ -253,9 +253,7 @@
     "reason": "Main24ccc28 adds an inventory import and dispatch branch to the covered CLI. Publisher protocol sources, properties and bounds remain unchanged. Exact source mapping and the complete candidate model, boundary, mutation and restored-control proof pass at the integrated product revision. The ordinary clean committed run remains the final gate.",
     "sourceMaintenance": {
       "classification": "no effect on modeled publisher behavior",
-      "coveredChanges": [
-        "src/cli.ts"
-      ],
+      "coveredChanges": ["src/cli.ts"],
       "inventoryScan": "Read-only payload and metadata observation can advance access times. Imported top-level code performs no application filesystem operation.",
       "optionalInventoryLog": "Exclusive creation of an unclaimed external file. It does not acquire publisher ownership or append publisher evidence.",
       "externalWriterLimit": "Arbitrary concurrent cross-command writes and hostile ancestor replacement remain excluded. No global CLI write-free property is claimed.",
@@ -307,10 +305,7 @@
     ],
     "pendingCorrection": {
       "productRevision": "1fbd21e3018fd6b8d761beb707006eabec974298",
-      "issues": [
-        480,
-        481
-      ],
+      "issues": [480, 481],
       "classification": "product bug correction; P4 pending-classifier boundary remains runtime-checked",
       "newPublicRegressionCases": 6,
       "newBindings": [
@@ -343,9 +338,7 @@
   "taskDirectMaintenance": {
     "productRevision": "659e14ebf00e7523cb28730b12c9e70a43cbb8d5",
     "classification": "no effect on modeled control publication",
-    "coveredChanges": [
-      "src/operations/task-plan-tools.ts"
-    ],
+    "coveredChanges": ["src/operations/task-plan-tools.ts"],
     "previousSha256": "3eb3cb5ce7a1edba040813e66eaca7bcb6a59e9120f293a1ae9a691ef8896de4",
     "currentSha256": "664101a58ceb4623dafc00c3d2e9e40b5d479c964b71c8b7803b8c6cf9564d20",
     "unchangedSourceBindings": 108,
@@ -492,11 +485,7 @@
     ],
     "compatibility": {
       "encoding": "academic-os-native-inventory-helper/2",
-      "orderedSourcePaths": [
-        "scan.c",
-        "scan-core.c",
-        "scan-core.h"
-      ],
+      "orderedSourcePaths": ["scan.c", "scan-core.c", "scan-core.h"],
       "legacySingleFileSourceSha256": "0927868fce1f26a78232eca216b3b9d27f56686e86b982c3ae440b5fe37d2b33",
       "legacyStatus": "supported installed single-file helper route",
       "removalBoundary": "An explicit compatibility change must account for installed v1 helpers; absence of v2 encoding alone cannot authorize a new formatter."
@@ -564,9 +553,7 @@
     "productRevision": "77d9d05d67a4c80c46ad01de75b20c52ae31ff0a",
     "issue": 487,
     "classification": "no effect on modeled publication or runtime operations",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts"],
     "previousSha256": "7cfda3c38758214bc81c80ccc198dda4279345ec55731dea1d3cfb7b27051678",
     "currentSha256": "fdcca29e2c120937747bc7b1c445109009658babd2286b5f976ed59522341250",
     "unchangedSourceBindings": 163,
@@ -578,9 +565,7 @@
   "scannerUpstreamIntegration": {
     "mainRevision": "bac0a310c69a63fa2ea2293e4dcd623050ed1e0d",
     "priorScannerVerification": "773b2ec917507a695872607171f1141239567dbf",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts"],
     "classification": "capability-description only; no modeled or runtime operation change",
     "sourceBindings": 172,
     "priorScannerRuntimeEvidencePreserved": true,
@@ -759,9 +744,7 @@
         "reason": "Generation files retain each admitted schema. Readers expose verification:not-implemented only for v2 candidate-required controls. Matching retained requests still bypass new-plan validation and return their original binding."
       },
       {
-        "paths": [
-          "src/capabilities/catalog.ts"
-        ],
+        "paths": ["src/capabilities/catalog.ts"],
         "classification": "discovery metadata",
         "reason": "Adds structural test mappings plus the independently approved Tasks MCP envelope correction; no publication effect."
       },
@@ -782,10 +765,7 @@
     "compatibility": {
       "distinctRoles": 18,
       "supportedRoleSchemaPairs": 20,
-      "v2Roles": [
-        "learning-records",
-        "verification"
-      ],
+      "v2Roles": ["learning-records", "verification"],
       "headContractVersion": 8,
       "frozenSchemas": [
         "src/controls/schemas/control-generation-1.schema.json",
@@ -965,10 +945,7 @@
   },
   "workspaceCompletionMaintenance": {
     "baseRevision": "53e35699facb78b8a9e90275bac223f225d366ff",
-    "coveredChanges": [
-      "src/cli.ts",
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/cli.ts", "src/capabilities/catalog.ts"],
     "previousSourceHashes": {
       "src/cli.ts": "6405980cad36fc1392027a701560ed7df8bdd7a163fc6acfa95991ead0fc45f5",
       "src/capabilities/catalog.ts": "f9f65d82e30206e8e2fb492a6b270ab43fa09daf49c0845e8e1591601ce1c92e"

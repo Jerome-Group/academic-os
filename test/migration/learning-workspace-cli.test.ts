@@ -10,7 +10,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 import { withModuleRecordOwner } from "../../src/mounted/module-record-owner.js";
@@ -236,4 +236,100 @@ test("an interrupted unclaimed directory is preserved and refused", async (t) =>
   const inode = (await lstat(join(f.module, "70 Learning"))).ino;
   assert.notEqual((await runCli(...f.applyArgs(plan.planSha256))).exitCode, 0);
   assert.equal((await lstat(join(f.module, "70 Learning"))).ino, inode);
+});
+
+test("workspace withholds completion after late alias replacement or final preserved-file mutation", async (t) => {
+  for (const mutation of ["alias", "preserved"])
+    await t.test(mutation, async (t) => {
+      const f = await fixture(t);
+      await mkdir(join(f.module, "70 Learning/templates"), { recursive: true });
+      const custom = join(f.module, "70 Learning/templates/preamble.tex");
+      await writeFile(custom, "% owner custom source\n");
+      const staged = await f.stage(),
+        directory = join(
+          f.state,
+          "module-workspace-completions",
+          staged.planSha256,
+        );
+      const plan = JSON.parse(
+        await readFile(join(directory, "plan.json"), "utf8"),
+      );
+      const files = plan.entries.flatMap(
+        (
+          entry: { path: string; kind: string; before: { kind: string } },
+          index: number,
+        ) =>
+          entry.kind === "file" && entry.before.kind === "absent"
+            ? [{ index, path: entry.path }]
+            : [],
+      );
+      const first = files[0],
+        last = files.at(-1);
+      assert.ok(first && last);
+      const firstAlias = join(
+        f.module,
+        dirname(first.path),
+        `.workspace-${staged.planSha256}-${first.index}`,
+      );
+      const lastAlias = join(
+        f.module,
+        dirname(last.path),
+        `.workspace-${staged.planSha256}-${last.index}`,
+      );
+      const environment = await f.hook(
+        mutation === "alias"
+          ? `const original = fs.link; fs.link = async (...args) => { const result = await original(...args); if (String(args[1]) === ${JSON.stringify(join(directory, `${plan.entries.length - 1}.claim.json`))}) { await fs.unlink(${JSON.stringify(firstAlias)}); await fs.writeFile(${JSON.stringify(firstAlias)}, "unowned replacement"); } return result; };`
+          : `const original = fs.unlink; fs.unlink = async (...args) => { const result = await original(...args); if (String(args[0]) === ${JSON.stringify(lastAlias)}) await fs.writeFile(${JSON.stringify(custom)}, ${JSON.stringify("% changed after cleanup\n")}); return result; };`,
+      );
+      const result = await runCliWithEnvironment(
+        environment,
+        ...f.applyArgs(staged.planSha256),
+      );
+      assert.notEqual(result.exitCode, 0, result.stdout + result.stderr);
+      await assert.rejects(lstat(join(directory, "receipt.json")));
+      if (mutation === "alias") {
+        assert.equal(await readFile(firstAlias, "utf8"), "unowned replacement");
+        assert.notEqual(
+          (await runCli(...f.applyArgs(staged.planSha256))).exitCode,
+          0,
+        );
+        await assert.rejects(lstat(join(directory, "receipt.json")));
+      } else
+        assert.equal(
+          await readFile(custom, "utf8"),
+          "% changed after cleanup\n",
+        );
+    });
+});
+
+test("workspace creation bounds unrelated-file materialization checks to complete readbacks", {
+  skip: process.platform !== "darwin",
+}, async (t) => {
+  const f = await fixture(t);
+  await mkdir(join(f.module, "70 Learning/templates"), { recursive: true });
+  const custom = join(f.module, "70 Learning/templates/preamble.tex"),
+    counts = join(f.state, "path-checks.json");
+  await writeFile(custom, "% custom preserved file\n");
+  const staged = await f.stage();
+  const environment = await f.hook(
+    `const cp = (await import("node:child_process")).default; const sync = (await import("node:fs")).default; const original = cp.execFile; let unrelated=0, mounted=0; cp.execFile = (...args) => { if (args[0] === "/usr/bin/find" && Array.isArray(args[1])) { const path = String(args[1][1]); if(path.startsWith(${JSON.stringify(f.module)})) mounted++; if(path === ${JSON.stringify(custom)}) unrelated++; } return original(...args); }; const promisify = (await import("node:util")).promisify; const execute = promisify(original); cp.execFile[promisify.custom] = (...args) => { if (args[0] === "/usr/bin/find" && Array.isArray(args[1])) { const path=String(args[1][1]); if(path.startsWith(${JSON.stringify(f.module)})) mounted++; if(path === ${JSON.stringify(custom)}) unrelated++; } return execute(...args); }; process.on("exit",()=>sync.writeFileSync(${JSON.stringify(counts)},JSON.stringify({unrelated,mounted})));`,
+  );
+  const result = await runCliWithEnvironment(
+    environment,
+    ...f.applyArgs(staged.planSha256),
+  );
+  assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+  const measured = JSON.parse(await readFile(counts, "utf8"));
+  assert.ok(
+    measured.unrelated > 0 && measured.unrelated <= 3,
+    JSON.stringify(measured),
+  );
+  assert.ok(
+    measured.mounted <=
+      (staged.operations.length + staged.preserved.length) * 30,
+    JSON.stringify(measured),
+  );
+  t.diagnostic(
+    `full workspace ${staged.operations.length} missing entries: ${measured.mounted} mounted materialization checks; ${measured.unrelated} checks of unrelated preserved file`,
+  );
 });

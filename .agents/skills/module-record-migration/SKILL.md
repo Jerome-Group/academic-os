@@ -280,6 +280,11 @@ missing paths, selected offering and candidate bytes. `module workspace apply
 directories and repository-authored files. Require stable stage digests, unchanged
 custom files, selector and Definition, exclusive names, intact candidates,
 shared-owner refusal and inode-preserving retry.
+Full preflight and final readback cover every planned entry. Each creation reproves
+only its destination, planned ancestors and selected authority; repeat that proof
+after alias staging before linking. The synthetic full-workspace measurement must
+keep an unrelated preserved file to three materialization checks, rather than one
+scan per creation.
 
 Kill after a candidate link; require recovery through the retained alias identity.
 Kill after directory creation before its identity claim; require refusal with the
@@ -289,10 +294,14 @@ Run `WorkspaceCompletion.tla` with `workspace.cfg` and `workspace-view.mjs` thro
 pstack statechart in owned external scratch. Compare `workspace-chart.mmd`.
 `workspace-ignore-change.cfg` must break `CreateRequiresCurrent`;
 `workspace-skip-intent.cfg` must break `CreateRequiresIntent`.
-In a scratch compiled copy, disable the preflight path comparison in `check`.
+`workspace-receipt-early.cfg` must break `ReceiptRequiresReadback`.
+In a scratch compiled copy, disable the path comparison in `checkEntry`.
 The occupied-name fixture must fail because earlier missing directories were created
 before the conflict was refused. Redirect the per-entry intent to another name in
 a scratch compiled copy; the mkdir/link hooks must refuse before the effect.
+Move receipt retention before alias cleanup in a scratch compiled copy; the late
+alias-replacement fixture must detect the false completed receipt. Normal late
+alias or post-cleanup preserved-file changes must withhold that receipt.
 Restore and rerun the fixture and normal model.
 
 | Model step | Product boundary |
@@ -300,7 +309,7 @@ Restore and rerun the fixture and normal model.
 | Own, Retain | `withModuleRecordOwner`, complete `check`, retained apply and per-entry intents |
 | Create, Claim | exclusive `mkdir` or retained-alias `link`, directory sync, byte readback and immutable identity claim |
 | Interrupt, Resume, Refuse | claimed entries retain identities; unclaimed directories refuse; linked files recover only through the retained alias claim |
-| Reread | preserved/created entries and selected authority verified before the receipt |
+| Cleanup, Reread | owned aliases removed, then all preserved/created entries and selected authority verified before the receipt |
 
 Bounds: one entry, one authority/path change and interruption. A durable file-alias
 identity abstracts a recoverable file claim. The model does not prove syscall-race

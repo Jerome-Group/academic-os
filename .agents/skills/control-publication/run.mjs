@@ -18,7 +18,7 @@ import {
   preparePinnedTlc,
   tlcJavaEnvironment,
 } from "../seed-ownership/tlc-toolchain.mjs";
-import { alive, hash } from "./fixture.mjs";
+import { alive, commandCompleted, hash } from "./fixture.mjs";
 import { nativeModels } from "./native-models.mjs";
 import { nativeMutations } from "./native-runtime.mjs";
 import { verifySourceMap } from "./source-map.mjs";
@@ -459,8 +459,8 @@ try {
     };
     assert.equal(result.publicJourney.result.complete, true);
     assert.ok(
-      result.publicJourney.processes.every((process) => !alive(process.pid)),
-      "Public journey owned children ended",
+      result.publicJourney.processes.every(commandCompleted),
+      "Every public journey command recorded termination",
     );
     assert.ok(
       result.runtime.schedules.every(
@@ -525,10 +525,7 @@ try {
     ordinarySqliteSidecarContentAccess: false,
     retainedAtOriginalPaths: true,
   };
-  if (
-    result.outcome === "passed" &&
-    result.teardown.directPids.some(({ alive }) => alive)
-  ) {
+  if (result.outcome === "passed" && !result.commands.every(commandCompleted)) {
     result.outcome = "failed";
     result.error =
       "An owned direct command survived its completion observation.";

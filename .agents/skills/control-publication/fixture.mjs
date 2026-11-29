@@ -30,6 +30,15 @@ export const alive = (pid) => {
   }
 };
 
+export function commandCompleted({ pid, status, signal, aliveAfter }) {
+  return (
+    Number.isSafeInteger(pid) &&
+    pid > 0 &&
+    (Number.isInteger(status) || typeof signal === "string") &&
+    aliveAfter === false
+  );
+}
+
 export async function makeFixture(root, _parent, name, mutate) {
   const evidence = await mkdtemp(join(await realpath(tmpdir()), `${name}-`));
   await chmod(evidence, 0o700);
@@ -500,8 +509,8 @@ process.stdout.write(JSON.stringify(await dispatch(JSON.parse(readFileSync(0,"ut
       JSON.stringify(result, null, 2),
     );
     assert.ok(
-      commands.every((entry) => !alive(entry.pid)),
-      "All owned command PIDs ended",
+      commands.every(commandCompleted),
+      "Every owned command recorded termination",
     );
   };
   return {

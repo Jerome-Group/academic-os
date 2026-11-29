@@ -10,7 +10,9 @@ export async function synchronizeCheatsheetTemplateAssets(checked) {
   const assets = {};
   for (const name of names) {
     assets[name] = await readFile(
-      `seed-templates/70 Learning/templates/${name}.template.tex`,
+      name === "mathematics-cheatsheet-authoring"
+        ? `seed-templates/cheatsheet/${name}.template.tex`
+        : `seed-templates/70 Learning/templates/${name}.template.tex`,
       "utf8",
     );
   }

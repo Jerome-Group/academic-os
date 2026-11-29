@@ -25,6 +25,8 @@ import {
 } from "../../src/cheatsheet/toolchain.js";
 import type { CheatsheetConstraints } from "../../src/cheatsheet/types.js";
 
+import { loadModuleContract } from "../../src/contract/load-module-contract.js";
+
 const run = promisify(execFile);
 function constraints(mode: "dense" | "open-book"): CheatsheetConstraints {
   return {
@@ -256,4 +258,33 @@ The \Result{boundary terms} give the claimed identity.}
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+it("keeps the raw authoring skeleton outside mounted Module workspace seeds", async () => {
+  const contract = await loadModuleContract();
+  assert.equal(
+    contract.learningWorkspaceFiles[
+      "70 Learning/templates/mathematics-cheatsheet-authoring.tex"
+    ],
+    undefined,
+  );
+  for (const [path, bytes] of Object.entries(contract.learningWorkspaceFiles)) {
+    assert.equal(
+      /\{\{(?:LOCK|MODE|LOGO|PREAMBLE|CONTENT)\}\}/u.test(bytes),
+      false,
+      path,
+    );
+  }
+  const source = await readFile(
+    "seed-templates/cheatsheet/mathematics-cheatsheet-authoring.template.tex",
+    "utf8",
+  );
+  assert.match(source, /\{\{CONTENT\}\}/u);
+  assert.equal(
+    await readFile(
+      "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex",
+      "utf8",
+    ),
+    source,
+  );
 });

@@ -482,7 +482,8 @@ export const cliCapabilities: Capability[] = [
       "mounted content with --apply",
     ],
     [
-      "profile and definition; containment and exclusive publication",
+      "approved profile and definition; new Module seed selects canonical JSON records",
+      "containment and exclusive publication",
       "local same-host private state with reliable SQLite filesystem locking",
     ],
     "omit --apply",

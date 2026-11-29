@@ -31,6 +31,11 @@ asks for — [`docs/adr/0012`](adr/0012-a-date-is-a-calendar-day-and-a-stamp-is-
 5. Obtain confirmation.
 6. Preview the complete seed plan; apply only on explicit instruction.
 
+New Modules receive the four canonical JSON records and select them after all four
+payloads exist. The Source Map, Task Register and Textbook Register start empty. A
+legacy seed can resume only when the reconstructed plan exactly matches its retained
+journal. Use record migration for existing legacy Modules.
+
 **MF-SEED-002 (deterministic).** Seed is additive. A conflict blocks all planned creation. A new
 module is built in a uniquely marked staging folder and validated before its final directory is
 claimed exclusively. The journal records the root device/inode before additive publication, preserving
@@ -49,17 +54,16 @@ root and uses the uppercase module code alone. Resolve it only beneath the exact
 reject root escapes, symlinks, duplicate targets, case variants and unresolved cloud placeholders
 before inventory or writes.
 
-**MF-UNIVERSAL-001 (deterministic).** Every module folder contains:
+**MF-UNIVERSAL-001 (deterministic).** A Module with selected records contains the shared tree below.
+Legacy Module record paths are listed in [Module controls](#module-controls).
 
 ```text
 MODULE_CODE/
 ├── 00 Module Admin/
 │   ├── 00 Module Profile.md
-│   ├── 10 Module Definition.yaml
-│   ├── 20 Curation Register.jsonl
-│   ├── 30 Task Register.yaml
-│   ├── 40 Source Map.yaml
-│   └── 50 Textbook Register.yaml
+│   ├── 01 Module Records.json
+│   └── 20 Curation Register.jsonl
+├── .academic-os/module-records/
 ├── 10 Learning Materials/
 │   ├── 10 Lecture Materials/
 │   ├── 20 Textbook Chapters/

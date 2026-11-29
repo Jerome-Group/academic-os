@@ -7,7 +7,7 @@ Choose the route for the requested work and follow its pinned procedure.
 Read `CONTEXT.md` and `00 Module Admin/00 Module Profile.md`. Read
 `docs/00 Structure and Naming.md` before creating, naming, moving or placing files.
 
-## Record authority
+**Record authority**
 
 When `00 Module Admin/01 Module Records.json` exists, run
 `academic-os migration read-records --root <module-root> --json`. Use the selected
@@ -26,13 +26,14 @@ Read the route's procedure before acting in its area.
 - **Curation** — new NTULearn material into its canonical home:
   `docs/10 Curation Procedure.md`, recording in
   `00 Module Admin/20 Curation Register.jsonl`.
-- **Teaching** — `docs/20 Teaching Procedure.md`; resolve targets from the Source Map.
-- **Cheatsheets** — `docs/40 Cheatsheet Procedure.md`; start each new or revised sheet with
-  the installed skill's canonical template. Verify the exact layout and inspect the rendered pages.
+- **Teaching** — follow `docs/20 Teaching Procedure.md` and resolve targets from the Source Map.
+- **Cheatsheets** — follow `docs/40 Cheatsheet Procedure.md`. Start new and revised sheets with
+  the installed canonical template. Verify the exact layout and inspect the rendered pages.
 - **Tutorials** — curated sheets in `20 Tutorials/`; attempts, grading and
   writeups in `70 Learning/20 Tutorials/`: `docs/20 Teaching Procedure.md`.
-- **Textbooks** — `docs/30 Textbook Procedure.md`; append through the Textbook Register route.
-- **Tasks** — use the Tasks protocol below. The tools refresh the generated Task Register.
+- **Textbooks** — follow `docs/30 Textbook Procedure.md` and append through the Textbook Register route.
+- **Tasks** — start with `tasks_read_register` and follow the protocol below. The tools refresh
+  the generated Task Register.
 - **Assessments** — graded-work artifacts in `30 Assessments/`, placed per the structure doc.
   For worked solutions to assignments or past papers, read `docs/20 Teaching Procedure.md`.
 - **Projects/Labs** — `40 Projects and Labs/`, placed per the structure doc.

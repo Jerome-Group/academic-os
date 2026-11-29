@@ -4,9 +4,18 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   auditModule,
   readDefinitionContractVersion,
+  type ModuleAuditInput,
   type ModuleControls,
 } from "../conformance/index.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
+import { controlEvidence } from "../controls/evidence.js";
+import { moduleHeadPath } from "../controls/authority-paths.js";
+import {
+  readRecordAuthority,
+  readSelectedModuleRecords,
+  recordSelectorPath,
+} from "../controls/record-selection.js";
+import { legacySeedRecordPaths } from "../seed/create-module-seed-plan.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
 import type { SeedOperation, SeedPlan } from "../seed/index.js";
 import {
@@ -17,6 +26,14 @@ import { ensureMaterialized } from "./ensure-materialized.js";
 import { inventoryDirectory } from "./inventory-mounted-module.js";
 import { OperationalError } from "../operational-error.js";
 import { readModuleControls } from "./read-module-controls.js";
+import {
+  readModuleControlView,
+  selectedControlNames,
+} from "./read-module-control-view.js";
+import {
+  selectedControl,
+  selectedControlEvidence,
+} from "./read-selected-control.js";
 import type { ModuleSeedTargetIdentity } from "./seed-operation-journal.js";
 
 export interface OperationState {
@@ -38,10 +55,9 @@ export function seedTargetIdentity(
 }
 
 export function seedContractVersion(plan: SeedPlan): number | "unavailable" {
-  const definition = plan.operations.find(
-    ({ path }) => path === "00 Module Admin/10 Module Definition.yaml",
+  return readDefinitionContractVersion(
+    projectedSeedControls(plan).controls.definition,
   );
-  return readDefinitionContractVersion(definition?.contents);
 }
 
 export function publicSeedOperation(operation: SeedOperation) {
@@ -99,6 +115,16 @@ export async function inspectSeedTarget(
       `Existing target contains symbolic links: ${symlinks.map(({ path }) => path).join(", ")}.`,
     ];
   }
+  if (
+    plan.operations.some(({ path }) => path === recordSelectorPath) &&
+    entries.some(
+      ({ path }) => path === moduleHeadPath || legacySeedRecordPaths.has(path),
+    )
+  )
+    return [
+      "An existing record authority requires Module migration rather than seeding.",
+    ];
+
   const approvedRootPaths = new Set(
     plan.operations
       .map(({ path }) => path)
@@ -156,23 +182,12 @@ export async function auditProjectedSeedTarget(
     });
   }
   projectedEntries.sort((left, right) => left.path.localeCompare(right.path));
-  const contentsByPath = new Map(
-    plan.operations
-      .filter(({ contents }) => contents !== undefined)
-      .map(({ path, contents }) => [path, contents ?? ""]),
-  );
-  const controls = Object.fromEntries(
-    Object.entries(moduleControlPaths).flatMap(([name, path]) => {
-      const contents = contentsByPath.get(path);
-      return contents === undefined ? [] : [[name, contents]];
-    }),
-  ) as ModuleControls;
   const audit = auditModule(
     {
       moduleCode: plan.module,
       semester: plan.semester,
       inventory: { moduleCode: plan.module, entries: projectedEntries },
-      controls,
+      ...projectedSeedControls(plan),
     },
     await loadModuleContract(),
   );
@@ -190,15 +205,30 @@ export async function auditSeedRoot(
   root: string,
   plan: SeedPlan,
 ): Promise<string[]> {
+  const inventory = {
+    moduleCode: plan.module,
+    entries: await inventoryDirectory(root),
+  };
+  let observed: Pick<ModuleAuditInput, "controls" | "selectedControls">;
+  if (plan.operations.some(({ path }) => path === recordSelectorPath)) {
+    if (inventory.entries.some(({ path }) => legacySeedRecordPaths.has(path)))
+      return ["A legacy Module record appeared during JSON seed publication."];
+    const view = await readModuleControlView(root, inventory, plan.semester);
+    if (view.kind !== "selected")
+      return ["Seeded JSON authority could not be read back."];
+    observed = {
+      controls: view.controls,
+      selectedControls: view.selectedControls,
+    };
+  } else {
+    observed = { controls: await readModuleControls(root) };
+  }
   const audit = auditModule(
     {
       moduleCode: plan.module,
       semester: plan.semester,
-      inventory: {
-        moduleCode: plan.module,
-        entries: await inventoryDirectory(root),
-      },
-      controls: await readModuleControls(root),
+      inventory,
+      ...observed,
     },
     await loadModuleContract(),
   );
@@ -207,6 +237,52 @@ export async function auditSeedRoot(
     : audit.findings
         .filter(({ status }) => status !== "pass")
         .map(({ ruleId, path, evidence }) => `${ruleId} ${path}: ${evidence}`);
+}
+
+function projectedSeedControls(
+  plan: SeedPlan,
+): Pick<ModuleAuditInput, "controls" | "selectedControls"> {
+  const contentsByPath = new Map(
+    plan.operations.flatMap(({ path, contents }) =>
+      contents === undefined ? [] : [[path, contents] as const],
+    ),
+  );
+  const controls = Object.fromEntries(
+    Object.entries(moduleControlPaths).flatMap(([name, path]) => {
+      const contents = contentsByPath.get(path);
+      return contents === undefined ? [] : [[name, contents]];
+    }),
+  ) as ModuleControls;
+  const files = plan.operations.flatMap((operation) =>
+    operation.kind === "file" &&
+    (operation.path === recordSelectorPath ||
+      operation.path.startsWith(".academic-os/module-records/"))
+      ? [
+          {
+            kind: "file" as const,
+            path: operation.path,
+            bytes: seedFileBytes(operation),
+          },
+        ]
+      : [],
+  );
+  const authority = readRecordAuthority(plan.module, files);
+  if (authority.kind !== "selected") return { controls };
+  const selection = {
+    ...authority,
+    ...readSelectedModuleRecords(authority, files),
+    evidence: controlEvidence(files),
+  };
+  Object.assign(
+    controls,
+    Object.fromEntries(
+      Object.entries(selectedControlNames).map(([name, kind]) => [
+        name,
+        selectedControl(selection, kind).text,
+      ]),
+    ),
+  );
+  return { controls, selectedControls: selectedControlEvidence(selection) };
 }
 
 export async function inspectSeedOperation(

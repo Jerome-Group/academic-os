@@ -28,7 +28,11 @@
     "test/support/curation-ownership-preload.mjs",
     "test/support/journal-process.ts",
     "test/cli/journal-ownership-cli.test.ts",
-    "test/support/journal-ownership-preload.mjs"
+    "test/support/journal-ownership-preload.mjs",
+    "src/commands/seed-command.ts",
+    "src/seed/create-module-seed-plan.ts",
+    "test/cli/seed-cli.test.ts",
+    "test/mounted/seed-mounted-module.test.ts"
   ],
   "sourceHashes": {
     "src/mounted/seed-mounted-module.ts": "2fb149978e279f34f8e781206af161792c5d02e7933e714c2a2ebeb713b1b6c3",
@@ -36,7 +40,7 @@
     "src/mounted/seed-mounted-target.ts": "25dcf40b4501108249dd1b9964ab58c8cf0252a447ccb5a80929667201f85817",
     "src/mounted/execute-seed-operations.ts": "aaae11b752b42847c966d95d7eb1fcdeccbec99edaba101c6e117bd1bb71f432",
     "src/mounted/seed-operation-journal.ts": "3186e68ed9703189e767f55e5f6a9e8d0ccf15bed5adc615cc57ef04bd503106",
-    "src/mounted/seed-target-state.ts": "7eba622f1cabe949344028372ee6fee5bfcfe6aa2a3804c4aa09f4603b34ebca",
+    "src/mounted/seed-target-state.ts": "da054df2cd7441b7f700b4aefad36028f1acda3ff07edc257304b465e16141b3",
     "src/mounted/seed-ownership.ts": "9228e89919dc7d0dc0b6159c089497f9f177f9aa36d45611d2832545470687f2",
     "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
     "src/repair/execute-repair.ts": "cb2e6c2994c8bfb3be7063d2e59c5747cb7034b2273eefdd5034bdd9dc60984b",
@@ -55,7 +59,11 @@
     "test/support/curation-ownership-preload.mjs": "35db12d4e3cf6b7cf40807ee4b2555d0aa244ee97e958d94f6a0edf2f8108498",
     "test/support/journal-process.ts": "caa9e72eebbb5b758cb97966b689e11fd17da32bac071390b7531d7b3f0857a4",
     "test/cli/journal-ownership-cli.test.ts": "22310b8895bf94e92613ea0273c9252939eac297e122cce9b25214a138e7bf20",
-    "test/support/journal-ownership-preload.mjs": "b2b5cd1ce101ec914028abc3d35d11ab2cbd651e6d3c47fd838149a116814acb"
+    "test/support/journal-ownership-preload.mjs": "b2b5cd1ce101ec914028abc3d35d11ab2cbd651e6d3c47fd838149a116814acb",
+    "src/commands/seed-command.ts": "800bfe5037316b0b568d65816c840f3a77c04005a57c2cce06a3389692cd0dba",
+    "src/seed/create-module-seed-plan.ts": "dd84d9c5f4ec06a764ec89972fbddcd936e7e60ebcf934b0a4da4e805f3c595e",
+    "test/cli/seed-cli.test.ts": "51ec79fa41ab435ffb2ed5bd0fc2409845aef5ddb64bbb608c7e51bd19002f8d",
+    "test/mounted/seed-mounted-module.test.ts": "be92f9796c65c4e4ff1c422dd9ff0b3c79585a6afa3eddb2b94e2334e0340998"
   },
   "checks": {
     "seedFilesystem": "in sync",

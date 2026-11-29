@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "docs/module-folder-contract.md": "459eacd66762a4c1b2448efdfe2881d79321202a",
+    "docs/module-folder-contract.md": "e8899856298d4ab960eeedc81115379296c711c6",
     "scripts/generate-control-types.mjs": "492dca71176ab6ac8c87ebcdac7b29e2dcb08feb",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "b106fb813057636d13988796db29291a40dd49dc",
-    "src/capabilities/catalog.ts": "d521d5c3135453c1ef0e8780a74c0a41af373853",
+    "src/capabilities/catalog.ts": "2137d0482500409f72b418b73058635edd7e9213",
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
     "src/cli.ts": "5f32091b4d5cfcd09f19e80d47f00194785976af",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",

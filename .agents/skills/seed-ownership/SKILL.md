@@ -5,6 +5,12 @@ description: Check seed, repair journal, and curation register ownership after c
 
 # Check seed ownership
 
+New Module seed publication places the selected JSON authority after all four immutable
+record payloads. Run `node --test dist/test/cli/seed-cli.test.js` for preview, publication,
+legacy recovery and exact selector readback. Require an empty ordered Source Map, an
+unbound empty Task Register, an empty Textbook Register and the approved Definition.
+Check that the published tree has no legacy Module Admin YAML paths.
+
 A seed writes through proved directory identities and deletes only unchanged artifacts its journal proves it created.
 Otherwise a retry can write outside its approved folder or delete unrelated academic bytes.
 Curation commands retain every confirmed register append while cooperating writers share one canonical owner.

@@ -715,7 +715,7 @@ describe("seedMountedModule", () => {
           if (!injected && checkpoint === "during-publication") {
             injected = true;
             await writeFile(
-              join(moduleAdmin, "10 Module Definition.yaml"),
+              join(moduleAdmin, "01 Module Records.json"),
               "conflict\n",
             );
           }
@@ -739,7 +739,7 @@ describe("seedMountedModule", () => {
       true,
     );
 
-    await rm(join(moduleAdmin, "10 Module Definition.yaml"));
+    await rm(join(moduleAdmin, "01 Module Records.json"));
     const inspected = await seedMountedModule(
       fixture.config,
       fixture.plan,

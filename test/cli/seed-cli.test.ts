@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   access,
   lstat,
@@ -26,10 +27,7 @@ import { createModuleSeedPlan } from "../../src/seed/index.js";
 import {
   learningWorkspacePaths,
   learningWorkspaceTemplatePaths,
-  seededSourceMap,
 } from "../fixtures/learning-workspace.js";
-import { seededTaskRegister } from "../fixtures/task-register.js";
-import { seededTextbookRegister } from "../fixtures/textbook-register.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
 import { runCli } from "../support/run-cli.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
@@ -41,6 +39,12 @@ import {
 } from "../../src/contract/pinned-documents.js";
 
 const temporaryRoots: string[] = [];
+const legacyAdminPaths = universalPaths.filter(
+  ([path]) => path.startsWith("00 Module Admin/") && path.endsWith(".yaml"),
+);
+const selectedStructure = universalPaths.filter(
+  ([path]) => !legacyAdminPaths.some(([legacy]) => legacy === path),
+);
 
 afterEach(async () => {
   await Promise.all(
@@ -243,9 +247,30 @@ describe("academic-os seed", () => {
     };
     assert.equal(report.outcome, "preview");
     assert.match(human.stdout, /Outcome: preview/u);
+    const operations = report.operations.map(({ kind, path }) => [path, kind]);
     assert.deepEqual(
-      report.operations.map(({ kind, path }) => [path, kind]),
-      [...universalPaths, ...learningWorkspacePaths],
+      operations.slice(
+        0,
+        selectedStructure.length + learningWorkspacePaths.length,
+      ),
+      [...selectedStructure, ...learningWorkspacePaths],
+    );
+    const records = operations.slice(
+      selectedStructure.length + learningWorkspacePaths.length,
+    );
+    assert.deepEqual(records.at(-1), [
+      "00 Module Admin/01 Module Records.json",
+      "file",
+    ]);
+    assert.equal(
+      records.filter(
+        ([path, kind]) => path?.endsWith(".json") && kind === "file",
+      ).length,
+      5,
+    );
+    assert.equal(
+      operations.some(([path]) => path?.endsWith(".yaml")),
+      false,
     );
     await assert.rejects(access(fixture.moduleRoot));
     assert.deepEqual(await readdir(fixture.semesterRoot), []);
@@ -273,7 +298,7 @@ describe("academic-os seed", () => {
     assert.equal(result.exitCode, 0);
     assert.equal(JSON.parse(result.stdout).outcome, "completed");
     for (const [relativePath, kind] of [
-      ...universalPaths,
+      ...selectedStructure,
       ...learningWorkspacePaths,
     ]) {
       const metadata = await lstat(join(fixture.moduleRoot, relativePath));
@@ -360,28 +385,51 @@ describe("academic-os seed", () => {
         true,
       );
     });
-    const seededMap = await readFile(
-      join(fixture.moduleRoot, "00 Module Admin/40 Source Map.yaml"),
-      "utf8",
+    for (const [path] of legacyAdminPaths)
+      await assert.rejects(access(join(fixture.moduleRoot, path)), {
+        code: "ENOENT",
+      });
+    const readback = await runCli(
+      "migration",
+      "read-records",
+      "--root",
+      fixture.moduleRoot,
+      "--json",
     );
-    recordBehaviorEvidence("MF-LEARNING-002", () => {
-      assert.equal(seededMap.includes(seededSourceMap), true);
-    });
-    const seededRegister = await readFile(
-      join(fixture.moduleRoot, "00 Module Admin/30 Task Register.yaml"),
-      "utf8",
+    assert.equal(readback.exitCode, 0, readback.stderr);
+    const { outcome, hashes } = JSON.parse(readback.stdout);
+    assert.equal(outcome, "selected");
+    assert.equal(Object.keys(hashes).length, 4);
+    const readRecord = async (role: string) => {
+      const body = await readFile(
+        join(
+          fixture.moduleRoot,
+          ".academic-os/module-records",
+          role,
+          `${hashes[role]}.json`,
+        ),
+      );
+      assert.equal(
+        createHash("sha256").update(body).digest("hex"),
+        hashes[role],
+      );
+      const envelope = JSON.parse(body.toString("utf8"));
+      assert.equal(envelope.kind, role);
+      return envelope.record;
+    };
+    const seededMap = await readRecord("source-map");
+    recordBehaviorEvidence("MF-LEARNING-002", () =>
+      assert.deepEqual(seededMap, { units: [] }),
     );
-    recordBehaviorEvidence("MF-TASKS-001", () => {
-      assert.equal(seededRegister.includes(seededTaskRegister), true);
-      assert.equal(seededRegister.includes("list_id"), false);
-    });
-    const seededCuts = await readFile(
-      join(fixture.moduleRoot, "00 Module Admin/50 Textbook Register.yaml"),
-      "utf8",
+    const seededRegister = await readRecord("task-register");
+    recordBehaviorEvidence("MF-TASKS-001", () =>
+      assert.deepEqual(seededRegister, { tasks: [] }),
     );
-    recordBehaviorEvidence("MF-TEXTBOOK-003", () => {
-      assert.equal(seededCuts.includes(seededTextbookRegister), true);
-    });
+    const seededCuts = await readRecord("textbook-register");
+    recordBehaviorEvidence("MF-TEXTBOOK-003", () =>
+      assert.deepEqual(seededCuts, { extractions: [] }),
+    );
+    assert.equal((await readRecord("definition")).module.code, "MH2100");
   });
 
   it("refuses an incompatible existing target without changing its content [MF-SEED-002]", async () => {
@@ -745,52 +793,67 @@ describe("academic-os seed", () => {
     }
   });
 
-  it("reports an interrupted seed deterministically through the compiled CLI before resume", async () => {
-    const fixture = await seedFixture();
-    const plan = createModuleSeedPlan({
-      module: "MH2100",
-      semester: "Y2S1",
-      profile: await readFile(fixture.profilePath, "utf8"),
-      definition: await readFile(fixture.definitionPath, "utf8"),
-      contract: testModuleContract,
-    });
-    let interrupted = false;
-    await assert.rejects(
-      seedMountedModule(fixture.localConfig, plan, "apply", {
-        checkpoint: async ({ checkpoint }) => {
-          if (!interrupted && checkpoint === "during-publication") {
-            interrupted = true;
-            throw new Error("synthetic CLI interruption");
-          }
-        },
-      }),
-      /synthetic CLI interruption/u,
-    );
-    const arguments_ = [
-      "seed",
-      "--config",
-      fixture.configPath,
-      "--profile",
-      fixture.profilePath,
-      "--definition",
-      fixture.definitionPath,
-      "--apply",
-    ];
-    const json = await runCli(...arguments_, "--json");
-    const repeatedJson = await runCli(...arguments_, "--json");
-    const human = await runCli(...arguments_);
-    const repeatedHuman = await runCli(...arguments_);
-    assert.equal(json.exitCode, 1);
-    assert.equal(repeatedJson.stdout, json.stdout);
-    assert.equal(repeatedHuman.stdout, human.stdout);
-    assert.equal(JSON.parse(json.stdout).outcome, "safely-resumable");
-    assert.match(human.stdout, /Outcome: safely-resumable/u);
-    for (const evidence of JSON.parse(json.stdout).evidence) {
-      assert.equal(human.stdout.includes(`Evidence: ${evidence}`), true);
-    }
+  for (const format of [undefined, "legacy-yaml"] as const) {
+    it(`reports an interrupted ${format === "legacy-yaml" ? "legacy YAML" : "JSON"} seed deterministically through the compiled CLI before resume`, async () => {
+      const fixture = await seedFixture();
+      const plan = createModuleSeedPlan({
+        module: "MH2100",
+        semester: "Y2S1",
+        profile: await readFile(fixture.profilePath, "utf8"),
+        definition: await readFile(fixture.definitionPath, "utf8"),
+        contract: testModuleContract,
+        ...(format === undefined ? {} : { recordFormat: format }),
+      });
+      let interrupted = false;
+      await assert.rejects(
+        seedMountedModule(fixture.localConfig, plan, "apply", {
+          checkpoint: async ({ checkpoint }) => {
+            if (!interrupted && checkpoint === "during-publication") {
+              interrupted = true;
+              throw new Error("synthetic CLI interruption");
+            }
+          },
+        }),
+        /synthetic CLI interruption/u,
+      );
+      const arguments_ = [
+        "seed",
+        "--config",
+        fixture.configPath,
+        "--profile",
+        fixture.profilePath,
+        "--definition",
+        fixture.definitionPath,
+        "--apply",
+      ];
+      const json = await runCli(...arguments_, "--json");
+      const repeatedJson = await runCli(...arguments_, "--json");
+      const human = await runCli(...arguments_);
+      const repeatedHuman = await runCli(...arguments_);
+      assert.equal(json.exitCode, 1);
+      assert.equal(repeatedJson.stdout, json.stdout);
+      assert.equal(repeatedHuman.stdout, human.stdout);
+      assert.equal(JSON.parse(json.stdout).outcome, "safely-resumable");
+      assert.match(human.stdout, /Outcome: safely-resumable/u);
+      for (const evidence of JSON.parse(json.stdout).evidence) {
+        assert.equal(human.stdout.includes(`Evidence: ${evidence}`), true);
+      }
 
-    const resumed = await runCli(...arguments_, "--resume", "--json");
-    assert.equal(resumed.exitCode, 0);
-    assert.equal(JSON.parse(resumed.stdout).outcome, "completed");
-  });
+      const resumed = await runCli(...arguments_, "--resume", "--json");
+      assert.equal(resumed.exitCode, 0);
+      assert.equal(JSON.parse(resumed.stdout).outcome, "completed");
+      const read = await runCli(
+        "migration",
+        "read-records",
+        "--root",
+        fixture.moduleRoot,
+        "--json",
+      );
+      assert.equal(read.exitCode, 0, read.stdout);
+      assert.equal(
+        JSON.parse(read.stdout).outcome,
+        format === "legacy-yaml" ? "legacy" : "selected",
+      );
+    });
+  }
 });

@@ -3,6 +3,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { encodeCheatsheetManifestJson } from "../dist/src/cheatsheet/manifest-json.js";
+import {
+  recordSelectorPath,
+  selectedRecordReferences,
+} from "../dist/src/controls/record-selection.js";
+import { line } from "../dist/src/migration/record-activation-plan.js";
 import { createModuleSeedPlan } from "../dist/src/seed/create-module-seed-plan.js";
 import { loadModuleContract } from "../dist/src/contract/load-module-contract.js";
 const workspace = await mkdtemp(
@@ -11,6 +17,8 @@ const workspace = await mkdtemp(
 const root = join(workspace, "Modules/Y2S1/MH2100");
 const personal = "10 Learning Materials/30 Personal Notes";
 const support = `${personal}/support/midterm-aid`;
+const issuedPath = "NTULearn/synthetic-notice.md";
+const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const source = `Synthetic acceptance source; not actual MH2100 coursework.
 Assessment: synthetic midterm, one A4 color page, body >= 10pt, two columns allowed.
 Scope: limits of difference quotients, derivative at a point, chain rule.
@@ -84,43 +92,70 @@ for (const operation of seedPlan.operations) {
   }
 }
 await mkdir(join(root, support), { recursive: true });
-await writeFile(join(root, "NTULearn/synthetic-notice.md"), source);
+await writeFile(join(root, issuedPath), source);
 const annotatedPath = "NTULearn/annotated-lecture.md";
 await writeFile(
   join(root, annotatedPath),
   "# Synthetic annotated lecture\nCheck the domain before cancelling.\n",
 );
-await writeFile(
-  join(root, "00 Module Admin/40 Source Map.yaml"),
-  "units:\n  Unit 1:\n    topics: [Derivative, Chain rule]\n    lectures: [NTULearn/synthetic-notice.md]\n    textbook: []\n    tutorials: []\n",
+const selectorFile = join(root, recordSelectorPath);
+const selector = JSON.parse(await readFile(selectorFile, "utf8"));
+const sourceMap = line({
+  kind: "source-map",
+  record: {
+    units: [
+      {
+        unit: "Unit 1",
+        source: {
+          topics: ["Derivative", "Chain rule"],
+          lectures: [issuedPath],
+          textbook: [],
+          tutorials: [],
+        },
+      },
+    ],
+  },
+  schemaVersion: 1,
+});
+selector.records["source-map"] = hash(sourceMap);
+const selection = selectedRecordReferences(selector).find(
+  ({ kind }) => kind === "source-map",
 );
+await writeFile(join(root, selection.path), sourceMap);
+await writeFile(selectorFile, line(selector));
 const runtime =
   process.env.CHEATSHEET_RUNTIME_PATH ??
   join(process.cwd(), "skills/cheatsheet/scripts/cheatsheet-tool.mjs");
-const manifestPath = `${support}/manifest.yaml`;
+const manifestPath = `${support}/manifest.json`;
 const command = (operation, flags = []) =>
   JSON.parse(
     execFileSync(
       process.execPath,
-      [
-        runtime,
-        operation,
-        "--module-root",
-        root,
-        ...(["verify", "package-review"].includes(operation)
-          ? ["--template", "historical"]
-          : []),
-        ...flags,
-      ],
+      [runtime, operation, "--module-root", root, ...flags],
       { encoding: "utf8", stdio: "pipe" },
     ),
   );
+const historicalRelease = (operation, flags) =>
+  command(operation, ["--template", "historical", ...flags]);
 const prepare = command("prepare", [
   "--module-code",
   "MH2100",
   "--assessment",
   "midterm",
 ]);
+if (
+  !prepare.selectedControls?.records.some(
+    ({ path, sha256 }) =>
+      path === selection.path && sha256 === selection.digest,
+  ) ||
+  !prepare.candidates.some(
+    ({ path, sha256, unit }) =>
+      path === issuedPath && sha256 === hash(source) && unit === "Unit 1",
+  )
+)
+  throw new Error(
+    "Preparation missed the selected Source Map and issued source.",
+  );
 if (!prepare.inventory.unmappedFiles.includes(annotatedPath))
   throw new Error("Preparation missed an unmapped annotated lecture.");
 if (
@@ -218,8 +253,7 @@ execFileSync(
   { cwd: join(root, personal), stdio: "ignore" },
 );
 const pdf = await readFile(join(root, personal, "Synthetic Midterm Aid.pdf"));
-const hash = (b) => createHash("sha256").update(b).digest("hex");
-const manifest = `schema_version: 1
+const manifestInput = `schema_version: 1
 artifact:
   id: midterm-aid
   title: Synthetic midterm aid
@@ -251,13 +285,16 @@ release:
   pdf_sha256: ${hash(pdf)}
   review: {status: unreviewed}
 `;
-await writeFile(join(root, support, "manifest.yaml"), manifest);
+const manifest = encodeCheatsheetManifestJson(manifestInput);
+await writeFile(join(root, manifestPath), manifest);
 await writeFile(
   join(root, support, "coverage.csv"),
   "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,notice,Q1,derivative,required,condensed,Q1,\nq2,notice,Q2,chain-rule,required,condensed,Q2,\nq3,notice,Q3,corner,required,condensed,Q3,\n",
 );
 const audit = command("audit", ["--manifest", manifestPath]);
-const verify = command("verify", [
+if (audit.manifest.format !== "canonical-json")
+  throw new Error("Audit did not read the canonical JSON manifest.");
+const verify = historicalRelease("verify", [
   "--manifest",
   manifestPath,
   "--evidence-directory",
@@ -418,18 +455,23 @@ const fit = command("fit", [
   "--measurements",
   join(workspace, "measurements.json"),
 ]);
-const packaged = command("package-review", [
+const packaged = historicalRelease("package-review", [
   "--manifest",
   manifestPath,
   "--destination",
   join(workspace, "review"),
 ]);
+if (
+  (await readFile(join(workspace, "review/evidence/manifest.json"), "utf8")) !==
+  manifest
+)
+  throw new Error("Review packaging changed the canonical manifest bytes.");
 const packagedPdfHash = hash(
   await readFile(join(workspace, "review", "Synthetic Midterm Aid.pdf")),
 );
 let repeatPackageRefused = false;
 try {
-  command("package-review", [
+  historicalRelease("package-review", [
     "--manifest",
     manifestPath,
     "--destination",
@@ -445,7 +487,7 @@ if (
   ) !== packagedPdfHash
 )
   throw new Error("Repeated packaging did not preserve published bytes.");
-command("package-review", [
+historicalRelease("package-review", [
   "--manifest",
   manifestPath,
   "--destination",
@@ -499,7 +541,7 @@ ${body}
     { cwd: join(root, personal), stdio: "pipe" },
   );
   const releasePdfHash = hash(await readFile(join(root, releasePdf)));
-  const changedManifest = manifest
+  const changedManifest = manifestInput
     .replaceAll("midterm-aid", `${mode}-layout`)
     .replaceAll("Synthetic Midterm Aid", title)
     .replaceAll(hash(tex), hash(sourceTex))
@@ -516,7 +558,7 @@ ${body}
     join(root, folder, "coverage.csv"),
     "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,notice,Q1,derivative,required,verbatim,Q1,\n",
   );
-  const report = command("verify", [
+  const report = historicalRelease("verify", [
     "--manifest",
     path,
     "--evidence-directory",
@@ -538,7 +580,7 @@ ${String.raw`The \Method{limit step} cancels a nonzero increment. `.repeat(850)}
 );
 if (openBook.report.pageCount < 3)
   throw new Error("Open-book content did not flow beyond two pages.");
-command("package-review", [
+historicalRelease("package-review", [
   "--manifest",
   openBook.path,
   "--destination",

@@ -13,13 +13,6 @@ import {
   seedMountedModule,
   seedMountedResearchProject,
 } from "../mounted/index.js";
-import { resolveConfiguredRoots } from "../mounted/resolve-configured-roots.js";
-import { seedTargetIdentity } from "../mounted/seed-target-state.js";
-import {
-  readSeedJournal,
-  seedJournalPath,
-  seedPlanDigest,
-} from "../mounted/seed-operation-journal.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
 import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import {
@@ -162,28 +155,17 @@ async function runModuleSeed(
     contract: await loadModuleContract(),
   };
   const plan = createModuleSeedPlan(input);
-  const roots = await resolveConfiguredRoots(target);
-  const identity = seedTargetIdentity(roots.semesterRoot, plan);
-  const { journal } = await readSeedJournal(
-    seedJournalPath(roots.stateRoot, identity),
-  );
-  let approved = plan;
-  if (
-    journal !== undefined &&
-    journal.started.planDigest !== seedPlanDigest(plan)
-  ) {
-    const legacy = createModuleSeedPlan({
-      ...input,
-      recordFormat: "legacy-yaml",
-    });
-    if (journal.started.planDigest === seedPlanDigest(legacy))
-      approved = legacy;
-  }
   return await seedMountedModule(
     target,
-    approved,
+    plan,
     parsed.apply ? "apply" : "preview",
-    { resume: parsed.resume },
+    {
+      resume: parsed.resume,
+      legacyPlan: createModuleSeedPlan({
+        ...input,
+        recordFormat: "legacy-yaml",
+      }),
+    },
   );
 }
 

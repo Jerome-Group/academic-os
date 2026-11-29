@@ -163,3 +163,11 @@ grading accuracy, mathematical proof, verification execution or accepted evaluat
 The 21 bounded model cases and stale-symbol negative control supplement the retained native full
 proof. A model-only run remains incomplete and exits 1. The 115 crash schedules and 16 actual-code
 mutant families are historical evidence at their recorded revision, not fresh Module execution.
+
+## Seed journal ownership applicability
+
+The historical Module seed-plan read moved from the CLI into the acquired journal owner.
+The mounted adapter now selects the matching historical plan before inspecting or auditing it.
+This restores the seed owner model's existing read boundary.
+The complete seed ownership candidate passed; `seedJournalOwnershipMaintenance` records its exact local candidate, fetchable equivalent source revision and result digest.
+The two affected seed applicability hashes advance. The publisher-native proof retains its recorded source revision.

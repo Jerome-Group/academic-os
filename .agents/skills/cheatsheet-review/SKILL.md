@@ -60,3 +60,9 @@ JSON verification/packaging, and unchanged historical YAML package bytes. Conver
 returns source/candidate digests and exact bytes without mounted writes. Its caller stages outside
 the Module and owns fresh mounted-write preconditions. The review model still binds the exact PDF;
 the compiled manifest fixture supplies JSON syntax, path and byte-preservation evidence.
+
+Run `node scripts/synthetic-cheatsheet-journey.mjs` to check the shipped helper against a seeded
+Module with a selected Source Map and no Admin YAML. Require the issued source digest and the
+selected Source Map path and digest in preparation, canonical JSON in the audit, and the same
+manifest bytes in the review package. The separate historical layout controls retain explicit
+compatibility mode.

@@ -35,8 +35,10 @@ CLI journeys assert gap reporting, human/JSON output, read-only behavior, siblin
 Source Map assertions preserve accepted legacy paths. The exercise CLI journey selects a cross-unit review block and refuses unknown units, unavailable, linked or empty sources. Its output names `units`, never an invented single governing `unit`.
 Native selection needs no generated candidate or configuration file; generated `module activity` keeps its separate control-evidence boundary.
 The subprocess journey invokes the shipped cheatsheet runtime through preparation, audit, fitting, verification and review packaging.
-It finds an unmapped annotated lecture, verifies and packages a flowing 8 pt open-book guide,
-and rejects an exact two-page dense sheet with underfilled columns.
+It checks the selected Source Map path and digest, the mapped notice digest and an unmapped annotated lecture.
+It audits the JSON manifest and checks its exact bytes in the review package.
+Historical controls verify and package a flowing 8 pt open-book guide and reject an exact two-page dense sheet with underfilled columns.
+The compiled manifest fixture also verifies and packages an exact canonical template through the current CLI defaults.
 It checks stale sources, interrupted authoring, staged regeneration, explicit reference presentation, frozen mathematics preservation and package retries.
 Run the helper doctor through the same executable discovery as verify/package-review.
 The navigation fixture compiles the complete shared specimen and checks all eight actual column starts

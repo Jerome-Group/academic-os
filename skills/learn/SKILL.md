@@ -60,7 +60,9 @@ They are the module's, not this skill's, and a remembered copy is a stale one:
 - `docs/20 Teaching Procedure.md` — how a session is conducted and what it leaves behind
 - `70 Learning/templates/preferences.md` — how the Owner is taught
 - `70 Learning/preferences.local.md`, when present — standing preferences for this module
-- `00 Module Admin/40 Source Map.yaml` — the units, and which files each one means
+- The Source Map and its ordered units. Follow `AGENTS.md` and run
+  `academic-os migration read-records --root <module-root> --json` for selected records.
+  For a legacy Module, read `00 Module Admin/40 Source Map.yaml`.
 
 ## 3. Resolve the activity target
 

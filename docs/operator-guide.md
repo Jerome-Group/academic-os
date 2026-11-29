@@ -492,7 +492,9 @@ node dist/src/cli.js tasks provision --config academic-os.config.json \
 The command reports what it would do — `would adopt` for an exact title match, `would create` for
 a missing one — and creates nothing and writes no register. A Module title is its code; a Research
 project title is `taskListTitle` or its folder name. Adding `--apply` adopts or creates the list and
-writes the target's `30 Task Register.yaml` carrying its exact ID.
+writes the target's Task Register with the exact list ID. Selected Modules use the
+JSON record and selector under their shared owner. Legacy Modules and Research projects
+use their existing Task Register file.
 
 Seeding writes the register before the list exists, so a register naming no list is one waiting
 for this command: provisioning adopts or creates the list and writes the ID into the skeleton it
@@ -950,10 +952,10 @@ optional unseeded `70 Learning/preferences.local.md` overlay.
 The Teaching workspace is seeded whole, for every module, whether or not that module will use it:
 the four activity areas under `70 Learning` with their `records/`, the LaTeX template set and
 teaching preferences in `templates/`, and `GLOSSARY.md`, `RESOURCES.md` and `REVISIT.md`. Beside
-them in Module Admin, `40 Source Map.yaml` is seeded declaring no units; the Lecture-units the
-workspace reads it for are filled in from the module research. `30 Task Register.yaml` is seeded the
-same way — `tasks: []` and no list, which `tasks provision` fills — and `50 Textbook Register.yaml`
-as `extractions: []`, which the Textbook procedure appends to as chapters are cut off the shelf. The
+the workspace, `00 Module Admin/01 Module Records.json` selects the Definition and the
+three initially empty JSON records. Module research fills the ordered Source Map,
+`tasks provision` binds the unbound Task Register to its list, and the Textbook
+procedure appends each documented extraction. The
 eleven files in `templates/` are required by name, so the set survives; a `.tex` among them is the
 module's to edit where the difference is functional, so audit checks that it is there rather than
 diffing it back. `preferences.md` is the exception and is diffed, under MF-AGENTS-004 with the rest

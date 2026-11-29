@@ -1,7 +1,20 @@
 import { parseDocument } from "yaml";
 
 import type { ModuleContract } from "../conformance/module-contract.js";
-import { validateDefinition } from "../conformance/validate-definition.js";
+import {
+  type ValidatedDefinition,
+  validateDefinition,
+} from "../conformance/validate-definition.js";
+import { writtenControlPaths } from "../conformance/control-paths.js";
+import { sha256 } from "../controls/canonical-json.js";
+import type { ModuleJsonRecord } from "../controls/generated/module-json-record-1.js";
+import type { ModuleRecordSelector } from "../controls/generated/module-record-selector-1.js";
+import {
+  recordSelectorPath,
+  selectedRecordReferences,
+} from "../controls/record-selection.js";
+import { projectModuleRecord } from "../migration/module-records.js";
+import { line } from "../migration/record-activation-plan.js";
 import { deriveContextualStructure } from "../conformance/contextual-structure.js";
 import {
   interpolateModuleCode,
@@ -38,8 +51,13 @@ export function createModuleSeedPlan(input: {
   profile: string;
   definition: string;
   contract: ModuleContract;
+  recordFormat?: "legacy-yaml";
 }): SeedPlan {
   const definition = readSeedDefinition(input);
+  const useLegacy = input.recordFormat === "legacy-yaml";
+  const selected = useLegacy
+    ? undefined
+    : seedSelectedRecords(input.definition, definition);
   const contextualStructure = deriveContextualStructure(input.definition);
   const claude =
     "# Claude Code\n\nRead `AGENTS.md` completely before working in this module folder.\n";
@@ -57,11 +75,15 @@ export function createModuleSeedPlan(input: {
   );
   const contentsByPath = new Map<string, string>([
     ["00 Module Admin/00 Module Profile.md", input.profile],
-    ["00 Module Admin/10 Module Definition.yaml", input.definition],
     ["00 Module Admin/20 Curation Register.jsonl", ""],
-    ["00 Module Admin/30 Task Register.yaml", seededTaskRegister],
-    ["00 Module Admin/40 Source Map.yaml", seededSourceMap],
-    ["00 Module Admin/50 Textbook Register.yaml", seededTextbookRegister],
+    ...(useLegacy
+      ? ([
+          [writtenControlPaths.definition, input.definition],
+          [writtenControlPaths.taskRegister, seededTaskRegister],
+          [writtenControlPaths.sourceMap, seededSourceMap],
+          [writtenControlPaths.textbookRegister, seededTextbookRegister],
+        ] as const)
+      : []),
     ["CLAUDE.md", claude],
     ["CONTEXT.md", context],
     ...pinnedDocumentNames.map((name): [string, string] => [
@@ -72,9 +94,16 @@ export function createModuleSeedPlan(input: {
   return {
     module: input.module,
     semester: input.semester,
-    blockers: definition.blockers,
+    blockers: [...definition.blockers, ...(selected?.blockers ?? [])],
     operations: [
-      ...structureOperations(input.contract.universalStructure, contentsByPath),
+      ...structureOperations(
+        useLegacy
+          ? input.contract.universalStructure
+          : input.contract.universalStructure.filter(
+              ([path]) => !legacySeedRecordPaths.has(path),
+            ),
+        contentsByPath,
+      ),
       ...structureOperations(input.contract.learningWorkspace, workspaceFiles),
       ...[...workspaceFiles]
         .filter(([path]) => !workspaceStructure.has(path))
@@ -83,8 +112,92 @@ export function createModuleSeedPlan(input: {
         kind: "directory" as const,
         path,
       })),
+      ...(selected?.operations ?? []),
     ],
   };
+}
+
+export const legacySeedRecordPaths = new Set<string>([
+  writtenControlPaths.definition,
+  writtenControlPaths.sourceMap,
+  writtenControlPaths.taskRegister,
+  writtenControlPaths.textbookRegister,
+]);
+
+function seedSelectedRecords(
+  source: string,
+  definition: ReturnType<typeof readSeedDefinition>,
+): { blockers: string[]; operations: SeedOperation[] } {
+  const empty: SeedOperation[] = [];
+  const identity = definition.identity;
+  if (!identity || definition.blockers.length > 0)
+    return { blockers: [], operations: empty };
+  if (identity.semester !== 1 && identity.semester !== 2)
+    return {
+      blockers: ["Selected Module seed requires a numbered offering semester."],
+      operations: empty,
+    };
+
+  const candidate = projectModuleRecord(
+    "definition",
+    identity.code,
+    Buffer.from(source),
+  );
+  if (candidate.outcome !== "projected")
+    return {
+      blockers: [
+        `Definition cannot be projected to canonical JSON (${candidate.code}).`,
+      ],
+      operations: empty,
+    };
+
+  const payloads = {
+    definition: Buffer.from(candidate.bytes),
+    "source-map": seedRecord("source-map", { units: [] }),
+    "task-register": seedRecord("task-register", { tasks: [] }),
+    "textbook-register": seedRecord("textbook-register", { extractions: [] }),
+  };
+  const selector: ModuleRecordSelector = {
+    kind: "module-record-selector",
+    schemaVersion: 1,
+    identity: {
+      code: identity.code,
+      academicYear: identity.academicYear,
+      semester: identity.semester,
+    },
+    records: {
+      definition: sha256(payloads.definition),
+      "source-map": sha256(payloads["source-map"]),
+      "task-register": sha256(payloads["task-register"]),
+      "textbook-register": sha256(payloads["textbook-register"]),
+    },
+  };
+  const operations: SeedOperation[] = [
+    { kind: "directory", path: ".academic-os" },
+    { kind: "directory", path: ".academic-os/module-records" },
+  ];
+  const payloadByRole = new Map(Object.entries(payloads));
+  for (const { kind, path } of selectedRecordReferences(selector)) {
+    const payload = payloadByRole.get(kind);
+    if (payload === undefined) throw new Error("Invalid seed record role.");
+    operations.push(
+      { kind: "directory", path: `.academic-os/module-records/${kind}` },
+      { kind: "file", path, contents: payload.toString("utf8") },
+    );
+  }
+  operations.push({
+    kind: "file",
+    path: recordSelectorPath,
+    contents: line(selector).toString("utf8"),
+  });
+  return { blockers: [], operations };
+}
+
+function seedRecord(
+  kind: ModuleJsonRecord["kind"],
+  record: Record<string, unknown>,
+) {
+  return line({ kind, record, schemaVersion: 1 });
 }
 
 function structureOperations(
@@ -104,6 +217,7 @@ function readSeedDefinition(input: {
   definition: string;
 }): {
   title: string;
+  identity?: ValidatedDefinition;
   blockers: string[];
 } {
   const document = parseDocument(input.definition, {
@@ -136,6 +250,7 @@ function readSeedDefinition(input: {
   );
   return {
     title: value.module.title,
+    ...(validation.definition ? { identity: validation.definition } : {}),
     blockers: validation.findings
       .filter(({ status }) => status !== "pass")
       .map(

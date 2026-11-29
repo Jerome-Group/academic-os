@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
-    "docs/module-folder-contract.md": "459eacd66762a4c1b2448efdfe2881d79321202a",
-    "src/capabilities/catalog.ts": "d521d5c3135453c1ef0e8780a74c0a41af373853",
+    "docs/module-folder-contract.md": "e8899856298d4ab960eeedc81115379296c711c6",
+    "src/capabilities/catalog.ts": "2137d0482500409f72b418b73058635edd7e9213",
     "src/cli.ts": "5f32091b4d5cfcd09f19e80d47f00194785976af",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",

@@ -27,6 +27,10 @@ async function readSkillText(): Promise<string> {
 describe("the learn skill", () => {
   it("routes an explicit materialized folder without seeding or implicit personal discovery", async () => {
     const skill = await readFile("skills/learn/SKILL.md", "utf8");
+    assert.match(
+      skill,
+      /academic-os migration read-records --root <module-root> --json/u,
+    );
     assert.match(skill, /When the Owner supplies an absolute folder path/u);
     assert.match(
       skill,

@@ -6,7 +6,7 @@
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
-    "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "b106fb813057636d13988796db29291a40dd49dc",
+    "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "a2cc15bac54d0fb3f3c1c7125ee7288051e1f504",
     "src/capabilities/catalog.ts": "2137d0482500409f72b418b73058635edd7e9213",
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
     "src/cli.ts": "5f32091b4d5cfcd09f19e80d47f00194785976af",
@@ -94,6 +94,9 @@
     "test/migration/selected-record-update-cli.test.ts": "7fc7281e8ecc4c4e597251680411ced42f72c6a9",
     "test/migration/textbook-stage-cli.test.ts": "f4db44be54a456017dfda4cf2bc5805cb7f4b933",
     "test/mounted/inspect-mounted-module.test.ts": "9cf99232aaaa194ca82bc4e44365da9795cfbf21",
-    "test/tasks/selected-task-register-store.test.ts": "5d9896de459c7cf25fce28b237f3ccd4c50059f3"
+    "test/tasks/selected-task-register-store.test.ts": "5d9896de459c7cf25fce28b237f3ccd4c50059f3",
+    "skills/cheatsheet/SKILL.md": "8c0b467f41a6478e4fafa3559a9564e16fc2b5a1",
+    "skills/cheatsheet/scripts/find-candidates.zsh": "3dd86d8acb2f09b68459da6b44dea383504fd6e9",
+    "test/skills/cheatsheet-boundary.test.ts": "8b7e8559148e3ba1a6b70820c90acaa9da846541"
   }
 }

@@ -21,10 +21,12 @@ Completion: exactly one module folder is selected.
 
 ## 2. Load local authority
 
-Read the selected folder's `AGENTS.md`, `00 Module Admin/00 Module Profile.md`,
-`00 Module Admin/10 Module Definition.yaml`, `00 Module Admin/40 Source Map.yaml` and
-`docs/40 Cheatsheet Procedure.md`. Follow further pointers only for branches the requested operation
-reaches.
+Read the selected folder's `AGENTS.md`, `00 Module Admin/00 Module Profile.md` and
+`docs/40 Cheatsheet Procedure.md`. Resolve Definition and ordered Source Map through the Module's
+record-authority route: run `academic-os migration read-records --root <module-root> --json`.
+Use the selected immutable records when present. Use legacy YAML only when that read proves no
+selector exists; invalid selectors, hashes or missing selected roles require reconciliation.
+Follow further pointers only for branches the requested operation reaches.
 
 Completion: the requested operation, artifact if supplied, user constraints and applicable local
 instructions are identified.
@@ -36,7 +38,8 @@ Follow the pinned procedure for every operation. On create/revise, activate
 [the required pstack skills](references/verification-skills.md) at the indicated steps.
 Run bundled `scripts/cheatsheet-tool.mjs schema` before creating evidence. The helper needs Node 24
 and runs against a Module root. Use the [JSON manifest example](references/manifest-example.json)
-for the record shape. Record a passed review only with the exact reviewed PDF digest.
+for the canonical JSON record shape. New/revised releases use `manifest.json`; preview deterministic
+encoding with `manifest-json`. Preserve historical YAML and frozen packages as issued. Record a passed review only with the exact reviewed PDF digest.
 Keep optional construction provenance separate from the top-level TeX authoring authority.
 For open book, use `open-book`, two columns, and an 8-point body for the example's default.
 Set the page limit from the assessment rules. For create/revise, emit `scripts/cheatsheet-tool.mjs template --mode dense` (or `open-book`)

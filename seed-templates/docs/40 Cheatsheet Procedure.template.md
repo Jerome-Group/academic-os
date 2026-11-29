@@ -7,7 +7,7 @@ Keep coursework and evidence private to the Module.
 
 The `/cheatsheet` route supplies `cheatsheet-tool.mjs`. Run `schema` before creating evidence;
 use its current command and measurement schemas. Commands name this Module root and the
-module-relative `support/<artifact-id>/manifest.yaml`; no repository configuration is needed.
+module-relative `support/<artifact-id>/manifest.json`; no repository configuration is needed.
 For create/revise, execute the installed skill's `references/verification-skills.md` at the named
 steps. It routes the shared Module verifier and the sheet-specific formal skill.
 
@@ -163,8 +163,15 @@ a second authoring authority. This lets later shared-template upgrades preserve 
 
 ## 3. Declare one authoring authority
 
-Maintain `support/<artifact-id>/manifest.yaml` (schema version 1) and `coverage.csv`. Declare exactly
-one composition mode: `self-contained`, where the top-level release TeX is authoritative, or
+Maintain canonical `support/<artifact-id>/manifest.json` (schema version 1) and `coverage.csv`.
+Use `manifest-json --module-root <root> --manifest <path>` to preview deterministic conversion or
+normalize a draft JSON record. Stage its exact candidate text outside the Module; bind the source
+and candidate SHA-256 before a caller-managed mounted replacement. Preserve the original
+bytes and verify the installed candidate. One artifact has exactly one active manifest authority;
+a sibling YAML/JSON pair refuses every read. New/revised verify and package operations require JSON.
+Unchanged historical YAML remains readable; verify/package use `--template historical` and preserve
+its exact bytes. Frozen history and review packages retain their original records and checksums.
+Declare exactly one composition mode: `self-contained`, where the top-level release TeX is authoritative, or
 `fragments`, where ordered digested files under `support/<artifact-id>/content/` are authoritative
 and their exact concatenation produces the release TeX. Edit the declared authority.
 

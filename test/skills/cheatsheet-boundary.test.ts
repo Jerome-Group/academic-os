@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import {
+  cp,
   mkdir,
   mkdtemp,
   readFile,
@@ -30,6 +31,11 @@ describe("the cheatsheet router skill", () => {
     assert.match(skill, /disable-model-invocation: true/u);
     assert.match(manifest, /allow_implicit_invocation: false/u);
     assert.match(skill, /docs\/40 Cheatsheet Procedure\.md/u);
+    assert.match(skill, /migration read-records/u);
+    assert.doesNotMatch(
+      skill,
+      /10 Module Definition\.yaml|40 Source Map\.yaml/u,
+    );
     assert.match(skill, /create.*revise.*audit.*verify.*package-review/su);
     assert.doesNotMatch(skill, /latexmk|coverage\.csv|body-size floor/u);
   });
@@ -111,4 +117,42 @@ describe("the cheatsheet router skill", () => {
       await rm(fixture, { recursive: true, force: true });
     }
   });
+});
+
+it("discovers selector-only Modules from an actual copied skill without YAML fallback", {
+  skip: process.platform !== "darwin",
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "cheatsheet-selector-discovery-"));
+  try {
+    const installed = join(root, "installed");
+    await cp("skills/cheatsheet", installed, { recursive: true });
+    const module = join(
+      root,
+      "cloud/GoogleDrive-test/My Drive/Modules/Y2S1/MH2500",
+    );
+    const admin = join(module, "00 Module Admin");
+    await mkdir(admin, { recursive: true });
+    await mkdir(join(module, "docs"));
+    await writeFile(
+      join(module, "docs/40 Cheatsheet Procedure.md"),
+      "procedure",
+    );
+    for (const selector of ["01 Module Records.json", "00 Module.json"]) {
+      await writeFile(join(admin, selector), "{}");
+      const local = await run(
+        join(installed, "scripts/find-candidates.zsh"),
+        [],
+        { cwd: admin },
+      );
+      assert.equal(local.stdout.trim(), await realpath(module));
+      const explicit = await run(
+        join(installed, "scripts/find-candidates.zsh"),
+        ["MH2500", join(root, "cloud"), join(root, "volumes")],
+      );
+      assert.equal(explicit.stdout.trim(), await realpath(module));
+      await rm(join(admin, selector));
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

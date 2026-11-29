@@ -51,3 +51,12 @@ continuation for body cues, labels and emphasis on the reviewed digest.
 
 Compare the Git blobs in [coverage.json](coverage.json) when you change the named surfaces. Update the binding only
 after checking the new procedure, implementation and suites together.
+
+## Manifest format boundary
+
+Run `node --test dist/test/cheatsheet/manifest-json.test.js` after building the helper.
+Require deterministic canonical JSON, refusal of competing or surprising authorities, current
+JSON verification/packaging, and unchanged historical YAML package bytes. Conversion preview
+returns source/candidate digests and exact bytes without mounted writes. Its caller stages outside
+the Module and owns fresh mounted-write preconditions. The review model still binds the exact PDF;
+the compiled manifest fixture supplies JSON syntax, path and byte-preservation evidence.

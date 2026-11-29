@@ -5,7 +5,7 @@ import { sha256Bytes } from "../checksum.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
 import { buildCheatsheetReleaseSource } from "./authoring.js";
 import { parseCheatsheetCoverage } from "./coverage.js";
-import { parseCheatsheetManifest } from "./manifest.js";
+import { readCheatsheetManifestDocument } from "./manifest-json.js";
 import { resolveModuleFile } from "./module-path.js";
 import type { CheatsheetCoverageItem, CheatsheetManifest } from "./types.js";
 
@@ -28,16 +28,13 @@ export async function loadCheatsheetEvidence(input: {
   manifestPath: string;
   requireCanonicalTemplate?: boolean;
 }): Promise<CheatsheetEvidence> {
-  const manifestRead = await readCheatsheetModuleText(
-    input.moduleRoot,
-    input.manifestPath,
-  );
+  const manifestRead = await readCheatsheetManifestDocument({
+    moduleRoot: input.moduleRoot,
+    manifestPath: input.manifestPath,
+    requireJson: input.requireCanonicalTemplate ?? false,
+  });
   const manifestText = manifestRead.text;
-  const manifest = parseCheatsheetManifest(manifestText);
-  const expectedManifestPath = `${manifest.artifact.support}/manifest.yaml`;
-  if (input.manifestPath !== expectedManifestPath) {
-    throw new Error(`Manifest path must be ${expectedManifestPath}.`);
-  }
+  const manifest = manifestRead.manifest;
   const coverageRead = await readCheatsheetModuleText(
     input.moduleRoot,
     manifest.coverage,

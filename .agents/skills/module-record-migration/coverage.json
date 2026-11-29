@@ -3,9 +3,9 @@
   "sourceBlobs": {
     "docs/module-folder-contract.md": "c2d148aa43815ecd434050b3f16272345eeedddd",
     "scripts/generate-control-types.mjs": "492dca71176ab6ac8c87ebcdac7b29e2dcb08feb",
-    "seed-templates/docs/10 Curation Procedure.template.md": "fe6d057282c59da9f4626e4cc145086a6477a7c6",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "e62f0f9a296be66777e979819d13bad8b139704c",
-    "seed-templates/docs/30 Textbook Procedure.template.md": "794b59b70b2358b430e7f45af2df0324345c3add",
+    "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
+    "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "2fe50252297acc47956005536a90976f7455e571",
     "src/capabilities/catalog.ts": "1402d3c38c94b68ca4c564679d7a4bf6e45b85ac",
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",

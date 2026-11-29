@@ -169,7 +169,7 @@ earlier copy standing, so both walk in as new items and both build one curated n
 issue curates and the earlier is `source-only`, its evidence naming the issue that took the name.
 Which is newer is read from the source — a release date in the filename, a stated revision, one
 text carrying the other's with more added — and that date belongs to the evidence rather than to
-the name, so a Learning record, a `40 Source Map.yaml` entry or a task pointing at the curated copy
+the name, so a Learning record, a Source Map entry or a task pointing at the curated copy
 survives the reissue. Where the earlier issue is already placed, the newer replaces it and
 superseding lines record both, under the comparison an update arrival gets: a placed copy that has
 been worked on holds its ground and parks.

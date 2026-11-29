@@ -4,10 +4,20 @@ Choose the route for the requested work and follow its pinned procedure.
 
 ## Start here
 
-Read `CONTEXT.md` (how material is named and classified here) and
-`00 Module Admin/00 Module Profile.md` (what this module is). Before
-creating, naming, moving or placing any file, read
-`docs/00 Structure and Naming.md` — the ground rules every route presumes.
+Read `CONTEXT.md` and `00 Module Admin/00 Module Profile.md`. Read
+`docs/00 Structure and Naming.md` before creating, naming, moving or placing files.
+
+## Record authority
+
+When `00 Module Admin/01 Module Records.json` exists, run
+`academic-os migration read-records --root <module-root> --json`. Use the selected
+Definition, ordered Source Map, Task Register and Textbook Register. A missing role needs
+reconciliation through its route. Stop on an invalid selector or digest.
+For a Module without a selector, use the legacy paths in the structure guide.
+
+Use `academic-os module records preview` then `apply` with the same exact selector and
+canonical candidate digests for authorized Definition, Source Map and Textbook Register edits.
+Use the Tasks protocol for Task updates and the Curation Procedure for the JSONL register.
 
 ## Routes
 
@@ -16,25 +26,17 @@ Read the route's procedure before acting in its area.
 - **Curation** — new NTULearn material into its canonical home:
   `docs/10 Curation Procedure.md`, recording in
   `00 Module Admin/20 Curation Register.jsonl`.
-- **Teaching** — lectures, exercise sets, revision and past papers in `70 Learning/`:
-  `docs/20 Teaching Procedure.md`, with activity targets in
-  `00 Module Admin/40 Source Map.yaml` and optional module conduct in
-  `70 Learning/preferences.local.md`.
-- **Cheatsheets** — source-led releases in `10 Learning Materials/30 Personal Notes/`:
-  `docs/40 Cheatsheet Procedure.md`.
+- **Teaching** — `docs/20 Teaching Procedure.md`; resolve targets from the Source Map.
+- **Cheatsheets** — `docs/40 Cheatsheet Procedure.md`; start each new or revised sheet with
+  the installed skill's canonical template. Verify the exact layout and inspect the rendered pages.
 - **Tutorials** — curated sheets in `20 Tutorials/`; attempts, grading and
   writeups in `70 Learning/20 Tutorials/`: `docs/20 Teaching Procedure.md`.
-- **Textbooks** — chapters into `10 Learning Materials/20 Textbook Chapters/`:
-  `docs/30 Textbook Procedure.md`, recording in
-  `00 Module Admin/50 Textbook Register.yaml`.
-- **Tasks** — Owner-authorized live task changes follow the Tasks protocol below. The live list mirrors into `00 Module Admin/30 Task Register.yaml`;
-  this generated register is refreshed through the tools rather than edited by hand.
+- **Textbooks** — `docs/30 Textbook Procedure.md`; append through the Textbook Register route.
+- **Tasks** — use the Tasks protocol below. The tools refresh the generated Task Register.
 - **Assessments** — graded-work artifacts in `30 Assessments/`, placed per the structure doc.
   For worked solutions to assignments or past papers, read `docs/20 Teaching Procedure.md`.
 - **Projects/Labs** — `40 Projects and Labs/`, placed per the structure doc.
-- **Maintenance** — structure questions, definition and profile updates:
-  `docs/00 Structure and Naming.md` and
-  `00 Module Admin/10 Module Definition.yaml`.
+- **Maintenance** — use `docs/00 Structure and Naming.md` for the structure, Definition and Profile.
 
 **Tasks protocol**
 

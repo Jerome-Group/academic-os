@@ -31,7 +31,8 @@ Require all nine native public contract suite receipts. Each suite runs serially
 subprocess bound and retained stdout/stderr.
 Require all four orphan-append/barrier interruptions to retain the old physical attempt and select a different claimed attempt.
 Require the fresh competing-call schedule to keep both supplied expectations unchanged, refuse B as busy while A holds ownership, then refuse the unchanged B as stale after A succeeds. This schedule uses no crash.
-Require every owned direct child to have exited at command completion. The final
+The three durability cases keep their 30-second subprocess bounds and allow for all ten commands
+plus fixture setup and retained readback. Require every owned direct child to have exited at command completion. The final
 summary and fixture save checks use the captured exit or signal and completion observation.
 The OS can reuse a numeric PID after that observation. Stopped checkpoints record the observed
 wait in milliseconds and require the exact child marker within a 30-second fixture deadline.

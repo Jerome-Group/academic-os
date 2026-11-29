@@ -1,7 +1,7 @@
 {
-  "syncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
+  "syncRevision": "7a0a9139002f3e6fbfa7fe1cec4f0f880745dc40",
   "outcome": "updated",
-  "reason": "The public harness uses captured command completion. The ownership fixture follows observed progress. Module Activity exercises a changed frozen plan.",
+  "reason": "The public harness uses captured command completion. The ownership fixture follows observed progress. Module Activity exercises a changed frozen plan. The durability fixture budgets each command in its complete ten-command sequence.",
   "bounds": {
     "writers": 2,
     "candidates": 2,
@@ -180,7 +180,7 @@
     "test/controls-publication/alias-fixture.cc": "e94d761318e33072349437cf18077a35d3f82a27e3539ad471ee56c880e8bc2d",
     "test/controls-publication/bootstrap-request.test.ts": "8b35d576c78258c944a0af1b0cb23fb58ccf14dac239e4de8880db71f6b3af30",
     "test/controls-publication/capacity.test.ts": "ad417f368f603639216fb1b039c4b88eb401509cf89ee0523b421d927ea7a44a",
-    "test/controls-publication/durability.test.ts": "5f4b91feeb821d34b08f87b97b54ecf4715218d799800fa27928b5dd49be6ab7",
+    "test/controls-publication/durability.test.ts": "1105057f6f145e163aab5bfdf4f876c3459686dee244b357dec1dfc2081974c3",
     "test/controls-publication/fixtures.ts": "29e804bbabf94c9318a554c28dcc92f9938cee98dd14d72c00d312d4d2cad449",
     "test/controls-publication/generated-pending-host.test.ts": "2c091838ce68e9b59ccdec246f7fa4bc6a32466e3319ec8f3fb8f685e1ea8cfd",
     "test/controls-publication/host-results.test.ts": "8ae66c3dba9c328e6e576bd4f5ac233218cd8fc6f72f240df4038b6c5f2f845d",

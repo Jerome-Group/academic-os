@@ -31,7 +31,8 @@ Require all four orphan-append/barrier interruptions to retain the old physical 
 Require the fresh competing-call schedule to keep both supplied expectations unchanged, refuse B as busy while A holds ownership, then refuse the unchanged B as stale after A succeeds. This schedule uses no crash.
 Require every owned direct child to have exited at command completion. The final
 summary and fixture save checks use the captured exit or signal and completion observation.
-The OS can reuse a numeric PID after that observation.
+The OS can reuse a numeric PID after that observation. Stopped checkpoints record the observed
+wait in milliseconds and require the exact child marker within a 30-second fixture deadline.
 Read runtime process-group evidence at the individual fixture boundary.
 `model-only`, `failed` and `bug` are incomplete outcomes and exit nonzero.
 A `bug` result preserves a current-code counterexample. Never relabel it a passed gate.

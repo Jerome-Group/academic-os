@@ -417,6 +417,8 @@ process.stdout.write(JSON.stringify(await dispatch(JSON.parse(readFileSync(0,"ut
     child.stderr.on("data", (bytes) => {
       stderr += bytes;
     });
+    const started = performance.now();
+    let checkpointWaitMs;
     const done = new Promise((resolve) =>
       child.once("close", (status, signal) => {
         const result = {
@@ -428,6 +430,7 @@ process.stdout.write(JSON.stringify(await dispatch(JSON.parse(readFileSync(0,"ut
           stdout,
           stderr,
           aliveAfter: alive(child.pid),
+          checkpointWaitMs,
         };
         commands.push(result);
         resolve(result);
@@ -435,15 +438,21 @@ process.stdout.write(JSON.stringify(await dispatch(JSON.parse(readFileSync(0,"ut
     );
     try {
       let marker;
-      for (let i = 0; i < 500; i++) {
+      const deadline = started + 30_000;
+      while (performance.now() < deadline) {
         try {
           marker = JSON.parse(await readFile(hit, "utf8"));
         } catch {}
         if (marker?.pid === child.pid) break;
         if (child.exitCode !== null || child.signalCode !== null) break;
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await new Promise((resolve) => setTimeout(resolve, 25));
       }
-      assert.equal(marker?.pid, child.pid, `Stopped checkpoint reached ${key}`);
+      checkpointWaitMs = Math.round(performance.now() - started);
+      assert.equal(
+        marker?.pid,
+        child.pid,
+        `Stopped checkpoint reached ${key} within ${checkpointWaitMs} ms`,
+      );
       await clear();
       await whileStopped(marker);
       child.kill("SIGCONT");

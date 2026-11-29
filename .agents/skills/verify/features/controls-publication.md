@@ -30,11 +30,11 @@ interrupted and restored operations without inventing a native pending scope. Na
 result types remain separate and its implementation remains unavailable.
 
 For publisher protocol changes, also follow [control publication](../../control-publication/SKILL.md)
-and run the local `publication-formal` profile from a clean committed checkout.
+and run the local `publication-formal` profile from a clean committed checkout. Allow up to
+60 minutes for the profile, which runs the native contract suites in sequence.
 Read its nested models, compiled fault schedules, exact source bindings, actual public mutant
 failures, restored controls and child teardown. `model-only`, `bug` and `failed` are incomplete.
-Keep existing seed proof separate. The publisher runner compares its 23 covered hashes for
-applicability and does not rerun or relabel its theorems.
+Run seed proof separately. The publication runner checks the seed source binding for applicability.
 
 The public journey creates private generated candidates. Four large, complete synthetic
 publications cross the former 64 MiB ledger ceiling before CLI A, MCP B, extracted standalone

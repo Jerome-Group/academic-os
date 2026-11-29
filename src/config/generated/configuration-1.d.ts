@@ -45,6 +45,7 @@ export interface RoutineConfig {
   codexPath: string;
   ghPath: string;
   moduleConcurrency?: 1 | 2 | 3 | 4;
+  repositoryCheckout?: string;
 }
 export interface TextbooksConfig {
   shelfRoot: string;

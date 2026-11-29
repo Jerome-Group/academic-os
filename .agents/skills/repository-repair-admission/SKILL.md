@@ -20,6 +20,7 @@ from [seed ownership](../seed-ownership/SKILL.md).
 
 ```sh
 node --test dist/test/routine/repository-repair-checkout.test.js
+node --test dist/test/cli/routine-morning-cli.test.js dist/test/config/configuration-boundary.test.js
 node .agents/skills/repository-repair-admission/run.mjs
 ```
 
@@ -43,7 +44,10 @@ A binding mismatch alone is not a successful product mutation control.
 
 The finite model chooses main, detached or mutable feature branch; clean/dirty, current/stale,
 healthy/failed baseline, and a fresh run or pending publication. Pending publication considers
-main and detached only. `Observe` maps to `snapshot` and the controller's publication-resume guard;
+main and detached only. The CLI resolves the configured absolute `repositoryCheckout` or its own
+release location before the first model step. The compiled CLI fixture observes the configured
+path for scheduled and direct check-only runs. Modules-only runs omit the repository step. `Observe` maps to `snapshot` and
+the controller's publication-resume guard;
 `ResumeUnavailable` maps to a failed snapshot read before the existing checkpoint can change;
 `Check` maps to owned candidate creation/checking; `Authorize` maps to the detached refusal;
 `Mutate` abstracts issue/model/publication effects or existing protected publication resume.
@@ -53,8 +57,7 @@ Git observations and the effect gate are atomic model steps. Actual linked-workt
 supply clean/stale/dirty/non-main behavior and read back both original worktrees. Checks are
 synthetic, while candidate creation uses real Git and npm. This model does not prove concurrent
 Git mutation, check quality, protected GitHub delivery, sandboxing or service deployment.
-The mutable resume route retains its existing reconciliation and rollout preconditions.
-A durable mutable repair checkout and versioned service release deployment remain separate
-installation work, with no machine path encoded in this policy.
+The mutable resume route retains its reconciliation and rollout preconditions. Verify the actual
+dedicated checkout and versioned service installation separately from the compiled fixture.
 
 Refresh source hashes, model/chart and compiled mutation evidence together after covered changes.

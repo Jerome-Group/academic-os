@@ -90,6 +90,10 @@ The default is 1. The prelude runs once before any Module starts, and repository
 reporting wait for all Module sessions. Start with two slots when measuring a parallel run.
 Each slot includes any correction pass and shares the host's and provider's limits.
 
+Set `routine.repositoryCheckout` to a dedicated absolute checkout on the mounted external volume
+for scheduled and direct repository repair. Its clean `main` must match verified upstream `main`.
+With the setting absent, the routine checks its own release checkout. Modules-only runs skip this step.
+
 This checkout includes `scripts/setup-calendar-local.sh`, which walks through the two sequential
 Google approvals, private config update, setup preview, explicit setup apply, initial Refresh and
 optional LaunchAgent installation. It stops before any event migration or Promotion.

@@ -120,3 +120,11 @@ Each write proves all four before it happens:
 
 The journal obligation above holds here and records paths: a mounted recovery has nothing else to
 read.
+
+### Converted YAML retirement
+
+Follow [module-yaml-retirement](../../.agents/skills/module-yaml-retirement/SKILL.md).
+The authorized retirement writer independently backs up raw originals outside Drive on a different
+filesystem before a recoverable mounted move. The approved plan binds exact source metadata,
+selected authority and current or historical JSON lineage. Never use real Module paths as fixtures.
+Read back absent live YAML, unchanged selected JSON and both retained originals after application.

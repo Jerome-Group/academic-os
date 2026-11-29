@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { runModuleRecordRetireYamlCommand } from "./commands/module-record-retire-yaml-command.js";
 import { runModuleRecordUpdateCommand } from "./commands/module-record-update-command.js";
 import { runMigrationActivateRecordsCommand } from "./commands/migration-activate-records-command.js";
 
@@ -54,7 +55,9 @@ const json = arguments_.includes("--json");
 
 try {
   if (arguments_[0] === "module" && arguments_[1] === "records") {
-    await runModuleRecordUpdateCommand(arguments_.slice(2), json);
+    if (arguments_[2] === "retire-yaml")
+      await runModuleRecordRetireYamlCommand(arguments_.slice(2), json);
+    else await runModuleRecordUpdateCommand(arguments_.slice(2), json);
   } else if (arguments_[0] === "module" && arguments_[1] === "activity") {
     await runModuleActivityCommand(arguments_.slice(2));
   } else if (arguments_[0] === "controls") {

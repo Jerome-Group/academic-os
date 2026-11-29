@@ -142,7 +142,7 @@ absent when a retained legacy file exists.
 `migration stage-records` retains one configured Module's originals and projected
 records in private state. `migration apply-records` confirms that exact plan digest,
 rechecks the sources and installs the selector after retaining all selected bytes.
-Keep the original YAML and its annotations. Module Profile, Curation Register, and
+Retain original YAML and annotations until an explicitly authorized retirement below. Module Profile, Curation Register, and
 Markdown procedure paths continue to follow their own rules below.
 
 For an already selected Module, `module records preview` and `module records apply`
@@ -151,6 +151,16 @@ They update one Definition, ordered Source Map or Textbook Register under the sh
 Module mutation owner, validate the resulting selection, retain prior immutable records
 and verify the exact selected readback. Ordinary Textbook append preserves all existing
 extraction entries in order. Task records use the provider-aware Task writer.
+
+`module records retire-yaml --stage` binds all four legacy YAML paths to valid selected JSON
+and byte-exact current or immutable historical JSON lineage. Apply the exact staged digest with
+`--backup-root` naming a canonical independent filesystem outside Drive. Before moving a live
+path, sync and independently reread every raw YAML backup. Move originals into the per-plan
+`.academic-os/retired-yaml/<plan-sha256>/<role>/original.bytes` recovery tree under the shared
+Module owner. Recheck sources, selector and configured directory identities. Keep both backups
+and mounted originals; uncertain or changed lineage refuses and requires reconciliation.
+Task provider updates can advance the selected digest without invalidating the original immutable
+conversion. Retirement does not change selected JSON, Profile or the Curation JSONL register.
 
 ### Profile
 

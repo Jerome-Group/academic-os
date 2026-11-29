@@ -1317,3 +1317,12 @@ is mutable and therefore is not itself immutable or WORM storage.
   report's `Superseded` bucket means a decision changed.
 - Run `npm run check`, `npm run rule-coverage:check` and `npm run privacy:check` before publication.
 - Follow `docs/agents/safe-drive-testing.md` before any Drive write or integration test.
+
+## Retire converted Module YAML
+
+Stage `academic-os module records retire-yaml --config <path> --semester <key> --module <code>
+--backup-root <absolute-independent-directory> --stage --json`. Inspect the exact roles, source
+hashes and immutable lineage. Apply the returned digest with the same arguments, replacing
+`--stage` with `--apply --plan-sha256 <digest>`. The backup filesystem must differ from the Module
+filesystem. Keep its originals and the mounted recovery paths named by the receipt. Repeat only
+that exact plan after interruption; reconcile changed paths or missing lineage before proceeding.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "docs/module-folder-contract.md": "e8899856298d4ab960eeedc81115379296c711c6",
+    "docs/module-folder-contract.md": "c517e08c90acddf853ce4ee4a4332b51545b5baa",
     "scripts/generate-control-types.mjs": "492dca71176ab6ac8c87ebcdac7b29e2dcb08feb",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",

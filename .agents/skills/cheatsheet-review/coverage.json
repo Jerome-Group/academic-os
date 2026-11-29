@@ -1,12 +1,15 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
+    "scripts/synthetic-cheatsheet-journey.mjs": "a0274a2c3ecc4249db57ac51ae21acf356cb8ef9",
     "seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex": "e81dc705c8515e406cf58b8bed57c3dde22a9a1f",
     "seed-templates/docs/40 Cheatsheet Procedure.template.md": "41f5bc54bf183659cc8c2df7e10c6c6db54621be",
-    "src/cheatsheet/manifest.ts": "9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac",
-    "src/cheatsheet/manifest-json.ts": "fe4766f40d2006e03fb63f525afef7d3000bd327",
     "src/cheatsheet/evidence.ts": "5bc8c20a59a0274b19a4054c9401b6509bef6585",
+    "src/cheatsheet/manifest-json.ts": "fe4766f40d2006e03fb63f525afef7d3000bd327",
+    "src/cheatsheet/manifest.ts": "9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac",
+    "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
     "src/cheatsheet/review-package.ts": "50fca43f95339642e5c1601aa9c0427bf9ec81ef",
+    "test/cheatsheet/canonical-template.test.ts": "8e9ea0a3807a18fa0c103b14739a5ffa5941a72b",
     "test/cheatsheet/manifest-json.test.ts": "bb9b289ca210fbf39ab011bb11cd56fec1049f2c"
   }
 }

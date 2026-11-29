@@ -399,9 +399,11 @@ stands, so nothing migrates one and a register mixing versions is conformant.
 
 ### Task register
 
-**MF-TASKS-001 (deterministic).** `00 Module Admin/30 Task Register.yaml` mirrors one module's
-Google Tasks list and carries the provenance that list cannot. It is current state rather than
-history: each pull rewrites the rows Google owns.
+**MF-TASKS-001 (deterministic).** The Task Register mirrors one Module's Google Tasks list and
+carries its local provenance. Each pull rewrites the rows Google owns. Read the
+[`task-register` selected record](#selected-json-records) or the legacy
+`00 Module Admin/30 Task Register.yaml` for an unselected Module. The following example shows
+the record fields in legacy encoding.
 
 ```yaml
 list_id: <exact Google Tasks list ID>
@@ -417,7 +419,7 @@ tasks:
       milestone: <related Calendar milestone>
 ```
 
-Seeding writes `tasks: []` and leaves the header's `list_id` out, because the module's list exists
+Seeding writes an empty `tasks` array and leaves the header's `list_id` out, because the module's list exists
 only once provisioning creates or adopts it; provisioning then writes that list's exact ID, and a
 register holding any row carries one. Every row states its `title` and its `status`; `task_id`,
 `do_date`, `notes` and each `provenance` key are optional, and a row Google has forgotten reads
@@ -460,12 +462,12 @@ Enforcement stops at the activity area. What a folder inside one holds — a Lec
 tutorial, a revision topic, a past paper — is the seeded Teaching procedure's business, and this
 contract reads none of it.
 
-**MF-LEARNING-002 (deterministic).** `00 Module Admin/40 Source Map.yaml` is the workspace's spine,
-and it sits in Module Admin because it is machine-read module state rather than workspace content.
-The root requires `units` and optionally carries `exercise_sets`. Version 8 remains compatible;
-existing units and records require no rewrite. The generated module-data/1 contract stays pinned
-to version 8; this extension is read through the native Source Map workflow. That mapping is keyed exactly as the module numbers its Lecture-units — a week or a lecture
-in the module's own words, never a subdivision this system invented — and every unit carries
+**MF-LEARNING-002 (deterministic).** The Source Map declares the workspace's sources. Read the
+[`source-map` selected record](#selected-json-records), whose `units` is an ordered array, or
+legacy `00 Module Admin/40 Source Map.yaml`, whose `units` is a mapping. Both accept optional
+`exercise_sets`. Version 8 records remain compatible. The generated module-data/1 contract
+stays pinned to version 8. The Source Map workflow reads this extension.
+Name each unit as the Module names its Lecture-units. Every unit carries
 `topics`, `lectures`, `textbook` and `tutorials`, each of them a sequence, written out even when
 empty — a unit with no textbook chapter says `textbook: []`, so a missing key is a malformed unit
 rather than a quiet nothing. `topics` names ideas in the module's language. `lectures` and
@@ -488,6 +490,9 @@ A unit may additionally carry `teaching_weeks`, as unique positive integers, and
 path sequences named `supplementary_materials`, `past_papers`, `practice_tests`, or
 `historical_reference`. The names distinguish current teaching sources, assessment practice, and
 historical context while leaving undeclared machine fields detectable.
+
+The legacy encoding illustrates the unit fields. The selected record stores each unit name under
+`unit` and its fields under `source`.
 
 ```yaml
 units:
@@ -595,8 +600,11 @@ Part — which no filename carries. A key defaults to the first author's surname
 where two books would collide (`Isaacs_FGT`, `Tao_I`, `Axler_Solutions`); it is **immutable once any
 chapter filename cites it**. Entries are appended, and renaming or removing one is the Owner's.
 
-**MF-TEXTBOOK-003 (deterministic).** `00 Module Admin/50 Textbook Register.yaml` records the
-chapters this module cut, one entry per cut. Seeding writes `extractions: []`.
+**MF-TEXTBOOK-003 (deterministic).** The Textbook Register records one entry per cut. Seeding
+writes an empty `extractions` array. Read the
+[`textbook-register` selected record](#selected-json-records) or the legacy
+`00 Module Admin/50 Textbook Register.yaml` for an unselected Module. The following example
+shows the record fields in legacy encoding.
 
 ```yaml
 extractions:

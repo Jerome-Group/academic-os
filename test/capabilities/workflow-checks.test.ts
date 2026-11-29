@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { it } from "node:test";
+import { z } from "zod";
 
 import {
   type Capability,
@@ -45,6 +46,25 @@ it("assigns every CLI suite once and includes every catalogued test", async () =
         selected.includes(resolve("dist", file.replace(/\.ts$/u, ".js"))),
         `${action.id}: ${file}`,
       );
+});
+
+it("maps every executable workflow to a feature journey", async () => {
+  const map = z
+    .object({
+      features: z.record(
+        z.string(),
+        z.object({ workflows: z.array(z.string()) }),
+      ),
+    })
+    .parse(
+      JSON.parse(
+        await readFile(".agents/skills/verify/feature-map.json", "utf8"),
+      ),
+    );
+  const mapped = new Set(
+    Object.values(map.features).flatMap(({ workflows }) => workflows),
+  );
+  assert.deepEqual(mapped, new Set(verificationWorkflows));
 });
 
 it("exercises the printed cheatsheet interface in the teaching workflow", async () => {

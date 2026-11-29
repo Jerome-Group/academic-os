@@ -7,17 +7,18 @@ Use the parent skill's launch and doctor instructions, including its owned fixtu
 Run a fresh doctor before each feature, with a unique log name. Drive features serially.
 Keep raw fixture proof after process teardown. Record each feature as passed, failed or verified-unreachable with its attempted route and missing prerequisite.
 
-| Feature | Existing workflows |
-| --- | --- |
-| [Discovery, readiness and importer observations](discovery-imports.md) | `discovery`, `imports`, quality profiles |
-| [Generated control publication](controls-publication.md) | `publication` and `publication-formal` check profiles |
-| [Generated Module activity evidence](module-activity.md) | `module-activity` workflow and check profile |
-| [Native inventory](native-inventory.md) | `discovery` |
-| [Module JSON records](module-record-migration.md) | `discovery` |
-| [Module and Research-project lifecycle](folder-lifecycle.md) | `recovery` |
-| [Tasks, Calendar and Operations](services.md) | `services` |
-| [Teaching and cheatsheet releases](teaching.md) | `teaching` |
-| [Maintenance and curation](maintenance.md) | `maintenance` |
+The [feature map](../feature-map.json) owns workflow IDs and formal skill assignments.
+Choose the matching journey for its commands and evidence.
+
+- [Discovery, readiness and importer observations](discovery-imports.md)
+- [Generated control publication](controls-publication.md)
+- [Generated Module activity evidence](module-activity.md)
+- [Native inventory](native-inventory.md)
+- [Module JSON records](module-record-migration.md)
+- [Module and Research-project lifecycle](folder-lifecycle.md)
+- [Tasks, Calendar and Operations](services.md)
+- [Teaching and cheatsheet releases](teaching.md)
+- [Maintenance and curation](maintenance.md)
 
 Full maintenance runs every listed workflow and `capabilities check --profile full`.
 Full checks cover repository checks and synthetic fixtures. They do not turn untested or live-only actions into observed behavior.

@@ -1,0 +1,27 @@
+---
+title: "Research seed manifest intake"
+---
+stateDiagram-v2
+  s0: Awaiting manifest
+  s1: Ambiguous or unsupported manifest
+  s2: Version 1 policy selected
+  s3: Version 2 policy selected
+  s4: Source digest differs
+  s5: Source bytes match expected digest
+  s6: Source unavailable
+  s7: Intake refused
+  s8: Bytes admitted to seed planning
+  [*] --> s0
+  s0 --> s1: parse strict JSON
+  s0 --> s2: parse strict JSON
+  s0 --> s3: parse strict JSON
+  s1 --> s7: withhold intake
+  s2 --> s4: read the ordinary materialized source
+  s2 --> s5: read the ordinary materialized source
+  s2 --> s6: read the ordinary materialized source
+  s3 --> s4: read the ordinary materialized source
+  s3 --> s5: read the ordinary materialized source
+  s3 --> s6: read the ordinary materialized source
+  s4 --> s7: withhold intake
+  s5 --> s8: admit the verified bytes
+  s6 --> s7: withhold intake

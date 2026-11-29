@@ -21,7 +21,9 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
 - Textbook catch-up and migration hold a canonical Shelf owner across fresh planning and publication.
 - [Textbook Shelf publication](../../textbook-shelf-publication/SKILL.md) checks native exclusive
   moves, captured index generations and read-only reconciliation of uncertain exchange.
-- Weekly observations use immutable comments and a static anchor, causal receipts, unknown-response fences and observed snapshots before state-only rollover.
+- [Weekly publication recovery](../../weekly-publication-recovery/SKILL.md) checks the exact
+  response-loss fence. The compiled workflow also exercises immutable comments, causal receipts and
+  observed snapshots before state-only rollover.
 
 ## How to get to it (user POV)
 

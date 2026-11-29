@@ -48,13 +48,16 @@ import { runTextbooksReconcileCommand } from "./commands/textbooks-reconcile-com
 import { runTextbooksSweepCommand } from "./commands/textbooks-sweep-command.js";
 import { runControlsPublicationCommand } from "./controls-publication/command.js";
 import { runModuleActivityCommand } from "./module-activity/command.js";
+import { runModuleWorkspaceCommand } from "./commands/module-workspace-command.js";
 import { OperationalError } from "./mounted/index.js";
 
 const arguments_ = process.argv.slice(2);
 const json = arguments_.includes("--json");
 
 try {
-  if (arguments_[0] === "module" && arguments_[1] === "records") {
+  if (arguments_[0] === "module" && arguments_[1] === "workspace") {
+    await runModuleWorkspaceCommand(arguments_.slice(2), json);
+  } else if (arguments_[0] === "module" && arguments_[1] === "records") {
     if (arguments_[2] === "retire-yaml")
       await runModuleRecordRetireYamlCommand(arguments_.slice(2), json);
     else await runModuleRecordUpdateCommand(arguments_.slice(2), json);

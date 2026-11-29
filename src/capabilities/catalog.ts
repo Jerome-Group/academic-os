@@ -322,6 +322,28 @@ export const cliCapabilities: Capability[] = [
     result:
       "Exact staged YAML originals backed up independently and moved into mounted recovery; selected JSON remains unchanged. Changed or unproven lineage refuses before retirement.",
   },
+  ...["stage", "apply"].map(
+    (operation): Capability => ({
+      ...cli(
+        `module workspace ${operation}`,
+        operation === "stage"
+          ? ["private immutable workspace plan and missing template candidates"]
+          : [
+              "exclusive missing learning workspace entries; private intents, identity claims and receipt",
+            ],
+        ["exact configured selected Module; shared Module mutation owner"],
+        operation === "apply" ? "module workspace stage" : null,
+        ["test/migration/learning-workspace-cli.test.ts"],
+      ),
+      implementation: "src/commands/module-workspace-command.ts",
+      usage: [
+        "Usage: academic-os module workspace <stage|apply> --config <path> --semester <key> --module <code> [--plan-sha256 <digest>] [--json]",
+      ],
+      invocation: `node dist/src/cli.js module workspace ${operation} --config <path> --semester <key> --module <code>${operation === "apply" ? " --plan-sha256 <confirmed-digest>" : ""} --json`,
+      result:
+        "Template-only additive completion for an existing selected Module. Preserves existing files, Definition and selector; changed identity or unclaimed interrupted directory refuses. This does not upgrade native schema or activate a contract version.",
+    }),
+  ),
   ...["preview", "apply"].map(
     (operation): Capability => ({
       ...cli(

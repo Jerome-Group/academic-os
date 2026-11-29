@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { it } from "node:test";
@@ -9,7 +17,12 @@ import {
   assertCanonicalCheatsheetTemplate,
   renderCanonicalCheatsheetTemplate,
 } from "../../src/cheatsheet/canonical-template.js";
+import { compilePortableSource } from "../../src/cheatsheet/portable-build.js";
 import { verifyPortableCheatsheetRelease } from "../../src/cheatsheet/portable-release.js";
+import {
+  cheatsheetExecutables,
+  findCheatsheetExecutable,
+} from "../../src/cheatsheet/toolchain.js";
 import type { CheatsheetConstraints } from "../../src/cheatsheet/types.js";
 
 const run = promisify(execFile);
@@ -155,4 +168,92 @@ it("keeps legacy verification explicit and requires the lock for new work", asyn
       }),
     /template bytes/u,
   );
+});
+
+it("rejects direct and indirect styling controls before any build output", async () => {
+  const forbidden = [
+    String.raw`\colorlet{SheetNavigation}{red}`,
+    String.raw`\parskip=10pt`,
+    String.raw`\definecolor{SheetNavigation}{HTML}{FF0000}`,
+    String.raw`\textcolor{red}{changed}`,
+    String.raw`\pagecolor{red}`,
+    String.raw`\lineskip=10pt`,
+    String.raw`\small changed`,
+    String.raw`\vspace{10pt}`,
+    String.raw`\kern10pt`,
+    String.raw`\everypar{changed}`,
+    String.raw`\csname colorlet\endcsname{SheetNavigation}{red}`,
+    String.raw`^^5ccolorlet{SheetNavigation}{red}`,
+    String.raw`% ^^0a\colorlet{SheetNavigation}{red}`,
+    String.raw`\begin{center}changed\end{center}`,
+    String.raw`line\\[10pt]changed`,
+    String.raw`line\\% inert comment
+[10pt]changed`,
+    String.raw`\aftergroup\small`,
+  ];
+  const root = await mkdtemp(join(tmpdir(), "canonical-before-write-"));
+  try {
+    for (const styling of forbidden) {
+      const source = renderCanonicalCheatsheetTemplate("dense").replace(
+        "% ACADEMIC-OS-CONTENT-END",
+        `${styling}\n% ACADEMIC-OS-CONTENT-END`,
+      );
+      await assert.rejects(
+        verifyPortableCheatsheetRelease({
+          source,
+          releasedPdf: new Uint8Array(),
+          filename: "sheet.tex",
+          constraints: constraints("dense"),
+          evidenceDestination: join(root, "must-not-exist"),
+        }),
+        /Canonical/u,
+      );
+    }
+    assert.deepEqual(await readdir(root), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("compiles supported real mathematics in both locked profiles", {
+  skip: !cheatsheetExecutables.every((name) => findCheatsheetExecutable(name)),
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "canonical-supported-math-"));
+  try {
+    for (const mode of ["dense", "open-book"] as const) {
+      const folder = join(root, mode);
+      await mkdir(join(folder, "aux"), { recursive: true });
+      const mathematics = String.raw`\Topic{Synthetic mathematical notation}
+\Proof{For $n\in\mathbb{N}$, use the \KeyTerm{telescoping step}:
+\[\begin{aligned}\sum_{k=1}^{n}\frac{1}{k(k+1)} &= \sum_{k=1}^{n}\left(\frac1k-\frac1{k+1}\right) \\ &= 1-\frac1{n+1}.\end{aligned}\]
+The \Result{boundary terms} give the claimed identity.}
+\Worked{S1}{A matrix check}{Compute the determinant of $\begin{pmatrix}1&2\\3&4\end{pmatrix}$.}{Use the \KeyTerm{diagonal products}: $\det A=1\cdot4-2\cdot3=-2$.}
+% Styling commands in a comment are inert: \parskip=10pt
+`;
+      const source = renderCanonicalCheatsheetTemplate(mode).replace(
+        "% ACADEMIC-OS-CONTENT-END",
+        `${mathematics}% ACADEMIC-OS-CONTENT-END`,
+      );
+      assert.equal(
+        assertCanonicalCheatsheetTemplate({
+          source,
+          constraints: constraints(mode),
+          required: true,
+        }),
+        "canonical",
+      );
+      await writeFile(join(folder, "sheet.tex"), source);
+      await compilePortableSource(folder, "sheet.tex");
+      const result = await verifyPortableCheatsheetRelease({
+        source,
+        releasedPdf: await readFile(join(folder, "sheet.pdf")),
+        filename: "sheet.tex",
+        constraints: constraints(mode),
+      });
+      assert.equal(result.rendersMatch, true);
+      assert.equal(result.textMatches, true);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

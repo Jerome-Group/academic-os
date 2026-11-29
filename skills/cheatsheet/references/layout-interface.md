@@ -20,7 +20,10 @@ same seed revision. `mathematics-cheatsheet.tex` remains a showcase, not an auth
 Use `--template canonical` with `audit`, `verify` and `package-review` for new/revised work.
 Those gates require the exact locked envelope and reject layout/definition changes in content.
 A locked source is checked even without the flag. Use `--template historical` for unchanged historical verification/packaging; this verifies their existing evidence without claiming canonical-template adoption.
-The check detects authoring drift; it is not a sandbox for hostile TeX.
+Content uses the helper schema's supported command and environment lists. Unknown controls,
+style assignments, custom line-break spacing and TeX character-code rewriting are refused.
+Use the existing semantic macros for emphasis and standard supported math for formulas.
+An additional command needs a reviewed policy change; direct TeX style changes are not authoring content.
 
 Both profiles use Latin Modern Roman body, Latin Modern Sans navigation and native math.
 `dense` fixes native 4 pt body, 4.1 pt leading and four columns. `open-book` fixes native 8 pt

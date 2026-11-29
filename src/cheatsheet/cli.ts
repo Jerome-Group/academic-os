@@ -43,6 +43,11 @@ import {
 } from "./toolchain.js";
 import { cheatsheetAuthorities, cheatsheetLayouts } from "./types.js";
 
+import {
+  canonicalContentCommands,
+  canonicalContentEnvironments,
+} from "./canonical-content.js";
+
 const usage = `Usage:
   cheatsheet-tool schema
   cheatsheet-tool template --mode dense|open-book
@@ -97,6 +102,10 @@ const inputSchema = {
     ],
   },
   canonicalTemplate: canonicalTemplateIdentity,
+  canonicalContent: {
+    commands: canonicalContentCommands,
+    environments: canonicalContentEnvironments,
+  },
   manifest: {
     format: "YAML",
     schemaVersion: 1,

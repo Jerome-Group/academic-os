@@ -1,4 +1,5 @@
 import { canonicalTemplateAssets } from "./canonical-assets.js";
+import { assertCanonicalCheatsheetContent } from "./canonical-content.js";
 import type { CheatsheetConstraints } from "./types.js";
 
 export const canonicalTemplateIdentity = {
@@ -61,20 +62,8 @@ export function assertCanonicalCheatsheetTemplate(input: {
       "Canonical cheatsheet template bytes differ from the installed lock or declared mode.",
     );
   const body = input.source.slice(prefix.length, -suffix.length);
-  const code = body.replace(/(?<!\\)%[^\n]*/gu, "");
-  if (
-    /\\(?:documentclass|usepackage|RequirePackage|input|include|def|gdef|edef|xdef|let|futurelet|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|Declare\w*|catcode|csname|geometry|newgeometry|fontsize|fontfamily|fontseries|fontshape|selectfont|setlength|addtolength|AtBeginDocument|AtEndDocument|AddToHook|font|baselineskip|linespread|hsize|vsize|textwidth|textheight|paperwidth|paperheight|columnsep|endinput)\b/u.test(
-      code,
-    ) ||
-    /\\(?:Sheet(?!Setup\b|MapItem\b|PageRef\b)\w+|ChatGPTLogo\w*)/u.test(code)
-  )
-    throw new Error(
-      "Canonical cheatsheet content changes layout or definitions; use the fixed semantic interface.",
-    );
-  if (
-    /\\(?:begin|end)\s*\{(?:document|CheatSheet)\}/u.test(code) ||
-    body.includes("ACADEMIC-OS-")
-  )
+  assertCanonicalCheatsheetContent(body);
+  if (body.includes("ACADEMIC-OS-"))
     throw new Error(
       "Canonical content must stay inside its single document envelope.",
     );

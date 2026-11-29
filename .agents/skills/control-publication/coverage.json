@@ -148,9 +148,9 @@
     "src/mounted/is-contained-by.ts": "a5816fbb55aa4957f2a25655c1603d0d5768b469d537cc5334551564e5863761",
     "src/mounted/replace-mounted-file.ts": "3f0fdd2741ab12f7bb806a6d38a9807c582e151fb1bf1d81d4eb425c0257d718",
     "src/mounted/run-journal.ts": "d11252219311b22d8c65ed69493335f3e330efe74c73b46268c6c6f3fd21765f",
-    "src/mounted/seed-mounted-module.ts": "2fb149978e279f34f8e781206af161792c5d02e7933e714c2a2ebeb713b1b6c3",
+    "src/mounted/seed-mounted-module.ts": "4f2261bc7281f4ba1c8f93c37124dc05d7ddc73064ddd57e0fffff3db808beff",
     "src/mounted/seed-mounted-research-project.ts": "b5aee6dd3f0dd469301420182362db9d7ed939bfa05190c66b126283febb18f5",
-    "src/mounted/seed-mounted-target.ts": "25dcf40b4501108249dd1b9964ab58c8cf0252a447ccb5a80929667201f85817",
+    "src/mounted/seed-mounted-target.ts": "1e5842fce2cc89847237ff74b3de05cba78a35e0e8097d08ff0607e4656bb73a",
     "src/mounted/seed-operation-journal.ts": "3186e68ed9703189e767f55e5f6a9e8d0ccf15bed5adc615cc57ef04bd503106",
     "src/mounted/seed-ownership.ts": "9228e89919dc7d0dc0b6159c089497f9f177f9aa36d45611d2832545470687f2",
     "src/mounted/seed-target-state.ts": "da054df2cd7441b7f700b4aefad36028f1acda3ff07edc257304b465e16141b3",
@@ -953,5 +953,16 @@
     "classification": "No publication semantics change. Adds a separate module workspace stage/apply CLI branch and additive capability metadata; publication dispatch arguments, native boundary, ledgers and models are unchanged.",
     "verification": "Focused compiled workspace and capability discovery fixtures; separate WorkspaceCompletion model and required counterexamples.",
     "proofLimit": "Applicability refresh only. Historical full publication proof revision and evidence remain unchanged; no fresh full native publication theorem is claimed."
+  },
+  "seedJournalOwnershipMaintenance": {
+    "fetchableEquivalentProduct": "40f68f847ef51dd8ed2489fbd68cc5020cf39b0e",
+    "testedLocalCandidate": "cbbc7b186ddf8129ef3208a970c083b033605786",
+    "changedPaths": [
+      "src/mounted/seed-mounted-module.ts",
+      "src/mounted/seed-mounted-target.ts"
+    ],
+    "classification": "The publisher model uses separately checked seed ownership as an applicability premise.",
+    "seedOwnershipResultsSha256": "382d43b967ae80841986d305af9fefa9f34c885c86e5a9ff42aadcfef68d831c",
+    "evidenceBoundary": "The full seed ownership gate passed. The publisher-native proof retains its recorded source revision."
   }
 }

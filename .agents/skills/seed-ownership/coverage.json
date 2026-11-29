@@ -1,8 +1,8 @@
 {
-  "syncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
-  "lastInspectedRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
+  "syncRevision": "40f68f847ef51dd8ed2489fbd68cc5020cf39b0e",
+  "lastInspectedRevision": "40f68f847ef51dd8ed2489fbd68cc5020cf39b0e",
   "outcome": "updated",
-  "reason": "The fixture retains an idle limit and a hard phase cap. Module and Research successor processes report observed work. The Recovery workflow passed with these test bytes.",
+  "reason": "Historical Module seed-plan selection now reads continuation only inside the shared journal owner; full candidate implementation, mutation and restored controls passed.",
   "files": [
     "src/mounted/seed-mounted-module.ts",
     "src/mounted/seed-mounted-research-project.ts",
@@ -35,9 +35,9 @@
     "test/mounted/seed-mounted-module.test.ts"
   ],
   "sourceHashes": {
-    "src/mounted/seed-mounted-module.ts": "2fb149978e279f34f8e781206af161792c5d02e7933e714c2a2ebeb713b1b6c3",
+    "src/mounted/seed-mounted-module.ts": "4f2261bc7281f4ba1c8f93c37124dc05d7ddc73064ddd57e0fffff3db808beff",
     "src/mounted/seed-mounted-research-project.ts": "b5aee6dd3f0dd469301420182362db9d7ed939bfa05190c66b126283febb18f5",
-    "src/mounted/seed-mounted-target.ts": "25dcf40b4501108249dd1b9964ab58c8cf0252a447ccb5a80929667201f85817",
+    "src/mounted/seed-mounted-target.ts": "1e5842fce2cc89847237ff74b3de05cba78a35e0e8097d08ff0607e4656bb73a",
     "src/mounted/execute-seed-operations.ts": "aaae11b752b42847c966d95d7eb1fcdeccbec99edaba101c6e117bd1bb71f432",
     "src/mounted/seed-operation-journal.ts": "3186e68ed9703189e767f55e5f6a9e8d0ccf15bed5adc615cc57ef04bd503106",
     "src/mounted/seed-target-state.ts": "da054df2cd7441b7f700b4aefad36028f1acda3ff07edc257304b465e16141b3",
@@ -60,14 +60,14 @@
     "test/support/journal-process.ts": "caa9e72eebbb5b758cb97966b689e11fd17da32bac071390b7531d7b3f0857a4",
     "test/cli/journal-ownership-cli.test.ts": "22310b8895bf94e92613ea0273c9252939eac297e122cce9b25214a138e7bf20",
     "test/support/journal-ownership-preload.mjs": "b2b5cd1ce101ec914028abc3d35d11ab2cbd651e6d3c47fd838149a116814acb",
-    "src/commands/seed-command.ts": "800bfe5037316b0b568d65816c840f3a77c04005a57c2cce06a3389692cd0dba",
+    "src/commands/seed-command.ts": "72e9f9a8c16bea183908a92a7dd447c19cfdceee0422f3b76a31d3bf5d696c48",
     "src/seed/create-module-seed-plan.ts": "dd84d9c5f4ec06a764ec89972fbddcd936e7e60ebcf934b0a4da4e805f3c595e",
     "test/cli/seed-cli.test.ts": "51ec79fa41ab435ffb2ed5bd0fc2409845aef5ddb64bbb608c7e51bd19002f8d",
     "test/mounted/seed-mounted-module.test.ts": "be92f9796c65c4e4ff1c422dd9ff0b3c79585a6afa3eddb2b94e2334e0340998"
   },
   "checks": {
     "seedFilesystem": "in sync",
-    "journalMutationOwner": "in sync",
+    "journalMutationOwner": "updated",
     "curationRegister": "updated"
   },
   "fixtureTimingMaintenance": {
@@ -79,5 +79,19 @@
       "test/support/journal-process.ts"
     ],
     "recoveryResultsSha256": "d26d7be2b0e8d0f05cfe3d894a7e50dc345696b19eb54cb9dbcb91fb04812992"
+  },
+  "journalCompatibilityMaintenance": {
+    "previousSyncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
+    "testedLocalCandidate": "cbbc7b186ddf8129ef3208a970c083b033605786",
+    "fetchableEquivalentProduct": "40f68f847ef51dd8ed2489fbd68cc5020cf39b0e",
+    "coveredSourceEquivalence": "All covered paths have identical Git blobs and SHA-256 bytes.",
+    "fullCandidateResultsSha256": "382d43b967ae80841986d305af9fefa9f34c885c86e5a9ff42aadcfef68d831c",
+    "retainedRedRevision": "5173a15e9fc23be48de4a17c8b980a548bad70a2",
+    "redApplicability": "The three repaired seed sources are byte-identical at protected base 80dc116.",
+    "supplementaryCompiledTests": 42,
+    "models": 19,
+    "filesystemSchedules": 34,
+    "journalTests": 33,
+    "survivingPids": []
   }
 }

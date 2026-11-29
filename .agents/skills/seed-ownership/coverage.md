@@ -181,7 +181,7 @@ An outer phase represents a location within that callback. It does not make the 
 | --- | --- |
 | `Acquire`, `Busy` | `withJournalMutationOwner` dynamically loads `node:sqlite`, validates the canonical state root and private namespace, then synchronously executes `BEGIN IMMEDIATE` with timeout zero. Failed acquisition never enters the callback. Namespace creation is allowed before acquisition. |
 | `IdentityLstat`, `IdentityRealpath` | The post-acquisition `requireCanonicalAncestry` loop observes metadata and canonical identity separately. The model represents one component pair; other stable components repeat that pair. |
-| `Read`, `Staging`, `Publication` | `seedMountedTarget` enters `inspectAndSeedTarget` only inside the owner callback for apply. `ensureMaterialized`, current-state reads, journal reads, stage reconciliation, creation, and publication remain inside that callback. Preview selects the read-only branch. |
+| `Read`, `Staging`, `Publication` | `seedMountedTarget` enters `inspectAndSeedTarget` only inside the owner callback for apply. `ensureMaterialized`, journal reads and exact historical-plan selection, current-state reads, stage reconciliation, creation, and publication remain inside that callback. Preview selects the read-only branch. |
 | `JournalOpen`, `JournalWrite`, `JournalSync`, `JournalClose`, `Cleanup`, `Verification` | `appendSeedJournalEvent`, `removeOwnedSeedStage`, final directory proofs, final outcome append, and report resolution all settle before the callback returns. Existing filesystem-model actions keep the individual awaits. |
 | `Read` and effect locations for repair | `executeRepairPlan` calls `journal.mutate` before `journal.read`, inventory, recovery, local retirement, provider calls, verification, or outcome persistence. The model checks the owner interval only. It does not verify those operations' business semantics. |
 | `AdmitPending`, `Expire`, `PendingRead` through `PendingDirectoryClose`, `Drain` | `createFileRepairJournalStore` binds one canonical path and change-set identity. `admit` tracks each storage promise. Callback settlement closes admission; `Promise.allSettled` drains unfinished work before the outer callback settles. Already handled failures keep the existing recovery behavior. |
@@ -244,3 +244,22 @@ Each mutation also runs the independent repair probe, which must fail `competing
 Restored source is rebuilt and all six selected CLI cases plus both repair probes must pass.
 
 The runner's covered-source diff is a drift alarm. It supplies no correctness proof.
+
+## Historical seed-plan ownership repair
+
+The JSON seed migration selected a historical YAML plan by reading its journal in the CLI before ownership.
+The retained compiled suite exposed six Module failures: a read contender could complete, later contenders read continuation bytes, and a stopped resumed invocation did not exclude its competitor.
+The repaired CLI supplies both approved plans without reading the journal. Inside the acquired owner, the mounted adapter selects the historical plan only when its exact digest matches, before inspecting or auditing that plan.
+Unknown digests retain the existing plan-mismatch refusal. Fresh seeds remain selected JSON; interrupted historical YAML seeds retain their approved bytes.
+
+This restores the existing `Read` action boundary. Models, promises, bounds and chart transitions are unchanged.
+The unchanged compiled ownership cases check zero loser trace, identical journal/tree snapshots, stopped-owner exclusion and recovery only after observed death.
+The separate seed CLI suite verifies both JSON and historical YAML interruption/resume.
+
+The actual candidate run was local `cbbc7b186ddf8129ef3208a970c083b033605786`.
+Every covered path has the same Git blob at fetchable product `40f68f847ef51dd8ed2489fbd68cc5020cf39b0e`.
+The coverage record advances to that fetchable revision while retaining the tested candidate identity.
+
+The full candidate passed all 19 model outcomes, 34 filesystem schedules, four prerequisites, 33 journal tests, the repair probe and ten curation schedules.
+Both cleanup mutants lost protected bytes; all six owner-mutant CLI cases, both repair mutants and both curation mutants exposed the prohibited effects. Every restored control passed; exact source hashes and HEAD remained unchanged, and no owned child survived.
+The owner model assumes correct plan construction and plan digests.

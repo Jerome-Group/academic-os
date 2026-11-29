@@ -323,7 +323,11 @@ export async function retireModuleYaml(
         await check();
         const live = (await recordSnapshot(target.moduleRoot, [entry.path]))
           .assertions[0];
-        if (live?.sha256 === null) continue;
+        if (live?.sha256 === null) {
+          await syncDirectory(dirname(join(target.moduleRoot, entry.path)));
+          await syncDirectory(dirname(capturePath(entry.role)));
+          continue;
+        }
         const directory = dirname(capturePath(entry.role));
         // A per-role intent permits retry before the unused capture name is taken.
         await ordinaryDirectory(directory, true);

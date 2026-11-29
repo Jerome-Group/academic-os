@@ -39,9 +39,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/yaml/dist/nodes/identity.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "node_modules/yaml/dist/nodes/identity.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/identity.js"(exports) {
     "use strict";
     var ALIAS = Symbol.for("yaml.alias");
     var DOC = Symbol.for("yaml.document");
@@ -96,9 +96,9 @@ var require_identity = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/visit.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "node_modules/yaml/dist/visit.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/visit.js"(exports) {
     "use strict";
     var identity = require_identity();
     var BREAK = Symbol("break visit");
@@ -254,9 +254,9 @@ var require_visit = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/doc/directives.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "node_modules/yaml/dist/doc/directives.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
@@ -425,9 +425,9 @@ var require_directives = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/doc/anchors.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "node_modules/yaml/dist/doc/anchors.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
@@ -495,9 +495,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/doc/applyReviver.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "node_modules/yaml/dist/doc/applyReviver.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/applyReviver.js"(exports) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -545,9 +545,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/toJS.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "node_modules/yaml/dist/nodes/toJS.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/toJS.js"(exports) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -575,9 +575,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/Node.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "node_modules/yaml/dist/nodes/Node.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Node.js"(exports) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -616,9 +616,9 @@ var require_Node = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/Alias.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "node_modules/yaml/dist/nodes/Alias.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var visit2 = require_visit();
@@ -732,9 +732,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/Scalar.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "node_modules/yaml/dist/nodes/Scalar.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -762,9 +762,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/doc/createNode.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "node_modules/yaml/dist/doc/createNode.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/createNode.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -837,9 +837,9 @@ var require_createNode = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/Collection.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "node_modules/yaml/dist/nodes/Collection.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Collection.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var identity = require_identity();
@@ -980,9 +980,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/stringify/stringifyComment.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent) {
@@ -997,9 +997,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/stringify/foldFlowLines.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -1133,9 +1133,9 @@ ${indent}${text2.slice(fold + 1, end2)}`;
   }
 });
 
-// node_modules/yaml/dist/stringify/stringifyString.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -1416,9 +1416,9 @@ ${indent}`);
   }
 });
 
-// node_modules/yaml/dist/stringify/stringify.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "node_modules/yaml/dist/stringify/stringify.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringify.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -1540,9 +1540,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// node_modules/yaml/dist/stringify/stringifyPair.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1673,9 +1673,9 @@ ${ctx.indent}`;
   }
 });
 
-// node_modules/yaml/dist/log.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "node_modules/yaml/dist/log.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
     function debug(logLevel, ...messages) {
@@ -1695,9 +1695,9 @@ var require_log = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1755,9 +1755,9 @@ var require_merge = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/addPairToJSMap.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
     var log = require_log();
     var merge = require_merge();
@@ -1819,9 +1819,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/Pair.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "node_modules/yaml/dist/nodes/Pair.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/Pair.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -1859,9 +1859,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/stringify/stringifyCollection.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -2010,9 +2010,9 @@ ${indent}${end}`;
   }
 });
 
-// node_modules/yaml/dist/nodes/YAMLMap.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -2154,9 +2154,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/common/map.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "node_modules/yaml/dist/schema/common/map.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/map.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLMap2 = require_YAMLMap();
@@ -2176,9 +2176,9 @@ var require_map = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/nodes/YAMLSeq.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -2292,9 +2292,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/common/seq.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "node_modules/yaml/dist/schema/common/seq.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/seq.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -2314,9 +2314,9 @@ var require_seq = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/common/string.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "node_modules/yaml/dist/schema/common/string.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/string.js"(exports) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string = {
@@ -2333,9 +2333,9 @@ var require_string = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/common/null.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "node_modules/yaml/dist/schema/common/null.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/common/null.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -2351,9 +2351,9 @@ var require_null = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/core/bool.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "node_modules/yaml/dist/schema/core/bool.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -2375,9 +2375,9 @@ var require_bool = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/stringify/stringifyNumber.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
     "use strict";
     function stringifyNumber({ format, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
@@ -2402,9 +2402,9 @@ var require_stringifyNumber = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/core/float.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "node_modules/yaml/dist/schema/core/float.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2448,9 +2448,9 @@ var require_float = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/core/int.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "node_modules/yaml/dist/schema/core/int.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2493,9 +2493,9 @@ var require_int = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/core/schema.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "node_modules/yaml/dist/schema/core/schema.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/core/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -2521,9 +2521,9 @@ var require_schema = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/json/schema.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "node_modules/yaml/dist/schema/json/schema.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/json/schema.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var map = require_map();
@@ -2588,9 +2588,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
     "use strict";
     var node_buffer = __require("buffer");
     var Scalar = require_Scalar();
@@ -2654,9 +2654,9 @@ var require_binary = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -2732,9 +2732,9 @@ ${cn.comment}` : item.comment;
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -2810,9 +2810,9 @@ var require_omap = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -2842,9 +2842,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/float.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2891,9 +2891,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/int.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2970,9 +2970,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/set.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3059,9 +3059,9 @@ var require_set = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
@@ -3147,9 +3147,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3191,9 +3191,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/tags.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "node_modules/yaml/dist/schema/tags.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/tags.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3285,9 +3285,9 @@ var require_tags = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/schema/Schema.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "node_modules/yaml/dist/schema/Schema.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/schema/Schema.js"(exports) {
     "use strict";
     var identity = require_identity();
     var map = require_map();
@@ -3317,9 +3317,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/stringify/stringifyDocument.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -3397,9 +3397,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/doc/Document.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "node_modules/yaml/dist/doc/Document.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/doc/Document.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -3706,9 +3706,9 @@ var require_Document = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/errors.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "node_modules/yaml/dist/errors.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code, message) {
@@ -3771,9 +3771,9 @@ ${pointer}
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-props.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-props.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
     function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -3905,9 +3905,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/util-contains-newline.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -3947,9 +3947,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/util-flow-indent-check.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent, fc, onError) {
@@ -3965,9 +3965,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/util-map-includes.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search) {
@@ -3981,9 +3981,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-block-map.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap2 = require_YAMLMap();
@@ -4089,9 +4089,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-block-seq.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -4140,9 +4140,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-end.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-end.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-end.js"(exports) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment = "";
@@ -4183,9 +4183,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-flow-collection.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -4377,9 +4377,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/compose-collection.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "node_modules/yaml/dist/compose/compose-collection.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4442,9 +4442,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-block-scalar.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -4625,9 +4625,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -4845,9 +4845,9 @@ var require_resolve_flow_scalar = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/compose-scalar.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4926,9 +4926,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -4956,9 +4956,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/compose-node.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "node_modules/yaml/dist/compose/compose-node.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-node.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -5062,9 +5062,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/compose-doc.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "node_modules/yaml/dist/compose/compose-doc.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/compose-doc.js"(exports) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -5105,9 +5105,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/compose/composer.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "node_modules/yaml/dist/compose/composer.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/compose/composer.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var directives = require_directives();
@@ -5313,9 +5313,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// node_modules/yaml/dist/parse/cst-scalar.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5498,9 +5498,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/parse/cst-stringify.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -5559,9 +5559,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/parse/cst-visit.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "node_modules/yaml/dist/parse/cst-visit.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst-visit.js"(exports) {
     "use strict";
     var BREAK = Symbol("break visit");
     var SKIP = Symbol("skip children");
@@ -5621,9 +5621,9 @@ var require_cst_visit = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/parse/cst.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "node_modules/yaml/dist/parse/cst.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/cst.js"(exports) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -5723,9 +5723,9 @@ var require_cst = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/parse/lexer.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "node_modules/yaml/dist/parse/lexer.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
     function isEmpty(ch) {
@@ -6312,9 +6312,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/parse/line-counter.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "node_modules/yaml/dist/parse/line-counter.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/line-counter.js"(exports) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -6343,9 +6343,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/parse/parser.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "node_modules/yaml/dist/parse/parser.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/parse/parser.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var cst = require_cst();
@@ -7217,9 +7217,9 @@ var require_parser = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/public-api.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "node_modules/yaml/dist/public-api.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/public-api.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7314,9 +7314,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// node_modules/yaml/dist/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "node_modules/yaml/dist/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/yaml/dist/index.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -9189,9 +9189,9 @@ var init_authority_paths = __esm({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/code.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/code.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/codegen/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -9343,9 +9343,9 @@ var require_code = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/scope.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/codegen/scope.js
 var require_scope = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = void 0;
@@ -9488,9 +9488,9 @@ var require_scope = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/codegen/index.js
 var require_codegen = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/codegen/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.or = exports.and = exports.not = exports.CodeGen = exports.operators = exports.varKinds = exports.ValueScopeName = exports.ValueScope = exports.Scope = exports.Name = exports.regexpCode = exports.stringify = exports.getProperty = exports.nil = exports.strConcat = exports.str = exports._ = void 0;
@@ -10208,9 +10208,9 @@ var require_codegen = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/util.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/util.js
 var require_util = __commonJS({
-  "node_modules/ajv/dist/compile/util.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/util.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = void 0;
@@ -10375,9 +10375,9 @@ var require_util = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/names.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/names.js
 var require_names = __commonJS({
-  "node_modules/ajv/dist/compile/names.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/names.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -10414,9 +10414,9 @@ var require_names = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/errors.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/errors.js
 var require_errors2 = __commonJS({
-  "node_modules/ajv/dist/compile/errors.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/errors.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendErrors = exports.resetErrorsCount = exports.reportExtraError = exports.reportError = exports.keyword$DataError = exports.keywordError = void 0;
@@ -10536,9 +10536,9 @@ var require_errors2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/boolSchema.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/boolSchema.js
 var require_boolSchema = __commonJS({
-  "node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolOrEmptySchema = exports.topBoolOrEmptySchema = void 0;
@@ -10587,9 +10587,9 @@ var require_boolSchema = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/rules.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/rules.js
 var require_rules = __commonJS({
-  "node_modules/ajv/dist/compile/rules.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/rules.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getRules = exports.isJSONType = void 0;
@@ -10618,9 +10618,9 @@ var require_rules = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/applicability.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/applicability.js
 var require_applicability = __commonJS({
-  "node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
@@ -10641,9 +10641,9 @@ var require_applicability = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/dataType.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/dataType.js
 var require_dataType = __commonJS({
-  "node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.reportTypeError = exports.checkDataTypes = exports.checkDataType = exports.coerceAndCheckDataType = exports.getJSONTypes = exports.getSchemaTypes = exports.DataType = void 0;
@@ -10825,9 +10825,9 @@ var require_dataType = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/defaults.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/defaults.js
 var require_defaults = __commonJS({
-  "node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assignDefaults = void 0;
@@ -10862,9 +10862,9 @@ var require_defaults = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/code.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/code.js
 var require_code2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/code.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateUnion = exports.validateArray = exports.usePattern = exports.callValidateCode = exports.schemaProperties = exports.allSchemaProperties = exports.noPropertyInData = exports.propertyInData = exports.isOwnProperty = exports.hasPropFunc = exports.reportMissingProp = exports.checkMissingProp = exports.checkReportMissingProp = void 0;
@@ -10995,9 +10995,9 @@ var require_code2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/keyword.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/keyword.js
 var require_keyword = __commonJS({
-  "node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateKeywordUsage = exports.validSchemaType = exports.funcKeywordCode = exports.macroKeywordCode = void 0;
@@ -11113,9 +11113,9 @@ var require_keyword = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/subschema.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/subschema.js
 var require_subschema = __commonJS({
-  "node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendSubschemaMode = exports.extendSubschemaData = exports.getSubschema = void 0;
@@ -11196,9 +11196,9 @@ var require_subschema = __commonJS({
   }
 });
 
-// node_modules/fast-deep-equal/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-deep-equal/index.js
 var require_fast_deep_equal = __commonJS({
-  "node_modules/fast-deep-equal/index.js"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-deep-equal/index.js"(exports, module) {
     "use strict";
     module.exports = function equal(a, b) {
       if (a === b) return true;
@@ -11231,9 +11231,9 @@ var require_fast_deep_equal = __commonJS({
   }
 });
 
-// node_modules/json-schema-traverse/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/json-schema-traverse/index.js
 var require_json_schema_traverse = __commonJS({
-  "node_modules/json-schema-traverse/index.js"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/json-schema-traverse/index.js"(exports, module) {
     "use strict";
     var traverse = module.exports = function(schema, opts, cb) {
       if (typeof opts == "function") {
@@ -11319,9 +11319,9 @@ var require_json_schema_traverse = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/resolve.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/resolve.js
 var require_resolve = __commonJS({
-  "node_modules/ajv/dist/compile/resolve.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/resolve.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = void 0;
@@ -11475,9 +11475,9 @@ var require_resolve = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/index.js
 var require_validate = __commonJS({
-  "node_modules/ajv/dist/compile/validate/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/validate/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getData = exports.KeywordCxt = exports.validateFunctionCode = void 0;
@@ -11983,9 +11983,9 @@ var require_validate = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/validation_error.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/validation_error.js
 var require_validation_error = __commonJS({
-  "node_modules/ajv/dist/runtime/validation_error.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/validation_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var ValidationError = class extends Error {
@@ -11999,9 +11999,9 @@ var require_validation_error = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/ref_error.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/ref_error.js
 var require_ref_error = __commonJS({
-  "node_modules/ajv/dist/compile/ref_error.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/ref_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
@@ -12016,9 +12016,9 @@ var require_ref_error = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/index.js
 var require_compile = __commonJS({
-  "node_modules/ajv/dist/compile/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/compile/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.resolveSchema = exports.getCompilingSchema = exports.resolveRef = exports.compileSchema = exports.SchemaEnv = void 0;
@@ -12240,9 +12240,9 @@ var require_compile = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/refs/data.json
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/refs/data.json
 var require_data = __commonJS({
-  "node_modules/ajv/dist/refs/data.json"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/refs/data.json"(exports, module) {
     module.exports = {
       $id: "https://raw.githubusercontent.com/ajv-validator/ajv/master/lib/refs/data.json#",
       description: "Meta-schema for $data reference (JSON AnySchema extension proposal)",
@@ -12259,9 +12259,9 @@ var require_data = __commonJS({
   }
 });
 
-// node_modules/fast-uri/lib/utils.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-uri/lib/utils.js
 var require_utils = __commonJS({
-  "node_modules/fast-uri/lib/utils.js"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-uri/lib/utils.js"(exports, module) {
     "use strict";
     var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
     var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
@@ -12793,9 +12793,9 @@ var require_utils = __commonJS({
   }
 });
 
-// node_modules/fast-uri/lib/schemes.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-uri/lib/schemes.js
 var require_schemes = __commonJS({
-  "node_modules/fast-uri/lib/schemes.js"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-uri/lib/schemes.js"(exports, module) {
     "use strict";
     var { isUUID } = require_utils();
     var URN_REG = /^([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-./:;=@]|%[\da-f]{2})+)$/iu;
@@ -13004,9 +13004,9 @@ var require_schemes = __commonJS({
   }
 });
 
-// node_modules/fast-uri/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-uri/index.js
 var require_fast_uri = __commonJS({
-  "node_modules/fast-uri/index.js"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/fast-uri/index.js"(exports, module) {
     "use strict";
     var { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
@@ -13434,9 +13434,9 @@ var require_fast_uri = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/uri.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/uri.js
 var require_uri = __commonJS({
-  "node_modules/ajv/dist/runtime/uri.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/uri.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var uri = require_fast_uri();
@@ -13445,9 +13445,9 @@ var require_uri = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/core.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/core.js
 var require_core = __commonJS({
-  "node_modules/ajv/dist/core.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/core.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = void 0;
@@ -14056,9 +14056,9 @@ var require_core = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/id.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/core/id.js
 var require_id = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var def = {
@@ -14071,9 +14071,9 @@ var require_id = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/ref.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/core/ref.js
 var require_ref = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.callRef = exports.getValidate = void 0;
@@ -14193,9 +14193,9 @@ var require_ref = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/core/index.js
 var require_core2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var id_1 = require_id();
@@ -14214,9 +14214,9 @@ var require_core2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitNumber.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitNumber.js
 var require_limitNumber = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14246,9 +14246,9 @@ var require_limitNumber = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/multipleOf.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/multipleOf.js
 var require_multipleOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14274,9 +14274,9 @@ var require_multipleOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/ucs2length.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/ucs2length.js
 var require_ucs2length = __commonJS({
-  "node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function ucs2length(str) {
@@ -14300,9 +14300,9 @@ var require_ucs2length = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitLength.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitLength.js
 var require_limitLength = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14332,9 +14332,9 @@ var require_limitLength = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/pattern.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/pattern.js
 var require_pattern = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -14369,9 +14369,9 @@ var require_pattern = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitProperties.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitProperties.js
 var require_limitProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14398,9 +14398,9 @@ var require_limitProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/required.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/required.js
 var require_required = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -14480,9 +14480,9 @@ var require_required = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitItems.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitItems.js
 var require_limitItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14509,9 +14509,9 @@ var require_limitItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/equal.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/equal.js
 var require_equal = __commonJS({
-  "node_modules/ajv/dist/runtime/equal.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/runtime/equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var equal = require_fast_deep_equal();
@@ -14520,9 +14520,9 @@ var require_equal = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
 var require_uniqueItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var dataType_1 = require_dataType();
@@ -14587,9 +14587,9 @@ var require_uniqueItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/const.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/const.js
 var require_const = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14616,9 +14616,9 @@ var require_const = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/enum.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/enum.js
 var require_enum = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14665,9 +14665,9 @@ var require_enum = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/index.js
 var require_validation = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var limitNumber_1 = require_limitNumber();
@@ -14703,9 +14703,9 @@ var require_validation = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
 var require_additionalItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateAdditionalItems = void 0;
@@ -14756,9 +14756,9 @@ var require_additionalItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/items.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/items.js
 var require_items = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateTuple = void 0;
@@ -14813,9 +14813,9 @@ var require_items = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
 var require_prefixItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var items_1 = require_items();
@@ -14830,9 +14830,9 @@ var require_prefixItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/items2020.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/items2020.js
 var require_items2020 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14865,9 +14865,9 @@ var require_items2020 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/contains.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/contains.js
 var require_contains = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14959,9 +14959,9 @@ var require_contains = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/dependencies.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/dependencies.js
 var require_dependencies = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateSchemaDeps = exports.validatePropertyDeps = exports.error = void 0;
@@ -15053,9 +15053,9 @@ var require_dependencies = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
 var require_propertyNames = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -15096,9 +15096,9 @@ var require_propertyNames = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
 var require_additionalProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -15202,9 +15202,9 @@ var require_additionalProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/properties.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/properties.js
 var require_properties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var validate_1 = require_validate();
@@ -15260,9 +15260,9 @@ var require_properties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
 var require_patternProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -15334,9 +15334,9 @@ var require_patternProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/not.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/not.js
 var require_not = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -15365,9 +15365,9 @@ var require_not = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/anyOf.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/anyOf.js
 var require_anyOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -15382,9 +15382,9 @@ var require_anyOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/oneOf.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/oneOf.js
 var require_oneOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -15440,9 +15440,9 @@ var require_oneOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/allOf.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/allOf.js
 var require_allOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -15467,9 +15467,9 @@ var require_allOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/if.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/if.js
 var require_if = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -15536,9 +15536,9 @@ var require_if = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/thenElse.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/thenElse.js
 var require_thenElse = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -15554,9 +15554,9 @@ var require_thenElse = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/index.js
 var require_applicator = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var additionalItems_1 = require_additionalItems();
@@ -15602,9 +15602,9 @@ var require_applicator = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/format/format.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/format/format.js
 var require_format = __commonJS({
-  "node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -15692,9 +15692,9 @@ var require_format = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/format/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/format/index.js
 var require_format2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var format_1 = require_format();
@@ -15703,9 +15703,9 @@ var require_format2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/metadata.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/metadata.js
 var require_metadata = __commonJS({
-  "node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.contentVocabulary = exports.metadataVocabulary = void 0;
@@ -15726,9 +15726,9 @@ var require_metadata = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/draft7.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/draft7.js
 var require_draft7 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var core_1 = require_core2();
@@ -15748,9 +15748,9 @@ var require_draft7 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/discriminator/types.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/discriminator/types.js
 var require_types = __commonJS({
-  "node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiscrError = void 0;
@@ -15762,9 +15762,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/discriminator/index.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/discriminator/index.js
 var require_discriminator = __commonJS({
-  "node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -15867,9 +15867,9 @@ var require_discriminator = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/refs/json-schema-draft-07.json
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/refs/json-schema-draft-07.json
 var require_json_schema_draft_07 = __commonJS({
-  "node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
     module.exports = {
       $schema: "http://json-schema.org/draft-07/schema#",
       $id: "http://json-schema.org/draft-07/schema#",
@@ -16024,9 +16024,9 @@ var require_json_schema_draft_07 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/ajv.js
+// ../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/ajv.js
 var require_ajv = __commonJS({
-  "node_modules/ajv/dist/ajv.js"(exports, module) {
+  "../../academic-os-isolated-native-release-20261129/academic-os/node_modules/ajv/dist/ajv.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = void 0;
@@ -16512,6 +16512,74 @@ var init_read_selected_control = __esm({
     init_read_mounted_record_selection();
   }
 });
+
+// src/cheatsheet/canonical-assets.ts
+var canonicalTemplateAssets = {
+  "sha256": "7b9ac3038a6e6cfcb91e20e493d11afb6e7411545f4871bafe52d1ee3799f05a",
+  "mathematics-cheatsheet-authoring": "\\documentclass[a4paper]{article}\n% ACADEMIC-OS-CANONICAL-TEMPLATE {{LOCK}} {{MODE}}\n\\newcommand{\\SheetLayout}{{{MODE}}}\n{{LOGO}}\n{{PREAMBLE}}\n\\begin{document}\n\\SheetSetup{title={Assessment cheatsheet}}\n\\begin{CheatSheet}\n% ACADEMIC-OS-CONTENT-BEGIN\n{{CONTENT}}\n% ACADEMIC-OS-CONTENT-END\n\\end{CheatSheet}\n\\end{document}\n",
+  "mathematics-cheatsheet-preamble": "% Set these before loading the preamble when the manifest requires different native layout.\n\\providecommand{\\SheetLayout}{dense}\n\\newif\\ifSheetOpenBook\n\\newif\\ifSheetMultiColumn\n\\newcommand{\\SheetOpenBookName}{open-book}\n\\ifx\\SheetLayout\\SheetOpenBookName\n  \\SheetOpenBooktrue\n  \\newcommand{\\SheetColumns}{2}\n  \\newcommand{\\SheetBodyPointSize}{8}\n  \\providecommand{\\SheetLeftMargin}{9mm}\n  \\providecommand{\\SheetRightMargin}{9mm}\n  \\providecommand{\\SheetTopMargin}{9mm}\n  \\providecommand{\\SheetBottomMargin}{9mm}\n  \\providecommand{\\SheetColumnGap}{3.5mm}\n  \\providecommand{\\SheetHeaderBaseline}{4mm}\n  \\providecommand{\\SheetFooterBaseline}{4mm}\n  \\providecommand{\\SheetBodyLeading}{10}\n\\fi\n\\providecommand{\\SheetCompactFlow}{1}\n\\providecommand{\\SheetLeftMargin}{1.8mm}\n\\providecommand{\\SheetRightMargin}{1.8mm}\n\\providecommand{\\SheetTopMargin}{4mm}\n\\providecommand{\\SheetBottomMargin}{5.47mm}\n\\providecommand{\\SheetColumns}{4}\n\\providecommand{\\SheetBodyPointSize}{4}\n\\providecommand{\\SheetBodyLeading}{4.1}\n\\providecommand{\\SheetMathScriptPointSize}{\\fpeval{0.75*\\SheetBodyPointSize}}\n\\providecommand{\\SheetMathScriptScriptPointSize}{\\fpeval{0.6*\\SheetBodyPointSize}}\n\\providecommand{\\SheetColumnGap}{0.6mm}\n\\providecommand{\\SheetHeaderBaseline}{2mm}\n\\providecommand{\\SheetFooterBaseline}{1.6mm}\n\\providecommand{\\SheetNavigationGap}{1.5mm}\n\\providecommand{\\SheetNavigationPointSize}{\\SheetBodyPointSize}\n\\providecommand{\\SheetNavigationLeading}{\\SheetBodyLeading}\n\\providecommand{\\SheetOpeningLines}{3}\n\\usepackage[a4paper,left=\\SheetLeftMargin,right=\\SheetRightMargin,top=\\SheetTopMargin,bottom=\\SheetBottomMargin]{geometry}\n\\usepackage[T1]{fontenc}\n\\usepackage{lmodern}\n\\renewcommand{\\familydefault}{\\rmdefault}\n\\usepackage{amsmath,amssymb,mathtools}\n% lmodern's omxlmex.fd selects lmex10 with sfixed*, which leaves large\n% operators and delimiters at 10pt in a 4pt document. Load that family once,\n% then restore an ordinary scalable shape. This changes font selection only;\n% it does not geometrically scale individual math objects.\n\\makeatletter\n\\input{omxlmex.fd}\n\\DeclareFontShape{OMX}{lmex}{m}{n}{<->lmex10}{}\n\\makeatother\n\\usepackage{multicol}\n\\usepackage{array,booktabs}\n\\usepackage{enumitem}\n\\usepackage{needspace}\n\\usepackage{xcolor}\n\\usepackage{soul}\n\\usepackage[normalem]{ulem}\n\\definecolor{SheetNavigation}{HTML}{233D57}\n\\definecolor{SheetStatement}{HTML}{0037B3}\n\\definecolor{SheetReasoning}{HTML}{006343}\n\\definecolor{SheetWarning}{HTML}{9C2500}\n\\definecolor{SheetHighlighttheorem}{HTML}{DCEAFF}\n\\definecolor{SheetHighlightlemma}{HTML}{ECDDFF}\n\\definecolor{SheetHighlightexercise}{HTML}{CCF0DB}\n\\definecolor{SheetHighlightterm}{HTML}{FFF0A8}\n\\definecolor{SheetHighlightpaper}{HTML}{F8DAE6}\n\\definecolor{SheetHighlightproposition}{HTML}{F8D2BF}\n\\definecolor{SheetHighlightcorollary}{HTML}{DCEAB9}\n\\definecolor{SheetHighlightremark}{HTML}{E3E8EF}\n\\definecolor{SheetHighlightexample}{HTML}{CBECF2}\n\\definecolor{SheetHighlighttest}{HTML}{D9DFFC}\n\\definecolor{SheetHighlightmethod}{HTML}{BFE9DD}\n\\definecolor{SheetHighlightcheck}{HTML}{FFDEB9}\n\\definecolor{SheetHighlightanswer}{HTML}{F4CDEB}\n\\definecolor{SheetInklemma}{HTML}{4F246E}\n\\definecolor{SheetInkexercise}{HTML}{004C35}\n\\definecolor{SheetInkterm}{HTML}{594200}\n\\definecolor{SheetInkpaper}{HTML}{741943}\n\\definecolor{SheetInkproposition}{HTML}{662600}\n\\definecolor{SheetInkcorollary}{HTML}{314500}\n\\definecolor{SheetInkremark}{HTML}{303849}\n\\definecolor{SheetInkexample}{HTML}{004457}\n\\definecolor{SheetInktest}{HTML}{30336B}\n\\definecolor{SheetInkmethod}{HTML}{004638}\n\\definecolor{SheetInkcheck}{HTML}{633300}\n\\definecolor{SheetInkanswer}{HTML}{602154}\n\\colorlet{SheetInktheorem}{SheetStatement}\n\\usepackage{tikz}\n\\usetikzlibrary{svg.path,arrows.meta,positioning}\n\\usepackage{eso-pic}\n\\usepackage{keyval}\n\\usepackage[hidelinks]{hyperref}\n\n% A derivative may preload \\ChatGPTLogo or set this portable text-asset path\n% before loading the preamble (for example, ../../templates/chatgpt-logo.tex).\n\\providecommand{\\ChatGPTLogoAsset}{chatgpt-logo.tex}\n\\makeatletter\n\\@ifundefined{ChatGPTLogo}{\\input{\\ChatGPTLogoAsset}}{}\n\\makeatother\n\n% Keep text and operators native-sized so dense pages remain inspectable without geometric distortion.\n\\newcommand{\\SheetBodyFont}{\\fontsize{\\SheetBodyPointSize}{\\SheetBodyLeading}\\selectfont}\n\\newcommand{\\SheetNavigationFont}{\\sffamily\\fontsize{\\SheetNavigationPointSize}{\\SheetNavigationLeading}\\selectfont}\n\\DeclareMathSizes{\\SheetBodyPointSize}{\\SheetBodyPointSize}{\\SheetMathScriptPointSize}{\\SheetMathScriptScriptPointSize}\n\\setlength{\\parindent}{0pt}\n\\setlength{\\parskip}{0pt}\n\\setlength{\\columnsep}{\\SheetColumnGap}\n\\setlength{\\columnseprule}{0pt}\n\\setlength{\\multicolsep}{0pt}\n% The package's exact \\Needspace page-goal probe can eject an almost empty\n% physical page inside multicols.  Its approximate lowercase form is the\n% multicol-safe heading guard used here.\n\\newcommand{\\SheetNeedspace}[1]{\\needspace{#1}}\n\\setlength{\\abovedisplayskip}{0.45pt}\n\\setlength{\\belowdisplayskip}{0.45pt}\n\\setlength{\\abovedisplayshortskip}{0.2pt}\n\\setlength{\\belowdisplayshortskip}{0.2pt}\n\\setlength{\\jot}{0.25pt}\n\\setlength{\\tabcolsep}{1.1pt}\n\\renewcommand{\\arraystretch}{0.9}\n\\setlist{nosep,leftmargin=7pt,labelsep=1pt,topsep=0pt,partopsep=0pt,parsep=0pt,itemsep=0pt}\n\\raggedcolumns\n\\emergencystretch=.8em\n\\pagestyle{empty}\n\n\\makeatletter\n\\def\\sheet@title{MHXXXX <Test name> Cheatsheet}\n\\def\\sheet@credit{}\n\\def\\sheet@disclaimer{}\n\\def\\sheet@publisher{}\n\\def\\sheet@logo{}\n\\def\\sheet@topnavigation{}\n\\def\\sheet@bottomnavigation{}\n\\newif\\ifsheet@furniture\n\\newif\\ifsheet@highlighting\n\\newcount\\sheet@keepdepth\n\\newbox\\sheet@highlightbox\n\\newdimen\\sheet@highlightdepth\n\\define@key{sheet}{title}{\\gdef\\sheet@title{#1}}\n\\define@key{sheet}{credit}{\\gdef\\sheet@credit{#1}}\n\\define@key{sheet}{disclaimer}{\\gdef\\sheet@disclaimer{#1}}\n\\define@key{sheet}{publisher}{\\gdef\\sheet@publisher{#1}}\n\\define@key{sheet}{logo}{\\gdef\\sheet@logo{#1}}\n\\define@key{sheet}{top-navigation}{\\gdef\\sheet@topnavigation{#1}}\n\\define@key{sheet}{bottom-navigation}{\\gdef\\sheet@bottomnavigation{#1}}\n\\newcommand{\\SheetSetup}[1]{\\setkeys{sheet}{#1}}\n\\newcommand{\\SheetFurniture}{%\n  \\ifsheet@furniture\\else\n  \\global\\sheet@furnituretrue\n  \\AddToShipoutPictureFG{%\n    \\AtPageUpperLeft{\\put(\\LenToUnit{\\SheetLeftMargin},\\LenToUnit{-\\SheetHeaderBaseline}){\\makebox[0pt][l]{\\SheetNavigationFont\\bfseries\\sheet@title}}}%\n    \\AtPageUpperLeft{\\put(\\LenToUnit{\\dimexpr\\paperwidth-\\SheetRightMargin\\relax},\\LenToUnit{-\\SheetHeaderBaseline}){\\makebox[0pt][r]{\\SheetNavigationFont\\raisebox{.45ex}[0pt][0pt]{\\sheet@logo}\\kern.7mm\\sheet@credit}}}%\n    \\AtPageUpperLeft{\\put(\\LenToUnit{\\SheetLeftMargin},\\LenToUnit{\\dimexpr-\\SheetHeaderBaseline-\\SheetNavigationGap\\relax}){\\makebox[0pt][l]{\\SheetNavigationFont\\sffamily\\bfseries\\sheet@topnavigation}}}%\n    \\AtPageLowerLeft{\\put(\\LenToUnit{\\SheetLeftMargin},\\LenToUnit{\\SheetFooterBaseline}){\\makebox[0pt][l]{\\SheetNavigationFont\\sheet@disclaimer}}}%\n    \\AtPageLowerLeft{\\put(\\LenToUnit{\\dimexpr\\paperwidth/2\\relax},\\LenToUnit{\\SheetFooterBaseline}){\\makebox[0pt][c]{\\SheetNavigationFont\\thepage}}}%\n    \\AtPageLowerLeft{\\put(\\LenToUnit{\\dimexpr\\paperwidth-\\SheetRightMargin\\relax},\\LenToUnit{\\SheetFooterBaseline}){\\makebox[0pt][r]{\\SheetNavigationFont\\sheet@publisher}}}%\n    \\AtPageLowerLeft{\\put(\\LenToUnit{\\SheetLeftMargin},\\LenToUnit{\\dimexpr\\SheetFooterBaseline+\\SheetNavigationGap\\relax}){\\makebox[0pt][l]{\\SheetNavigationFont\\itshape\\sheet@bottomnavigation}}}%\n  }%\n  \\fi\n}\n% Nested semantic wrappers reserve opening lines once and leave long reasoning breakable.\n\\newcommand{\\KeepBlock}[1]{%\n  \\begingroup\\par\n  \\ifnum\\sheet@keepdepth=0\\relax\\SheetNeedspace{\\SheetOpeningLines\\baselineskip}\\fi\n  \\advance\\sheet@keepdepth by1\\relax\n  #1%\n  \\par\\endgroup\n}\n\\newcommand{\\PassageHighlight}[2]{%\n  \\par\\begingroup\n  \\ifsheet@highlighting\n    \\noindent#2\\par\n  \\else\n    \\sheet@highlightingtrue\n    \\setbox\\sheet@highlightbox=\\vtop{%\n      \\hsize=\\linewidth\n      \\noindent{\\color{SheetInk#1}#2\\par}%\n      \\global\\sheet@highlightdepth=\\prevdepth\n    }%\n    \\setlength{\\fboxsep}{0pt}%\n    \\noindent\\colorbox{SheetHighlight#1}{\\box\\sheet@highlightbox}\\par\n    % Preserve the leading from the last line of the passage to the next line.\n    \\prevdepth=\\sheet@highlightdepth\n  \\fi\n  \\endgroup\n}\n\\newcommand{\\HighlightTag}[2]{%\n  \\leavevmode\\begingroup\n  \\ifsheet@highlighting\n    \\textbf{#2}%\n  \\else\n    \\sheet@highlightingtrue\n    \\setlength{\\fboxsep}{0pt}%\n    \\colorbox{SheetHighlight#1}{\\color{SheetInk#1}\\textbf{#2}}%\n  \\fi\n  \\endgroup\n}\n\\newcommand{\\SheetItemStart}{%\n  \\ifSheetOpenBook\n    \\par\\addvspace{2pt}\\SheetNeedspace{2\\baselineskip}%\n  \\else\n    \\ifhmode\\unskip\\space\\fi\n  \\fi\n}\n\\newcommand{\\SheetSolutionItem}[2]{%\n  \\ifnum\\SheetCompactFlow=1\\relax\n    \\SheetItemStart#1%\n  \\else\n    #2%\n  \\fi\n}\n\\newcommand{\\NamedDefinition}[3]{%\n  \\SheetItemStart\\phantomsection\\HighlightTag{term}{\\SheetRunIn{Def.~#1\\ (#2).}}\\ #3%\n}\n\\newcommand{\\NamedResult}[5]{%\n  \\SheetItemStart\\phantomsection\n  \\HighlightTag{#1}{\\SheetRunIn{#2~#3\\ (#4).}}%\n  \\begingroup\n    \\sethlcolor{SheetHighlight#1}\\color{SheetInk#1}\\ %\n    \\hl{#5}%\n  \\endgroup\n}\n\\makeatother\n\n\\newcommand{\\SourceRef}[1]{\\hyperlink{source:#1}{[\\textbf{#1}]}}\n\\newcommand{\\SourceItemRef}[3]{\\hyperref[#3]{\\textsf{\\textbf{#1~#2}}}}\n\\newcommand{\\ConceptRef}[1]{\\textbf{#1}}\n\\newcommand{\\SheetPageRef}[1]{p.\\,\\pageref*{#1}}\n\\newcommand{\\SheetMapItem}[2]{\\hyperlink{topic:#1}{\\textbf{#1} #2}}\n\\newcommand{\\SheetMap}[1]{\\par\\textbf{Map:}\\ #1\\par\\vspace{.2pt}\\hrule\\vspace{.2pt}}\n\\newcommand{\\MajorBlock}[2]{%\n  \\SheetNeedspace{12pt}\\par\\vspace{0.15pt}%\n  \\hypertarget{source:#1}{}\\hypertarget{topic:#1}{}%\n  {\\setlength{\\fboxsep}{0.35pt}\\colorbox{SheetNavigation}{\\parbox{\\dimexpr\\linewidth-2\\fboxsep\\relax}{\\color{white}\\sffamily\\bfseries\\SheetBodyFont #1\\enspace #2}}}%\n  \\par\\vspace{0.05pt}%\n}\n\\newcommand{\\SourceBlock}[2]{%\n  \\SheetNeedspace{8pt}\\par\\vspace{0.1pt}\\hypertarget{source:#1}{}\\hypertarget{topic:#1}{}%\n  {\\color{SheetNavigation}\\sffamily #1\\enspace\\bfseries #2}\\par\\vspace{-1.45pt}{\\color{SheetNavigation}\\rule{\\linewidth}{0.15pt}}\\par\\vspace{0.05pt}%\n}\n\\newcommand{\\Topic}[2][]{%\n  \\SheetNeedspace{11pt}\\par\\vspace{0.15pt}\\phantomsection%\n  \\if\\relax\\detokenize{#1}\\relax\\else\\hypertarget{topic:#1}{}\\fi%\n  {\\color{SheetNavigation}\\sffamily\\bfseries\\if\\relax\\detokenize{#1}\\relax\\else #1\\enspace\\fi #2}\\par\\vspace{-1.55pt}{\\color{SheetNavigation}\\rule{\\linewidth}{0.2pt}}\\par\\vspace{0.05pt}%\n}\n\\newcommand{\\SheetRunIn}[2][0.24pt]{%\n  \\textbf{\\renewcommand{\\ULthickness}{#1}\\uline{#2}}%\n}\n\\newcommand{\\DisplayStatementKind}[1]{#1}\n\\NewDocumentCommand{\\Statement}{s m m +m}{%\n  \\KeepBlock{\\IfBooleanT{#1}{\\color{SheetStatement}}%\n    \\phantomsection\\SheetRunIn[\\IfBooleanTF{#1}{0.40pt}{0.24pt}]{\\DisplayStatementKind{#2} #3.}\\ #4}%\n}\n\\newcommand{\\HighlightedStatement}[4]{%\n  \\PassageHighlight{#1}{\\phantomsection\\SheetRunIn[0.40pt]{\\DisplayStatementKind{#2} #3.}\\ #4}%\n}\n\\newcommand{\\TaggedStatement}[4]{%\n  \\KeepBlock{\\phantomsection\\HighlightTag{#1}{\\SheetRunIn[0.40pt]{\\DisplayStatementKind{#2} #3.}}\\ #4}%\n}\n\\NewDocumentCommand{\\FormalStatement}{s m m m m +m}{%\n  \\par{\\IfBooleanT{#1}{\\color{SheetStatement}}%\n    \\SheetRunIn[\\IfBooleanTF{#1}{0.40pt}{0.24pt}]{#2 #3}\\ \\SourceRef{#4}\\if\\relax\\detokenize{#5}\\relax.\\else\\ (\\textbf{#5}).\\fi\\ #6}\\par\n}\n\\newcommand{\\Assumption}[1]{\\par\\textbf{Assumption.}\\ #1\\par}\n\\newcommand{\\Proof}[1]{\\SheetSolutionItem{\\SheetRunIn{Pf.}\\ #1\\enspace$\\square$}{\\KeepBlock{\\SheetRunIn{Pf.}\\ #1\\hfill$\\square$}}}\n\\newcommand{\\ProofStep}[2]{\\ifhmode\\unskip\\space\\fi\\textbf{#1.}\\ #2\\ifnum\\SheetCompactFlow=0\\relax\\par\\fi}\n\\newcommand{\\Hypothesis}[1]{{\\color{SheetStatement}\\bfseries\\boldmath #1}}\n\\newcommand{\\Example}[2]{\\KeepBlock{\\phantomsection\\textbf{Eg. #1.}\\ #2}}\n\\newcommand{\\Exercise}[2]{\\KeepBlock{\\phantomsection\\textbf{Ex. #1.}\\ #2}}\n\\newcommand{\\Counterexample}[2]{\\KeepBlock{\\phantomsection\\textbf{Counterexample #1.}\\ #2}}\n\\newcommand{\\Correction}[1]{\\KeepBlock{\\textbf{Qualification/correction.}\\ #1}}\n\\newcommand{\\DisplayQuestionID}[1]{#1}\n\\newcommand{\\QuestionBadge}[1]{\\raisebox{.1ex}[0pt][0pt]{{\\color{SheetNavigation}\\setlength{\\fboxrule}{0.15pt}\\setlength{\\fboxsep}{0.15pt}\\fbox{\\rule{0pt}{.55ex}\\rule{.55ex}{0pt}}}}\\kern.3pt{\\sffamily\\bfseries\\DisplayQuestionID{#1}}}\n\\newcommand{\\Question}[3]{\\SheetNeedspace{11pt}\\par\\QuestionBadge{Q#1}\\ \\SourceRef{#2}\\ #3\\par}\n\\newcommand{\\QuestionPart}[5]{%\n  \\def\\SheetQuestionText{\\QuestionBadge{(#1)}\\ {\\sffamily\\bfseries #2}\\ \\SourceRef{#3}\\ #4\\ \\SheetRunIn{Sol.}\\ #5}%\n  \\SheetSolutionItem{\\SheetQuestionText}{\\SheetNeedspace{9pt}\\par\\SheetQuestionText\\par}%\n}\n\\newcommand{\\Worked}[4]{%\n  \\def\\SheetQuestionText{\\QuestionBadge{#1}\\ {\\sffamily\\bfseries #2.}\\ #3\\ \\SheetRunIn{Sol.}\\ #4}%\n  \\SheetSolutionItem{\\SheetQuestionText}{\\SheetNeedspace{9pt}\\par\\SheetQuestionText\\par}%\n}\n\\newcommand{\\Result}[1]{{\\color{SheetStatement}\\bfseries\\boldmath #1}}\n\\newcommand{\\Method}[1]{{\\color{SheetReasoning}\\bfseries\\boldmath #1}}\n\\NewDocumentCommand{\\KeyTerm}{s m}{%\n  \\IfBooleanTF{#1}{\\HighlightTag{term}{\\SheetRunIn{#2}}}{\\HighlightTag{term}{#2}}%\n}\n\\newcommand{\\Pitfall}[1]{{\\color{SheetWarning}\\bfseries\\boldmath #1}}\n\\newcommand{\\Conclusion}[1]{\\Result{#1}}\n\\newcommand{\\KeyFormula}[1]{\\textcolor{SheetStatement}{\\boxed{#1}}}\n\\newcommand{\\Alternative}[2]{\\par\\textbf{Alt. (#1).}\\ #2\\par}\n\\newcommand{\\Caution}[1]{\\par\\textbf{Caution.}\\ #1\\par}\n\\newcommand{\\Continuation}[1]{\\par\\textbf{#1 continued.}\\ }\n\\newcommand{\\ContinueInline}[1]{\\textbf{[#1 cont.]}\\ }\n\\newcommand{\\ContinueBlock}[1]{\\par\\SheetNeedspace{2\\baselineskip}\\textbf{[#1 cont.]}\\par}\n\\newcommand{\\Identity}[2]{\\par\\textbf{#1:}\\ $#2$\\par}\n\\newcommand{\\CompactTable}[1]{\\par\\begingroup\\centering\\SheetBodyFont\\renewcommand{\\arraystretch}{0.9}#1\\par\\endgroup}\n\\newcommand{\\ColumnEnd}[1]{\\par\\vspace{0.4pt}\\hfill\\textsf{\\bfseries [column #1 end]}\\par}\n\n\\newenvironment{CheatSheet}{\\SheetFurniture\\normalfont\\SheetBodyFont\\baselineskip=\\SheetBodyLeading pt\\lineskip=.15pt\\lineskiplimit=.1pt%\n  \\ifSheetOpenBook\\else\\spaceskip=.92pt plus .52pt minus .18pt\\xspaceskip=1pt plus .52pt minus .18pt\\fi\n  \\setlength{\\abovedisplayskip}{0.45pt}\\setlength{\\belowdisplayskip}{0.45pt}%\n  \\setlength{\\abovedisplayshortskip}{0.2pt}\\setlength{\\belowdisplayshortskip}{0.2pt}%\n  \\typeout{CHEATSHEET-BODY-PT=\\SheetBodyPointSize}%\n  \\typeout{CHEATSHEET-COLUMNS=\\SheetColumns}%\n  \\typeout{CHEATSHEET-LAYOUT=\\SheetLayout}%\n  \\ReportMathFonts%\n  \\ifnum\\SheetColumns>1\\relax\\SheetMultiColumntrue\\begin{multicols}{\\SheetColumns}\\fi\n}{\\ifSheetMultiColumn\\end{multicols}\\fi}\n\n\\newcommand{\\ReportMathFonts}{%\n  \\begingroup\\setbox0=\\hbox{$\\displaystyle\\sum_{i=1}^{n}x_i$}%\n  \\typeout{CHEATSHEET-TEXTFONT3=\\fontname\\textfont3}%\n  \\typeout{CHEATSHEET-SCRIPTFONT3=\\fontname\\scriptfont3}%\n  \\typeout{CHEATSHEET-SCRIPTSCRIPTFONT3=\\fontname\\scriptscriptfont3}%\n  \\endgroup}\n",
+  "chatgpt-logo": "% OpenAI black monoblossom, transcribed without geometric alteration from\n% OpenAI-Logos-2025.zip/OpenAI-logos(new)/SVGs/OpenAI-black-monoblossom.svg.\n% Official download: https://cdn.openai.com/brand/OpenAI-Logos-2025.zip\n% Brand guidance: https://openai.com/brand/\n\\newcommand{\\ChatGPTLogo}{%\n  \\begin{tikzpicture}[baseline=(current bounding box.center),xscale=0.01388,yscale=-0.01388]\n    \\path[fill=black] svg {M304.246 294.611V249.028C304.246 245.189 305.687 242.309 309.044 240.392L400.692 187.612C413.167 180.415 428.042 177.058 443.394 177.058C500.971 177.058 537.44 221.682 537.44 269.182C537.44 272.54 537.44 276.379 536.959 280.218L441.954 224.558C436.197 221.201 430.437 221.201 424.68 224.558L304.246 294.611ZM518.245 472.145V363.224C518.245 356.505 515.364 351.707 509.608 348.349L389.174 278.296L428.519 255.743C431.877 253.826 434.757 253.826 438.115 255.743L529.762 308.523C556.154 323.879 573.905 356.505 573.905 388.171C573.905 424.636 552.315 458.225 518.245 472.141V472.145ZM275.937 376.182L236.592 353.152C233.235 351.235 231.794 348.354 231.794 344.515V238.956C231.794 187.617 271.139 148.749 324.4 148.749C344.555 148.749 363.264 155.468 379.102 167.463L284.578 222.164C278.822 225.521 275.942 230.319 275.942 237.039V376.186L275.937 376.182ZM360.626 425.122L304.246 393.455V326.283L360.626 294.616L417.002 326.283V393.455L360.626 425.122ZM396.852 570.989C376.698 570.989 357.989 564.27 342.151 552.276L436.674 497.574C442.431 494.217 445.311 489.419 445.311 482.699V343.552L485.138 366.582C488.495 368.499 489.936 371.379 489.936 375.219V480.778C489.936 532.117 450.109 570.985 396.852 570.985V570.989ZM283.134 463.99L191.486 411.211C165.094 395.854 147.343 363.229 147.343 331.562C147.343 294.616 169.415 261.509 203.48 247.593V356.991C203.48 363.71 206.361 368.508 212.117 371.866L332.074 441.437L292.729 463.99C289.372 465.907 286.491 465.907 283.134 463.99ZM277.859 542.68C223.639 542.68 183.813 501.895 183.813 451.514C183.813 447.675 184.294 443.836 184.771 439.997L279.295 494.698C285.051 498.056 290.812 498.056 296.568 494.698L417.002 425.127V470.71C417.002 474.549 415.562 477.429 412.204 479.346L320.557 532.126C308.081 539.323 293.206 542.68 277.854 542.68H277.859ZM396.852 599.776C454.911 599.776 503.37 558.513 514.41 503.812C568.149 489.896 602.696 439.515 602.696 388.176C602.696 354.587 588.303 321.962 562.392 298.45C564.791 288.373 566.231 278.296 566.231 268.224C566.231 199.611 510.571 148.267 446.274 148.267C433.322 148.267 420.846 150.184 408.37 154.505C386.775 133.392 357.026 119.958 324.4 119.958C266.342 119.958 217.883 161.22 206.843 215.921C153.104 229.837 118.557 280.218 118.557 331.557C118.557 365.146 132.95 397.771 158.861 421.283C156.462 431.36 155.022 441.437 155.022 451.51C155.022 520.123 210.682 571.466 274.978 571.466C287.931 571.466 300.407 569.549 312.883 565.228C334.473 586.341 364.222 599.776 396.852 599.776Z};\n  \\end{tikzpicture}%\n}\n"
+};
+
+// src/cheatsheet/canonical-template.ts
+var canonicalTemplateIdentity = {
+  id: "academic-os-cheatsheet/1",
+  sha256: canonicalTemplateAssets.sha256
+};
+var contentSlot = "{{CONTENT}}";
+var marker = "ACADEMIC-OS-CANONICAL-TEMPLATE";
+var sample = String.raw`\SheetSetup{title={Module assessment cheatsheet}}
+\Topic{Replace with the source topic}
+\NamedDefinition{1}{lookup term}{Replace with the complete definition.}
+\NamedResult{theorem}{Thm.}{2}{Recognizable name}{Replace with hypotheses and conclusion.}
+\Proof{State the hypotheses. Use a \KeyTerm{decisive step} and justify the conclusion.}
+\Worked{Q1}{Method choice}{Replace with the complete question.}{Identify the \KeyTerm{method cue}, carry out the reasoning and check the result.}`;
+function canonicalCheatsheetTemplate(mode) {
+  return canonicalTemplateAssets["mathematics-cheatsheet-authoring"].replace("{{LOCK}}", canonicalTemplateIdentity.sha256).replaceAll("{{MODE}}", mode).replace(
+    "{{LOGO}}",
+    () => canonicalTemplateAssets["chatgpt-logo"].trimEnd()
+  ).replace(
+    "{{PREAMBLE}}",
+    () => canonicalTemplateAssets["mathematics-cheatsheet-preamble"].trimEnd()
+  );
+}
+function renderCanonicalCheatsheetTemplate(mode) {
+  return canonicalCheatsheetTemplate(mode).replace(contentSlot, () => sample);
+}
+function assertCanonicalCheatsheetTemplate(input) {
+  if (!input.source.includes(marker)) {
+    if (input.required)
+      throw new Error(
+        "Canonical cheatsheet template required; start with cheatsheet-tool template."
+      );
+    return "legacy";
+  }
+  const mode = input.constraints.mode;
+  if (mode === void 0)
+    throw new Error("Canonical cheatsheet template requires constraints.mode.");
+  const [prefix, suffix] = canonicalCheatsheetTemplate(mode).split(contentSlot);
+  if (prefix === void 0 || suffix === void 0 || !input.source.startsWith(prefix) || !input.source.endsWith(suffix))
+    throw new Error(
+      "Canonical cheatsheet template bytes differ from the installed lock or declared mode."
+    );
+  const body = input.source.slice(prefix.length, -suffix.length);
+  const code = body.replace(/(?<!\\)%[^\n]*/gu, "");
+  if (/\\(?:documentclass|usepackage|RequirePackage|input|include|def|gdef|edef|xdef|let|futurelet|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|Declare\w*|catcode|csname|geometry|newgeometry|fontsize|fontfamily|fontseries|fontshape|selectfont|setlength|addtolength|AtBeginDocument|AtEndDocument|AddToHook|font|baselineskip|linespread|hsize|vsize|textwidth|textheight|paperwidth|paperheight|columnsep|endinput)\b/u.test(
+    code
+  ) || /\\(?:Sheet(?!Setup\b|MapItem\b|PageRef\b)\w+|ChatGPTLogo\w*)/u.test(code))
+    throw new Error(
+      "Canonical cheatsheet content changes layout or definitions; use the fixed semantic interface."
+    );
+  if (/\\(?:begin|end)\s*\{(?:document|CheatSheet)\}/u.test(code) || body.includes("ACADEMIC-OS-"))
+    throw new Error(
+      "Canonical content must stay inside its single document envelope."
+    );
+  if (input.constraints.columns !== (mode === "dense" ? 4 : 2) || input.constraints.bodyPt.preferred !== (mode === "dense" ? 4 : 8) || input.constraints.bodyPt.floor !== (mode === "dense" ? 4 : 8) || input.constraints.color !== "color")
+    throw new Error(
+      "Canonical cheatsheet constraints differ from the fixed layout profile."
+    );
+  return "canonical";
+}
 
 // src/cheatsheet/cli.ts
 import { readFile as readFile11 } from "node:fs/promises";
@@ -17651,6 +17719,11 @@ async function loadCheatsheetEvidence(input) {
       "Release TeX is stale against its declared authoring authority."
     );
   }
+  assertCanonicalCheatsheetTemplate({
+    source: releaseSource,
+    constraints: manifest.constraints,
+    required: input.requireCanonicalTemplate ?? false
+  });
   validateCoverageCorrespondence(manifest, coverage, releaseSource);
   if (manifest.release.texSha256 !== built.sha256) {
     throw new Error("Release TeX digest does not describe the current source.");
@@ -19356,6 +19429,11 @@ async function assertRenderedColor(root, pdf, pageCount, layout) {
   }
 }
 async function verifyPortableCheatsheetRelease(input) {
+  const templateStatus = assertCanonicalCheatsheetTemplate({
+    source: input.source,
+    constraints: input.constraints,
+    required: input.requireCanonicalTemplate ?? true
+  });
   assertCheatsheetParagraphStructure(input.source);
   if (input.constraints.color === "color")
     assertCheatsheetExplanationCues(input.source);
@@ -19559,6 +19637,7 @@ async function verifyPortableCheatsheetRelease(input) {
       rendersMatch,
       isolatedBuild: true,
       evidence: [
+        templateStatus === "canonical" ? `canonical template ${canonicalTemplateIdentity.id} SHA-256 ${canonicalTemplateIdentity.sha256}` : "Historical compatibility: canonical-template adoption is not established",
         `isolated ${texName} compiled`,
         `${recordedInputs} recorded inputs confined to the release workspace and installed TeX distribution`,
         `${pageCount} portrait A4 page${pageCount === 1 ? "" : "s"}`,
@@ -19989,7 +20068,10 @@ async function verifyChecksums(root, checksums) {
   }
 }
 async function createCheatsheetReviewPackage(input) {
-  const evidence = await loadCheatsheetEvidence(input);
+  const evidence = await loadCheatsheetEvidence({
+    ...input,
+    requireCanonicalTemplate: input.requireCanonicalTemplate ?? true
+  });
   assertCheatsheetReleaseReady(evidence);
   try {
     await lstat5(input.destination);
@@ -20105,6 +20187,7 @@ async function createCheatsheetReviewPackage(input) {
       authoringFiles.push(provenancePath);
     }
     const verification = await verifyPortableCheatsheetRelease({
+      requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
       source: decodeCheatsheetText(
         await readFile10(join10(staging, texName)),
         texName
@@ -20175,15 +20258,16 @@ Exact cited source bytes and module-relative locators are packaged under \`evide
 // src/cheatsheet/cli.ts
 var usage = `Usage:
   cheatsheet-tool schema
+  cheatsheet-tool template --mode dense|open-book
   cheatsheet-tool doctor
   cheatsheet-tool prepare --module-root <absolute-path> --module-code <code> --assessment <name>
-  cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path>
+  cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path> [--template canonical|historical]
   cheatsheet-tool fit --module-root <absolute-path> --manifest <module-relative-path> --measurements <json-path>
-  cheatsheet-tool verify --module-root <absolute-path> --manifest <module-relative-path> [--evidence-directory <new-module-relative-support-directory>]
+  cheatsheet-tool verify --module-root <absolute-path> --manifest <module-relative-path> [--evidence-directory <new-module-relative-support-directory>] [--template canonical|historical]
   cheatsheet-tool present-references --module-root <absolute-path> --source <module-relative-tex> --references <module-relative-json>
   cheatsheet-tool preservation --module-root <absolute-path> --manifest <module-relative-path> --baseline-tex <module-relative-path> --baseline-sha256 <digest> [--policy exact|preserve-existing]
   cheatsheet-tool regeneration-check --module-root <absolute-path> --manifest <module-relative-path> --candidate <scratch-module-relative-path> --construction <module-relative-json-path>
-  cheatsheet-tool package-review --module-root <absolute-path> --manifest <module-relative-path> --destination <absolute-path>`;
+  cheatsheet-tool package-review --module-root <absolute-path> --manifest <module-relative-path> --destination <absolute-path> [--template canonical|historical]`;
 var inputSchema = {
   runtime: {
     minimumNodeMajor: 24,
@@ -20192,10 +20276,16 @@ var inputSchema = {
   },
   commands: {
     doctor: [],
+    template: ["--mode"],
     prepare: ["--module-root", "--module-code", "--assessment"],
-    audit: ["--module-root", "--manifest"],
+    audit: ["--module-root", "--manifest", "--template"],
     fit: ["--module-root", "--manifest", "--measurements"],
-    verify: ["--module-root", "--manifest", "--evidence-directory"],
+    verify: [
+      "--module-root",
+      "--manifest",
+      "--evidence-directory",
+      "--template"
+    ],
     "present-references": ["--module-root", "--source", "--references"],
     preservation: [
       "--module-root",
@@ -20210,8 +20300,14 @@ var inputSchema = {
       "--candidate",
       "--construction"
     ],
-    "package-review": ["--module-root", "--manifest", "--destination"]
+    "package-review": [
+      "--module-root",
+      "--manifest",
+      "--destination",
+      "--template"
+    ]
   },
+  canonicalTemplate: canonicalTemplateIdentity,
   manifest: {
     format: "YAML",
     schemaVersion: 1,
@@ -20316,7 +20412,7 @@ async function main() {
     await doctor();
     return;
   }
-  if (operation !== "prepare" && operation !== "audit" && operation !== "fit" && operation !== "verify" && operation !== "present-references" && operation !== "preservation" && operation !== "regeneration-check" && operation !== "package-review") {
+  if (operation !== "template" && operation !== "prepare" && operation !== "audit" && operation !== "fit" && operation !== "verify" && operation !== "present-references" && operation !== "preservation" && operation !== "regeneration-check" && operation !== "package-review") {
     throw new Error(usage);
   }
   const parsed = flags(rest);
@@ -20325,6 +20421,19 @@ async function main() {
     if (!allowed.includes(flag))
       throw new Error(`Unknown ${flag}.`);
   }
+  if (operation === "template") {
+    const mode = requiredFlag(parsed, "--mode");
+    if (mode !== "dense" && mode !== "open-book")
+      throw new Error("Template mode must be dense or open-book.");
+    process.stdout.write(renderCanonicalCheatsheetTemplate(mode));
+    return;
+  }
+  const selectedTemplate = parsed.get("--template");
+  if (selectedTemplate !== void 0 && selectedTemplate !== "canonical" && selectedTemplate !== "historical")
+    throw new Error(
+      "--template must be canonical or historical. Historical is for unchanged prior releases."
+    );
+  const requireCanonicalTemplate = selectedTemplate === "canonical" || selectedTemplate !== "historical" && (operation === "verify" || operation === "package-review");
   const moduleRoot = requiredFlag(parsed, "--module-root");
   if (operation === "prepare") {
     const result2 = await prepareCheatsheet({
@@ -20361,7 +20470,8 @@ async function main() {
     const result2 = await createCheatsheetReviewPackage({
       moduleRoot,
       manifestPath,
-      destination: requiredFlag(parsed, "--destination")
+      destination: requiredFlag(parsed, "--destination"),
+      requireCanonicalTemplate
     });
     process.stdout.write(`${JSON.stringify(result2, null, 2)}
 `);
@@ -20413,7 +20523,11 @@ async function main() {
     );
     return;
   }
-  const evidence = await loadCheatsheetEvidence({ moduleRoot, manifestPath });
+  const evidence = await loadCheatsheetEvidence({
+    moduleRoot,
+    manifestPath,
+    requireCanonicalTemplate
+  });
   if (operation === "preservation") {
     const baseline = await readCheatsheetModuleText(
       moduleRoot,
@@ -20444,6 +20558,15 @@ async function main() {
       `${JSON.stringify(
         {
           artifact: evidence.manifest.artifact.id,
+          template: {
+            status: assertCanonicalCheatsheetTemplate({
+              source: evidence.releaseSource,
+              constraints: evidence.manifest.constraints
+            }),
+            ...evidence.releaseSource.includes(
+              "ACADEMIC-OS-CANONICAL-TEMPLATE"
+            ) ? canonicalTemplateIdentity : {}
+          },
           coverageItems: evidence.coverage.length,
           texSha256: evidence.manifest.release.texSha256,
           pdfSha256: evidence.manifest.release.pdfSha256,
@@ -20473,6 +20596,7 @@ async function main() {
     );
   }
   const result = await verifyPortableCheatsheetRelease({
+    requireCanonicalTemplate,
     source: evidence.releaseSource,
     releasedPdf: evidence.releasedPdf,
     filename: evidence.manifest.artifact.releaseTex,

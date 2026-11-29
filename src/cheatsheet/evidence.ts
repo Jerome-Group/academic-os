@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 
+import { assertCanonicalCheatsheetTemplate } from "./canonical-template.js";
 import { sha256Bytes } from "../checksum.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
 import { buildCheatsheetReleaseSource } from "./authoring.js";
@@ -25,6 +26,7 @@ export interface CheatsheetEvidence {
 export async function loadCheatsheetEvidence(input: {
   moduleRoot: string;
   manifestPath: string;
+  requireCanonicalTemplate?: boolean;
 }): Promise<CheatsheetEvidence> {
   const manifestRead = await readCheatsheetModuleText(
     input.moduleRoot,
@@ -67,6 +69,11 @@ export async function loadCheatsheetEvidence(input: {
       "Release TeX is stale against its declared authoring authority.",
     );
   }
+  assertCanonicalCheatsheetTemplate({
+    source: releaseSource,
+    constraints: manifest.constraints,
+    required: input.requireCanonicalTemplate ?? false,
+  });
   validateCoverageCorrespondence(manifest, coverage, releaseSource);
   if (manifest.release.texSha256 !== built.sha256) {
     throw new Error("Release TeX digest does not describe the current source.");

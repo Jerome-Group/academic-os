@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex": "e81dc705c8515e406cf58b8bed57c3dde22a9a1f",
-    "seed-templates/docs/40 Cheatsheet Procedure.template.md": "aeebec703da93275cc697b28f4ce6697db5c5638",
+    "seed-templates/docs/40 Cheatsheet Procedure.template.md": "f475d823213662ee3d2562e2a9b3bfd51be34c71",
     "src/cheatsheet/manifest.ts": "9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac"
   }
 }

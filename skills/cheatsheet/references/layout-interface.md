@@ -8,24 +8,27 @@ staging/support tree instead. Snapshot mutable style inputs before hashing them,
 code into the self-contained release. Adopt an upstream change through the preservation workflow in `docs/machine-setup.md`
 of Academic OS; existing release files do not change merely because the shared seed changed.
 
-Set layout commands before loading the preamble: `SheetLeftMargin`, `SheetRightMargin`,
-`SheetTopMargin`, `SheetBottomMargin`, `SheetColumns`, `SheetColumnGap`, `SheetBodyPointSize`,
-`SheetBodyLeading`, `SheetMathScriptPointSize`, `SheetMathScriptScriptPointSize`.
-Use the canonical preamble, specimen and logo from the installed skill's commit-versioned
-release. The assets are at `../../seed-templates/70 Learning/templates/` from the resolved skill
-directory. Stage that revision under the new artifact's support tree and inline the staged
-preamble for release. The specimen demonstrates layout and macro usage.
+## Mandatory authoring template
 
-Latin Modern Roman body, Latin Modern Sans navigation and native Latin Modern math are fixed.
-Dense uses native 4 pt type, 4.1 pt leading and four columns by default. Set `SheetColumns` before
-the preamble for a permitted count from one to six. Change the dense size only when authorized.
-For full open book, define `\newcommand{\SheetLayout}{open-book}` before the preamble.
-This profile fixes two columns, native 8 pt body and 10 pt leading, and gives each named item
-its own line. Set `constraints.mode` to the matching mode and use
-`pages: {unlimited: true}` for an unrestricted guide.
+For new/revised artifacts, run `scripts/cheatsheet-tool.mjs template --mode dense` or
+`--mode open-book` from the resolved skill directory. Save stdout as the staged authoring TeX;
+edit only between `ACADEMIC-OS-CONTENT-BEGIN` and `ACADEMIC-OS-CONTENT-END`. Set the assessment
+identity with `SheetSetup` inside that content. The helper emits the complete self-contained
+preamble and logo from the skill's `assets/`; the asset lock and helper are checked against the
+same seed revision. `mathematics-cheatsheet.tex` remains a showcase, not an authoring starter.
 
-Navigation uses `SheetHeaderBaseline` (depth from top), `SheetFooterBaseline` (height from bottom),
-`SheetNavigationGap`, `SheetNavigationPointSize` and `SheetNavigationLeading`. Configure visible
+Use `--template canonical` with `audit`, `verify` and `package-review` for new/revised work.
+Those gates require the exact locked envelope and reject layout/definition changes in content.
+A locked source is checked even without the flag. Use `--template historical` for unchanged historical verification/packaging; this verifies their existing evidence without claiming canonical-template adoption.
+The check detects authoring drift; it is not a sandbox for hostile TeX.
+
+Both profiles use Latin Modern Roman body, Latin Modern Sans navigation and native math.
+`dense` fixes native 4 pt body, 4.1 pt leading and four columns. `open-book` fixes native 8 pt
+body, 10 pt leading and two columns. Set matching manifest constraints and the issued page cap;
+use `pages: {unlimited: true}` only for unrestricted open-book guides. A conflicting issued
+format needs an explicitly reviewed canonical-template revision before release.
+
+The canonical envelope fixes navigation geometry. Configure visible
 `title`, `credit`, `disclaimer`, `publisher`, `logo`, `top-navigation` and `bottom-navigation` through
 `SheetSetup{key={value},...}`. Default to the assessment identity and page number. Add furniture
 when it earns space. Keep provenance in support. Reserve body margins for the chosen bands and

@@ -45,6 +45,7 @@ describe("the cheatsheet router skill", () => {
       "--module-root",
       "--manifest",
       "--evidence-directory",
+      "--template",
     ]);
     assert.equal(schema.measurements.schemaVersion, 2);
     assert.equal(
@@ -55,6 +56,7 @@ describe("the cheatsheet router skill", () => {
       "--module-root",
       "--manifest",
       "--destination",
+      "--template",
     ]);
     const parsed = JSON.parse(example);
     assert.equal(parsed.schema_version, 1);

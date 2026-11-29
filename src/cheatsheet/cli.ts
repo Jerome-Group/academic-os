@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  canonicalTemplateIdentity,
+  renderCanonicalCheatsheetTemplate,
+  assertCanonicalCheatsheetTemplate,
+} from "./canonical-template.js";
 
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -40,15 +45,16 @@ import { cheatsheetAuthorities, cheatsheetLayouts } from "./types.js";
 
 const usage = `Usage:
   cheatsheet-tool schema
+  cheatsheet-tool template --mode dense|open-book
   cheatsheet-tool doctor
   cheatsheet-tool prepare --module-root <absolute-path> --module-code <code> --assessment <name>
-  cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path>
+  cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path> [--template canonical|historical]
   cheatsheet-tool fit --module-root <absolute-path> --manifest <module-relative-path> --measurements <json-path>
-  cheatsheet-tool verify --module-root <absolute-path> --manifest <module-relative-path> [--evidence-directory <new-module-relative-support-directory>]
+  cheatsheet-tool verify --module-root <absolute-path> --manifest <module-relative-path> [--evidence-directory <new-module-relative-support-directory>] [--template canonical|historical]
   cheatsheet-tool present-references --module-root <absolute-path> --source <module-relative-tex> --references <module-relative-json>
   cheatsheet-tool preservation --module-root <absolute-path> --manifest <module-relative-path> --baseline-tex <module-relative-path> --baseline-sha256 <digest> [--policy exact|preserve-existing]
   cheatsheet-tool regeneration-check --module-root <absolute-path> --manifest <module-relative-path> --candidate <scratch-module-relative-path> --construction <module-relative-json-path>
-  cheatsheet-tool package-review --module-root <absolute-path> --manifest <module-relative-path> --destination <absolute-path>`;
+  cheatsheet-tool package-review --module-root <absolute-path> --manifest <module-relative-path> --destination <absolute-path> [--template canonical|historical]`;
 
 const inputSchema = {
   runtime: {
@@ -59,10 +65,16 @@ const inputSchema = {
   },
   commands: {
     doctor: [],
+    template: ["--mode"],
     prepare: ["--module-root", "--module-code", "--assessment"],
-    audit: ["--module-root", "--manifest"],
+    audit: ["--module-root", "--manifest", "--template"],
     fit: ["--module-root", "--manifest", "--measurements"],
-    verify: ["--module-root", "--manifest", "--evidence-directory"],
+    verify: [
+      "--module-root",
+      "--manifest",
+      "--evidence-directory",
+      "--template",
+    ],
     "present-references": ["--module-root", "--source", "--references"],
     preservation: [
       "--module-root",
@@ -77,8 +89,14 @@ const inputSchema = {
       "--candidate",
       "--construction",
     ],
-    "package-review": ["--module-root", "--manifest", "--destination"],
+    "package-review": [
+      "--module-root",
+      "--manifest",
+      "--destination",
+      "--template",
+    ],
   },
+  canonicalTemplate: canonicalTemplateIdentity,
   manifest: {
     format: "YAML",
     schemaVersion: 1,
@@ -193,6 +211,7 @@ async function main(): Promise<void> {
     return;
   }
   if (
+    operation !== "template" &&
     operation !== "prepare" &&
     operation !== "audit" &&
     operation !== "fit" &&
@@ -210,6 +229,26 @@ async function main(): Promise<void> {
     if (!(allowed as readonly string[]).includes(flag))
       throw new Error(`Unknown ${flag}.`);
   }
+  if (operation === "template") {
+    const mode = requiredFlag(parsed, "--mode");
+    if (mode !== "dense" && mode !== "open-book")
+      throw new Error("Template mode must be dense or open-book.");
+    process.stdout.write(renderCanonicalCheatsheetTemplate(mode));
+    return;
+  }
+  const selectedTemplate = parsed.get("--template");
+  if (
+    selectedTemplate !== undefined &&
+    selectedTemplate !== "canonical" &&
+    selectedTemplate !== "historical"
+  )
+    throw new Error(
+      "--template must be canonical or historical. Historical is for unchanged prior releases.",
+    );
+  const requireCanonicalTemplate =
+    selectedTemplate === "canonical" ||
+    (selectedTemplate !== "historical" &&
+      (operation === "verify" || operation === "package-review"));
   const moduleRoot = requiredFlag(parsed, "--module-root");
   if (operation === "prepare") {
     const result = await prepareCheatsheet({
@@ -245,6 +284,7 @@ async function main(): Promise<void> {
       moduleRoot,
       manifestPath,
       destination: requiredFlag(parsed, "--destination"),
+      requireCanonicalTemplate,
     });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
@@ -293,7 +333,11 @@ async function main(): Promise<void> {
     );
     return;
   }
-  const evidence = await loadCheatsheetEvidence({ moduleRoot, manifestPath });
+  const evidence = await loadCheatsheetEvidence({
+    moduleRoot,
+    manifestPath,
+    requireCanonicalTemplate,
+  });
   if (operation === "preservation") {
     const baseline = await readCheatsheetModuleText(
       moduleRoot,
@@ -323,6 +367,17 @@ async function main(): Promise<void> {
       `${JSON.stringify(
         {
           artifact: evidence.manifest.artifact.id,
+          template: {
+            status: assertCanonicalCheatsheetTemplate({
+              source: evidence.releaseSource,
+              constraints: evidence.manifest.constraints,
+            }),
+            ...(evidence.releaseSource.includes(
+              "ACADEMIC-OS-CANONICAL-TEMPLATE",
+            )
+              ? canonicalTemplateIdentity
+              : {}),
+          },
           coverageItems: evidence.coverage.length,
           texSha256: evidence.manifest.release.texSha256,
           pdfSha256: evidence.manifest.release.pdfSha256,
@@ -365,6 +420,7 @@ async function main(): Promise<void> {
     );
   }
   const result = await verifyPortableCheatsheetRelease({
+    requireCanonicalTemplate,
     source: evidence.releaseSource,
     releasedPdf: evidence.releasedPdf,
     filename: evidence.manifest.artifact.releaseTex,

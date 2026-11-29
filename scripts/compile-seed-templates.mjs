@@ -18,6 +18,7 @@ const templateGroups = [
     source: "seed-templates/70 Learning/templates",
     exclude: new Set([
       "chatgpt-logo.tex",
+      "mathematics-cheatsheet-authoring.tex",
       "mathematics-cheatsheet-preamble.tex",
       "preamble.tex",
     ]),

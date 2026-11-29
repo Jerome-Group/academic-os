@@ -100,7 +100,7 @@ surface; Claude Code uses `~/.claude/skills/`. Update the paths actually in use 
 client's discovery. A shared local directory does not establish cloud or remote-session discovery;
 those sessions must discover the skill on their execution host.
 
-Build/check the bundled runtime in the release checkout. The copied directory includes its helper,
+Build/check the bundled runtime in the release checkout. The copied directory includes its helper, locked canonical authoring assets,
 references and client metadata; execution needs Node 24 or later, but no repository clone or
 Academic OS configuration on the target. Copy from the exact merged release:
 
@@ -140,9 +140,10 @@ bytes. Hold its compatible template pair together, record the source binding and
 exception, and verify that the existing release still audits. Do not change a frozen manifest's
 fingerprints to make an upgrade pass. Preexisting incompatible historical bindings remain explicit.
 
-Keep the complete new canonical pair and logo as immutable assets from the same reviewed revision
-in the host's release archive. New authoring can stage that version under the new artifact's existing
-support/content home and inline it into its self-contained TeX. It need not overwrite a path an older
+Keep the complete new canonical authoring assets and logo as immutable assets from the same reviewed revision
+in the host's release archive. New authoring uses the installed helper's `template --mode dense` or `--mode open-book` output,
+which inlines the locked assets. Adopt the bundle as a whole and require `--template canonical`
+for new/revised audit, verification and packaging. Stage provenance under the artifact's support home. It need not overwrite a path an older
 release owns. Distributing the helper alone does not establish template adoption: read back both the
 versioned assets and each Module's actual adopted or deliberately held pair.
 

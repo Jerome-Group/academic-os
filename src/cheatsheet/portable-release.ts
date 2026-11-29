@@ -11,6 +11,10 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
 
+import {
+  assertCanonicalCheatsheetTemplate,
+  canonicalTemplateIdentity,
+} from "./canonical-template.js";
 import { sha256Bytes } from "../checksum.js";
 import {
   assertCheatsheetExplanationCues,
@@ -201,7 +205,13 @@ export async function verifyPortableCheatsheetRelease(input: {
   constraints: CheatsheetConstraints;
   requiredLabels?: string[];
   evidenceDestination?: string;
+  requireCanonicalTemplate?: boolean;
 }): Promise<CheatsheetReleaseVerification> {
+  const templateStatus = assertCanonicalCheatsheetTemplate({
+    source: input.source,
+    constraints: input.constraints,
+    required: input.requireCanonicalTemplate ?? true,
+  });
   assertCheatsheetParagraphStructure(input.source);
   if (input.constraints.color === "color")
     assertCheatsheetExplanationCues(input.source);
@@ -439,6 +449,9 @@ export async function verifyPortableCheatsheetRelease(input: {
       rendersMatch,
       isolatedBuild: true,
       evidence: [
+        templateStatus === "canonical"
+          ? `canonical template ${canonicalTemplateIdentity.id} SHA-256 ${canonicalTemplateIdentity.sha256}`
+          : "Historical compatibility: canonical-template adoption is not established",
         `isolated ${texName} compiled`,
         `${recordedInputs} recorded inputs confined to the release workspace and installed TeX distribution`,
         `${pageCount} portrait A4 page${pageCount === 1 ? "" : "s"}`,

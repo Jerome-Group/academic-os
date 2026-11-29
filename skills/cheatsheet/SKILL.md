@@ -39,7 +39,10 @@ and runs against a Module root. Use the [JSON manifest example](references/manif
 for the record shape. Record a passed review only with the exact reviewed PDF digest.
 Keep optional construction provenance separate from the top-level TeX authoring authority.
 For open book, use `open-book`, two columns, and an 8-point body for the example's default.
-Set the page limit from the assessment rules. Read the [layout interface](references/layout-interface.md)
+Set the page limit from the assessment rules. For create/revise, emit `scripts/cheatsheet-tool.mjs template --mode dense` (or `open-book`)
+into a new staged TeX file; edit only its marked content. Use `--template canonical` with audit,
+verify and package-review. Historical unchanged releases use `--template historical` for verify/package-review and retain their bytes.
+Read the [layout interface](references/layout-interface.md)
 before drafting or auditing.
 Make routine scope, source, layout and prioritization decisions from the evidence in the Module.
 

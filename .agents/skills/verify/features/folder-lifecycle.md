@@ -6,7 +6,9 @@ The CLI audits configured folders, previews changes and publishes approved contr
 
 - Module and Research-project seeding preview before publication.
 - Five Research-project control templates use strict JSON sources; seeding derives their existing YAML paths. Active folders and caller-supplied Definition bytes remain unchanged.
-- Research manifest v2 supplies an approved complete Meeting and its caller-owned schedule. Manifest v1 keeps its original plan identity and meeting-free behavior.
+- [Research seed intake](../../research-seed-intake/SKILL.md) checks unique policy selection and
+  exact manifest payloads. Manifest v2 supports a complete Meeting intake and its schedule.
+  Manifest v1 retains its original plan identity and meeting-free behavior.
 - Interrupted seed publication requires explicit `--apply --resume` against the claimed destination.
 - Seed and repair apply hold one same-host owner for the exact journal before continuation reads and effects; reliable private SQLite locking is required.
 - Audit and cohort audit report contract violations and retain observations.

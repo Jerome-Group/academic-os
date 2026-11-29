@@ -96,6 +96,19 @@ syncBuiltinESMExports();
     assert.equal(scoped.exitCode, 0, scoped.stdout);
     assert.equal(JSON.parse(scoped.stdout).repositoryRepair, undefined);
     await assert.rejects(lstat(marker), { code: "ENOENT" });
+
+    const manual = await runCliWithEnvironment(
+      environment,
+      "routine",
+      "repository-repair",
+      "--config",
+      config,
+      "--check-only",
+      "--json",
+    );
+    assert.equal(await readFile(marker, "utf8"), repositoryCheckout);
+    assert.equal(manual.exitCode, 2, manual.stdout);
+    assert.equal(JSON.parse(manual.stdout).error.code, "operational-failure");
   });
 
   it("states its usage when no config is named", async () => {

@@ -46,7 +46,7 @@ The finite model chooses main, detached or mutable feature branch; clean/dirty, 
 healthy/failed baseline, and a fresh run or pending publication. Pending publication considers
 main and detached only. The CLI resolves the configured absolute `repositoryCheckout` or its own
 release location before the first model step. The compiled CLI fixture observes the configured
-path and verifies Modules-only runs omit the repository step. `Observe` maps to `snapshot` and
+path for scheduled and direct check-only runs. Modules-only runs omit the repository step. `Observe` maps to `snapshot` and
 the controller's publication-resume guard;
 `ResumeUnavailable` maps to a failed snapshot read before the existing checkpoint can change;
 `Check` maps to owned candidate creation/checking; `Authorize` maps to the detached refusal;

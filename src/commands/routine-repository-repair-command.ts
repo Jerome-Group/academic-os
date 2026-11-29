@@ -32,7 +32,9 @@ export async function runRoutineRepositoryRepairCommand(
     );
   const routine = resolveRoutineConfig(config);
   const report = await runRepositoryRepair({
-    repositoryRoot: fileURLToPath(new URL("../../../", import.meta.url)),
+    repositoryRoot:
+      routine.repositoryCheckout ??
+      fileURLToPath(new URL("../../../", import.meta.url)),
     privateStateRoot: await resolveStateRoot(config),
     codexPath: routine.codexPath,
     ghPath: routine.ghPath,

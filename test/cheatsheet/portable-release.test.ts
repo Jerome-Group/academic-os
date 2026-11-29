@@ -127,6 +127,7 @@ it("checks rendered color on each page of a color release", {
         cwd: root,
       });
       const action = verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: tex,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -171,6 +172,7 @@ it("refuses an absolute host input even while that dependency remains available"
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: dependent,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -215,7 +217,7 @@ it("verifies a self-contained release without executing the user's latexmk confi
       [
         "--input-type=module",
         "-e",
-        `import { readFile } from "node:fs/promises"; import { verifyPortableCheatsheetRelease } from ${JSON.stringify(verifier)}; console.log(JSON.stringify(await verifyPortableCheatsheetRelease({source: await readFile("sheet.tex", "utf8"), releasedPdf: await readFile("sheet.pdf"), filename: "sheet.tex", constraints: ${JSON.stringify(constraints)}})));`,
+        `import { readFile } from "node:fs/promises"; import { verifyPortableCheatsheetRelease } from ${JSON.stringify(verifier)}; console.log(JSON.stringify(await verifyPortableCheatsheetRelease({ requireCanonicalTemplate: false,source: await readFile("sheet.tex", "utf8"), releasedPdf: await readFile("sheet.pdf"), filename: "sheet.tex", constraints: ${JSON.stringify(constraints)}})));`,
       ],
       { cwd: root, env: { ...process.env, HOME: root } },
     );
@@ -259,7 +261,7 @@ it("refuses a release that relies on the caller's TEXINPUTS search path", {
       [
         "--input-type=module",
         "-e",
-        `import { readFile } from "node:fs/promises"; import { verifyPortableCheatsheetRelease } from ${JSON.stringify(verifier)}; let refused = false; try { await verifyPortableCheatsheetRelease({ source: await readFile("sheet.tex", "utf8"), releasedPdf: await readFile("sheet.pdf"), filename: "sheet.tex", constraints: ${JSON.stringify(constraints)} }); } catch { refused = true; } console.log(JSON.stringify({ refused }));`,
+        `import { readFile } from "node:fs/promises"; import { verifyPortableCheatsheetRelease } from ${JSON.stringify(verifier)}; let refused = false; try { await verifyPortableCheatsheetRelease({ requireCanonicalTemplate: false, source: await readFile("sheet.tex", "utf8"), releasedPdf: await readFile("sheet.pdf"), filename: "sheet.tex", constraints: ${JSON.stringify(constraints)} }); } catch { refused = true; } console.log(JSON.stringify({ refused }));`,
       ],
       { cwd: root, env },
     );
@@ -292,6 +294,7 @@ it("rebuilds a self-contained release and matches its extracted text and renders
     );
     const releasedPdf = await readFile(join(root, "sheet.pdf"));
     const result = await verifyPortableCheatsheetRelease({
+      requireCanonicalTemplate: false,
       source,
       releasedPdf,
       filename: "sheet.tex",
@@ -315,6 +318,7 @@ it("rebuilds a self-contained release and matches its extracted text and renders
 it("rejects hidden scaling before compilation", async () => {
   await assert.rejects(
     verifyPortableCheatsheetRelease({
+      requireCanonicalTemplate: false,
       source: `${source}\n\\scalebox{.8}{hidden}`,
       releasedPdf: Buffer.from("unused"),
       filename: "sheet.tex",
@@ -405,6 +409,7 @@ Second page of the portable mathematical source: $x^2\\ge0$.
       const releasedPdf = await readFile(join(root, "sheet.pdf"));
       const verify = () =>
         verifyPortableCheatsheetRelease({
+          requireCanonicalTemplate: false,
           source: twoPages,
           releasedPdf,
           filename: "sheet.tex",
@@ -446,6 +451,7 @@ it("preserves the released PDF reference when the release is named released.tex"
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source,
         releasedPdf: await readFile(join(root, "old.pdf")),
         filename: "released.tex",
@@ -481,6 +487,7 @@ it("rejects a body-size marker that overstates the rendered body font", {
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: undersized,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -516,6 +523,7 @@ it("ignores invisible text when enforcing the rendered body font floor", {
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: lyingSource,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -533,6 +541,7 @@ it("rejects vertical overflow from an isolated build", {
 }, async () => {
   await assert.rejects(
     verifyPortableCheatsheetRelease({
+      requireCanonicalTemplate: false,
       source: source.replace(
         "Portable mathematical source",
         "\\vbox to 1pt{\\vskip 20pt} Portable mathematical source",
@@ -568,6 +577,7 @@ it("refuses labels hidden in an inactive TeX conditional", {
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: inactive,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",

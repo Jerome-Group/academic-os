@@ -117,6 +117,7 @@ it("retains the selected build's AUX, XML, logs and renders exclusively", {
       { cwd: root },
     );
     const input = {
+      requireCanonicalTemplate: false,
       source,
       releasedPdf: await readFile(join(root, "sheet.pdf")),
       filename: "sheet.tex",
@@ -175,6 +176,7 @@ it("rejects fully off-page text from the actual compiled PDF XML", {
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: offpage,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -212,6 +214,7 @@ it("rejects a compiled unresolved reference for its actual destination warning",
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: changed,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -234,6 +237,7 @@ it("rejects a compiled unresolved reference for its actual destination warning",
     assert.equal(
       (
         await verifyPortableCheatsheetRelease({
+          requireCanonicalTemplate: false,
           source,
           releasedPdf: await readFile(join(root, "sheet.pdf")),
           filename: "sheet.tex",
@@ -276,6 +280,7 @@ it("rejects a missing hyperlink destination even when TeX hard-wraps its warning
     );
     await assert.rejects(
       verifyPortableCheatsheetRelease({
+        requireCanonicalTemplate: false,
         source: changed,
         releasedPdf: await readFile(join(root, "sheet.pdf")),
         filename: "sheet.tex",
@@ -302,6 +307,7 @@ it("rejects a missing hyperlink destination even when TeX hard-wraps its warning
     assert.equal(
       (
         await verifyPortableCheatsheetRelease({
+          requireCanonicalTemplate: false,
           source: restored,
           releasedPdf: await readFile(join(root, "sheet.pdf")),
           filename: "sheet.tex",

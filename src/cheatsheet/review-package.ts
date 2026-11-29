@@ -46,12 +46,16 @@ export async function createCheatsheetReviewPackage(input: {
   moduleRoot: string;
   manifestPath: string;
   destination: string;
+  requireCanonicalTemplate?: boolean;
 }): Promise<{
   files: string[];
   checksums: string[];
   verification: CheatsheetReleaseVerification;
 }> {
-  const evidence = await loadCheatsheetEvidence(input);
+  const evidence = await loadCheatsheetEvidence({
+    ...input,
+    requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
+  });
   assertCheatsheetReleaseReady(evidence);
   try {
     await lstat(input.destination);
@@ -165,6 +169,7 @@ export async function createCheatsheetReviewPackage(input: {
       authoringFiles.push(provenancePath);
     }
     const verification = await verifyPortableCheatsheetRelease({
+      requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
       source: decodeCheatsheetText(
         await readFile(join(staging, texName)),
         texName,

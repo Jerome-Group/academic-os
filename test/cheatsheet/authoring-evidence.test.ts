@@ -412,7 +412,11 @@ it("packages exact BOM/CRLF evidence and recipe/input bytes with construction pr
     assert.equal(evidence.manifestSha256, sha256Bytes(manifestBytes));
     assert.equal(evidence.coverageSha256, sha256Bytes(coverageBytes));
     const destination = join(f.root, "review");
-    await createCheatsheetReviewPackage({ ...f, destination });
+    await createCheatsheetReviewPackage({
+      requireCanonicalTemplate: false,
+      ...f,
+      destination,
+    });
     assert.deepEqual(
       await readFile(join(destination, "evidence/manifest.yaml")),
       manifestBytes,

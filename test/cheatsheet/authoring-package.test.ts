@@ -182,6 +182,7 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     const originalIdentity = (await stat(emptyDestination)).ino;
     await assert.rejects(
       createCheatsheetReviewPackage({
+        requireCanonicalTemplate: false,
         moduleRoot: root,
         manifestPath,
         destination: emptyDestination,
@@ -189,8 +190,30 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
       /already exists/u,
     );
     assert.equal((await stat(emptyDestination)).ino, originalIdentity);
+    for (const operation of ["verify", "package-review"]) {
+      await assert.rejects(
+        run(runtime, [
+          operation,
+          "--module-root",
+          root,
+          "--manifest",
+          manifestPath,
+          ...(operation === "package-review"
+            ? ["--destination", destination]
+            : []),
+        ]),
+        (error: unknown) =>
+          error instanceof Error &&
+          "stdout" in error &&
+          typeof error.stdout === "string" &&
+          /Canonical cheatsheet template required/u.test(error.stdout),
+      );
+      assert.equal(existsSync(destination), false);
+    }
     const packageResult = await run(runtime, [
       "package-review",
+      "--template",
+      "historical",
       "--module-root",
       root,
       "--manifest",
@@ -260,6 +283,7 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     const hostileDestination = join(root, "hostile-id-review");
     await assert.rejects(
       createCheatsheetReviewPackage({
+        requireCanonicalTemplate: false,
         moduleRoot: root,
         manifestPath,
         destination: hostileDestination,
@@ -277,6 +301,7 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
       coverage.replaceAll("issued-1", stableId),
     );
     await createCheatsheetReviewPackage({
+      requireCanonicalTemplate: false,
       moduleRoot: root,
       manifestPath,
       destination: hostileDestination,
@@ -299,6 +324,7 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     await writeFile(join(support, "other.yaml"), manifest);
     await assert.rejects(
       createCheatsheetReviewPackage({
+        requireCanonicalTemplate: false,
         moduleRoot: root,
         manifestPath:
           "10 Learning Materials/30 Personal Notes/support/final-aid/other.yaml",

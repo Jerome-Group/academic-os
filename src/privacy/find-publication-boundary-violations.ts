@@ -50,6 +50,11 @@ const allowedSyntheticOrNormativeText = new Set([
   "src/calendar/ntu-academic-calendar.ts",
   "test/fixtures/module-controls.ts",
 ]);
+const distributedCheatsheetAssets = new Set([
+  "skills/cheatsheet/assets/chatgpt-logo.tex",
+  "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex",
+  "skills/cheatsheet/assets/mathematics-cheatsheet-preamble.tex",
+]);
 const seedSourceTemplatePath =
   /^seed-templates\/(?:[^/]+\/)*[^/]+\.template\.[^/.]+$/u;
 const allowedSyntheticArtifacts = new Set([
@@ -95,7 +100,8 @@ function isAcademicPath(path: string): boolean {
 // template that is a binary keeps being refused on its name alone.
 function isInspectableSeedTemplate(path: string): boolean {
   return (
-    seedSourceTemplatePath.test(path) &&
+    (seedSourceTemplatePath.test(path) ||
+      distributedCheatsheetAssets.has(path)) &&
     academicTextExtensions.has(posix.extname(path).toLowerCase())
   );
 }

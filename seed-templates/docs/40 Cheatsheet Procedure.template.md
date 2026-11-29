@@ -33,8 +33,9 @@ Use color for every new and revised cheatsheet. Apply the semantic ink and highl
 If issued assessment rules explicitly prohibit color, identify the rule and its source and
 raise the material conflict with the Owner before treating the sheet as exam-ready.
 
-Select `constraints.mode: dense` for a capped sheet. Use Latin Modern at 4 pt and four columns by
-default. Set the actual native size, floor and column count from higher-priority constraints.
+Select `constraints.mode: dense` for a capped sheet. Use the canonical Latin Modern profile:
+native 4 pt and four columns. An issued conflicting size or column requirement needs a reviewed
+canonical-template revision.
 Use `pages: {exact: 2}` for a double-sided allowance and `{exact: 1}` for a single side.
 Select `mode: open-book` only when current instructions allow full notes. Use two columns, native
 8 pt Latin Modern and `pages: {unlimited: true}` when the permission has no cap. Record any issued
@@ -208,8 +209,16 @@ item and prior-content disposition; manifest, source and release hashes agree.
 
 ## 4. Author rigorous, breakable content and fit it
 
-Use the versioned mathematics-cheatsheet assets and the chosen layout profile. Organize by the
-source chapter, lecture or handout sequence and its topics. Within each topic place definitions,
+Start every new or revised artifact with the installed helper's `template --mode dense` or
+`template --mode open-book` output. Edit only its marked content, using the semantic interface
+and `SheetSetup` for assessment identity. The exact locked envelope fixes layout, fonts, palette
+and logo; the existing mathematics specimen is a showcase. Match the manifest to that profile.
+Run `audit`, `verify` and `package-review` with `--template canonical`. A locked source is checked
+even without that option. Use `--template historical` only for an unchanged release;
+preserve its sources, paired templates and fingerprints. A conflicting issued format requires
+an explicitly reviewed canonical-template revision before release.
+
+Organize by the source chapter, lecture or handout sequence and its topics. Within each topic place definitions,
 results, proofs, method choices and worked questions where they support a solving decision.
 Preserve the reason a learner chooses the method, including the cues that rule out nearby methods.
 
@@ -302,7 +311,8 @@ changing the release. `verify` rebuilds the top-level release TeX alone in a fre
 with caller TeX search paths and user latexmk configuration excluded. Inputs must belong to the
 release or installed TeX distribution. Host-local hidden files fail portability.
 
-Run `verify --module-root <root> --manifest <path> --evidence-directory <fresh-module-relative-path>`.
+For new/revised artifacts, run `verify --template canonical --module-root <root> --manifest <path>`
+with `--evidence-directory <fresh-module-relative-path>`.
 Choose a fresh durable directory below this artifact's support tree. Retain that build's identity,
 AUX, complete log, visible-font `fonts.xml`, full `pdftohtml -xml -hidden` output in `full.xml`,
 separate exact hashes and page renders. Inspect full XML, including

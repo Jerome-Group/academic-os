@@ -3,8 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { build } from "esbuild";
+import { synchronizeCheatsheetTemplateAssets } from "./cheatsheet-template-assets.mjs";
 
 const checked = process.argv.includes("--check");
+await synchronizeCheatsheetTemplateAssets(checked);
 const target = "skills/cheatsheet/scripts/cheatsheet-tool.mjs";
 const temporary = checked
   ? await mkdtemp(join(tmpdir(), "cheatsheet-runtime-"))

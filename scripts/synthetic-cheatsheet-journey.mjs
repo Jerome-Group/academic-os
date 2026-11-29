@@ -102,7 +102,16 @@ const command = (operation, flags = []) =>
   JSON.parse(
     execFileSync(
       process.execPath,
-      [runtime, operation, "--module-root", root, ...flags],
+      [
+        runtime,
+        operation,
+        "--module-root",
+        root,
+        ...(["verify", "package-review"].includes(operation)
+          ? ["--template", "historical"]
+          : []),
+        ...flags,
+      ],
       { encoding: "utf8", stdio: "pipe" },
     ),
   );

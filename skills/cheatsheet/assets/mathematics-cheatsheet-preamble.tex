@@ -1,0 +1,314 @@
+% Set these before loading the preamble when the manifest requires different native layout.
+\providecommand{\SheetLayout}{dense}
+\newif\ifSheetOpenBook
+\newif\ifSheetMultiColumn
+\newcommand{\SheetOpenBookName}{open-book}
+\ifx\SheetLayout\SheetOpenBookName
+  \SheetOpenBooktrue
+  \newcommand{\SheetColumns}{2}
+  \newcommand{\SheetBodyPointSize}{8}
+  \providecommand{\SheetLeftMargin}{9mm}
+  \providecommand{\SheetRightMargin}{9mm}
+  \providecommand{\SheetTopMargin}{9mm}
+  \providecommand{\SheetBottomMargin}{9mm}
+  \providecommand{\SheetColumnGap}{3.5mm}
+  \providecommand{\SheetHeaderBaseline}{4mm}
+  \providecommand{\SheetFooterBaseline}{4mm}
+  \providecommand{\SheetBodyLeading}{10}
+\fi
+\providecommand{\SheetCompactFlow}{1}
+\providecommand{\SheetLeftMargin}{1.8mm}
+\providecommand{\SheetRightMargin}{1.8mm}
+\providecommand{\SheetTopMargin}{4mm}
+\providecommand{\SheetBottomMargin}{5.47mm}
+\providecommand{\SheetColumns}{4}
+\providecommand{\SheetBodyPointSize}{4}
+\providecommand{\SheetBodyLeading}{4.1}
+\providecommand{\SheetMathScriptPointSize}{\fpeval{0.75*\SheetBodyPointSize}}
+\providecommand{\SheetMathScriptScriptPointSize}{\fpeval{0.6*\SheetBodyPointSize}}
+\providecommand{\SheetColumnGap}{0.6mm}
+\providecommand{\SheetHeaderBaseline}{2mm}
+\providecommand{\SheetFooterBaseline}{1.6mm}
+\providecommand{\SheetNavigationGap}{1.5mm}
+\providecommand{\SheetNavigationPointSize}{\SheetBodyPointSize}
+\providecommand{\SheetNavigationLeading}{\SheetBodyLeading}
+\providecommand{\SheetOpeningLines}{3}
+\usepackage[a4paper,left=\SheetLeftMargin,right=\SheetRightMargin,top=\SheetTopMargin,bottom=\SheetBottomMargin]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\rmdefault}
+\usepackage{amsmath,amssymb,mathtools}
+% lmodern's omxlmex.fd selects lmex10 with sfixed*, which leaves large
+% operators and delimiters at 10pt in a 4pt document. Load that family once,
+% then restore an ordinary scalable shape. This changes font selection only;
+% it does not geometrically scale individual math objects.
+\makeatletter
+\input{omxlmex.fd}
+\DeclareFontShape{OMX}{lmex}{m}{n}{<->lmex10}{}
+\makeatother
+\usepackage{multicol}
+\usepackage{array,booktabs}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{xcolor}
+\usepackage{soul}
+\usepackage[normalem]{ulem}
+\definecolor{SheetNavigation}{HTML}{233D57}
+\definecolor{SheetStatement}{HTML}{0037B3}
+\definecolor{SheetReasoning}{HTML}{006343}
+\definecolor{SheetWarning}{HTML}{9C2500}
+\definecolor{SheetHighlighttheorem}{HTML}{DCEAFF}
+\definecolor{SheetHighlightlemma}{HTML}{ECDDFF}
+\definecolor{SheetHighlightexercise}{HTML}{CCF0DB}
+\definecolor{SheetHighlightterm}{HTML}{FFF0A8}
+\definecolor{SheetHighlightpaper}{HTML}{F8DAE6}
+\definecolor{SheetHighlightproposition}{HTML}{F8D2BF}
+\definecolor{SheetHighlightcorollary}{HTML}{DCEAB9}
+\definecolor{SheetHighlightremark}{HTML}{E3E8EF}
+\definecolor{SheetHighlightexample}{HTML}{CBECF2}
+\definecolor{SheetHighlighttest}{HTML}{D9DFFC}
+\definecolor{SheetHighlightmethod}{HTML}{BFE9DD}
+\definecolor{SheetHighlightcheck}{HTML}{FFDEB9}
+\definecolor{SheetHighlightanswer}{HTML}{F4CDEB}
+\definecolor{SheetInklemma}{HTML}{4F246E}
+\definecolor{SheetInkexercise}{HTML}{004C35}
+\definecolor{SheetInkterm}{HTML}{594200}
+\definecolor{SheetInkpaper}{HTML}{741943}
+\definecolor{SheetInkproposition}{HTML}{662600}
+\definecolor{SheetInkcorollary}{HTML}{314500}
+\definecolor{SheetInkremark}{HTML}{303849}
+\definecolor{SheetInkexample}{HTML}{004457}
+\definecolor{SheetInktest}{HTML}{30336B}
+\definecolor{SheetInkmethod}{HTML}{004638}
+\definecolor{SheetInkcheck}{HTML}{633300}
+\definecolor{SheetInkanswer}{HTML}{602154}
+\colorlet{SheetInktheorem}{SheetStatement}
+\usepackage{tikz}
+\usetikzlibrary{svg.path,arrows.meta,positioning}
+\usepackage{eso-pic}
+\usepackage{keyval}
+\usepackage[hidelinks]{hyperref}
+
+% A derivative may preload \ChatGPTLogo or set this portable text-asset path
+% before loading the preamble (for example, ../../templates/chatgpt-logo.tex).
+\providecommand{\ChatGPTLogoAsset}{chatgpt-logo.tex}
+\makeatletter
+\@ifundefined{ChatGPTLogo}{\input{\ChatGPTLogoAsset}}{}
+\makeatother
+
+% Keep text and operators native-sized so dense pages remain inspectable without geometric distortion.
+\newcommand{\SheetBodyFont}{\fontsize{\SheetBodyPointSize}{\SheetBodyLeading}\selectfont}
+\newcommand{\SheetNavigationFont}{\sffamily\fontsize{\SheetNavigationPointSize}{\SheetNavigationLeading}\selectfont}
+\DeclareMathSizes{\SheetBodyPointSize}{\SheetBodyPointSize}{\SheetMathScriptPointSize}{\SheetMathScriptScriptPointSize}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnsep}{\SheetColumnGap}
+\setlength{\columnseprule}{0pt}
+\setlength{\multicolsep}{0pt}
+% The package's exact \Needspace page-goal probe can eject an almost empty
+% physical page inside multicols.  Its approximate lowercase form is the
+% multicol-safe heading guard used here.
+\newcommand{\SheetNeedspace}[1]{\needspace{#1}}
+\setlength{\abovedisplayskip}{0.45pt}
+\setlength{\belowdisplayskip}{0.45pt}
+\setlength{\abovedisplayshortskip}{0.2pt}
+\setlength{\belowdisplayshortskip}{0.2pt}
+\setlength{\jot}{0.25pt}
+\setlength{\tabcolsep}{1.1pt}
+\renewcommand{\arraystretch}{0.9}
+\setlist{nosep,leftmargin=7pt,labelsep=1pt,topsep=0pt,partopsep=0pt,parsep=0pt,itemsep=0pt}
+\raggedcolumns
+\emergencystretch=.8em
+\pagestyle{empty}
+
+\makeatletter
+\def\sheet@title{MHXXXX <Test name> Cheatsheet}
+\def\sheet@credit{}
+\def\sheet@disclaimer{}
+\def\sheet@publisher{}
+\def\sheet@logo{}
+\def\sheet@topnavigation{}
+\def\sheet@bottomnavigation{}
+\newif\ifsheet@furniture
+\newif\ifsheet@highlighting
+\newcount\sheet@keepdepth
+\newbox\sheet@highlightbox
+\newdimen\sheet@highlightdepth
+\define@key{sheet}{title}{\gdef\sheet@title{#1}}
+\define@key{sheet}{credit}{\gdef\sheet@credit{#1}}
+\define@key{sheet}{disclaimer}{\gdef\sheet@disclaimer{#1}}
+\define@key{sheet}{publisher}{\gdef\sheet@publisher{#1}}
+\define@key{sheet}{logo}{\gdef\sheet@logo{#1}}
+\define@key{sheet}{top-navigation}{\gdef\sheet@topnavigation{#1}}
+\define@key{sheet}{bottom-navigation}{\gdef\sheet@bottomnavigation{#1}}
+\newcommand{\SheetSetup}[1]{\setkeys{sheet}{#1}}
+\newcommand{\SheetFurniture}{%
+  \ifsheet@furniture\else
+  \global\sheet@furnituretrue
+  \AddToShipoutPictureFG{%
+    \AtPageUpperLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{-\SheetHeaderBaseline}){\makebox[0pt][l]{\SheetNavigationFont\bfseries\sheet@title}}}%
+    \AtPageUpperLeft{\put(\LenToUnit{\dimexpr\paperwidth-\SheetRightMargin\relax},\LenToUnit{-\SheetHeaderBaseline}){\makebox[0pt][r]{\SheetNavigationFont\raisebox{.45ex}[0pt][0pt]{\sheet@logo}\kern.7mm\sheet@credit}}}%
+    \AtPageUpperLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{\dimexpr-\SheetHeaderBaseline-\SheetNavigationGap\relax}){\makebox[0pt][l]{\SheetNavigationFont\sffamily\bfseries\sheet@topnavigation}}}%
+    \AtPageLowerLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{\SheetFooterBaseline}){\makebox[0pt][l]{\SheetNavigationFont\sheet@disclaimer}}}%
+    \AtPageLowerLeft{\put(\LenToUnit{\dimexpr\paperwidth/2\relax},\LenToUnit{\SheetFooterBaseline}){\makebox[0pt][c]{\SheetNavigationFont\thepage}}}%
+    \AtPageLowerLeft{\put(\LenToUnit{\dimexpr\paperwidth-\SheetRightMargin\relax},\LenToUnit{\SheetFooterBaseline}){\makebox[0pt][r]{\SheetNavigationFont\sheet@publisher}}}%
+    \AtPageLowerLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{\dimexpr\SheetFooterBaseline+\SheetNavigationGap\relax}){\makebox[0pt][l]{\SheetNavigationFont\itshape\sheet@bottomnavigation}}}%
+  }%
+  \fi
+}
+% Nested semantic wrappers reserve opening lines once and leave long reasoning breakable.
+\newcommand{\KeepBlock}[1]{%
+  \begingroup\par
+  \ifnum\sheet@keepdepth=0\relax\SheetNeedspace{\SheetOpeningLines\baselineskip}\fi
+  \advance\sheet@keepdepth by1\relax
+  #1%
+  \par\endgroup
+}
+\newcommand{\PassageHighlight}[2]{%
+  \par\begingroup
+  \ifsheet@highlighting
+    \noindent#2\par
+  \else
+    \sheet@highlightingtrue
+    \setbox\sheet@highlightbox=\vtop{%
+      \hsize=\linewidth
+      \noindent{\color{SheetInk#1}#2\par}%
+      \global\sheet@highlightdepth=\prevdepth
+    }%
+    \setlength{\fboxsep}{0pt}%
+    \noindent\colorbox{SheetHighlight#1}{\box\sheet@highlightbox}\par
+    % Preserve the leading from the last line of the passage to the next line.
+    \prevdepth=\sheet@highlightdepth
+  \fi
+  \endgroup
+}
+\newcommand{\HighlightTag}[2]{%
+  \leavevmode\begingroup
+  \ifsheet@highlighting
+    \textbf{#2}%
+  \else
+    \sheet@highlightingtrue
+    \setlength{\fboxsep}{0pt}%
+    \colorbox{SheetHighlight#1}{\color{SheetInk#1}\textbf{#2}}%
+  \fi
+  \endgroup
+}
+\newcommand{\SheetItemStart}{%
+  \ifSheetOpenBook
+    \par\addvspace{2pt}\SheetNeedspace{2\baselineskip}%
+  \else
+    \ifhmode\unskip\space\fi
+  \fi
+}
+\newcommand{\SheetSolutionItem}[2]{%
+  \ifnum\SheetCompactFlow=1\relax
+    \SheetItemStart#1%
+  \else
+    #2%
+  \fi
+}
+\newcommand{\NamedDefinition}[3]{%
+  \SheetItemStart\phantomsection\HighlightTag{term}{\SheetRunIn{Def.~#1\ (#2).}}\ #3%
+}
+\newcommand{\NamedResult}[5]{%
+  \SheetItemStart\phantomsection
+  \HighlightTag{#1}{\SheetRunIn{#2~#3\ (#4).}}%
+  \begingroup
+    \sethlcolor{SheetHighlight#1}\color{SheetInk#1}\ %
+    \hl{#5}%
+  \endgroup
+}
+\makeatother
+
+\newcommand{\SourceRef}[1]{\hyperlink{source:#1}{[\textbf{#1}]}}
+\newcommand{\SourceItemRef}[3]{\hyperref[#3]{\textsf{\textbf{#1~#2}}}}
+\newcommand{\ConceptRef}[1]{\textbf{#1}}
+\newcommand{\SheetPageRef}[1]{p.\,\pageref*{#1}}
+\newcommand{\SheetMapItem}[2]{\hyperlink{topic:#1}{\textbf{#1} #2}}
+\newcommand{\SheetMap}[1]{\par\textbf{Map:}\ #1\par\vspace{.2pt}\hrule\vspace{.2pt}}
+\newcommand{\MajorBlock}[2]{%
+  \SheetNeedspace{12pt}\par\vspace{0.15pt}%
+  \hypertarget{source:#1}{}\hypertarget{topic:#1}{}%
+  {\setlength{\fboxsep}{0.35pt}\colorbox{SheetNavigation}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{white}\sffamily\bfseries\SheetBodyFont #1\enspace #2}}}%
+  \par\vspace{0.05pt}%
+}
+\newcommand{\SourceBlock}[2]{%
+  \SheetNeedspace{8pt}\par\vspace{0.1pt}\hypertarget{source:#1}{}\hypertarget{topic:#1}{}%
+  {\color{SheetNavigation}\sffamily #1\enspace\bfseries #2}\par\vspace{-1.45pt}{\color{SheetNavigation}\rule{\linewidth}{0.15pt}}\par\vspace{0.05pt}%
+}
+\newcommand{\Topic}[2][]{%
+  \SheetNeedspace{11pt}\par\vspace{0.15pt}\phantomsection%
+  \if\relax\detokenize{#1}\relax\else\hypertarget{topic:#1}{}\fi%
+  {\color{SheetNavigation}\sffamily\bfseries\if\relax\detokenize{#1}\relax\else #1\enspace\fi #2}\par\vspace{-1.55pt}{\color{SheetNavigation}\rule{\linewidth}{0.2pt}}\par\vspace{0.05pt}%
+}
+\newcommand{\SheetRunIn}[2][0.24pt]{%
+  \textbf{\renewcommand{\ULthickness}{#1}\uline{#2}}%
+}
+\newcommand{\DisplayStatementKind}[1]{#1}
+\NewDocumentCommand{\Statement}{s m m +m}{%
+  \KeepBlock{\IfBooleanT{#1}{\color{SheetStatement}}%
+    \phantomsection\SheetRunIn[\IfBooleanTF{#1}{0.40pt}{0.24pt}]{\DisplayStatementKind{#2} #3.}\ #4}%
+}
+\newcommand{\HighlightedStatement}[4]{%
+  \PassageHighlight{#1}{\phantomsection\SheetRunIn[0.40pt]{\DisplayStatementKind{#2} #3.}\ #4}%
+}
+\newcommand{\TaggedStatement}[4]{%
+  \KeepBlock{\phantomsection\HighlightTag{#1}{\SheetRunIn[0.40pt]{\DisplayStatementKind{#2} #3.}}\ #4}%
+}
+\NewDocumentCommand{\FormalStatement}{s m m m m +m}{%
+  \par{\IfBooleanT{#1}{\color{SheetStatement}}%
+    \SheetRunIn[\IfBooleanTF{#1}{0.40pt}{0.24pt}]{#2 #3}\ \SourceRef{#4}\if\relax\detokenize{#5}\relax.\else\ (\textbf{#5}).\fi\ #6}\par
+}
+\newcommand{\Assumption}[1]{\par\textbf{Assumption.}\ #1\par}
+\newcommand{\Proof}[1]{\SheetSolutionItem{\SheetRunIn{Pf.}\ #1\enspace$\square$}{\KeepBlock{\SheetRunIn{Pf.}\ #1\hfill$\square$}}}
+\newcommand{\ProofStep}[2]{\ifhmode\unskip\space\fi\textbf{#1.}\ #2\ifnum\SheetCompactFlow=0\relax\par\fi}
+\newcommand{\Hypothesis}[1]{{\color{SheetStatement}\bfseries\boldmath #1}}
+\newcommand{\Example}[2]{\KeepBlock{\phantomsection\textbf{Eg. #1.}\ #2}}
+\newcommand{\Exercise}[2]{\KeepBlock{\phantomsection\textbf{Ex. #1.}\ #2}}
+\newcommand{\Counterexample}[2]{\KeepBlock{\phantomsection\textbf{Counterexample #1.}\ #2}}
+\newcommand{\Correction}[1]{\KeepBlock{\textbf{Qualification/correction.}\ #1}}
+\newcommand{\DisplayQuestionID}[1]{#1}
+\newcommand{\QuestionBadge}[1]{\raisebox{.1ex}[0pt][0pt]{{\color{SheetNavigation}\setlength{\fboxrule}{0.15pt}\setlength{\fboxsep}{0.15pt}\fbox{\rule{0pt}{.55ex}\rule{.55ex}{0pt}}}}\kern.3pt{\sffamily\bfseries\DisplayQuestionID{#1}}}
+\newcommand{\Question}[3]{\SheetNeedspace{11pt}\par\QuestionBadge{Q#1}\ \SourceRef{#2}\ #3\par}
+\newcommand{\QuestionPart}[5]{%
+  \def\SheetQuestionText{\QuestionBadge{(#1)}\ {\sffamily\bfseries #2}\ \SourceRef{#3}\ #4\ \SheetRunIn{Sol.}\ #5}%
+  \SheetSolutionItem{\SheetQuestionText}{\SheetNeedspace{9pt}\par\SheetQuestionText\par}%
+}
+\newcommand{\Worked}[4]{%
+  \def\SheetQuestionText{\QuestionBadge{#1}\ {\sffamily\bfseries #2.}\ #3\ \SheetRunIn{Sol.}\ #4}%
+  \SheetSolutionItem{\SheetQuestionText}{\SheetNeedspace{9pt}\par\SheetQuestionText\par}%
+}
+\newcommand{\Result}[1]{{\color{SheetStatement}\bfseries\boldmath #1}}
+\newcommand{\Method}[1]{{\color{SheetReasoning}\bfseries\boldmath #1}}
+\NewDocumentCommand{\KeyTerm}{s m}{%
+  \IfBooleanTF{#1}{\HighlightTag{term}{\SheetRunIn{#2}}}{\HighlightTag{term}{#2}}%
+}
+\newcommand{\Pitfall}[1]{{\color{SheetWarning}\bfseries\boldmath #1}}
+\newcommand{\Conclusion}[1]{\Result{#1}}
+\newcommand{\KeyFormula}[1]{\textcolor{SheetStatement}{\boxed{#1}}}
+\newcommand{\Alternative}[2]{\par\textbf{Alt. (#1).}\ #2\par}
+\newcommand{\Caution}[1]{\par\textbf{Caution.}\ #1\par}
+\newcommand{\Continuation}[1]{\par\textbf{#1 continued.}\ }
+\newcommand{\ContinueInline}[1]{\textbf{[#1 cont.]}\ }
+\newcommand{\ContinueBlock}[1]{\par\SheetNeedspace{2\baselineskip}\textbf{[#1 cont.]}\par}
+\newcommand{\Identity}[2]{\par\textbf{#1:}\ $#2$\par}
+\newcommand{\CompactTable}[1]{\par\begingroup\centering\SheetBodyFont\renewcommand{\arraystretch}{0.9}#1\par\endgroup}
+\newcommand{\ColumnEnd}[1]{\par\vspace{0.4pt}\hfill\textsf{\bfseries [column #1 end]}\par}
+
+\newenvironment{CheatSheet}{\SheetFurniture\normalfont\SheetBodyFont\baselineskip=\SheetBodyLeading pt\lineskip=.15pt\lineskiplimit=.1pt%
+  \ifSheetOpenBook\else\spaceskip=.92pt plus .52pt minus .18pt\xspaceskip=1pt plus .52pt minus .18pt\fi
+  \setlength{\abovedisplayskip}{0.45pt}\setlength{\belowdisplayskip}{0.45pt}%
+  \setlength{\abovedisplayshortskip}{0.2pt}\setlength{\belowdisplayshortskip}{0.2pt}%
+  \typeout{CHEATSHEET-BODY-PT=\SheetBodyPointSize}%
+  \typeout{CHEATSHEET-COLUMNS=\SheetColumns}%
+  \typeout{CHEATSHEET-LAYOUT=\SheetLayout}%
+  \ReportMathFonts%
+  \ifnum\SheetColumns>1\relax\SheetMultiColumntrue\begin{multicols}{\SheetColumns}\fi
+}{\ifSheetMultiColumn\end{multicols}\fi}
+
+\newcommand{\ReportMathFonts}{%
+  \begingroup\setbox0=\hbox{$\displaystyle\sum_{i=1}^{n}x_i$}%
+  \typeout{CHEATSHEET-TEXTFONT3=\fontname\textfont3}%
+  \typeout{CHEATSHEET-SCRIPTFONT3=\fontname\scriptfont3}%
+  \typeout{CHEATSHEET-SCRIPTSCRIPTFONT3=\fontname\scriptscriptfont3}%
+  \endgroup}

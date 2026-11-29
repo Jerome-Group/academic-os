@@ -186,3 +186,30 @@ it("rejects private Calendar workspace and provider-response files", () => {
     { path: files[2]?.path, kind: "private-state" },
   ]);
 });
+
+it("admits only the exact distributed cheatsheet assets and still scans their content", () => {
+  const path = "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex";
+  assert.deepEqual(
+    findPublicationBoundaryViolations([
+      { path, contents: "\\documentclass{article}" },
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    findPublicationBoundaryViolations([
+      { path: "skills/cheatsheet/assets/neighbor.tex", contents: "" },
+    ]),
+    [
+      {
+        path: "skills/cheatsheet/assets/neighbor.tex",
+        kind: "academic-content",
+      },
+    ],
+  );
+  assert.deepEqual(
+    findPublicationBoundaryViolations([
+      { path, contents: "% Exercise 1: actual course work" },
+    ]),
+    [{ path, kind: "academic-content" }],
+  );
+});

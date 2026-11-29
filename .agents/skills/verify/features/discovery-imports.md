@@ -13,6 +13,8 @@ An agent discovers supported actions and reads importer lifecycle, counts and fr
 - Candidate validation checks a complete canonical module data graph, including references, supersession and ordered activity targets.
 - Versioned verification and learning records validate declared source/fragment bindings, local decision scope and assessment arithmetic while preserving historical records.
 - Import status reports each declared root, including missing, malformed, stale and failed receipts.
+- The [import receipt skill](../../import-receipts/SKILL.md) drives that CLI, checks the
+  configured freshness boundary and tests refusal of invalid evidence.
 - Import preflight compares active Module declarations with NTULearn course destinations and reports file-wide collisions.
 - Offering readiness combines local control, import, learning-material and Task-binding evidence for the active cohort.
 - Quality profiles return structured outcomes and preserve private failure evidence.

@@ -27,6 +27,8 @@ Use `--evidence-parent /absolute/private/directory` after `--` to choose its par
 Read the printed `results.json`, every model log, fixture `result.json`, `commands.json`, fault marker and mutation record at its original path.
 Require all required boundaries to have outcome `passed`, eight mapped public mutation failures and eight restored passes.
 Require the numeric/event checks, stable snapshots, expiry, bootstrap, CLI/MCP/extracted standalone journey and immutable byte readbacks.
+Require all nine native public contract suite receipts. Each suite runs serially with its own
+subprocess bound and retained stdout/stderr.
 Require all four orphan-append/barrier interruptions to retain the old physical attempt and select a different claimed attempt.
 Require the fresh competing-call schedule to keep both supplied expectations unchanged, refuse B as busy while A holds ownership, then refuse the unchanged B as stale after A succeeds. This schedule uses no crash.
 Require every owned direct child to have exited at command completion. The final

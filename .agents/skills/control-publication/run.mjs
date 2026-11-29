@@ -106,6 +106,7 @@ function command(executable, args, cwd, label, env = process.env) {
 async function checked(executable, args, cwd, label, env) {
   const value = command(executable, args, cwd, label, env);
   await value.persist();
+  assert.equal(value.error, undefined, `${label}: ${value.error}`);
   assert.equal(value.status, 0, value.output);
   return value;
 }
@@ -400,26 +401,27 @@ try {
       root,
       "numeric-event-limits",
     );
-    await checked(
-      process.execPath,
-      [
-        "--test",
-        "--test-concurrency=1",
-        ...[
-          "bootstrap-request",
-          "generated-pending-host",
-          "native-policy",
-          "native-policy-admission",
-          "native-policy-boundary",
-          "runtime-consistency",
-          "policy-roots",
-          "host-results",
-          "packaged-policy",
-        ].map((name) => `dist/test/controls-publication/${name}.test.js`),
-      ],
-      root,
-      "native-public-contract",
-    );
+    for (const suite of [
+      "bootstrap-request",
+      "generated-pending-host",
+      "native-policy",
+      "native-policy-admission",
+      "native-policy-boundary",
+      "runtime-consistency",
+      "policy-roots",
+      "host-results",
+      "packaged-policy",
+    ])
+      await checked(
+        process.execPath,
+        [
+          "--test",
+          "--test-concurrency=1",
+          `dist/test/controls-publication/${suite}.test.js`,
+        ],
+        root,
+        `native-public-contract-${suite}`,
+      );
     await checked(
       process.execPath,
       [

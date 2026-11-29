@@ -103,4 +103,6 @@ test -s "$aos_proof/index.json"
 Before handoff, read each driven feature's retained artifacts. After full/formal, re-read nested results, logs and source bindings at their original paths.
 Record the exact evidence paths and owned-process teardown. Later export or storage cleanup needs its own verified retention and exact-owned removal.
 Close the verification shell to discard its temporary-directory environment.
-Use `pstack:maintain-verification-skill` when behavior or command selection changes.
+When behavior or command selection changes, maintain the feature map and the affected feature
+journey in the same pull request. Follow [subsystem verification](../../../docs/agents/repository-work.md#subsystem-verification)
+for the formal owner and statechart. Use pstack's maintain-verification-skill for the journey.

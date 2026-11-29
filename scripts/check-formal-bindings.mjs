@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { posix, resolve } from "node:path";
@@ -12,7 +13,7 @@ export async function checkFormalBindings() {
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name)
     .sort();
-  let formalSkills = 0;
+  const formalSkills = [];
   let bindings = 0;
 
   for (const name of directories) {
@@ -21,7 +22,9 @@ export async function checkFormalBindings() {
       .filter((entry) => entry.isFile())
       .map(({ name }) => name);
     if (!files.some((file) => file.endsWith(".tla"))) continue;
-    formalSkills += 1;
+    formalSkills.push(name);
+    if (!files.includes("SKILL.md"))
+      diagnostics.push(`${directory}: SKILL.md missing`);
     if (!files.some((file) => file.endsWith("chart.mmd")))
       diagnostics.push(`${directory}: committed statechart missing`);
     if (
@@ -55,9 +58,57 @@ export async function checkFormalBindings() {
         diagnostics.push(`${manifest}: ${path} ${algorithm} binding differs`);
     }
   }
-  if (formalSkills === 0) diagnostics.push("No TLA+ skills found");
   if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));
-  return { formalSkills, bindings };
+  await checkFeatureMap(skills, formalSkills);
+  return { formalSkills: formalSkills.length, bindings };
+}
+
+async function checkFeatureMap(skills, formalSkills) {
+  const directory = `${skills}/verify`;
+  const path = `${directory}/feature-map.json`;
+  const map = JSON.parse(await readFile(path, "utf8"));
+  if (map.schemaVersion !== 1 || !map.features)
+    throw new Error(`${path}: expected a version 1 feature map`);
+
+  const featurePages = (
+    await readdir(`${directory}/features`, { withFileTypes: true })
+  )
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        entry.name.endsWith(".md") &&
+        entry.name !== "README.md",
+    )
+    .map(({ name }) => name.slice(0, -3))
+    .sort();
+  const features = Object.entries(map.features);
+  deepStrictEqual(
+    features.map(([name]) => name).sort(),
+    featurePages,
+    `${path}: feature IDs must match the journey pages`,
+  );
+  for (const [name, feature] of features)
+    if (!isIdList(feature?.workflows) || !isIdList(feature?.formalSkills))
+      throw new Error(
+        `${path}: ${name} requires distinct workflow and formal skill IDs`,
+      );
+
+  deepStrictEqual(
+    features.flatMap(([, feature]) => feature.formalSkills).sort(),
+    formalSkills,
+    `${path}: assign each on-disk formal skill to exactly one feature`,
+  );
+}
+
+function isIdList(value) {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (id) => typeof id === "string" && /^[a-z][a-z0-9-]*$/u.test(id),
+    ) &&
+    new Set(value).size === value.length
+  );
 }
 
 function parseBindings(contents) {

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "features": {
+    "controls-publication": {
+      "workflows": ["discovery"],
+      "formalSkills": ["control-publication"]
+    },
+    "discovery-imports": {
+      "workflows": ["discovery", "imports"],
+      "formalSkills": ["capability-discovery", "import-receipts", "yaml-format"]
+    },
+    "folder-lifecycle": {
+      "workflows": ["recovery"],
+      "formalSkills": [
+        "pinned-refresh",
+        "research-seed-intake",
+        "seed-ownership"
+      ]
+    },
+    "maintenance": {
+      "workflows": ["maintenance"],
+      "formalSkills": [
+        "maintenance-curation",
+        "morning-scheduling",
+        "repository-repair-admission",
+        "textbook-shelf-publication",
+        "weekly-publication-recovery"
+      ]
+    },
+    "module-activity": {
+      "workflows": ["module-activity"],
+      "formalSkills": ["module-activity"]
+    },
+    "module-record-migration": {
+      "workflows": ["discovery"],
+      "formalSkills": ["module-record-migration"]
+    },
+    "native-inventory": {
+      "workflows": ["discovery"],
+      "formalSkills": ["native-inventory"]
+    },
+    "services": {
+      "workflows": ["services"],
+      "formalSkills": [
+        "calendar-promotion",
+        "operations-dispatch",
+        "tasks-recovery"
+      ]
+    },
+    "teaching": {
+      "workflows": ["teaching"],
+      "formalSkills": ["cheatsheet-review", "learning-material-availability"]
+    }
+  }
+}

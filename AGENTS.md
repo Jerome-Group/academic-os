@@ -23,10 +23,9 @@ Use Node 24 or later. macOS builds also require Xcode Command Line Tools (`/usr/
 The built native inventory adapter needs no compiler at runtime; other platforms report native inventory unsupported.
 Install dependencies with `npm ci`, then `npm run build`. Discover supported actions, effects,
 prerequisites and verification through `node dist/src/cli.js capabilities index --json`.
-Use `npm run check` for the complete local check. The index is the command and
-feature-to-verification authority; [`docs/agents/capabilities.md`](docs/agents/capabilities.md)
-explains its evidence boundary.
-For runtime proof, load [the project verify skill](.agents/skills/verify/SKILL.md).
+Use `npm run check` for the complete local check. The capability index owns action discovery.
+The [feature map](.agents/skills/verify/feature-map.json) connects each feature to its verification
+workflow and formal skills. Load [verify](.agents/skills/verify/SKILL.md) for runtime proof.
 
 What you could not have guessed: `docs/module-folder-contract.md` is **normative**. A module
 folder that disagrees with it is wrong, and a rule that is not in it is not a rule — so a change
@@ -84,9 +83,10 @@ recorded as one.
 
 ### The route through the skills
 
-Start repository work with [`docs/agents/repository-work.md`](docs/agents/repository-work.md).
-The Organisation's mirrored skill-route guidance remains in `docs/agents/workflow.md`; current
-Owner authorization and installed skill availability determine the applicable route.
+Start with [repository work](docs/agents/repository-work.md). For each subsystem you add or
+change, keep its agent CLI actions, feature map, verification journey, formal skill and statechart
+current in the same pull request. The Organisation owns the mirrored routes in
+[`workflow.md`](docs/agents/workflow.md).
 
 ### `/learn`, the skill this repository authors
 

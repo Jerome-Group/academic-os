@@ -1,0 +1,26 @@
+---
+title: "Operations request admission"
+---
+stateDiagram-v2
+  s0: Awaiting a request
+  s1: Declared tool with invalid arguments
+  s2: Malformed message
+  s3: Notification without an ID
+  s4: Unknown tool requested
+  s5: Declared tool with correct arguments
+  s6: No response or invocation
+  s7: Tool invocation admitted
+  s8: Protocol error returned
+  s9: Tool returned its report
+  [*] --> s0
+  s0 --> s1: receive
+  s0 --> s2: receive
+  s0 --> s3: receive
+  s0 --> s4: receive
+  s0 --> s5: receive
+  s1 --> s8: refuse before invocation
+  s2 --> s8: refuse before invocation
+  s3 --> s6: ignore notification
+  s4 --> s8: refuse before invocation
+  s5 --> s7: verify tool and arguments
+  s7 --> s9: invoke once

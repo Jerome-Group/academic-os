@@ -155,6 +155,48 @@ describe("the Operations server's MCP surface", () => {
     assert.match(undeclared.error?.message ?? "", /does not take shouted/u);
   });
 
+  it("admits only a valid identified call to invoke its tool", async () => {
+    let calls = 0;
+    const observe = createMcpDispatcher({
+      tools: [
+        {
+          ...echo,
+          async call(values: ReadonlyMap<string, string>) {
+            calls += 1;
+            return await echo.call(values);
+          },
+        },
+      ],
+      serverInfo,
+    });
+    const valid = {
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "echo", arguments: { said: "hello" } },
+    } as const;
+    const { id, ...notification } = valid;
+    assert.equal(await observe(notification), undefined);
+    for (const message of [
+      { ...valid, jsonrpc: "1.0" },
+      { ...valid, params: { name: "absent" } },
+      {
+        ...valid,
+        params: {
+          name: "echo",
+          arguments: { said: "hello", extra: "ignored" },
+        },
+      },
+    ]) {
+      const result = await observe(message);
+      assert.equal(calls, 0, "a refused request invoked the tool");
+      assert.ok(result?.error);
+    }
+    const result = await observe({ ...notification, id });
+    assert.equal(calls, 1);
+    assert.deepEqual(reportOf(result?.result), { said: "hello", twice: null });
+  });
+
   it("refuses an argument that is not a string", async () => {
     const answer = await request("tools/call", {
       name: "echo",

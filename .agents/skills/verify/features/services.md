@@ -15,7 +15,8 @@ The CLI and Operations server read and update target-specific Tasks and Calendar
 - Proposal and promotion reassess one exact mutation plan, ownership and relevant availability; recovery authorizes only an exact accepted prefix.
 - Calendar proposals cover academic timetables, Routine migration, recurring edits, cancellation and restoration.
 - Research-project milestone proposals require explicit evidence status and a verification Task for provisional claims.
-- Operations serves structured task tools through HTTP and enforces its listening-address boundary.
+- [Operations request admission](../../operations-dispatch/SKILL.md) checks JSON-RPC argument and
+  invocation order. The service also observes the configured listening-address boundary.
 - Scheduler installers preview jobs and replace only their owned LaunchAgents.
 - Statecharts cover [Task journal identity and replay](../../tasks-recovery/SKILL.md) and
   [Calendar promotion receipts and mirror readback](../../calendar-promotion/SKILL.md).

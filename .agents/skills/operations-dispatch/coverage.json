@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
+    "src/operations/json-object.ts": "42f0aac35c86e703501ed38530c6245c6c34a1e4",
+    "src/operations/serve-operations.ts": "e7c68d6d2adc7e2e1d932763b6fee68abe411cde",
+    "src/operations/tool-arguments.ts": "d48764c0d64e7ae0a3c8e4a453dab2a0e7057fbb",
+    "src/operations/types.ts": "9cd94b8f9d9ed436950a62713424de2273b646ad",
+    "test/operations/dispatch-mcp-message.test.ts": "0413a0dac72f9645ff6e759c2e87bbe3c0e154ab",
+    "test/operations/serve-operations.test.ts": "a0465408487d72336a6b7fcef9d4f35905a85087"
+  }
+}

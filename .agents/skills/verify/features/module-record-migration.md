@@ -48,6 +48,14 @@ second provider write.
 
 ## Gotchas
 
+For missing learning workspace controls in an existing selected Module, discover
+`module workspace stage` and `module workspace apply`. Stage privately, inspect the
+missing/preserved path report, then apply its exact digest. Drive the focused
+`test/migration/learning-workspace-cli.test.ts` journey and formal skill. Existing
+custom controls, Definition version and selected authority must stay unchanged.
+An interrupted unclaimed directory is preserved and refused; inspect the retained
+per-entry intents and claims before any explicit reconciliation.
+
 The plan describes observed files one record at a time. It grants no activation or publication
 authority. Live rollout also requires CLI and MCP writer/readback, consumer parity, an interruption
 recovery proof at the Module boundary, and readback on the actual Module cohort. The private

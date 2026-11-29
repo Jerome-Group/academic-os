@@ -7,9 +7,9 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "a2cc15bac54d0fb3f3c1c7125ee7288051e1f504",
-    "src/capabilities/catalog.ts": "2137d0482500409f72b418b73058635edd7e9213",
+    "src/capabilities/catalog.ts": "a02e07dd9d7691c2e28ce7f0ef8953039aa2467a",
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
-    "src/cli.ts": "5f32091b4d5cfcd09f19e80d47f00194785976af",
+    "src/cli.ts": "28328b0f57521b6937319910a480a8f3a2b96de9",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
     "src/cohort/run-cohort-audit.ts": "0c69e4acdabf692a65fea1b4458e5c1725f55f5b",
     "src/commands/audit-command.ts": "82f64b4ba1040789b708dc10525d6dc568e52464",
@@ -97,6 +97,12 @@
     "test/tasks/selected-task-register-store.test.ts": "5d9896de459c7cf25fce28b237f3ccd4c50059f3",
     "skills/cheatsheet/SKILL.md": "8c0b467f41a6478e4fafa3559a9564e16fc2b5a1",
     "skills/cheatsheet/scripts/find-candidates.zsh": "3dd86d8acb2f09b68459da6b44dea383504fd6e9",
-    "test/skills/cheatsheet-boundary.test.ts": "8b7e8559148e3ba1a6b70820c90acaa9da846541"
+    "test/skills/cheatsheet-boundary.test.ts": "8b7e8559148e3ba1a6b70820c90acaa9da846541",
+    "src/commands/module-workspace-command.ts": "5b6898dc07333f2c401302db3db209e0b0d83451",
+    "src/contract/learning-workspace.ts": "1429d6c7a1e0437896ce1f5743d9f6e418ec4f5d",
+    "src/contract/load-module-contract.ts": "57d06cf2a0571d814b7c66b11719ebdf0cf008de",
+    "src/migration/complete-learning-workspace.ts": "ab9d129347b5c845d5c6dedfc381dac8438e0dbc",
+    "src/migration/learning-workspace-plan.ts": "3bb27c8deb7b6a8d38125a9e65c8953ef06a9773",
+    "test/migration/learning-workspace-cli.test.ts": "717561091a0ef4839f185d38a38b2b536fdbd6a3"
   }
 }

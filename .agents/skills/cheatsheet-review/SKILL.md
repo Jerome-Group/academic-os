@@ -74,3 +74,5 @@ four-column occupancy, the semantic legend and its painted backgrounds, full-wid
 and four entry and four exit cues on both A4 pages. Remove a legend or change a section color
 in an owned copy. Require the exact template gate to refuse it. Inspect the two rendered pages
 against the approved references and keep the rendered pages and exact source together.
+Check the actual body fills for each legend swatch and inspect the tutorial badges and worked
+solutions. The dense fixture refuses explicit display math and exercises consecutive run-in results.

@@ -90,6 +90,8 @@ export const canonicalSectionGroups = [
   "review",
 ];
 const sectionGroups = new Set(canonicalSectionGroups);
+const displayCommands = new Set(["dfrac", "dbinom", "displaystyle"]);
+const displayEnvironments = /^(?:equation|align|gather)\*?$/u;
 const environments = new Set(canonicalContentEnvironments);
 const symbols = new Set([
   "\\",
@@ -144,6 +146,8 @@ export function assertCanonicalCheatsheetContent(
     }
     if (character === "{") groupDepth++;
     if (character === "}") groupDepth--;
+    if (finals && character === "$" && body[index + 1] === "$")
+      throw new Error("Canonical dense mathematics uses inline sizing.");
     if (character !== "\\") continue;
     const start = ++index;
     while (/[A-Za-z]/u.test(body[index] ?? "")) index++;
@@ -155,9 +159,13 @@ export function assertCanonicalCheatsheetContent(
         );
       if (symbol === "\\" && body[afterTrivia(body, index + 1)] === "[")
         throw new Error("Canonical content rejects custom line-break spacing.");
+      if (finals && (symbol === "[" || symbol === "]"))
+        throw new Error("Canonical dense mathematics uses inline sizing.");
       continue;
     }
     const command = body.slice(start, index);
+    if (finals && displayCommands.has(command))
+      throw new Error("Canonical dense mathematics uses inline sizing.");
     if (!commands.has(command) && !(finals && finalsCommands.has(command)))
       throw new Error(
         `Canonical content does not support \\${command}; use the fixed semantic interface.`,
@@ -205,6 +213,8 @@ export function assertCanonicalCheatsheetContent(
         throw new Error(
           "Canonical content contains an unsupported environment.",
         );
+      if (finals && displayEnvironments.test(environment[1]))
+        throw new Error("Canonical dense mathematics uses inline sizing.");
       if (command === "begin") {
         const remainder = body.slice(
           afterTrivia(body, index + environment[0].length),

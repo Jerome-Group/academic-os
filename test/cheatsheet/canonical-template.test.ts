@@ -230,6 +230,10 @@ it("rejects direct and indirect styling controls before any build output", async
     String.raw`\HighlightTag{unknown}{Changed palette}`,
     String.raw`\SectionGroup{methods!1!red}`,
     String.raw`\SheetPageGuides{\thepage}{A}{B}{C}{D}{A}{B}{C}{D}`,
+    String.raw`\[x=1\]`,
+    String.raw`$$x=1$$`,
+    String.raw`$\dfrac{1}{2}$`,
+    String.raw`\begin{align*}x&=1\end{align*}`,
     String.raw`\begin{aligned}[t+10pt]x=1\end{aligned}`,
     String.raw`\begin{equation}[t]x=1\end{equation}`,
     String.raw`\colorlet{SheetNavigation}{red}`,
@@ -256,7 +260,7 @@ it("rejects direct and indirect styling controls before any build output", async
     for (const styling of forbidden) {
       const source = renderCanonicalCheatsheetTemplate("dense").replace(
         "% ACADEMIC-OS-CONTENT-END",
-        `${styling}\n% ACADEMIC-OS-CONTENT-END`,
+        () => `${styling}\n% ACADEMIC-OS-CONTENT-END`,
       );
       await assert.rejects(
         verifyPortableCheatsheetRelease({
@@ -342,6 +346,8 @@ The \Result{boundary terms} give the claimed identity.}
             header,
             /Past final\s+Past test\s+Proof move\s+Check\s+Answer/u,
           );
+          assert.match(header, /Tutorial\s+\/\s+exercise/u);
+          assert.match(page, /T[1-8]\s+Q1/u);
           assert.deepEqual(
             [...page.matchAll(/Chapter ([1-8]):/gu)].map((match) =>
               Number(match[1]),
@@ -362,12 +368,25 @@ The \Result{boundary terms} give the claimed identity.}
             svg,
           ]);
           const vectors = await readFile(svg, "utf8");
+          const fills = [
+            ...vectors.matchAll(
+              /<path fill-rule="nonzero" fill="rgb\(([^)]+)\)"[^>]+ d="M ([\d.]+) ([\d.]+) L ([\d.]+)/gu,
+            ),
+          ];
+          const legend = new Set(
+            fills.filter(([, , , y]) => Number(y) < 9).map(([, rgb]) => rgb),
+          );
+          assert.equal(legend.size, 13, "Render each legend swatch.");
+          const bodyFills = new Set(
+            fills.filter(([, , , y]) => Number(y) > 14).map(([, rgb]) => rgb),
+          );
+          for (const color of legend)
+            assert(
+              bodyFills.has(color),
+              `Use legend swatch ${color} in the body.`,
+            );
           const bars = new Set(
-            [
-              ...vectors.matchAll(
-                /<path fill-rule="nonzero" fill="rgb\(([^)]+)\)"[^>]+ d="M ([\d.]+) ([\d.]+) L ([\d.]+)/gu,
-              ),
-            ]
+            fills
               .filter(
                 ([, , left, y, right]) =>
                   Number(y) < 25 && Number(right) - Number(left) > 140,
@@ -463,6 +482,55 @@ it("refuses a compiled bottom gap and furniture that can enter the body band", {
         typeof error.stdout === "string" &&
         /Page furniture must fit one line/u.test(error.stdout),
     );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("prints consecutive dense result labels on the same body line", {
+  skip: !cheatsheetExecutables.every((name) => findCheatsheetExecutable(name)),
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "dense-run-in-results-"));
+  try {
+    const folder = join(root, "build");
+    await mkdir(join(folder, "aux"), { recursive: true });
+    const source = renderCanonicalCheatsheetTemplate("dense").replace(
+      /(% ACADEMIC-OS-CONTENT-BEGIN\n)[\s\S]*?(% ACADEMIC-OS-CONTENT-END)/u,
+      (_, first, last) =>
+        first +
+        String.raw`\SheetPageGuides{1}{A}{B}{C}{D}{A}{B}{C}{D}
+\SourceBlock{A}{Lecture 1}
+\TaggedStatement{proposition}{Prop.}{1}{$x^2\ge0$.}
+\TaggedStatement{corollary}{Cor.}{2}{$2^2>0$.}
+\Statement*{Theorem}{3}{Selected claim.} Black text follows.
+` +
+        last,
+    );
+    await writeFile(join(folder, "run-in.tex"), source);
+    await compilePortableSource(folder, "run-in.tex");
+    const view = await run("pdftotext", [
+      "-layout",
+      join(folder, "run-in.pdf"),
+      "-",
+    ]);
+    assert.match(view.stdout, /Prop\.\s+1\.[^\n]*Cor\.\s+2\./u);
+    const { stdout: xml } = await run("pdftohtml", [
+      "-xml",
+      "-stdout",
+      join(folder, "run-in.pdf"),
+    ]);
+    const followingText = [
+      ...xml.matchAll(
+        /<text\b([^>]*)>([^<]*Black text follows\.[^<]*)<\/text>/gu,
+      ),
+    ][0];
+    assert(followingText, "Read the prose after the starred statement.");
+    const font = /\bfont="(\d+)"/u.exec(followingText[1] ?? "")?.[1];
+    assert(font);
+    const spec = [...xml.matchAll(/<fontspec\b([^>]*)\/>/gu)].find((match) =>
+      match[1]?.includes(`id="${font}"`),
+    );
+    assert.match(spec?.[1] ?? "", /color="#000000"/u);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

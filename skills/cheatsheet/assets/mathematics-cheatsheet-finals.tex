@@ -21,10 +21,16 @@
 \definecolor{SheetHighlightcorollary}{HTML}{D7E9A8}
 \definecolor{SheetHighlightremark}{HTML}{DEE3EB}
 \definecolor{SheetHighlightpaper}{HTML}{781742}
+\definecolor{SheetHighlightmethod}{HTML}{A0E4D3}
+\definecolor{SheetHighlightcheck}{HTML}{FFD09B}
+\definecolor{SheetHighlightanswer}{HTML}{F0B7D9}
 \definecolor{SheetInkterm}{HTML}{453200}
 \definecolor{SheetInktheorem}{HTML}{15335C}
 \definecolor{SheetInklemma}{HTML}{3D1B58}
 \definecolor{SheetInkexercise}{HTML}{003B29}
+\definecolor{SheetInkmethod}{HTML}{00362D}
+\definecolor{SheetInkcheck}{HTML}{4D2600}
+\definecolor{SheetInkanswer}{HTML}{4F1643}
 \colorlet{SheetInkpaper}{white}
 
 \makeatletter
@@ -46,12 +52,30 @@
 \renewcommand{\SourceBlock}[2]{%
   \par\hypertarget{source:#1}{}\hypertarget{topic:#1}{}\sheet@sectionbar{#2}%
 }
+\renewcommand{\KeepBlock}[1]{\SheetItemStart\begingroup#1\endgroup}
+\renewcommand{\PassageHighlight}[2]{\SheetItemStart\HighlightTag{#1}{#2}}
+\renewcommand{\HighlightedStatement}[4]{\TaggedStatement{#1}{#2}{#3}{#4}}
+\RenewDocumentCommand{\FormalStatement}{s m m m m +m}{%
+  \SheetItemStart\SheetRunIn{#2 #3}\ \SourceRef{#4}%
+  \if\relax\detokenize{#5}\relax.\else\ (\textbf{#5}).\fi\ #6%
+}
+\renewcommand{\Example}[2]{\SheetItemStart\phantomsection\HighlightTag{example}{Eg. #1.}\ #2}
+\renewcommand{\Exercise}[2]{\SheetItemStart\phantomsection\HighlightTag{exercise}{Ex. #1.}\ #2}
+\renewcommand{\Identity}[2]{\SheetItemStart\HighlightTag{remark}{#1:}\ $#2$}
+\renewcommand{\Assumption}[1]{\SheetItemStart\textbf{Assumption.}\ #1}
+\renewcommand{\Alternative}[2]{\SheetItemStart\textbf{Alt. (#1).}\ #2}
+\renewcommand{\Caution}[1]{\SheetItemStart\textbf{Caution.}\ #1}
+\renewcommand{\Continuation}[1]{\SheetItemStart\textbf{#1 continued.}\ }
+\renewcommand{\ContinueBlock}[1]{\SheetItemStart\textbf{[#1 cont.]}\ }
+\renewcommand{\Question}[3]{\SheetItemStart\QuestionBadge{Q#1}\ \SourceRef{#2}\ #3}
+\renewcommand{\Method}[1]{\HighlightTag{method}{\boldmath #1}}
+\renewcommand{\Result}[1]{\HighlightTag{answer}{\boldmath #1}}
 
 \newcommand{\SheetFinalLegend}{%
   \HighlightTag{term}{Definition}\,\HighlightTag{theorem}{Theorem}\,%
   \HighlightTag{proposition}{Proposition}\,\HighlightTag{corollary}{Corollary}\,%
   \HighlightTag{lemma}{Lemma}\,\HighlightTag{remark}{Remark / formula}\,%
-  \HighlightTag{example}{Example}\,\HighlightTag{exercise}{Exercise}\,%
+  \HighlightTag{example}{Example}\,\HighlightTag{exercise}{Tutorial / exercise}\,%
   \HighlightTag{paper}{Past final}\,\HighlightTag{test}{Past test}\,%
   \HighlightTag{method}{Proof move}\,\HighlightTag{check}{Check}\,\HighlightTag{answer}{Answer}%
 }

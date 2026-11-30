@@ -40,7 +40,7 @@ Definition, `CONTEXT.md`, `docs/adr/` or registers.
 A change here reaches every module folder by transition or repair, which makes it a change to the
 contract's own text:
 
-- Load `/mattpocock-skills:writing-for-agents` and apply its levers alongside the change.
+- Follow [Poteto mode](../AGENTS.md#poteto-mode) and load `writing-for-agents`.
 - Name the exact file and section before editing; use the authorization already given for the task.
 - A change that outruns `docs/module-folder-contract.md` is a contract change, and lands in the
   same pull request.

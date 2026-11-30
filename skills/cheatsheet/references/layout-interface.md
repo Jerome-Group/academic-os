@@ -42,7 +42,9 @@ and `SheetPageBreak` to place deliberate boundaries after fitting.
 
 Begin each issued chapter, lecture or handout with `SourceBlock{id}{title}` in source order.
 `Topic[id]{title}` subdivides that source using its actual names or numbering. Put worked
-questions under their governing source. Use a different grouping only when the assessment
+questions under their governing source. Use the mint tutorial/exercise badge with the issued
+tutorial, question and part. Keep each proof or solution immediately beside its question.
+Use a different grouping only when the assessment
 instruction or the Owner explicitly requests it, and record the reason in support.
 `SectionGroup{foundations}`, `methods`, `applications` and `review` select one of the template's
 fixed section colors without changing the source hierarchy.
@@ -65,7 +67,8 @@ for a two-sided sheet. Keep provenance in support.
 | Recurring pitfall | Rust `#9C2500` | Bold mistake or exception within the passage |
 | Routine statements, proofs, solutions and narrative | Black `#000000` | Existing labels and underlines |
 
-The dense legend shows these swatches. The open-book profile uses the same semantic roles.
+The dense legend decodes the marks in the body. Use each applicable role on the item or
+decisive phrase it describes. The open-book profile uses the same semantic roles.
 
 | Highlight role | Background | Ink | Use |
 |---|---|---|---|
@@ -75,17 +78,20 @@ The dense legend shows these swatches. The open-book profile uses the same seman
 | `corollary` | Lime `#D7E9A8` | Olive `#314500` | Corollary |
 | `remark` | Slate `#DEE3EB` | Charcoal `#303849` | Remark or source convention |
 | `example` | Cyan `#BDE7EE` | Deep cyan `#004457` | Example |
-| `exercise` | Mint `#92E5B5` | Dark green `#003B29` | Representative prompt, first move or exercise label |
+| `exercise` | Mint `#92E5B5` | Dark green `#003B29` | Tutorial question, exercise or prompt label |
 | `term` | Gold `#FFD378` | Dark ochre `#453200` | Complete definition label and lookup terms |
 | `test` | Periwinkle `#CCD9FB` | Indigo `#30336B` | Past midterm or test identity |
 | `paper` | Burgundy `#781742` | White `#FFFFFF` | Past final identity |
-| `method` | Teal `#BFE9DD` | Deep teal `#004638` | Diagnostic cue or decisive move |
-| `check` | Apricot `#FFDEB9` | Umber `#633300` | Sanity check |
-| `answer` | Orchid `#F4CDEB` | Deep violet `#602154` | Required answer form or conclusion |
+| `method` | Teal `#A0E4D3` | Deep teal `#00362D` | Diagnostic cue or decisive move |
+| `check` | Apricot `#FFD09B` | Umber `#4D2600` | Sanity check |
+| `answer` | Orchid `#F0B7D9` | Deep violet `#4F1643` | Required answer form or conclusion |
 
 Use `\NamedDefinition{2.28}{prime ideal}{...}` for the complete highlighted definition label.
 Use `\NamedResult{theorem}{Thm.}{2.29}{Prime quotient}{...}` for the complete named result.
 Use inline `$...$` in a running statement. Keep the type, number and name in the label.
+The 4 pt profile keeps result labels, proof labels, explanations and formulas in running
+text. Use inline fractions and separate long equations into consecutive short inline expressions.
+The open-book profile supports displays where the derivation needs them.
 Use `HighlightTag` for short additional cues and source IDs. Apply the fixed roles across
 assessments and preserve the issued identifiers.
 
@@ -100,8 +106,8 @@ method choice or is especially important to find quickly.
 
 Keep fills disjoint and check wrapped statements for seams, stripes and edge collisions.
 The preamble uses `soul` from the TeX distribution for breakable inline backgrounds.
-`PassageHighlight` supplies a solid background for a short standalone passage, including a
-short display in an open-book statement. Mark a method where it determines how to start
+`PassageHighlight` supplies a solid background for a short inline phrase in dense mode.
+Open-book mode also supports a short standalone passage. Mark a method where it determines how to start
 or changes the next step. In long reasoning color the decisive phrase and keep ordinary text
 on white.
 
@@ -124,7 +130,7 @@ pinned procedure.
 | `Statement*`, `FormalStatement*` | Same arguments, with the complete selected claim in cobalt |
 | `TaggedStatement{role}{kind}{display}{body}` | Short background behind the underlined label. Body stays breakable |
 | `HighlightedStatement{role}{kind}{display}{body}` | Underlined theorem or lemma and short body on a role-colored background |
-| `PassageHighlight{role}{text}` | One short highlighted paragraph that stays together |
+| `PassageHighlight{role}{text}` | Short highlighted phrase in dense mode or a short open-book passage |
 | `HighlightTag{role}{text}` | Bold inline label or keyword with a role-colored background |
 | `Example{display}{body}` | `Eg.` item |
 | `Exercise{display}{body}` | `Ex.` item |

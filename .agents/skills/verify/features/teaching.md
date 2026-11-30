@@ -42,6 +42,8 @@ The compiled manifest fixture also verifies and packages an exact canonical temp
 Compile the dense template emitted by the shipped CLI. Require two A4 pages with four filled
 columns, a visible semantic legend on both pages, repeated color-backed section bars and
 column-aligned entry and exit cues. Inspect both pages and compare the fixture's measured bounds.
+Check that each legend color occurs below the guides on both specimen pages. Find the tutorial
+badges, printed question and solution, proof moves, checks and answers. Require inline native math.
 It checks stale sources, interrupted authoring, staged regeneration, explicit reference presentation, frozen mathematics preservation and package retries.
 Run the helper doctor through the same executable discovery as verify/package-review.
 The navigation fixture compiles the complete shared specimen and checks all eight actual column starts

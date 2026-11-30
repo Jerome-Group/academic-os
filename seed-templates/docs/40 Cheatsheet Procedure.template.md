@@ -231,6 +231,13 @@ Use `\SectionGroup` to group related topic bars. Set `\SheetPageGuides` for each
 with four entry cues and four exit cues in column order. Compare the guides with the rendered
 column starts and ends after every fit pass. Match the page count to the issued allowance.
 
+Use the legend in the body. Mark definitions, statement kinds, examples and source badges
+with their corresponding fills. Mark decisive proof moves, checks and answers inside the
+reasoning. Keep tutorial work under the governing chapter, lecture or handout. Print the
+issued tutorial number, question and part, then give the complete working beside that label.
+The dense layout runs statements, proof steps and routine formulas inline at 4 pt.
+Reserve a new line for a source or topic heading or a physical column break.
+
 Organize by the source chapter, lecture or handout sequence and its topics. Within each topic place definitions,
 results, proofs, method choices and worked questions where they support a solving decision.
 Preserve the reason a learner chooses the method, including the cues that rule out nearby methods.

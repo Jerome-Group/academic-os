@@ -1,7 +1,10 @@
+import { isDeepStrictEqual } from "node:util";
 import { OperationalError } from "../operational-error.js";
 import { liveDoDate, liveDue } from "./do-date.js";
 import { provisionedList } from "./provisioned-list.js";
 import {
+  moduleTaskRegisterTarget,
+  observeLiveTaskList,
   refreshTaskTarget,
   type TaskRegisterTarget,
   type TaskRefreshTarget,
@@ -38,10 +41,6 @@ interface PushedTask {
 
 const researchOnlyProvenanceKeys = ["claim", "meeting", "deliverable"] as const;
 
-// The Promotion pattern for tasks: the push reaches the live list first, the live result is read
-// back before anything local moves, and the register catches up through the same pull an
-// unattended refresh runs — so the register only ever mirrors what Google accepted. A push that
-// is rejected parks the operation; a lost response needs refresh before another push.
 export async function applyTaskOperation(input: {
   target: TaskRefreshTarget;
   operation: TaskOperation;
@@ -49,14 +48,7 @@ export async function applyTaskOperation(input: {
   reader: TaskRefreshReader;
 }): Promise<TaskOperationReport> {
   const report = await applyTaskTargetOperation({
-    target: {
-      identity: {
-        kind: "module",
-        key: `${input.target.semester}/${input.target.module}`,
-        title: input.target.module,
-      },
-      registerStore: input.target.registerStore,
-    },
+    target: moduleTaskRegisterTarget(input.target),
     operation: input.operation,
     writer: input.writer,
     reader: input.reader,
@@ -73,7 +65,12 @@ export async function applyTaskTargetOperation(input: {
   assertSupportedTargetProvenance(input.target, input.operation);
   let pushed: PushedTask;
   try {
-    pushed = await pushToLiveList(input.target, input.operation, input.writer);
+    const { register, listId } = provisionedList(
+      await input.target.registerStore.read(),
+      input.target.identity.title,
+    );
+    await captureBeforeDirectWrite({ ...input, register, listId });
+    pushed = await pushToLiveList({ ...input, register, listId });
   } catch (error) {
     if (error instanceof UnverifiedPush) {
       return {
@@ -150,6 +147,45 @@ export async function applyTaskTargetOperation(input: {
   };
 }
 
+async function captureBeforeDirectWrite(input: {
+  target: TaskRegisterTarget;
+  reader: TaskRefreshReader;
+  register: TaskRegister;
+  listId: string;
+}): Promise<void> {
+  const { target, reader, register, listId } = input;
+  const { recoveryStore } = target;
+  if (recoveryStore === undefined) return;
+  const live = await observeLiveTaskList(reader, listId);
+  try {
+    await recoveryStore.capture({
+      target: target.identity,
+      listId,
+      register,
+      live,
+      reason: "before-operation",
+    });
+  } catch {
+    throw new OperationalError(
+      "operational-failure",
+      "Previous Task state could not be captured safely. No Task write was sent.",
+    );
+  }
+  const current = await observeLiveTaskList(reader, listId);
+  if (
+    !isDeepStrictEqual(await target.registerStore.read(), register) ||
+    !isDeepStrictEqual(
+      new Map(live.map((task) => [task.id, task])),
+      new Map(current.map((task) => [task.id, task])),
+    )
+  ) {
+    throw new OperationalError(
+      "operational-failure",
+      "The Task register or live list changed during recovery capture. Refresh before retrying.",
+    );
+  }
+}
+
 function assertSupportedTargetProvenance(
   target: TaskRegisterTarget,
   operation: TaskOperation,
@@ -172,15 +208,14 @@ function assertSupportedTargetProvenance(
   }
 }
 
-async function pushToLiveList(
-  target: TaskRegisterTarget,
-  operation: TaskOperation,
-  writer: TaskOperationWriter,
-): Promise<PushedTask> {
-  const { register, listId } = provisionedList(
-    await target.registerStore.read(),
-    target.identity.title,
-  );
+async function pushToLiveList(input: {
+  target: TaskRegisterTarget;
+  operation: TaskOperation;
+  writer: TaskOperationWriter;
+  register: TaskRegister;
+  listId: string;
+}): Promise<PushedTask> {
+  const { target, operation, writer, register, listId } = input;
   if (operation.name === "create") {
     const fields = { title: operation.title, ...writtenFields(operation) };
     const { id } = await sendMutation(null, async () => {

@@ -3,6 +3,11 @@
 - Status: accepted
 - Date: 2026-10-27
 
+[PR #485](https://github.com/Jerome-Group/academic-os/pull/485) made exact plans
+optional for ordinary Module and Research-project MCP writes. Those calls accept
+notes and dates without times. The exact-plan rules below still apply to managed
+MCP calls and the supported CLI write route. See [Tasks operations](../operator-guide.md#tasks-operations).
+
 ## Context
 
 Periodic pull already catches up module registers, but a successful past pull is not a mutation precondition. A register can omit native scheduling data, a final local read can fail, and a task creation response can be lost after Google accepted it. A title describing cancellation does not settle a provider task or a logical source occurrence.

@@ -4,6 +4,11 @@ Use this procedure for a lost Task, a previous version, an interrupted restore o
 
 ## Inspect coverage
 
+Configured direct MCP writes save the prior provider list and local register before
+sending. A failed capture parks the request before it reaches Google. Ordinary
+Module and Research-project register reads also capture history before publishing
+their refreshed registers. Direct snapshots have no exact-plan operation receipt.
+
 Read the configured target's history with `tasks recovery --config <private-config> --target <configured-key> --json`. Read an exact historical version with `--snapshot <snapshot-id>` and keep that content private. The report also exposes current lifecycle revision and the last refresh receipt; obtain a fresh provider token through the ordinary register refresh before planning a restore.
 
 Check the selected version's capture time, target/list, exact original Task ID, provider status, local provenance, source occurrence and native-timing coverage. A snapshot's `live` rows are historical provider observations; its `register` is the local state observed before publication and can be stale. An ID absent from historical provider rows has no proved provider recovery state. A deleted provider row or a register-only title cannot prove what should be recreated. Expired snapshots report unavailable; do not substitute a title match.

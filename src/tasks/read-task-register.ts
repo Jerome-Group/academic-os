@@ -1,4 +1,5 @@
 import {
+  moduleTaskRegisterTarget,
   refreshTaskTargetSnapshot,
   type TaskRefreshTarget,
   type TaskRegisterTarget,
@@ -17,20 +18,7 @@ export async function readTaskRegister(input: {
   reader: TaskRefreshReader;
 }): Promise<TaskRegisterReadReport> {
   const report = await readTaskTargetRegister({
-    target: {
-      identity: {
-        kind: "module",
-        key: `${input.target.semester}/${input.target.module}`,
-        title: input.target.module,
-      },
-      registerStore: input.target.registerStore,
-      ...(input.target.receiptStore === undefined
-        ? {}
-        : { receiptStore: input.target.receiptStore }),
-      ...(input.target.configBinding === undefined
-        ? {}
-        : { configBinding: input.target.configBinding }),
-    },
+    target: moduleTaskRegisterTarget(input.target),
     reader: input.reader,
   });
   const { target: _identity, failure, ...register } = report.register;

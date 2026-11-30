@@ -1,19 +1,19 @@
 # Repository work
 
-This repository owns the capability and outcome evidence below. The Organisation owns the
-mirrored skill routes in [`workflow.md`](workflow.md).
+Apply the [Poteto rules](../../AGENTS.md#poteto-mode) for design, implementation, refactoring,
+review, and verification. Keep the Organisation's mirrored guidance and policies in force.
+Use individual skills from the [Organisation skill reference](workflow.md) when they fit the task.
 
-Read `AGENTS.md`, the relevant contract and ADRs, then discover the supported surface through
-`capabilities index`. Trace the requested outcome into code, instructions and verification.
+Read the relevant contract and ADRs, then use `capabilities index` to find the affected actions
+and journeys. Trace the requested outcome into code, instructions and verification.
 
 Work from an issue with checkable acceptance criteria. For uncertain or multi-session work,
 preserve the decisions, evidence, scope and remaining questions in the issue or a linked plan.
 Resolve routine implementation choices autonomously. Ask for a material unresolved decision or
 missing authority with the concrete proposed result ready for review.
 
-Use installed engineering skills where their discipline improves the work. Their names and
-availability vary by harness; an unavailable wrapper does not prevent authorized discovery,
-implementation or verification. Agent-facing document changes load `writing-for-agents`.
+Use Poteto's playbook for the work. If the harness lacks the skill, apply the root rules directly.
+Load `writing-for-agents` when changing agent instructions, skills, or seeded procedures.
 
 Fix evidenced defects with a regression at the public seam. Independent review precedes the pull
 request. Resolve findings, run required checks against the exact head, tick delivered issue
@@ -31,12 +31,12 @@ For every new or changed subsystem, deliver these together.
    Extend the [verify skill](../../.agents/skills/verify/SKILL.md) and its feature instructions with
    the real journey, assertions and evidence limits. Use pstack's create or maintain verification
    skill. For rendered outputs, inspect the result as well as checking the underlying data.
-3. Give each new subsystem its own source-bound formal skill and statechart. Use pstack's
-   create-formal-verification-skill and statechart. Model a concrete failure with explicit bounds
-   and link the behavior to compiled probes. Register the owner under its feature.
-4. When touching an existing subsystem, check the owning formal skill first. Update the model and
-   regenerate its chart when transitions change. For every covered source change, replay compiled
-   cases and deliberate failures, restore the pass and refresh the source binding.
+3. Maintain a dedicated formal skill and source-bound statechart for the subsystem. Use pstack's
+   create-formal-verification-skill and statechart to fill a gap. Model a concrete failure with
+   explicit bounds and link the behavior to compiled probes. Register the owner under its feature.
+4. Load the owning formal skill before changing the subsystem. Update the model and regenerate the
+   chart when behavior changes. For every covered source change, replay compiled cases and
+   deliberate failures, restore the pass, and refresh the source binding.
 
 Run `node scripts/check-formal-bindings.mjs` to check ownership, charts and source bindings, then
 run the affected compiled workflow and required [capability profiles](capabilities.md). Retain the

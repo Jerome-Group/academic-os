@@ -2,6 +2,14 @@
 
 Choose the route for the requested work and follow its pinned procedure.
 
+## Poteto mode
+
+Use Poteto mode for Module design, coding, refactoring, review, and verification. Load the
+installed `pstack:poteto-mode` skill when available. Define the outcome, take the smallest
+reversible step, and verify through the installed action or rendered artifact. Keep source
+provenance and inspect real results before reporting success. Follow the pinned procedure for
+the requested work.
+
 ## Start here
 
 Read `CONTEXT.md` and `00 Module Admin/00 Module Profile.md`. Read

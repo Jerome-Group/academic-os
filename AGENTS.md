@@ -17,6 +17,28 @@ the RAID0 and in Drive; this repository describes them and must never contain on
 - **Visibility:** public
 - **Organisation:** [Jerome-Group](https://github.com/Jerome-Group)
 
+## Poteto mode
+
+Use Poteto mode by default for design, coding, refactoring, review, and verification.
+Load the installed `pstack:poteto-mode` skill when available. Apply these rules in every harness.
+Individual Pocock skills can support a specific task. Organisation-owned rules still apply.
+
+- Define the outcome and how to verify it. For a migration, capture the baseline and prove each
+  unit before advancing. Keep a decision trail for long work.
+- Name the data shape and ownership before writing code. Keep the smallest change that fixes the
+  cause. Use a runnable prototype to settle an uncertain design. Make repeatable work rerunnable.
+- Write clear code and concise instructions. Resolve reversible choices within the approved scope.
+  Get independent review of the exact change before opening its pull request.
+- Exercise the real entry point and inspect its result. Retain empirical results and inspect
+  rendered output when relevant. Report proof limits and unresolved discrepancies.
+- Give every subsystem a dedicated formal verification skill and a source-bound statechart. Each
+  pull request that adds or changes a subsystem maintains its agent CLI, feature map entry, and
+  real-entry verification journey alongside its formal skill and statechart. Update the model and
+  chart when behavior changes. Replay compiled cases and failure controls, refresh source
+  bindings, and run the drift check.
+
+See [repository work](docs/agents/repository-work.md) for the steps and verification commands.
+
 ## Getting it running
 
 Use Node 24 or later. macOS builds also require Xcode Command Line Tools (`/usr/bin/xcrun clang`).
@@ -83,10 +105,8 @@ recorded as one.
 
 ### The route through the skills
 
-Start with [repository work](docs/agents/repository-work.md). For each subsystem you add or
-change, keep its agent CLI actions, feature map, verification journey, formal skill and statechart
-current in the same pull request. The Organisation owns the mirrored routes in
-[`workflow.md`](docs/agents/workflow.md).
+Follow [repository work](docs/agents/repository-work.md) for Poteto in Academic OS.
+The [Organisation skill reference](docs/agents/workflow.md) describes optional skill routes.
 
 ### `/learn`, the skill this repository authors
 

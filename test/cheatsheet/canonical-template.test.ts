@@ -15,6 +15,7 @@ import { it } from "node:test";
 import { promisify } from "node:util";
 import {
   assertCanonicalCheatsheetTemplate,
+  canonicalTemplateIdentity,
   renderCanonicalCheatsheetTemplate,
 } from "../../src/cheatsheet/canonical-template.js";
 import { compilePortableSource } from "../../src/cheatsheet/portable-build.js";
@@ -100,6 +101,9 @@ it("rejects changed preamble, envelope, profile and body layout before compiling
   const source = renderCanonicalCheatsheetTemplate("dense");
   const changes = [
     source.replace("DCEAFF", "FFFFFF"),
+    source.replace(String.raw`\SheetFinalLegend\hfil`, String.raw`\hfil`),
+    source.replace("204F7D", "FFFFFF"),
+    source.replace(String.raw`\setlength{\columnseprule}{.12pt}`, ""),
     source.replace(
       "\\newcommand{\\SheetLayout}{dense}",
       "\\newcommand{\\SheetLayout}{open-book}",
@@ -139,6 +143,29 @@ it("rejects changed preamble, envelope, profile and body layout before compiling
       }),
     /fixed layout/u,
   );
+  const ungrouped = source.replace(/^\\SourceBlock\{FND-A\}\{[^\n]+\}\n/mu, "");
+  assert.throws(
+    () =>
+      assertCanonicalCheatsheetTemplate({
+        source: ungrouped,
+        constraints: constraints("dense"),
+        required: true,
+      }),
+    /topics must begin inside a source section/u,
+  );
+  const metadataOnly = ungrouped.replace(
+    "\\SheetSetup{title={Mathematics reference},credit={Layout specimen}}",
+    String.raw`\SheetSetup{bottom-navigation={\SourceBlock{hidden}{Unprinted section}}}`,
+  );
+  assert.throws(
+    () =>
+      assertCanonicalCheatsheetTemplate({
+        source: metadataOnly,
+        constraints: constraints("dense"),
+        required: true,
+      }),
+    /topics must begin inside a source section/u,
+  );
 });
 
 it("keeps legacy verification explicit and requires the lock for new work", async () => {
@@ -170,6 +197,26 @@ it("keeps legacy verification explicit and requires the lock for new work", asyn
       }),
     /template bytes/u,
   );
+  const prior = renderCanonicalCheatsheetTemplate("open-book").replace(
+    canonicalTemplateIdentity.sha256,
+    "7b9ac3038a6e6cfcb91e20e493d11afb6e7411545f4871bafe52d1ee3799f05a",
+  );
+  assert.equal(
+    assertCanonicalCheatsheetTemplate({
+      source: prior,
+      constraints: constraints("open-book"),
+    }),
+    "legacy",
+  );
+  assert.throws(
+    () =>
+      assertCanonicalCheatsheetTemplate({
+        source: prior,
+        constraints: constraints("open-book"),
+        required: true,
+      }),
+    /template bytes/u,
+  );
 });
 
 it("rejects direct and indirect styling controls before any build output", async () => {
@@ -181,6 +228,8 @@ it("rejects direct and indirect styling controls before any build output", async
     String.raw`\PassageHighlight{method!20!red}{Changed palette}`,
     String.raw`\Proof{Nested \HighlightTag{term!0!red}{Changed palette}}`,
     String.raw`\HighlightTag{unknown}{Changed palette}`,
+    String.raw`\SectionGroup{methods!1!red}`,
+    String.raw`\SheetPageGuides{\thepage}{A}{B}{C}{D}{A}{B}{C}{D}`,
     String.raw`\begin{aligned}[t+10pt]x=1\end{aligned}`,
     String.raw`\begin{equation}[t]x=1\end{equation}`,
     String.raw`\colorlet{SheetNavigation}{red}`,
@@ -241,10 +290,14 @@ The \Result{boundary terms} give the claimed identity.}
 \Worked{S1}{A matrix check}{Compute the determinant of $\begin{pmatrix}1&2\\3&4\end{pmatrix}$.}{Use the \KeyTerm{diagonal products}: $\det A=1\cdot4-2\cdot3=-2$.}
 % Styling commands in a comment are inert: \parskip=10pt
 `;
-      const source = renderCanonicalCheatsheetTemplate(mode).replace(
-        "% ACADEMIC-OS-CONTENT-END",
-        `${mathematics}% ACADEMIC-OS-CONTENT-END`,
-      );
+      const issued = renderCanonicalCheatsheetTemplate(mode);
+      const source =
+        mode === "dense"
+          ? issued
+          : issued.replace(
+              "% ACADEMIC-OS-CONTENT-END",
+              `${mathematics}% ACADEMIC-OS-CONTENT-END`,
+            );
       assert.equal(
         assertCanonicalCheatsheetTemplate({
           source,
@@ -263,6 +316,85 @@ The \Result{boundary terms} give the claimed identity.}
       });
       assert.equal(result.rendersMatch, true);
       assert.equal(result.textMatches, true);
+      if (mode === "dense") {
+        assert.equal(result.pageCount, 2);
+        assert(
+          result.evidence.includes(
+            "8 dense columns fill both edges within 2 mm",
+          ),
+        );
+        const extracted = await run("pdftotext", [
+          "-layout",
+          join(folder, "sheet.pdf"),
+          "-",
+        ]);
+        const pages = extracted.stdout
+          .split("\f")
+          .filter((page) => page.trim());
+        assert.equal(pages.length, 2);
+        for (const [index, page] of pages.entries()) {
+          const header = page.split("\n").slice(0, 3).join(" ");
+          assert.match(
+            header,
+            /Definition\s+Theorem\s+Proposition\s+Corollary/u,
+          );
+          assert.match(
+            header,
+            /Past final\s+Past test\s+Proof move\s+Check\s+Answer/u,
+          );
+          assert.deepEqual(
+            [...page.matchAll(/Chapter ([1-8]):/gu)].map((match) =>
+              Number(match[1]),
+            ),
+            [1, 2, 3, 4].map((column) => index * 4 + column),
+          );
+          const cairo = findCheatsheetExecutable("pdftocairo");
+          assert(cairo, "Dense visual regression requires pdftocairo.");
+          const svg = join(folder, `page-${index + 1}.svg`);
+          const pageNumber = String(index + 1);
+          await run(cairo, [
+            "-f",
+            pageNumber,
+            "-l",
+            pageNumber,
+            "-svg",
+            join(folder, "sheet.pdf"),
+            svg,
+          ]);
+          const vectors = await readFile(svg, "utf8");
+          const bars = new Set(
+            [
+              ...vectors.matchAll(
+                /<path fill-rule="nonzero" fill="rgb\(([^)]+)\)"[^>]+ d="M ([\d.]+) ([\d.]+) L ([\d.]+)/gu,
+              ),
+            ]
+              .filter(
+                ([, , left, y, right]) =>
+                  Number(y) < 25 && Number(right) - Number(left) > 140,
+              )
+              .map(([, rgb]) => rgb),
+          );
+          assert.equal(
+            bars.size,
+            4,
+            "Each column starts with a full colored chapter bar.",
+          );
+          const rules = [
+            ...vectors.matchAll(
+              /<path fill="none" stroke-width="0\.12"[^>]+ d="M ([-\d.e]+) ([-\d.e]+) L ([-\d.e]+) ([-\d.e]+) /gu,
+            ),
+          ].filter(
+            ([, x1, y1, x2, y2]) =>
+              Math.abs(Number(x2) - Number(x1)) < 1 &&
+              Math.abs(Number(y2) - Number(y1)) > 800,
+          );
+          assert.equal(
+            rules.length,
+            3,
+            "Three rules separate the four columns.",
+          );
+        }
+      }
     }
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -296,4 +428,42 @@ it("keeps the raw authoring skeleton outside mounted Module workspace seeds", as
     ),
     source,
   );
+});
+
+it("refuses a compiled bottom gap and furniture that can enter the body band", {
+  skip: !cheatsheetExecutables.every((name) => findCheatsheetExecutable(name)),
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "dense-gap-controls-"));
+  try {
+    const folder = join(root, "build");
+    await mkdir(join(folder, "aux"), { recursive: true });
+    const source = renderCanonicalCheatsheetTemplate("dense");
+    const short = source.replace(/^\\Worked\{R1\.19\}[^\n]+\n/mu, "");
+    await writeFile(join(folder, "short.tex"), short);
+    await compilePortableSource(folder, "short.tex");
+    await assert.rejects(
+      verifyPortableCheatsheetRelease({
+        source: short,
+        filename: "short.tex",
+        releasedPdf: await readFile(join(folder, "short.pdf")),
+        constraints: constraints("dense"),
+      }),
+      /Dense page 1 column 1 leaves a bottom gap/u,
+    );
+    const tall = source.replace(
+      "{1}{Sets and logic}",
+      String.raw`{1}{$\dfrac{\dfrac{a}{b}}{\dfrac{c}{d}}$}`,
+    );
+    await writeFile(join(folder, "tall.tex"), tall);
+    await assert.rejects(
+      compilePortableSource(folder, "tall.tex"),
+      (error) =>
+        error instanceof Error &&
+        "stdout" in error &&
+        typeof error.stdout === "string" &&
+        /Page furniture must fit one line/u.test(error.stdout),
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

@@ -29,6 +29,7 @@ import type {
 
 const run = promisify(execFile);
 import {
+  assertDenseColumnFill,
   dominantBodyPointSize,
   fontMeasurementZoom,
   fontMeasurementTolerance,
@@ -379,6 +380,13 @@ export async function verifyPortableCheatsheetRelease(input: {
       label: "Rebuilt PDF",
     });
     assertPageLimit(pageCount, input.constraints);
+    const filledColumns =
+      templateStatus === "canonical" && input.constraints.mode === "dense"
+        ? assertDenseColumnFill(
+            await command("pdftotext", ["-bbox", builtPdf, "-"], buildRoot),
+            pageCount,
+          )
+        : undefined;
     const releasedGeometry = await portraitA4Info({
       pdf: referencePdf,
       cwd: referenceRoot,
@@ -449,6 +457,9 @@ export async function verifyPortableCheatsheetRelease(input: {
       rendersMatch,
       isolatedBuild: true,
       evidence: [
+        ...(filledColumns === undefined
+          ? []
+          : [`${filledColumns} dense columns fill both edges within 2 mm`]),
         templateStatus === "canonical"
           ? `canonical template ${canonicalTemplateIdentity.id} SHA-256 ${canonicalTemplateIdentity.sha256}`
           : "Historical compatibility: canonical-template adoption is not established",

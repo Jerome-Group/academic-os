@@ -66,3 +66,11 @@ Module with a selected Source Map and no Admin YAML. Require the issued source d
 selected Source Map path and digest in preparation, canonical JSON in the audit, and the same
 manifest bytes in the review package. The separate historical layout controls retain explicit
 compatibility mode.
+
+## Dense layout
+
+Run the compiled `canonical-template` suite. Compile the issued dense source and require physical
+four-column occupancy, the semantic legend and its painted backgrounds, full-width section bars,
+and four entry and four exit cues on both A4 pages. Remove a legend or change a section color
+in an owned copy. Require the exact template gate to refuse it. Inspect the two rendered pages
+against the approved references and keep the rendered pages and exact source together.

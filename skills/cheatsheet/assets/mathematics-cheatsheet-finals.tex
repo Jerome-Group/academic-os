@@ -1,0 +1,135 @@
+\renewcommand{\SheetLeftMargin}{1.6mm}
+\renewcommand{\SheetRightMargin}{1.6mm}
+\renewcommand{\SheetTopMargin}{4.9mm}
+\renewcommand{\SheetBottomMargin}{4.6mm}
+\renewcommand{\SheetBodyLeading}{3.75}
+\geometry{left=\SheetLeftMargin,right=\SheetRightMargin,top=\SheetTopMargin,bottom=\SheetBottomMargin}
+\setlength{\topskip}{4pt}
+\setlength{\columnsep}{.65mm}
+\setlength{\columnseprule}{.12pt}
+\definecolor{SheetSectionfoundations}{HTML}{204F7D}
+\definecolor{SheetSectionmethods}{HTML}{006058}
+\definecolor{SheetSectionapplications}{HTML}{425A37}
+\definecolor{SheetSectionreview}{HTML}{513967}
+\definecolor{SheetHighlightterm}{HTML}{FFD378}
+\definecolor{SheetHighlighttheorem}{HTML}{A7CEFA}
+\definecolor{SheetHighlightlemma}{HTML}{CDBAFA}
+\definecolor{SheetHighlightexercise}{HTML}{92E5B5}
+\definecolor{SheetHighlightexample}{HTML}{BDE7EE}
+\definecolor{SheetHighlighttest}{HTML}{CCD9FB}
+\definecolor{SheetHighlightproposition}{HTML}{F8C0A7}
+\definecolor{SheetHighlightcorollary}{HTML}{D7E9A8}
+\definecolor{SheetHighlightremark}{HTML}{DEE3EB}
+\definecolor{SheetHighlightpaper}{HTML}{781742}
+\definecolor{SheetInkterm}{HTML}{453200}
+\definecolor{SheetInktheorem}{HTML}{15335C}
+\definecolor{SheetInklemma}{HTML}{3D1B58}
+\definecolor{SheetInkexercise}{HTML}{003B29}
+\colorlet{SheetInkpaper}{white}
+
+\makeatletter
+\newcommand{\sheet@sectionink}{SheetSectionfoundations}
+\newcommand{\SectionGroup}[1]{\def\sheet@sectionink{SheetSection#1}}
+\newcommand{\sheet@sectionbar}[1]{%
+  \par\SheetNeedspace{9pt}\vspace{.3pt}\noindent
+  {\setlength{\fboxsep}{.35pt}\colorbox{\sheet@sectionink}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{white}\sffamily\bfseries\SheetBodyFont #1}}}%
+  \par\nobreak\vspace{.2pt}%
+}
+\renewcommand{\Topic}[2][]{%
+  \par\phantomsection\if\relax\detokenize{#1}\relax\else\hypertarget{topic:#1}{}\fi
+  \sheet@sectionbar{\if\relax\detokenize{#1}\relax\else #1\enspace\fi #2}%
+}
+\renewcommand{\MajorBlock}[2]{%
+  \hypertarget{source:#1}{}\Topic[#1]{#2}%
+}
+\renewcommand{\SourceBlock}[2]{%
+  \par\hypertarget{source:#1}{}\hypertarget{topic:#1}{}\sheet@sectionbar{#2}%
+}
+
+\newcommand{\SheetFinalLegend}{%
+  \HighlightTag{term}{Definition}\,\HighlightTag{theorem}{Theorem}\,%
+  \HighlightTag{proposition}{Proposition}\,\HighlightTag{corollary}{Corollary}\,%
+  \HighlightTag{lemma}{Lemma}\,\HighlightTag{remark}{Remark / formula}\,%
+  \HighlightTag{example}{Example}\,\HighlightTag{exercise}{Exercise}\,%
+  \HighlightTag{paper}{Past final}\,\HighlightTag{test}{Past test}\,%
+  \HighlightTag{method}{Proof move}\,\HighlightTag{check}{Check}\,\HighlightTag{answer}{Answer}%
+}
+\newsavebox{\sheet@guidebox}
+\newdimen\sheet@columnwidth
+\newcommand{\sheet@checkfurnitureheight}[2]{%
+  \ifdim\ht\sheet@guidebox>#1\relax
+    \PackageError{academic-os-cheatsheet}{Page furniture must fit one line}{Use short plain-text cues.}%
+  \fi
+  \ifdim\dp\sheet@guidebox>#2\relax
+    \PackageError{academic-os-cheatsheet}{Page furniture must fit one line}{Use short plain-text cues.}%
+  \fi
+}
+\newcommand{\sheet@guidecell}[1]{%
+  \sbox{\sheet@guidebox}{#1}%
+  \sheet@checkfurnitureheight{3.4pt}{1pt}%
+  \ifdim\wd\sheet@guidebox=0pt\PackageError{academic-os-cheatsheet}{Empty column guide}{Provide a short entry or continuation cue for each column.}\fi
+  \ifdim\wd\sheet@guidebox>\sheet@columnwidth\PackageError{academic-os-cheatsheet}{Column guide exceeds its column}{Shorten the entry or continuation cue.}\fi
+  \hbox to\sheet@columnwidth{\usebox{\sheet@guidebox}\hfil}%
+}
+\newcommand{\sheet@guiderow}[4]{%
+  \sheet@columnwidth=\dimexpr(\textwidth-3\columnsep)/4\relax
+  \hbox to\textwidth{\sheet@guidecell{#1}\hfil\sheet@guidecell{#2}\hfil\sheet@guidecell{#3}\hfil\sheet@guidecell{#4}}%
+}
+\newcommand{\SheetPageGuides}[9]{%
+  \ifcsname sheet@entry@#1\endcsname
+    \PackageError{academic-os-cheatsheet}{Duplicate column guides for page #1}{Declare one guide row pair for each physical page.}%
+  \fi
+  \expandafter\gdef\csname sheet@entry@#1\endcsname{\sheet@guiderow{#2}{#3}{#4}{#5}}%
+  \expandafter\gdef\csname sheet@exit@#1\endcsname{\sheet@guiderow{#6}{#7}{#8}{#9}}%
+}
+\newcommand{\sheet@pageguide}[1]{%
+  \ifcsname sheet@#1@\number\value{page}\endcsname
+    \csname sheet@#1@\number\value{page}\endcsname
+  \else
+    \PackageError{academic-os-cheatsheet}{Missing column guides for page \thepage}{Add entry and exit cues with \string\SheetPageGuides.}%
+  \fi
+}
+\newcommand{\sheet@finalheader}{%
+  \sffamily\fontsize{3.45}{3.75}\selectfont
+  \sbox{\sheet@guidebox}{\hbox to\textwidth{{\fontsize{4.2}{4.6}\selectfont\bfseries\sheet@title}\hfil
+    \SheetFinalLegend\hfil
+    \sheet@logo\sheet@credit}}%
+  \sheet@checkfurnitureheight{4.2pt}{1.2pt}\usebox{\sheet@guidebox}%
+}
+\newcommand{\sheet@finalfooter}{%
+  \sffamily\fontsize{3.25}{3.5}\selectfont
+  \sbox{\sheet@guidebox}{\hbox to\textwidth{\sheet@disclaimer\hfil\sheet@publisher\quad\thepage/\pageref*{sheet:last-page}}}%
+  \sheet@checkfurnitureheight{3.4pt}{1pt}\usebox{\sheet@guidebox}%
+}
+\renewcommand{\SheetFurniture}{%
+  \ifsheet@furniture\else
+    \global\sheet@furnituretrue
+    \AddToShipoutPictureFG{%
+      \AtPageUpperLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{-1.85mm}){\sheet@finalheader}}%
+      \AtPageUpperLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{-3.75mm}){%
+        \sffamily\bfseries\fontsize{3.4}{3.6}\selectfont\color{SheetNavigation}\sheet@pageguide{entry}}}%
+      \AtPageUpperLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{-4.4mm}){\rule{\textwidth}{.12pt}}}%
+      \AtPageLowerLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{4.1mm}){\rule{\textwidth}{.12pt}}}%
+      \AtPageLowerLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{2.75mm}){%
+        \sffamily\fontsize{3.4}{3.6}\selectfont\color{SheetSectionmethods}\sheet@pageguide{exit}}}%
+      \AtPageLowerLeft{\put(\LenToUnit{\SheetLeftMargin},\LenToUnit{1.1mm}){\sheet@finalfooter}}%
+    }%
+  \fi
+}
+\makeatother
+
+\newcommand{\SheetColumnBreak}{\columnbreak}
+\newcommand{\SheetPageBreak}{\end{multicols*}\newpage\begin{multicols*}{\SheetColumns}}
+\renewenvironment{CheatSheet}{%
+  \SheetFurniture\normalfont\SheetBodyFont
+  \baselineskip=\SheetBodyLeading pt\lineskip=.075pt\lineskiplimit=.1pt
+  \spaceskip=.61pt plus .46pt minus .15pt\xspaceskip=.84pt plus .46pt minus .20pt
+  \setlength{\abovedisplayskip}{.45pt}\setlength{\belowdisplayskip}{.45pt}%
+  \setlength{\abovedisplayshortskip}{.2pt}\setlength{\belowdisplayshortskip}{.2pt}%
+  \typeout{CHEATSHEET-BODY-PT=\SheetBodyPointSize}%
+  \typeout{CHEATSHEET-COLUMNS=\SheetColumns}%
+  \typeout{CHEATSHEET-LAYOUT=\SheetLayout}%
+  \ReportMathFonts
+  \begin{multicols*}{\SheetColumns}%
+}{\label{sheet:last-page}\end{multicols*}}

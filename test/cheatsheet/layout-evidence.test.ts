@@ -5,7 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
 import { promisify } from "node:util";
-import { inspectPdfBoundaries } from "../../src/cheatsheet/pdf-inspection.js";
+import {
+  assertDenseColumnFill,
+  inspectPdfBoundaries,
+} from "../../src/cheatsheet/pdf-inspection.js";
 import { verifyPortableCheatsheetRelease } from "../../src/cheatsheet/portable-release.js";
 import { assertCheatsheetParagraphStructure } from "../../src/cheatsheet/structure.js";
 import { findCheatsheetExecutable } from "../../src/cheatsheet/toolchain.js";
@@ -87,6 +90,31 @@ it("checks full XML for off-page text and declared furniture clearances", () => 
     true,
   );
   assert.equal(inspectPdfBoundaries(xml(120)).furnitureChecked, false);
+});
+
+it("requires each dense column to reach both body edges independently of the guides", () => {
+  const word = (x: number, y: number) =>
+    `<word xMin="${x}" yMin="${y}" xMax="${x + 9}" yMax="${y + 3}">Test</word>`;
+  const sheet = (top: number, bottom: number) =>
+    `<page width="595.276000" height="841.890000">${[5, 152, 299, 446]
+      .map((x, index) =>
+        [
+          word(x, 8),
+          word(x, index === 2 ? top : 15),
+          word(x, index === 2 ? bottom : 824),
+          word(x, 833),
+        ].join(""),
+      )
+      .join("")}</page>`;
+  assert.equal(assertDenseColumnFill(sheet(15, 824), 1), 4);
+  assert.throws(
+    () => assertDenseColumnFill(sheet(22, 824), 1),
+    /column 3 leaves a top gap/u,
+  );
+  assert.throws(
+    () => assertDenseColumnFill(sheet(15, 817), 1),
+    /column 3 leaves a bottom gap/u,
+  );
 });
 
 it("honors an explicitly incomplete toolchain instead of silently finding host tools", () => {

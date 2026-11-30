@@ -28,41 +28,57 @@ environments accept only literal `t`, `c` or `b` positioning; other environment 
 An additional command needs a reviewed policy change; direct TeX style changes are not authoring content.
 
 Both profiles use Latin Modern Roman body, Latin Modern Sans navigation and native math.
-`dense` fixes native 4 pt body, 4.1 pt leading and four columns. `open-book` fixes native 8 pt
+`dense` fixes native 4 pt body, 3.75 pt leading and four columns. `open-book` fixes native 8 pt
 body, 10 pt leading and two columns. Set matching manifest constraints and the issued page cap;
 use `pages: {unlimited: true}` only for unrestricted open-book guides. A conflicting issued
 format needs an explicitly reviewed canonical-template revision before release.
 
-The canonical envelope fixes navigation geometry. Configure visible
-`title`, `credit`, `disclaimer`, `publisher`, `logo`, `top-navigation` and `bottom-navigation` through
-`SheetSetup{key={value},...}`. Default to the assessment identity and page number. Add furniture
-when it earns space. Keep provenance in support. Reserve body margins for the chosen bands and
-measure their all-ink clearance in the render.
+Set the assessment identity with `SheetSetup{title={...}}`. The dense envelope prints the
+semantic legend on both sides, thin column dividers, and entry and exit guides. Use
+`SheetPageGuides{page}{entry1}{entry2}{entry3}{entry4}{exit1}{exit2}{exit3}{exit4}` once per
+physical page. Keep cues short and check them against the actual first and last items. The
+one-sided route uses the same envelope and the first page of content. Use `SheetColumnBreak`
+and `SheetPageBreak` to place deliberate boundaries after fitting.
+
+Begin each issued chapter, lecture or handout with `SourceBlock{id}{title}` in source order.
+`Topic[id]{title}` subdivides that source using its actual names or numbering. Put worked
+questions under their governing source. Use a different grouping only when the assessment
+instruction or the Owner explicitly requests it, and record the reason in support.
+`SectionGroup{foundations}`, `methods`, `applications` and `review` select one of the template's
+fixed section colors without changing the source hierarchy.
+
+Fill every dense column from the first body line to the last. The compiled verifier allows
+2 mm at either edge for glyph bounds and baseline spacing. Measure the body separately from
+the printed entry and exit guides. If verification reports a gap, compile the staged TeX and
+rebalance substantive material before rerunning verification. Check all eight column transitions
+for a two-sided sheet. Keep provenance in support.
 
 ## Color and print hierarchy
 
 | Role | Color | Cue that survives grayscale |
 |---|---|---|
-| Major sections | White on navy `#233D57` | Solid column-width band |
-| Topics | Navy `#233D57` on white | Bold ruled heading |
-| Source and question markers | Navy `#233D57` | Ruled source heading or question badge |
+| Dense source sections and topics | White on fixed section color | Solid column-width band |
+| Open-book topics | Navy `#233D57` on white | Bold ruled heading |
+| Question markers | Navy `#233D57` | Question badge |
 | Selected theorem, condition or result | Cobalt `#0037B3` | Heavier underline under the statement label, bold short condition/result or boxed key formula |
 | Method pivot | Green `#006343` | Bold first move |
 | Recurring pitfall | Rust `#9C2500` | Bold mistake or exception within the passage |
 | Routine statements, proofs, solutions and narrative | Black `#000000` | Existing labels and underlines |
 
+The dense legend shows these swatches. The open-book profile uses the same semantic roles.
+
 | Highlight role | Background | Ink | Use |
 |---|---|---|---|
-| `theorem` | Pale blue `#DCEAFF` | Cobalt `#0037B3` | Short theorem, with hypotheses and conclusion |
-| `lemma` | Lilac `#ECDDFF` | Plum `#4F246E` | Short supporting lemma reused in solutions |
-| `proposition` | Peach `#F8D2BF` | Brown `#662600` | Proposition |
-| `corollary` | Lime `#DCEAB9` | Olive `#314500` | Corollary |
-| `remark` | Slate `#E3E8EF` | Charcoal `#303849` | Remark or source convention |
-| `example` | Cyan `#CBECF2` | Deep cyan `#004457` | Example |
-| `exercise` | Mint `#CCF0DB` | Dark green `#004C35` | Representative prompt, first move or exercise label |
-| `term` | Yellow `#FFF0A8` | Dark ochre `#594200` | Complete definition label and lookup terms |
-| `test` | Periwinkle `#D9DFFC` | Indigo `#30336B` | Past midterm or test identity |
-| `paper` | Rose `#F8DAE6` | Berry `#741943` | Past final identity |
+| `theorem` | Blue `#A7CEFA` | Navy `#15335C` | Short theorem, with hypotheses and conclusion |
+| `lemma` | Lilac `#CDBAFA` | Plum `#3D1B58` | Short supporting lemma reused in solutions |
+| `proposition` | Peach `#F8C0A7` | Brown `#662600` | Proposition |
+| `corollary` | Lime `#D7E9A8` | Olive `#314500` | Corollary |
+| `remark` | Slate `#DEE3EB` | Charcoal `#303849` | Remark or source convention |
+| `example` | Cyan `#BDE7EE` | Deep cyan `#004457` | Example |
+| `exercise` | Mint `#92E5B5` | Dark green `#003B29` | Representative prompt, first move or exercise label |
+| `term` | Gold `#FFD378` | Dark ochre `#453200` | Complete definition label and lookup terms |
+| `test` | Periwinkle `#CCD9FB` | Indigo `#30336B` | Past midterm or test identity |
+| `paper` | Burgundy `#781742` | White `#FFFFFF` | Past final identity |
 | `method` | Teal `#BFE9DD` | Deep teal `#004638` | Diagnostic cue or decisive move |
 | `check` | Apricot `#FFDEB9` | Umber `#633300` | Sanity check |
 | `answer` | Orchid `#F4CDEB` | Deep violet `#602154` | Required answer form or conclusion |

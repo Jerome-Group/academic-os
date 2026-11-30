@@ -183,7 +183,7 @@ it("drives current JSON verify/package while retaining exact historical YAML pac
     );
     const record = JSON.parse(example);
     delete record.constraints.layout;
-    record.constraints.pages = { exact: 1 };
+    record.constraints.pages = { exact: 2 };
     record.sources = [
       {
         id: "issued-1",

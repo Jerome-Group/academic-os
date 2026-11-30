@@ -3,6 +3,58 @@ import type { CheatsheetConstraints } from "./types.js";
 export const fontMeasurementZoom = 3;
 export const fontMeasurementTolerance = 0.2;
 
+export function assertDenseColumnFill(xml: string, pageCount: number): number {
+  const ptPerMm = 72 / 25.4;
+  const side = 1.6 * ptPerMm;
+  const gutter = 0.65 * ptPerMm;
+  const top = 4.9 * ptPerMm;
+  const bottomMargin = 4.6 * ptPerMm;
+  const tolerance = 2 * ptPerMm;
+  const pages = [
+    ...xml.matchAll(
+      /<page width="([\d.]+)" height="([\d.]+)">([\s\S]*?)<\/page>/gu,
+    ),
+  ];
+  if (pages.length === 0 || pages.length !== pageCount)
+    throw new Error(
+      "Dense column verification needs bounds for every PDF page.",
+    );
+  for (const [index, [, width, height, words = ""]] of pages.entries()) {
+    const bottom = Number(height) - bottomMargin;
+    const stride = (Number(width) - 2 * side + gutter) / 4;
+    const columns = Array.from({ length: 4 }, () => ({
+      first: Infinity,
+      last: -Infinity,
+    }));
+    for (const [, xMin, yMin, xMax, yMax] of words.matchAll(
+      /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"/gu,
+    )) {
+      const x = (Number(xMin) + Number(xMax)) / 2;
+      const y = (Number(yMin) + Number(yMax)) / 2;
+      const column = columns[Math.floor((x - side + gutter / 2) / stride)];
+      if (column === undefined || y < top || y > bottom) continue;
+      column.first = Math.min(column.first, Number(yMin));
+      column.last = Math.max(column.last, Number(yMax));
+    }
+    for (const [column, { first, last }] of columns.entries()) {
+      if (!Number.isFinite(first))
+        throw new Error(
+          `Dense page ${index + 1} column ${column + 1} has no body text.`,
+        );
+      for (const [edge, distance] of [
+        ["top", first - top],
+        ["bottom", bottom - last],
+      ] as const) {
+        if (distance > tolerance)
+          throw new Error(
+            `Dense page ${index + 1} column ${column + 1} leaves a ${edge} gap (${(distance / ptPerMm).toFixed(1)} mm; at most 2 mm).`,
+          );
+      }
+    }
+  }
+  return pages.length * 4;
+}
+
 function attribute(attributes: string, name: string): number {
   const value = Number(
     new RegExp(`\\b${name}="(-?[0-9.]+)"`, "u").exec(attributes)?.[1],

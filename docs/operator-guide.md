@@ -1327,4 +1327,6 @@ Stage `academic-os module records retire-yaml --config <path> --semester <key> -
 hashes and immutable lineage. Apply the returned digest with the same arguments, replacing
 `--stage` with `--apply --plan-sha256 <digest>`. The backup filesystem must differ from the Module
 filesystem. Keep its originals and the mounted recovery paths named by the receipt. Repeat only
-that exact plan after interruption; reconcile changed paths or missing lineage before proceeding.
+that exact plan after interruption. Reconcile changed paths or missing lineage before proceeding.
+If a fresh staged plan finds every legacy path absent, apply reports `current` and creates no
+recovery artifacts.

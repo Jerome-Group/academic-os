@@ -320,7 +320,7 @@ export const cliCapabilities: Capability[] = [
     invocation:
       "node dist/src/cli.js module records retire-yaml --config <path> --semester <key> --module <code> --backup-root <absolute-directory> --apply --plan-sha256 <staged-digest> --json",
     result:
-      "Exact staged YAML originals backed up independently and moved into mounted recovery; selected JSON remains unchanged. Changed or unproven lineage refuses before retirement.",
+      "Exact staged YAML originals are backed up independently and moved into mounted recovery. Apply returns current with no recovery artifacts when the staged plan has no legacy YAML. Selected JSON stays unchanged. Changed or unproven lineage refuses.",
   },
   ...["stage", "apply"].map(
     (operation): Capability => ({

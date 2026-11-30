@@ -76,6 +76,20 @@ const roleCommands = new Set([
 ]);
 const positionEnvironments = new Set(["aligned", "alignedat", "gathered"]);
 const commands = new Set(canonicalContentCommands);
+export const canonicalDenseCommands = [
+  "SectionGroup",
+  "SheetPageGuides",
+  "SheetColumnBreak",
+  "SheetPageBreak",
+];
+const finalsCommands = new Set(canonicalDenseCommands);
+export const canonicalSectionGroups = [
+  "foundations",
+  "methods",
+  "applications",
+  "review",
+];
+const sectionGroups = new Set(canonicalSectionGroups);
 const environments = new Set(canonicalContentEnvironments);
 const symbols = new Set([
   "\\",
@@ -112,17 +126,24 @@ function afterTrivia(body: string, start: number): number {
   return index;
 }
 
-export function assertCanonicalCheatsheetContent(body: string): void {
+export function assertCanonicalCheatsheetContent(
+  body: string,
+  finals: boolean,
+): void {
   if (body.includes("^^"))
     throw new Error("Canonical content rejects TeX character-code rewriting.");
+  let hasSourceSection = false;
+  let groupDepth = 0;
   for (let index = 0; index < body.length; index++) {
     const character = body[index];
     if (character === "%") {
       const newline = body.indexOf("\n", index);
-      if (newline === -1) return;
+      if (newline === -1) break;
       index = newline;
       continue;
     }
+    if (character === "{") groupDepth++;
+    if (character === "}") groupDepth--;
     if (character !== "\\") continue;
     const start = ++index;
     while (/[A-Za-z]/u.test(body[index] ?? "")) index++;
@@ -137,9 +158,23 @@ export function assertCanonicalCheatsheetContent(body: string): void {
       continue;
     }
     const command = body.slice(start, index);
-    if (!commands.has(command))
+    if (!commands.has(command) && !(finals && finalsCommands.has(command)))
       throw new Error(
         `Canonical content does not support \\${command}; use the fixed semantic interface.`,
+      );
+    if (
+      finals &&
+      groupDepth === 0 &&
+      (command === "SourceBlock" || command === "MajorBlock")
+    )
+      hasSourceSection = true;
+    if (
+      finals &&
+      command === "Topic" &&
+      (!hasSourceSection || groupDepth !== 0)
+    )
+      throw new Error(
+        "Canonical dense topics must begin inside a source section.",
       );
     if (roleCommands.has(command)) {
       const role = /^\{([a-z]+)\}/u.exec(
@@ -150,6 +185,20 @@ export function assertCanonicalCheatsheetContent(body: string): void {
           "Canonical semantic highlights require one literal enumerated palette role.",
         );
     }
+    if (command === "SectionGroup") {
+      const group = /^\{([a-z]+)\}/u.exec(
+        body.slice(afterTrivia(body, index)),
+      )?.[1];
+      if (group === undefined || !sectionGroups.has(group))
+        throw new Error(
+          "Canonical section bars require a fixed section group.",
+        );
+    }
+    if (
+      command === "SheetPageGuides" &&
+      !/^\{[1-9][0-9]?\}/u.test(body.slice(afterTrivia(body, index)))
+    )
+      throw new Error("Canonical column guides need a literal page number.");
     if (command === "begin" || command === "end") {
       const environment = /^\s*\{([A-Za-z*]+)\}/u.exec(body.slice(index));
       if (environment?.[1] === undefined || !environments.has(environment[1]))
@@ -172,4 +221,6 @@ export function assertCanonicalCheatsheetContent(body: string): void {
     }
     index--;
   }
+  if (finals && !hasSourceSection)
+    throw new Error("Canonical dense content needs a source section.");
 }

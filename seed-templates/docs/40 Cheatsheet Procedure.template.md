@@ -225,6 +225,12 @@ even without that option. Use `--template historical` only for an unchanged rele
 preserve its sources, paired templates and fingerprints. A conflicting issued format requires
 an explicitly reviewed canonical-template revision before release.
 
+The dense command emits the filled two-page specimen. Replace its sample mathematics and set
+the assessment title. Retain the printed legend, hairline rules, and white-on-color topic bars.
+Use `\SectionGroup` to group related topic bars. Set `\SheetPageGuides` for each actual page,
+with four entry cues and four exit cues in column order. Compare the guides with the rendered
+column starts and ends after every fit pass. Match the page count to the issued allowance.
+
 Organize by the source chapter, lecture or handout sequence and its topics. Within each topic place definitions,
 results, proofs, method choices and worked questions where they support a solving decision.
 Preserve the reason a learner chooses the method, including the cues that rule out nearby methods.

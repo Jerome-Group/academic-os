@@ -2,13 +2,12 @@ import { canonicalTemplateAssets } from "./canonical-assets.js";
 import { assertCanonicalCheatsheetContent } from "./canonical-content.js";
 import type { CheatsheetConstraints } from "./types.js";
 
-export const canonicalTemplateIdentity = {
-  id: "academic-os-cheatsheet/1",
-  sha256: canonicalTemplateAssets.sha256,
-} as const;
+export const canonicalTemplateIdentity = canonicalTemplateAssets.identity;
 
 const contentSlot = "{{CONTENT}}";
 const marker = "ACADEMIC-OS-CANONICAL-TEMPLATE";
+const previousLock =
+  "7b9ac3038a6e6cfcb91e20e493d11afb6e7411545f4871bafe52d1ee3799f05a";
 const sample = String.raw`\SheetSetup{title={Module assessment cheatsheet}}
 \Topic{Replace with the source topic}
 \NamedDefinition{1}{lookup term}{Replace with the complete definition.}
@@ -19,21 +18,40 @@ const sample = String.raw`\SheetSetup{title={Module assessment cheatsheet}}
 export function canonicalCheatsheetTemplate(
   mode: NonNullable<CheatsheetConstraints["mode"]>,
 ): string {
+  return template(mode, canonicalTemplateIdentity.sha256);
+}
+
+function template(
+  mode: NonNullable<CheatsheetConstraints["mode"]>,
+  lock: string,
+): string {
+  const preamble =
+    canonicalTemplateAssets["mathematics-cheatsheet-preamble"].trimEnd();
+  const finals =
+    canonicalTemplateAssets["mathematics-cheatsheet-finals"].trimEnd();
   return canonicalTemplateAssets["mathematics-cheatsheet-authoring"]
-    .replace("{{LOCK}}", canonicalTemplateIdentity.sha256)
+    .replace("{{LOCK}}", lock)
     .replaceAll("{{MODE}}", mode)
     .replace("{{LOGO}}", () =>
       canonicalTemplateAssets["chatgpt-logo"].trimEnd(),
     )
     .replace("{{PREAMBLE}}", () =>
-      canonicalTemplateAssets["mathematics-cheatsheet-preamble"].trimEnd(),
+      mode === "dense" && lock !== previousLock
+        ? preamble + "\n" + finals
+        : preamble,
     );
 }
 
 export function renderCanonicalCheatsheetTemplate(
   mode: NonNullable<CheatsheetConstraints["mode"]>,
 ): string {
-  return canonicalCheatsheetTemplate(mode).replace(contentSlot, () => sample);
+  return canonicalCheatsheetTemplate(mode).replace(contentSlot, () =>
+    mode === "dense"
+      ? canonicalTemplateAssets[
+          "mathematics-cheatsheet-finals-specimen"
+        ].trimEnd()
+      : sample,
+  );
 }
 
 export function assertCanonicalCheatsheetTemplate(input: {
@@ -51,7 +69,13 @@ export function assertCanonicalCheatsheetTemplate(input: {
   const mode = input.constraints.mode;
   if (mode === undefined)
     throw new Error("Canonical cheatsheet template requires constraints.mode.");
-  const [prefix, suffix] = canonicalCheatsheetTemplate(mode).split(contentSlot);
+  const historical =
+    !input.required && input.source.includes(marker + " " + previousLock + " ");
+  const [prefix, suffix] = (
+    historical
+      ? template(mode, previousLock)
+      : canonicalCheatsheetTemplate(mode)
+  ).split(contentSlot);
   if (
     prefix === undefined ||
     suffix === undefined ||
@@ -62,7 +86,7 @@ export function assertCanonicalCheatsheetTemplate(input: {
       "Canonical cheatsheet template bytes differ from the installed lock or declared mode.",
     );
   const body = input.source.slice(prefix.length, -suffix.length);
-  assertCanonicalCheatsheetContent(body);
+  assertCanonicalCheatsheetContent(body, mode === "dense" && !historical);
   if (body.includes("ACADEMIC-OS-"))
     throw new Error(
       "Canonical content must stay inside its single document envelope.",
@@ -76,5 +100,5 @@ export function assertCanonicalCheatsheetTemplate(input: {
     throw new Error(
       "Canonical cheatsheet constraints differ from the fixed layout profile.",
     );
-  return "canonical";
+  return historical ? "legacy" : "canonical";
 }

@@ -39,6 +39,9 @@ It checks the selected Source Map path and digest, the mapped notice digest and 
 It audits the JSON manifest and checks its exact bytes in the review package.
 Historical controls verify and package a flowing 8 pt open-book guide and reject an exact two-page dense sheet with underfilled columns.
 The compiled manifest fixture also verifies and packages an exact canonical template through the current CLI defaults.
+Compile the dense template emitted by the shipped CLI. Require two A4 pages with four filled
+columns, a visible semantic legend on both pages, repeated color-backed section bars and
+column-aligned entry and exit cues. Inspect both pages and compare the fixture's measured bounds.
 It checks stale sources, interrupted authoring, staged regeneration, explicit reference presentation, frozen mathematics preservation and package retries.
 Run the helper doctor through the same executable discovery as verify/package-review.
 The navigation fixture compiles the complete shared specimen and checks all eight actual column starts

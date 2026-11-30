@@ -65,3 +65,5 @@ For authorized legacy YAML retirement, follow
 [module-yaml-retirement](../../module-yaml-retirement/SKILL.md). The actual CLI stages lineage and
 an exact plan, independently verifies backups and moves the four Admin YAML paths into mounted
 recovery without changing selected JSON. Missing lineage or changed sources refuse.
+After successful retirement, stage again and apply the fresh empty plan. Require `current`,
+unchanged selected JSON, and identical mounted capture and independent backup listings.

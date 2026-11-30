@@ -6,11 +6,12 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 import { withModuleRecordOwner } from "../../src/mounted/module-record-owner.js";
@@ -158,6 +159,42 @@ test("retirement preserves every YAML byte in independent backup and mounted rec
   assert.deepEqual(await readFile(f.selector), before);
   const repeated = await runCli(...args);
   assert.equal(repeated.exitCode, 0, repeated.stdout + repeated.stderr);
+
+  const mountedRecoveries = dirname(report.captureRoot);
+  const capturesBefore = await readdir(mountedRecoveries);
+  const backupsBefore = await readdir(f.backup);
+  const emptyPlan = await stage(f);
+  assert.ok(
+    emptyPlan.roles.every(
+      (role: { sha256: string | null }) => role.sha256 === null,
+    ),
+  );
+  const emptyArgs = [
+    ...f.args,
+    "--apply",
+    "--plan-sha256",
+    emptyPlan.planSha256,
+  ];
+  const current = await runCli(...emptyArgs);
+  assert.equal(current.exitCode, 0, current.stdout + current.stderr);
+  assert.deepEqual(await readdir(mountedRecoveries), capturesBefore);
+  assert.deepEqual(await readdir(f.backup), backupsBefore);
+  assert.deepEqual(await readFile(f.selector), before);
+  assert.deepEqual(JSON.parse(current.stdout), {
+    schemaVersion: 1,
+    outcome: "current",
+    planSha256: emptyPlan.planSha256,
+    selectorSha256: emptyPlan.selectorSha256,
+  });
+  const [name, original] = f.sources[0];
+  const arrived = join(f.admin, name);
+  await writeFile(arrived, original);
+  const refused = await runCli(...emptyArgs);
+  assert.equal(refused.exitCode, 2, refused.stdout + refused.stderr);
+  assert.match(refused.stdout, /YAML changed after staging/u);
+  assert.equal(await readFile(arrived, "utf8"), original);
+  assert.deepEqual(await readdir(mountedRecoveries), capturesBefore);
+  assert.deepEqual(await readdir(f.backup), backupsBefore);
 });
 test("refuses an unproven YAML role before staging or retirement", async (t) => {
   const f = await fixture(t);

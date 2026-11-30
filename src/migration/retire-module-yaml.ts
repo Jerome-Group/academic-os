@@ -284,6 +284,14 @@ export async function retireModuleYaml(
         })),
       };
     }
+    if (plan.sources.every(({ sha256 }) => sha256 === null)) {
+      return {
+        schemaVersion: 1,
+        outcome: "current",
+        planSha256: digest,
+        selectorSha256: plan.selectorSha256,
+      };
+    }
     await ordinaryDirectory(backupDirectory, true);
     for (const entry of plan.sources)
       if (entry.sha256 !== null) {

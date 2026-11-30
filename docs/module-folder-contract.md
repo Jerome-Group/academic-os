@@ -165,6 +165,8 @@ Module owner. Recheck sources, selector and configured directory identities. Kee
 and mounted originals; uncertain or changed lineage refuses and requires reconciliation.
 Task provider updates can advance the selected digest without invalidating the original immutable
 conversion. Retirement does not change selected JSON, Profile or the Curation JSONL register.
+An apply whose staged plan contains no legacy YAML returns `current` after validating the plan
+against the live paths. It creates neither a mounted capture nor an independent backup directory.
 
 ### Profile
 

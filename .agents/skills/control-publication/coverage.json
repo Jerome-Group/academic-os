@@ -24,7 +24,7 @@
     "scripts/clean-build-output.mjs": "4a028084fcf66e96d9854751547b4fe4be7a01da81f5d79043fa2c9a7f8693ab",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
-    "src/capabilities/catalog.ts": "a5c6356fd4721ffb3ae147cb16aad5a6eab2a31fba6f507c0534cbea62231cac",
+    "src/capabilities/catalog.ts": "9c475d40f508bb3f86162f26f39bd4114b4f7d4f334064bec661e3f5129ec9cf",
     "src/cli.ts": "fe81c25eeb54024966ce9a94b8244f70ca053416132afe82ba320e24b8c11c33",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
@@ -964,5 +964,12 @@
     "classification": "The publisher model uses separately checked seed ownership as an applicability premise.",
     "seedOwnershipResultsSha256": "382d43b967ae80841986d305af9fefa9f34c885c86e5a9ff42aadcfef68d831c",
     "evidenceBoundary": "The full seed ownership gate passed. The publisher-native proof retains its recorded source revision."
+  },
+  "directTaskRecoveryCatalog": {
+    "baseRevision": "878e962fbd3795a07f9f0e682e309cd5e1f9260d",
+    "reviewedRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b",
+    "previousCatalogSha256": "a5c6356fd4721ffb3ae147cb16aad5a6eab2a31fba6f507c0534cbea62231cac",
+    "classification": "Only Task capability metadata changed. Publication actions, arguments, effects, tests and runtime are unchanged.",
+    "proofLimit": "Compared compiled capability indexes and replayed focused discovery. The historical native proof keeps its recorded revision."
   }
 }

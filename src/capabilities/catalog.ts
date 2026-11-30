@@ -716,7 +716,10 @@ export const cliCapabilities: Capability[] = [
     [],
     ["configured private recovery history; no provider calls"],
     null,
-    ["test/cli/tasks-recovery-cli.test.ts"],
+    [
+      "test/cli/tasks-recovery-cli.test.ts",
+      "test/operations/configured-direct-task-recovery.test.ts",
+    ],
   ),
   cli(
     "tasks restore",
@@ -1230,13 +1233,16 @@ export function capabilityIndex() {
           "test/operations/research-task-tools.test.ts",
           "test/operations/task-plan-tools.test.ts",
           "test/operations/task-client-instructions.test.ts",
+          "test/operations/configured-direct-task-recovery.test.ts",
           "test/cli/tasks-apply-plan-cli.test.ts",
           "test/cli/tasks-recovery-cli.test.ts",
         ],
         status: "supported",
         health: "not-observed",
         result:
-          "MCP content containing JSON text and isError; transport errors remain distinct.",
+          operation === "read_register"
+            ? "MCP JSON text and isError. Configured refresh retains prior history and a freshness receipt."
+            : "MCP JSON text and isError. Direct calls retain prior state before sending and park when capture fails. Optional exact plans retain their operation journal.",
       });
     }
   actions.push({

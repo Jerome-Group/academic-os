@@ -1,4 +1,3 @@
-import type { TaskRecoveryStore } from "./task-recovery-types.js";
 import { isDeepStrictEqual } from "node:util";
 
 import { OperationalError } from "../operational-error.js";
@@ -6,6 +5,7 @@ import { mergeLiveTasks } from "./merge-live-tasks.js";
 import { provisionedList } from "./provisioned-list.js";
 import { taskExecutionSnapshot } from "./task-execution-plan.js";
 import { taskFailure } from "./task-failure.js";
+import type { TaskRecoveryStore } from "./task-recovery-types.js";
 import { taskRegisterGeneration } from "./task-refresh-receipt.js";
 import type {
   ConfiguredModuleIdentity,
@@ -22,12 +22,8 @@ import type {
   TaskTargetRefreshReport,
 } from "./types.js";
 
-export interface TaskRefreshTarget extends ConfiguredModuleIdentity {
-  registerStore: TaskRegisterStore;
-  receiptStore?: TaskRefreshReceiptStore;
-  recoveryStore?: TaskRecoveryStore;
-  configBinding?: string;
-}
+export type TaskRefreshTarget = ConfiguredModuleIdentity &
+  Omit<TaskRegisterTarget, "identity">;
 
 export interface TaskRegisterTarget {
   identity: TaskTargetIdentity;
@@ -40,6 +36,17 @@ export interface TaskRegisterTarget {
 export interface TaskRefreshSnapshot {
   report: TaskTargetRefreshReport;
   tasks: TaskRegisterEntry[];
+}
+
+export function moduleTaskRegisterTarget({
+  semester,
+  module,
+  ...target
+}: TaskRefreshTarget): TaskRegisterTarget {
+  return {
+    ...target,
+    identity: { kind: "module", key: `${semester}/${module}`, title: module },
+  };
 }
 
 // Pull-only: a refresh reads the live list and rewrites the register, and has no authority to
@@ -88,23 +95,7 @@ export async function refreshTaskRegister(
   reader: TaskRefreshReader,
 ): Promise<TaskRefreshModuleReport> {
   const refreshed = await refreshTaskTarget(
-    {
-      identity: {
-        kind: "module",
-        key: `${target.semester}/${target.module}`,
-        title: target.module,
-      },
-      registerStore: target.registerStore,
-      ...(target.recoveryStore === undefined
-        ? {}
-        : { recoveryStore: target.recoveryStore }),
-      ...(target.receiptStore === undefined
-        ? {}
-        : { receiptStore: target.receiptStore }),
-      ...(target.configBinding === undefined
-        ? {}
-        : { configBinding: target.configBinding }),
-    },
+    moduleTaskRegisterTarget(target),
     reader,
   );
   const { target: _identity, failure, ...result } = refreshed;
@@ -132,9 +123,7 @@ export async function refreshTaskTargetSnapshot(
   try {
     register = structuredClone(await target.registerStore.read());
     const bound = provisionedList(register, target.identity.title);
-    const live = validateLiveTasks(
-      await reader.listTasks({ listId: bound.listId }),
-    );
+    const live = await observeLiveTaskList(reader, bound.listId);
     observedAt = new Date().toISOString();
     const providerSnapshot = taskExecutionSnapshot(live);
     await target.recoveryStore?.capture({
@@ -217,16 +206,26 @@ export async function refreshTaskTargetSnapshot(
   }
 }
 
-function validateLiveTasks(tasks: LiveTask[]): LiveTask[] {
+export async function observeLiveTaskList(
+  reader: TaskRefreshReader,
+  listId: string,
+): Promise<LiveTask[]> {
+  const tasks = await reader.listTasks({ listId });
+  const ids = new Set<string>();
   if (
     !Array.isArray(tasks) ||
-    tasks.some(
-      (task) =>
+    tasks.some((task) => {
+      if (
         typeof task !== "object" ||
         task === null ||
         typeof task.id !== "string" ||
-        task.id === "",
-    )
+        task.id === "" ||
+        ids.has(task.id)
+      )
+        return true;
+      ids.add(task.id);
+      return false;
+    })
   ) {
     throw new OperationalError(
       "operational-failure",

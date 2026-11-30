@@ -4,13 +4,40 @@
     "src/tasks/task-operation-journal-file.ts": "d5dae85e9e7d3538429ccb087dc07890c8c4856524c360faf7a98e4335830f7c",
     "src/tasks/task-execution.ts": "ef008d618e512dda38e929297d734adde394b6acc479af10f106ad0595db96a7",
     "src/tasks/task-execution-plan.ts": "a25ca8a96cb5d94c6929a605a942421d704a8d740226cbc5709cf6186bdf1822",
-    "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c"
+    "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
+    "src/operations/run-operations-server.ts": "0fecf942a0cddbf80f5ec59104befe48767d23b9afd58bfed0ae111d99fd7dae",
+    "src/operations/task-plan-tools.ts": "664101a58ceb4623dafc00c3d2e9e40b5d479c964b71c8b7803b8c6cf9564d20",
+    "src/operations/task-tools.ts": "4ceda5dc994c2cd2bcddb8fefa449bd20f53feb582150f5eb7fdc88c08efc7de",
+    "src/tasks/apply-task-operation.ts": "aa73df2501a6acd7723e5825469af8f8fa98cc5c4cece3733fd44a256b2a2628",
+    "src/tasks/configured-task-recovery.ts": "2977da65ed583b774027ea469f07e109c5ecc50808f2374bca243f6c47e86fb0",
+    "src/tasks/configured-task-targets.ts": "13a14e848f8abb47376b2d0af621ab4662d44acb12394660fe56efc4e57db1b1",
+    "src/tasks/file-task-recovery-store.ts": "b53b616c8fc7be9ca6b2f0669d432426bf9619cf33ea3eb2347eca65c371383c",
+    "src/tasks/google-tasks-client.ts": "142a26e4743e26533ae13a8033c9f72e59a6fa957f34a25c29ad27d4c3a219c0",
+    "src/tasks/module-task-register-store.ts": "4af327b7e88068eaa1878b18364d90d80f714aa8426c057432112cf034e33311",
+    "src/tasks/read-task-register.ts": "8e27ff00dc1db5298d71a5409437a5d509f1cd15f9a30e3b0d2a787493e67fa1",
+    "src/tasks/refresh-task-registers.ts": "a8d4512ae30644a6a5dc1913a13178854a9a6dcfc2492912072163798f22405b",
+    "test/operations/configured-direct-task-recovery.test.ts": "f4378dc72cde539050f74acc37a16c4d95ffd35e82b7abdd254e28d17d7bd6de",
+    "test/support/fake-tasks-preload.ts": "0a60764d2fb4be77d91e07ce3ba5748991f1f3388a584f7b8606822218da91d4"
   },
   "sourceBlobs": {
     "src/tasks/task-operation-journal-file.ts": "2f02944e36ec44a11a5d50ab4cd72bca47a03ec6",
     "src/tasks/task-execution.ts": "3af4e867d820e42d7c1cc3516d481b9cc742f8e1",
     "src/tasks/task-execution-plan.ts": "892722c17181b88e49bf1e0790c7d3be9c4cda21",
-    "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748"
+    "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748",
+    "src/operations/run-operations-server.ts": "fad4003e6726884bbcb3955d4b32cb69ff5f07dc",
+    "src/operations/task-plan-tools.ts": "720a1ae851a90e83fe61ae8602f59ce394757b92",
+    "src/operations/task-tools.ts": "31b6c750a581dc176b560068504f47af861ad3f7",
+    "src/tasks/apply-task-operation.ts": "31fa5ed1a20a802ead89ddecdfa6f57757492c33",
+    "src/tasks/configured-task-recovery.ts": "f77fa12fbeb0045d09dbb402e874fe2aaa78d57c",
+    "src/tasks/configured-task-targets.ts": "17a318cc5c35f09b6a9d4556d59f9933f3aa5b59",
+    "src/tasks/file-task-recovery-store.ts": "2e1994085984ee422ecedbee0e1dae8cdbba166e",
+    "src/tasks/google-tasks-client.ts": "e197a876bce009f8ea6ce8cfbfd8e33d84a502a2",
+    "src/tasks/module-task-register-store.ts": "94d888e0f3d559a6a7eddc27acd8b05372940cad",
+    "src/tasks/read-task-register.ts": "6f752768363617da7d1b3fc542d2a8d7e6340b3b",
+    "src/tasks/refresh-task-registers.ts": "cbe47f1ee9fb5fca0a85d3d635243bc889a48d46",
+    "test/operations/configured-direct-task-recovery.test.ts": "aef77f6725402d12be10dadfa2528a85dc75da88",
+    "test/support/fake-tasks-preload.ts": "194d64adb71b8fcd38374b4c951227cfcbb86780"
   },
-  "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f"
+  "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f",
+  "directSyncRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b"
 }

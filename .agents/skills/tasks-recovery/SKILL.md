@@ -1,6 +1,6 @@
 ---
 name: tasks-recovery
-description: Check durable Task journal identity when changing exact-plan replay, journal transitions, persistence, or recovery of confirmed task IDs.
+description: Verify configured direct Task recovery before sending and exact-plan journal identity across replay and recovery of confirmed task IDs.
 ---
 
 # Task recovery identity
@@ -19,6 +19,24 @@ Require the positive and restored probes to report 30 schedules; both `task-id` 
 
 Read every TLA+ result with pstack `/statechart`, using `view.mjs`. The checked chart has nine states, eighteen arrows; it hides only steps staying within one displayed state. Recreate the chart through that skill's current runner, not a copied invocation here.
 
+## Direct operations
+
+Build the CLI, then run `node .agents/skills/tasks-recovery/run-direct.mjs`. The configured
+Module and Research MCP fixtures read the prior provider observation back at the send boundary.
+An interrupted or unsafe capture must leave the provider untouched. The Module read also proves
+the selected Task Register advances with verified recovery history and a freshness receipt.
+
+Require the positive and restored fixtures to pass and the compiled mutation omitting the capture
+to fail the zero-writes assertion. Read the retained `results.json`. Run pstack `statechart` on
+[DirectRecovery.tla](DirectRecovery.tla) with `DirectRecovery.cfg`, `direct-view.mjs`, pinned TLC
+and Java 21 in external scratch. Compare [the chart](direct-chart.mmd). Setting
+`PermitMissingBackup = TRUE` must violate `SendRequiresBackup`.
+
+The model bounds one configured direct invocation and one send. It abstracts complete observation,
+durable capture, pre-send refusal and outcome reporting. The compiled checks exercise real file
+recovery with injected provider state. Neither check establishes provider atomicity or locks an
+unrelated Google editor. Direct calls use the recovery store without the exact-plan replay journal.
+
 ## Coverage and limits
 
 `coverage.json` binds SHA-256 bytes and named Git blobs at the last checked revision. `task-operation-journal-file.ts`: `assertTransition` preserves digest and known identity, `parseJournal` validates record identity, queued `write` checks the previous disk record before atomic publication. `task-execution-plan.ts` parses and hashes exact plans. `task-execution.ts` maps uncertain/applied replay to existing task IDs; its provider behavior is contextual, not proved by this model. `journal-mutation-owner.ts` serializes callbacks; SQLite exclusion is a premise here, not a new concurrency proof.
@@ -29,4 +47,8 @@ The compiled service probe uses the real file journal with a fresh private files
 
 ## Maintain
 
-Before changing bindings, diff all bound source files from `syncRevision`; inspect moved callers and new journal writers. Update the model only to describe the actual protocol. Preserve any product counterexample as a finding. Rerun positive, both real source mutations, restored pass, and `/statechart`; advance source bindings only after agreement. Use `/maintain-formal-verification-skill` for subsequent upkeep. Evidence is bounded model safety plus compiled durable service evidence, not whole-system proof.
+Before changing bindings, compare the exact-plan sources with `syncRevision` and direct sources
+with `directSyncRevision`. Inspect moved callers and new writers. Replay the affected compiled
+fixtures, source mutations and restored passes. Regenerate the affected chart. Advance source
+bindings only after the code and model agree. Use pstack `maintain-formal-verification-skill` for
+subsequent upkeep.

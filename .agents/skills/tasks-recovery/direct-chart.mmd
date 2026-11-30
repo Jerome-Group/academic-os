@@ -1,0 +1,18 @@
+---
+title: "Direct Task recovery before a provider write"
+---
+stateDiagram-v2
+  s0: Direct Task request received
+  s1: Provider and register observed
+  s2: Parked before provider write
+  s3: Prior observation saved
+  s4: Provider write attempted
+  s5: Provider outcome reported
+  [*] --> s0
+  s0 --> s1: Read live Tasks and register
+  s0 --> s2: Refuse the write
+  s1 --> s2: Refuse the write
+  s1 --> s3: Retain prior provider and register state
+  s3 --> s2: Refuse the write
+  s3 --> s4: Send to Google Tasks
+  s4 --> s5: Report verified or uncertain result

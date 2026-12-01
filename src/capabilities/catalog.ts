@@ -1718,7 +1718,9 @@ export function capabilityIndex() {
       tests: [
         "test/capabilities/capabilities.test.ts",
         "test/capabilities/build-provenance.test.ts",
-        ...(["formal", "publication-formal"].includes(profile)
+        ...(["coverage", "full", "formal", "publication-formal"].includes(
+          profile,
+        )
           ? ["test/capabilities/workflow-checks.test.ts"]
           : []),
       ],

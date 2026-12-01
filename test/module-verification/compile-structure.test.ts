@@ -633,6 +633,14 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       guidance,
       /proof task without a controlling marking source, give a qualitative\s+verdict and independently derive or refute the claim/u,
     );
+    assert.match(
+      guidance,
+      /conditional review method, assess its conditions and\s+logic\. Apply it to the supplied evidence/u,
+    );
+    assert.match(
+      guidance,
+      /Describe gaps in the written\s+application separately/u,
+    );
     const runner = join(exportRoot, ".agents/skills/verify/run.mjs");
     const doctor = JSON.parse(
       execFileSync(

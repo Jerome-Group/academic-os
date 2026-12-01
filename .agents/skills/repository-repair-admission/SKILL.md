@@ -24,9 +24,9 @@ node --test dist/test/cli/routine-morning-cli.test.js dist/test/config/configura
 node .agents/skills/repository-repair-admission/run.mjs
 ```
 
-Require every compiled fixture, exact [source binding](coverage.json), normal model, deliberate
-`DetachedBaselineNeverRepairs` counterexample and restored normal model to pass.
-Read the retained `results.json` and three TLC logs at their original external paths.
+Require every compiled fixture, exact [source binding](coverage.json), both normal models,
+their deliberate counterexamples and restored runs. Read the retained `results.json`
+and six TLC logs at their original external paths.
 The maintenance workflow selects the compiled fixture through its routine test area.
 Its binding assertion requires this formal record to match the tested implementation.
 
@@ -39,6 +39,20 @@ Replay that path by temporarily bypassing only the controller's `snapshot.baseli
 in an owned scratch checkout. Recompile and run the isolated candidate fixture; require its
 expected detached refusal to fail. Restore source, recompile and require the same fixture to pass.
 A binding mismatch alone is not a successful product mutation control.
+
+Run pstack statechart on [DedicatedCheckout.tla](DedicatedCheckout.tla) with
+[tracking.cfg](tracking.cfg) and [tracking-view.mjs](tracking-view.mjs). Compare
+[tracking-chart.mmd](tracking-chart.mmd). [tracking-ignore-authority.cfg](tracking-ignore-authority.cfg)
+must violate `AdvanceRequiresDedicatedFreshMain`.
+In a scratch compiled copy, grant the snapshot fast-forward permission during check-only.
+The compiled fixture must fail because the dedicated checkout moves. Restore the command and rerun.
+
+The checkout model chooses one route, checkout type and Git observation. It binds
+`Advance` to the adapter's fast-forward-only merge and postcondition checks.
+The controller grants permission only when the caller configured a dedicated checkout
+and has reached the fresh repair path. The fixture reads back the origin commit, both
+checkout heads, preserved local work and the retained advance receipt. The model treats
+the Git operation as atomic. The dedicated checkout assumes exclusive cooperating writers.
 
 ## Bounds and source mapping
 

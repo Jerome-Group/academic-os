@@ -1,0 +1,17 @@
+---
+title: "Dedicated checkout synchronization"
+---
+stateDiagram-v2
+  s0: Awaiting checkout
+  s1: Checkout cannot advance
+  s2: Observation only
+  s3: Dedicated main behind upstream
+  s4: Checkout kept
+  s5: Upstream main checked out
+  [*] --> s0
+  s0 --> s1: observe mode and checkout
+  s0 --> s2: observe mode and checkout
+  s0 --> s3: observe mode and checkout
+  s1 --> s4: preserve checkout
+  s2 --> s4: preserve checkout
+  s3 --> s5: fast-forward and reread

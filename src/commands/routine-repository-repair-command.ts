@@ -39,6 +39,7 @@ export async function runRoutineRepositoryRepairCommand(
     codexPath: routine.codexPath,
     ghPath: routine.ghPath,
     checkOnly: flags.has("--check-only"),
+    fastForwardDedicatedCheckout: routine.repositoryCheckout !== undefined,
   });
   process.stdout.write(
     json

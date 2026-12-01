@@ -62,6 +62,7 @@ export async function runRepositoryRepair(input: {
   codexPath: string;
   ghPath: string;
   checkOnly?: boolean;
+  fastForwardDedicatedCheckout?: boolean;
   clock?: () => Date;
   ports?: RepositoryRepairPorts;
 }): Promise<RepositoryRepairReport> {
@@ -324,7 +325,16 @@ export async function runRepositoryRepair(input: {
         code: "interrupted-reconciliation-required",
         evidence,
       });
-    const snapshot = await ports.snapshot();
+    const snapshot = await ports.snapshot({
+      fastForward:
+        input.fastForwardDedicatedCheckout === true && !input.checkOnly,
+    });
+    if (snapshot.fastForwardedFrom !== undefined)
+      await writeFile(
+        join(evidence, "checkout-fast-forward.json"),
+        JSON.stringify({ from: snapshot.fastForwardedFrom, to: snapshot.base }),
+        { flag: "wx", mode: 0o600 },
+      );
     if (!snapshot.clean) {
       await stage("blocked", { code: "primary-checkout-not-clean" });
       terminal = true;

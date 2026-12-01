@@ -52,10 +52,23 @@ assert.match(
   "Java 21 required",
 );
 const models = [];
-for (const [name, config, broken] of [
-  ["normal", "normal.cfg", false],
-  ["detached-repair", "detached-repair.cfg", true],
-  ["restored", "normal.cfg", false],
+for (const [name, config, spec, broken] of [
+  ["normal", "normal.cfg", "RepositoryRepairAdmission.tla"],
+  [
+    "detached-repair",
+    "detached-repair.cfg",
+    "RepositoryRepairAdmission.tla",
+    "DetachedBaselineNeverRepairs",
+  ],
+  ["restored", "normal.cfg", "RepositoryRepairAdmission.tla"],
+  ["tracking", "tracking.cfg", "DedicatedCheckout.tla"],
+  [
+    "tracking-ignore-authority",
+    "tracking-ignore-authority.cfg",
+    "DedicatedCheckout.tla",
+    "AdvanceRequiresDedicatedFreshMain",
+  ],
+  ["tracking-restored", "tracking.cfg", "DedicatedCheckout.tla"],
 ]) {
   const states = join(evidence, `${name}-states`);
   await mkdir(states);
@@ -72,7 +85,7 @@ for (const [name, config, broken] of [
       states,
       "-config",
       config,
-      "RepositoryRepairAdmission.tla",
+      spec,
     ],
     {
       cwd: model,
@@ -87,12 +100,16 @@ for (const [name, config, broken] of [
   assert.ok(output.includes(tlc.identity.banner), "pinned TLC banner");
   if (broken) {
     assert.notEqual(result.status, 0);
-    assert.match(output, /Invariant DetachedBaselineNeverRepairs is violated/u);
+    assert.ok(output.includes(`Invariant ${broken} is violated`), output);
   } else {
     assert.equal(result.status, 0, output);
     assert.match(output, /Model checking completed. No error has been found/u);
   }
-  models.push({ name, code: result.status, expectedCounterexample: broken });
+  models.push({
+    name,
+    code: result.status,
+    expectedCounterexample: broken !== undefined,
+  });
 }
 const result = {
   outcome: "passed",

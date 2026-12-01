@@ -52,11 +52,12 @@ export interface RepositoryPullRequestState {
 }
 
 export interface RepositoryRepairPorts {
-  snapshot(): Promise<{
+  snapshot(options?: { fastForward?: boolean }): Promise<{
     base: string;
     clean: boolean;
     baselineOnly: boolean;
     toolsDigest: string;
+    fastForwardedFrom?: string;
   }>;
   createCandidate(input: {
     base: string;

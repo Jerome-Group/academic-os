@@ -111,6 +111,8 @@ export async function runRoutineMorningCommand(
                 privateStateRoot: stateRoot,
                 codexPath: routine.codexPath,
                 ghPath: routine.ghPath,
+                fastForwardDedicatedCheckout:
+                  routine.repositoryCheckout !== undefined,
               }),
           }),
     });

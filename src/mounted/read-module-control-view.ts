@@ -1,6 +1,8 @@
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { Inventory, ModuleControls } from "../conformance/types.js";
 import { readControls } from "../controls/index.js";
+import { moduleHeadPath } from "../controls/authority-paths.js";
+import { sha256 } from "../controls/canonical-json.js";
 import { OperationalError } from "../operational-error.js";
 import { observeModuleControls } from "./observe-module-controls.js";
 import { readMountedRecordSelection } from "./read-mounted-record-selection.js";
@@ -47,11 +49,18 @@ export async function readModuleControlView(
     inventory.moduleCode,
     semester,
   );
+  const observedHead = files.find((file) => file.path === moduleHeadPath);
   if (
     current.kind !== selection.kind ||
     (current.kind === "selected" &&
       selection.kind === "selected" &&
-      current.selectorSha256 !== selection.selectorSha256)
+      current.selectorSha256 !== selection.selectorSha256) ||
+    (current.kind === "canonical" &&
+      selection.kind === "canonical" &&
+      (current.headSha256 !== selection.headSha256 ||
+        !observedHead ||
+        (observedHead.kind === "file" ? sha256(observedHead.bytes) : null) !==
+          selection.headSha256))
   )
     throw new OperationalError(
       "invalid-target",

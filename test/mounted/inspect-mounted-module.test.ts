@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
 import {
   chmod,
   mkdir,
@@ -12,8 +13,11 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import { inspectMountedModule } from "../../src/mounted/index.js";
+import { inventoryMountedModule } from "../../src/mounted/inventory-mounted-module.js";
+import { readModuleControlView } from "../../src/mounted/read-module-control-view.js";
 import { readMountedRecordSelection } from "../../src/mounted/read-mounted-record-selection.js";
 import type { LocalConfig } from "../../src/mounted/types.js";
+import { canonicalFixture, headPath } from "../controls/fixtures.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 
 const temporaryRoots: string[] = [];
@@ -86,6 +90,65 @@ describe("inspectMountedModule", () => {
     assert.equal(result.controls.profile, undefined);
     await assert.rejects(
       readMountedRecordSelection(moduleRoot, config.module, config.semester),
+    );
+  });
+
+  it("refuses a canonical head that changes while its generation is read", async () => {
+    const { config, moduleRoot } = await mountedModule();
+    const identity = { moduleCode: config.module };
+    const files = canonicalFixture({
+      head: identity,
+      generation: identity,
+      identity,
+    });
+    for (const file of files)
+      if (file.kind === "file")
+        await writeControl(
+          moduleRoot,
+          file.path,
+          Buffer.from(file.bytes).toString("utf8"),
+        );
+    const { inventory } = await inventoryMountedModule(config);
+    const replacement = canonicalFixture({
+      head: identity,
+      generation: identity,
+      identity: { ...identity, title: "Changed synthetic subject" },
+    });
+    let reads = 0;
+    await assert.rejects(
+      readModuleControlView(moduleRoot, {
+        ...inventory,
+        get entries() {
+          if (++reads === 2)
+            for (const file of replacement)
+              if (file.kind === "file")
+                writeFileSync(join(moduleRoot, file.path), file.bytes);
+          return inventory.entries;
+        },
+      }),
+      /Module record authority changed during observation/u,
+    );
+    const restored = await readModuleControlView(moduleRoot, inventory);
+    assert.equal(restored.read.kind, "canonical");
+    if (restored.read.kind === "canonical")
+      assert.equal(
+        restored.read.controls.find(
+          (control) => control.role === "module-identity",
+        )?.value.title,
+        "Changed synthetic subject",
+      );
+  });
+
+  it("refuses a canonical head omitted by a stale inventory", async () => {
+    const { config, moduleRoot } = await mountedModule();
+    await writeControl(moduleRoot, headPath, "{}\n");
+    const { inventory } = await inventoryMountedModule(config);
+    await assert.rejects(
+      readModuleControlView(moduleRoot, {
+        ...inventory,
+        entries: inventory.entries.filter(({ path }) => path !== headPath),
+      }),
+      /Module record authority changed during observation/u,
     );
   });
 });

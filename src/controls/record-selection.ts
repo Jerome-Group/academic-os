@@ -29,10 +29,13 @@ export function readRecordAuthority(
 ) {
   const head = files.find((file) => file.path === moduleHeadPath);
   const selected = files.find((file) => file.path === recordSelectorPath);
-  if (selected === undefined)
+  if (selected === undefined) {
+    if (head === undefined) return { kind: "legacy" as const };
     return {
-      kind: head === undefined ? ("legacy" as const) : ("canonical" as const),
+      kind: "canonical" as const,
+      headSha256: head.kind === "file" ? sha256(head.bytes) : null,
     };
+  }
   if (head !== undefined)
     throw refuse("Two incompatible Module control selectors are present.");
   const bytes = readable(selected, recordSelectorPath);

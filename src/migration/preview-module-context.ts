@@ -31,6 +31,10 @@ const contextPaths = [...recordAuthorityPaths, contextPath];
 const maximumContextBytes = 256 * 1024;
 
 export async function previewModuleContext(input: RecordRequest) {
+  return (await observeModuleContext(input)).report;
+}
+
+export async function observeModuleContext(input: RecordRequest) {
   const target = await configuredRecordTarget(input);
   const root = target.moduleRoot;
   const rootIdentity = await activationRootIdentity(root);
@@ -126,16 +130,19 @@ export async function previewModuleContext(input: RecordRequest) {
     spans,
   };
   return {
-    ...plan,
-    outcome: spans.some(({ kind }) => kind === "unresolved")
-      ? ("needs-review" as const)
-      : ("previewed" as const),
-    planSha256: digest(plan),
+    report: {
+      ...plan,
+      outcome: spans.some(({ kind }) => kind === "unresolved")
+        ? ("needs-review" as const)
+        : ("previewed" as const),
+      planSha256: digest(plan),
+    },
+    selector: selected ? authority.selector : undefined,
   };
 }
 
 function refusal(code: string) {
-  return { schemaVersion: 1, outcome: "refused" as const, code };
+  return { report: { schemaVersion: 1, outcome: "refused" as const, code } };
 }
 
 function readLegacyDefinition(bytes: Uint8Array) {

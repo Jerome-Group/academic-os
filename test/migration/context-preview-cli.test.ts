@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { digest } from "../../src/controls/canonical-json.js";
 import type { ContextSpan } from "../../src/migration/context-preview-spans.js";
 import type { ModuleContextReview } from "../../src/migration/context-review/generated/module-context-review-1.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
@@ -310,8 +311,10 @@ async function changeInputHook(
           changed = true;
           const destination = ${JSON.stringify(destination)};
           const original = await fs.readFile(destination);
+          const mode = (await fs.stat(destination)).mode & 0o777;
           const replacement = destination + ".replacement";
-          await fs.writeFile(replacement, original);
+          await fs.writeFile(replacement, original, { mode });
+          await fs.chmod(replacement, mode);
           await fs.rename(replacement, destination);
         }
         return open(path, ...args);
@@ -469,17 +472,78 @@ test("compiled Context review validates exact candidate bytes and preserves all 
   }
 });
 
+test("compiled Context record proposal binds the exact selected authority and preserves it", async (t) => {
+  const f = await reviewFixture(t);
+  const before = await snapshotTree(f.root);
+  const selected = await readFile(f.selector);
+  const first = await runCli(...f.review, "--records");
+  assert.equal(first.exitCode, 0, first.stdout + first.stderr);
+  const { outcome, proposalSha256, ...proposal } = JSON.parse(first.stdout);
+  assert.equal(outcome, "proposed");
+  assert.equal(proposal.kind, "module-context-records-proposal");
+  assert.equal(proposal.schemaVersion, 1);
+  assert.equal(proposal.authority, "unadmitted");
+  assert.equal(proposalSha256, digest(proposal));
+  assert.equal(proposal.candidateSha256, hash(await readFile(f.path)));
+  assert.equal(proposal.previewSha256, f.candidate.previewSha256);
+  assert.deepEqual(proposal.target, f.candidate.target);
+  assert.deepEqual(proposal.base, {
+    selectorSha256: hash(selected),
+    selector: JSON.parse(selected.toString()),
+  });
+  assert.deepEqual(proposal.source, f.candidate.source);
+  assert.deepEqual(proposal.spans, f.candidate.spans);
+  assert.deepEqual(proposal.evidence, f.candidate.evidence);
+  const terms = proposal.records.terms;
+  const decisions = proposal.records.decisions;
+  assert.equal(terms.record.kind, "module-context-terms");
+  assert.equal(decisions.record.kind, "module-context-decisions");
+  assert.equal(terms.sha256, digest(terms.record));
+  assert.equal(decisions.sha256, digest(decisions.record));
+  assert.deepEqual(terms.record.terms, f.candidate.terms);
+  assert.deepEqual(decisions.record.decisions, f.candidate.decisions);
+  assert.ok(
+    decisions.record.decisions.every(
+      ({ status }: { status: string }) => status === "proposed",
+    ),
+  );
+  for (const { record } of [terms, decisions]) {
+    assert.deepEqual(record.identity, proposal.base.selector.identity);
+    assert.deepEqual(record.source, f.candidate.source);
+    assert.deepEqual(record.evidence, f.candidate.evidence);
+  }
+  const repeated = await runCli(...f.review, "--records");
+  assert.equal(repeated.stdout, first.stdout);
+  assert.equal((await runCli(...f.preview, "--records")).exitCode, 2);
+  assert.deepEqual(await snapshotTree(f.root), before);
+});
+
+test("compiled Context record proposal refuses unresolved source without writing", async (t) => {
+  const f = await reviewFixture(t, true);
+  const before = await snapshotTree(f.root);
+  const result = await runCli(...f.review, "--records");
+  assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    schemaVersion: 1,
+    outcome: "refused",
+    code: "candidate-unresolved",
+  });
+  assert.deepEqual(await snapshotTree(f.root), before);
+});
+
 test("compiled Context review refuses invalid typed candidates without writing", async (t) => {
   const f = await reviewFixture(t, true);
   async function refused(code: string) {
     const before = await snapshotTree(f.root);
-    const result = await runCli(...f.review);
-    assert.equal(result.exitCode, 2, result.stdout + result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), {
-      schemaVersion: 1,
-      outcome: "refused",
-      code,
-    });
+    for (const options of [[], ["--records"]]) {
+      const result = await runCli(...f.review, ...options);
+      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        schemaVersion: 1,
+        outcome: "refused",
+        code,
+      });
+    }
     assert.deepEqual(await snapshotTree(f.root), before);
   }
   const { candidate } = f;
@@ -609,13 +673,15 @@ test("compiled Context review refuses stale source and selection, leaving curren
       await writeFile(f.selector, selector);
       await change();
       const before = await snapshotTree(f.root);
-      const result = await runCli(...f.review);
-      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
-      assert.deepEqual(JSON.parse(result.stdout), {
-        schemaVersion: 1,
-        outcome: "refused",
-        code,
-      });
+      for (const options of [[], ["--records"]]) {
+        const result = await runCli(...f.review, ...options);
+        assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+        assert.deepEqual(JSON.parse(result.stdout), {
+          schemaVersion: 1,
+          outcome: "refused",
+          code,
+        });
+      }
       assert.deepEqual(await snapshotTree(f.root), before);
       assert.equal((await runCli(...f.preview)).exitCode, 0);
     });
@@ -623,28 +689,32 @@ test("compiled Context review refuses stale source and selection, leaving curren
 });
 
 for (const changed of ["source", "selector"] as const) {
-  test(`compiled Context review refuses same-byte ${changed} replacement during observation`, async (t) => {
-    const f = await reviewFixture(t);
-    const hook = await changeInputHook(f, changed);
-    const before = await snapshotTree(f.root);
-    const result = await runCliWithEnvironment(hook, ...f.review);
-    assert.equal(result.exitCode, 2, result.stdout + result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), {
-      schemaVersion: 1,
-      outcome: "refused",
-      code: "preview-input-changed",
-    });
-    const after = await snapshotTree(f.root);
-    const replaced =
-      changed === "source" ? "CONTEXT.md" : "01 Module Records.json";
-    assert.notEqual(
-      after.find(({ path }) => path.endsWith(replaced))?.inode,
-      before.find(({ path }) => path.endsWith(replaced))?.inode,
-    );
-    const ioEffects = (snapshot: typeof before) =>
-      snapshot.map((entry) =>
-        entry.path.endsWith(replaced) ? { ...entry, inode: 0 } : entry,
+  for (const records of [false, true]) {
+    const route = records ? "record proposal" : "review";
+    test(`compiled Context ${route} refuses same-byte ${changed} replacement during observation`, async (t) => {
+      const f = await reviewFixture(t);
+      const hook = await changeInputHook(f, changed);
+      const before = await snapshotTree(f.root);
+      const options = records ? ["--records"] : [];
+      const result = await runCliWithEnvironment(hook, ...f.review, ...options);
+      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        schemaVersion: 1,
+        outcome: "refused",
+        code: "preview-input-changed",
+      });
+      const after = await snapshotTree(f.root);
+      const replaced =
+        changed === "source" ? "CONTEXT.md" : "01 Module Records.json";
+      assert.notEqual(
+        after.find(({ path }) => path.endsWith(replaced))?.inode,
+        before.find(({ path }) => path.endsWith(replaced))?.inode,
       );
-    assert.deepEqual(ioEffects(after), ioEffects(before));
-  });
+      const ioEffects = (snapshot: typeof before) =>
+        snapshot.map((entry) =>
+          entry.path.endsWith(replaced) ? { ...entry, inode: 0 } : entry,
+        );
+      assert.deepEqual(ioEffects(after), ioEffects(before));
+    });
+  }
 }

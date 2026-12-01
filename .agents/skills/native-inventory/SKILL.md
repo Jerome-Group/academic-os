@@ -21,6 +21,12 @@ node --test dist/test/migration/native-inventory.test.js dist/test/migration/nat
 Read back exact filesystem bytes, link identity and metadata, plus the refused or incomplete
 reports. Preserve the host qualification for Darwin and portable cases.
 
+The Darwin membership fixture first runs the bound production scanner in a disposable installation.
+It then compiles the unchanged formatter and core with a test-only wrapper that renames one
+member after the first physical walk returns. Only the copied executable and its binding change.
+Require exit 2, both exact membership diagnostics and no fingerprint. Confirm the renamed member
+retains the same inode and bytes. The wrapper never ships with the production scanner.
+
 Run pstack `statechart` on `InventoryAdmission.tla` with `normal.cfg`, `view.mjs`, pinned TLC
 from [seed ownership](../seed-ownership/SKILL.md), and Java 21 in external scratch.
 Compare the result with [chart.mmd](chart.mmd). `accept-changed.cfg` must break

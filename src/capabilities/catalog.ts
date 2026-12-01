@@ -222,6 +222,22 @@ export const cliCapabilities: Capability[] = [
       "Read-only JSON conversion preview with source and candidate checksums, absence, and refusal evidence. No files are written or admitted.",
   },
   {
+    ...cli("migration preview-context", [], [], null, [
+      "test/migration/context-preview-cli.test.ts",
+    ]),
+    invocation:
+      "node dist/src/cli.js migration preview-context --config <private-config> --semester <key> --module <code> --json",
+    implementation: "src/commands/migration-preview-context-command.ts",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "one exact configured Module with locally readable CONTEXT.md and legacy or selected records",
+    ],
+    reads: ["Module authority, offering, and exact source bytes"],
+    result:
+      "Deterministic private review plan with source digest, complete UTF-8 byte ranges, literal term candidates and unresolved text, or a refusal. Keep the report private. The action writes no files.",
+  },
+  {
     ...cli(
       "migration stage-textbook",
       ["private immutable staging bytes, intent and receipt"],

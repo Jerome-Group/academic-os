@@ -4,6 +4,7 @@ import { runModuleRecordUpdateCommand } from "./commands/module-record-update-co
 import { runMigrationActivateRecordsCommand } from "./commands/migration-activate-records-command.js";
 
 import { runMigrationInventoryCommand } from "./commands/migration-inventory-command.js";
+import { runMigrationPreviewContextCommand } from "./commands/migration-preview-context-command.js";
 import { runMigrationReadRecordsCommand } from "./commands/migration-read-records-command.js";
 import { runMigrationRecordsCommand } from "./commands/migration-records-command.js";
 import { runMigrationStageTextbookCommand } from "./commands/migration-stage-textbook-command.js";
@@ -82,6 +83,11 @@ try {
     await runMigrationActivateRecordsCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "migration" && arguments_[1] === "records") {
     await runMigrationRecordsCommand(arguments_.slice(1), json);
+  } else if (
+    arguments_[0] === "migration" &&
+    arguments_[1] === "preview-context"
+  ) {
+    await runMigrationPreviewContextCommand(arguments_.slice(1), json);
   } else if (
     arguments_[0] === "migration" &&
     arguments_[1] === "stage-textbook"

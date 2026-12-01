@@ -19607,84 +19607,26 @@ async function retainCheatsheetBuild(input) {
 
 // src/cheatsheet/portable-build.ts
 import { execFile } from "node:child_process";
-import { readFile as readFile6, realpath as realpath4 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute4, join as join7, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
 import { promisify } from "node:util";
 
-// src/cheatsheet/toolchain.ts
-import { accessSync, constants as constants2 } from "node:fs";
-import { homedir } from "node:os";
-import { delimiter, join as join6 } from "node:path";
-var cheatsheetExecutables = [
-  "latexmk",
-  "kpsewhich",
-  "pdfinfo",
-  "pdffonts",
-  "pdftotext",
-  "pdftoppm",
-  "pdftohtml"
-];
-function cheatsheetExecutablePath(env = process.env) {
-  if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
-  const dependencies = join6(
-    homedir(),
-    ".cache/codex-runtimes/codex-primary-runtime/dependencies"
-  );
-  return [
-    ...new Set(
-      [
-        ...(env.PATH ?? "").split(delimiter),
-        ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
-        join6(dependencies, "bin/override"),
-        join6(dependencies, "bin/fallback"),
-        join6(dependencies, "native/poppler/poppler/bin"),
-        join6(homedir(), "Library/TinyTeX/bin/universal-darwin"),
-        join6(homedir(), ".TinyTeX/bin/universal-darwin")
-      ].filter(Boolean)
-    )
-  ].join(delimiter);
-}
-function findCheatsheetExecutable(executable, env = process.env) {
-  for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
-    const path = join6(directory, executable);
-    try {
-      accessSync(path, constants2.X_OK);
-      return path;
-    } catch {
-    }
-  }
-  return void 0;
-}
-function requireCheatsheetExecutable(executable) {
-  const path = findCheatsheetExecutable(executable);
-  if (path === void 0)
-    throw new Error(
-      `Missing cheatsheet executable: ${executable}. Set PATH or ACADEMIC_OS_TOOL_PATH to the complete TeX/Poppler toolchain.`
-    );
-  return path;
-}
-
-// src/cheatsheet/portable-build.ts
-var run = promisify(execFile);
-async function compilePortableSource(root, filename) {
+// src/compilation/portable-latex.ts
+import { readFile as readFile6, realpath as realpath4 } from "node:fs/promises";
+import { dirname as dirname2, isAbsolute as isAbsolute4, join as join6, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
+async function observePortableLatex(input) {
+  const { root, filename } = input;
   const workspace = dirname2(root);
   const env = {
-    PATH: cheatsheetExecutablePath(),
+    PATH: input.toolPath,
     HOME: workspace,
     TMPDIR: workspace,
-    TEXMFHOME: join7(workspace, "texmf-home"),
-    TEXMFCONFIG: join7(workspace, "texmf-config"),
-    TEXMFVAR: join7(workspace, "texmf-var"),
+    TEXMFHOME: join6(workspace, "texmf-home"),
+    TEXMFCONFIG: join6(workspace, "texmf-config"),
+    TEXMFVAR: join6(workspace, "texmf-var"),
     openin_any: "p",
     openout_any: "p",
     shell_escape: "f"
   };
-  const command2 = async (executable, args) => (await run(requireCheatsheetExecutable(executable), args, {
-    cwd: root,
-    env,
-    encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024
-  })).stdout;
+  const command2 = (tool, args) => input.command({ tool, args, cwd: root, env });
   const distributionRoots = [];
   for (const variable of [
     "TEXMFDIST",
@@ -19727,29 +19669,108 @@ async function compilePortableSource(root, filename) {
     "-auxdir=aux",
     `./${filename}`
   ]);
-  const recorder = await readFile6(
-    join7(root, "aux", filename.replace(/\.tex$/u, ".fls")),
-    "utf8"
+  const recorder = await (input.readRecorder ?? readFile6)(
+    join6(root, "aux", filename.replace(/\.tex$/u, ".fls"))
   );
+  const recordedPaths = new TextDecoder("utf-8", {
+    fatal: true,
+    ignoreBOM: true
+  }).decode(recorder);
   const buildRoot = await realpath4(root);
-  const source = await realpath4(join7(root, filename));
+  const source = await realpath4(join6(root, filename));
   const inputs = /* @__PURE__ */ new Set();
-  for (const line2 of recorder.split(/\r?\n/u)) {
+  for (const line2 of recordedPaths.split(/\r?\n/u)) {
     if (!line2.startsWith("INPUT ")) continue;
-    const input = await realpath4(resolve2(root, line2.slice(6)));
-    inputs.add(input);
-    if (!within(buildRoot, input) && !distributionRoots.some((directory) => within(directory, input)) && !configurations.includes(input))
+    const input2 = await realpath4(resolve2(root, line2.slice(6)));
+    inputs.add(input2);
+    if (!within(buildRoot, input2) && !distributionRoots.some((directory) => within(directory, input2)) && !configurations.includes(input2))
       throw new Error(
-        `Portable release depends on an external input: ${input}`
+        `Portable release depends on an external input: ${input2}`
       );
   }
   if (!inputs.has(source))
     throw new Error("TeX recorder did not observe the release source.");
-  return inputs.size;
+  return {
+    source,
+    inputs: [...inputs],
+    distributionRoots,
+    configurations,
+    recorder
+  };
 }
 function within(directory, path) {
   const suffix = relative3(directory, path);
   return suffix === "" || !isAbsolute4(suffix) && suffix !== ".." && !suffix.startsWith(`..${sep3}`);
+}
+
+// src/cheatsheet/toolchain.ts
+import { accessSync, constants as constants2 } from "node:fs";
+import { homedir } from "node:os";
+import { delimiter, join as join7 } from "node:path";
+var cheatsheetExecutables = [
+  "latexmk",
+  "kpsewhich",
+  "pdfinfo",
+  "pdffonts",
+  "pdftotext",
+  "pdftoppm",
+  "pdftohtml"
+];
+function cheatsheetExecutablePath(env = process.env) {
+  if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
+  const dependencies = join7(
+    homedir(),
+    ".cache/codex-runtimes/codex-primary-runtime/dependencies"
+  );
+  return [
+    ...new Set(
+      [
+        ...(env.PATH ?? "").split(delimiter),
+        ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
+        join7(dependencies, "bin/override"),
+        join7(dependencies, "bin/fallback"),
+        join7(dependencies, "native/poppler/poppler/bin"),
+        join7(homedir(), "Library/TinyTeX/bin/universal-darwin"),
+        join7(homedir(), ".TinyTeX/bin/universal-darwin")
+      ].filter(Boolean)
+    )
+  ].join(delimiter);
+}
+function findCheatsheetExecutable(executable, env = process.env) {
+  for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
+    const path = join7(directory, executable);
+    try {
+      accessSync(path, constants2.X_OK);
+      return path;
+    } catch {
+    }
+  }
+  return void 0;
+}
+function requireCheatsheetExecutable(executable) {
+  const path = findCheatsheetExecutable(executable);
+  if (path === void 0)
+    throw new Error(
+      `Missing cheatsheet executable: ${executable}. Set PATH or ACADEMIC_OS_TOOL_PATH to the complete TeX/Poppler toolchain.`
+    );
+  return path;
+}
+
+// src/cheatsheet/portable-build.ts
+var run = promisify(execFile);
+async function compilePortableSource(root, filename) {
+  const evidence = await observePortableLatex({
+    root,
+    filename,
+    toolPath: cheatsheetExecutablePath(),
+    command: async ({ tool, args, cwd, env }) => (await run(requireCheatsheetExecutable(tool), args, {
+      cwd,
+      env,
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024
+    })).stdout
+  });
+  return evidence.inputs.length;
 }
 
 // src/cheatsheet/portable-release.ts
@@ -28053,6 +28074,22 @@ var controlSchemas = [
               "receipt",
               "completeBytes"
             ]
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "run-interrupted" },
+              runHandle: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              failure: { $ref: "#/definitions/Refusal" },
+              receipt: {
+                anyOf: [
+                  { $ref: "#/definitions/ByteBinding" },
+                  { type: "null" }
+                ]
+              }
+            },
+            required: ["kind", "runHandle", "failure", "receipt"]
           },
           {
             type: "object",

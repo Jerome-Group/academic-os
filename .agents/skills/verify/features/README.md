@@ -13,7 +13,7 @@ Choose the matching journey for its commands and evidence.
 - [Discovery, readiness and importer observations](discovery-imports.md)
 - [Generated control publication](controls-publication.md)
 - [Generated Module activity evidence](module-activity.md)
-- [Frozen Module evaluation evidence](module-verification.md)
+- [Synthetic Module verification and frozen evaluation](module-verification.md)
 - [Native inventory](native-inventory.md)
 - [Module JSON records](module-record-migration.md)
 - [Module and Research-project lifecycle](folder-lifecycle.md)

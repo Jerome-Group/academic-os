@@ -15,6 +15,7 @@ import { activityRefusal } from "./activity-failure.js";
 import {
   activityProcedureRegistry,
   activityRegistryDigest,
+  type ProcedureBinding,
 } from "./activity-registry.js";
 import { digest } from "./canonical-json.js";
 import type { LearningRecord } from "./generated/module-data-1.js";
@@ -26,7 +27,20 @@ export const activityWrites = [
   "retained-inputs:create",
 ] as const;
 
-export function recognizeActivityProtocol(closure: ActivityClosure) {
+interface ProcedureRegistry {
+  bindings: readonly ProcedureBinding[];
+  digest: string;
+}
+
+const productionRegistry: ProcedureRegistry = {
+  bindings: activityProcedureRegistry,
+  digest: activityRegistryDigest,
+};
+
+export function recognizeActivityProtocol(
+  closure: ActivityClosure,
+  registry: ProcedureRegistry = productionRegistry,
+) {
   const protocol = closure.control("learning-workspace").activityProtocol;
   if (!protocol)
     activityRefusal(
@@ -36,7 +50,7 @@ export function recognizeActivityProtocol(closure: ActivityClosure) {
     );
   const bytes = closure.evidenceBytes(protocol.procedureEvidenceId);
   const preferences = closure.control("preferences");
-  const binding = activityProcedureRegistry.find(
+  const binding = registry.bindings.find(
     (b) =>
       b.bindingId === protocol.bindingId &&
       b.procedureSha256 === bytes.byteSha256,
@@ -44,7 +58,7 @@ export function recognizeActivityProtocol(closure: ActivityClosure) {
   if (
     !binding ||
     binding.moduleCode !== closure.read.shape.head.moduleCode ||
-    protocol.profileRegistryDigest !== activityRegistryDigest
+    protocol.profileRegistryDigest !== registry.digest
   )
     activityRefusal(
       "unsupported-procedure",
@@ -75,17 +89,24 @@ export function resolveActivityPreparation(input: {
   before: ControlReadInput;
   request: PrepareInput;
   releaseDigest: string;
+  registry?: ProcedureRegistry;
 }): Preparation {
   const closure = readActivityClosure(input.before);
-  return prepareFromClosure(closure, input.request, input.releaseDigest);
+  return prepareFromClosure(
+    closure,
+    input.request,
+    input.releaseDigest,
+    input.registry,
+  );
 }
 
 export function prepareFromClosure(
   closure: ActivityClosure,
   request: PrepareInput,
   releaseDigest: string,
+  registry?: ProcedureRegistry,
 ): Preparation {
-  const recognized = recognizeActivityProtocol(closure);
+  const recognized = recognizeActivityProtocol(closure, registry);
   const map = closure.control("source-map");
   if (map.availability.kind !== "mapped")
     activityRefusal(

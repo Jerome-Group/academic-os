@@ -6343,6 +6343,22 @@ export const controlSchemas = [
             type: "object",
             additionalProperties: false,
             properties: {
+              kind: { const: "run-interrupted" },
+              runHandle: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              failure: { $ref: "#/definitions/Refusal" },
+              receipt: {
+                anyOf: [
+                  { $ref: "#/definitions/ByteBinding" },
+                  { type: "null" },
+                ],
+              },
+            },
+            required: ["kind", "runHandle", "failure", "receipt"],
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            properties: {
               kind: { const: "refused" },
               refusal: { $ref: "#/definitions/Refusal" },
             },

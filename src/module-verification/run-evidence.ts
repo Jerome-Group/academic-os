@@ -1,0 +1,331 @@
+import { randomUUID } from "node:crypto";
+import { constants } from "node:fs";
+import { lstat, mkdir, mkdtemp, open, realpath, rm } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import type {
+  LogicalFile,
+  Refusal,
+} from "../controls/generated/module-verification-1.js";
+import { safeRelativePath } from "../controls/safe-relative-path.js";
+import {
+  moduleHeadPath,
+  recordSelectorPath,
+} from "../controls/authority-paths.js";
+import { writtenControlPaths } from "../conformance/control-paths.js";
+import { isRecord } from "../conformance/value-shape.js";
+import {
+  binding,
+  bytes,
+  jsonFile,
+  malformed,
+  maximumVerificationBytes,
+  readJson,
+  requireBinding,
+  type Binding,
+  VerificationFailure,
+} from "./packets.js";
+import { readVerificationInput } from "./read-input.js";
+import { fileURLToPath } from "node:url";
+
+interface OwnedDirectory {
+  path: string;
+  device: string;
+  inode: string;
+}
+
+const interruptionFile = "interruption.json";
+const interruptionBudget = 4096;
+const normalEvidenceBudget = maximumVerificationBytes - interruptionBudget;
+
+export class RunClaimUnconfirmed extends Error {
+  constructor(
+    readonly claim: Binding,
+    cause: unknown,
+  ) {
+    super("The verification claim has an unconfirmed parent sync.", { cause });
+  }
+}
+
+export class VerificationRunOwner {
+  private constructor(private readonly parent: OwnedDirectory) {}
+
+  static async loadFixed(): Promise<VerificationRunOwner> {
+    const location = fileURLToPath(
+      new URL("./run-retention/anchor.json", import.meta.url),
+    );
+    const anchor = readJson(await readVerificationInput(location));
+    if (
+      !isRecord(anchor) ||
+      anchor.protocol !== "module-verification-run-owner/1" ||
+      Object.keys(anchor).length !== 6 ||
+      anchor.scope !== "isolated-synthetic" ||
+      !Array.isArray(anchor.exclusionRoots) ||
+      !anchor.exclusionRoots.every(
+        (path: unknown): path is string =>
+          typeof path === "string" && isAbsolute(path),
+      ) ||
+      typeof anchor.parent !== "string" ||
+      !isAbsolute(anchor.parent) ||
+      typeof anchor.device !== "string" ||
+      typeof anchor.inode !== "string"
+    )
+      malformed("The installed verification run owner is missing or invalid.");
+    const parent = {
+      path: anchor.parent,
+      device: anchor.device,
+      inode: anchor.inode,
+    };
+    await requireDirectory(parent);
+    const installation = await realpath(
+      fileURLToPath(new URL("../../../", import.meta.url)),
+    );
+    const excluded = await Promise.all(
+      anchor.exclusionRoots.map((path: string) => realpath(path)),
+    );
+    if ([installation, ...excluded].some((path) => within(path, parent.path)))
+      malformed("The verification run owner is inside an excluded root.");
+    for (let ancestor = parent.path; ; ancestor = dirname(ancestor)) {
+      if (await hasModuleAuthority(ancestor))
+        malformed("The verification run owner is inside a Module.");
+      if (dirname(ancestor) === ancestor) break;
+    }
+    return new VerificationRunOwner(parent);
+  }
+
+  async begin(admission: {
+    kit: Binding;
+    input: Binding;
+    release: Binding;
+  }): Promise<VerificationRunEvidence> {
+    await requireDirectory(this.parent);
+    const path = await mkdtemp(
+      join(this.parent.path, "module-verification-run-"),
+    );
+    const run = await observeDirectory(path);
+    await requireDirectory(this.parent);
+    if (run.device !== this.parent.device)
+      malformed("The run did not stay on the verified owner volume.");
+    const claimFile = jsonFile("claim.json", {
+      protocol: "module-verification-run-claim/1",
+      nonce: randomUUID(),
+      pid: process.pid,
+      run,
+      parent: this.parent,
+      ...admission,
+    });
+    const claim = await writePrivateFile(path, claimFile);
+    try {
+      await syncDirectory(this.parent.path);
+    } catch (error) {
+      throw new RunClaimUnconfirmed(claim, error);
+    }
+    return new VerificationRunEvidence(run, claim);
+  }
+}
+
+class VerificationRunEvidence {
+  private readonly files = new Map<string, Binding>();
+  private bytesRetained = 0;
+  private active = false;
+
+  constructor(
+    private readonly root: OwnedDirectory,
+    readonly claim: Binding,
+  ) {}
+
+  async withScratch<T>(execute: (path: string) => Promise<T>): Promise<T> {
+    if (this.active)
+      malformed("A verification evidence operation is already active.");
+    this.active = true;
+    try {
+      await this.requireClaim();
+      const path = await mkdtemp(join(this.root.path, "owned-scratch-"));
+      const identity = await observeDirectory(path);
+      try {
+        return await execute(path);
+      } finally {
+        await this.requireClaim();
+        await requireDirectory(identity);
+        await rm(path, { recursive: true });
+        await syncDirectory(this.root.path);
+      }
+    } finally {
+      this.active = false;
+    }
+  }
+
+  async retain(file: LogicalFile): Promise<Binding> {
+    if (
+      !safeRelativePath(file.path) ||
+      this.files.has(file.path) ||
+      file.path === "claim.json" ||
+      file.path === interruptionFile
+    )
+      malformed("The verification run evidence path is reserved or ambiguous.");
+    const nextBytes = this.bytesRetained + file.content.byteLength;
+    if (nextBytes > normalEvidenceBudget)
+      throw new VerificationFailure({
+        kind: "packet-overflow",
+        direction: "response",
+        actualBytes: nextBytes,
+        limitBytes: normalEvidenceBudget,
+      });
+    if (this.active)
+      malformed("A verification evidence operation is already active.");
+    this.active = true;
+    try {
+      await this.requireClaim();
+      let directory = this.root.path;
+      for (const part of file.path.split("/").slice(0, -1)) {
+        directory = join(directory, part);
+        await mkdir(directory, { mode: 0o700 }).catch((error: unknown) => {
+          if (
+            !(
+              error instanceof Error &&
+              "code" in error &&
+              error.code === "EEXIST"
+            )
+          )
+            throw error;
+        });
+        await observeDirectory(directory);
+        await syncDirectory(dirname(directory));
+      }
+      const retained = await writePrivateFile(this.root.path, file);
+      await this.requireClaim();
+      this.files.set(file.path, retained);
+      this.bytesRetained += retained.byteLength;
+      return retained;
+    } finally {
+      this.active = false;
+    }
+  }
+
+  async readBack(): Promise<{
+    claim: Binding;
+    files: { path: string; binding: Binding }[];
+  }> {
+    if (this.active)
+      malformed("A verification evidence operation is already active.");
+    this.active = true;
+    try {
+      await this.requireClaim();
+      const files = [];
+      for (const [path, expected] of this.files) {
+        const file = join(this.root.path, path);
+        if ((await realpath(dirname(file))) !== dirname(file))
+          malformed("A run evidence parent changed.");
+        const observed = binding(await readVerificationInput(file));
+        requireBinding(path, expected, observed, "stale-input");
+        files.push({ path, binding: observed });
+      }
+      await this.requireClaim();
+      return { claim: this.claim, files };
+    } finally {
+      this.active = false;
+    }
+  }
+
+  async recordInterruption(failure: Refusal["kind"]): Promise<Binding | null> {
+    const file = jsonFile(interruptionFile, {
+      protocol: "module-verification-run-interruption/1",
+      claim: this.claim,
+      failure,
+      retainedFiles: this.files.size,
+    });
+    if (this.active || file.content.byteLength > interruptionBudget)
+      return null;
+    this.active = true;
+    try {
+      await this.requireClaim();
+      const receipt = await writePrivateFile(this.root.path, file);
+      await this.requireClaim();
+      return receipt;
+    } catch {
+      return null;
+    } finally {
+      this.active = false;
+    }
+  }
+
+  private async requireClaim() {
+    await requireDirectory(this.root);
+    requireBinding(
+      "verification run claim",
+      this.claim,
+      binding(await readVerificationInput(join(this.root.path, "claim.json"))),
+      "stale-input",
+    );
+  }
+}
+
+async function observeDirectory(path: string): Promise<OwnedDirectory> {
+  const entry = await lstat(path, { bigint: true });
+  if (
+    (await realpath(path)) !== path ||
+    !entry.isDirectory() ||
+    (entry.mode & 0o777n) !== 0o700n ||
+    (process.getuid !== undefined && entry.uid !== BigInt(process.getuid()))
+  )
+    malformed(
+      "The verification run requires an owned ordinary private directory.",
+    );
+  return { path, device: String(entry.dev), inode: String(entry.ino) };
+}
+
+async function requireDirectory(expected: OwnedDirectory) {
+  const observed = await observeDirectory(expected.path);
+  if (observed.device !== expected.device || observed.inode !== expected.inode)
+    malformed("The owned verification run directory changed.");
+}
+
+async function writePrivateFile(root: string, file: LogicalFile) {
+  const path = join(root, file.path);
+  const expected = bytes(file.content);
+  const handle = await open(path, "wx", 0o600);
+  try {
+    await handle.writeFile(expected);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+  await syncDirectory(dirname(path));
+  const observed = binding(await readVerificationInput(path));
+  requireBinding(file.path, file.content, observed, "stale-input");
+  return observed;
+}
+
+async function syncDirectory(path: string) {
+  const directory = await open(
+    path,
+    constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+  );
+  try {
+    await directory.sync();
+  } finally {
+    await directory.close();
+  }
+}
+
+function within(parent: string, path: string) {
+  const suffix = relative(parent, path);
+  return (
+    suffix !== ".." && !suffix.startsWith(".." + sep) && !isAbsolute(suffix)
+  );
+}
+
+async function hasModuleAuthority(root: string) {
+  for (const authority of [
+    moduleHeadPath,
+    recordSelectorPath,
+    writtenControlPaths.definition,
+  ]) {
+    const found = await lstat(join(root, authority)).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT")
+        return undefined;
+      throw error;
+    });
+    if (found) return true;
+  }
+  return false;
+}

@@ -1,6 +1,9 @@
 import { isRecord } from "../conformance/value-shape.js";
 import { readStrictJson } from "../controls/strict-json.js";
-import { moduleVerificationCompileToolName } from "../module-verification/tool-name.js";
+import {
+  moduleVerificationCompileToolName,
+  moduleVerificationRunToolName,
+} from "../module-verification/tool-name.js";
 
 export function parseTransportJson(bytes: Uint8Array): unknown {
   const source = new TextDecoder("utf-8", {
@@ -12,7 +15,8 @@ export function parseTransportJson(bytes: Uint8Array): unknown {
     isRecord(value) &&
     value.method === "tools/call" &&
     isRecord(value.params) &&
-    value.params.name === moduleVerificationCompileToolName;
+    (value.params.name === moduleVerificationCompileToolName ||
+      value.params.name === moduleVerificationRunToolName);
   const containers: (Set<string> | null)[] = [];
   let parameterStart: number | undefined;
   for (let offset = 0; offset < source.length; offset++) {

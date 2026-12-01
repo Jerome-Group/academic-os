@@ -1,7 +1,7 @@
 import type { Procedure } from "../module-activity/generated/workflow.js";
 import { digest } from "./canonical-json.js";
 
-interface ProcedureBinding {
+export interface ProcedureBinding {
   readonly bindingId: string;
   readonly moduleCode: string;
   readonly procedureSha256: string;

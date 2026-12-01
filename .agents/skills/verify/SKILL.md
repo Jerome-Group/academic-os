@@ -67,6 +67,8 @@ through [discovery and readiness](features/discovery-imports.md).
 Use `actions[].tests` in the captured capability index to locate the assertions and entry points.
 Fixture CLI suites invoke the compiled application and inspect its resulting files or provider state.
 The teaching workflow also invokes the shipped cheatsheet runtime.
+The [Module verification journey](features/module-verification.md) drives the
+installed synthetic CLI and loopback MCP, then reads back the private run evidence.
 Do not replace these paths with calls to internal setters.
 
 ## Evidence

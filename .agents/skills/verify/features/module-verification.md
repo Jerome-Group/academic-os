@@ -36,6 +36,8 @@ Close the short-lived verification process and keep its private logs outside the
 ## Structural kit
 
 Build to emit the fixed release package and anchor. This route requires Node 24.
+Checkout resources bind canonical relative paths and exact bytes. An alias to
+the same dependency installation yields the same release as a regular directory.
 For a newer Node shell, set `ACADEMIC_OS_VERIFICATION_NODE24` to an independently
 verified Node 24 executable for the structural fixture check. Review the check
 output for skips.

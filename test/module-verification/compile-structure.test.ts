@@ -14,6 +14,7 @@ import {
   symlink,
   readdir,
   stat,
+  unlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,6 +24,7 @@ import { encodeCanonicalJson } from "../../src/controls/canonical-json.js";
 import type {
   CompileResult,
   InstalledReleaseAnchor,
+  ReleasePacket,
   RunResult,
   SnapshotPacket,
 } from "../../src/controls/generated/module-verification-1.js";
@@ -47,6 +49,149 @@ const node24Skip =
   node24 === undefined
     ? "Set ACADEMIC_OS_VERIFICATION_NODE24 to a verified Node 24 executable."
     : false;
+
+it("binds checkout sources across a dependency alias and refuses escaped release paths", {
+  skip: node24Skip,
+}, async () => {
+  assert.ok(node24);
+  const scratch = await mkdtemp(
+    join(await realpath(tmpdir()), "module-verification-release-paths-"),
+  );
+  try {
+    const build = join(scratch, "build");
+    const releasePath = "dist/src/module-verification/release/package.json";
+    const anchorPath = "dist/src/module-verification/release/anchor.json";
+    const original = await readFile(join(root, releasePath));
+    const current: ReleasePacket = JSON.parse(original.toString("utf8"));
+    const paths = new Set([
+      ...current.sources.map(({ path }) => path),
+      ...current.schemas.map(({ path }) => `src/controls/schemas/${path}`),
+      ...current.templates.map(
+        ({ path }) => `src/module-verification/templates/${path}`,
+      ),
+      "package-lock.json",
+    ]);
+    for (const path of paths) {
+      const destination = join(build, path);
+      await mkdir(dirname(destination), { recursive: true });
+      await cp(join(root, path), destination);
+    }
+    await cp(join(root, "dist/src"), join(build, "dist/src"), {
+      recursive: true,
+    });
+    const dependencies = join(root, "node_modules");
+    const alias = join(build, "node_modules");
+    await symlink(dependencies, alias, "dir");
+    const recipe = current.toolRecipes[0];
+    const args = ["scripts/build-module-verification-release.mjs"];
+    if (recipe) {
+      const path = join(scratch, "approved-recipe.json");
+      await writeFile(path, encodeCanonicalJson(recipe));
+      args.push("--latex-recipe", path);
+    }
+    const rebuild = () =>
+      spawnSync(node24, args, {
+        cwd: build,
+        encoding: "utf8",
+        timeout: 30_000,
+      });
+    const linked = rebuild();
+    assert.equal(linked.status, 0, linked.stderr);
+    assert.deepEqual(await readFile(join(build, releasePath)), original);
+
+    const overlapping = join(build, "src/mounted/dependencies");
+    await mkdir(overlapping, { recursive: true });
+    for (const name of ["ajv", "esbuild"])
+      await symlink(join(dependencies, name), join(overlapping, name), "dir");
+    await unlink(alias);
+    await symlink(overlapping, alias, "dir");
+    const overlap = rebuild();
+    assert.equal(overlap.status, 1, overlap.stderr);
+    assert.match(overlap.stderr, /overlaps checkout sources/u);
+    assert.deepEqual(await readFile(join(build, releasePath)), original);
+    await unlink(alias);
+    await symlink(dependencies, alias, "dir");
+
+    const source = join(build, "src/conformance/value-shape.ts");
+    const external = join(scratch, "outside-source.ts");
+    await cp(source, external);
+    await unlink(source);
+    await symlink(external, source);
+    const escaped = rebuild();
+    assert.equal(escaped.status, 1, escaped.stderr);
+    assert.match(escaped.stderr, /outside the checkout/u);
+    assert.deepEqual(await readFile(join(build, releasePath)), original);
+
+    const anchor: InstalledReleaseAnchor = JSON.parse(
+      await readFile(join(build, anchorPath), "utf8"),
+    );
+    const [first, ...others] = current.sources;
+    const invalid: ReleasePacket[] = [
+      "../outside-source.ts",
+      "src/../outside-source.ts",
+      "/outside-source.ts",
+    ].map((path) => ({ ...current, sources: [{ ...first, path }, ...others] }));
+    const [template, ...otherTemplates] = current.templates;
+    invalid.push({
+      ...current,
+      templates: [
+        { ...template, path: "templates//invalid.md" },
+        ...otherTemplates,
+      ],
+    });
+    invalid.push({
+      ...current,
+      toolRecipes: [
+        {
+          kind: "latex-portable/1",
+          engine: "pdflatex",
+          version: "synthetic",
+          binary: binding(Buffer.from("synthetic binary")),
+          distributionManifest: logicalFile("../tool-manifest.json", "{}"),
+          arguments: [
+            "-interaction=nonstopmode",
+            "-halt-on-error",
+            "-no-shell-escape",
+            "-recorder",
+          ],
+          environment: "latex-offline/1",
+        },
+      ],
+    });
+    for (const unsafe of invalid) {
+      const raw = encodeCanonicalJson(unsafe);
+      await writeFile(join(build, releasePath), raw);
+      await writeFile(
+        join(build, anchorPath),
+        encodeCanonicalJson({
+          ...anchor,
+          release: binding(raw),
+          sources: valueBinding(unsafe.sources),
+          templates: valueBinding(unsafe.templates),
+          toolRecipes: valueBinding(unsafe.toolRecipes),
+        }),
+      );
+      const checked: SpawnSyncReturns<string> = spawnSync(
+        node24,
+        ["dist/src/module-verification/evaluation-status-command.js"],
+        {
+          cwd: build,
+          encoding: "utf8",
+          timeout: 15_000,
+        },
+      );
+      assert.equal(checked.status, 2, checked.stderr);
+      const refused = JSON.parse(checked.stdout);
+      assert.equal(refused.kind, "refused");
+      assert.match(
+        refused.refusal.diagnostics[0],
+        /Invalid relative release resource path/u,
+      );
+    }
+  } finally {
+    await rm(scratch, { recursive: true });
+  }
+});
 
 it("compiles the exact selected synthetic generation and runs the extracted structural doctor", {
   skip: node24Skip,

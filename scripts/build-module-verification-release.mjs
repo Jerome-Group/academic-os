@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
-import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import {
+  readFile,
+  readdir,
+  mkdir,
+  realpath,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -8,6 +14,7 @@ import {
   encodeCanonicalJson,
   freezeBytes,
 } from "../dist/src/controls/canonical-json.js";
+import { safeRelativePath } from "../dist/src/controls/safe-relative-path.js";
 import {
   readJson,
   parseVerification,
@@ -16,9 +23,51 @@ import { releaseAnchor } from "../dist/src/module-verification/release.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const destination = join(root, "dist/src/module-verification/release");
+const checkout = await realpath(root);
+const dependencies = await realpath(join(root, "node_modules"));
+
+function inside(parent, path) {
+  const suffix = relative(parent, path);
+  return (
+    suffix !== "" &&
+    suffix !== ".." &&
+    !suffix.startsWith(".." + sep) &&
+    !isAbsolute(suffix)
+  );
+}
+
+const sourceRoots = await Promise.all(
+  ["src", "scripts"].map((path) => realpath(join(checkout, path))),
+);
+if (
+  checkout === dependencies ||
+  inside(dependencies, checkout) ||
+  sourceRoots.some(
+    (source) =>
+      !inside(checkout, source) ||
+      source === dependencies ||
+      inside(source, dependencies) ||
+      inside(dependencies, source),
+  )
+)
+  throw new Error("The dependency installation overlaps checkout sources.");
+
+async function readCheckout(path) {
+  const physical = await realpath(resolve(checkout, path));
+  if (
+    !safeRelativePath(path) ||
+    !inside(checkout, physical) ||
+    inside(dependencies, physical)
+  )
+    throw new Error(
+      "A verification release source is outside the checkout source tree.",
+    );
+  return readFile(physical);
+}
+
 const asset = async (folder, name) => ({
   path: name,
-  content: freezeBytes(await readFile(join(root, folder, name))),
+  content: freezeBytes(await readCheckout(`${folder}/${name}`)),
 });
 const assets = async (folder, extension) =>
   Promise.all(
@@ -61,14 +110,29 @@ const importPaths = [
     ...Object.keys(compiler.metafile.inputs),
   ]),
 ].sort();
-if (
-  importPaths.some((path) =>
-    /^src\/(?:drive|tasks|mounted|routine|controls-publication)\//u.test(path),
+const providerOwner =
+  /^src\/(?:drive|tasks|mounted|routine|controls-publication)\//u;
+const repositoryInputs = (
+  await Promise.all(
+    importPaths.map(async (path) => {
+      const physical = await realpath(resolve(root, path));
+      if (
+        providerOwner.test(path) ||
+        providerOwner.test(relative(checkout, physical).split(sep).join("/"))
+      )
+        throw new Error(
+          "Module verification imports a provider or mounted owner.",
+        );
+      if (inside(dependencies, physical)) return undefined;
+      if (!safeRelativePath(path) || !inside(checkout, physical))
+        throw new Error(
+          "A verification import is outside the checkout and installed dependencies.",
+        );
+      return path;
+    }),
   )
-)
-  throw new Error("Module verification imports a provider or mounted owner.");
-const sourcePaths = importPaths
-  .filter((path) => !path.startsWith("node_modules/"))
+).filter((path) => path !== undefined);
+const sourcePaths = repositoryInputs
   .concat(
     "package.json",
     "scripts/clean-build-output.mjs",
@@ -83,7 +147,7 @@ const sourcePaths = importPaths
   .sort();
 const sources = await Promise.all(
   sourcePaths.map(async (path) => {
-    const bytes = await readFile(join(root, path));
+    const bytes = await readCheckout(path);
     return {
       path,
       identity: {
@@ -116,7 +180,7 @@ const packet = {
   protocol: "module-verification-release/1",
   nodeMajor: 24,
   sources,
-  lockfile: freezeBytes(await readFile(join(root, "package-lock.json"))),
+  lockfile: freezeBytes(await readCheckout("package-lock.json")),
   schemas: await assets("src/controls/schemas", ".json"),
   templates: await assets("src/module-verification/templates", ".md"),
   runner: freezeBytes(runner),

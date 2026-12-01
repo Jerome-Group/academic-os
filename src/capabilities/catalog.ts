@@ -111,6 +111,28 @@ const moduleVerificationRunEffects = [
 
 export const cliCapabilities: Capability[] = [
   {
+    id: "module verification kit drive",
+    surface: "script",
+    invocation:
+      "node .agents/skills/verify/run.mjs drive --manifest-sha256 <retained-digest> --input <run-packet-file|->",
+    prerequisites: [
+      ...moduleVerificationRunPrerequisites,
+      "extracted kit and manifest digest retained from compilation",
+    ],
+    reads: [
+      "extracted kit, exact run packet and independent installed authority",
+    ],
+    writes: moduleVerificationRunEffects,
+    riskFlags: ["writes-state"],
+    preview: "doctor checks the extracted kit without creating a run",
+    implementation: "src/module-verification/portable-entry.ts",
+    tests: moduleVerificationTests,
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Returns the installed runner's JSON protocol after checking that the physical export and supplied kit match. Exit 2 marks failed or unmet checks, a refusal, an interruption, or proof requiring local retrieval.",
+  },
+  {
     ...cli(
       "module verification compile",
       [],

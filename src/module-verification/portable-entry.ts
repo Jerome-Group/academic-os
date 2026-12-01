@@ -6,7 +6,9 @@ import type {
   InstalledReleaseAnchor,
   KitManifest,
   Plan,
+  WireAction,
 } from "../controls/generated/module-verification-1.js";
+import { executeVerificationRun } from "./execute-run.js";
 import {
   binding,
   malformed,
@@ -20,6 +22,7 @@ import {
   type Binding,
 } from "./packets.js";
 import { readVerificationInput } from "./read-input.js";
+import { verificationFailed } from "./verification-report.js";
 
 const kitPath = ".agents/skills/verify";
 
@@ -31,17 +34,7 @@ async function readKitFile(root: string, path: string): Promise<Uint8Array> {
   return readVerificationInput(absolute);
 }
 
-async function doctor() {
-  const [operation, ...args] = process.argv.slice(2);
-  const { values } = parseArgs({
-    args,
-    options: { "manifest-sha256": { type: "string" } },
-  });
-  const expected = values["manifest-sha256"];
-  if (operation !== "doctor" || !expected || !/^[a-f0-9]{64}$/u.test(expected))
-    malformed(
-      "Usage: run.mjs doctor --manifest-sha256 <digest from compilation>",
-    );
+async function inspectKit(expected: string) {
   const root = await realpath(
     fileURLToPath(new URL("../../../", import.meta.url)),
   );
@@ -97,17 +90,57 @@ async function doctor() {
   requireBinding("runtime-runner", runtime.runner, runner);
   if (process.versions.node.split(".")[0] !== "24")
     malformed("The bound verification runtime requires Node 24.");
-  return {
-    kind: "healthy",
-    scope: "kit-structure",
-    manifest: observed,
-    verifiedFiles: files.size,
-    plannedChecks: plan.checks.map(({ id }) => id),
-  };
+  return { manifest: observed, plan, files };
 }
 
 try {
-  process.stdout.write(JSON.stringify(await doctor()) + "\n");
+  const [operation, ...args] = process.argv.slice(2);
+  const { values } = parseArgs({
+    args,
+    options: {
+      "manifest-sha256": { type: "string" },
+      input: { type: "string" },
+    },
+  });
+  const expected = values["manifest-sha256"];
+  const input = values.input;
+  if (
+    (operation !== "doctor" && operation !== "drive") ||
+    !expected ||
+    !/^[a-f0-9]{64}$/u.test(expected) ||
+    (operation === "doctor" ? input !== undefined : !input)
+  )
+    malformed(
+      "Usage: run.mjs doctor --manifest-sha256 <digest from compilation>\n       run.mjs drive --manifest-sha256 <digest from compilation> --input <run-packet-file|->",
+    );
+  const kit = await inspectKit(expected);
+  if (operation === "doctor") {
+    process.stdout.write(
+      JSON.stringify({
+        kind: "healthy",
+        scope: "kit-structure",
+        manifest: kit.manifest,
+        verifiedFiles: kit.files.size,
+        plannedChecks: kit.plan.checks.map(({ id }) => id),
+      }) + "\n",
+    );
+  } else {
+    if (!input) malformed("Supply the exact verification run packet.");
+    const packet = parseVerification<WireAction>(
+      readJson(await readVerificationInput(input)),
+      "WireAction",
+    );
+    if (packet.action !== "run") malformed("Expected a verification run.");
+    requireBinding(
+      "exported verification kit",
+      kit.manifest,
+      packet.kit.digest,
+      "stale-input",
+    );
+    const report = await executeVerificationRun(packet);
+    process.stdout.write(JSON.stringify(report) + "\n");
+    if (verificationFailed(report)) process.exitCode = 2;
+  }
 } catch (error) {
   process.stdout.write(JSON.stringify(verificationProblem(error)) + "\n");
   process.exitCode = 2;

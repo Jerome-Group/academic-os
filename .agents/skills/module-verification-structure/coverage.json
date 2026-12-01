@@ -7,16 +7,20 @@
     "src/module-verification/compile-command.ts": "0f845d15534a28af9bda55281e49ded074d00fb6",
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
     "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
+    "src/module-verification/execute-run.ts": "b4aa1698ef38bf12efb10deb02c6a2e70da3c535",
     "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
     "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
-    "src/module-verification/portable-entry.ts": "5caaa83ea27317062895663714adf1c02770a16e",
+    "src/module-verification/portable-entry.ts": "436123a05bfb7678798bca811f3b0563791da1e0",
     "src/module-verification/read-input.ts": "7cde296c88ad23c1acd270c64797c034cfb30ac8",
     "src/module-verification/release.ts": "fc4a34a78d4fe74c1b62b00e385e4493010ed10f",
+    "src/module-verification/run-admission.ts": "6a8f9349c94eb8203711ddd767b6c55b3506624c",
+    "src/module-verification/run-evidence.ts": "01240f8acf8e1772f21d974c1deca226441f1b69",
     "src/module-verification/synthetic-fixtures.ts": "775b199be0d082006ce4a4d4561fbf84c7432afb",
+    "src/module-verification/templates/skill.template.md": "b580ab72d7424d989d43433952a21a27cbf5e708",
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "eb328ea0ea8a1394719fb611df91aa24bc3b9ab2",
+    "test/module-verification/compile-structure.test.ts": "a7204bb6dba450dd1fecf95af4b75b160c5e43a9",
     "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4"
   }
 }

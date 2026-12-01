@@ -12,6 +12,10 @@ stateDiagram-v2
   s7: Export has changed
   s8: Export matches the retained digest
   s9: Structure confirmed
+  s10: Run packet names a different kit
+  s11: Detached execution authority present
+  s12: Detached execution authority unavailable
+  s13: Shared checks invoked
   [*] --> s0
   s0 --> s1: check installed authority
   s0 --> s2: check installed authority
@@ -25,3 +29,9 @@ stateDiagram-v2
   s6 --> s8: read extracted files
   s7 --> s5: return structural result
   s8 --> s9: return structural result
+  s9 --> s10: check run packet and fixed owner
+  s9 --> s11: check run packet and fixed owner
+  s9 --> s12: check run packet and fixed owner
+  s10 --> s5: dispatch detached checks
+  s11 --> s13: dispatch detached checks
+  s12 --> s5: dispatch detached checks

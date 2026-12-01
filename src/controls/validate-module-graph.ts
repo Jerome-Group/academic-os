@@ -22,6 +22,7 @@ export function validateModuleGraph(
   controls: readonly CanonicalControl[],
   generationPath: string,
   observations: readonly ControlObservation[] = [],
+  onVerificationInput?: (path: string) => void,
 ): ControlDiagnostic[] {
   const diagnostics: ControlDiagnostic[] = [];
   const identities = new Map<
@@ -188,6 +189,7 @@ export function validateModuleGraph(
       sourceMap,
       controls,
       observations,
+      onVerificationInput,
       supersession,
       problem,
     });

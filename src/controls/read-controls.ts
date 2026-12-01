@@ -31,7 +31,10 @@ export { safeRelativePath } from "./safe-relative-path.js";
 import { moduleHeadPath } from "./authority-paths.js";
 export { moduleHeadPath } from "./authority-paths.js";
 
-export function readControls(input: ControlReadInput): ControlRead {
+export function readControls(
+  input: ControlReadInput,
+  onVerificationInput?: (path: string) => void,
+): ControlRead {
   const evidence = controlEvidence(input.files);
   const duplicates = input.files.filter(
     (file, index) =>
@@ -249,7 +252,12 @@ export function readControls(input: ControlReadInput): ControlRead {
   if (diagnostics.length) return refuse();
   if (fullModuleData)
     diagnostics.push(
-      ...validateModuleGraph(controls, generationPath, input.files),
+      ...validateModuleGraph(
+        controls,
+        generationPath,
+        input.files,
+        onVerificationInput,
+      ),
     );
   if (diagnostics.length) return refuse();
   const candidateVerification = controls.some(

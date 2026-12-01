@@ -1,10 +1,34 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import {
+  copyFile,
+  mkdtemp,
+  mkdir,
+  readFile,
+  writeFile,
+  rm,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  canonicalFixture,
+  generationPath,
+  headPath,
+  moduleCode,
+} from "../controls/fixtures.js";
+import {
+  known,
+  moduleDataControls,
+  moduleDataFixture,
+  use,
+} from "../controls/module-data-fixtures.js";
+import {
+  syntheticQuestion,
+  verificationFixture,
+} from "../controls/module-verification-fixtures.js";
+import { recordSelectorPath } from "../../src/controls/authority-paths.js";
 import {
   collidingSourceMaps,
   orderedSourceMap,
@@ -20,6 +44,337 @@ import {
   validateCoverageCorrespondence,
 } from "../../src/cheatsheet/evidence.js";
 import type { CheatsheetManifest } from "../../src/cheatsheet/types.js";
+
+it("scopes canonical reads and refuses stale generation inputs after scanning sources", async (t) => {
+  const fixture = await mkdtemp(
+    join(tmpdir(), "cheatsheet-canonical-readback-"),
+  );
+  try {
+    const root = join(fixture, moduleCode);
+    const helper = join(fixture, "cheatsheet-tool.mjs");
+    await copyFile(
+      resolve("skills/cheatsheet/scripts/cheatsheet-tool.mjs"),
+      helper,
+    );
+    const source = "20 Tutorials/Questions.pdf";
+    const verification = ".academic-os/legacy/source.md";
+    const unrelatedDirectory = "Unreadable custom folder";
+    const unrelatedControl =
+      ".academic-os/control-generations/retired/profile.json";
+    const manifest = verificationFixture();
+    const files = [
+      ...manifest,
+      { path: source, bytes: syntheticQuestion },
+      { path: verification, bytes: syntheticQuestion },
+      { path: unrelatedControl, bytes: Buffer.from("Retired control.") },
+    ];
+    for (const { path, bytes } of files) {
+      const destination = join(root, path);
+      await mkdir(dirname(destination), { recursive: true });
+      await writeFile(destination, bytes);
+    }
+    await mkdir(join(root, unrelatedDirectory));
+    const preload = join(fixture, "ordinary-change.mjs");
+    await writeFile(
+      preload,
+      `
+      import fs from "node:fs";
+      import fsp from "node:fs/promises";
+      import { syncBuiltinESMExports } from "node:module";
+      const { gap, unused, input, stale, operation } = process.env;
+      function deny(fn, path) {
+        return (first, ...rest) => {
+          if (first === path) throw Object.assign(new Error("unreadable synthetic input"), { code: "EACCES" });
+          return fn(first, ...rest);
+        };
+      }
+      fsp.readdir = deny(fsp.readdir, gap);
+      fsp.opendir = deny(fsp.opendir, gap);
+      fsp.open = (function (open) {
+        return (first, ...rest) => {
+          if (first === unused) process.exit(72);
+          return open(first, ...rest);
+        };
+      })(fsp.open);
+      const createReadStream = fs.createReadStream;
+      fs.createReadStream = (path, ...rest) => {
+        const stream = createReadStream(path, ...rest);
+        if (path === input && stale) stream.once("end", () => {
+          if (operation === "remove") fs.unlinkSync(stale);
+          else fs.appendFileSync(stale, " ");
+        });
+        return stream;
+      };
+      syncBuiltinESMExports();
+    `,
+    );
+    const invoke = (path = "", operation = "") =>
+      spawnSync(
+        process.execPath,
+        [
+          "--import",
+          preload,
+          helper,
+          "prepare",
+          "--module-root",
+          root,
+          "--module-code",
+          moduleCode,
+          "--assessment",
+          "Weekly quiz",
+        ],
+        {
+          cwd: fixture,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            gap: path ? "" : join(root, unrelatedDirectory),
+            input: join(root, source),
+            unused: path ? "" : join(root, unrelatedControl),
+            stale: path ? join(root, path) : "",
+            operation,
+          },
+        },
+      );
+    await t.test(
+      "keeps an unrelated unreadable folder as an inventory gap",
+      () => {
+        const stable = invoke();
+        assert.equal(stable.status, 2, stable.stdout + stable.stderr);
+        const result = JSON.parse(stable.stdout);
+        assert.deepEqual(result.inventory.gaps, [unrelatedDirectory]);
+        assert.equal(
+          result.candidates[0]?.sha256,
+          sha256Bytes(syntheticQuestion),
+        );
+      },
+    );
+    const profile = manifest.find(({ path }) => path.endsWith("/profile.json"));
+    assert.ok(profile);
+    for (const [path, operation] of [
+      [generationPath, "remove"],
+      [profile.path, "change"],
+      [verification, "remove"],
+    ] as const) {
+      await t.test(`refuses same-head ${operation} at ${path}`, async () => {
+        const original = await readFile(join(root, path));
+        try {
+          const stale = invoke(path, operation);
+          assert.equal(stale.status, 1, stale.stdout + stale.stderr);
+          assert.ok(
+            JSON.parse(stale.stdout).error.message.includes(
+              `input changed during preparation at ${path}`,
+            ),
+          );
+        } finally {
+          await writeFile(join(root, path), original);
+        }
+      });
+    }
+    const head = manifest.find(({ path }) => path === headPath);
+    assert.ok(head);
+    assert.deepEqual(await readFile(join(root, headPath)), head.bytes);
+    assert.deepEqual(await readFile(join(root, source)), syntheticQuestion);
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+it("prepares from a complete canonical generation through the isolated shipped helper", async () => {
+  const fixture = await mkdtemp(
+    join(tmpdir(), "cheatsheet-canonical-preparation-"),
+  );
+  try {
+    const root = join(fixture, moduleCode);
+    const helper = join(fixture, "cheatsheet-tool.mjs");
+    const shipped = resolve("skills/cheatsheet/scripts/cheatsheet-tool.mjs");
+    await copyFile(shipped, helper);
+    const files = moduleDataFixture(
+      moduleDataControls().map((control) =>
+        control.role === "source-map"
+          ? {
+              ...control,
+              units: control.units.map((unit) =>
+                unit.id === "unit:2" ? { ...unit, lectures: [use()] } : unit,
+              ),
+            }
+          : control,
+      ),
+    );
+    const sourcePath = "20 Tutorials/Questions.pdf";
+    const source = Buffer.from("Synthetic mapped source.");
+    const retainedProfile = "00 Module Admin/00 Module Profile.md";
+    const retainedDefinition = "00 Module Admin/10 Module Definition.yaml";
+    const retainedMap = "00 Module Admin/40 Source Map.yaml";
+    const stale = Buffer.from("Stale retained control evidence.");
+    for (const { path, bytes } of [
+      ...files,
+      { path: sourcePath, bytes: source },
+      { path: retainedProfile, bytes: stale },
+      { path: retainedDefinition, bytes: stale },
+      { path: retainedMap, bytes: stale },
+    ]) {
+      const dest = join(root, path);
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, bytes);
+    }
+    const input = { moduleRoot: root, moduleCode, assessment: "weekly quiz" };
+    const invoke = () =>
+      spawnSync(
+        process.execPath,
+        [
+          helper,
+          "prepare",
+          "--module-root",
+          root,
+          "--module-code",
+          moduleCode,
+          "--assessment",
+          input.assessment,
+        ],
+        { cwd: fixture, encoding: "utf8" },
+      );
+    const child = invoke();
+    assert.equal(child.status, 2, child.stdout + child.stderr);
+    const api = await prepareCheatsheet(input);
+    assert.deepEqual(JSON.parse(child.stdout), api);
+    assert.ok("canonicalControls" in api);
+    assert.equal(api.status, "needs-choice");
+    assert.deepEqual(api.module, {
+      code: moduleCode,
+      title: "Synthetic subject",
+      academicYear: "2025-2026",
+      semester: 1,
+    });
+    const expectedControls = files.map(({ path, bytes }) => ({
+      path,
+      sha256: sha256Bytes(bytes),
+    }));
+    assert.deepEqual(api.controls, expectedControls);
+    assert.deepEqual(api.canonicalControls, {
+      headPath,
+      headSha256: expectedControls.find(({ path }) => path === headPath)
+        ?.sha256,
+      generationId: "g1",
+      generationPath,
+      generationSha256: expectedControls.find(
+        ({ path }) => path === generationPath,
+      )?.sha256,
+      contractVersion: 8,
+    });
+    assert.equal(api.assessments[0]?.timing.kind, "unknown");
+    assert.equal(api.context.scope[0]?.claim, "Synthetic subject scope");
+    assert.deepEqual(api.unresolved, [
+      "Assessment has explicit unknown or disputed facts; resolve those affecting scope or exam constraints.",
+    ]);
+    assert.deepEqual(
+      api.candidates.map(
+        ({
+          unit,
+          path,
+          locator,
+          role,
+          missing,
+          availability,
+          sha256,
+          sourceUse,
+        }) => [
+          unit,
+          path,
+          locator,
+          role,
+          missing,
+          availability,
+          sha256,
+          sourceUse?.tutorialBlockId,
+        ],
+      ),
+      [
+        [
+          "10",
+          sourcePath,
+          "pages 1-2",
+          "questions",
+          [],
+          "observed",
+          sha256Bytes(source),
+          undefined,
+        ],
+        [
+          "10",
+          sourcePath,
+          "pages 1-2",
+          "questions",
+          ["solutions: Not issued"],
+          "observed",
+          sha256Bytes(source),
+          "tutorial-block:one",
+        ],
+        [
+          "2",
+          sourcePath,
+          "pages 1-2",
+          "questions",
+          [],
+          "observed",
+          sha256Bytes(source),
+          undefined,
+        ],
+      ],
+    );
+    assert.deepEqual(api.inventory, { unmappedFiles: [], gaps: [] });
+    for (const { path, bytes } of files)
+      assert.deepEqual(await readFile(join(root, path)), bytes);
+    assert.deepEqual(await readFile(join(root, sourcePath)), source);
+    for (const path of [retainedProfile, retainedDefinition, retainedMap])
+      assert.deepEqual(await readFile(join(root, path)), stale);
+    assert.deepEqual(await readFile(helper), await readFile(shipped));
+
+    const complete = moduleDataFixture(
+      moduleDataControls().map((control) =>
+        control.role === "profile"
+          ? {
+              ...control,
+              assessments: control.assessments.map((assessment) => ({
+                ...assessment,
+                weight: known("10%"),
+                timing: known("Week 6"),
+                coverage: known("Synthetic unit"),
+              })),
+            }
+          : control,
+      ),
+    );
+    for (const { path, bytes } of complete)
+      await writeFile(join(root, path), bytes);
+    const prepared = invoke();
+    assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+    assert.equal(JSON.parse(prepared.stdout).status, "context-discovered");
+
+    const profile = complete.find(({ path }) => path.endsWith("/profile.json"));
+    assert.ok(profile);
+    await writeFile(join(root, profile.path), "{}\n");
+    const malformed = invoke();
+    assert.equal(malformed.status, 1, malformed.stdout + malformed.stderr);
+    assert.match(malformed.stdout, /canonical-hash-mismatch/u);
+    await writeFile(join(root, profile.path), profile.bytes);
+    await writeFile(join(root, recordSelectorPath), "{}\n");
+    const mixed = invoke();
+    assert.equal(mixed.status, 1, mixed.stdout + mixed.stderr);
+    assert.match(mixed.stdout, /Two incompatible Module control selectors/u);
+    await rm(join(root, recordSelectorPath));
+    for (const { path, bytes } of canonicalFixture())
+      await writeFile(join(root, path), bytes);
+    const incomplete = invoke();
+    assert.equal(incomplete.status, 1, incomplete.stdout + incomplete.stderr);
+    assert.match(
+      incomplete.stdout,
+      /requires a complete canonical Module control generation/u,
+    );
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
 
 it("binds valid Unicode control bytes and refuses malformed Profile bytes through API and helper", async () => {
   const root = await mkdtemp(join(tmpdir(), "cheatsheet-profile-utf8-"));
@@ -314,6 +669,7 @@ it("discovers synthetic MH2100 midterm with ordered provenance and detects chang
     };
     const first = await prepareCheatsheet(input);
     assert.equal(first.status, "context-discovered");
+    assert.ok(!("canonicalControls" in first));
     assert.equal(first.assessments[0]?.Evidence, "notice.md");
     assert.deepEqual(
       first.candidates.map(({ path }) => path),

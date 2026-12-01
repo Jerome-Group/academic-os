@@ -305,6 +305,30 @@ Record envelopes and selectors use the two schema projections emitted by
 guard and authority constant stay dependency-light so read-only consumers avoid initializing
 the unrelated canonical control and activity registries.
 
+## Canonical cheatsheet preparation
+
+Build the shipped helper and run `node --test dist/test/cheatsheet/prepare.test.js`.
+Require exact canonical head, generation, control and mapped source digests. An unrelated
+unreadable directory remains an inventory gap. Retired generations stay unopened.
+The shipped helper fixture removes the selected manifest, changes the Profile, and removes a
+bound materialized input during three independent source scans. Each same-head change must refuse.
+
+Run [CanonicalCheatsheetPreparation.tla](CanonicalCheatsheetPreparation.tla) with
+`cheatsheet-readback.cfg` and `cheatsheet-readback-view.mjs`. Compare
+[the chart](cheatsheet-readback-chart.mmd). Run `cheatsheet-ignore-input-readback.cfg` and require
+`PreparationBindsCurrentInputs` to fail. Replay the ordinary-file changes in the compiled test.
+
+| Model step | Product boundary |
+| --- | --- |
+| Validate | `readMountedCanonicalGeneration` follows the selected manifest and lets `readControls` validate the graph and request materialized fragment inputs. |
+| Scan | `prepareCheatsheet` hashes mapped sources and records inventory gaps. |
+| Read back | `revalidate` compares the exact observed authority, generation and bound materialized inputs before returning evidence. |
+
+The model covers one observed change between initial validation and final readback. Exact bytes
+and safe paths are checked by the compiled fixture. A successful report supplies bounded
+observations of a read-only operation. It establishes neither a transactional snapshot nor
+assessment or release approval.
+
 ## First selected activation
 
 Run `node --test dist/test/migration/record-activation-cli.test.js` after rebuilding.

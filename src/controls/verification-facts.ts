@@ -11,6 +11,7 @@ export function validateVerificationFacts(input: {
   value: Extract<SupportedModuleData, { schemaVersion: 2 }>;
   controls: readonly CanonicalControl[];
   observations: readonly ControlObservation[];
+  onVerificationInput?: ((path: string) => void) | undefined;
   problem: (pointer: string, message: string) => void;
 }): void {
   const { value, controls, observations, problem } = input;
@@ -101,6 +102,7 @@ export function validateVerificationFacts(input: {
     )
       return;
     const path = source.locator.path;
+    input.onVerificationInput?.(path);
     const file = observations.find((file) => file.path === path);
     if (file?.kind !== "file") return;
     if (

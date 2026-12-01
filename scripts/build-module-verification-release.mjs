@@ -1,12 +1,17 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
+import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import {
   encodeCanonicalJson,
   freezeBytes,
 } from "../dist/src/controls/canonical-json.js";
+import {
+  readJson,
+  parseVerification,
+} from "../dist/src/module-verification/packets.js";
 import { releaseAnchor } from "../dist/src/module-verification/release.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -92,6 +97,21 @@ const sources = await Promise.all(
     };
   }),
 );
+const { values } = parseArgs({
+  options: { "latex-recipe": { type: "string" } },
+});
+const toolRecipes = [];
+if (values["latex-recipe"] !== undefined) {
+  if (!isAbsolute(values["latex-recipe"]))
+    throw new Error("Use an absolute fixed TeX authority path.");
+  const recipe = parseVerification(
+    readJson(await readFile(values["latex-recipe"])),
+    "ToolRecipe",
+  );
+  if (recipe.kind !== "latex-portable/1")
+    throw new Error("Expected the approved TeX recipe.");
+  toolRecipes.push(recipe);
+}
 const packet = {
   protocol: "module-verification-release/1",
   nodeMajor: 24,
@@ -104,10 +124,10 @@ const packet = {
     encodeCanonicalJson({
       protocol: "module-verification-runtime/1",
       executable: true,
-      scope: "kit-structure",
+      scope: toolRecipes.length ? "synthetic-run-with-latex" : "read-only-run",
     }),
   ),
-  toolRecipes: [],
+  toolRecipes,
 };
 const anchor = releaseAnchor(packet);
 await mkdir(destination, { recursive: true, mode: 0o700 });

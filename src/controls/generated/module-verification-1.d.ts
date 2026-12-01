@@ -667,6 +667,12 @@ export type RunResult =
       completeBytes: number;
     }
   | {
+      kind: "run-interrupted";
+      runHandle: string;
+      failure: Refusal;
+      receipt: PublicationContract_1_ByteBinding | null;
+    }
+  | {
       kind: "refused";
       refusal: Refusal;
     };

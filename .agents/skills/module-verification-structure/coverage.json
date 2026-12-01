@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-module-verification-release.mjs": "c6a0623934ac19fbfef3344a97c35a60fbe1e5bb",
+    "scripts/build-module-verification-release.mjs": "49c36af62531048c424328ce5ff0dc16410f2644",
     "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/controls/module-verification.ts": "a948ca287d09865ee75655fec25331052d4ccaa0",
-    "src/module-verification/compile-command.ts": "7b6bfad0ab1f47800539b68c18ff6a8dc26a11fa",
-    "src/module-verification/compile-tool.ts": "bcc4ae4479cb0570da14380bcbd8400079200d1e",
-    "src/module-verification/compile.ts": "1a9f8c2b03bcfde9527c647b1828e72e8ab40236",
+    "src/module-verification/compile-command.ts": "0f845d15534a28af9bda55281e49ded074d00fb6",
+    "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
+    "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
     "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
     "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
     "src/module-verification/portable-entry.ts": "5caaa83ea27317062895663714adf1c02770a16e",
     "src/module-verification/read-input.ts": "7cde296c88ad23c1acd270c64797c034cfb30ac8",
     "src/module-verification/release.ts": "fc4a34a78d4fe74c1b62b00e385e4493010ed10f",
     "src/module-verification/synthetic-fixtures.ts": "775b199be0d082006ce4a4d4561fbf84c7432afb",
-    "src/module-verification/tool-name.ts": "8af6e2f60b94e0f280e4ce2d5af8ac197c75d3ba",
-    "src/operations/parse-transport-json.ts": "d4e435e53f964f7e02d63186ae864bfd304b9b95",
+    "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
+    "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "5d534041db24e01296ba2f3375a2eae1ac12603e",
+    "test/module-verification/compile-structure.test.ts": "eb328ea0ea8a1394719fb611df91aa24bc3b9ab2",
     "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4"
   }
 }

@@ -25,6 +25,7 @@ import {
 } from "../../src/capabilities/checks.js";
 import { createModuleActivityTools } from "../../src/module-activity/actions.js";
 import { moduleVerificationCompileTool } from "../../src/module-verification/compile-tool.js";
+import { moduleVerificationRunTool } from "../../src/module-verification/run-tool.js";
 import { createMcpDispatcher } from "../../src/operations/index.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -214,6 +215,15 @@ it("reports module usage matching each public argument refusal", async () => {
       ),
     );
   }
+  for (const operation of ["compile", "run"]) {
+    const refused = await runCli("module", "verification", operation);
+    assert.equal(refused.exitCode, 2, refused.stdout);
+    const report = JSON.parse(refused.stdout);
+    const available = index.actions.find(
+      ({ id }) => id === `module verification ${operation}`,
+    );
+    assert.deepEqual(report.refusal.diagnostics, available?.usage);
+  }
 });
 
 it("reports scheduler usage with the actual installer paths", async () => {
@@ -292,12 +302,15 @@ it("describes MCP result fields returned by Operations", async () => {
   );
   const actions = index.actions.filter((action) => action.surface === "mcp");
   assert.ok(actions.length > 0);
-  const compiler = moduleVerificationCompileTool();
+  const verificationTools = [
+    moduleVerificationCompileTool(),
+    moduleVerificationRunTool(),
+  ];
   const dispatch = createMcpDispatcher({
     serverInfo: { name: "fixture", title: "Fixture", version: "1" },
     tools: [
       ...createModuleActivityTools(),
-      compiler,
+      ...verificationTools,
       {
         name: "observe",
         title: "Observe",
@@ -323,27 +336,28 @@ it("describes MCP result fields returned by Operations", async () => {
   assert.ok(
     schemaResponse?.result && typeof schemaResponse.result === "object",
   );
-  const compileResponse = await dispatch({
-    jsonrpc: "2.0",
-    id: 3,
-    method: "tools/call",
-    params: { name: compiler.name, arguments: {} },
-  });
-  assert.ok(
-    compileResponse?.result && typeof compileResponse.result === "object",
-  );
-  assert.equal(Reflect.get(compileResponse.result, "isError"), true);
-  assert.equal(
-    Reflect.get(compileResponse.result, "structuredContent")?.kind,
-    "refused",
-  );
+  const verificationResults = new Map<string, object>();
+  for (const { name } of verificationTools) {
+    const refusal = await dispatch({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name, arguments: {} },
+    });
+    assert.ok(refusal?.result && typeof refusal.result === "object");
+    assert.equal(Reflect.get(refusal.result, "isError"), true);
+    assert.equal(
+      Reflect.get(refusal.result, "structuredContent")?.kind,
+      "refused",
+    );
+    verificationResults.set(name, refusal.result);
+  }
   for (const action of actions) {
     const actual: object =
-      action.id === compiler.name
-        ? compileResponse.result
-        : action.id.startsWith("module_activity_")
-          ? schemaResponse.result
-          : response.result;
+      verificationResults.get(action.id) ??
+      (action.id.startsWith("module_activity_")
+        ? schemaResponse.result
+        : response.result);
     const fields = action.result.match(
       /\b(?:structuredContent|content|isError)\b/gu,
     );

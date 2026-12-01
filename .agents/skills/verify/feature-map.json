@@ -45,6 +45,7 @@
       "workflows": ["module-verification"],
       "formalSkills": [
         "module-verification-evaluation",
+        "module-verification-run",
         "module-verification-structure"
       ]
     },

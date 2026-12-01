@@ -9,8 +9,11 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   rm,
   symlink,
+  readdir,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,6 +23,7 @@ import { encodeCanonicalJson } from "../../src/controls/canonical-json.js";
 import type {
   CompileResult,
   InstalledReleaseAnchor,
+  RunResult,
   SnapshotPacket,
 } from "../../src/controls/generated/module-verification-1.js";
 import {
@@ -53,24 +57,30 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     /^v24\./u,
   );
   const scratch = await mkdtemp(
-    join(tmpdir(), "module-verification-structure-"),
+    join(await realpath(tmpdir()), "module-verification-structure-"),
   );
   try {
-    const packageDist = join(scratch, "dist");
+    const installation = join(scratch, "installation");
+    const packageDist = join(installation, "dist");
     const fixtures = join(packageDist, "src/module-verification/fixtures");
     const exportRoot = join(scratch, "export");
     const compiled = join(root, "dist", "src");
-    const installedFixtures = join(compiled, "module-verification", "fixtures");
+    const installedAuthority = new Set(
+      ["fixtures", "run-retention", "acceptance"].map((directory) =>
+        join(compiled, "module-verification", directory),
+      ),
+    );
+    await mkdir(installation, { mode: 0o700 });
     await cp(compiled, join(packageDist, "src"), {
       recursive: true,
-      filter: (source) => source !== installedFixtures,
+      filter: (source) => !installedAuthority.has(source),
     });
     await symlink(
       join(root, "node_modules"),
-      join(scratch, "node_modules"),
+      join(installation, "node_modules"),
       "dir",
     );
-    await writeFile(join(scratch, "package.json"), '{"type":"module"}', {
+    await writeFile(join(installation, "package.json"), '{"type":"module"}', {
       flag: "wx",
     });
     const anchor: InstalledReleaseAnchor = JSON.parse(
@@ -148,7 +158,7 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       execFileSync(node24, command, {
         input: JSON.stringify(input),
         encoding: "utf8",
-        cwd: scratch,
+        cwd: installation,
         maxBuffer: 8 * 1024 * 1024,
       });
     const original = compile(packet);
@@ -179,7 +189,7 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       await writeFile(path, Buffer.concat([raw, Buffer.from("\n")]));
       const attempt: SpawnSyncReturns<string> = spawnSync(node24, command, {
         input: JSON.stringify(packet),
-        cwd: scratch,
+        cwd: installation,
         encoding: "utf8",
       });
       assert.ifError(attempt.error);
@@ -198,12 +208,185 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     };
     const refused: SpawnSyncReturns<string> = spawnSync(node24, command, {
       input: JSON.stringify(selfNominated),
-      cwd: scratch,
+      cwd: installation,
       encoding: "utf8",
     });
     assert.ifError(refused.error);
     assert.equal(refused.status, 2);
     assert.equal(JSON.parse(refused.stdout).refusal.kind, "untrusted-fixture");
+    const ownerRoot = join(scratch, "retained-runs");
+    const installedOwner = join(
+      packageDist,
+      "src/module-verification/run-retention",
+    );
+    const excludedRoot = join(scratch, "protected");
+    await mkdir(ownerRoot, { mode: 0o700 });
+    await mkdir(excludedRoot, { mode: 0o700 });
+    await mkdir(installedOwner, { mode: 0o700 });
+    const anchorPath = join(installedOwner, "anchor.json");
+    async function installOwner(parent: string) {
+      const metadata = await stat(parent, { bigint: true });
+      await writeFile(
+        anchorPath,
+        encodeCanonicalJson({
+          protocol: "module-verification-run-owner/1",
+          scope: "isolated-synthetic",
+          parent,
+          device: String(metadata.dev),
+          inode: String(metadata.ino),
+          exclusionRoots: [excludedRoot],
+        }),
+        { mode: 0o600 },
+      );
+    }
+    const run = (selectedKit: typeof kit) =>
+      spawnSync(
+        node24,
+        [
+          join(packageDist, "src/cli.js"),
+          "module",
+          "verification",
+          "run",
+          "--input",
+          "-",
+        ],
+        {
+          input: JSON.stringify({
+            action: "run",
+            snapshot: packet,
+            kit: selectedKit,
+            reviews: [],
+          }),
+          encoding: "utf8",
+          cwd: installation,
+        },
+      );
+    await installOwner(excludedRoot);
+    const excluded: SpawnSyncReturns<string> = run(kit);
+    assert.equal(excluded.status, 2);
+    assert.match(
+      JSON.parse(excluded.stdout).refusal.diagnostics.join(" "),
+      /excluded root/u,
+    );
+    assert.deepEqual(await readdir(excludedRoot), []);
+    await installOwner(ownerRoot);
+    const staleKit = structuredClone(kit);
+    staleKit.digest.byteSha256 = "0".repeat(64);
+    const stale: SpawnSyncReturns<string> = run(staleKit);
+    assert.equal(stale.status, 2);
+    const staleReport: RunResult = JSON.parse(stale.stdout);
+    assert.equal(staleReport.kind, "refused");
+    assert.equal(staleReport.refusal.kind, "stale-input");
+    assert.deepEqual(await readdir(ownerRoot), []);
+    const actual: SpawnSyncReturns<string> = run(kit);
+    assert.ifError(actual.error);
+    assert.equal(actual.status, 2);
+    const runReport: RunResult = JSON.parse(actual.stdout);
+    assert.equal(runReport.kind, "recorded");
+    if (runReport.kind !== "recorded")
+      throw new Error("The owned run did not retain proof.");
+    const ownerEntries = await readdir(ownerRoot);
+    assert.equal(ownerEntries.length, 1);
+    const ownerEntry = ownerEntries[0];
+    assert.ok(ownerEntry);
+    const runRoot = join(ownerRoot, ownerEntry);
+    assert.deepEqual(
+      JSON.parse(await readFile(join(runRoot, "proof.json"), "utf8")),
+      runReport.proof,
+    );
+    for (const file of runReport.proof.evidenceFiles)
+      assert.deepEqual(
+        await readFile(join(runRoot, file.path)),
+        bytes(file.content),
+      );
+    assert.ok(
+      (await readdir(runRoot)).every(
+        (path) => !path.startsWith("owned-scratch-"),
+      ),
+    );
+
+    const packetPath = join(scratch, "run-packet.json");
+    await writeFile(
+      packetPath,
+      encodeCanonicalJson({
+        action: "run",
+        snapshot: packet,
+        kit,
+        reviews: [],
+      }),
+      { mode: 0o600, flag: "wx" },
+    );
+    const http = JSON.parse(
+      execFileSync(
+        node24,
+        [
+          "--input-type=module",
+          "--eval",
+          driveVerificationHttp,
+          packetPath,
+          ownerRoot,
+        ],
+        {
+          cwd: installation,
+          encoding: "utf8",
+          timeout: 30_000,
+          maxBuffer: 8 * 1024 * 1024,
+        },
+      ),
+    );
+    const { run: httpRun, interrupted, unconfirmed, unsynced } = http;
+    assert.equal(httpRun.kind, runReport.kind);
+    assert.deepEqual(
+      httpRun.proof.inputManifest,
+      runReport.proof.inputManifest,
+    );
+    assert.deepEqual(httpRun.proof.kit, runReport.proof.kit);
+    assert.deepEqual(httpRun.proof.results, runReport.proof.results);
+    assert.notDeepEqual(
+      httpRun.proof.cleanup.claim,
+      runReport.proof.cleanup.claim,
+    );
+    assert.equal((await readdir(ownerRoot)).length, 5);
+    assert.equal(interrupted.kind, "run-interrupted");
+    assert.equal(interrupted.failure.kind, "packet-overflow");
+    assert.equal(unconfirmed.kind, "run-interrupted");
+    assert.equal(unconfirmed.failure.kind, "packet-overflow");
+    assert.equal(unconfirmed.receipt, null);
+    assert.equal(unsynced.kind, "run-interrupted");
+    assert.match(
+      unsynced.failure.diagnostics.join(" "),
+      /unconfirmed parent sync/u,
+    );
+    assert.equal(unsynced.receipt, null);
+    const claimed = await Promise.all(
+      (await readdir(ownerRoot)).map(async (name) => ({
+        path: join(ownerRoot, name),
+        claim: binding(await readFile(join(ownerRoot, name, "claim.json"))),
+      })),
+    );
+    const failedRun = claimed.find(
+      ({ claim }) => claim.byteSha256 === interrupted.runHandle,
+    );
+    assert.ok(failedRun);
+    const receipt = await readFile(join(failedRun.path, "interruption.json"));
+    assert.deepEqual(binding(receipt), interrupted.receipt);
+    const failedRecord = JSON.parse(receipt.toString("utf8"));
+    assert.deepEqual(failedRecord.claim, failedRun.claim);
+    assert.equal(failedRecord.failure, "packet-overflow");
+    const unreadRun = claimed.find(
+      ({ claim }) => claim.byteSha256 === unconfirmed.runHandle,
+    );
+    assert.ok(unreadRun);
+    assert.equal(
+      await readFile(join(unreadRun.path, "interruption.json"), "utf8"),
+      "existing fixture",
+    );
+    const unsyncedRun = claimed.find(
+      ({ claim }) => claim.byteSha256 === unsynced.runHandle,
+    );
+    assert.ok(unsyncedRun);
+    assert.deepEqual(await readdir(unsyncedRun.path), ["claim.json"]);
+
     const runner = join(exportRoot, ".agents/skills/verify/run.mjs");
     const doctor = JSON.parse(
       execFileSync(
@@ -225,3 +408,89 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     await rm(scratch, { recursive: true, force: true });
   }
 });
+
+const driveVerificationHttp = `
+  import assert from "node:assert/strict";
+  import fs from "node:fs";
+  import { readdir, readFile, writeFile } from "node:fs/promises";
+  import { syncBuiltinESMExports } from "node:module";
+  import { join } from "node:path";
+  import { configuredModuleVerificationTools } from "./dist/src/module-verification/compile-tool.js";
+  import { logicalFile, maximumVerificationBytes } from "./dist/src/module-verification/packets.js";
+  import { VerificationRunOwner } from "./dist/src/module-verification/run-evidence.js";
+  import { createMcpDispatcher } from "./dist/src/operations/dispatch-mcp-message.js";
+  import { startOperationsServer } from "./dist/src/operations/serve-operations.js";
+  const [, file, owner] = process.argv;
+  const packet = JSON.parse(await readFile(file, "utf8"));
+  const tools = configuredModuleVerificationTools();
+  const server = await startOperationsServer({
+    hosts: ["127.0.0.1"],
+    port: 0,
+    dispatch: createMcpDispatcher({
+      tools,
+      serverInfo: { name: "verification-fixture", title: "Verification fixture", version: "1" },
+    }),
+  });
+  try {
+    const request = async (method, params) => {
+      const response = await fetch(server.urls[0], {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      assert.equal(response.status, 200);
+      return (await response.json()).result;
+    };
+    const name = "module_verification_run";
+    const listed = await request("tools/list", {});
+    assert.ok(listed.tools.some((tool) => tool.name === name));
+    const refused = await request("tools/call", {
+      name,
+      arguments: { ...packet, kit: { ...packet.kit, digest: { ...packet.kit.digest, byteSha256: "0".repeat(64) } } },
+    });
+    assert.equal(refused.structuredContent.refusal.kind, "stale-input");
+    const run = await request("tools/call", { name, arguments: packet });
+    assert.equal(run.isError, true);
+    assert.deepEqual(JSON.parse(run.content[0].text), run.structuredContent);
+    const begin = VerificationRunOwner.prototype.begin;
+    let blockReceipt = false;
+    VerificationRunOwner.prototype.begin = async function (...args) {
+      const before = await readdir(owner);
+      const workspace = await begin.call(this, ...args);
+      const retain = workspace.retain.bind(workspace);
+      workspace.retain = async (file) => {
+        if (file.path !== "results.json") return retain(file);
+        if (blockReceipt) {
+          const created = (await readdir(owner)).filter((path) => !before.includes(path));
+          assert.equal(created.length, 1);
+          await writeFile(join(owner, created[0], "interruption.json"), "existing fixture", {flag: "wx", mode: 0o600});
+        }
+        return retain(logicalFile(file.path, Buffer.alloc(maximumVerificationBytes)));
+      };
+      return workspace;
+    };
+    const interrupted = await request("tools/call", { name, arguments: packet });
+    blockReceipt = true;
+    const unconfirmed = await request("tools/call", { name, arguments: packet });
+    const open = fs.promises.open;
+    fs.promises.open = async (...args) => {
+      const handle = await open(...args);
+      if (args[0] === owner)
+        handle.sync = async () => { throw new Error("Synthetic parent sync failure"); };
+      return handle;
+    };
+    syncBuiltinESMExports();
+    const unsynced = await request("tools/call", { name, arguments: packet }).finally(() => {
+      fs.promises.open = open;
+      syncBuiltinESMExports();
+    });
+    for (const report of [interrupted, unconfirmed, unsynced]) {
+      assert.equal(report.isError, true);
+      assert.deepEqual(JSON.parse(report.content[0].text), report.structuredContent);
+    }
+    process.stdout.write(JSON.stringify({run: run.structuredContent, interrupted: interrupted.structuredContent, unconfirmed: unconfirmed.structuredContent, unsynced: unsynced.structuredContent}));
+  } finally {
+    await server.close();
+  }
+`;

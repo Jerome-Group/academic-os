@@ -7,6 +7,7 @@ import {
   createModuleActivityTools,
   moduleActivityActions,
 } from "../module-activity/actions.js";
+import { verificationCliUsage } from "../module-verification/compile-command.js";
 import { checkProfiles } from "./checks.js";
 
 const buildPrerequisite =
@@ -99,6 +100,14 @@ const moduleVerificationTests = [
   "test/module-verification/compile-structure.test.ts",
   "test/operations/transport-json.test.ts",
 ];
+const moduleVerificationRunPrerequisites = [
+  ...moduleVerificationPrerequisites,
+  "fixed private run owner outside the synthetic installation and its exclusions",
+  "fixed installed TeX recipe and tools for build checks",
+];
+const moduleVerificationRunEffects = [
+  "owned private run evidence and temporary build files",
+];
 
 export const cliCapabilities: Capability[] = [
   {
@@ -112,12 +121,32 @@ export const cliCapabilities: Capability[] = [
     invocation:
       "node dist/src/cli.js module verification compile --input <snapshot-file|->",
     implementation: "src/module-verification/compile-command.ts",
+    usage: [verificationCliUsage.compile],
     prerequisites: moduleVerificationPrerequisites,
     reads: [
       "supplied synthetic snapshot and fixed installed release and manifest",
     ],
     result:
       "Deterministic structural kit or refusal as JSON. The kit includes a detached doctor and declared checks. Compilation writes no files or readiness records.",
+  },
+  {
+    ...cli(
+      "module verification run",
+      moduleVerificationRunEffects,
+      moduleVerificationRunPrerequisites,
+      null,
+      moduleVerificationTests,
+    ),
+    invocation:
+      "node dist/src/cli.js module verification run --input <run-packet-file|->",
+    implementation: "src/module-verification/compile-command.ts",
+    usage: [verificationCliUsage.run],
+    reads: [
+      "exact snapshot, compiled kit, installed run owner and tool recipe",
+    ],
+    riskFlags: ["writes-state"],
+    result:
+      "Returns observed checks or a refusal as JSON. Writes private proof and emits independent review requests. Exit 2 marks failed or unmet checks, a refusal, an interruption, or proof requiring local retrieval.",
   },
   {
     ...cli(
@@ -1133,6 +1162,24 @@ export function capabilityIndex() {
     health: "not-observed",
     result:
       "structuredContent and JSON text in content carry the same kit or refusal as CLI compilation. isError marks a refusal. Registered where the fixture authority is installed.",
+  });
+  actions.push({
+    id: "module_verification_run",
+    surface: "mcp",
+    invocation: "tools/call module_verification_run",
+    prerequisites: moduleVerificationRunPrerequisites,
+    reads: [
+      "exact snapshot, compiled kit, installed run owner and tool recipe",
+    ],
+    writes: moduleVerificationRunEffects,
+    riskFlags: ["writes-state"],
+    preview: null,
+    implementation: "src/module-verification/run-tool.ts",
+    tests: moduleVerificationTests,
+    status: "supported",
+    health: "not-observed",
+    result:
+      "structuredContent and JSON text in content carry the same check and proof protocol as the CLI. isError marks failed or unmet checks, a refusal, an interruption, or proof requiring local retrieval. Registered where the fixture and run owner are installed.",
   });
   for (const action of moduleActivityActions) {
     const tool = createModuleActivityTools().find(

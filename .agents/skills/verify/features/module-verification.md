@@ -1,4 +1,4 @@
-# Frozen Module evaluation evidence
+# Synthetic Module verification and frozen evaluation
 
 ## Launch
 
@@ -50,3 +50,38 @@ kit on a reordered snapshot, and that the doctor agrees on the exact file and pl
 bindings. Keep the compiled claim to kit structure. Executed feature checks,
 assessment and mathematical judgment, and candidate readiness require separate
 verification.
+
+## Owned check execution
+
+Use the same Node 24 installation. Install the accepted fixture manifest and
+the run owner anchor in that isolated installation. Bind the anchor to an
+ordinary private directory outside the installation and configured exclusions.
+Use an exact kit from that installation. The run packet contains `action: run`,
+the admitted snapshot, the complete compiled kit, and an empty `reviews` array.
+
+```sh
+node dist/src/cli.js module verification run --input "$aos_run_packet"
+```
+
+Operations lists `module_verification_run` when the same fixed files are installed.
+Call it over the isolated loopback Operations transport with the same packet.
+Compare the check outcomes, kit and input bindings. Each invocation has its own
+claim and retained evidence. A review request or failed check uses CLI exit 2
+and MCP `isError`.
+
+For TeX, build the isolated release with the exact portable recipe, executables
+and resources. Keep the compiled PDF, recorder, command transcripts and resource
+bindings under the private run owner. Check the bounded worker groups have
+exited and the scratch directory is gone. Compare retained files with the
+returned proof and the exact claim. For a retained-only response, read
+`result-receipt.json` in the private run identified by its claim digest, then
+verify the proof and request bindings. Follow the [run skill](../../module-verification-run/SKILL.md)
+for the admission and settlement model.
+
+For an interruption after reservation, match the response claim digest to the
+private run. When the receipt binding is present, read and verify
+`interruption.json`. A null receipt leaves confirmation pending.
+
+The run observes controls, naming, artifact bytes, pure activity preparation and
+an admitted TeX build. Assessment and mathematics return independent review
+requests. Record missing recipe or review prerequisites as unmet.

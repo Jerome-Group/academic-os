@@ -5,6 +5,7 @@ import type {
 } from "../controls/generated/module-verification-1.js";
 import type { SchemaOperationTool } from "../operations/types.js";
 import { compileVerificationSnapshot } from "./compile.js";
+import { moduleVerificationRunTool } from "./run-tool.js";
 import { moduleVerificationCompileToolName } from "./tool-name.js";
 import {
   malformed,
@@ -21,10 +22,17 @@ export function configuredModuleVerificationTools(): SchemaOperationTool[] {
     "release/package.json",
     "fixtures/accepted-manifests.json",
   ];
-  return process.versions.node.split(".")[0] === "24" &&
-    installed.every((name) => existsSync(new URL("./" + name, import.meta.url)))
-    ? [moduleVerificationCompileTool()]
-    : [];
+  if (
+    process.versions.node.split(".")[0] !== "24" ||
+    !installed.every((name) =>
+      existsSync(new URL("./" + name, import.meta.url)),
+    )
+  )
+    return [];
+  const tools = [moduleVerificationCompileTool()];
+  if (existsSync(new URL("./run-retention/anchor.json", import.meta.url)))
+    tools.push(moduleVerificationRunTool());
+  return tools;
 }
 
 export function moduleVerificationCompileTool(): SchemaOperationTool {

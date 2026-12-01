@@ -24,9 +24,9 @@ node --test dist/test/cli/routine-morning-cli.test.js dist/test/config/configura
 node .agents/skills/repository-repair-admission/run.mjs
 ```
 
-Require every compiled fixture, exact [source binding](coverage.json), both normal models,
+Require every compiled fixture, exact [source binding](coverage.json), all normal models,
 their deliberate counterexamples and restored runs. Read the retained `results.json`
-and six TLC logs at their original external paths.
+and TLC logs at their original external paths.
 The maintenance workflow selects the compiled fixture through its routine test area.
 Its binding assertion requires this formal record to match the tested implementation.
 
@@ -75,3 +75,33 @@ The mutable resume route retains its reconciliation and rollout preconditions. V
 dedicated checkout and versioned service installation separately from the compiled fixture.
 
 Refresh source hashes, model/chart and compiled mutation evidence together after covered changes.
+
+## Protected merge admission
+
+Run the built policy observer, controller and conclusion fixtures.
+
+```sh
+node --test dist/test/routine/repository-repair-protected-merge.test.js \
+  dist/test/routine/repository-repair.test.js \
+  dist/test/routine/repository-repair-conclusion.test.js
+```
+
+The observer reads GitHub's active rules for this repository's protected `main`, with matching
+PR, base and head observations. Classic branch protection must be explicitly disabled.
+It binds the rules digest and requires successful exact-head
+checks or statuses for the observed contexts. GitHub App restrictions require verified
+check-run provenance. Unknown rules, unavailable or partial results, and moved authority
+retain the published repair for a later re-observation. The controller keeps the full local
+check and independent review gates. The provider still decides the protected squash merge.
+
+Run the model [ProtectedMergeAdmission.tla](ProtectedMergeAdmission.tla) with
+[protected-merge.cfg](protected-merge.cfg) and compare [its chart](protected-merge-chart.mmd).
+The two negative configurations must violate `MergeRequiresObservedPolicy` and
+`MergeRequiresRequiredChecks`. Replay each in compiled scratch by ignoring the policy
+reread or treating a missing check as successful. Require the drift and missing-check
+assertions to fail, then restore and rerun.
+
+The model bounds one admission of a previously published repair and one observed discrepancy.
+It abstracts GitHub reads and merges. Compiled fixtures check fixed repository scope,
+pagination, unavailable policy, local receipt reuse, and exact head and base binding.
+The protected provider remains responsible for changes after the final observation.

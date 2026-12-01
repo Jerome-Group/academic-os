@@ -33,11 +33,10 @@ import {
   runRepositoryRepairSession,
 } from "../../src/routine/repository-repair-session.js";
 import {
-  REQUIRED_REPOSITORY_CHECKS,
   type RepositoryCandidate,
-  type RepositoryPullRequestState,
   type RepositoryRepairPorts,
 } from "../../src/routine/repository-repair-types.js";
+import { conformanceReady } from "../support/repository-repair-hosted-state.js";
 
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), "repo-repair-test-"));
@@ -49,19 +48,7 @@ async function fixture() {
   const fixtureRoot = await realpath(fixtureRootPath);
   const calls: string[] = [];
   let checks = 0;
-  const state: RepositoryPullRequestState = {
-    head: "candidate",
-    base: "base",
-    open: true,
-    owned: true,
-    ready: true,
-    unresolvedThreads: 0,
-    checks: REQUIRED_REPOSITORY_CHECKS.map((name) => ({
-      name,
-      head: "candidate",
-      state: "SUCCESS",
-    })),
-  };
+  const state = conformanceReady("candidate", "base");
   const ports: RepositoryRepairPorts = {
     snapshot: async () => ({
       base: "base",
@@ -256,6 +243,27 @@ test("pending exact-head checks resume without another implementer", async () =>
     await f.close();
   }
 });
+test("unavailable protection retains the exact published checkpoint for a read-only retry", async () => {
+  const f = await fixture();
+  try {
+    const available = f.ports.pullRequest;
+    f.ports.pullRequest = async () => undefined;
+    const result = await runRepositoryRepair(f.input);
+    assert.equal(result.code, "protected-merge-not-ready");
+    assert.equal(f.calls.includes("merge"), false);
+    const before = await readRepositoryRepairStatus(f.input.privateStateRoot);
+    assert.equal(before.stage, "awaiting-checks");
+    assert.equal(before.report?.head, "candidate");
+    assert.equal(before.report?.pullRequest, 2);
+
+    f.calls.length = 0;
+    f.ports.pullRequest = available;
+    assert.equal((await runRepositoryRepair(f.input)).outcome, "merged");
+    assert.deepEqual(f.calls, ["merge", "conclude"]);
+  } finally {
+    await f.close();
+  }
+});
 test("unknown publish outcome holds lock and next run cannot duplicate publication", async () => {
   const f = await fixture();
   try {
@@ -283,26 +291,46 @@ test("unknown publish outcome holds lock and next run cannot duplicate publicati
   }
 });
 test("head/base/pending/unknown/thread failures refuse protected merge", () => {
-  const checks = REQUIRED_REPOSITORY_CHECKS.map((name) => ({
-    name,
-    head: "head",
-    state: "SUCCESS",
-  }));
-  const good = {
-    head: "head",
-    base: "base",
-    owned: true,
-    open: true,
-    ready: true,
-    unresolvedThreads: 0,
-    checks,
+  const good = conformanceReady("head", "base");
+  const { protection } = good;
+  assert.ok(protection);
+  const added = {
+    ...good,
+    protection: {
+      ...protection,
+      requiredChecks: [
+        ...protection.requiredChecks,
+        { name: "second check", integrationId: null },
+      ],
+    },
+  };
+  const [first] = good.checks;
+  assert.ok(first);
+  const both = {
+    ...added,
+    checks: [first, { ...first, name: "second check" }],
   };
   assert.equal(repositoryMergeReady(good, "head", "base"), true);
+  assert.equal(repositoryMergeReady(both, "head", "base"), true);
   for (const bad of [
     { ...good, head: "other" },
     { ...good, base: "moved" },
+    { ...good, ready: false },
     { ...good, unresolvedThreads: 1 },
-    { ...good, checks: checks.map((x) => ({ ...x, state: "SKIPPED" })) },
+    { ...good, protection: null },
+    { ...good, protection: { ...protection, base: "moved" } },
+    { ...good, protection: { ...protection, requiredChecks: [] } },
+    { ...good, checks: [] },
+    { ...good, checks: [{ ...first, head: "other" }] },
+    { ...good, checks: [{ ...first, state: "INCOMPLETE" as const }] },
+    {
+      ...good,
+      checks: [
+        first,
+        { ...first, kind: "status" as const, state: "INCOMPLETE" as const },
+      ],
+    },
+    added,
   ])
     assert.equal(repositoryMergeReady(bad, "head", "base"), false);
 });
@@ -509,6 +537,9 @@ test("critical normative/safety/check implementation and mirrored tests remain o
     "src/mounted/write.ts",
     "src/config/types.ts",
     "src/capabilities/checks.ts",
+    "src/routine/repository-repair-protected-merge.ts",
+    "test/routine/repository-repair-protected-merge.test.ts",
+    "test/support/repository-repair-hosted-state.ts",
     "scripts/check-contract-rule-coverage.mjs",
     "test/contract/a.test.ts",
     "src/routine/codex-module-session.ts",

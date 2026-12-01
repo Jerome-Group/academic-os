@@ -16,10 +16,8 @@ import {
   renderRepositoryRepairIssue,
   runRepositoryProcess,
 } from "../../src/routine/repository-repair-adapters.js";
-import {
-  REQUIRED_REPOSITORY_CHECKS,
-  type RepositoryRepairPorts,
-} from "../../src/routine/repository-repair-types.js";
+import { type RepositoryRepairPorts } from "../../src/routine/repository-repair-types.js";
+import { conformanceReady } from "../support/repository-repair-hosted-state.js";
 
 const conclusion = {
   issue: 42,
@@ -284,19 +282,7 @@ test("public controller refuses substituted publication ownership before any rem
         }
         return { head: reviewedHead, reviewer, approved: true, findings: [] };
       },
-      pullRequest: async () => ({
-        head,
-        base: head,
-        open: true,
-        owned: true,
-        ready: true,
-        unresolvedThreads: 0,
-        checks: REQUIRED_REPOSITORY_CHECKS.map((name) => ({
-          name,
-          head,
-          state: "SUCCESS",
-        })),
-      }),
+      pullRequest: async () => conformanceReady(head, head),
       merge: async () => conclusion.mergeCommit,
       merged: async () => true,
       rollout: async () => ({ postmergeVerified: true, rolledOut: true }),
@@ -529,19 +515,7 @@ for (const mode of ["no-op-comment", "lost-comment-response"])
         findings: [],
       }),
       publish: async () => 43,
-      pullRequest: async () => ({
-        head: "candidate",
-        base: "base",
-        open: true,
-        owned: true,
-        ready: true,
-        unresolvedThreads: 0,
-        checks: REQUIRED_REPOSITORY_CHECKS.map((name) => ({
-          name,
-          head: "candidate",
-          state: "SUCCESS",
-        })),
-      }),
+      pullRequest: async () => conformanceReady("candidate", "base"),
       merge: async () => conclusion.mergeCommit,
       merged: async () => true,
       rollout: async () => ({ postmergeVerified: true, rolledOut: true }),

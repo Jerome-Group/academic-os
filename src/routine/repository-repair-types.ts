@@ -41,6 +41,17 @@ export interface RepositoryReview {
   findings: string[];
 }
 
+export interface RepositoryRequiredCheck {
+  name: string;
+  integrationId: number | null;
+}
+
+export interface RepositoryHostedCheck extends RepositoryRequiredCheck {
+  kind: "run" | "status";
+  head: string;
+  state: "SUCCESS" | "INCOMPLETE";
+}
+
 export interface RepositoryPullRequestState {
   head: string;
   base: string;
@@ -48,7 +59,12 @@ export interface RepositoryPullRequestState {
   owned: boolean;
   ready: boolean;
   unresolvedThreads: number;
-  checks: { name: string; head: string; state: string }[];
+  protection: {
+    base: string;
+    rulesSha256: string;
+    requiredChecks: RepositoryRequiredCheck[];
+  } | null;
+  checks: RepositoryHostedCheck[];
 }
 
 export interface RepositoryRepairPorts {
@@ -86,7 +102,7 @@ export interface RepositoryRepairPorts {
     fingerprint: string;
     head: string;
   }): Promise<number>;
-  pullRequest(number: number): Promise<RepositoryPullRequestState>;
+  pullRequest(number: number): Promise<RepositoryPullRequestState | undefined>;
   merge(number: number, head: string): Promise<string>;
   merged(number: number, head: string, merge: string): Promise<boolean>;
   conclude(input: {
@@ -104,15 +120,3 @@ export interface RepositoryRepairPorts {
     evidence: string,
   ): Promise<{ postmergeVerified: boolean; rolledOut: boolean }>;
 }
-
-export const REQUIRED_REPOSITORY_CHECKS = [
-  "lint",
-  "checks",
-  "format",
-  "conformance / check",
-  "privacy",
-  "typecheck",
-  "templates",
-  "rule-coverage",
-  "test",
-] as const;

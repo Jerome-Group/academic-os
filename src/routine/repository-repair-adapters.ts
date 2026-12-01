@@ -34,9 +34,13 @@ import { FULL_CHECK_PROFILE_TIMEOUT_MS } from "../capabilities/checks.js";
 import type {
   RepositoryCandidate,
   RepositoryCheckEvidence,
-  RepositoryPullRequestState,
   RepositoryRepairPorts,
 } from "./repository-repair-types.js";
+
+import {
+  observeProtectedRepairPullRequest,
+  repairRepository,
+} from "./repository-repair-protected-merge.js";
 
 const sha = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
@@ -69,14 +73,16 @@ export function createRepositoryRepairPorts(input: {
     if (r.code !== 0) throw new Error("Repository git operation failed.");
     return r.output.trim();
   };
-  const gh = async (args: string[]) => {
+  const gh = async (args: string[], timeoutMs?: number) => {
     const r = await runRepositoryProcess({
       executable: input.ghPath,
       args,
       cwd: input.repositoryRoot,
       cleanEnvironment: false,
+      ...(timeoutMs === undefined ? {} : { timeoutMs }),
     });
-    if (r.code !== 0) throw new Error("Repository GitHub operation failed.");
+    if (r.code !== 0 || r.outputTruncated)
+      throw new Error("Repository GitHub operation failed.");
     return r.output;
   };
   async function checked(
@@ -447,89 +453,45 @@ export function createRepositoryRepairPorts(input: {
       return number;
     },
     pullRequest: async (number) => {
-      let state: RepositoryPullRequestState | undefined;
       for (let n = 0; n < 16; n++) {
-        const p = JSON.parse(
-          await gh([
-            "pr",
-            "view",
-            String(number),
-            "--json",
-            "headRefOid,baseRefOid,headRefName,state,isCrossRepository,mergeStateStatus,statusCheckRollup",
-          ]),
-        ) as {
-          headRefOid: string;
-          baseRefOid: string;
-          headRefName: string;
-          state: string;
-          isCrossRepository: boolean;
-          mergeStateStatus: string;
-          statusCheckRollup: {
-            name?: string;
-            context?: string;
-            conclusion?: string;
-            state?: string;
-          }[];
-        };
-        const threads = JSON.parse(
-          await gh([
-            "api",
-            "graphql",
-            "-f",
-            "query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){pageInfo{hasNextPage}nodes{isResolved}}}}}",
-            "-f",
-            "owner=Jerome-Group",
-            "-f",
-            "name=academic-os",
-            "-F",
-            `number=${number}`,
-          ]),
-        );
-        const t = threads.data.repository.pullRequest.reviewThreads as {
-          pageInfo: { hasNextPage: boolean };
-          nodes: { isResolved: boolean }[];
-        };
-        state = {
-          head: p.headRefOid,
-          base: p.baseRefOid,
-          open: p.state === "OPEN",
-          owned:
-            !p.isCrossRepository &&
-            p.headRefName.startsWith("codex/daily-repair-"),
-          ready: p.mergeStateStatus === "CLEAN",
-          unresolvedThreads: t.pageInfo.hasNextPage
-            ? 1
-            : t.nodes.filter((x) => !x.isResolved).length,
-          checks: p.statusCheckRollup.map((c) => ({
-            name: c.name ?? c.context ?? "",
-            head: p.headRefOid,
-            state: c.conclusion ?? c.state ?? "UNKNOWN",
-          })),
-        };
+        const state = await observeProtectedRepairPullRequest(
+          (args) => gh(args, 30_000),
+          number,
+        ).catch(() => undefined);
         if (
+          !state ||
           state.ready ||
           !state.open ||
-          state.checks.some((c) =>
-            ["FAILURE", "CANCELLED", "TIMED_OUT"].includes(c.state),
-          )
+          !state.owned ||
+          state.unresolvedThreads > 0 ||
+          n === 15
         )
-          break;
-        if (n < 15) await sleep(30_000);
+          return state;
+        await sleep(30_000);
       }
-      if (!state) throw new Error("PR state unavailable.");
-      return state;
+      return undefined;
     },
     merge: async (number, head) => {
       await gh([
         "pr",
         "merge",
         String(number),
+        "--repo",
+        repairRepository,
         "--squash",
         "--match-head-commit",
         head,
       ]);
       const p = JSON.parse(
-        await gh(["pr", "view", String(number), "--json", "mergeCommit"]),
+        await gh([
+          "pr",
+          "view",
+          String(number),
+          "--repo",
+          repairRepository,
+          "--json",
+          "mergeCommit",
+        ]),
       );
       if (typeof p.mergeCommit?.oid !== "string")
         throw new Error("Merge outcome unknown.");
@@ -543,6 +505,8 @@ export function createRepositoryRepairPorts(input: {
           String(number),
           "--json",
           "state,headRefOid,mergeCommit",
+          "--repo",
+          repairRepository,
         ]),
       );
       return (

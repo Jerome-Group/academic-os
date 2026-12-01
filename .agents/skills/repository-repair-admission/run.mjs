@@ -69,6 +69,24 @@ for (const [name, config, spec, broken] of [
     "AdvanceRequiresDedicatedFreshMain",
   ],
   ["tracking-restored", "tracking.cfg", "DedicatedCheckout.tla"],
+  ["protected-merge", "protected-merge.cfg", "ProtectedMergeAdmission.tla"],
+  [
+    "protected-merge-ignore-rules",
+    "protected-merge-ignore-rules.cfg",
+    "ProtectedMergeAdmission.tla",
+    "MergeRequiresObservedPolicy",
+  ],
+  [
+    "protected-merge-ignore-checks",
+    "protected-merge-ignore-checks.cfg",
+    "ProtectedMergeAdmission.tla",
+    "MergeRequiresRequiredChecks",
+  ],
+  [
+    "protected-merge-restored",
+    "protected-merge.cfg",
+    "ProtectedMergeAdmission.tla",
+  ],
 ]) {
   const states = join(evidence, `${name}-states`);
   await mkdir(states);

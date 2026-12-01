@@ -1,0 +1,12 @@
+---
+title: "Protected repository repair merge"
+---
+stateDiagram-v2
+  s0: Exact reviewed repair published
+  s1: Hosted protections observed
+  s2: Published repair retained
+  s3: Protected squash merge eligible
+  [*] --> s0
+  s0 --> s1: read effective rules and exact-head checks
+  s1 --> s2: check base, protection, required checks and conversations
+  s1 --> s3: check base, protection, required checks and conversations

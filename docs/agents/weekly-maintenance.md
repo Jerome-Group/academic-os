@@ -126,6 +126,12 @@ regression. Dependency, workflow, security, credential, normative contract, skil
 changes require ordinary reviewed repository work. Model output supplies a candidate; the controller
 owns issues, commits, publication, exact-head checks and protected squash merge. Branch protection,
 fresh base, resolved review findings and threads, and every required check remain merge gates.
+The controller reads the effective rules for the exact protected `Jerome-Group/academic-os`
+main and candidate base. Require classic branch protection to be explicitly disabled.
+Require strict hosted checks, squash and conversation resolution. Verify each required context against the exact candidate head,
+including any configured GitHub App. Unavailable, partial, changed or unsupported policy
+retains the published repair for later observation. Keep full local checks and independent
+reviews alongside this hosted gate.
 
 Changed code and checks execute under the installed Codex sandbox with network disabled and temp
 variables rooted in an exclusive private fixture area alongside the checkout. Exact grants cover

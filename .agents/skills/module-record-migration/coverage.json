@@ -3,8 +3,8 @@
   "sourceBlobs": {
     "src/commands/migration-preview-context-command.ts": "18856d4662d8f9e42b31c025d4d7f0dc0def77b1",
     "src/migration/context-preview-spans.ts": "590bf32544f668bd256f687c537108bd7c420b15",
-    "src/migration/preview-module-context.ts": "5b6dd74fb7c4f6d8e19afccc5cba59dbf09ba92f",
-    "test/migration/context-preview-cli.test.ts": "694854d74a7d17cc7223a86eba35afd551183aaa",
+    "src/migration/preview-module-context.ts": "3ff53825e068adbd5285c1bbb7e8f4a2c5429bbd",
+    "test/migration/context-preview-cli.test.ts": "6e3cd6342954394d1ee9dd32ca0143092c8cdd34",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
     "scripts/generate-control-types.mjs": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
@@ -109,9 +109,9 @@
     "src/migration/learning-workspace-plan.ts": "3bb27c8deb7b6a8d38125a9e65c8953ef06a9773",
     "test/migration/learning-workspace-cli.test.ts": "717561091a0ef4839f185d38a38b2b536fdbd6a3",
     "src/controls/schemas/module-data-1.schema.json": "f2c13a233efa24e3b780e693ca20be6c7229a9be",
-    "src/migration/context-review/candidate.ts": "9fcd7dc66470d2e93017c93bb07701610a53ade4",
-    "src/migration/context-review/propose-context-records.ts": "2752d467cda8a1f5364a9385ea5ca65d781dac85",
-    "src/migration/context-review/review-module-context.ts": "b95c5a2ddf75bd753f4b5d2f8a217daba3ffe1cc",
+    "src/migration/context-review/candidate.ts": "bcf692c8ffa0b41f643ee6280ca197d79e37644c",
+    "src/migration/context-review/propose-context-records.ts": "d36b8b9583d4e434f9697c95ad3f5e4b9ffbc3ba",
+    "src/migration/context-review/review-module-context.ts": "96c1a7a71ef9d1ff872058c3cdf359c8cc02adf5",
     "src/migration/context-review/schemas/module-context-review-1.schema.json": "457488afa1d2b7ee17f024cd299eeb195bd3de12",
     "src/migration/context-review/generated/module-context-review-1.d.ts": "6f7a808fe4fb761c03b68b54dbe61bc0df4f601d",
     "src/migration/context-review/generated/schemas.ts": "40a74b15871c484e7e8bd6152d9ad7ed12aa69aa",
@@ -119,6 +119,7 @@
     "src/migration/context-review/check-context-transition.ts": "dfd9dd295cea5e36f28d6af1b863f1093b78c861",
     "src/migration/context-review/context-transition-graph.ts": "2e8f98b01fb65a1d8049a6f482511b20627f474b",
     "src/migration/context-review/generated/module-context-transition-plan-1.d.ts": "99f5b6e3f3b7923377bdbdce03c15e326fe03180",
-    "src/migration/context-review/schemas/module-context-transition-plan-1.schema.json": "b61838d01c11901025c857f827e551dd74b4fc75"
+    "src/migration/context-review/schemas/module-context-transition-plan-1.schema.json": "b61838d01c11901025c857f827e551dd74b4fc75",
+    "src/migration/context-preview-projection.ts": "d76c6d160d79d40cca4eed524af3755839a8fbef"
   }
 }

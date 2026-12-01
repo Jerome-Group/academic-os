@@ -1,13 +1,24 @@
 import { digest } from "../../controls/canonical-json.js";
 import type { RecordRequest } from "../activate-module-records.js";
-import { observeReviewedContext } from "./review-module-context.js";
+import {
+  type ContextProposalInput,
+  observeContextProposalInputs,
+  reviewObservedContext,
+} from "./review-module-context.js";
 
 export async function proposeContextRecords(
   input: RecordRequest & { candidatePath: string },
 ) {
-  const { report, candidate, selector } = await observeReviewedContext(input);
-  if (report.outcome === "refused") return report;
-  if (report.outcome === "needs-review" || !candidate || !selector)
+  const captured = await observeContextProposalInputs(input);
+  if ("report" in captured) return captured.report;
+  return compileContextRecordProposal(captured);
+}
+
+export function compileContextRecordProposal(input: ContextProposalInput) {
+  const reviewed = reviewObservedContext(input);
+  if (reviewed.kind === "refused") return reviewed.report;
+  const { report, candidate, selector } = reviewed;
+  if (report.outcome === "needs-review")
     return {
       schemaVersion: 1,
       outcome: "refused" as const,

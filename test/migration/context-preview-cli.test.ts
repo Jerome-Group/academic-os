@@ -5,8 +5,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   symlink,
@@ -18,13 +18,17 @@ import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { digest } from "../../src/controls/canonical-json.js";
 import type { ModuleRecordSelector } from "../../src/controls/generated/module-record-selector-1.js";
+import { recordSelectorPath } from "../../src/controls/record-selection.js";
+import type { ControlObservation } from "../../src/controls/types.js";
 import type { ContextSpan } from "../../src/migration/context-preview-spans.js";
 import type { ModuleContextReview } from "../../src/migration/context-review/generated/module-context-review-1.js";
 import type { ModuleContextTransitionPlan } from "../../src/migration/context-review/generated/module-context-transition-plan-1.js";
+import { compileContextRecordProposal } from "../../src/migration/context-review/propose-context-records.js";
+import { OperationalError } from "../../src/operational-error.js";
 import {
+  moduleCode as canonicalModuleCode,
   generationPath,
   headPath,
-  moduleCode as canonicalModuleCode,
 } from "../controls/fixtures.js";
 import {
   controlFor,
@@ -542,6 +546,10 @@ test("compiled Context transition binds the exact offering, decisions and archiv
   await retain(wholeId, context);
   await retain(selectorId, selectorBytes);
   const originalPaths = new Map<string, string>();
+  const sourceFiles: ControlObservation[] = [
+    { kind: "file", path: recordSelectorPath, bytes: selectorBytes },
+    { kind: "file", path: "CONTEXT.md", bytes: context },
+  ];
   for (const role of [
     "definition",
     "source-map",
@@ -550,12 +558,105 @@ test("compiled Context transition binds the exact offering, decisions and archiv
   ] as const) {
     const sha = selector.records[role];
     assert.ok(sha);
-    const bytes = await readFile(
-      join(f.moduleRoot, ".academic-os/module-records", role, `${sha}.json`),
-    );
+    const path = `.academic-os/module-records/${role}/${sha}.json`;
+    const bytes = await readFile(join(f.moduleRoot, path));
     assert.equal(hash(bytes), sha);
+    sourceFiles.push({ kind: "file", path, bytes });
     originalPaths.set(role, await retain(originalRecords[role], bytes));
   }
+  const sourceObservation = {
+    target: {
+      module: canonicalModuleCode,
+      academicYear: selector.identity.academicYear,
+      semester: "Y1S1",
+    },
+    files: sourceFiles,
+    candidateBytes: await readFile(f.path),
+  };
+  const compile = compileContextRecordProposal;
+  assert.deepEqual(compile(sourceObservation), proposal);
+  assert.deepEqual(
+    Reflect.apply(compile, undefined, [
+      {
+        ...sourceObservation,
+        target: { module: canonicalModuleCode, semester: "Y1S1" },
+      },
+    ]),
+    { schemaVersion: 1, outcome: "refused", code: "definition-mismatch" },
+  );
+  assert.deepEqual(
+    compile({
+      ...sourceObservation,
+      target: { ...sourceObservation.target, academicYear: "2026-2027" },
+    }),
+    { schemaVersion: 1, outcome: "refused", code: "definition-mismatch" },
+  );
+  assert.deepEqual(
+    compile({
+      ...sourceObservation,
+      files: sourceFiles.map((file) =>
+        file.path === "CONTEXT.md"
+          ? { ...file, bytes: Buffer.concat([context, Buffer.from("\n")]) }
+          : file,
+      ),
+    }),
+    { schemaVersion: 1, outcome: "refused", code: "stale-preview" },
+  );
+  assert.deepEqual(
+    compile({
+      ...sourceObservation,
+      files: [
+        ...sourceFiles,
+        { kind: "file", path: recordSelectorPath, bytes: selectorBytes },
+      ],
+    }),
+    {
+      schemaVersion: 1,
+      outcome: "refused",
+      code: "ambiguous-context-observations",
+    },
+  );
+  assert.throws(
+    () =>
+      compile({
+        ...sourceObservation,
+        files: sourceFiles.filter(
+          ({ path }) => !path.includes("/task-register/"),
+        ),
+      }),
+    (error: unknown) =>
+      error instanceof OperationalError && error.code === "invalid-target",
+  );
+  const revisedCandidate = Buffer.from(
+    JSON.stringify({
+      ...f.candidate,
+      decisions: [
+        {
+          ...decision,
+          rationale: "A revised decision with the same exact source.",
+        },
+      ],
+    }),
+  );
+  const revisedProposal = compile({
+    ...sourceObservation,
+    candidateBytes: revisedCandidate,
+  });
+  assert.equal(revisedProposal.outcome, "proposed");
+  assert.equal(revisedProposal.candidateSha256, hash(revisedCandidate));
+  assert.equal(
+    revisedProposal.records.decisions.record.decisions[0]?.rationale,
+    "A revised decision with the same exact source.",
+  );
+  assert.notEqual(revisedProposal.proposalSha256, proposal.proposalSha256);
+  assert.deepEqual(
+    compile({
+      ...sourceObservation,
+      files: [],
+      candidateBytes: Buffer.from("{"),
+    }),
+    { schemaVersion: 1, outcome: "refused", code: "candidate-schema" },
+  );
   const intervalBytes = context.subarray(range.startByte, range.endByte);
   const interval = await retain(range.id, intervalBytes);
 

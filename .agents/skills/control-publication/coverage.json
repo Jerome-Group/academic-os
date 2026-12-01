@@ -998,10 +998,7 @@
   "contextTransitionCheckMaintenance": {
     "baseRevision": "d75c139bdc15965fcf183fe0b89cb53b888467f0",
     "productRevision": "9ed54c459cb69adce5ae0fe5937c1ccfdf3843c2",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts",
-      "src/cli.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts", "src/cli.ts"],
     "previousSourceHashes": {
       "src/capabilities/catalog.ts": "2ab86f389a96adcc6526572dcfee0c62c4a3f354e98768f633eed0f6173d6f41",
       "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a"

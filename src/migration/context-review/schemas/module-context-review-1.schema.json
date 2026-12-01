@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:academic-os:module-context-review:1",
+  "title": "ModuleContextReview",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "module-context-review" },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "module": { "type": "string", "pattern": "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+        "semester": { "type": "string", "minLength": 1 },
+        "academicYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{4}$" },
+        "contractVersion": { "const": 9 }
+      },
+      "required": ["module", "semester", "academicYear", "contractVersion"]
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "selected" },
+        "selectorSha256": { "$ref": "#/definitions/hash" },
+        "definitionSha256": { "$ref": "#/definitions/hash" }
+      },
+      "required": ["kind", "selectorSha256", "definitionSha256"]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": { "const": "CONTEXT.md" },
+        "byteLength": { "type": "integer", "minimum": 1, "maximum": 262144 },
+        "sha256": { "$ref": "#/definitions/hash" }
+      },
+      "required": ["path", "byteLength", "sha256"]
+    },
+    "previewSha256": { "$ref": "#/definitions/hash" },
+    "spans": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/disposition" },
+      "minItems": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^evidence:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          "startByte": { "$ref": "#/definitions/offset" },
+          "endByte": { "$ref": "#/definitions/offset" }
+        },
+        "required": ["id", "startByte", "endByte"]
+      }
+    },
+    "terms": {
+      "type": "array",
+      "items": { "$ref": "urn:academic-os:module-data:1#/definitions/term" }
+    },
+    "decisions": {
+      "type": "array",
+      "items": { "$ref": "urn:academic-os:module-data:1#/definitions/decision" }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "target",
+    "authority",
+    "source",
+    "previewSha256",
+    "spans",
+    "evidence",
+    "terms",
+    "decisions"
+  ],
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "offset": { "type": "integer", "minimum": 0, "maximum": 262144 },
+    "disposition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["seed-scaffold", "whitespace", "unresolved"] },
+            "startByte": { "$ref": "#/definitions/offset" },
+            "endByte": { "$ref": "#/definitions/offset" }
+          },
+          "required": ["kind", "startByte", "endByte"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "term" },
+            "startByte": { "$ref": "#/definitions/offset" },
+            "endByte": { "$ref": "#/definitions/offset" },
+            "termId": {
+              "type": "string",
+              "pattern": "^term:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+            }
+          },
+          "required": ["kind", "startByte", "endByte", "termId"]
+        }
+      ]
+    }
+  }
+}

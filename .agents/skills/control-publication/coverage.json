@@ -23,8 +23,8 @@
     "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
-    "scripts/generate-control-types.mjs": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
-    "src/capabilities/catalog.ts": "50537e1213fac348912b96178f17db6459ab90658664d121657dbd81788feb8d",
+    "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
+    "src/capabilities/catalog.ts": "a7001107fb6096f469141d4763f76660fc14cc872831a91b19945d4fec30ab34",
     "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
@@ -980,6 +980,19 @@
       "src/capabilities/catalog.ts": "d49370cd57ba6bc8786639d2637c2708c99d8503b35b6b02eb6024ec6dfd2897"
     },
     "classification": "Adds the separate read-only Context preview dispatch and capability entry. Publication actions, arguments and product behavior are unchanged.",
+    "proofLimit": "Applicability refresh only. Full native proof keeps its recorded revision."
+  },
+  "contextCandidateReviewMaintenance": {
+    "baseRevision": "2ea5ab998b95f80bbd8907bb2628a91704d3085f",
+    "coveredChanges": [
+      "scripts/generate-control-types.mjs",
+      "src/capabilities/catalog.ts"
+    ],
+    "previousSourceHashes": {
+      "scripts/generate-control-types.mjs": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
+      "src/capabilities/catalog.ts": "50537e1213fac348912b96178f17db6459ab90658664d121657dbd81788feb8d"
+    },
+    "classification": "Adds a separate Context candidate schema group and preview option. Publication schema generation, actions and runtime retain their behavior.",
     "proofLimit": "Applicability refresh only. Full native proof keeps its recorded revision."
   }
 }

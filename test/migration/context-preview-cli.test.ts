@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
+  lstat,
   mkdir,
   mkdtemp,
   readFile,
@@ -14,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import type { ContextSpan } from "../../src/migration/context-preview-spans.js";
+import type { ModuleContextReview } from "../../src/migration/context-review/generated/module-context-review-1.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const moduleCode = "AB1234";
@@ -289,15 +292,15 @@ test("configured Context preview refuses absent, unsafe, malformed or competing 
   );
 });
 
-for (const changed of ["source", "selector"] as const) {
-  test(`configured Context preview refuses ${changed} drift after first observation`, async (t) => {
-    const f = await fixture(t);
-    await f.select();
-    const destination = changed === "source" ? f.context : f.selector;
-    const hook = join(f.root, "change-context-input.mjs");
-    await writeFile(
-      hook,
-      `
+async function changeInputHook(
+  f: Awaited<ReturnType<typeof fixture>>,
+  changed: "source" | "selector",
+) {
+  const destination = changed === "source" ? f.context : f.selector;
+  const hook = join(f.root, "change-context-input.mjs");
+  await writeFile(
+    hook,
+    `
       import fs from "node:fs/promises";
       import { syncBuiltinESMExports } from "node:module";
       const open = fs.open;
@@ -315,9 +318,16 @@ for (const changed of ["source", "selector"] as const) {
       };
       syncBuiltinESMExports();
     `,
-    );
+  );
+  return { NODE_OPTIONS: `--import=${pathToFileURL(hook).href}` };
+}
+
+for (const changed of ["source", "selector"] as const) {
+  test(`configured Context preview refuses ${changed} drift after first observation`, async (t) => {
+    const f = await fixture(t);
+    await f.select();
     const result = await runCliWithEnvironment(
-      { NODE_OPTIONS: `--import=${pathToFileURL(hook).href}` },
+      await changeInputHook(f, changed),
       ...f.preview,
     );
     assert.equal(result.exitCode, 2, result.stdout + result.stderr);
@@ -326,5 +336,315 @@ for (const changed of ["source", "selector"] as const) {
       outcome: "refused",
       code: "preview-input-changed",
     });
+  });
+}
+
+const literal = "- **Résumé** — Placement cue \u{1F4D6}\r\n";
+
+async function reviewFixture(t: TestContext, unresolved = false) {
+  const source = `${template.replaceAll("\n", "\r\n")}\r\n${literal}${unresolved ? "\r\nUnsupported local convention." : ""}`;
+  const f = await fixture(t, source);
+  await f.select();
+  const result = await runCli(...f.preview);
+  assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+  const preview: Pick<
+    ModuleContextReview,
+    "source" | "authority" | "target"
+  > & {
+    planSha256: string;
+    spans: ContextSpan[];
+  } = JSON.parse(result.stdout);
+  const observed = preview.spans.find((span) => span.kind === "term-candidate");
+  assert.ok(observed);
+  const { startByte, endByte } = observed;
+  assert.equal(
+    Buffer.from(source).subarray(startByte, endByte).toString(),
+    literal,
+  );
+  const termId = "term:local-record";
+  const decisionId = "decision:recognize-local-record";
+  const evidenceId = "evidence:legacy-term";
+  const spans = preview.spans.map(({ startByte, endByte, kind }) =>
+    kind === "term-candidate"
+      ? { kind: "term" as const, startByte, endByte, termId }
+      : { kind, startByte, endByte },
+  );
+  const [first, ...tail] = spans;
+  assert.ok(first);
+  const candidate: ModuleContextReview = {
+    kind: "module-context-review",
+    schemaVersion: 1,
+    target: preview.target,
+    authority: preview.authority,
+    source: preview.source,
+    previewSha256: preview.planSha256,
+    spans: [first, ...tail],
+    evidence: [{ id: evidenceId, startByte, endByte }],
+    terms: [
+      {
+        id: termId,
+        term: observed.term,
+        meaning: observed.meaning,
+        avoid: [],
+        consequences: [
+          { kind: "distinction", value: "Distinguish the local record." },
+        ],
+        decision: { kind: "decision", id: decisionId },
+        evidence: [{ kind: "evidence", id: evidenceId }],
+        supersedes: [],
+      },
+    ],
+    decisions: [
+      {
+        id: decisionId,
+        status: "proposed",
+        rationale: "Consider carrying forward the literal local term.",
+        scope: { domain: "terminology", subjects: [termId] },
+        consequences: [
+          { kind: "distinguish", subject: termId, value: observed.term },
+        ],
+        evidence: [{ kind: "evidence", id: evidenceId }],
+        supersedes: [],
+      },
+    ],
+  };
+  const path = join(f.root, "context-review.json");
+  const put = async (value: unknown) =>
+    writeFile(path, JSON.stringify(value), { mode: 0o600 });
+  await put(candidate);
+  return {
+    ...f,
+    review: [...f.preview, "--candidate", path],
+    candidate,
+    path,
+    put,
+    source,
+  };
+}
+
+async function snapshotTree(root: string) {
+  const paths = (await readdir(root, { recursive: true })).sort();
+  return Promise.all(
+    paths.map(async (path) => {
+      const absolute = join(root, path);
+      const entry = await lstat(absolute);
+      return {
+        path,
+        inode: entry.ino,
+        mode: entry.mode,
+        digest: entry.isFile() ? hash(await readFile(absolute)) : null,
+      };
+    }),
+  );
+}
+
+test("compiled Context review validates exact candidate bytes and preserves all inputs", async (t) => {
+  for (const unresolved of [false, true]) {
+    await t.test(
+      unresolved
+        ? "unsupported content remains unresolved"
+        : "typed literal evidence",
+      async (t) => {
+        const f = await reviewFixture(t, unresolved);
+        const before = await snapshotTree(f.root);
+        const result = await runCli(...f.review);
+        assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+        assert.deepEqual(JSON.parse(result.stdout), {
+          schemaVersion: 1,
+          outcome: unresolved ? "needs-review" : "validated",
+          authority: "unadmitted",
+          previewSha256: f.candidate.previewSha256,
+          candidateSha256: hash(await readFile(f.path)),
+          counts: {
+            terms: 1,
+            decisions: 1,
+            spans: f.candidate.spans.length,
+            unresolved: Number(unresolved),
+          },
+        });
+        assert.equal((await runCli(...f.review)).stdout, result.stdout);
+        assert.deepEqual(await snapshotTree(f.root), before);
+      },
+    );
+  }
+});
+
+test("compiled Context review refuses invalid typed candidates without writing", async (t) => {
+  const f = await reviewFixture(t, true);
+  async function refused(code: string) {
+    const before = await snapshotTree(f.root);
+    const result = await runCli(...f.review);
+    assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      schemaVersion: 1,
+      outcome: "refused",
+      code,
+    });
+    assert.deepEqual(await snapshotTree(f.root), before);
+  }
+  const { candidate } = f;
+  const [term] = candidate.terms;
+  const [decision] = candidate.decisions;
+  const [evidence] = candidate.evidence;
+  assert.ok(term && decision && evidence);
+  const [first, second, ...rest] = candidate.spans;
+  assert.ok(second);
+  for (const [name, value, code] of [
+    [
+      "dropped span",
+      { spans: [first, second, ...rest.slice(0, -1)] },
+      "candidate-spans",
+    ],
+    [
+      "overlapping span",
+      { spans: [first, { ...second, startByte: 0 }, ...rest] },
+      "candidate-spans",
+    ],
+    [
+      "unsupported text promoted",
+      {
+        spans: candidate.spans.map((span) =>
+          span.kind === "unresolved"
+            ? { ...span, kind: "term", termId: term.id }
+            : span,
+        ),
+      },
+      "candidate-spans",
+    ],
+    [
+      "changed literal",
+      { terms: [{ ...term, meaning: "Different meaning" }] },
+      "candidate-spans",
+    ],
+    [
+      "forged evidence range",
+      { evidence: [{ ...evidence, startByte: 1 }] },
+      "candidate-spans",
+    ],
+    ["dangling decision", { decisions: [] }, "candidate-graph"],
+    ["dangling evidence", { evidence: [] }, "candidate-graph"],
+    [
+      "caller approval",
+      { decisions: [{ ...decision, status: "accepted" }] },
+      "candidate-graph",
+    ],
+    ["duplicate identity", { terms: [term, term] }, "candidate-graph"],
+    [
+      "supersession cycle",
+      {
+        decisions: [
+          { ...decision, supersedes: [{ kind: "decision", id: decision.id }] },
+        ],
+      },
+      "candidate-graph",
+    ],
+    [
+      "alternate offering",
+      { target: { ...candidate.target, academicYear: "2026-2027" } },
+      "stale-preview",
+    ],
+    [
+      "changed Definition digest",
+      {
+        authority: { ...candidate.authority, definitionSha256: "f".repeat(64) },
+      },
+      "stale-preview",
+    ],
+    [
+      "changed preview digest",
+      { previewSha256: "f".repeat(64) },
+      "stale-preview",
+    ],
+    [
+      "typed records from another schema",
+      { schemaVersion: 2 },
+      "candidate-schema",
+    ],
+  ] as const) {
+    await t.test(name, async () => {
+      await f.put({ ...candidate, ...value });
+      await refused(code);
+    });
+  }
+  await t.test("duplicate JSON key", async () => {
+    await writeFile(f.path, '{"schemaVersion":1,"schemaVersion":1}');
+    await refused("candidate-schema");
+  });
+});
+
+test("compiled Context review refuses stale source and selection, leaving current authority unchanged", async (t) => {
+  const f = await reviewFixture(t);
+  const selector = await readFile(f.selector);
+  const selected = JSON.parse(selector.toString());
+  const sourceMap =
+    '{"kind":"source-map","record":{"units":[]},"schemaVersion":1}\n';
+  const sourceMapDigest = hash(sourceMap);
+  const records = join(f.moduleRoot, ".academic-os/module-records/source-map");
+  await mkdir(records, { recursive: true });
+  await writeFile(join(records, `${sourceMapDigest}.json`), sourceMap);
+  selected.records["source-map"] = sourceMapDigest;
+  for (const [name, change, code] of [
+    [
+      "source changed",
+      () =>
+        writeFile(
+          f.context,
+          f.source.replace("Placement cue", "Placement act"),
+        ),
+      "stale-preview",
+    ],
+    [
+      "selector changed",
+      () => writeFile(f.selector, `${JSON.stringify(selected)}\n`),
+      "stale-preview",
+    ],
+    [
+      "legacy still previews",
+      () => rm(f.selector),
+      "requires-selected-contract-9",
+    ],
+  ] as const) {
+    await t.test(name, async () => {
+      await writeFile(f.context, f.source);
+      await writeFile(f.selector, selector);
+      await change();
+      const before = await snapshotTree(f.root);
+      const result = await runCli(...f.review);
+      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        schemaVersion: 1,
+        outcome: "refused",
+        code,
+      });
+      assert.deepEqual(await snapshotTree(f.root), before);
+      assert.equal((await runCli(...f.preview)).exitCode, 0);
+    });
+  }
+});
+
+for (const changed of ["source", "selector"] as const) {
+  test(`compiled Context review refuses same-byte ${changed} replacement during observation`, async (t) => {
+    const f = await reviewFixture(t);
+    const hook = await changeInputHook(f, changed);
+    const before = await snapshotTree(f.root);
+    const result = await runCliWithEnvironment(hook, ...f.review);
+    assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      schemaVersion: 1,
+      outcome: "refused",
+      code: "preview-input-changed",
+    });
+    const after = await snapshotTree(f.root);
+    const replaced =
+      changed === "source" ? "CONTEXT.md" : "01 Module Records.json";
+    assert.notEqual(
+      after.find(({ path }) => path.endsWith(replaced))?.inode,
+      before.find(({ path }) => path.endsWith(replaced))?.inode,
+    );
+    const ioEffects = (snapshot: typeof before) =>
+      snapshot.map((entry) =>
+        entry.path.endsWith(replaced) ? { ...entry, inode: 0 } : entry,
+      );
+    assert.deepEqual(ioEffects(after), ioEffects(before));
   });
 }

@@ -7,6 +7,7 @@
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
     "src/contract/artifact-homes.ts": "4f859c6ce3943eb7756a5a6bfca9b7bdf2e47dda",
     "src/contract/learning-workspace.ts": "1429d6c7a1e0437896ce1f5743d9f6e418ec4f5d",
+    "src/contract/mount-artifacts.ts": "6889a8297467cc28dc9816d4cce0666a9f1469d2",
     "src/contract/pinned-documents.ts": "d3971b31cc8be083f16a941020e4cccd0443be94",
     "src/contract/task-register.ts": "24c98c6d0076fad24971897f4b4f926dd7c030a8",
     "src/contract/textbook-register.ts": "3cc6d35888e79afab7787cf82196ea69b445cd7e",
@@ -16,8 +17,8 @@
     "src/controls/generated/schemas.ts": "0c11486ec98fdc74c733b7154880be4f1aff974e",
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
     "src/migration/native-artifact-plan/compile.ts": "8a6de461020d717dba3c638c2124a4999105dbc4",
-    "src/migration/native-artifact-plan/input.ts": "8373d286cdda3cf14e0f63a72c1f550ba26133a9",
-    "src/migration/native-artifact-plan/retention.ts": "fef8dd2b61212ac38b83c59a20b8ac697f81ea82",
+    "src/migration/native-artifact-plan/input.ts": "60fc094c11c5ae0187eb185d1679c57f255369c9",
+    "src/migration/native-artifact-plan/retention.ts": "845f5aae7f4b400a0197c9e33466b63cde1acf81",
     "src/migration/read-migration-packet.ts": "5fc1c4812b5d87b639e9cbb1c9b988ee73bc6a73",
     "src/module-activity/generated/schemas.ts": "e3899999832b92cbdee4f573489d46aca451de46",
     "src/naming/artifact-metadata.ts": "de901b3872c1ed0973d57ac1094336b8f6a3a684",
@@ -32,7 +33,7 @@
     "src/naming/resolve-artifact-names.ts": "257457a309a9cbb9af585b3930d82c13b82989f0",
     "src/naming/schema-registry.ts": "b8d945aa1ccd05bdf5efaaf34b834968b93b36a6",
     "src/naming/unicode.ts": "68148f1b638881329f9a55bb6be0e72c0461ebc1",
-    "test/migration/native-artifact-plan-cli.test.ts": "b3e5ea19251e836446d75c006e408bd7c545c277",
+    "test/migration/native-artifact-plan-cli.test.ts": "cb56e1b61b961506db2ddca35205335e5dc6bb95",
     "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc"
   },
   "files": {

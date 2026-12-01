@@ -10,12 +10,21 @@
 // put there under a name Finder happens to use.
 const FINDER_ICON_FILENAME = "Icon\r";
 
-export function isMountArtifact(entry: {
+type MountEntry = {
   name: string;
   isFile: boolean;
   size?: number;
-}): boolean {
-  if (!entry.isFile) return false;
-  if (entry.name.startsWith(".")) return true;
-  return entry.name === FINDER_ICON_FILENAME && entry.size === 0;
+};
+
+export function isFinderIconMountArtifact(entry: MountEntry): boolean {
+  return (
+    entry.isFile && entry.name === FINDER_ICON_FILENAME && entry.size === 0
+  );
+}
+
+export function isMountArtifact(entry: MountEntry): boolean {
+  return (
+    (entry.isFile && entry.name.startsWith(".")) ||
+    isFinderIconMountArtifact(entry)
+  );
 }

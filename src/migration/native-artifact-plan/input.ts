@@ -26,9 +26,15 @@ export type RegularMember = {
 };
 export type SourceMember = Directory | RegularMember;
 
+const retentionReasons = [
+  "reserved-control",
+  "unchanged-material",
+  "mount-artifact",
+] as const;
+
 export type RetainedMember = {
   pathHex: string;
-  reason: "reserved-control" | "unchanged-material";
+  reason: (typeof retentionReasons)[number];
   evidence: [string, ...string[]];
 };
 
@@ -103,7 +109,7 @@ const validatePacket = new Ajv({ strict: true }).compile<
         maxItems: maximumMembers,
         items: object({
           pathHex,
-          reason: { enum: ["reserved-control", "unchanged-material"] },
+          reason: { enum: retentionReasons },
           evidence: {
             type: "array",
             minItems: 1,

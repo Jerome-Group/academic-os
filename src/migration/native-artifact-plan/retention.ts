@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { moduleControlPaths } from "../../conformance/control-paths.js";
 import { artifactHomes } from "../../contract/artifact-homes.js";
 import { learningWorkspacePaths } from "../../contract/learning-workspace.js";
+import { isFinderIconMountArtifact } from "../../contract/mount-artifacts.js";
 import {
   moduleAgentMetadataDirectory,
   universalStructurePaths,
@@ -21,6 +23,7 @@ import {
 } from "../../naming/unicode.js";
 import type { RegularMember, RetainedMember, SourceMember } from "./input.js";
 
+const emptyByteSha256 = createHash("sha256").digest("hex");
 const structure = [...universalStructurePaths, ...learningWorkspacePaths];
 const reservedPaths = new Set(
   [
@@ -77,18 +80,14 @@ function retainedPathKey(path: string): string | undefined {
     : undefined;
 }
 
-type RetainedOperation =
-  | {
-      kind: "archive-control";
-      source: RegularMember;
-      evidence: string[];
-    }
+type RetainedOperation = { source: RegularMember; evidence: string[] } & (
+  | { kind: "archive-control" }
+  | { kind: "archive-mount-artifact" }
   | {
       kind: "copy-retained-regular";
-      source: RegularMember;
       destinationPath: string;
-      evidence: string[];
-    };
+    }
+);
 
 export function planRetainedMembers(
   members: readonly SourceMember[],
@@ -110,6 +109,26 @@ export function planRetainedMembers(
     if (source.pathHex === "") continue;
     const path = decodePath(source.pathHex);
     if (path === undefined) return undefined;
+    const disposition = pending.get(source.pathHex);
+    if (disposition?.reason === "mount-artifact") {
+      if (
+        source.kind !== "regular" ||
+        !isFinderIconMountArtifact({
+          name: path.slice(path.lastIndexOf("/") + 1),
+          isFile: true,
+          size: source.byteLength,
+        }) ||
+        source.byteSha256 !== emptyByteSha256
+      )
+        return undefined;
+      operations.set(source.pathHex, {
+        kind: "archive-mount-artifact",
+        source,
+        evidence: [...disposition.evidence].sort(compareNames),
+      });
+      pending.delete(source.pathHex);
+      continue;
+    }
     const key = retainedPathKey(path);
     if (
       key === undefined ||
@@ -121,7 +140,6 @@ export function planRetainedMembers(
       return undefined;
     if (source.kind === "directory") continue;
     const reserved = reservedPaths.has(key) || key.startsWith(".academic-os/");
-    const disposition = pending.get(source.pathHex);
     if (disposition === undefined) {
       if (reserved) return undefined;
       continue;

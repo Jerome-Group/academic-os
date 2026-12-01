@@ -103,6 +103,14 @@ try {
     await runMigrationContextTransitionCommand(arguments_.slice(1), json);
   } else if (
     arguments_[0] === "migration" &&
+    arguments_[1] === "plan-native-artifacts"
+  ) {
+    const { runMigrationPlanNativeArtifactsCommand } = await import(
+      "./commands/migration-plan-native-artifacts-command.js"
+    );
+    await runMigrationPlanNativeArtifactsCommand(arguments_.slice(1));
+  } else if (
+    arguments_[0] === "migration" &&
     arguments_[1] === "stage-textbook"
   ) {
     await runMigrationStageTextbookCommand(arguments_.slice(1), json);

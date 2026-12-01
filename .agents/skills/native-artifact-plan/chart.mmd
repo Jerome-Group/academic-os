@@ -1,0 +1,19 @@
+---
+title: "Native artifact plan compilation"
+---
+stateDiagram-v2
+  s0: Check source observation
+  s1: Refuse the packet
+  s2: Check distinct destination and occupancy
+  s3: Check classification coverage
+  s4: Resolve the complete naming set
+  s5: Emit an unadmitted plan
+  [*] --> s0
+  s0 --> s1: check fails
+  s0 --> s2: check passes
+  s2 --> s1: check fails
+  s2 --> s3: check passes
+  s3 --> s1: check fails
+  s3 --> s4: check passes
+  s4 --> s1: check fails
+  s4 --> s5: check passes

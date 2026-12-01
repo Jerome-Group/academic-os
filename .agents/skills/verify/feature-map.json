@@ -49,6 +49,10 @@
         "module-verification-structure"
       ]
     },
+    "native-artifact-plan": {
+      "workflows": ["discovery"],
+      "formalSkills": ["native-artifact-plan"]
+    },
     "native-inventory": {
       "workflows": ["discovery"],
       "formalSkills": ["native-inventory"]

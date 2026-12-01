@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/capabilities/catalog.ts": "edf385fe42afd3d45e451f9d0696b72d02d71359",
+    "src/cli.ts": "91aa29a512c1375b7ccef6913750d0d569c914c9",
+    "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
+    "src/contract/artifact-homes.ts": "4f859c6ce3943eb7756a5a6bfca9b7bdf2e47dda",
+    "src/controls/canonical-json.ts": "990e94441e4ffce0c9632de5dcb486546d885bf4",
+    "src/controls/generated/schemas.ts": "0c11486ec98fdc74c733b7154880be4f1aff974e",
+    "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
+    "src/migration/native-artifact-plan/compile.ts": "d4c9dcc35a83d6da299ee36abc310eb2efa7da1a",
+    "src/migration/native-artifact-plan/input.ts": "d0c09a6896346f76dc21ed9b18a5c167c7252040",
+    "src/migration/read-migration-packet.ts": "5fc1c4812b5d87b639e9cbb1c9b988ee73bc6a73",
+    "src/module-activity/generated/schemas.ts": "e3899999832b92cbdee4f573489d46aca451de46",
+    "src/naming/artifact-metadata.ts": "de901b3872c1ed0973d57ac1094336b8f6a3a684",
+    "src/naming/collisions.ts": "aadba661076f2ddab4e0a27bc5c2e4dc1d5ca97a",
+    "src/naming/destinations.ts": "7348876e7a54a1ff3003e5d5bcbe1da0ddfcf8dc",
+    "src/naming/filename.ts": "c51ad5dd46499035479cb9d2cde6a36082f29a6f",
+    "src/naming/generated/schemas.ts": "6c4d8708018c76735f89fdb7cab2fd938e1db75a",
+    "src/naming/generated/unicode-16.ts": "497788e3792f3b1584ad2c1c8cb60c371f32c27c",
+    "src/naming/index.ts": "7023d29bf3522a63d3dae6b960cb689e73ef1120",
+    "src/naming/legacy-filename.ts": "f5f7b6220164604c41fcec32bd99bcc3893a5a36",
+    "src/naming/render-artifact-path.ts": "a9487ab7c3a4f6e6da164f308749b08e987bf087",
+    "src/naming/resolve-artifact-names.ts": "257457a309a9cbb9af585b3930d82c13b82989f0",
+    "src/naming/schema-registry.ts": "b8d945aa1ccd05bdf5efaaf34b834968b93b36a6",
+    "src/naming/unicode.ts": "68148f1b638881329f9a55bb6be0e72c0461ebc1",
+    "test/migration/native-artifact-plan-cli.test.ts": "c659e5fec9623974bd812254ce4a9a0a8abfd808",
+    "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc"
+  },
+  "files": {
+    "src/naming/temporal-tokens.ts": {
+      "gitBlob": "223a1daac188c863605aee346bbd0ca0e5654947",
+      "sha256": "c0912d21a0bf28d993a09638ce91e1fa3fde0817299e686250c936f8b0673588"
+    }
+  }
+}

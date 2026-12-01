@@ -257,14 +257,25 @@ test("plans mixed artifact, retained file and reserved-control dispositions", as
     bindChangedMembers(reservedDirectoryFile),
   );
 
-  const malformedDestination = structuredClone(packet);
-  const wrongKind = [{ kind: "file" as const, path: "00 Module Admin" }];
-  malformedDestination.destination.occupiedPaths = wrongKind;
-  malformedDestination.naming.occupiedPaths = wrongKind;
-  await refuse(malformedDestination, "invalid-retention", {
-    source: sourceSha256,
-    destination: hash(canonical(malformedDestination.destination)),
-  });
+  for (const wrongKind of [
+    [{ kind: "file", path: "00 Module Admin" }],
+    [
+      { kind: "directory", path: ".academic-os" },
+      { kind: "file", path: ".academic-os/module-records" },
+    ],
+    [
+      { kind: "directory", path: "docs" },
+      { kind: "file", path: "docs/adr" },
+    ],
+  ] satisfies (typeof packet.destination.occupiedPaths)[]) {
+    const malformedDestination = structuredClone(packet);
+    malformedDestination.destination.occupiedPaths = wrongKind;
+    malformedDestination.naming.occupiedPaths = wrongKind;
+    await refuse(malformedDestination, "invalid-retention", {
+      source: sourceSha256,
+      destination: hash(canonical(malformedDestination.destination)),
+    });
+  }
 
   const undecodableDirectory = structuredClone(packet);
   undecodableDirectory.source.members.push({

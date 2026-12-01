@@ -12,7 +12,11 @@ import { OperationalError } from "../operational-error.js";
 import { encodeCanonicalJson, sha256 } from "./canonical-json.js";
 import type { ModuleJsonRecord } from "./generated/module-json-record-1.js";
 import type { ModuleRecordSelector } from "./generated/module-record-selector-1.js";
-import { moduleHeadPath, recordSelectorPath } from "./authority-paths.js";
+import {
+  moduleHeadPath,
+  moduleRecordDirectory,
+  recordSelectorPath,
+} from "./authority-paths.js";
 export { recordSelectorPath } from "./authority-paths.js";
 import {
   validateModuleJsonRecord,
@@ -57,7 +61,7 @@ export function selectedRecordReferences(selector: ModuleRecordSelector) {
           {
             kind,
             digest,
-            path: `.academic-os/module-records/${kind}/${digest}.json`,
+            path: `${moduleRecordDirectory}/${kind}/${digest}.json`,
           },
         ],
   );

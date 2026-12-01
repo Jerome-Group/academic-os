@@ -1,7 +1,11 @@
 import { moduleControlPaths } from "../../conformance/control-paths.js";
 import { artifactHomes } from "../../contract/artifact-homes.js";
+import { learningWorkspacePaths } from "../../contract/learning-workspace.js";
+import { universalStructurePaths } from "../../contract/universal-structure.js";
 import {
+  moduleGenerationDirectory,
   moduleHeadPath,
+  moduleRecordDirectory,
   recordSelectorPath,
 } from "../../controls/authority-paths.js";
 import { isSafeRelativePath } from "../../naming/destinations.js";
@@ -13,17 +17,25 @@ import {
 } from "../../naming/unicode.js";
 import type { RegularMember, RetainedMember, SourceMember } from "./input.js";
 
+const structure = [...universalStructurePaths, ...learningWorkspacePaths];
 const reservedPaths = new Set(
   [
     ...Object.values(moduleControlPaths),
+    ...structure.filter(([, kind]) => kind === "file").map(([path]) => path),
     moduleHeadPath,
     recordSelectorPath,
   ].map(collisionKey),
 );
 const reservedDirectories = new Set([
-  ".academic-os",
   ...Array.from(reservedPaths).flatMap(parentPaths),
-  ...Object.values(artifactHomes)
+  ...[
+    ...Object.values(artifactHomes),
+    ...structure
+      .filter(([, kind]) => kind === "directory")
+      .map(([path]) => path),
+    moduleRecordDirectory,
+    moduleGenerationDirectory,
+  ]
     .map(collisionKey)
     .flatMap((path) => [path, ...parentPaths(path)]),
 ]);

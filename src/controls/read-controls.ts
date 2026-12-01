@@ -28,7 +28,10 @@ import {
 
 import { safeRelativePath } from "./safe-relative-path.js";
 export { safeRelativePath } from "./safe-relative-path.js";
-import { moduleHeadPath } from "./authority-paths.js";
+import {
+  moduleGenerationDirectory,
+  moduleHeadPath,
+} from "./authority-paths.js";
 export { moduleHeadPath } from "./authority-paths.js";
 
 export function readControls(
@@ -80,7 +83,7 @@ export function readControls(
         "moduleCode does not match the observed target.",
       ),
     );
-  const generationRoot = `.academic-os/control-generations/${head.generation.id}`;
+  const generationRoot = `${moduleGenerationDirectory}/${head.generation.id}`;
   const generationPath = `${generationRoot}/generation.json`;
   if (head.generation.file !== generationPath)
     diagnostics.push(

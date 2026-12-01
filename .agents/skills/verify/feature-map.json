@@ -7,7 +7,12 @@
     },
     "discovery-imports": {
       "workflows": ["discovery", "imports"],
-      "formalSkills": ["capability-discovery", "import-receipts", "yaml-format"]
+      "formalSkills": [
+        "capability-discovery",
+        "import-receipts",
+        "repository-publication-boundary",
+        "yaml-format"
+      ]
     },
     "folder-lifecycle": {
       "workflows": ["recovery"],

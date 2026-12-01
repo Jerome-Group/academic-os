@@ -188,28 +188,39 @@ it("rejects private Calendar workspace and provider-response files", () => {
 });
 
 it("admits only the exact distributed cheatsheet assets and still scans their content", () => {
-  const path = "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex";
+  const paths = [
+    "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex",
+  ];
   assert.deepEqual(
-    findPublicationBoundaryViolations([
-      { path, contents: "\\documentclass{article}" },
-    ]),
+    findPublicationBoundaryViolations(
+      paths.map((path) => ({ path, contents: "\\documentclass{article}" })),
+    ),
     [],
   );
+  const neighboringPaths = [
+    "skills/cheatsheet/assets/neighbor.tex",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen-copy.tex",
+    "modules/AB1234/mathematics-cheatsheet-finals-specimen.tex",
+  ];
   assert.deepEqual(
-    findPublicationBoundaryViolations([
-      { path: "skills/cheatsheet/assets/neighbor.tex", contents: "" },
-    ]),
-    [
-      {
-        path: "skills/cheatsheet/assets/neighbor.tex",
-        kind: "academic-content",
-      },
-    ],
+    findPublicationBoundaryViolations(
+      neighboringPaths.map((path) => ({ path, contents: "" })),
+    ),
+    neighboringPaths.map((path) => ({ path, kind: "academic-content" })),
   );
+  const privateKeyMarker = ["-----BEGIN", " PRIVATE KEY-----"].join("");
   assert.deepEqual(
-    findPublicationBoundaryViolations([
-      { path, contents: "% Exercise 1: actual course work" },
+    findPublicationBoundaryViolations(
+      paths.map((path) => ({
+        path,
+        contents: `% Exercise 1: simulated content\n${privateKeyMarker}`,
+      })),
+    ),
+    paths.flatMap((path) => [
+      { path, kind: "academic-content" },
+      { path, kind: "credential" },
     ]),
-    [{ path, kind: "academic-content" }],
   );
 });

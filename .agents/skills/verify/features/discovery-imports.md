@@ -69,6 +69,9 @@ and template changes require `templates`, including the synthetic cheatsheet jou
 ownership changes require the formal skill and `formal`. `full` runs the repository gate. The
 publication, Module activity, and publication formal profiles have separate commands.
 
+Run [repository publication boundary](../../repository-publication-boundary/SKILL.md) after
+changing publication classification or the distributed TeX path list.
+
 For workflow or prose changes, run relevant checks and compare source bytes with retained proof.
 Repeat heavy behavioral, template or formal checks when their source, selection or assertions
 change. Record unchanged bindings and the exact earlier evidence when reusing a prior result.

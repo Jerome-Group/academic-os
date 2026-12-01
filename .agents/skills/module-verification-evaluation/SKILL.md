@@ -53,3 +53,13 @@ reference multiplicity, indexes and retained raw inputs as one receipt-closure c
 The compiled fixture covers all 24 frozen cases and three mechanical checker records.
 Platform isolation, real checker execution, reviewer independence and semantic
 evaluation require their own evidence.
+
+## Installed custody
+
+Run [EvaluationCustody.tla](EvaluationCustody.tla) with `custody.cfg`.
+Run `custody-ignore-release.cfg` and `custody-ignore-selector.cfg` and require
+each to violate `AcceptedQualifiedSnapshot`. The model uses two release and
+selector identities and allows either to change between the command's reads.
+The compiled status fixture replaces each identity during evidence validation.
+Require the command to refuse both replacements and pass after exact restoration.
+Acceptance describes the checked observations of that invocation.

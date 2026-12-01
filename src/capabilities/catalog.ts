@@ -171,6 +171,29 @@ export const cliCapabilities: Capability[] = [
       "Returns observed checks or a refusal as JSON. Writes private proof and emits independent review requests. Exit 2 marks failed or unmet checks, a refusal, an interruption, or proof requiring local retrieval.",
   },
   {
+    id: "module verification evaluation status",
+    surface: "script",
+    invocation:
+      "node dist/src/module-verification/evaluation-status-command.js",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "fixed installed verification release",
+    ],
+    reads: [
+      "installed release and independently installed evaluation selector and bound evidence",
+    ],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "src/module-verification/evaluation-status-command.ts",
+    tests: ["test/module-verification/evaluation-invocation.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Reports accepted, missing, stale, or refused evaluation custody for the installed release as JSON. The receipt applies to the returned kit bindings. Candidate readiness requires separate run and individual review evidence.",
+  },
+  {
     ...cli(
       "learning exercise",
       [],

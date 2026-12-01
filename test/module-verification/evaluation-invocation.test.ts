@@ -1,10 +1,28 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
   encodeCanonicalJson,
   freezeBytes,
 } from "../../src/controls/canonical-json.js";
-import type { LogicalFile } from "../../src/controls/generated/module-verification-1.js";
+import type {
+  LogicalFile,
+  ReleasePacket,
+} from "../../src/controls/generated/module-verification-1.js";
 import {
   binding,
   type Binding,
@@ -14,6 +32,7 @@ import {
   loadAcceptedEvaluation,
   type EvaluationAcceptanceOwner,
 } from "../../src/module-verification/evaluation.js";
+import { releaseAnchor } from "../../src/module-verification/release.js";
 
 type Change =
   | "accepted-manifest"
@@ -66,7 +85,8 @@ type Change =
 
 function evaluationFixture(
   change?: Change | "shared-reference" | "reordered-checker-execution",
-): EvaluationAcceptanceOwner {
+  runtimeBytes = encodeCanonicalJson({ release: "stable-runtime" }),
+): EvaluationAcceptanceOwner & { files: ReadonlyMap<string, Uint8Array> } {
   const files = new Map<string, Uint8Array>();
   const stash = (raw: Uint8Array): Binding => {
     const digest = binding(raw);
@@ -80,7 +100,7 @@ function evaluationFixture(
     content: freezeBytes(encodeCanonicalJson(value)),
   });
   const annotate = change && change !== "accepted-manifest";
-  const runtimeRelease = retained({ release: "stable-runtime" });
+  const runtimeRelease = stash(runtimeBytes);
   const kitNames = ["alpha", "beta"];
   if (change === "unevaluated-kit") kitNames.push("unused");
   const kits = kitNames.map((name) => {
@@ -476,6 +496,7 @@ function evaluationFixture(
       "coordinator-authority-and-context-separation-not-offline-authenticated",
   });
   return {
+    files,
     acceptedEvaluation: () => accepted,
     read: (digest) => {
       const bytes = files.get(digest.byteSha256);
@@ -507,6 +528,210 @@ test("an absent independent anchor cannot authorize evidence reads", () => {
     }),
     undefined,
   );
+});
+
+test("built evaluation status reads only fixed exact custody for the installed release", () => {
+  const installation = mkdtempSync(
+    join(realpathSync(tmpdir()), "module-evaluation-status-"),
+  );
+  try {
+    const source = join(process.cwd(), "dist", "src");
+    const installed = join(installation, "dist", "src");
+    const owner = join(installation, "module-verification-acceptance");
+    const files = join(owner, "files");
+    const anchor = join(owner, "anchor.json");
+    const release = join(
+      installed,
+      "module-verification",
+      "release",
+      "package.json",
+    );
+    const command = join(
+      installed,
+      "module-verification",
+      "evaluation-status-command.js",
+    );
+    cpSync(source, installed, { recursive: true });
+    writeFileSync(join(installation, "package.json"), '{"type":"module"}');
+    symlinkSync(
+      join(process.cwd(), "node_modules"),
+      join(installation, "node_modules"),
+      "dir",
+    );
+    const read = (
+      kind: string,
+      args: string[] = [],
+      nodeArgs: string[] = [],
+    ) => {
+      const result = spawnSync(
+        process.execPath,
+        [...nodeArgs, command, ...args],
+        {
+          cwd: tmpdir(),
+          env: {
+            ...process.env,
+            ACADEMIC_OS_VERIFICATION_ACCEPTANCE:
+              "/nonexistent/caller-authority",
+          },
+          encoding: "utf8",
+          timeout: 15_000,
+        },
+      );
+      assert.ifError(result.error);
+      assert.equal(
+        result.status,
+        kind === "evaluation-accepted" ? 0 : 2,
+        result.stdout + result.stderr,
+      );
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.kind, kind, result.stdout);
+      return report;
+    };
+    const select = (accepted: Binding | undefined) =>
+      writeFileSync(
+        anchor,
+        encodeCanonicalJson({
+          protocol: "module-verification-evaluation-custody/1",
+          accepted: accepted ?? null,
+        }),
+        { mode: 0o600 },
+      );
+    const install = (fixture: ReturnType<typeof evaluationFixture>) => {
+      for (const [digest, bytes] of fixture.files)
+        writeFileSync(join(files, digest), bytes, { mode: 0o600 });
+      select(fixture.acceptedEvaluation());
+    };
+    const fingerprint = () => [
+      binding(readFileSync(anchor)),
+      ...readdirSync(files)
+        .sort()
+        .map((name) => ({
+          name,
+          binding: binding(readFileSync(join(files, name))),
+        })),
+    ];
+    const runtime = readFileSync(release);
+    assert.deepEqual(
+      read("evaluation-missing").runtimeRelease,
+      binding(runtime),
+    );
+    assert.deepEqual(readdirSync(installation).sort(), [
+      "dist",
+      "node_modules",
+      "package.json",
+    ]);
+    mkdirSync(owner, { mode: 0o700 });
+    mkdirSync(files, { mode: 0o700 });
+    select(undefined);
+    read("evaluation-missing");
+    const stale = evaluationFixture();
+    install(stale);
+    const staleReport = read("evaluation-stale");
+    assert.deepEqual(staleReport.expected, binding(runtime));
+    assert.deepEqual(
+      staleReport.observed,
+      loadAcceptedEvaluation(stale)?.manifest.runtimeRelease,
+    );
+    const current = evaluationFixture(undefined, runtime);
+    install(current);
+    const before = fingerprint();
+    const accepted = read("evaluation-accepted");
+    assert.deepEqual(accepted.runtimeRelease, binding(runtime));
+    assert.deepEqual(accepted.acceptedEvaluation, current.acceptedEvaluation());
+    assert.deepEqual(
+      accepted.evaluatedKits,
+      loadAcceptedEvaluation(current)?.manifest.evaluatedKits,
+    );
+    read("refused", ["--acceptance", anchor]);
+    assert.deepEqual(fingerprint(), before);
+    const acceptedBinding = current.acceptedEvaluation();
+    assert.ok(acceptedBinding);
+    const selectedFile = join(files, acceptedBinding.byteSha256);
+    const installedAnchor = join(
+      installed,
+      "module-verification",
+      "release",
+      "anchor.json",
+    );
+    const originalAnchor = readFileSync(installedAnchor);
+    const packageValue: ReleasePacket = JSON.parse(runtime.toString("utf8"));
+    const replacement = {
+      ...packageValue,
+      runtimeDescriptor: freezeBytes(
+        encodeCanonicalJson({
+          protocol: "module-verification-runtime/1",
+          executable: true,
+          scope: "test-replacement",
+        }),
+      ),
+    };
+    const drift = (entries: Map<string, Uint8Array>) => {
+      const hook = join(installation, "drift.mjs");
+      const statements = [...entries].map(([path, bytes], index) => {
+        const payload = join(installation, `drift-payload-${index}`);
+        writeFileSync(payload, bytes);
+        return `fs.writeFileSync(${JSON.stringify(path)}, fs.readFileSync(${JSON.stringify(payload)}));`;
+      });
+      writeFileSync(
+        hook,
+        [
+          'import fs from "node:fs";',
+          'import {syncBuiltinESMExports} from "node:module";',
+          "const original = fs.openSync;",
+          "let changed = false;",
+          "fs.openSync = function(path, ...args) {",
+          `  if (!changed && path === ${JSON.stringify(selectedFile)}) {`,
+          "    changed = true;",
+          ...statements,
+          "  }",
+          "  return original(path, ...args);",
+          "};",
+          "syncBuiltinESMExports();",
+        ].join("\n"),
+      );
+      return read("refused", [], ["--import", hook]);
+    };
+    const runtimeDrift = drift(
+      new Map([
+        [release, encodeCanonicalJson(replacement)],
+        [installedAnchor, encodeCanonicalJson(releaseAnchor(replacement))],
+      ]),
+    );
+    assert.equal(runtimeDrift.refusal.kind, "stale-input");
+    writeFileSync(release, runtime);
+    writeFileSync(installedAnchor, originalAnchor);
+    const anchorDrift = drift(
+      new Map([
+        [
+          anchor,
+          encodeCanonicalJson({
+            protocol: "module-verification-evaluation-custody/1",
+            accepted: null,
+          }),
+        ],
+      ]),
+    );
+    assert.match(
+      anchorDrift.refusal.diagnostics[0],
+      /fixed evaluation custody anchor/u,
+    );
+    select(acceptedBinding);
+    assert.deepEqual(fingerprint(), before);
+    chmodSync(selectedFile, 0o644);
+    read("refused");
+    chmodSync(selectedFile, 0o600);
+    const payload = readFileSync(selectedFile);
+    writeFileSync(selectedFile, Buffer.concat([payload, Buffer.from("\n")]));
+    read("refused");
+    writeFileSync(selectedFile, payload);
+    const substitution = join(installation, "detached-manifest");
+    writeFileSync(substitution, payload, { mode: 0o600 });
+    rmSync(selectedFile);
+    symlinkSync(substitution, selectedFile);
+    read("refused");
+  } finally {
+    rmSync(installation, { recursive: true });
+  }
 });
 
 test("accepts shared frozen references with exact multiplicity in any receipt order", () => {

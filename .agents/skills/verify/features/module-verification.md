@@ -101,3 +101,23 @@ private run. When the receipt binding is present, read and verify
 The run observes controls, naming, artifact bytes, pure activity preparation and
 an admitted TeX build. Assessment and mathematics return independent review
 requests. Record missing recipe or review prerequisites as unmet.
+
+## Installed evaluation custody
+
+Run the status command from the built installation.
+
+```sh
+node dist/src/module-verification/evaluation-status-command.js
+```
+
+The command reads the fixed `module-verification-acceptance/` directory at the
+installation root. Use owner-only directories and files. An independently
+installed `anchor.json` uses protocol `module-verification-evaluation-custody/1`
+and an `accepted` exact byte binding or `null`. The `files/` directory holds
+each bound artifact under its lowercase SHA-256 filename. Keep the selector
+and evidence in the private installation.
+
+Exit 0 reports the accepted manifest, exact runtime and evaluated kit bindings.
+Exit 2 reports missing or stale evaluation or refuses invalid custody.
+Candidate readiness also requires retained execution proof and separately
+accepted individual reviews.

@@ -12,7 +12,8 @@ import { OperationalError } from "../operational-error.js";
 import { encodeCanonicalJson, sha256 } from "./canonical-json.js";
 import type { ModuleJsonRecord } from "./generated/module-json-record-1.js";
 import type { ModuleRecordSelector } from "./generated/module-record-selector-1.js";
-import { moduleHeadPath } from "./authority-paths.js";
+import { moduleHeadPath, recordSelectorPath } from "./authority-paths.js";
+export { recordSelectorPath } from "./authority-paths.js";
 import {
   validateModuleJsonRecord,
   validateModuleRecordSelector,
@@ -20,7 +21,6 @@ import {
 import { readStrictJson } from "./strict-json.js";
 import type { ControlObservation } from "./types.js";
 
-export const recordSelectorPath = "00 Module Admin/01 Module Records.json";
 export const recordAuthorityPaths = [recordSelectorPath, moduleHeadPath];
 
 export function readRecordAuthority(

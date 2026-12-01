@@ -14,18 +14,18 @@
     "suppliedHeadTokensIncludingAbsence": 3
   },
   "sourceHashes": {
-    "package.json": "cbec9a77def969fee96da49832e92b12f970742df2218c9e58005ed4c5c736f9",
+    "package.json": "83952955195263c5da0b2b45b19259fbd595084f326612110a59b5db037174be",
     "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
     "scripts/build-control-publication-native.mjs": "e028d73787892e395c5b20208ba05ecebb51369181d89ab54312cda6287cf6b9",
     "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
     "scripts/build-control-publication-standalone.mjs": "b7a6cf13e19f049288bc57a43c6a0106107c4811c26b54f1f44d530c0073ef5d",
     "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
     "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
-    "scripts/clean-build-output.mjs": "4a028084fcf66e96d9854751547b4fe4be7a01da81f5d79043fa2c9a7f8693ab",
+    "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
-    "src/capabilities/catalog.ts": "0703ff22d18f6a6a66ef91fcd27953767c421dbd967d4ff10d1bf6b8b75cb599",
-    "src/cli.ts": "271584f9fec53fd930ba45dd6a58a0dd441ea9419b6f90d6978ce5ba1fb9cb26",
+    "src/capabilities/catalog.ts": "d49370cd57ba6bc8786639d2637c2708c99d8503b35b6b02eb6024ec6dfd2897",
+    "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
     "src/conformance/control-document.ts": "e0c95fec7272f92bc0d54e12f88f1e55c42e82e63e33991584fa59b2bbe7a81f",
@@ -88,7 +88,7 @@
     "src/controls/activity-packets.ts": "5af1c70741fdd3bdcf24e40a5a2c3a2737e9ea0a98d14f9160ba286411d18d86",
     "src/controls/activity-preparation.ts": "2d0d7e117ba1240bb0f9610826938994e344ea445692470b5f42c567ddb38e1e",
     "src/controls/activity-registry.ts": "043c448221929f57f2a674b7774a29c6c7f4e926034e1f078d9daa8f4598a221",
-    "src/controls/authority-paths.ts": "f160b5f301f71f68d8957f6c7c98707fe7dbf3348ea19142ed9c8d324846ccaa",
+    "src/controls/authority-paths.ts": "e5229f9ce106c62dff2ebdf0d8f8cf336c0240e63faf9234f0187cef050db59c",
     "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
     "src/controls/detect-control-shape.ts": "b035ce172deecc959ad18607b4f68ebe1931eed4e3698326c260e5d76f1192c8",
     "src/controls/evidence.ts": "3dc255076920aceafe7bec529d60e9513dab189720d4642a8d853426d72c66eb",
@@ -166,8 +166,8 @@
     "src/operations/naming-tools.ts": "ca4c952151f5860cb96b58b8d61ab2420aa8774811533959cf65044b34008c9e",
     "src/operations/operations-server-launchd.ts": "6ba7fe7957856adca6c84794ef0bbcf93d8d83f5cb14052818dc41c384a6b894",
     "src/operations/publish-completion-catalog.ts": "30acd15cc141295b8fc3d19d9a9144f11a9b593bc3957fdce4b45e58ec00ac11",
-    "src/operations/run-operations-server.ts": "0fecf942a0cddbf80f5ec59104befe48767d23b9afd58bfed0ae111d99fd7dae",
-    "src/operations/serve-operations.ts": "484f41e2a85082eecd233b74bc3851a14b9dad83a3c27df29b535fa6fd581e78",
+    "src/operations/run-operations-server.ts": "3f8c5cda250599d7072d3f748f4511858388bd3d1fe504a0aa83e4bca64f846f",
+    "src/operations/serve-operations.ts": "312f4f8a7b3c1f4aaa1bef0915df657f6453a708db51a3bb4502809e51edc300",
     "src/operations/tailnet-address.ts": "0fc09f96fb3a75a8affeb92f27280c3946d862935c8c6477d13c34b422a642fc",
     "src/operations/task-plan-tools.ts": "664101a58ceb4623dafc00c3d2e9e40b5d479c964b71c8b7803b8c6cf9564d20",
     "src/operations/task-tools.ts": "4ceda5dc994c2cd2bcddb8fefa449bd20f53feb582150f5eb7fdc88c08efc7de",
@@ -947,8 +947,8 @@
     "baseRevision": "53e35699facb78b8a9e90275bac223f225d366ff",
     "coveredChanges": ["src/cli.ts", "src/capabilities/catalog.ts"],
     "previousSourceHashes": {
-      "src/cli.ts": "271584f9fec53fd930ba45dd6a58a0dd441ea9419b6f90d6978ce5ba1fb9cb26",
-      "src/capabilities/catalog.ts": "0703ff22d18f6a6a66ef91fcd27953767c421dbd967d4ff10d1bf6b8b75cb599"
+      "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
+      "src/capabilities/catalog.ts": "d49370cd57ba6bc8786639d2637c2708c99d8503b35b6b02eb6024ec6dfd2897"
     },
     "classification": "No publication semantics change. Adds a separate module workspace stage/apply CLI branch and additive capability metadata; publication dispatch arguments, native boundary, ledgers and models are unchanged.",
     "verification": "Focused compiled workspace and capability discovery fixtures; separate WorkspaceCompletion model and required counterexamples.",
@@ -976,8 +976,8 @@
     "baseRevision": "9b166579b794b60ceb5efb1458baca6103404944",
     "coveredChanges": ["src/cli.ts", "src/capabilities/catalog.ts"],
     "previousSourceHashes": {
-      "src/cli.ts": "271584f9fec53fd930ba45dd6a58a0dd441ea9419b6f90d6978ce5ba1fb9cb26",
-      "src/capabilities/catalog.ts": "0703ff22d18f6a6a66ef91fcd27953767c421dbd967d4ff10d1bf6b8b75cb599"
+      "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
+      "src/capabilities/catalog.ts": "d49370cd57ba6bc8786639d2637c2708c99d8503b35b6b02eb6024ec6dfd2897"
     },
     "classification": "Adds the separate read-only Context preview dispatch and capability entry. Publication actions, arguments and product behavior are unchanged.",
     "proofLimit": "Applicability refresh only. Full native proof keeps its recorded revision."

@@ -43,7 +43,10 @@
     },
     "module-verification": {
       "workflows": ["module-verification"],
-      "formalSkills": ["module-verification-evaluation"]
+      "formalSkills": [
+        "module-verification-evaluation",
+        "module-verification-structure"
+      ]
     },
     "native-inventory": {
       "workflows": ["discovery"],

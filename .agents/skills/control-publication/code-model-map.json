@@ -1583,9 +1583,9 @@
       {
         "path": "scripts/generate-control-types.mjs",
         "symbol": "localProjection",
-        "sha256": "5ea5e2db4ca7f03d78726e0e3b3faa87df8616f175a8cc4a53b53d73596605e1",
-        "gitBlob": "492dca71176ab6ac8c87ebcdac7b29e2dcb08feb",
-        "symbolOccurrences": [227, 273]
+        "sha256": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
+        "gitBlob": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
+        "symbolOccurrences": [230, 275, 282]
       },
       {
         "path": "src/controls/schema-registry.ts",
@@ -1681,8 +1681,8 @@
       {
         "path": "src/controls/authority-paths.ts",
         "symbol": "moduleHeadPath",
-        "sha256": "f160b5f301f71f68d8957f6c7c98707fe7dbf3348ea19142ed9c8d324846ccaa",
-        "gitBlob": "7d7405cfb8661836cd8ea895a8f365d7fa5ca796",
+        "sha256": "e5229f9ce106c62dff2ebdf0d8f8cf336c0240e63faf9234f0187cef050db59c",
+        "gitBlob": "413a04a9a11e678f7c1f1c76c10594a8d7d82f5c",
         "symbolOccurrences": [1]
       },
       {

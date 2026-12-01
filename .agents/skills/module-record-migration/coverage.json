@@ -11,7 +11,7 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "13827602ed1f99b41e015d62f72e325f9f688c9d",
-    "src/capabilities/catalog.ts": "23818e642c2186d82e140e8a220dd2a6b3234c0c",
+    "src/capabilities/catalog.ts": "cb7749129f3e0a2d39fd98e9f4ab3ab7709bce17",
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
     "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",

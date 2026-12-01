@@ -425,12 +425,16 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
     );
     assert.ok(action?.riskFlags.includes("mounted-write"));
   }
-  assert.ok(
-    actions
-      .find((action) => action.id === "routine morning")
-      ?.riskFlags.includes("external-write"),
-  );
   const morning = actions.find((action) => action.id === "routine morning");
+  assert.ok(morning);
+  assert.ok(morning.writes.some((effect) => effect.includes("GitHub repair")));
+  assert.ok(morning.riskFlags.includes("external-write"));
+  assert.deepEqual(
+    morning.riskFlags.filter(
+      (flag) => flag === "requires-target-authorization",
+    ),
+    ["requires-target-authorization"],
+  );
   assert.deepEqual(Object.keys(morning?.options ?? {}).sort(), [
     "--model",
     "--modules-only",

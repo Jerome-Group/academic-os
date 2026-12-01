@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "package.json": "e8647b9488e1ff81af162a8175ce1680ed77f058",
+    "package.json": "d150357a1ea7cb1eef89ce9fce45bec164cdb6b9",
     "scripts/check-contract-rule-coverage.mjs": "1281152766eb73558f69bccf9c62ed915734722d",
     "scripts/check-contract-tests.mjs": "e96e68c3128b8315caa187a358f3dbc657327623",
-    "src/capabilities/checks.ts": "996c7049d14787bd259bf80dff21e0c664f078b9",
+    "src/capabilities/checks.ts": "5695478b98931d6bb56e8c1f060511ce6e7794fa",
     "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
     "test/capabilities/workflow-checks.test.ts": "eaa339b871f724c7e129acd6759c07c7fb261f97",
     "test/support/rule-evidence.ts": "58c4abaaf02dc00ffe34801f504707bf62ae7829"

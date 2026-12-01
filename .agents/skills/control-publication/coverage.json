@@ -14,7 +14,7 @@
     "suppliedHeadTokensIncludingAbsence": 3
   },
   "sourceHashes": {
-    "package.json": "8f9c16bec865a19799656aa2a7babfb7916550ec4299733d2486847bab3ad2c8",
+    "package.json": "09cbb7f0e85eed3b6691dadd94ff968b99179bbcbeff2993fad92fa2e88534b5",
     "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
     "scripts/build-control-publication-native.mjs": "e028d73787892e395c5b20208ba05ecebb51369181d89ab54312cda6287cf6b9",
     "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
@@ -24,7 +24,7 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "80b4ab022734c9bb16826fe053f7cf2894996ab700a87e62649e7bcd2d35172c",
+    "src/capabilities/catalog.ts": "a65bd130b4a5843929b732d21416814621b820bf29ee8b9324dc64e567e347d3",
     "src/cli.ts": "e45728cb50fb4f3930f443803031ce37ae8d76eca9ccbaf305d155fba14c43f5",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",

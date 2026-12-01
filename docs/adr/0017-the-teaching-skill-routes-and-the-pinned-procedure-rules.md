@@ -96,9 +96,10 @@ this repository, and the working directory not mattering is the defect being fix
 what makes `/learn` reach from anywhere; the repository is what makes it reviewed, versioned and
 public with the rest of the system.
 
-**Copied to a machine, not symlinked out of a clone.** The skill is two files with no build step,
-so it travels alone — which keeps the second-machine checklist's promise that a clone of this
-repository does not travel. A machine that holds the repository for other reasons may symlink
+**Copied to a machine, not symlinked out of a clone.** The skill directory includes a generated,
+read-only Source Map reader for macOS. It reuses the record validators and runs on JavaScript for
+Automation without a build on the destination. The directory travels alone and keeps the
+second-machine checklist's promise. A machine that holds the repository for other reasons may symlink
 instead, and the mini does. The cost is real and accepted: a copy has no `git pull`, so a skill
 edit reaches a machine when someone sends it, and an unsent edit is a machine running the old
 route. That is the trade the checklist already makes for everything else it keeps off a machine.
@@ -165,7 +166,7 @@ record was written about: a test refuses a compile invocation in the skill's tex
 record format, an artifact naming rule, a Revisit entry kind, a volume rule — needs judgement to
 recognise, so it arrives in a pull request or not at all.
 
-A machine that syncs the module folders can run `/learn` with the two skill files on it and nothing
+A Mac that syncs the module folders can run `/learn` with the copied skill directory and nothing
 else — no clone, no configuration, no credential, and `docs/machine-setup.md`'s checklist keeps its
 promise. A machine without the folders runs teaching sessions the way they ran before, from the
 module folder through the router, and that path is not withdrawn.

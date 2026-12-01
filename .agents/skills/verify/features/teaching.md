@@ -9,6 +9,8 @@ Agents locate declared learning materials and use the shipped cheatsheet runtime
 - Native exercise selection resolves a module-level Source Map block with explicit multi-unit scope, tutorial pattern and materialized source hashes, without recording coverage or completion.
 - Installed router instructions preserve Module and Research-project ownership boundaries.
 - The `learn` router also accepts an explicit absolute personal teaching-folder path with existing materialized controls.
+- The copied `learn` reader opens the exact selected Source Map and its ordered units on macOS.
+  Valid legacy authority also yields ordered units.
 - The pinned Teaching Procedure prepares and opens the complete Final Review artifacts before the 30-minute discussion. Its authored checks assert the ordering and the handoff from question-level Learning evidence to cheatsheet selection. The Tasks and Operations journey verifies resolution and exact closeout.
 - Worked-solution checks cover the assignment route and the shared standard for tutorial, assignment, past-paper and Final Review writeups. Compile the seeded solution template and compare a synthetic multi-part question in the PDF against its issued source. Inspect the complete working and added explanation separately.
 - Cheatsheet preparation qualifies source manifests and coverage.
@@ -29,6 +31,14 @@ node dist/src/cli.js capabilities verify --workflow teaching --json --log "$aos_
 ```
 
 Require both the synthetic workflow and cheatsheet journey to pass.
+For the copied `learn` route, require `npm run learn-runtime:check` and
+`node --test dist/test/skills/learn-source-map.test.js dist/test/skills/learn-boundary.test.js`
+on macOS. The fixture copies the shipped directory, removes developer tools from PATH, and invokes
+the documented reader from a separate directory. Check selected and legacy unit order, exact
+digests, unsupported and changed authority, retained YAML refusal, and untouched fixture inputs.
+The selected success case retains older pins that name the Academic OS CLI for this read.
+The authority-change fixture replaces one selector while the generated reader opens its selected
+records. See the [copied Source Map proof](../../module-record-migration/SKILL.md#copied-source-map-readback).
 Learning-material tests and preparation API/shipped-helper fixtures assert Source Map order, including numeric keys.
 The isolated shipped helper test binds a complete canonical generation and its mapped source bytes.
 It preserves typed unknown assessment facts and refuses mismatched control bytes, mixed authority
@@ -79,7 +89,8 @@ Do not overwrite module-editable TeX while refreshing pinned procedures.
 Compilation and source hashes do not establish mathematical correctness or acceptable rendered pages.
 The journey intentionally leaves semantic review unreviewed. Preserve that result.
 Router document assertions do not measure the quality of a model-led teaching session.
-The personal teaching-folder route has router-text assertions, not an executed teaching session.
+The personal teaching-folder route has router-text and installed Source Map reader assertions.
+An interactive Teaching session and live Module adoption require separate evidence.
 Router finder execution assertions require macOS and skip on other platforms.
 Missing TeX, `kpsewhich` or Poppler prevents release verification. Record the attempted command and missing executable.
 

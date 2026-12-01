@@ -13,6 +13,8 @@
     "controls-publication:check": "npm run build && node --test dist/test/controls-publication/*.test.js",
     "cheatsheet-runtime:build": "node scripts/build-cheatsheet-skill-runtime.mjs",
     "cheatsheet-runtime:check": "node scripts/build-cheatsheet-skill-runtime.mjs --check",
+    "learn-runtime:build": "node scripts/build-learn-skill-runtime.mjs",
+    "learn-runtime:check": "node scripts/build-learn-skill-runtime.mjs --check",
     "format": "node scripts/format-yaml.mjs --write && biome format --write .",
     "format:check": "node scripts/format-yaml.mjs --check && biome format .",
     "lint": "biome lint .",

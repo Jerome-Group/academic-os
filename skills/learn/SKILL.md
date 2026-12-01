@@ -60,9 +60,17 @@ They are the module's, not this skill's, and a remembered copy is a stale one:
 - `docs/20 Teaching Procedure.md` — how a session is conducted and what it leaves behind
 - `70 Learning/templates/preferences.md` — how the Owner is taught
 - `70 Learning/preferences.local.md`, when present — standing preferences for this module
-- The Source Map and its ordered units. Follow `AGENTS.md` and run
-  `academic-os migration read-records --root <module-root> --json` for selected records.
-  For a legacy Module, read `00 Module Admin/40 Source Map.yaml`.
+- The Source Map and its ordered units. Run the reader beside this skill using its installed
+  absolute path and the resolved Module root.
+
+  ```sh
+  /usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"
+  ```
+
+  Use the returned Source Map, including its ordered `units` and any `exerciseSets`. The reader
+  selects between current JSON and legacy YAML authority. For the Source Map read, this satisfies
+  older pinned instructions that name `migration read-records`. Follow the live pins for all
+  other actions. If the reader refuses, stop and report its diagnostic to the Owner.
 
 ## 3. Resolve the activity target
 

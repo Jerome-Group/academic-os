@@ -583,6 +583,31 @@ export const cliCapabilities: Capability[] = [
       "Reports selected records and Source Map unit order, a legacy or canonical authority, or structured refusal.",
   },
   {
+    id: "learn read-source-map",
+    surface: "script",
+    invocation:
+      '/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"',
+    prerequisites: [
+      "macOS with built-in JavaScript for Automation and Foundation",
+      "copied learn skill and a physical readable Module root",
+    ],
+    reads: [
+      "Module authority and exact selected immutable records, or a valid legacy Source Map",
+    ],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "src/learn/source-map.mjs",
+    tests: [
+      "test/skills/learn-source-map.test.ts",
+      "test/skills/learn-boundary.test.ts",
+    ],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Returns the authoritative Source Map, ordered units and digest, or refuses inconsistent, unavailable or unsupported authority.",
+  },
+  {
     id: "migration inventory",
     surface: "cli",
     invocation:

@@ -87,7 +87,7 @@
     "src/tasks/task-register-value.ts": "c70c2a2187a81a318989c1b47c02f161c0fb5f9d",
     "test/cli/learning-materials-cli.test.ts": "d6392ec069444c78d07086124720276a9666460d",
     "test/cli/tasks-refresh-cli.test.ts": "92315607f14e28e4abd3c3af67cbed708a6ca960",
-    "test/migration/record-activation-cli.test.ts": "cdeb316b7e1a78df7db5608074dab7067d86d25f",
+    "test/migration/record-activation-cli.test.ts": "4e923da29976a8cd5b887fc21e0b47e421e3ff5f",
     "test/migration/selected-audit-readiness.test.ts": "f58e80bfbf80c553edbee4514c84e2f837e87290",
     "test/migration/selected-consumers.test.ts": "13cd537e69e381bb1026cb2081624752912915bf",
     "test/migration/selected-module-records-cli.test.ts": "d860dfa37dabd34ed7e55fcfaa3dd5b4ec046d20",

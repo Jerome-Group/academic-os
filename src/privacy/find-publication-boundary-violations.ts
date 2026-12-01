@@ -53,6 +53,8 @@ const allowedSyntheticOrNormativeText = new Set([
 const distributedCheatsheetAssets = new Set([
   "skills/cheatsheet/assets/chatgpt-logo.tex",
   "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex",
+  "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex",
+  "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex",
   "skills/cheatsheet/assets/mathematics-cheatsheet-preamble.tex",
 ]);
 const seedSourceTemplatePath =

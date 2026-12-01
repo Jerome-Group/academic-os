@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "scripts/cheatsheet-template-assets.mjs": "5442c2b95a864aadc134bef82967fc1450fc9f7c",
+    "seed-templates/cheatsheet/mathematics-cheatsheet-finals-specimen.template.tex": "56ad5ac70200e6d224c4cdb88c4ef19273335d2b",
+    "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex": "02c248a1999ec627a11ea91c9504fbb61fde6a5a",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex": "56ad5ac70200e6d224c4cdb88c4ef19273335d2b",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex": "02c248a1999ec627a11ea91c9504fbb61fde6a5a",
+    "src/privacy/find-publication-boundary-violations.ts": "fad8808360f6700fc018090b4ad4083a484ccc51",
+    "test/privacy/publication-boundary.test.ts": "7c12cfb712a88f17964b466f33391f82c8515c05"
+  }
+}

@@ -189,6 +189,38 @@ Run pstack statechart on `ContextRecordProposal.tla` with `proposal.cfg`,
 The model abstracts the review and proposal authority. Use the compiled
 command for byte bindings and filesystem observations.
 
+## Context transition check
+
+Build and run `node --test --test-name-pattern 'Context transition binds'
+dist/test/migration/context-preview-cli.test.js`. The fixture prepares a current selected
+Contract 9 proposal and a separate canonical graph. Require exact plan, proposal and head
+digests with unadmitted authority. Snapshot both roots around the command.
+
+Require refusal for a same-offering graph missing a proposed term, a changed or foreign-scope
+decision, unreviewed supersession, omitted selected-record history, missing or altered Context
+intervals, competing selectors, an unsafe destination and a changed input during readback.
+The candidate graph holds the full Context, original selector, each selected record and each
+evidence interval at the publisher's immutable retained-input hash path. Recompute slice hashes
+from the archived full Context.
+
+Run `ContextTransitionCheck.tla` with `transition-check.cfg` and the corresponding view.
+Compare [the statechart](transition-check-chart.mmd). Require
+`transition-ignore-records.cfg`, `transition-ignore-archives.cfg`,
+`transition-ignore-readback.cfg`, and `transition-grant-authority.cfg` to break the corresponding
+record, archive, readback and authority invariants. Rerun the passing configuration.
+
+| Model phase | Compiled check |
+| --- | --- |
+| Proposal | `checkContextTransition` recomputes the selected offering's proposal and matches its digest with the versioned plan. |
+| Graph | `observeTransitionHead` and `observeTransitionGraph` read one selected canonical head and the closed graph it binds. |
+| Records | `checkRecords` compares exact proposed terms and accepted decision bodies, local scope and supersession. |
+| Archives | `checkArchives` reads the original records and every Context range under its expected hash and size. |
+| Readback | `checkContextTransition` repeats the original authority and named destination file assertions before reporting. |
+
+The finite model abstracts each check to a Boolean. The compiled command makes bounded
+observations of ordinary files. Publication must acquire the host owner, verify accepted
+operations and revalidate the owned source and destination before selecting a head.
+
 ## Selected Task Register refresh
 
 Run the compiled CLI pull and MCP/Task-store integration fixtures.

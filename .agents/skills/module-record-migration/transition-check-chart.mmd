@@ -1,0 +1,22 @@
+---
+title: "Read-only Context transition check"
+---
+stateDiagram-v2
+  s0: Check the current Context proposal
+  s1: Refuse the proposed transition
+  s2: Check the selected destination graph
+  s3: Compare the proposed terms and accepted decisions
+  s4: Read the original records and Context intervals
+  s5: Confirm the source and destination readbacks
+  s6: Report the checked plan as unadmitted
+  [*] --> s0
+  s0 --> s1: Check
+  s0 --> s2: Check
+  s2 --> s1: Check
+  s2 --> s3: Check
+  s3 --> s1: Check
+  s3 --> s4: Check
+  s4 --> s1: Check
+  s4 --> s5: Check
+  s5 --> s1: Check
+  s5 --> s6: Check

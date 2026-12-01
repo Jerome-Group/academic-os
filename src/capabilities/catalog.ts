@@ -859,6 +859,7 @@ export const cliCapabilities: Capability[] = [
       [
         "private retained check/repair evidence",
         "isolated repository checkout",
+        "fast-forward of the configured dedicated clean main checkout during a fresh repair",
         "GitHub issues and protected pull requests",
         "clean primary repository rollout",
       ],

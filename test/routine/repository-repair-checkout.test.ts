@@ -43,18 +43,21 @@ async function fixture() {
     }),
   );
   await writeFile(join(primary, ".gitignore"), "node_modules/\n");
-  const commit = async () => {
-    await git(["add", "."]);
-    await git([
-      "-c",
-      "user.name=Synthetic",
-      "-c",
-      "user.email=fixture@example.invalid",
-      "commit",
-      "-m",
-      "Synthetic baseline",
-    ]);
-    return git(["rev-parse", "HEAD"]);
+  const commit = async (cwd = primary) => {
+    await git(["add", "."], cwd);
+    await git(
+      [
+        "-c",
+        "user.name=Synthetic",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "-m",
+        "Synthetic baseline",
+      ],
+      cwd,
+    );
+    return git(["rev-parse", "HEAD"], cwd);
   };
   const base = await commit();
   await git(["remote", "add", "origin", join(root, "remote.git")]);
@@ -114,6 +117,163 @@ test("production snapshot admits exact clean detached baseline and main, refuses
     assert.equal(await f.git(["rev-parse", "HEAD"], f.release), f.base);
     assert.equal(await f.git(["branch", "--show-current"]), "main");
     assert.equal(await f.git(["status", "--porcelain"]), "");
+  } finally {
+    await f.close();
+  }
+});
+
+test("a fresh repair follows protected main only in the configured dedicated checkout", async () => {
+  const f = await fixture();
+  try {
+    const managed = join(f.root, "managed");
+    await f.git([
+      "clone",
+      "--branch",
+      "main",
+      join(f.root, "remote.git"),
+      managed,
+    ]);
+    await writeFile(join(f.primary, "synthetic"), "New protected main.\n");
+    await writeFile(join(f.primary, "settings"), "New protected file.\n");
+    const latest = await f.commit();
+    await f.git(["push", "origin", "main"]);
+    const input = { ...f.input, repositoryRoot: managed };
+    const forbidden = async () =>
+      assert.fail("This attempt must never use a worker or GitHub mutation.");
+    const ports = {
+      ...createRepositoryRepairPorts(input),
+      async checks(candidate: { root: string; base: string }) {
+        assert.equal(candidate.base, latest);
+        assert.notEqual(candidate.root, managed);
+        assert.equal(
+          await f.git(["rev-parse", "HEAD"], candidate.root),
+          latest,
+        );
+        assert.equal(
+          await readFile(join(candidate.root, "synthetic"), "utf8"),
+          "New protected main.\n",
+        );
+        return { passed: true, digest: "synthetic-check", actions: [] };
+      },
+      issue: forbidden,
+      implement: forbidden,
+    };
+    const configured = { ...input, ports, fastForwardDedicatedCheckout: true };
+    const revision = () => f.git(["rev-parse", "HEAD"], managed);
+
+    const checkOnly = await runRepositoryRepair({
+      ...configured,
+      checkOnly: true,
+    });
+    assert.equal(checkOnly.code, "primary-checkout-not-clean");
+    assert.equal(await revision(), f.base);
+    assert.equal(
+      (await runRepositoryRepair({ ...input, ports })).code,
+      "primary-checkout-not-clean",
+    );
+    assert.equal(await revision(), f.base);
+
+    await writeFile(join(managed, "untracked"), "Preserve this.\n");
+    assert.equal(
+      (await runRepositoryRepair(configured)).code,
+      "primary-checkout-not-clean",
+    );
+    assert.equal(await revision(), f.base);
+    assert.equal(
+      await readFile(join(managed, "untracked"), "utf8"),
+      "Preserve this.\n",
+    );
+    await rm(join(managed, "untracked"));
+
+    await writeFile(join(managed, ".git/info/exclude"), "\n/settings\n", {
+      flag: "a",
+    });
+    await writeFile(join(managed, "settings"), "Ignored local bytes.\n");
+    assert.equal(await f.git(["status", "--porcelain"], managed), "");
+    assert.equal(
+      (await runRepositoryRepair(configured)).code,
+      "repository-preflight-unavailable",
+    );
+    assert.equal(await revision(), f.base);
+    assert.equal(
+      await readFile(join(managed, "settings"), "utf8"),
+      "Ignored local bytes.\n",
+    );
+    await rm(join(managed, "settings"));
+
+    await f.git(["switch", "--detach"], managed);
+    assert.equal(
+      (await runRepositoryRepair(configured)).code,
+      "primary-checkout-not-clean",
+    );
+    assert.equal(await revision(), f.base);
+    await f.git(["switch", "-c", "other"], managed);
+    assert.equal(
+      (await runRepositoryRepair(configured)).code,
+      "primary-checkout-not-clean",
+    );
+    assert.equal(await revision(), f.base);
+    await f.git(["switch", "main"], managed);
+
+    const hooks = join(f.root, "hooks");
+    await mkdir(hooks);
+    const hookOutput = join(hooks, "ran");
+    await writeFile(
+      join(hooks, "post-merge"),
+      '#!/bin/sh\n: > "$(dirname "$0")/ran"\n',
+      { mode: 0o700 },
+    );
+    await f.git(["config", "core.hooksPath", hooks], managed);
+    await f.git(["config", "branch.main.mergeOptions", "--squash"], managed);
+    const advanced = await runRepositoryRepair(configured);
+    assert.equal(advanced.outcome, "healthy", JSON.stringify(advanced));
+    assert.equal(await revision(), latest);
+    assert.equal(await f.git(["branch", "--show-current"], managed), "main");
+    assert.equal(await f.git(["status", "--porcelain"], managed), "");
+    assert.equal(
+      await readFile(join(managed, "settings"), "utf8"),
+      "New protected file.\n",
+    );
+    assert.equal(
+      await readFile(join(managed, "synthetic"), "utf8"),
+      "New protected main.\n",
+    );
+    assert.ok(advanced.evidence);
+    assert.deepEqual(
+      JSON.parse(
+        await readFile(
+          join(advanced.evidence, "checkout-fast-forward.json"),
+          "utf8",
+        ),
+      ),
+      { from: f.base, to: latest },
+    );
+    assert.equal(await f.git(["rev-parse", "HEAD"], f.release), f.base);
+    await assert.rejects(readFile(hookOutput), { code: "ENOENT" });
+
+    await writeFile(join(managed, "synthetic"), "Dedicated local commit.\n");
+    const local = await f.commit(managed);
+    assert.equal(
+      (await runRepositoryRepair(configured)).code,
+      "primary-checkout-not-clean",
+    );
+    assert.equal(await revision(), local);
+    await writeFile(
+      join(f.primary, "synthetic"),
+      "Different protected commit.\n",
+    );
+    const upstream = await f.commit();
+    await f.git(["push", "origin", "main"]);
+    assert.equal(
+      (await runRepositoryRepair(configured)).code,
+      "primary-checkout-not-clean",
+    );
+    assert.equal(await f.git(["rev-parse", "origin/main"], managed), upstream);
+    assert.equal(await revision(), local);
+    assert.equal(
+      await readFile(join(managed, "synthetic"), "utf8"),
+      "Dedicated local commit.\n",
+    );
   } finally {
     await f.close();
   }
@@ -193,8 +353,13 @@ test("detached baseline refuses a previous mutable publication resume and preser
     await writeFile(statePath, state, { mode: 0o600 });
     const report = await runRepositoryRepair({
       ...f.input,
+      fastForwardDedicatedCheckout: true,
       ports: {
         ...f.ports,
+        snapshot: async (options) => {
+          assert.equal(options, undefined);
+          return await f.ports.snapshot();
+        },
         pullRequest: async () => {
           assert.fail("Detached release must not resume publication");
         },

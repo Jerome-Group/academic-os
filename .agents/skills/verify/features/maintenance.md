@@ -83,7 +83,16 @@ It checks the selected Node executable, custom command output, an unrelated inhe
 
 ## Gotchas
 
-Repository-repair checkout fixtures use a real isolated Git remote and linked worktrees sharing a common directory. They admit clean detached HEAD only at freshly fetched `origin/main`, refuse stale, dirty and mutable non-main checkouts, and read back both original worktrees after creating an isolated candidate. Candidate checks are synthetic; this proves baseline routing and Git isolation, not the complete repository check suite. Detached releases run baseline checks only: an unhealthy baseline returns `detached-release-requires-mutable-repair-checkout` before issue creation, model dispatch or publication. A pending mutable publication also cannot resume from a detached release, and its prior state remains intact. Follow the separate [repository admission formal check](../../repository-repair-admission/SKILL.md) after changes to this boundary. Full repair and in-place rollout require a clean mutable `main` checkout; selecting a durable repair checkout and deploying a new versioned service release remain separate installation work.
+Repository-repair checkout fixtures use a real isolated Git remote. A fresh repair on a
+configured dedicated clean `main` can fast-forward a behind checkout. Read back the new
+working bytes, branch, destination commit and `checkout-fast-forward.json` receipt.
+Verify refusal for dirty, ahead, divergent, non-main and detached checkouts that cannot
+reach the captured baseline. Check-only and pending publication keep their checkout
+revision. Detached releases can check an exact baseline, with no repair dispatch after an
+unhealthy result. The linked worktree fixture verifies both original worktrees after
+candidate creation. Follow the [repository admission formal check](../../repository-repair-admission/SKILL.md)
+after changing this boundary. Synthetic candidate checks establish Git routing and isolation.
+Verify installed rollout separately.
 The real check-only gate also runs the compiled rule suite with its existing Unix-socket fixture transport. Naming and Module Activity drive their production HTTP handlers over that transport. Standalone verification drives the TCP listeners.
 
 Repository-repair CLI coverage currently proves argument refusals. Its domain tests do not prove a real model repair or protected GitHub merge.

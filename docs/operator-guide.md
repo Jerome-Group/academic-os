@@ -91,7 +91,9 @@ reporting wait for all Module sessions. Start with two slots when measuring a pa
 Each slot includes any correction pass and shares the host's and provider's limits.
 
 Set `routine.repositoryCheckout` to a dedicated absolute checkout on the mounted external volume
-for scheduled and direct repository repair. Its clean `main` must match verified upstream `main`.
+for scheduled and direct repository repair. A fresh repair fast-forwards that clean `main` to the
+captured upstream tip before checking it. Check-only and publication resume keep the existing
+checkout revision. Keep the dedicated checkout free of local work.
 With the setting absent, the routine checks its own release checkout. Modules-only runs skip this step.
 
 This checkout includes `scripts/setup-calendar-local.sh`, which walks through the two sequential

@@ -187,18 +187,51 @@ export function createRepositoryRepairPorts(input: {
       ...(reviewHead === undefined ? {} : { reviewHead }),
     });
   const ports: RepositoryRepairPorts = {
-    snapshot: async () => {
+    snapshot: async ({ fastForward } = {}) => {
       await git(["fetch", "origin", "main"]);
-      const head = await git(["rev-parse", "HEAD"]),
-        base = await git(["rev-parse", "origin/main"]);
+      let head = await git(["rev-parse", "HEAD"]);
+      const base = await git(["rev-parse", "origin/main"]);
       const branch = await git(["branch", "--show-current"]);
+      const statusArgs = ["status", "--porcelain", "--untracked-files=all"];
+      const clean = (await git(statusArgs)) === "";
+      let fastForwardedFrom: string | undefined;
+      if (fastForward && clean && branch === "main" && head !== base) {
+        const ancestry = await runRepositoryProcess({
+          executable: "/usr/bin/git",
+          args: ["merge-base", "--is-ancestor", head, base],
+          cwd: input.repositoryRoot,
+        });
+        if (ancestry.code !== 0 && ancestry.code !== 1)
+          throw new Error("Dedicated checkout ancestry is unavailable.");
+        if (ancestry.code === 0) {
+          await git([
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "submodule.recurse=false",
+            "-c",
+            "branch.main.mergeOptions=",
+            "merge",
+            "--ff-only",
+            "--no-autostash",
+            "--no-overwrite-ignore",
+            base,
+          ]);
+          if (
+            (await git(["rev-parse", "HEAD"])) !== base ||
+            (await git(["branch", "--show-current"])) !== branch ||
+            (await git(statusArgs)) !== ""
+          )
+            throw new Error("Dedicated checkout changed during fast-forward.");
+          fastForwardedFrom = head;
+          head = base;
+        }
+      }
       return {
         base,
-        clean:
-          (await git(["status", "--porcelain"])) === "" &&
-          head === base &&
-          (branch === "main" || branch === ""),
+        clean: clean && head === base && (branch === "main" || branch === ""),
         baselineOnly: branch === "",
+        ...(fastForwardedFrom === undefined ? {} : { fastForwardedFrom }),
         toolsDigest: sha(
           Buffer.concat([
             await readFile(input.codexPath),

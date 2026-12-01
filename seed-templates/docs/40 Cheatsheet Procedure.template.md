@@ -18,9 +18,10 @@ Use the source inventory alongside the Source Map in declaration order, includin
 and missing solutions. Traverse the Module's assessment notices, teaching material, importer
 mirror, tutorials, papers and solutions, learning records and existing sheets. Follow relevant
 links and inspect pertinent unlisted files. Account for unreadable directories and meaningful gaps.
-Read Profile rows and current issued notices to establish offering, deadline, examinable units,
-format and permitted material. Historical papers supply practice. Verify scope and permission
-against current evidence.
+Read the authoritative Profile assessment and current issued notices to establish offering,
+deadline, examinable units, format and permitted material. Follow the preparation report's
+control paths and hashes. Historical papers supply practice. Verify scope and permission against
+current evidence.
 
 Pair annotated lectures, notes, slides and handouts with their ordinary editions by offering,
 unit and content. Use the applicable annotated copy as the reading and coverage authority where

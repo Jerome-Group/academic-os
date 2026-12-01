@@ -8221,6 +8221,12 @@ var init_textbook_register = __esm({
 });
 
 // src/conformance/control-paths.ts
+var control_paths_exports = {};
+__export(control_paths_exports, {
+  isGovernedControlHome: () => isGovernedControlHome,
+  moduleControlPaths: () => moduleControlPaths,
+  writtenControlPaths: () => writtenControlPaths
+});
 function isGovernedControlHome(path) {
   return !path.includes("/") || path.startsWith("00 Module Admin/");
 }
@@ -16373,6 +16379,16 @@ var init_is_contained_by = __esm({
 import { constants } from "node:fs";
 import { lstat as lstat3, open, realpath as realpath2 } from "node:fs/promises";
 import { join as join3 } from "node:path";
+async function observeModuleControls(root, inventory) {
+  const known = new Set(Object.values(moduleControlPaths));
+  const paths = inventory.entries.filter(
+    (entry) => entry.path === moduleHeadPath || known.has(entry.path) || entry.kind !== "directory" && entry.path.startsWith(".academic-os/control-generations/") || /^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(entry.path) || /^70 Learning\/(?:templates\/preferences|MISSION|NOTES|REVISIT|GLOSSARY|RESOURCES)\.md$/u.test(
+      entry.path
+    ) || /^docs\/(?:adr\/)?[^/]+\.md$/u.test(entry.path)
+  ).map((entry) => entry.path);
+  const present = new Set(inventory.entries.map((entry) => entry.path));
+  return observeControlFiles(root, [.../* @__PURE__ */ new Set([...known, ...paths])], present);
+}
 async function observeControlFiles(root, paths, present) {
   const observed = await Promise.all(
     paths.map((path) => observe(root, path, present?.has(path) ?? false))
@@ -16444,6 +16460,22 @@ var init_observe_module_controls = __esm({
 });
 
 // src/mounted/read-mounted-record-selection.ts
+var read_mounted_record_selection_exports = {};
+__export(read_mounted_record_selection_exports, {
+  readMountedRecordReport: () => readMountedRecordReport,
+  readMountedRecordSelection: () => readMountedRecordSelection
+});
+async function readMountedRecordReport(root, module, expectedSemester) {
+  const read = await readMountedRecordSelection(root, module, expectedSemester);
+  return read.kind === "selected" ? {
+    schemaVersion: 1,
+    outcome: "selected",
+    module,
+    selectorSha256: read.selectorSha256,
+    hashes: read.selector.records,
+    sourceMapUnitOrder: read.unitOrder
+  } : { schemaVersion: 1, outcome: read.kind, module };
+}
 async function readMountedRecordSelection(root, module, expectedSemester) {
   const observeAuthority = async () => readRecordAuthority(
     module,
@@ -16533,6 +16565,10605 @@ var init_read_selected_control = __esm({
     init_record_selection();
     init_operational_error();
     init_read_mounted_record_selection();
+  }
+});
+
+// src/contract/mount-artifacts.ts
+function isMountArtifact(entry) {
+  if (!entry.isFile) return false;
+  if (entry.name.startsWith(".")) return true;
+  return entry.name === FINDER_ICON_FILENAME && entry.size === 0;
+}
+var FINDER_ICON_FILENAME;
+var init_mount_artifacts = __esm({
+  "src/contract/mount-artifacts.ts"() {
+    "use strict";
+    FINDER_ICON_FILENAME = "Icon\r";
+  }
+});
+
+// src/mounted/ensure-materialized.ts
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+var executeFile;
+var init_ensure_materialized = __esm({
+  "src/mounted/ensure-materialized.ts"() {
+    "use strict";
+    init_operational_error();
+    executeFile = promisify(execFile);
+  }
+});
+
+// src/mounted/resolve-configured-roots.ts
+var init_resolve_configured_roots = __esm({
+  "src/mounted/resolve-configured-roots.ts"() {
+    "use strict";
+    init_operational_error();
+    init_is_contained_by();
+  }
+});
+
+// src/mounted/resolve-target.ts
+var init_resolve_target = __esm({
+  "src/mounted/resolve-target.ts"() {
+    "use strict";
+    init_is_contained_by();
+    init_operational_error();
+    init_resolve_configured_roots();
+  }
+});
+
+// src/mounted/inventory-mounted-module.ts
+import { lstat as lstat4, readdir as readdir2 } from "node:fs/promises";
+import { join as join4 } from "node:path";
+async function inventoryDirectory(root, relativeRoot = "") {
+  const inventory = [];
+  await inventoryInto(root, relativeRoot, inventory);
+  return inventory;
+}
+async function inventoryInto(root, relativeRoot, inventory) {
+  const directory = relativeRoot === "" ? root : join4(root, relativeRoot);
+  const children = (await readdir2(directory, { withFileTypes: true })).sort(
+    (left, right) => left.name.localeCompare(right.name)
+  );
+  for (const child of children) {
+    const relativePath = relativeRoot === "" ? child.name : `${relativeRoot}/${child.name}`;
+    const metadata = await lstat4(join4(root, relativePath));
+    if (isMountArtifact({
+      name: child.name,
+      isFile: metadata.isFile(),
+      size: metadata.size
+    })) {
+      continue;
+    }
+    const kind = metadata.isSymbolicLink() ? "symlink" : metadata.isDirectory() ? "directory" : metadata.isFile() ? "file" : "other";
+    inventory.push({
+      path: relativePath,
+      kind,
+      ...kind === "file" ? { size: metadata.size } : {},
+      modifiedAt: metadata.mtime.toISOString(),
+      providerMetadata: {
+        itemId: {
+          availability: "unavailable",
+          reason: "Mounted inventory does not expose a stable provider item ID."
+        },
+        parentIds: {
+          availability: "unavailable",
+          reason: "Mounted inventory exposes parent paths, not provider parent IDs."
+        },
+        checksum: {
+          availability: "unavailable",
+          reason: "Mounted audits do not read academic file contents."
+        },
+        shortcutTarget: kind === "symlink" ? {
+          availability: "unavailable",
+          reason: "Mounted inventory does not follow symbolic links."
+        } : { availability: "not-applicable" },
+        trashed: {
+          availability: "unavailable",
+          reason: "Mounted inventory does not expose Drive trash state."
+        },
+        modifiedAt: {
+          availability: "observed",
+          value: metadata.mtime.toISOString()
+        },
+        size: kind === "file" ? { availability: "observed", value: metadata.size } : { availability: "not-applicable" }
+      }
+    });
+    if (kind === "directory") {
+      await inventoryInto(root, relativePath, inventory);
+    }
+  }
+}
+var init_inventory_mounted_module = __esm({
+  "src/mounted/inventory-mounted-module.ts"() {
+    "use strict";
+    init_mount_artifacts();
+    init_ensure_materialized();
+    init_resolve_target();
+  }
+});
+
+// src/module-activity/generated/schemas.ts
+var activitySchemas;
+var init_schemas = __esm({
+  "src/module-activity/generated/schemas.ts"() {
+    "use strict";
+    activitySchemas = [
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:academic-os:module-activity:1",
+        title: "ModuleActivityContract",
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          actions: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              prepare: { $ref: "#/definitions/PrepareInput" },
+              submit: { $ref: "#/definitions/SubmitInput" },
+              close: { $ref: "#/definitions/CloseInput" }
+            },
+            required: ["prepare", "submit", "close"]
+          }
+        },
+        required: ["actions"],
+        definitions: {
+          FrozenBytes: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              byteLength: {
+                type: "integer",
+                minimum: 0,
+                maximum: 9007199254740991
+              },
+              byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              bytesBase64: { type: "string", format: "publication-base64" }
+            },
+            required: ["byteLength", "byteSha256", "bytesBase64"]
+          },
+          SourceLocator: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              evidenceId: { type: "string", minLength: 1 },
+              locator: { type: "string", minLength: 1 }
+            },
+            required: ["evidenceId", "locator"]
+          },
+          Judgment: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: { type: "string", minLength: 1 },
+              kind: {
+                enum: [
+                  "coverage",
+                  "scope-membership",
+                  "requested-extension",
+                  "grouping",
+                  "unaided-understanding",
+                  "artifact-reuse",
+                  "artifact-split",
+                  "mathematics",
+                  "visual",
+                  "owner-request-attestation",
+                  "supersession",
+                  "artifact-not-required"
+                ]
+              },
+              author: { type: "string", minLength: 1 },
+              subjectDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              evidenceIds: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 1
+              },
+              reasoning: { type: "string", minLength: 1 },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              authority: { const: "attributed-claim" }
+            },
+            required: [
+              "id",
+              "kind",
+              "author",
+              "subjectDigest",
+              "evidenceIds",
+              "reasoning",
+              "limitations",
+              "authority"
+            ]
+          },
+          RequestedScope: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: { kind: { const: "official" } },
+                required: ["kind"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "extension" },
+                  official: { const: "whole-target" },
+                  additional: {
+                    type: "array",
+                    items: { $ref: "#/definitions/SourceLocator" },
+                    minItems: 1
+                  },
+                  request: { $ref: "#/definitions/Judgment" }
+                },
+                required: ["kind", "official", "additional", "request"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "selection" },
+                  members: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  },
+                  membership: { $ref: "#/definitions/Judgment" }
+                },
+                required: ["kind", "members", "membership"]
+              }
+            ]
+          },
+          Target: { $ref: "#/definitions/DataTarget" },
+          Selection: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "exact" },
+                  target: { $ref: "#/definitions/Target" }
+                },
+                required: ["kind", "target"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "earliest-uncovered" },
+                  activity: {
+                    enum: ["lecture", "tutorial", "revision", "past-paper"]
+                  }
+                },
+                required: ["kind", "activity"]
+              }
+            ]
+          },
+          PrepareInput: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              candidateId: { $ref: "#/definitions/candidateId" },
+              selection: { $ref: "#/definitions/Selection" },
+              requested: { $ref: "#/definitions/RequestedScope" },
+              sessionInstructions: {
+                type: "array",
+                items: { $ref: "#/definitions/Judgment" }
+              }
+            },
+            required: ["candidateId", "selection", "requested"]
+          },
+          ObservedFile: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              path: { type: "string", minLength: 1 },
+              bytes: { $ref: "#/definitions/FrozenBytes" }
+            },
+            required: ["path", "bytes"]
+          },
+          Procedure: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              profile: {
+                enum: ["single-topic-revision", "contiguous-block-revision"]
+              },
+              evidenceId: { type: "string", minLength: 1 },
+              bytes: { $ref: "#/definitions/FrozenBytes" },
+              profileRegistryDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              bindingId: { type: "string", minLength: 1 }
+            },
+            required: [
+              "profile",
+              "evidenceId",
+              "bytes",
+              "profileRegistryDigest",
+              "bindingId"
+            ]
+          },
+          OfficialScope: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              target: { $ref: "#/definitions/Target" },
+              membership: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "declared" },
+                      orderedMembers: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 1
+                      },
+                      evidenceIds: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 1
+                      }
+                    },
+                    required: ["kind", "orderedMembers", "evidenceIds"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "opaque" },
+                      text: { type: "string", minLength: 1 },
+                      evidenceIds: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 1
+                      }
+                    },
+                    required: ["kind", "text", "evidenceIds"]
+                  }
+                ]
+              },
+              governingUnit: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "known" },
+                      unitId: { type: "string", minLength: 1 },
+                      evidenceIds: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 1
+                      }
+                    },
+                    required: ["kind", "unitId", "evidenceIds"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unknown" },
+                      reason: { type: "string", minLength: 1 }
+                    },
+                    required: ["kind", "reason"]
+                  }
+                ]
+              }
+            },
+            required: ["target", "membership", "governingUnit"]
+          },
+          PreferenceBinding: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              sharedId: { type: "string", minLength: 1 },
+              sharedVersion: { type: "string", minLength: 1 },
+              sharedByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              local: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: { kind: { const: "absent" } },
+                    required: ["kind"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "bound" },
+                      controlByteSha256: {
+                        type: "string",
+                        pattern: "^[a-f0-9]{64}$"
+                      },
+                      acceptedDecisionIds: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 0
+                      }
+                    },
+                    required: ["kind", "controlByteSha256", "acceptedDecisionIds"]
+                  }
+                ]
+              },
+              sessionInstructions: {
+                type: "array",
+                items: { $ref: "#/definitions/Judgment" },
+                minItems: 0
+              }
+            },
+            required: [
+              "sharedId",
+              "sharedVersion",
+              "sharedByteSha256",
+              "local",
+              "sessionInstructions"
+            ]
+          },
+          Preparation: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              schemaVersion: { const: 1 },
+              kind: { const: "module-activity-preparation" },
+              preparationId: { type: "string", minLength: 1 },
+              candidateId: { $ref: "#/definitions/candidateId" },
+              moduleId: { type: "string", minLength: 1 },
+              releaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              baseHeadByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              baseGenerationId: { type: "string", minLength: 1 },
+              files: {
+                type: "array",
+                items: { $ref: "#/definitions/ObservedFile" },
+                minItems: 1
+              },
+              procedure: { $ref: "#/definitions/Procedure" },
+              preferences: { $ref: "#/definitions/PreferenceBinding" },
+              official: { $ref: "#/definitions/OfficialScope" },
+              requested: { $ref: "#/definitions/RequestedScope" },
+              orderedSources: {
+                type: "array",
+                items: { $ref: "#/definitions/SourceLocator" },
+                minItems: 0
+              },
+              writes: {
+                const: [
+                  "learning-records:append",
+                  "evidence:append",
+                  "retained-inputs:create"
+                ]
+              }
+            },
+            required: [
+              "schemaVersion",
+              "kind",
+              "preparationId",
+              "candidateId",
+              "moduleId",
+              "releaseDigest",
+              "baseHeadByteSha256",
+              "baseGenerationId",
+              "files",
+              "procedure",
+              "preferences",
+              "official",
+              "requested",
+              "orderedSources",
+              "writes"
+            ]
+          },
+          EvidencePacket: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: { type: "string", minLength: 1 },
+              bytes: { $ref: "#/definitions/FrozenBytes" },
+              role: {
+                enum: [
+                  "coverage-account",
+                  "source-extract",
+                  "owner-attempt-claim",
+                  "independent-review-claim",
+                  "judgment",
+                  "historical-claim"
+                ]
+              }
+            },
+            required: ["id", "bytes", "role"]
+          },
+          Coverage: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              requested: { enum: ["none", "partial", "covered"] },
+              official: { enum: ["unknown", "partial", "covered"] },
+              coveredMembers: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              judgment: { $ref: "#/definitions/Judgment" }
+            },
+            required: ["requested", "official", "coveredMembers", "judgment"]
+          },
+          Understanding: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unassessed" },
+                  reason: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "reason"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "agent-assessed" },
+                  judgment: { $ref: "#/definitions/Judgment" },
+                  attemptEvidenceId: { type: "string", minLength: 1 },
+                  independentReview: { $ref: "#/definitions/Judgment" },
+                  scope: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  },
+                  status: { enum: ["unaided-demonstrated", "needs-work"] }
+                },
+                required: [
+                  "kind",
+                  "judgment",
+                  "attemptEvidenceId",
+                  "independentReview",
+                  "scope",
+                  "status"
+                ]
+              }
+            ]
+          },
+          Assessment: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: { kind: { const: "unassessed" } },
+                required: ["kind"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "retained-claim" },
+                  assessmentId: { type: "string", minLength: 1 },
+                  evidenceIds: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  },
+                  official: { const: false }
+                },
+                required: ["kind", "assessmentId", "evidenceIds", "official"]
+              }
+            ]
+          },
+          ArtifactOutcome: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "not-required" },
+                  reason: { type: "string", minLength: 1 },
+                  judgment: { $ref: "#/definitions/Judgment" }
+                },
+                required: ["kind", "reason", "judgment"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "parked" },
+                  output: { type: "string", minLength: 1 },
+                  reason: { type: "string", minLength: 1 },
+                  retainedSourceEvidenceIds: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 0
+                  }
+                },
+                required: ["kind", "output", "reason", "retainedSourceEvidenceIds"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "reused-claim" },
+                  artifactId: { type: "string", minLength: 1 },
+                  contentSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  judgment: { $ref: "#/definitions/Judgment" },
+                  admission: { const: "retained-claim-only" }
+                },
+                required: [
+                  "kind",
+                  "artifactId",
+                  "contentSha256",
+                  "judgment",
+                  "admission"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unsupported" },
+                  output: { type: "string", minLength: 1 },
+                  reason: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "output", "reason"]
+              }
+            ]
+          },
+          ProviderOutcome: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: { kind: { const: "not-requested" } },
+                required: ["kind"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { enum: ["parked", "conflict"] },
+                  provider: { enum: ["tasks", "calendar"] },
+                  reason: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "provider", "reason"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "retained-verification-claim" },
+                  provider: { enum: ["tasks", "calendar"] },
+                  evidenceIds: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  },
+                  authority: { const: "unverified-by-this-action" }
+                },
+                required: ["kind", "provider", "evidenceIds", "authority"]
+              }
+            ]
+          },
+          ActivityEvidence: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              packets: {
+                type: "array",
+                items: { $ref: "#/definitions/EvidencePacket" },
+                minItems: 1
+              },
+              coverage: { $ref: "#/definitions/Coverage" },
+              understanding: { $ref: "#/definitions/Understanding" },
+              assessment: { $ref: "#/definitions/Assessment" },
+              artifacts: {
+                type: "array",
+                items: { $ref: "#/definitions/ArtifactOutcome" },
+                minItems: 0
+              },
+              providers: {
+                type: "array",
+                items: { $ref: "#/definitions/ProviderOutcome" },
+                minItems: 0
+              },
+              unresolved: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              }
+            },
+            required: [
+              "packets",
+              "coverage",
+              "understanding",
+              "assessment",
+              "artifacts",
+              "providers",
+              "unresolved"
+            ]
+          },
+          SubmitInput: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              preparation: { $ref: "#/definitions/Preparation" },
+              requestId: { $ref: "#/definitions/requestId" },
+              evidence: { $ref: "#/definitions/ActivityEvidence" },
+              supersedes: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              date: { $ref: "#/definitions/DateClaim" },
+              supersessionJudgment: { $ref: "#/definitions/Judgment" }
+            },
+            required: [
+              "preparation",
+              "requestId",
+              "evidence",
+              "supersedes",
+              "date"
+            ],
+            allOf: [
+              {
+                if: { properties: { supersedes: { minItems: 1, type: "array" } } },
+                then: {
+                  required: ["supersessionJudgment"],
+                  properties: {
+                    supersessionJudgment: { $ref: "#/definitions/Judgment" }
+                  }
+                }
+              }
+            ]
+          },
+          LogicalCloseout: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              requestId: { $ref: "#/definitions/requestId" },
+              recordId: { type: "string", minLength: 1 },
+              preparationId: { type: "string", minLength: 1 },
+              scope: { const: "generated-control-evidence-only" },
+              coverage: { $ref: "#/definitions/Coverage" },
+              understanding: { $ref: "#/definitions/Understanding" },
+              assessment: { $ref: "#/definitions/Assessment" },
+              artifacts: {
+                type: "array",
+                items: { $ref: "#/definitions/ArtifactOutcome" },
+                minItems: 0
+              },
+              providers: {
+                type: "array",
+                items: { $ref: "#/definitions/ProviderOutcome" },
+                minItems: 0
+              },
+              sessionStatus: { enum: ["complete", "partial", "parked"] },
+              unresolved: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              checks: { $ref: "#/definitions/DeterministicChecks" }
+            },
+            required: [
+              "requestId",
+              "recordId",
+              "preparationId",
+              "scope",
+              "coverage",
+              "understanding",
+              "assessment",
+              "artifacts",
+              "providers",
+              "sessionStatus",
+              "unresolved",
+              "checks"
+            ]
+          },
+          CloseoutPlan: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              schemaVersion: { const: 1 },
+              kind: { const: "module-activity-closeout-plan" },
+              encoding: { const: "academic-os-activity-plan/1" },
+              planId: { type: "string", minLength: 1 },
+              candidateId: { $ref: "#/definitions/candidateId" },
+              requestId: { $ref: "#/definitions/requestId" },
+              releaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              preparation: { $ref: "#/definitions/Preparation" },
+              evidence: { $ref: "#/definitions/ActivityEvidence" },
+              supersedes: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              logicalResult: { $ref: "#/definitions/LogicalCloseout" },
+              expectedHead: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "digest" },
+                  headByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+                },
+                required: ["kind", "headByteSha256"]
+              },
+              bundleBytes: { $ref: "#/definitions/FrozenBytes" },
+              date: { $ref: "#/definitions/DateClaim" },
+              exactWrites: { $ref: "#/definitions/ExactWrites" },
+              supersessionJudgment: { $ref: "#/definitions/Judgment" }
+            },
+            required: [
+              "schemaVersion",
+              "kind",
+              "encoding",
+              "planId",
+              "candidateId",
+              "requestId",
+              "releaseDigest",
+              "preparation",
+              "evidence",
+              "supersedes",
+              "logicalResult",
+              "expectedHead",
+              "bundleBytes",
+              "date",
+              "exactWrites"
+            ],
+            allOf: [
+              {
+                if: { properties: { supersedes: { minItems: 1, type: "array" } } },
+                then: {
+                  required: ["supersessionJudgment"],
+                  properties: {
+                    supersessionJudgment: { $ref: "#/definitions/Judgment" }
+                  }
+                }
+              }
+            ]
+          },
+          CloseInput: {
+            type: "object",
+            additionalProperties: false,
+            properties: { plan: { $ref: "#/definitions/CloseoutPlan" } },
+            required: ["plan"]
+          },
+          Problem: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { enum: ["needs-judgment", "refused", "unsupported"] },
+                  code: {
+                    enum: [
+                      "missing-prerequisite",
+                      "unsupported-procedure",
+                      "unsupported-native-source",
+                      "scope-ambiguous",
+                      "grouping-required",
+                      "preference-conflict",
+                      "owner-evidence-required",
+                      "invalid-packet",
+                      "illegal-transition",
+                      "foreign-target",
+                      "foreign-supersession",
+                      "release-conflict"
+                    ]
+                  },
+                  evidence: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "code", "evidence"]
+              },
+              { $ref: "#/definitions/Refused" },
+              { $ref: "#/definitions/RecoveryRequired" }
+            ]
+          },
+          PrepareResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "prepared" },
+                  preparation: { $ref: "#/definitions/Preparation" }
+                },
+                required: ["kind", "preparation"]
+              },
+              { $ref: "#/definitions/Problem" }
+            ]
+          },
+          SubmitResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "planned" },
+                  plan: { $ref: "#/definitions/CloseoutPlan" }
+                },
+                required: ["kind", "plan"]
+              },
+              { $ref: "#/definitions/Problem" }
+            ]
+          },
+          PublisherReceiptBinding: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              requestId: { $ref: "#/definitions/requestId" },
+              receiptId: { type: "string", minLength: 1 },
+              planDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              selectedGenerationId: { type: "string", minLength: 1 },
+              selectedHeadByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+            },
+            required: [
+              "requestId",
+              "receiptId",
+              "planDigest",
+              "selectedGenerationId",
+              "selectedHeadByteSha256"
+            ]
+          },
+          CloseResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "published" },
+                  logicalResult: { $ref: "#/definitions/LogicalCloseout" },
+                  publication: { $ref: "#/definitions/PublisherReceiptBinding" },
+                  replayed: { type: "boolean" },
+                  currentHead: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      generationId: { type: "string", minLength: 1 },
+                      headByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+                    },
+                    required: ["generationId", "headByteSha256"]
+                  }
+                },
+                required: [
+                  "kind",
+                  "logicalResult",
+                  "publication",
+                  "replayed",
+                  "currentHead"
+                ]
+              },
+              { $ref: "#/definitions/Problem" }
+            ]
+          },
+          StoredCloseout: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              schemaVersion: { const: 1 },
+              requestId: { $ref: "#/definitions/requestId" },
+              preparationDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              submissionDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              plannerReleaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              preparationEvidenceId: { type: "string", minLength: 1 },
+              submissionEvidenceId: { type: "string", minLength: 1 },
+              logicalResult: { $ref: "#/definitions/LogicalCloseout" },
+              official: { $ref: "#/definitions/OfficialScope" },
+              requested: { $ref: "#/definitions/RequestedScope" },
+              supersedes: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              id: { type: "string", minLength: 1 },
+              supersessionJudgment: { $ref: "#/definitions/Judgment" }
+            },
+            required: [
+              "schemaVersion",
+              "requestId",
+              "preparationDigest",
+              "submissionDigest",
+              "plannerReleaseDigest",
+              "preparationEvidenceId",
+              "submissionEvidenceId",
+              "logicalResult",
+              "official",
+              "requested",
+              "supersedes",
+              "id"
+            ],
+            allOf: [
+              {
+                if: { properties: { supersedes: { minItems: 1, type: "array" } } },
+                then: {
+                  required: ["supersessionJudgment"],
+                  properties: {
+                    supersessionJudgment: { $ref: "#/definitions/Judgment" }
+                  }
+                }
+              }
+            ]
+          },
+          DateClaim: { $ref: "#/definitions/DataDateClaim" },
+          DeterministicObservation: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "deterministic-observation" },
+              subjectDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              checkerReleaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              result: { const: "pass" }
+            },
+            required: ["kind", "subjectDigest", "checkerReleaseDigest", "result"]
+          },
+          DeterministicChecks: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              "selected-byte-closure": {
+                $ref: "#/definitions/DeterministicObservation"
+              },
+              "procedure-preference-bindings": {
+                $ref: "#/definitions/DeterministicObservation"
+              },
+              "target-source-scope": {
+                $ref: "#/definitions/DeterministicObservation"
+              },
+              "write-ceiling": { $ref: "#/definitions/DeterministicObservation" },
+              "evidence-reference-byte-bindings": {
+                $ref: "#/definitions/DeterministicObservation"
+              },
+              "append-supersession": {
+                $ref: "#/definitions/DeterministicObservation"
+              },
+              "outcome-separation": {
+                $ref: "#/definitions/DeterministicObservation"
+              }
+            },
+            required: [
+              "selected-byte-closure",
+              "procedure-preference-bindings",
+              "target-source-scope",
+              "write-ceiling",
+              "evidence-reference-byte-bindings",
+              "append-supersession",
+              "outcome-separation"
+            ]
+          },
+          AppendRegion: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  role: { const: "learning-records" },
+                  collection: { const: "records" },
+                  entryId: { type: "string", minLength: 1 }
+                },
+                required: ["role", "collection", "entryId"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  role: { const: "learning-records" },
+                  collection: { const: "activityCloseouts" },
+                  entryId: { type: "string", minLength: 1 }
+                },
+                required: ["role", "collection", "entryId"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  role: { const: "evidence" },
+                  collection: { const: "entries" },
+                  entryId: { type: "string", minLength: 1 }
+                },
+                required: ["role", "collection", "entryId"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  role: { const: "retained-inputs" },
+                  collection: { const: "dependencies" },
+                  entryId: { type: "string", minLength: 1 },
+                  path: { type: "string", minLength: 1 },
+                  byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+                },
+                required: ["role", "collection", "entryId", "path", "byteSha256"]
+              }
+            ]
+          },
+          ExactWrites: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              preservedRoles: {
+                type: "array",
+                items: { $ref: "#/definitions/ControlRole" },
+                uniqueItems: true
+              },
+              regions: {
+                type: "array",
+                items: { $ref: "#/definitions/AppendRegion" },
+                minItems: 4,
+                uniqueItems: true
+              }
+            },
+            required: ["preservedRoles", "regions"]
+          },
+          ActivityProtocol: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              schema: { const: "urn:academic-os:module-activity:1" },
+              bindingId: { type: "string", minLength: 1 },
+              procedureEvidenceId: { type: "string", minLength: 1 },
+              profileRegistryDigest: { type: "string", pattern: "^[a-f0-9]{64}$" }
+            },
+            required: [
+              "schema",
+              "bindingId",
+              "procedureEvidenceId",
+              "profileRegistryDigest"
+            ]
+          },
+          candidateId: {
+            type: "string",
+            pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          requestId: {
+            type: "string",
+            pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          ControlRole: {
+            enum: [
+              "module-identity",
+              "definition",
+              "profile",
+              "evidence",
+              "artifacts",
+              "source-map",
+              "terms",
+              "decisions",
+              "preferences",
+              "learning-records",
+              "revisit",
+              "glossary",
+              "resources",
+              "textbooks",
+              "curation",
+              "provider-mirrors",
+              "verification",
+              "learning-workspace"
+            ]
+          },
+          Refused: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "refused" },
+              code: {
+                enum: [
+                  "busy",
+                  "unsupported-host",
+                  "unsafe-namespace",
+                  "bootstrap-unclaimed",
+                  "unknown-candidate",
+                  "root-replaced",
+                  "request-conflict",
+                  "stale-head",
+                  "invalid-controls",
+                  "evidence-mismatch",
+                  "unsupported-effect",
+                  "unowned-output"
+                ]
+              },
+              evidence: { type: "array", items: { type: "string", minLength: 1 } }
+            },
+            required: ["kind", "code", "evidence"]
+          },
+          RecoveryRequired: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "recovery-required" },
+              code: {
+                enum: [
+                  "uncertain-claim",
+                  "uncertain-publication",
+                  "durability-unavailable",
+                  "journal-recovery-required"
+                ]
+              },
+              requestId: {
+                oneOf: [
+                  { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$" },
+                  { type: "null" }
+                ]
+              },
+              retainedPlanDigest: {
+                oneOf: [
+                  { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  { type: "null" }
+                ]
+              },
+              evidence: { type: "array", items: { type: "string", minLength: 1 } }
+            },
+            required: [
+              "kind",
+              "code",
+              "requestId",
+              "retainedPlanDigest",
+              "evidence"
+            ]
+          },
+          DataTarget: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "lecture" },
+                  unit: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unit" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  }
+                },
+                required: ["kind", "unit"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "tutorial" },
+                  unit: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unit" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  block: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "tutorial-block" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  }
+                },
+                required: ["kind", "unit", "block"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "revision" },
+                  unit: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unit" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  topics: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "topic" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    minItems: 1,
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "unit", "topics"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "past-paper" },
+                  paper: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "artifact" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  questions: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1,
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "paper", "questions"]
+              }
+            ]
+          },
+          DataDateClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: {
+                    type: "string",
+                    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    format: "module-calendar-date"
+                  },
+                  evidence: { $ref: "#/definitions/DataEvidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: {
+                          type: "string",
+                          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                          format: "module-calendar-date"
+                        },
+                        evidence: { $ref: "#/definitions/DataEvidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          DataEvidenceReferences: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                kind: { const: "evidence" },
+                id: {
+                  type: "string",
+                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                }
+              },
+              required: ["kind", "id"]
+            },
+            minItems: 1,
+            uniqueItems: true
+          },
+          ByteBinding: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              byteLength: {
+                type: "integer",
+                minimum: 0,
+                maximum: 9007199254740991
+              },
+              byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+            },
+            required: ["byteLength", "byteSha256"]
+          },
+          PreparationDescriptor: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              encoding: { const: "academic-os-activity-preparation-descriptor/1" },
+              preparation: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  schemaVersion: { const: 1 },
+                  kind: { const: "module-activity-preparation" },
+                  preparationId: { type: "string", minLength: 1 },
+                  candidateId: { $ref: "#/definitions/candidateId" },
+                  moduleId: { type: "string", minLength: 1 },
+                  releaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  baseHeadByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  baseGenerationId: { type: "string", minLength: 1 },
+                  procedure: { $ref: "#/definitions/Procedure" },
+                  preferences: { $ref: "#/definitions/PreferenceBinding" },
+                  official: { $ref: "#/definitions/OfficialScope" },
+                  requested: { $ref: "#/definitions/RequestedScope" },
+                  orderedSources: {
+                    type: "array",
+                    items: { $ref: "#/definitions/SourceLocator" },
+                    minItems: 0
+                  },
+                  writes: {
+                    const: [
+                      "learning-records:append",
+                      "evidence:append",
+                      "retained-inputs:create"
+                    ]
+                  }
+                },
+                required: [
+                  "schemaVersion",
+                  "kind",
+                  "preparationId",
+                  "candidateId",
+                  "moduleId",
+                  "releaseDigest",
+                  "baseHeadByteSha256",
+                  "baseGenerationId",
+                  "procedure",
+                  "preferences",
+                  "official",
+                  "requested",
+                  "orderedSources",
+                  "writes"
+                ]
+              },
+              filesDigest: { type: "string", pattern: "^[a-f0-9]{64}$" }
+            },
+            required: ["encoding", "preparation", "filesDigest"]
+          },
+          SubmissionDescriptor: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              requestId: { $ref: "#/definitions/requestId" },
+              evidence: { $ref: "#/definitions/ActivityEvidence" },
+              supersedes: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              },
+              date: { $ref: "#/definitions/DateClaim" },
+              supersessionJudgment: { $ref: "#/definitions/Judgment" },
+              encoding: { const: "academic-os-activity-submission/1" },
+              preparationDigest: { type: "string", pattern: "^[a-f0-9]{64}$" }
+            },
+            required: [
+              "requestId",
+              "evidence",
+              "supersedes",
+              "date",
+              "encoding",
+              "preparationDigest"
+            ],
+            allOf: [
+              {
+                if: { properties: { supersedes: { minItems: 1, type: "array" } } },
+                then: {
+                  required: ["supersessionJudgment"],
+                  properties: {
+                    supersessionJudgment: { $ref: "#/definitions/Judgment" }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        description: "Module activity generated-control evidence protocol."
+      }
+    ];
+  }
+});
+
+// src/controls/generated/schemas.ts
+var controlSchemas;
+var init_schemas2 = __esm({
+  "src/controls/generated/schemas.ts"() {
+    "use strict";
+    controlSchemas = [
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        type: "object",
+        additionalProperties: false,
+        $id: "urn:academic-os:control-generation:1",
+        title: "ControlGeneration",
+        properties: {
+          $schema: { const: "urn:academic-os:control-generation:1" },
+          schemaVersion: { const: 1 },
+          module: {
+            type: "string",
+            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+          generationId: {
+            type: "string",
+            pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          controls: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                file: { type: "string", minLength: 1, maxLength: 1024 },
+                schema: { type: "string", minLength: 1 },
+                byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                role: { type: "string", minLength: 1, maxLength: 80 }
+              },
+              required: ["file", "schema", "byteSha256", "role"]
+            }
+          }
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "module",
+          "moduleCode",
+          "generationId",
+          "controls"
+        ]
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        type: "object",
+        additionalProperties: false,
+        $id: "urn:academic-os:control-generation:2",
+        title: "ModuleDataGeneration",
+        properties: {
+          $schema: { const: "urn:academic-os:control-generation:2" },
+          schemaVersion: { const: 2 },
+          module: {
+            type: "string",
+            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+          generationId: {
+            type: "string",
+            pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          controls: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                file: { type: "string", minLength: 1, maxLength: 1024 },
+                schema: { type: "string", minLength: 1 },
+                byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                role: {
+                  enum: [
+                    "module-identity",
+                    "definition",
+                    "profile",
+                    "evidence",
+                    "artifacts",
+                    "source-map",
+                    "terms",
+                    "decisions",
+                    "preferences",
+                    "learning-records",
+                    "revisit",
+                    "glossary",
+                    "resources",
+                    "textbooks",
+                    "curation",
+                    "provider-mirrors",
+                    "verification",
+                    "learning-workspace"
+                  ]
+                }
+              },
+              required: ["file", "schema", "byteSha256", "role"]
+            }
+          },
+          coverage: { const: "module-data" }
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "module",
+          "moduleCode",
+          "generationId",
+          "controls",
+          "coverage"
+        ]
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:academic-os:module-data:1",
+        title: "ModuleDataControl",
+        oneOf: [
+          { $ref: "#/definitions/DefinitionControl" },
+          { $ref: "#/definitions/ProfileControl" },
+          { $ref: "#/definitions/EvidenceControl" },
+          { $ref: "#/definitions/ArtifactsControl" },
+          { $ref: "#/definitions/SourceMapControl" },
+          { $ref: "#/definitions/TermsControl" },
+          { $ref: "#/definitions/DecisionsControl" },
+          { $ref: "#/definitions/PreferencesControl" },
+          { $ref: "#/definitions/LearningRecordsControl" },
+          { $ref: "#/definitions/RevisitControl" },
+          { $ref: "#/definitions/GlossaryControl" },
+          { $ref: "#/definitions/ResourcesControl" },
+          { $ref: "#/definitions/TextbooksControl" },
+          { $ref: "#/definitions/CurationControl" },
+          { $ref: "#/definitions/ProviderMirrorsControl" },
+          { $ref: "#/definitions/VerificationControl" },
+          { $ref: "#/definitions/LearningWorkspaceControl" }
+        ],
+        definitions: {
+          textClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: { type: "string", minLength: 1 },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: { type: "string", minLength: 1 },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          dateClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: {
+                    type: "string",
+                    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    format: "module-calendar-date"
+                  },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: {
+                          type: "string",
+                          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                          format: "module-calendar-date"
+                        },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          hashClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          integerClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: { type: "integer", minimum: 0 },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: { type: "integer", minimum: 0 },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          evidence: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^evidence:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              citation: { type: "string", minLength: 1 },
+              locator: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "module-file" },
+                      path: { type: "string", minLength: 1 },
+                      fragment: { type: "string", minLength: 1 }
+                    },
+                    required: ["kind", "path"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "external" },
+                      uri: { type: "string", minLength: 1 },
+                      fragment: { type: "string", minLength: 1 }
+                    },
+                    required: ["kind", "uri"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "owner-statement" },
+                      statement: { type: "string", minLength: 1 }
+                    },
+                    required: ["kind", "statement"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "retained-original" },
+                      path: { type: "string", minLength: 1 },
+                      byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                      byteLength: { type: "integer", minimum: 0 }
+                    },
+                    required: ["kind", "path", "byteSha256", "byteLength"]
+                  }
+                ]
+              },
+              checked: { $ref: "#/definitions/dateClaim" },
+              content: { $ref: "#/definitions/hashClaim" }
+            },
+            required: ["id", "citation", "locator", "checked", "content"]
+          },
+          nativeEntry: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              pathBytesBase64: { type: "string", minLength: 1 },
+              kind: { enum: ["file", "directory", "symlink", "special"] },
+              data: { $ref: "#/definitions/hashClaim" },
+              mode: { $ref: "#/definitions/integerClaim" },
+              flags: { $ref: "#/definitions/integerClaim" },
+              mtimeNanoseconds: { $ref: "#/definitions/nanosecondsClaim" },
+              birthtimeNanoseconds: { $ref: "#/definitions/nanosecondsClaim" },
+              acl: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "known" },
+                      value: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 }
+                      },
+                      evidence: { $ref: "#/definitions/evidenceReferences" },
+                      reasoning: { type: "string", minLength: 1 }
+                    },
+                    required: ["kind", "value", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unknown" },
+                      reason: { type: "string", minLength: 1 },
+                      evidence: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "evidence" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        },
+                        uniqueItems: true
+                      }
+                    },
+                    required: ["kind", "reason", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "disputed" },
+                      alternatives: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            value: {
+                              type: "array",
+                              items: { type: "string", minLength: 1 }
+                            },
+                            evidence: { $ref: "#/definitions/evidenceReferences" },
+                            reasoning: { type: "string", minLength: 1 }
+                          },
+                          required: ["value", "evidence", "reasoning"]
+                        },
+                        minItems: 2
+                      }
+                    },
+                    required: ["kind", "alternatives"]
+                  }
+                ]
+              },
+              xattrs: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "known" },
+                      entries: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            nameBytesBase64: {
+                              type: "string",
+                              minLength: 1,
+                              format: "native-nul-free-bytes"
+                            },
+                            valueSha256: {
+                              type: "string",
+                              pattern: "^[a-f0-9]{64}$"
+                            },
+                            byteLength: { type: "integer", minimum: 0 }
+                          },
+                          required: [
+                            "nameBytesBase64",
+                            "valueSha256",
+                            "byteLength"
+                          ]
+                        }
+                      },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: ["kind", "entries", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unknown" },
+                      reason: { type: "string", minLength: 1 },
+                      evidence: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "evidence" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        },
+                        uniqueItems: true
+                      }
+                    },
+                    required: ["kind", "reason", "evidence"]
+                  }
+                ]
+              },
+              resourceFork: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "absent" },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: ["kind", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "present" },
+                      byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                      byteLength: { type: "integer", minimum: 0 },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: ["kind", "byteSha256", "byteLength", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unknown" },
+                      reason: { type: "string", minLength: 1 },
+                      evidence: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "evidence" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        },
+                        uniqueItems: true
+                      }
+                    },
+                    required: ["kind", "reason", "evidence"]
+                  }
+                ]
+              },
+              symlinkTargetBytesBase64: {
+                oneOf: [
+                  { type: "null" },
+                  { $ref: "#/definitions/nativeBytesClaim" }
+                ]
+              },
+              specialType: {
+                oneOf: [{ type: "null" }, { $ref: "#/definitions/textClaim" }]
+              },
+              hardlinkGroup: {
+                $ref: "#/definitions/textClaim",
+                description: "Known equal group identities within a module generation claim one inode and coherent known inode metadata. Unknown and disputed observations remain unresolved."
+              }
+            },
+            required: [
+              "pathBytesBase64",
+              "kind",
+              "data",
+              "mode",
+              "flags",
+              "mtimeNanoseconds",
+              "birthtimeNanoseconds",
+              "acl",
+              "xattrs",
+              "resourceFork",
+              "symlinkTargetBytesBase64",
+              "specialType",
+              "hardlinkGroup"
+            ]
+          },
+          artifact: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^artifact:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              path: { type: "string", minLength: 1 },
+              source: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "source" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              representation: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: {
+                    enum: [
+                      "file",
+                      "native-bundle",
+                      "directory",
+                      "symlink",
+                      "special"
+                    ]
+                  },
+                  fingerprintPolicy: { type: "string", minLength: 1 },
+                  digest: { $ref: "#/definitions/hashClaim" },
+                  entries: {
+                    type: "array",
+                    items: { $ref: "#/definitions/nativeEntry" },
+                    minItems: 1,
+                    description: "Complete native representation with one included raw-path root. Directory and native-bundle roots are directories containing every other entry by raw path components. File, symlink and special representations have one entry matching that kind. Raw paths are independent of the display artifact path."
+                  },
+                  bundleMembers: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "artifact" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true,
+                    description: "Acyclic native containment references. Membership does not follow symlink targets."
+                  },
+                  evidence: { $ref: "#/definitions/evidenceReferences" }
+                },
+                required: [
+                  "kind",
+                  "fingerprintPolicy",
+                  "digest",
+                  "entries",
+                  "bundleMembers",
+                  "evidence"
+                ]
+              },
+              traits: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  content: {
+                    type: "array",
+                    items: {
+                      enum: [
+                        "questions",
+                        "solutions",
+                        "notes",
+                        "submission",
+                        "rubric",
+                        "reference",
+                        "code",
+                        "data",
+                        "brief",
+                        "other"
+                      ]
+                    },
+                    minItems: 1,
+                    uniqueItems: true
+                  },
+                  annotation: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: { enum: ["clean", "annotated"] },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: { enum: ["clean", "annotated"] },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  },
+                  grading: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: { enum: ["ungraded", "graded"] },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: { enum: ["ungraded", "graded"] },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  }
+                },
+                required: ["content", "annotation", "grading"]
+              },
+              evidence: { $ref: "#/definitions/evidenceReferences" }
+            },
+            required: [
+              "id",
+              "path",
+              "source",
+              "representation",
+              "traits",
+              "evidence"
+            ]
+          },
+          source: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^source:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              identity: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "upstream" },
+                      provider: { type: "string", minLength: 1 },
+                      upstreamId: { type: "string", minLength: 1 },
+                      algorithm: { type: "string", minLength: 1 },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: [
+                      "kind",
+                      "provider",
+                      "upstreamId",
+                      "algorithm",
+                      "evidence"
+                    ]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "acquisition" },
+                      acquisitionId: { type: "string", minLength: 1 },
+                      algorithm: { type: "string", minLength: 1 },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: ["kind", "acquisitionId", "algorithm", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "legacy" },
+                      algorithm: { type: "string", minLength: 1 },
+                      originalId: { type: "string", minLength: 1 },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: ["kind", "algorithm", "originalId", "evidence"]
+                  }
+                ]
+              },
+              title: { type: "string", minLength: 1 },
+              locators: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { enum: ["module-file", "external", "human-citation"] },
+                    value: { type: "string", minLength: 1 }
+                  },
+                  required: ["kind", "value"]
+                },
+                minItems: 1
+              },
+              evidence: { $ref: "#/definitions/evidenceReferences" }
+            },
+            required: ["id", "identity", "title", "locators", "evidence"]
+          },
+          sourceUse: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              source: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "source" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              artifact: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "artifact" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              locator: { type: "string", minLength: 1 },
+              role: {
+                enum: [
+                  "lecture",
+                  "textbook",
+                  "questions",
+                  "solutions",
+                  "hints",
+                  "reading",
+                  "content",
+                  "code",
+                  "supplementary",
+                  "past-paper",
+                  "practice-test",
+                  "historical-reference",
+                  "other"
+                ]
+              },
+              evidence: { $ref: "#/definitions/evidenceReferences" }
+            },
+            required: ["source", "artifact", "locator", "role", "evidence"]
+          },
+          tutorialBlock: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^tutorial-block:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              label: { type: "string", minLength: 1 },
+              exercises: { type: "string", minLength: 1 },
+              teachingWeeks: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { const: "teaching-week" },
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    }
+                  },
+                  required: ["kind", "id"]
+                },
+                uniqueItems: true
+              },
+              sources: {
+                type: "array",
+                items: { $ref: "#/definitions/sourceUse" },
+                minItems: 1
+              },
+              missing: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    role: {
+                      enum: [
+                        "questions",
+                        "solutions",
+                        "hints",
+                        "content",
+                        "code",
+                        "other"
+                      ]
+                    },
+                    reason: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["role", "reason", "evidence"]
+                }
+              },
+              evidence: { $ref: "#/definitions/evidenceReferences" }
+            },
+            required: [
+              "id",
+              "label",
+              "exercises",
+              "teachingWeeks",
+              "sources",
+              "missing",
+              "evidence"
+            ]
+          },
+          unit: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^unit:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              label: { type: "string", minLength: 1 },
+              topics: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^topic:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    title: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["id", "title", "evidence"]
+                }
+              },
+              teachingWeeks: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { const: "teaching-week" },
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    }
+                  },
+                  required: ["kind", "id"]
+                },
+                uniqueItems: true
+              },
+              lectures: {
+                type: "array",
+                items: { $ref: "#/definitions/sourceUse" }
+              },
+              textbook: {
+                type: "array",
+                items: { $ref: "#/definitions/sourceUse" }
+              },
+              tutorials: {
+                type: "array",
+                items: { $ref: "#/definitions/tutorialBlock" }
+              },
+              supplementary: {
+                type: "array",
+                items: { $ref: "#/definitions/sourceUse" }
+              },
+              evidence: { $ref: "#/definitions/evidenceReferences" }
+            },
+            required: [
+              "id",
+              "label",
+              "topics",
+              "teachingWeeks",
+              "lectures",
+              "textbook",
+              "tutorials",
+              "supplementary",
+              "evidence"
+            ]
+          },
+          target: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "lecture" },
+                  unit: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unit" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  }
+                },
+                required: ["kind", "unit"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "tutorial" },
+                  unit: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unit" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  block: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "tutorial-block" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  }
+                },
+                required: ["kind", "unit", "block"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "revision" },
+                  unit: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unit" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  topics: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "topic" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    minItems: 1,
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "unit", "topics"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "past-paper" },
+                  paper: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "artifact" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  questions: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1,
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "paper", "questions"]
+              }
+            ]
+          },
+          understanding: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unassessed" },
+                  reason: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "reason"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "agent-assessed" },
+                  judgment: { enum: ["unaided-demonstrated", "needs-work"] },
+                  ownerAttempt: { $ref: "#/definitions/evidenceReferences" },
+                  independentReview: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 },
+                  limitations: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 }
+                  }
+                },
+                required: [
+                  "kind",
+                  "judgment",
+                  "ownerAttempt",
+                  "independentReview",
+                  "reasoning",
+                  "limitations"
+                ]
+              }
+            ]
+          },
+          assessment: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^assessment:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              kind: { enum: ["rubric-linked", "provisional"] },
+              official: { const: false },
+              submission: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "artifact" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              question: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "evidence" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              authority: { $ref: "#/definitions/textClaim" },
+              criteria: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    label: { type: "string", minLength: 1 },
+                    maximum: { type: "string", pattern: "^[0-9]+(?:\\.[0-9]+)?$" },
+                    estimated: {
+                      type: "string",
+                      pattern: "^[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    source: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    observations: { $ref: "#/definitions/evidenceReferences" },
+                    reasoning: { type: "string", minLength: 1 },
+                    uncertainty: { $ref: "#/definitions/textClaim" }
+                  },
+                  required: [
+                    "label",
+                    "maximum",
+                    "estimated",
+                    "source",
+                    "observations",
+                    "reasoning",
+                    "uncertainty"
+                  ]
+                },
+                minItems: 1
+              },
+              independentReference: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "evidence" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 }
+              }
+            },
+            required: [
+              "id",
+              "kind",
+              "official",
+              "submission",
+              "question",
+              "authority",
+              "criteria",
+              "independentReference",
+              "limitations"
+            ]
+          },
+          learningRecord: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                    pattern: "^learning-record:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  kind: { const: "current" },
+                  date: { $ref: "#/definitions/dateClaim" },
+                  target: { $ref: "#/definitions/target" },
+                  coverage: { enum: ["partial", "requested-target-covered"] },
+                  understanding: { $ref: "#/definitions/understanding" },
+                  sources: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "artifact" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  },
+                  produced: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "artifact" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  },
+                  assessments: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "assessment" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  supersedes: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "learning-record" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: [
+                  "id",
+                  "kind",
+                  "date",
+                  "target",
+                  "coverage",
+                  "understanding",
+                  "sources",
+                  "produced",
+                  "assessments",
+                  "evidence",
+                  "supersedes"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                    pattern: "^learning-record:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  kind: { const: "legacy-evidence" },
+                  original: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "evidence" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  parsedTarget: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "reason"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "established" },
+                          value: { $ref: "#/definitions/target" },
+                          evidence: { $ref: "#/definitions/evidenceReferences" }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      }
+                    ]
+                  },
+                  observedStatus: { $ref: "#/definitions/textClaim" },
+                  established: {
+                    type: "array",
+                    items: {
+                      enum: ["observed-session", "exact-single-topic-coverage"]
+                    },
+                    uniqueItems: true
+                  },
+                  missing: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 }
+                  },
+                  supersedes: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "learning-record" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  },
+                  evidence: { $ref: "#/definitions/evidenceReferences" }
+                },
+                required: [
+                  "id",
+                  "kind",
+                  "original",
+                  "parsedTarget",
+                  "observedStatus",
+                  "established",
+                  "missing",
+                  "supersedes",
+                  "evidence"
+                ]
+              }
+            ]
+          },
+          decision: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^decision:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              status: { enum: ["proposed", "accepted", "rejected", "superseded"] },
+              scope: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  domain: {
+                    enum: [
+                      "placement",
+                      "naming",
+                      "source-authority",
+                      "teaching",
+                      "structure",
+                      "terminology",
+                      "preferences",
+                      "other"
+                    ]
+                  },
+                  subjects: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  }
+                },
+                required: ["domain", "subjects"]
+              },
+              consequences: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: {
+                      enum: [
+                        "place",
+                        "name",
+                        "prefer-source",
+                        "distinguish",
+                        "retire",
+                        "require",
+                        "allow"
+                      ]
+                    },
+                    subject: { type: "string", minLength: 1 },
+                    value: { type: "string", minLength: 1 }
+                  },
+                  required: ["kind", "subject", "value"]
+                },
+                minItems: 1
+              },
+              rationale: { type: "string", minLength: 1 },
+              evidence: { $ref: "#/definitions/evidenceReferences" },
+              supersedes: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { const: "decision" },
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    }
+                  },
+                  required: ["kind", "id"]
+                },
+                uniqueItems: true
+              }
+            },
+            required: [
+              "id",
+              "status",
+              "scope",
+              "consequences",
+              "rationale",
+              "evidence",
+              "supersedes"
+            ]
+          },
+          term: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^term:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              term: { type: "string", minLength: 1 },
+              meaning: { type: "string", minLength: 1 },
+              avoid: { type: "array", items: { type: "string", minLength: 1 } },
+              consequences: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { enum: ["placement", "naming", "distinction"] },
+                    value: { type: "string", minLength: 1 }
+                  },
+                  required: ["kind", "value"]
+                }
+              },
+              decision: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "decision" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              evidence: { $ref: "#/definitions/evidenceReferences" },
+              supersedes: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { const: "term" },
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    }
+                  },
+                  required: ["kind", "id"]
+                },
+                uniqueItems: true
+              }
+            },
+            required: [
+              "id",
+              "term",
+              "meaning",
+              "avoid",
+              "consequences",
+              "decision",
+              "evidence",
+              "supersedes"
+            ]
+          },
+          curationEvent: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              id: {
+                type: "string",
+                pattern: "^curation-event:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              decision: {
+                enum: [
+                  "curated",
+                  "source-only",
+                  "rederived",
+                  "withdrawn",
+                  "unresolved",
+                  "identity-supersession",
+                  "standing-divergence"
+                ]
+              },
+              source: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "source" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              artifacts: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { const: "artifact" },
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    }
+                  },
+                  required: ["kind", "id"]
+                },
+                uniqueItems: true
+              },
+              original: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "evidence" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  }
+                },
+                required: ["kind", "id"]
+              },
+              identityPolicy: { type: "string", minLength: 1 },
+              supersedes: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { const: "curation-event" },
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    }
+                  },
+                  required: ["kind", "id"]
+                },
+                uniqueItems: true
+              },
+              rationale: { type: "string", minLength: 1 },
+              evidence: { $ref: "#/definitions/evidenceReferences" }
+            },
+            required: [
+              "id",
+              "decision",
+              "source",
+              "artifacts",
+              "original",
+              "identityPolicy",
+              "supersedes",
+              "rationale",
+              "evidence"
+            ]
+          },
+          providerMirror: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                    pattern: "^provider-mirror:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  provider: { const: "google-tasks" },
+                  authority: { const: "provider" },
+                  targetId: { type: "string", minLength: 1 },
+                  snapshot: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "evidence" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  pullReceipt: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "evidence" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  items: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        providerId: { type: "string", minLength: 1 },
+                        title: { type: "string", minLength: 1 },
+                        status: {
+                          oneOf: [
+                            {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "known" },
+                                value: { enum: ["needsAction", "completed"] },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["kind", "value", "evidence"]
+                            },
+                            {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "unknown" },
+                                reason: { type: "string", minLength: 1 },
+                                evidence: {
+                                  type: "array",
+                                  items: {
+                                    type: "object",
+                                    additionalProperties: false,
+                                    properties: {
+                                      kind: { const: "evidence" },
+                                      id: {
+                                        type: "string",
+                                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                      }
+                                    },
+                                    required: ["kind", "id"]
+                                  },
+                                  uniqueItems: true
+                                }
+                              },
+                              required: ["kind", "reason", "evidence"]
+                            },
+                            {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "disputed" },
+                                alternatives: {
+                                  type: "array",
+                                  items: {
+                                    type: "object",
+                                    additionalProperties: false,
+                                    properties: {
+                                      value: { enum: ["needsAction", "completed"] },
+                                      evidence: {
+                                        $ref: "#/definitions/evidenceReferences"
+                                      },
+                                      reasoning: { type: "string", minLength: 1 }
+                                    },
+                                    required: ["value", "evidence", "reasoning"]
+                                  },
+                                  minItems: 2
+                                }
+                              },
+                              required: ["kind", "alternatives"]
+                            }
+                          ]
+                        },
+                        tombstone: { type: "boolean" },
+                        provenance: { $ref: "#/definitions/evidenceReferences" }
+                      },
+                      required: [
+                        "providerId",
+                        "title",
+                        "status",
+                        "tombstone",
+                        "provenance"
+                      ]
+                    }
+                  },
+                  evidence: { $ref: "#/definitions/evidenceReferences" }
+                },
+                required: [
+                  "id",
+                  "provider",
+                  "authority",
+                  "targetId",
+                  "snapshot",
+                  "pullReceipt",
+                  "items",
+                  "evidence"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  id: {
+                    type: "string",
+                    pattern: "^provider-mirror:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  provider: { const: "google-calendar" },
+                  authority: { const: "provider" },
+                  targetId: { type: "string", minLength: 1 },
+                  snapshot: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "evidence" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  pullReceipt: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "evidence" },
+                      id: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      }
+                    },
+                    required: ["kind", "id"]
+                  },
+                  items: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        providerId: { type: "string", minLength: 1 },
+                        title: { type: "string", minLength: 1 },
+                        status: {
+                          oneOf: [
+                            {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "known" },
+                                value: {
+                                  enum: ["confirmed", "tentative", "cancelled"]
+                                },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["kind", "value", "evidence"]
+                            },
+                            {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "unknown" },
+                                reason: { type: "string", minLength: 1 },
+                                evidence: {
+                                  type: "array",
+                                  items: {
+                                    type: "object",
+                                    additionalProperties: false,
+                                    properties: {
+                                      kind: { const: "evidence" },
+                                      id: {
+                                        type: "string",
+                                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                      }
+                                    },
+                                    required: ["kind", "id"]
+                                  },
+                                  uniqueItems: true
+                                }
+                              },
+                              required: ["kind", "reason", "evidence"]
+                            },
+                            {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "disputed" },
+                                alternatives: {
+                                  type: "array",
+                                  items: {
+                                    type: "object",
+                                    additionalProperties: false,
+                                    properties: {
+                                      value: {
+                                        enum: [
+                                          "confirmed",
+                                          "tentative",
+                                          "cancelled"
+                                        ]
+                                      },
+                                      evidence: {
+                                        $ref: "#/definitions/evidenceReferences"
+                                      },
+                                      reasoning: { type: "string", minLength: 1 }
+                                    },
+                                    required: ["value", "evidence", "reasoning"]
+                                  },
+                                  minItems: 2
+                                }
+                              },
+                              required: ["kind", "alternatives"]
+                            }
+                          ]
+                        },
+                        tombstone: { type: "boolean" },
+                        provenance: { $ref: "#/definitions/evidenceReferences" }
+                      },
+                      required: [
+                        "providerId",
+                        "title",
+                        "status",
+                        "tombstone",
+                        "provenance"
+                      ]
+                    }
+                  },
+                  evidence: { $ref: "#/definitions/evidenceReferences" }
+                },
+                required: [
+                  "id",
+                  "provider",
+                  "authority",
+                  "targetId",
+                  "snapshot",
+                  "pullReceipt",
+                  "items",
+                  "evidence"
+                ]
+              }
+            ]
+          },
+          DefinitionControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "definition" },
+              offering: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  academicYear: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: { type: "string", pattern: "^[0-9]{4}-[0-9]{4}$" },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: {
+                                  type: "string",
+                                  pattern: "^[0-9]{4}-[0-9]{4}$"
+                                },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  },
+                  semester: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: { enum: [1, 2] },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: { enum: [1, 2] },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  },
+                  status: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: { enum: ["active", "past", "future"] },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: { enum: ["active", "past", "future"] },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  },
+                  timezone: { $ref: "#/definitions/textClaim" },
+                  academicUnits: { $ref: "#/definitions/textClaim" },
+                  prerequisites: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: {
+                            type: "array",
+                            items: { type: "string", minLength: 1 }
+                          },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: {
+                                  type: "array",
+                                  items: { type: "string", minLength: 1 }
+                                },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  },
+                  mutualExclusion: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: {
+                            type: "array",
+                            items: { type: "string", minLength: 1 }
+                          },
+                          evidence: { $ref: "#/definitions/evidenceReferences" },
+                          reasoning: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "value", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "disputed" },
+                          alternatives: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                value: {
+                                  type: "array",
+                                  items: { type: "string", minLength: 1 }
+                                },
+                                evidence: {
+                                  $ref: "#/definitions/evidenceReferences"
+                                },
+                                reasoning: { type: "string", minLength: 1 }
+                              },
+                              required: ["value", "evidence", "reasoning"]
+                            },
+                            minItems: 2
+                          }
+                        },
+                        required: ["kind", "alternatives"]
+                      }
+                    ]
+                  },
+                  courseType: { $ref: "#/definitions/textClaim" }
+                },
+                required: [
+                  "academicYear",
+                  "semester",
+                  "status",
+                  "timezone",
+                  "academicUnits",
+                  "prerequisites",
+                  "mutualExclusion",
+                  "courseType"
+                ]
+              },
+              structure: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  tutorials: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "flat" },
+                          evidence: { $ref: "#/definitions/evidenceReferences" }
+                        },
+                        required: ["kind", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "grouped" },
+                          groups: {
+                            type: "array",
+                            items: { type: "string", minLength: 1 },
+                            minItems: 1,
+                            uniqueItems: true
+                          },
+                          evidence: { $ref: "#/definitions/evidenceReferences" }
+                        },
+                        required: ["kind", "groups", "evidence"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 },
+                          evidence: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              additionalProperties: false,
+                              properties: {
+                                kind: { const: "evidence" },
+                                id: {
+                                  type: "string",
+                                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                                }
+                              },
+                              required: ["kind", "id"]
+                            },
+                            uniqueItems: true
+                          }
+                        },
+                        required: ["kind", "reason", "evidence"]
+                      }
+                    ]
+                  },
+                  quizzes: { $ref: "#/definitions/booleanClaim" },
+                  tests: { $ref: "#/definitions/booleanClaim" },
+                  assignments: { $ref: "#/definitions/booleanClaim" },
+                  projects: { $ref: "#/definitions/booleanClaim" },
+                  labs: { $ref: "#/definitions/booleanClaim" },
+                  resourceCategories: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        name: { type: "string", minLength: 1 },
+                        evidence: { $ref: "#/definitions/evidenceReferences" }
+                      },
+                      required: ["name", "evidence"]
+                    }
+                  }
+                },
+                required: [
+                  "tutorials",
+                  "quizzes",
+                  "tests",
+                  "assignments",
+                  "projects",
+                  "labs",
+                  "resourceCategories"
+                ]
+              },
+              importers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    integration: { type: "string", minLength: 1 },
+                    role: { type: "string", minLength: 1 },
+                    root: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["integration", "role", "root", "evidence"]
+                }
+              },
+              exceptions: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^exception:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    rule: { type: "string", minLength: 1 },
+                    reason: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["id", "rule", "reason", "evidence"]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "offering",
+              "structure",
+              "importers",
+              "exceptions"
+            ]
+          },
+          ProfileControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "profile" },
+              scope: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^profile-claim:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    claim: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" },
+                    reasoning: { type: "string", minLength: 1 }
+                  },
+                  required: ["id", "claim", "evidence"]
+                }
+              },
+              teaching: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^teaching-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    label: { type: "string", minLength: 1 },
+                    mode: {
+                      enum: [
+                        "lecture",
+                        "tutorial",
+                        "lab",
+                        "project",
+                        "assignment",
+                        "other"
+                      ]
+                    },
+                    description: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["id", "label", "mode", "description", "evidence"]
+                }
+              },
+              assessments: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^assessment-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    label: { type: "string", minLength: 1 },
+                    family: {
+                      enum: [
+                        "weekly-quiz",
+                        "midsemester-quiz",
+                        "test",
+                        "assignment",
+                        "midterm",
+                        "final",
+                        "project",
+                        "lab",
+                        "other"
+                      ]
+                    },
+                    weight: { $ref: "#/definitions/textClaim" },
+                    timing: { $ref: "#/definitions/textClaim" },
+                    coverage: { $ref: "#/definitions/textClaim" },
+                    policies: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: {
+                            enum: [
+                              "permitted-aid",
+                              "attendance",
+                              "submission",
+                              "eligibility",
+                              "makeup",
+                              "absence",
+                              "weighting",
+                              "access",
+                              "other"
+                            ]
+                          },
+                          requirement: { type: "string", minLength: 1 },
+                          evidence: { $ref: "#/definitions/evidenceReferences" }
+                        },
+                        required: ["kind", "requirement", "evidence"]
+                      }
+                    },
+                    arrangements: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: {
+                            enum: ["issued", "owner-reservation", "derived"]
+                          },
+                          date: { $ref: "#/definitions/dateClaim" },
+                          startTime: { $ref: "#/definitions/textClaim" },
+                          endTime: { $ref: "#/definitions/textClaim" },
+                          timezone: { $ref: "#/definitions/textClaim" },
+                          venue: { $ref: "#/definitions/textClaim" },
+                          condition: { $ref: "#/definitions/textClaim" },
+                          evidence: { $ref: "#/definitions/evidenceReferences" }
+                        },
+                        required: [
+                          "kind",
+                          "date",
+                          "startTime",
+                          "endTime",
+                          "timezone",
+                          "venue",
+                          "condition",
+                          "evidence"
+                        ]
+                      }
+                    },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "label",
+                    "family",
+                    "weight",
+                    "timing",
+                    "coverage",
+                    "policies",
+                    "arrangements",
+                    "evidence"
+                  ]
+                }
+              },
+              sourceAuthority: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    source: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "source" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    rank: { type: "integer", minimum: 1 },
+                    governs: {
+                      type: "array",
+                      items: { type: "string", minLength: 1 },
+                      minItems: 1
+                    },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["source", "rank", "governs", "evidence"]
+                }
+              },
+              workspaces: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    path: { type: "string", minLength: 1 },
+                    purpose: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["path", "purpose", "evidence"]
+                }
+              },
+              gaps: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^profile-gap:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    gap: { type: "string", minLength: 1 },
+                    consequence: { type: "string", minLength: 1 },
+                    nextEvidence: { type: "string", minLength: 1 }
+                  },
+                  required: ["id", "gap", "consequence", "nextEvidence"]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "scope",
+              "teaching",
+              "assessments",
+              "sourceAuthority",
+              "workspaces",
+              "gaps"
+            ]
+          },
+          EvidenceControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "evidence" },
+              entries: { type: "array", items: { $ref: "#/definitions/evidence" } }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          ArtifactsControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "artifacts" },
+              sources: { type: "array", items: { $ref: "#/definitions/source" } },
+              artifacts: {
+                type: "array",
+                items: { $ref: "#/definitions/artifact" }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "sources",
+              "artifacts"
+            ]
+          },
+          SourceMapControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "source-map" },
+              availability: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "mapped" },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: ["kind", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "unknown" },
+                      reason: { type: "string", minLength: 1 },
+                      evidence: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "evidence" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        },
+                        uniqueItems: true
+                      }
+                    },
+                    required: ["kind", "reason", "evidence"]
+                  }
+                ]
+              },
+              teachingWeeks: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^teaching-week:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    label: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["id", "label", "evidence"]
+                }
+              },
+              units: { type: "array", items: { $ref: "#/definitions/unit" } }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "availability",
+              "teachingWeeks",
+              "units"
+            ]
+          },
+          TermsControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "terms" },
+              entries: { type: "array", items: { $ref: "#/definitions/term" } }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          DecisionsControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "decisions" },
+              entries: { type: "array", items: { $ref: "#/definitions/decision" } }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          PreferencesControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "preferences" },
+              sharedBundle: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  id: { type: "string", minLength: 1 },
+                  version: { type: "string", minLength: 1 },
+                  byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  evidence: { $ref: "#/definitions/evidenceReferences" }
+                },
+                required: ["id", "version", "byteSha256", "evidence"]
+              },
+              refinements: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^preference:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    setting: {
+                      enum: [
+                        "owner-present",
+                        "explain-then-check",
+                        "statement-before-intuition",
+                        "source-depth",
+                        "follow-wrong-step",
+                        "source-practice",
+                        "plain-feedback",
+                        "module-language",
+                        "owner-starts-revisit",
+                        "other"
+                      ]
+                    },
+                    value: { type: "string", minLength: 1 },
+                    ownerDecision: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "decision" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: ["id", "setting", "value", "ownerDecision", "evidence"]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "sharedBundle",
+              "refinements"
+            ]
+          },
+          LearningRecordsControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "learning-records" },
+              records: {
+                type: "array",
+                items: { $ref: "#/definitions/learningRecord" }
+              },
+              assessments: {
+                type: "array",
+                items: { $ref: "#/definitions/assessment" }
+              },
+              activityCloseouts: {
+                type: "array",
+                items: {
+                  $ref: "urn:academic-os:module-activity:1#/definitions/StoredCloseout"
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "records",
+              "assessments"
+            ]
+          },
+          RevisitControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "revisit" },
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^revisit:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    question: { type: "string", minLength: 1 },
+                    understandingLimit: { type: "string", minLength: 1 },
+                    state: { enum: ["open", "owner-resolved"] },
+                    ownerDecision: {
+                      oneOf: [
+                        { type: "null" },
+                        {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "decision" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        }
+                      ]
+                    },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "question",
+                    "understandingLimit",
+                    "state",
+                    "ownerDecision",
+                    "evidence"
+                  ]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          GlossaryControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "glossary" },
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^concept:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    term: { type: "string", minLength: 1 },
+                    definition: { type: "string", minLength: 1 },
+                    notation: {
+                      type: "array",
+                      items: { type: "string", minLength: 1 }
+                    },
+                    uncertainty: { $ref: "#/definitions/textClaim" },
+                    sources: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "term",
+                    "definition",
+                    "notation",
+                    "uncertainty",
+                    "sources"
+                  ]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          ResourcesControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "resources" },
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^resource:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    title: { type: "string", minLength: 1 },
+                    role: {
+                      enum: [
+                        "required",
+                        "supplementary",
+                        "practice",
+                        "reference",
+                        "planning",
+                        "other"
+                      ]
+                    },
+                    locator: { type: "string", minLength: 1 },
+                    artifact: {
+                      oneOf: [
+                        { type: "null" },
+                        {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "artifact" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        }
+                      ]
+                    },
+                    checked: { $ref: "#/definitions/booleanClaim" },
+                    use: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "title",
+                    "role",
+                    "locator",
+                    "artifact",
+                    "checked",
+                    "use",
+                    "evidence"
+                  ]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          TextbooksControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "textbooks" },
+              entries: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^textbook:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    shelf: { type: "string", minLength: 1 },
+                    book: { type: "string", minLength: 1 },
+                    division: { type: "string", minLength: 1 },
+                    title: { type: "string", minLength: 1 },
+                    pages: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        first: { type: "integer", minimum: 1 },
+                        last: { type: "integer", minimum: 1 }
+                      },
+                      required: ["first", "last"]
+                    },
+                    artifact: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "artifact" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    sourceHash: { $ref: "#/definitions/hashClaim" },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "shelf",
+                    "book",
+                    "division",
+                    "title",
+                    "pages",
+                    "artifact",
+                    "sourceHash",
+                    "evidence"
+                  ]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          CurationControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "curation" },
+              events: {
+                type: "array",
+                items: { $ref: "#/definitions/curationEvent" }
+              },
+              segments: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    evidence: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    schema: { type: "string", minLength: 1 },
+                    identityPolicy: { type: "string", minLength: 1 }
+                  },
+                  required: ["evidence", "schema", "identityPolicy"]
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "events",
+              "segments"
+            ]
+          },
+          ProviderMirrorsControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "provider-mirrors" },
+              entries: {
+                type: "array",
+                items: { $ref: "#/definitions/providerMirror" }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "entries"
+            ]
+          },
+          VerificationControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "verification" },
+              checks: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^verification-check:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    kind: {
+                      enum: ["structural", "build", "assessment", "mathematics"]
+                    },
+                    capability: { type: "string", minLength: 1 },
+                    prerequisites: {
+                      type: "array",
+                      items: { type: "string", minLength: 1 }
+                    },
+                    requiredEvidence: {
+                      type: "array",
+                      items: { type: "string", minLength: 1 },
+                      minItems: 1
+                    },
+                    sources: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "kind",
+                    "capability",
+                    "prerequisites",
+                    "requiredEvidence",
+                    "sources"
+                  ]
+                }
+              },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "checks",
+              "limitations"
+            ]
+          },
+          LearningWorkspaceControl: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:1" },
+              schemaVersion: { const: 1 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "learning-workspace" },
+              mission: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "absent" },
+                      evidence: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "evidence" },
+                            id: {
+                              type: "string",
+                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                            }
+                          },
+                          required: ["kind", "id"]
+                        },
+                        uniqueItems: true
+                      }
+                    },
+                    required: ["kind", "evidence"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "recorded" },
+                      purpose: { type: "string", minLength: 1 },
+                      successCriteria: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            criterion: { type: "string", minLength: 1 },
+                            evidence: { $ref: "#/definitions/evidenceReferences" }
+                          },
+                          required: ["criterion", "evidence"]
+                        }
+                      },
+                      constraints: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            constraint: { type: "string", minLength: 1 },
+                            evidence: { $ref: "#/definitions/evidenceReferences" }
+                          },
+                          required: ["constraint", "evidence"]
+                        }
+                      },
+                      outOfScope: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            subject: { type: "string", minLength: 1 },
+                            evidence: { $ref: "#/definitions/evidenceReferences" }
+                          },
+                          required: ["subject", "evidence"]
+                        }
+                      },
+                      evidence: { $ref: "#/definitions/evidenceReferences" }
+                    },
+                    required: [
+                      "kind",
+                      "purpose",
+                      "successCriteria",
+                      "constraints",
+                      "outOfScope",
+                      "evidence"
+                    ]
+                  }
+                ]
+              },
+              notes: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^workspace-note:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    kind: {
+                      enum: [
+                        "learner-context",
+                        "material-presentation",
+                        "session-guidance"
+                      ]
+                    },
+                    statement: { type: "string", minLength: 1 },
+                    standingAuthority: { const: false },
+                    evidence: { $ref: "#/definitions/evidenceReferences" }
+                  },
+                  required: [
+                    "id",
+                    "kind",
+                    "statement",
+                    "standingAuthority",
+                    "evidence"
+                  ]
+                }
+              },
+              activityProtocol: {
+                $ref: "urn:academic-os:module-activity:1#/definitions/ActivityProtocol"
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "mission",
+              "notes"
+            ]
+          },
+          nativeBytesClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: { type: "string", format: "native-nul-free-bytes" },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: { type: "string", format: "native-nul-free-bytes" },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          nanosecondsClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: { type: "string", pattern: "^(0|-?[1-9][0-9]*)$" },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: { type: "string", pattern: "^(0|-?[1-9][0-9]*)$" },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          },
+          evidenceReferences: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                kind: { const: "evidence" },
+                id: {
+                  type: "string",
+                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                }
+              },
+              required: ["kind", "id"]
+            },
+            minItems: 1,
+            uniqueItems: true
+          },
+          booleanClaim: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "known" },
+                  value: { type: "boolean" },
+                  evidence: { $ref: "#/definitions/evidenceReferences" },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "value", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  evidence: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        kind: { const: "evidence" },
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        }
+                      },
+                      required: ["kind", "id"]
+                    },
+                    uniqueItems: true
+                  }
+                },
+                required: ["kind", "reason", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "disputed" },
+                  alternatives: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        value: { type: "boolean" },
+                        evidence: { $ref: "#/definitions/evidenceReferences" },
+                        reasoning: { type: "string", minLength: 1 }
+                      },
+                      required: ["value", "evidence", "reasoning"]
+                    },
+                    minItems: 2
+                  }
+                },
+                required: ["kind", "alternatives"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:academic-os:module-data:2",
+        title: "ModuleDataControlV2",
+        oneOf: [
+          { $ref: "#/definitions/VerificationControlV2" },
+          { $ref: "#/definitions/LearningRecordsControlV2" }
+        ],
+        definitions: {
+          VerificationControlV2: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:2" },
+              schemaVersion: { const: 2 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "verification" },
+              protocol: { const: "module-verification/1" },
+              activation: { const: "candidate-required" },
+              runtime: {
+                $ref: "urn:academic-os:module-verification:1#/definitions/ByteBinding"
+              },
+              evaluationPolicy: {
+                $ref: "urn:academic-os:module-verification:1#/definitions/EvaluationPolicy"
+              },
+              checks: {
+                type: "array",
+                items: {
+                  $ref: "urn:academic-os:module-verification:1#/definitions/Check"
+                },
+                minItems: 1
+              },
+              adaptationDecisions: {
+                type: "array",
+                items: {
+                  $ref: "urn:academic-os:module-verification:1#/definitions/DecisionRef"
+                },
+                minItems: 0
+              },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "protocol",
+              "activation",
+              "runtime",
+              "evaluationPolicy",
+              "checks",
+              "adaptationDecisions",
+              "limitations"
+            ]
+          },
+          LearningRecordsControlV2: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              $schema: { const: "urn:academic-os:module-data:2" },
+              schemaVersion: { const: 2 },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              role: { const: "learning-records" },
+              records: {
+                type: "array",
+                items: {
+                  $ref: "urn:academic-os:module-data:1#/definitions/learningRecord"
+                }
+              },
+              assessments: {
+                type: "array",
+                items: {
+                  oneOf: [
+                    {
+                      $ref: "urn:academic-os:module-data:1#/definitions/assessment"
+                    },
+                    {
+                      $ref: "urn:academic-os:module-verification:1#/definitions/AssessmentReviewV2"
+                    }
+                  ]
+                }
+              },
+              activityCloseouts: {
+                type: "array",
+                items: {
+                  $ref: "urn:academic-os:module-activity:1#/definitions/StoredCloseout"
+                }
+              }
+            },
+            required: [
+              "$schema",
+              "schemaVersion",
+              "module",
+              "moduleCode",
+              "role",
+              "records",
+              "assessments"
+            ]
+          }
+        }
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        type: "object",
+        additionalProperties: false,
+        $id: "urn:academic-os:module-head:1",
+        title: "ModuleHead",
+        properties: {
+          $schema: { const: "urn:academic-os:module-head:1" },
+          schemaVersion: { const: 1 },
+          module: {
+            type: "string",
+            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+          contractVersion: { const: 8 },
+          generation: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              file: { type: "string", minLength: 1, maxLength: 1024 },
+              schema: { type: "string", minLength: 1 },
+              byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              id: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$" }
+            },
+            required: ["file", "schema", "byteSha256", "id"]
+          }
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "module",
+          "moduleCode",
+          "contractVersion",
+          "generation"
+        ]
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        type: "object",
+        additionalProperties: false,
+        $id: "urn:academic-os:module-identity:1",
+        title: "ModuleIdentity",
+        properties: {
+          $schema: { const: "urn:academic-os:module-identity:1" },
+          schemaVersion: { const: 1 },
+          module: {
+            type: "string",
+            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+          title: { type: "string", minLength: 1 }
+        },
+        required: ["$schema", "schemaVersion", "module", "moduleCode", "title"]
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:academic-os:module-json-record:1",
+        title: "ModuleJsonRecord",
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          kind: {
+            type: "string",
+            enum: [
+              "definition",
+              "source-map",
+              "task-register",
+              "textbook-register"
+            ]
+          },
+          record: { type: "object", additionalProperties: true },
+          schemaVersion: { const: 1 }
+        },
+        required: ["kind", "record", "schemaVersion"]
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:academic-os:module-record-selector:1",
+        title: "ModuleRecordSelector",
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          kind: { const: "module-record-selector" },
+          schemaVersion: { const: 1 },
+          identity: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              code: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              academicYear: { type: "string", pattern: "^[0-9]{4}-[0-9]{4}$" },
+              semester: { type: "integer", enum: [1, 2] }
+            },
+            required: ["code", "academicYear", "semester"]
+          },
+          records: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              definition: { $ref: "#/definitions/hash" },
+              "source-map": { $ref: "#/definitions/optionalHash" },
+              "task-register": { $ref: "#/definitions/optionalHash" },
+              "textbook-register": { $ref: "#/definitions/optionalHash" }
+            },
+            required: [
+              "definition",
+              "source-map",
+              "task-register",
+              "textbook-register"
+            ]
+          }
+        },
+        required: ["kind", "schemaVersion", "identity", "records"],
+        definitions: {
+          hash: { type: "string", pattern: "^[a-f0-9]{64}$" },
+          optionalHash: {
+            anyOf: [{ $ref: "#/definitions/hash" }, { type: "null" }]
+          }
+        }
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:academic-os:module-verification:1",
+        title: "ModuleVerificationContract",
+        $ref: "#/definitions/WireAction",
+        definitions: {
+          ByteBinding: {
+            $ref: "urn:academic-os:publication-contract:1#/definitions/ByteBinding"
+          },
+          FrozenBytes: {
+            $ref: "urn:academic-os:publication-contract:1#/definitions/FrozenBytes"
+          },
+          EvidenceRef: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "evidence" },
+              id: {
+                type: "string",
+                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              }
+            },
+            required: ["kind", "id"]
+          },
+          ArtifactRef: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "artifact" },
+              id: {
+                type: "string",
+                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              }
+            },
+            required: ["kind", "id"]
+          },
+          CheckId: {
+            type: "string",
+            pattern: "^verification-check:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          DecisionRef: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "decision" },
+              id: {
+                type: "string",
+                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              }
+            },
+            required: ["kind", "id"]
+          },
+          Target: { $ref: "urn:academic-os:module-data:1#/definitions/target" },
+          LogicalFile: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              path: { type: "string", minLength: 1 },
+              content: { $ref: "#/definitions/FrozenBytes" }
+            },
+            required: ["path", "content"]
+          },
+          Fragment: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              source: { $ref: "#/definitions/EvidenceRef" },
+              original: { $ref: "#/definitions/ByteBinding" },
+              extraction: { $ref: "#/definitions/ByteBinding" },
+              extractor: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  name: { type: "string", minLength: 1 },
+                  version: { type: "string", minLength: 1 },
+                  recipe: {
+                    enum: ["utf8-identity/1", "pdf-text/1", "docx-text/1"]
+                  }
+                },
+                required: ["name", "version", "recipe"]
+              },
+              location: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "utf8-bytes" },
+                      start: {
+                        type: "integer",
+                        minimum: 0,
+                        maximum: 9007199254740991
+                      },
+                      length: {
+                        type: "integer",
+                        minimum: 0,
+                        maximum: 9007199254740991
+                      }
+                    },
+                    required: ["kind", "start", "length"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "page-text" },
+                      page: { type: "integer", minimum: 1 },
+                      start: {
+                        type: "integer",
+                        minimum: 0,
+                        maximum: 9007199254740991
+                      },
+                      length: {
+                        type: "integer",
+                        minimum: 0,
+                        maximum: 9007199254740991
+                      }
+                    },
+                    required: ["kind", "page", "start", "length"]
+                  }
+                ]
+              },
+              fragmentSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+            },
+            required: [
+              "source",
+              "original",
+              "extraction",
+              "extractor",
+              "location",
+              "fragmentSha256"
+            ]
+          },
+          Independence: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "attributed" },
+                  limitations: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "limitations"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "context-separated" },
+                  request: { $ref: "#/definitions/ByteBinding" },
+                  response: { $ref: "#/definitions/ByteBinding" },
+                  contextManifest: { $ref: "#/definitions/ByteBinding" },
+                  toolReads: { $ref: "#/definitions/ByteBinding" },
+                  separateDerivation: { $ref: "#/definitions/ByteBinding" },
+                  acceptedJudgment: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: [
+                  "kind",
+                  "request",
+                  "response",
+                  "contextManifest",
+                  "toolReads",
+                  "separateDerivation",
+                  "acceptedJudgment"
+                ]
+              }
+            ]
+          },
+          Provenance: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              actor: { type: "string", minLength: 1 },
+              subject: { $ref: "#/definitions/ByteBinding" },
+              invocation: { $ref: "#/definitions/ByteBinding" },
+              independence: { $ref: "#/definitions/Independence" }
+            },
+            required: ["actor", "subject", "invocation", "independence"]
+          },
+          Allocation: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "numeric" },
+                  unit: { const: "points" },
+                  maximum: {
+                    type: "string",
+                    pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                  },
+                  allocationSource: { $ref: "#/definitions/Fragment" },
+                  estimate: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "known" },
+                          value: {
+                            type: "string",
+                            pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                          }
+                        },
+                        required: ["kind", "value"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "reason"]
+                      }
+                    ]
+                  }
+                },
+                required: [
+                  "kind",
+                  "unit",
+                  "maximum",
+                  "allocationSource",
+                  "estimate"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "qualitative" },
+                  bands: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        id: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        },
+                        label: { type: "string", minLength: 1 },
+                        descriptor: { $ref: "#/definitions/Fragment" }
+                      },
+                      required: ["id", "label", "descriptor"]
+                    },
+                    minItems: 1
+                  },
+                  estimate: {
+                    oneOf: [
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "band" },
+                          id: {
+                            type: "string",
+                            pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                          }
+                        },
+                        required: ["kind", "id"]
+                      },
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: {
+                          kind: { const: "unknown" },
+                          reason: { type: "string", minLength: 1 }
+                        },
+                        required: ["kind", "reason"]
+                      }
+                    ]
+                  }
+                },
+                required: ["kind", "bands", "estimate"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unknown" },
+                  reason: { type: "string", minLength: 1 },
+                  observation: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "reason", "observation"]
+              }
+            ]
+          },
+          Basis: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "rubric" },
+                  fragment: { $ref: "#/definitions/Fragment" },
+                  applicabilityDecision: { $ref: "#/definitions/DecisionRef" }
+                },
+                required: ["kind", "fragment", "applicabilityDecision"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "inferred" },
+                  sources: {
+                    type: "array",
+                    items: { $ref: "#/definitions/Fragment" },
+                    minItems: 1
+                  },
+                  rationale: { type: "string", minLength: 1 },
+                  uncertainty: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "sources", "rationale", "uncertainty"]
+              }
+            ]
+          },
+          Criterion: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  applicability: { const: "applies" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  label: { type: "string", minLength: 1 },
+                  basis: { $ref: "#/definitions/Basis" },
+                  allocation: { $ref: "#/definitions/Allocation" },
+                  observations: {
+                    type: "array",
+                    items: { $ref: "#/definitions/EvidenceRef" },
+                    minItems: 1
+                  },
+                  reasoning: { type: "string", minLength: 1 }
+                },
+                required: [
+                  "applicability",
+                  "id",
+                  "label",
+                  "basis",
+                  "allocation",
+                  "observations",
+                  "reasoning"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  applicability: { const: "excluded" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  fragment: { $ref: "#/definitions/Fragment" },
+                  decision: { $ref: "#/definitions/DecisionRef" },
+                  reason: { type: "string", minLength: 1 }
+                },
+                required: ["applicability", "id", "fragment", "decision", "reason"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  applicability: { const: "unresolved" },
+                  id: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  fragment: { $ref: "#/definitions/Fragment" },
+                  reason: { type: "string", minLength: 1 }
+                },
+                required: ["applicability", "id", "fragment", "reason"]
+              }
+            ]
+          },
+          AssessmentReviewV2: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              recordVersion: { const: 2 },
+              id: {
+                type: "string",
+                pattern: "^assessment:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              kind: { enum: ["rubric-linked", "provisional"] },
+              official: { const: false },
+              submission: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  reference: { $ref: "#/definitions/ArtifactRef" },
+                  bytes: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["reference", "bytes"]
+              },
+              question: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  reference: { $ref: "#/definitions/EvidenceRef" },
+                  bytes: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["reference", "bytes"]
+              },
+              component: {
+                type: "string",
+                pattern: "^assessment-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              criteria: {
+                type: "array",
+                items: { $ref: "#/definitions/Criterion" },
+                minItems: 1
+              },
+              aggregate: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "numeric-estimate" },
+                      value: {
+                        type: "string",
+                        pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                      },
+                      maximum: {
+                        type: "string",
+                        pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                      },
+                      aggregationSource: { $ref: "#/definitions/Fragment" },
+                      criterionIds: {
+                        type: "array",
+                        items: {
+                          type: "string",
+                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                        },
+                        minItems: 1
+                      }
+                    },
+                    required: [
+                      "kind",
+                      "value",
+                      "maximum",
+                      "aggregationSource",
+                      "criterionIds"
+                    ]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "not-aggregated" },
+                      reason: { type: "string", minLength: 1 }
+                    },
+                    required: ["kind", "reason"]
+                  }
+                ]
+              },
+              reviewer: { $ref: "#/definitions/Provenance" },
+              independentReference: { $ref: "#/definitions/EvidenceRef" },
+              uncertainty: { type: "string", minLength: 1 },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              }
+            },
+            required: [
+              "recordVersion",
+              "id",
+              "kind",
+              "official",
+              "submission",
+              "question",
+              "component",
+              "criteria",
+              "aggregate",
+              "reviewer",
+              "independentReference",
+              "uncertainty",
+              "limitations"
+            ]
+          },
+          Support: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "independent-derivation" },
+                  derivation: { $ref: "#/definitions/EvidenceRef" },
+                  provenance: { $ref: "#/definitions/Provenance" }
+                },
+                required: ["kind", "derivation", "provenance"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "counterexample" },
+                  obligation: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  assignment: { $ref: "#/definitions/EvidenceRef" },
+                  domainMembership: { $ref: "#/definitions/EvidenceRef" },
+                  contradiction: { $ref: "#/definitions/EvidenceRef" }
+                },
+                required: [
+                  "kind",
+                  "obligation",
+                  "assignment",
+                  "domainMembership",
+                  "contradiction"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "computational-candidate" },
+                  recipe: { const: "arithmetic-check/1" },
+                  input: { $ref: "#/definitions/EvidenceRef" }
+                },
+                required: ["kind", "recipe", "input"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "formal-candidate" },
+                  recipe: { const: "lean4/1" },
+                  artifact: { $ref: "#/definitions/ArtifactRef" },
+                  theorem: { type: "string", minLength: 1 },
+                  assumptionIds: {
+                    type: "array",
+                    items: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    minItems: 0
+                  },
+                  correspondence: { $ref: "#/definitions/EvidenceRef" }
+                },
+                required: [
+                  "kind",
+                  "recipe",
+                  "artifact",
+                  "theorem",
+                  "assumptionIds",
+                  "correspondence"
+                ]
+              }
+            ]
+          },
+          MathematicalReview: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "mathematical-review/1" },
+              check: { $ref: "#/definitions/CheckId" },
+              claim: { $ref: "#/definitions/Fragment" },
+              attempt: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  reference: { $ref: "#/definitions/ArtifactRef" },
+                  bytes: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["reference", "bytes"]
+              },
+              assumptions: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    status: { enum: ["stated", "inferred", "unresolved"] },
+                    statement: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/EvidenceRef" }
+                  },
+                  required: ["id", "status", "statement", "evidence"]
+                },
+                minItems: 0
+              },
+              domains: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    statement: { type: "string", minLength: 1 },
+                    evidence: { $ref: "#/definitions/EvidenceRef" }
+                  },
+                  required: ["id", "statement", "evidence"]
+                },
+                minItems: 1
+              },
+              quantifiers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kind: { enum: ["forall", "exists"] },
+                    variable: { type: "string", minLength: 1 },
+                    domain: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    dependsOnVariables: {
+                      type: "array",
+                      items: { type: "string", minLength: 1 },
+                      minItems: 0
+                    }
+                  },
+                  required: ["kind", "variable", "domain", "dependsOnVariables"]
+                },
+                minItems: 0
+              },
+              obligations: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: {
+                      type: "string",
+                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                    },
+                    statement: { type: "string", minLength: 1 },
+                    assumptionIds: {
+                      type: "array",
+                      items: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      },
+                      minItems: 0
+                    },
+                    requiredCases: {
+                      type: "array",
+                      items: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      },
+                      minItems: 0
+                    },
+                    dependsOn: {
+                      type: "array",
+                      items: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      },
+                      minItems: 0
+                    },
+                    support: {
+                      type: "array",
+                      items: { $ref: "#/definitions/Support" },
+                      minItems: 0
+                    }
+                  },
+                  required: [
+                    "id",
+                    "statement",
+                    "assumptionIds",
+                    "requiredCases",
+                    "dependsOn",
+                    "support"
+                  ]
+                },
+                minItems: 1
+              },
+              omittedCases: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    statement: { type: "string", minLength: 1 },
+                    affects: {
+                      type: "array",
+                      items: {
+                        type: "string",
+                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      },
+                      minItems: 1
+                    }
+                  },
+                  required: ["statement", "affects"]
+                },
+                minItems: 0
+              },
+              verdict: { enum: ["supported", "refuted", "incomplete", "unknown"] },
+              reviewer: { $ref: "#/definitions/Provenance" },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 0
+              }
+            },
+            required: [
+              "protocol",
+              "check",
+              "claim",
+              "attempt",
+              "assumptions",
+              "domains",
+              "quantifiers",
+              "obligations",
+              "omittedCases",
+              "verdict",
+              "reviewer",
+              "limitations"
+            ]
+          },
+          ReviewPacket: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "assessment" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  review: { $ref: "#/definitions/AssessmentReviewV2" }
+                },
+                required: ["kind", "check", "review"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "mathematics" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  review: { $ref: "#/definitions/MathematicalReview" }
+                },
+                required: ["kind", "check", "review"]
+              }
+            ]
+          },
+          Check: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "controls" },
+                  id: { $ref: "#/definitions/CheckId" }
+                },
+                required: ["kind", "id"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "naming" },
+                  id: { $ref: "#/definitions/CheckId" },
+                  artifacts: {
+                    type: "array",
+                    items: { $ref: "#/definitions/ArtifactRef" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "id", "artifacts"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "artifact" },
+                  id: { $ref: "#/definitions/CheckId" },
+                  artifact: { $ref: "#/definitions/ArtifactRef" },
+                  requiredSources: {
+                    type: "array",
+                    items: { $ref: "#/definitions/EvidenceRef" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "id", "artifact", "requiredSources"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "build" },
+                  id: { $ref: "#/definitions/CheckId" },
+                  artifact: { $ref: "#/definitions/ArtifactRef" },
+                  recipe: { const: "latex-portable/1" }
+                },
+                required: ["kind", "id", "artifact", "recipe"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "workflow" },
+                  id: { $ref: "#/definitions/CheckId" },
+                  target: { $ref: "#/definitions/Target" },
+                  procedure: { $ref: "#/definitions/EvidenceRef" },
+                  scope: { enum: ["pure-content-contract", "native-execution"] }
+                },
+                required: ["kind", "id", "target", "procedure", "scope"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "assessment" },
+                  id: { $ref: "#/definitions/CheckId" },
+                  submission: { $ref: "#/definitions/ArtifactRef" },
+                  question: { $ref: "#/definitions/EvidenceRef" },
+                  applicabilityDecisions: {
+                    type: "array",
+                    items: { $ref: "#/definitions/DecisionRef" },
+                    minItems: 0
+                  },
+                  allocationRequirement: {
+                    enum: ["truthful-review", "allocated-numeric-score"]
+                  }
+                },
+                required: [
+                  "kind",
+                  "id",
+                  "submission",
+                  "question",
+                  "applicabilityDecisions",
+                  "allocationRequirement"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "mathematics" },
+                  id: { $ref: "#/definitions/CheckId" },
+                  claim: { $ref: "#/definitions/Fragment" },
+                  attempt: { $ref: "#/definitions/ArtifactRef" },
+                  requiredVerdict: { const: "supported" },
+                  requiredStrength: {
+                    enum: ["reasoned-review", "checked-formal-artifact"]
+                  }
+                },
+                required: [
+                  "kind",
+                  "id",
+                  "claim",
+                  "attempt",
+                  "requiredVerdict",
+                  "requiredStrength"
+                ]
+              }
+            ]
+          },
+          EvaluationPolicy: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-review-evaluation/1" },
+              caseSet: { const: "paired-24-plus-checker-3/1" },
+              threshold: { const: "every-frozen-case" },
+              ordinaryReviewIndependence: { const: "separate-per-review-evidence" }
+            },
+            required: [
+              "protocol",
+              "caseSet",
+              "threshold",
+              "ordinaryReviewIndependence"
+            ]
+          },
+          Observation: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              reference: {
+                oneOf: [
+                  { $ref: "#/definitions/EvidenceRef" },
+                  { $ref: "#/definitions/ArtifactRef" },
+                  { $ref: "#/definitions/DecisionRef" }
+                ]
+              },
+              role: {
+                enum: [
+                  "source",
+                  "artifact",
+                  "question",
+                  "attempt",
+                  "rubric",
+                  "extraction",
+                  "procedure",
+                  "preferences",
+                  "accepted-decision",
+                  "formal-import"
+                ]
+              },
+              file: { $ref: "#/definitions/LogicalFile" },
+              origin: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "direct" },
+                      binding: { $ref: "#/definitions/ByteBinding" }
+                    },
+                    required: ["kind", "binding"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "extracted" },
+                      original: { $ref: "#/definitions/ByteBinding" },
+                      extractor: { type: "string", minLength: 1 },
+                      version: { type: "string", minLength: 1 },
+                      recipe: {
+                        enum: ["utf8-identity/1", "pdf-text/1", "docx-text/1"]
+                      },
+                      transcript: { $ref: "#/definitions/LogicalFile" }
+                    },
+                    required: [
+                      "kind",
+                      "original",
+                      "extractor",
+                      "version",
+                      "recipe",
+                      "transcript"
+                    ]
+                  }
+                ]
+              }
+            },
+            required: ["reference", "role", "file", "origin"]
+          },
+          AcceptedDecision: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              reference: { $ref: "#/definitions/DecisionRef" },
+              status: { const: "accepted" },
+              subject: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "rubric-applicability" },
+                      module: {
+                        type: "string",
+                        pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      },
+                      component: {
+                        type: "string",
+                        pattern: "^assessment-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                      },
+                      question: { $ref: "#/definitions/ByteBinding" },
+                      submission: { $ref: "#/definitions/ByteBinding" },
+                      fragment: { $ref: "#/definitions/Fragment" }
+                    },
+                    required: [
+                      "kind",
+                      "module",
+                      "component",
+                      "question",
+                      "submission",
+                      "fragment"
+                    ]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "procedure-adaptation" },
+                      procedure: { $ref: "#/definitions/ByteBinding" },
+                      preferences: { $ref: "#/definitions/ByteBinding" },
+                      target: { $ref: "#/definitions/Target" }
+                    },
+                    required: ["kind", "procedure", "preferences", "target"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "verification-adaptation" },
+                      checks: {
+                        type: "array",
+                        items: { $ref: "#/definitions/CheckId" },
+                        minItems: 1
+                      },
+                      inputs: {
+                        type: "array",
+                        items: { $ref: "#/definitions/ByteBinding" },
+                        minItems: 1
+                      }
+                    },
+                    required: ["kind", "checks", "inputs"]
+                  }
+                ]
+              },
+              judgment: { $ref: "#/definitions/LogicalFile" }
+            },
+            required: ["reference", "status", "subject", "judgment"]
+          },
+          SnapshotPacket: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-verification-observation/1" },
+              admission: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "isolated-synthetic/1" },
+                      fixtureManifest: { $ref: "#/definitions/ByteBinding" }
+                    },
+                    required: ["kind", "fixtureManifest"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "acquisition-handle/1" },
+                      owner: { const: "module-acquisition" },
+                      handle: { type: "string", minLength: 1 },
+                      receipt: { $ref: "#/definitions/ByteBinding" },
+                      manifest: { $ref: "#/definitions/ByteBinding" }
+                    },
+                    required: ["kind", "owner", "handle", "receipt", "manifest"]
+                  }
+                ]
+              },
+              scope: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "supplied-bytes" },
+                      limitations: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 1
+                      }
+                    },
+                    required: ["kind", "limitations"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "local-read-only" },
+                      collectorRelease: { $ref: "#/definitions/ByteBinding" },
+                      before: { $ref: "#/definitions/ByteBinding" },
+                      after: { $ref: "#/definitions/ByteBinding" },
+                      physicalReadReceipt: { $ref: "#/definitions/LogicalFile" }
+                    },
+                    required: [
+                      "kind",
+                      "collectorRelease",
+                      "before",
+                      "after",
+                      "physicalReadReceipt"
+                    ]
+                  }
+                ]
+              },
+              selectedFiles: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 20
+              },
+              observations: {
+                type: "array",
+                items: { $ref: "#/definitions/Observation" },
+                minItems: 0
+              },
+              acceptedDecisions: {
+                type: "array",
+                items: { $ref: "#/definitions/AcceptedDecision" },
+                minItems: 0
+              },
+              procedurePreferences: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 1
+              }
+            },
+            required: [
+              "protocol",
+              "admission",
+              "scope",
+              "selectedFiles",
+              "observations",
+              "acceptedDecisions",
+              "procedurePreferences"
+            ]
+          },
+          SyntheticFixtureManifest: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-verification-observation/1" },
+              scope: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "supplied-bytes" },
+                      limitations: {
+                        type: "array",
+                        items: { type: "string", minLength: 1 },
+                        minItems: 1
+                      }
+                    },
+                    required: ["kind", "limitations"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "local-read-only" },
+                      collectorRelease: { $ref: "#/definitions/ByteBinding" },
+                      before: { $ref: "#/definitions/ByteBinding" },
+                      after: { $ref: "#/definitions/ByteBinding" },
+                      physicalReadReceipt: { $ref: "#/definitions/LogicalFile" }
+                    },
+                    required: [
+                      "kind",
+                      "collectorRelease",
+                      "before",
+                      "after",
+                      "physicalReadReceipt"
+                    ]
+                  }
+                ]
+              },
+              selectedFiles: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 20
+              },
+              observations: {
+                type: "array",
+                items: { $ref: "#/definitions/Observation" },
+                minItems: 0
+              },
+              acceptedDecisions: {
+                type: "array",
+                items: { $ref: "#/definitions/AcceptedDecision" },
+                minItems: 0
+              },
+              procedurePreferences: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 1
+              },
+              admission: {
+                type: "object",
+                additionalProperties: false,
+                properties: { kind: { const: "isolated-synthetic/1" } },
+                required: ["kind"]
+              }
+            },
+            required: [
+              "protocol",
+              "scope",
+              "selectedFiles",
+              "observations",
+              "acceptedDecisions",
+              "procedurePreferences",
+              "admission"
+            ]
+          },
+          ToolRecipe: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "latex-portable/1" },
+                  engine: { const: "pdflatex" },
+                  version: { type: "string", minLength: 1 },
+                  binary: { $ref: "#/definitions/ByteBinding" },
+                  distributionManifest: { $ref: "#/definitions/LogicalFile" },
+                  arguments: {
+                    const: [
+                      "-interaction=nonstopmode",
+                      "-halt-on-error",
+                      "-no-shell-escape",
+                      "-recorder"
+                    ]
+                  },
+                  environment: { const: "latex-offline/1" }
+                },
+                required: [
+                  "kind",
+                  "engine",
+                  "version",
+                  "binary",
+                  "distributionManifest",
+                  "arguments",
+                  "environment"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "lean4/1" },
+                  engine: { const: "lean" },
+                  version: { type: "string", minLength: 1 },
+                  binary: { $ref: "#/definitions/ByteBinding" },
+                  imports: {
+                    type: "array",
+                    items: { $ref: "#/definitions/LogicalFile" },
+                    minItems: 0
+                  },
+                  axiomPolicy: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "lean-standard-no-placeholder/1" },
+                      admitted: {
+                        const: ["propext", "Quot.sound", "Classical.choice"]
+                      },
+                      incomplete: {
+                        const: "reject-sorryAx-and-unresolved-metavariables"
+                      },
+                      newAxioms: { const: "reject-any-unlisted-axiom" }
+                    },
+                    required: ["kind", "admitted", "incomplete", "newAxioms"]
+                  },
+                  arguments: { const: [] },
+                  environment: { const: "lean-offline/1" }
+                },
+                required: [
+                  "kind",
+                  "engine",
+                  "version",
+                  "binary",
+                  "imports",
+                  "axiomPolicy",
+                  "arguments",
+                  "environment"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "arithmetic-check/1" },
+                  engine: { const: "exact-rational" },
+                  version: { const: "1" },
+                  limits: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      maximumOperations: {
+                        type: "integer",
+                        minimum: 0,
+                        maximum: 9007199254740991
+                      }
+                    },
+                    required: ["maximumOperations"]
+                  }
+                },
+                required: ["kind", "engine", "version", "limits"]
+              }
+            ]
+          },
+          ReleasePacket: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-verification-release/1" },
+              nodeMajor: { const: 24 },
+              sources: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    path: { type: "string", minLength: 1 },
+                    identity: {
+                      oneOf: [
+                        {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "git" },
+                            gitBlob: { type: "string", pattern: "^[a-f0-9]{40}$" }
+                          },
+                          required: ["kind", "gitBlob"]
+                        },
+                        {
+                          type: "object",
+                          additionalProperties: false,
+                          properties: {
+                            kind: { const: "private-contract" },
+                            binding: { $ref: "#/definitions/ByteBinding" }
+                          },
+                          required: ["kind", "binding"]
+                        }
+                      ]
+                    },
+                    content: { $ref: "#/definitions/FrozenBytes" }
+                  },
+                  required: ["path", "identity", "content"]
+                },
+                minItems: 1
+              },
+              lockfile: { $ref: "#/definitions/FrozenBytes" },
+              schemas: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 1
+              },
+              templates: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 1
+              },
+              runner: { $ref: "#/definitions/FrozenBytes" },
+              runtimeDescriptor: { $ref: "#/definitions/FrozenBytes" },
+              toolRecipes: {
+                type: "array",
+                items: { $ref: "#/definitions/ToolRecipe" },
+                minItems: 0
+              }
+            },
+            required: [
+              "protocol",
+              "nodeMajor",
+              "sources",
+              "lockfile",
+              "schemas",
+              "templates",
+              "runner",
+              "runtimeDescriptor",
+              "toolRecipes"
+            ]
+          },
+          InstalledReleaseAnchor: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "installed-module-verification-release/1" },
+              release: { $ref: "#/definitions/ByteBinding" },
+              runner: { $ref: "#/definitions/ByteBinding" },
+              runtimeDescriptor: { $ref: "#/definitions/ByteBinding" },
+              sources: { $ref: "#/definitions/ByteBinding" },
+              schemas: { $ref: "#/definitions/ByteBinding" },
+              templates: { $ref: "#/definitions/ByteBinding" },
+              toolRecipes: { $ref: "#/definitions/ByteBinding" }
+            },
+            required: [
+              "protocol",
+              "release",
+              "runner",
+              "runtimeDescriptor",
+              "sources",
+              "schemas",
+              "templates",
+              "toolRecipes"
+            ]
+          },
+          OwnerEvidence: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "owner-evidence" },
+              owner: {
+                enum: [
+                  "controls",
+                  "graph",
+                  "facts",
+                  "naming",
+                  "conformance",
+                  "activity",
+                  "compilation"
+                ]
+              },
+              diagnostics: { $ref: "#/definitions/FrozenBytes" },
+              subject: { $ref: "#/definitions/ByteBinding" }
+            },
+            required: ["kind", "owner", "diagnostics", "subject"]
+          },
+          Prerequisite: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "missing-review" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  request: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "check", "request"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unresolved-applicability" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  fragment: { $ref: "#/definitions/Fragment" }
+                },
+                required: ["kind", "check", "fragment"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "missing-subject" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  reference: {
+                    oneOf: [
+                      { $ref: "#/definitions/EvidenceRef" },
+                      { $ref: "#/definitions/ArtifactRef" }
+                    ]
+                  }
+                },
+                required: ["kind", "check", "reference"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "allocation-required" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  criterion: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  required: { const: "allocated-numeric-score" }
+                },
+                required: ["kind", "check", "criterion", "required"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unavailable-tool" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  recipe: { enum: ["latex-portable/1", "lean4/1"] }
+                },
+                required: ["kind", "check", "recipe"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unsupported-recipe" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  requested: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "check", "requested"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "native-workflow-unmet" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  owner: { $ref: "#/definitions/OwnerEvidence" }
+                },
+                required: ["kind", "check", "owner"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "review-independence-unmet" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  provenance: { $ref: "#/definitions/Provenance" }
+                },
+                required: ["kind", "check", "provenance"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "evaluation-missing" },
+                  policy: { $ref: "#/definitions/EvaluationPolicy" }
+                },
+                required: ["kind", "policy"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "evaluation-stale" },
+                  expected: { $ref: "#/definitions/ByteBinding" },
+                  observed: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "expected", "observed"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "evaluation-failed" },
+                  report: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "report"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: { kind: { const: "kit-missing" } },
+                required: ["kind"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: { kind: { const: "proof-missing" } },
+                required: ["kind"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "incomplete-coverage" },
+                  checks: {
+                    type: "array",
+                    items: { $ref: "#/definitions/CheckId" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "checks"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "formal-import-missing" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  path: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "check", "path"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "correspondence-unmet" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  theorem: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "check", "theorem"]
+              }
+            ]
+          },
+          Refusal: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "malformed-packet" },
+                  diagnostics: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "diagnostics"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unsupported-version" },
+                  schema: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "schema"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unsupported-admission" },
+                  admission: { const: "acquisition-handle/1" }
+                },
+                required: ["kind", "admission"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "stale-input" },
+                  subject: { type: "string", minLength: 1 },
+                  expected: { $ref: "#/definitions/ByteBinding" },
+                  observed: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "subject", "expected", "observed"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "binding-mismatch" },
+                  subject: { type: "string", minLength: 1 },
+                  expected: { $ref: "#/definitions/ByteBinding" },
+                  observed: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "subject", "expected", "observed"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "owner-refused" },
+                  evidence: { $ref: "#/definitions/OwnerEvidence" }
+                },
+                required: ["kind", "evidence"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "packet-overflow" },
+                  direction: { enum: ["request", "response"] },
+                  actualBytes: {
+                    type: "integer",
+                    minimum: 0,
+                    maximum: 9007199254740991
+                  },
+                  limitBytes: {
+                    type: "integer",
+                    minimum: 0,
+                    maximum: 9007199254740991
+                  }
+                },
+                required: ["kind", "direction", "actualBytes", "limitBytes"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unsafe-output" },
+                  reason: {
+                    enum: [
+                      "existing-output",
+                      "link",
+                      "traversal",
+                      "foreign-claim",
+                      "changed-claim"
+                    ]
+                  }
+                },
+                required: ["kind", "reason"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "untrusted-release" },
+                  expected: { $ref: "#/definitions/ByteBinding" },
+                  observed: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "expected", "observed"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "untrusted-fixture" },
+                  expectedFixtures: {
+                    type: "array",
+                    items: { $ref: "#/definitions/ByteBinding" },
+                    minItems: 0
+                  },
+                  observed: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "expectedFixtures", "observed"]
+              }
+            ]
+          },
+          ReleaseAuthorityResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "authorized-release" },
+                  release: { $ref: "#/definitions/ReleasePacket" },
+                  anchor: { $ref: "#/definitions/InstalledReleaseAnchor" }
+                },
+                required: ["kind", "release", "anchor"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "refused" },
+                  refusal: { $ref: "#/definitions/Refusal" }
+                },
+                required: ["kind", "refusal"]
+              }
+            ]
+          },
+          SyntheticAuthorityResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "authorized-synthetic" },
+                  snapshot: { $ref: "#/definitions/SnapshotPacket" },
+                  manifest: { $ref: "#/definitions/ByteBinding" }
+                },
+                required: ["kind", "snapshot", "manifest"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "refused" },
+                  refusal: { $ref: "#/definitions/Refusal" }
+                },
+                required: ["kind", "refusal"]
+              }
+            ]
+          },
+          PlanPrerequisite: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unresolved-applicability" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  fragment: { $ref: "#/definitions/Fragment" }
+                },
+                required: ["kind", "check", "fragment"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "missing-subject" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  reference: {
+                    oneOf: [
+                      { $ref: "#/definitions/EvidenceRef" },
+                      { $ref: "#/definitions/ArtifactRef" }
+                    ]
+                  }
+                },
+                required: ["kind", "check", "reference"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "allocation-required" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  criterion: {
+                    type: "string",
+                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                  },
+                  required: { const: "allocated-numeric-score" }
+                },
+                required: ["kind", "check", "criterion", "required"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unsupported-recipe" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  requested: { type: "string", minLength: 1 }
+                },
+                required: ["kind", "check", "requested"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "native-workflow-unmet" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  owner: { $ref: "#/definitions/OwnerEvidence" }
+                },
+                required: ["kind", "check", "owner"]
+              }
+            ]
+          },
+          Plan: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-verification-plan/1" },
+              module: {
+                type: "string",
+                pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+              },
+              moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+              selectedHead: { $ref: "#/definitions/ByteBinding" },
+              selectedGeneration: { $ref: "#/definitions/ByteBinding" },
+              inputManifest: { $ref: "#/definitions/ByteBinding" },
+              procedurePreferences: { $ref: "#/definitions/ByteBinding" },
+              acceptedDecisions: { $ref: "#/definitions/ByteBinding" },
+              runtimeRelease: { $ref: "#/definitions/ByteBinding" },
+              entryTemplate: { $ref: "#/definitions/ByteBinding" },
+              evaluationPolicy: { $ref: "#/definitions/EvaluationPolicy" },
+              checks: {
+                type: "array",
+                items: { $ref: "#/definitions/Check" },
+                minItems: 1
+              },
+              prerequisites: {
+                type: "array",
+                items: { $ref: "#/definitions/PlanPrerequisite" },
+                minItems: 0
+              }
+            },
+            required: [
+              "protocol",
+              "module",
+              "moduleCode",
+              "selectedHead",
+              "selectedGeneration",
+              "inputManifest",
+              "procedurePreferences",
+              "acceptedDecisions",
+              "runtimeRelease",
+              "entryTemplate",
+              "evaluationPolicy",
+              "checks",
+              "prerequisites"
+            ]
+          },
+          ManifestEntry: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              path: { type: "string", minLength: 1 },
+              binding: { $ref: "#/definitions/ByteBinding" }
+            },
+            required: ["path", "binding"]
+          },
+          KitManifest: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-verification-kit/1" },
+              plan: { $ref: "#/definitions/ByteBinding" },
+              runtimeRelease: { $ref: "#/definitions/ByteBinding" },
+              files: {
+                type: "array",
+                items: { $ref: "#/definitions/ManifestEntry" },
+                minItems: 1
+              }
+            },
+            required: ["protocol", "plan", "runtimeRelease", "files"]
+          },
+          KitPacket: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              plan: { $ref: "#/definitions/Plan" },
+              releaseAuthority: { $ref: "#/definitions/InstalledReleaseAnchor" },
+              files: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 1
+              },
+              manifest: { $ref: "#/definitions/KitManifest" },
+              digest: { $ref: "#/definitions/ByteBinding" }
+            },
+            required: ["plan", "releaseAuthority", "files", "manifest", "digest"]
+          },
+          CheckedFormalRecord: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              kind: { const: "formal-checked" },
+              check: { $ref: "#/definitions/CheckId" },
+              recipe: { const: "lean4/1" },
+              artifact: { $ref: "#/definitions/ByteBinding" },
+              importManifest: { $ref: "#/definitions/ByteBinding" },
+              binary: { $ref: "#/definitions/ByteBinding" },
+              version: { type: "string", minLength: 1 },
+              theorem: { type: "string", minLength: 1 },
+              extractedStatement: { $ref: "#/definitions/ByteBinding" },
+              dependencyClosure: { $ref: "#/definitions/ByteBinding" },
+              extractedAxioms: { $ref: "#/definitions/ByteBinding" },
+              acceptedAssumptions: {
+                type: "array",
+                items: {
+                  type: "string",
+                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+                },
+                minItems: 0
+              },
+              axiomPolicy: { const: "lean-standard-no-placeholder/1" },
+              transcript: { $ref: "#/definitions/ByteBinding" },
+              exitCode: { const: 0 },
+              correspondenceReview: { $ref: "#/definitions/ByteBinding" }
+            },
+            required: [
+              "kind",
+              "check",
+              "recipe",
+              "artifact",
+              "importManifest",
+              "binary",
+              "version",
+              "theorem",
+              "extractedStatement",
+              "dependencyClosure",
+              "extractedAxioms",
+              "acceptedAssumptions",
+              "axiomPolicy",
+              "transcript",
+              "exitCode",
+              "correspondenceReview"
+            ]
+          },
+          CheckResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "observed" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  evidence: {
+                    type: "array",
+                    items: { $ref: "#/definitions/ByteBinding" },
+                    minItems: 1
+                  },
+                  claim: {
+                    enum: [
+                      "controls",
+                      "naming",
+                      "artifact",
+                      "build-executed",
+                      "pure-workflow-contract"
+                    ]
+                  }
+                },
+                required: ["kind", "check", "evidence", "claim"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "review-contract-valid" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  review: { $ref: "#/definitions/ByteBinding" },
+                  provenance: { $ref: "#/definitions/Provenance" },
+                  limitations: {
+                    type: "array",
+                    items: { type: "string", minLength: 1 },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "check", "review", "provenance", "limitations"]
+              },
+              { $ref: "#/definitions/CheckedFormalRecord" },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unmet" },
+                  prerequisite: { $ref: "#/definitions/Prerequisite" }
+                },
+                required: ["kind", "prerequisite"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "failed" },
+                  check: { $ref: "#/definitions/CheckId" },
+                  reason: {
+                    enum: [
+                      "owner-finding",
+                      "build-failed",
+                      "artifact-mismatch",
+                      "review-contract-invalid",
+                      "claim-refuted",
+                      "claim-incomplete",
+                      "circular-support",
+                      "axiom-policy",
+                      "formal-check-failed"
+                    ]
+                  },
+                  evidence: {
+                    type: "array",
+                    items: { $ref: "#/definitions/ByteBinding" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "check", "reason", "evidence"]
+              }
+            ]
+          },
+          RunProof: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-verification-run/1" },
+              kit: { $ref: "#/definitions/ByteBinding" },
+              inputManifest: { $ref: "#/definitions/ByteBinding" },
+              runtimeRelease: { $ref: "#/definitions/ByteBinding" },
+              scope: { enum: ["supplied-bytes", "local-read-only"] },
+              reviews: {
+                type: "array",
+                items: { $ref: "#/definitions/ByteBinding" },
+                minItems: 0
+              },
+              results: {
+                type: "array",
+                items: { $ref: "#/definitions/CheckResult" },
+                minItems: 1
+              },
+              evidenceFiles: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 1
+              },
+              cleanup: {
+                oneOf: [
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "pending" },
+                      claim: { $ref: "#/definitions/ByteBinding" }
+                    },
+                    required: ["kind", "claim"]
+                  },
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      kind: { const: "retained" },
+                      claim: { $ref: "#/definitions/ByteBinding" },
+                      teardown: { $ref: "#/definitions/ByteBinding" },
+                      evidenceReadback: { $ref: "#/definitions/ByteBinding" }
+                    },
+                    required: ["kind", "claim", "teardown", "evidenceReadback"]
+                  }
+                ]
+              }
+            },
+            required: [
+              "protocol",
+              "kit",
+              "inputManifest",
+              "runtimeRelease",
+              "scope",
+              "reviews",
+              "results",
+              "evidenceFiles",
+              "cleanup"
+            ]
+          },
+          CompileResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "compiled" },
+                  kit: { $ref: "#/definitions/KitPacket" }
+                },
+                required: ["kind", "kit"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unmet" },
+                  prerequisites: {
+                    type: "array",
+                    items: { $ref: "#/definitions/Prerequisite" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "prerequisites"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "refused" },
+                  refusal: { $ref: "#/definitions/Refusal" }
+                },
+                required: ["kind", "refusal"]
+              }
+            ]
+          },
+          RunResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "recorded" },
+                  proof: { $ref: "#/definitions/RunProof" }
+                },
+                required: ["kind", "proof"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "review-required" },
+                  proof: { $ref: "#/definitions/RunProof" },
+                  requests: {
+                    type: "array",
+                    items: { $ref: "#/definitions/LogicalFile" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "proof", "requests"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "retained-locally" },
+                  runHandle: { type: "string", minLength: 1 },
+                  proof: { $ref: "#/definitions/ByteBinding" },
+                  receipt: { $ref: "#/definitions/ByteBinding" },
+                  completeBytes: {
+                    type: "integer",
+                    minimum: 0,
+                    maximum: 9007199254740991
+                  }
+                },
+                required: [
+                  "kind",
+                  "runHandle",
+                  "proof",
+                  "receipt",
+                  "completeBytes"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "run-interrupted" },
+                  runHandle: { type: "string", pattern: "^[a-f0-9]{64}$" },
+                  failure: { $ref: "#/definitions/Refusal" },
+                  receipt: {
+                    anyOf: [
+                      { $ref: "#/definitions/ByteBinding" },
+                      { type: "null" }
+                    ]
+                  }
+                },
+                required: ["kind", "runHandle", "failure", "receipt"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "refused" },
+                  refusal: { $ref: "#/definitions/Refusal" }
+                },
+                required: ["kind", "refusal"]
+              }
+            ]
+          },
+          DoctorResult: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "healthy" },
+                  kit: { $ref: "#/definitions/ByteBinding" },
+                  tools: {
+                    type: "array",
+                    items: { $ref: "#/definitions/ByteBinding" },
+                    minItems: 0
+                  },
+                  observationScope: { enum: ["supplied-bytes", "local-read-only"] }
+                },
+                required: ["kind", "kit", "tools", "observationScope"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unmet" },
+                  prerequisites: {
+                    type: "array",
+                    items: { $ref: "#/definitions/Prerequisite" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "prerequisites"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "refused" },
+                  refusal: { $ref: "#/definitions/Refusal" }
+                },
+                required: ["kind", "refusal"]
+              }
+            ]
+          },
+          Readiness: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "candidate-ready" },
+                  scope: { const: "isolated-candidate" },
+                  kit: { $ref: "#/definitions/ByteBinding" },
+                  proof: { $ref: "#/definitions/ByteBinding" },
+                  acceptedEvaluation: { $ref: "#/definitions/ByteBinding" },
+                  judgmentStatus: {
+                    const: "attributed-with-separate-context-evidence"
+                  }
+                },
+                required: [
+                  "kind",
+                  "scope",
+                  "kit",
+                  "proof",
+                  "acceptedEvaluation",
+                  "judgmentStatus"
+                ]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "unmet" },
+                  prerequisites: {
+                    type: "array",
+                    items: { $ref: "#/definitions/Prerequisite" },
+                    minItems: 1
+                  }
+                },
+                required: ["kind", "prerequisites"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  kind: { const: "refused" },
+                  refusal: { $ref: "#/definitions/Refusal" }
+                },
+                required: ["kind", "refusal"]
+              }
+            ]
+          },
+          EvaluationReceipt: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "module-review-evaluation/1" },
+              policy: { $ref: "#/definitions/EvaluationPolicy" },
+              runtimeRelease: { $ref: "#/definitions/ByteBinding" },
+              evaluatedKits: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    kit: { $ref: "#/definitions/ByteBinding" },
+                    files: {
+                      type: "array",
+                      items: { $ref: "#/definitions/ManifestEntry" },
+                      minItems: 1
+                    }
+                  },
+                  required: ["kit", "files"]
+                },
+                minItems: 1
+              },
+              oracleManifest: { $ref: "#/definitions/ByteBinding" },
+              referenceDerivations: {
+                type: "array",
+                items: { $ref: "#/definitions/ByteBinding" },
+                minItems: 24
+              },
+              referenceAdjudication: { $ref: "#/definitions/ByteBinding" },
+              freezeEvent: { $ref: "#/definitions/ByteBinding" },
+              reviewerInvocations: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 24
+              },
+              contextLineage: { $ref: "#/definitions/LogicalFile" },
+              allowedInputs: { $ref: "#/definitions/LogicalFile" },
+              actualToolReads: { $ref: "#/definitions/LogicalFile" },
+              responses: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 24
+              },
+              scorerReport: { $ref: "#/definitions/LogicalFile" },
+              checkerReports: {
+                type: "array",
+                items: { $ref: "#/definitions/LogicalFile" },
+                minItems: 3
+              },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 1
+              }
+            },
+            required: [
+              "protocol",
+              "policy",
+              "runtimeRelease",
+              "evaluatedKits",
+              "oracleManifest",
+              "referenceDerivations",
+              "referenceAdjudication",
+              "freezeEvent",
+              "reviewerInvocations",
+              "contextLineage",
+              "allowedInputs",
+              "actualToolReads",
+              "responses",
+              "scorerReport",
+              "checkerReports",
+              "limitations"
+            ]
+          },
+          AcceptedManifest: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "accepted-module-review-evaluation/1" },
+              receipt: { $ref: "#/definitions/ByteBinding" },
+              oracleManifest: { $ref: "#/definitions/ByteBinding" },
+              runtimeRelease: { $ref: "#/definitions/ByteBinding" },
+              evaluatedKits: {
+                type: "array",
+                items: { $ref: "#/definitions/ByteBinding" },
+                minItems: 1
+              },
+              acceptanceJudgment: { $ref: "#/definitions/LogicalFile" },
+              retainedContextJudgments: {
+                const: "coordinator-authority-and-context-separation-not-offline-authenticated"
+              }
+            },
+            required: [
+              "protocol",
+              "receipt",
+              "oracleManifest",
+              "runtimeRelease",
+              "evaluatedKits",
+              "acceptanceJudgment",
+              "retainedContextJudgments"
+            ]
+          },
+          IndividualReviewAcceptance: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              protocol: { const: "accepted-individual-review-contexts/1" },
+              reviews: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    request: { $ref: "#/definitions/ByteBinding" },
+                    response: { $ref: "#/definitions/ByteBinding" },
+                    contextManifest: { $ref: "#/definitions/ByteBinding" },
+                    actualToolReads: { $ref: "#/definitions/ByteBinding" },
+                    separateDerivation: { $ref: "#/definitions/ByteBinding" },
+                    acceptedJudgment: { $ref: "#/definitions/ByteBinding" }
+                  },
+                  required: [
+                    "request",
+                    "response",
+                    "contextManifest",
+                    "actualToolReads",
+                    "separateDerivation",
+                    "acceptedJudgment"
+                  ]
+                },
+                minItems: 1
+              },
+              limitations: {
+                type: "array",
+                items: { type: "string", minLength: 1 },
+                minItems: 1
+              }
+            },
+            required: ["protocol", "reviews", "limitations"]
+          },
+          WireAction: {
+            oneOf: [
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  action: { const: "compile" },
+                  snapshot: { $ref: "#/definitions/SnapshotPacket" }
+                },
+                required: ["action", "snapshot"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  action: { const: "run" },
+                  snapshot: { $ref: "#/definitions/SnapshotPacket" },
+                  kit: { $ref: "#/definitions/KitPacket" },
+                  reviews: {
+                    type: "array",
+                    items: { $ref: "#/definitions/ReviewPacket" },
+                    minItems: 0
+                  }
+                },
+                required: ["action", "snapshot", "kit", "reviews"]
+              },
+              {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  action: { const: "ready" },
+                  snapshot: { $ref: "#/definitions/SnapshotPacket" },
+                  kit: {
+                    oneOf: [{ $ref: "#/definitions/KitPacket" }, { type: "null" }]
+                  },
+                  proof: {
+                    oneOf: [{ $ref: "#/definitions/RunProof" }, { type: "null" }]
+                  }
+                },
+                required: ["action", "snapshot", "kit", "proof"]
+              }
+            ]
+          }
+        }
+      }
+    ];
+  }
+});
+
+// src/controls/module-data-formats.ts
+function nativeNulFreeBytes(value) {
+  const bytes = Buffer.from(value, "base64");
+  return bytes.length > 0 && !bytes.includes(0) && bytes.toString("base64") === value;
+}
+function moduleCalendarDate(value) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const maximum = days[month - 1];
+  return maximum !== void 0 && day >= 1 && day <= maximum;
+}
+var init_module_data_formats = __esm({
+  "src/controls/module-data-formats.ts"() {
+    "use strict";
+  }
+});
+
+// src/controls/activity-packets.ts
+var import_ajv2, ajv2;
+var init_activity_packets = __esm({
+  "src/controls/activity-packets.ts"() {
+    "use strict";
+    import_ajv2 = __toESM(require_ajv(), 1);
+    init_schemas();
+    init_canonical_json();
+    init_schemas2();
+    init_module_data_formats();
+    init_strict_json();
+    ajv2 = new import_ajv2.Ajv({ strict: true, allErrors: true });
+    ajv2.addFormat("module-calendar-date", moduleCalendarDate);
+    ajv2.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
+    ajv2.addFormat("publication-base64", canonicalBase64);
+    for (const schema of [...controlSchemas, ...activitySchemas])
+      ajv2.addSchema(schema);
+  }
+});
+
+// src/curation/normalize-curation-event-optionals.ts
+function normalizeCurationEventOptionals(event) {
+  return Object.fromEntries(
+    Object.entries(event).filter(([field, value]) => {
+      if (value !== null) return true;
+      if (field === "checksum" || field === "supersedes") return false;
+      if (field === "destination") return event.decision === "curated";
+      if (field === "derived") return event.decision === "rederived";
+      return true;
+    })
+  );
+}
+var init_normalize_curation_event_optionals = __esm({
+  "src/curation/normalize-curation-event-optionals.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/recorded-checksum.ts
+var init_recorded_checksum = __esm({
+  "src/curation/recorded-checksum.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/unnumbered-source-path.ts
+var init_unnumbered_source_path = __esm({
+  "src/curation/unnumbered-source-path.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/read-curation-register.ts
+function readCurationRegisterEvents(source) {
+  const lines = source.split(/\r?\n/u);
+  if (lines.at(-1) === "") lines.pop();
+  return lines.map((line2, index) => {
+    const event = JSON.parse(line2);
+    if (!isRecord(event)) {
+      throw new TypeError(`Line ${index + 1} is not a JSON object.`);
+    }
+    return normalizeCurationEventOptionals(event);
+  });
+}
+var init_read_curation_register = __esm({
+  "src/curation/read-curation-register.ts"() {
+    "use strict";
+    init_value_shape();
+    init_normalize_curation_event_optionals();
+    init_recorded_checksum();
+    init_unnumbered_source_path();
+  }
+});
+
+// src/controls/legacy/read-module-controls.ts
+function readLegacyModuleControls(input) {
+  const diagnostics = [];
+  const documents = [];
+  const records = [];
+  for (const file2 of input.files) {
+    if (file2.kind === "unreadable") {
+      diagnostics.push(
+        diagnostic(
+          file2.failure === "io" ? "legacy-control-read-failure" : "unreadable-legacy-control",
+          file2.path,
+          file2.reason,
+          "Retain absence and inspect the original control safely; do not infer its contents."
+        )
+      );
+      continue;
+    }
+    let source2;
+    try {
+      source2 = new TextDecoder("utf-8", {
+        fatal: true,
+        ignoreBOM: true
+      }).decode(file2.bytes);
+    } catch {
+      diagnostics.push(
+        diagnostic(
+          "invalid-legacy-utf8",
+          file2.path,
+          "Control is not valid UTF-8.",
+          "Preserve the original bytes and inspect its encoding."
+        )
+      );
+      continue;
+    }
+    const yaml = /\.ya?ml$/u.test(file2.path);
+    const frontmatter = source2.match(
+      /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u
+    )?.[1];
+    const parsed = yaml || frontmatter !== void 0 ? readControlDocument(yaml ? source2 : frontmatter ?? "") : void 0;
+    let value = parsed && "value" in parsed ? parsed.value : void 0;
+    if (file2.path.endsWith(".jsonl")) {
+      try {
+        value = readCurationRegisterEvents(source2);
+      } catch (error) {
+        diagnostics.push(
+          diagnostic(
+            "invalid-legacy-jsonl",
+            file2.path,
+            error instanceof Error ? error.message : String(error),
+            "Preserve the original register bytes and resolve the object-line parse error before interpreting events."
+          )
+        );
+      }
+    }
+    if (parsed && "problems" in parsed)
+      diagnostics.push(
+        ...parsed.problems.map(
+          (problem) => diagnostic(
+            "invalid-legacy-yaml",
+            file2.path,
+            problem,
+            "Preserve the original bytes and resolve the legacy parse error before claiming a supported normalized read."
+          )
+        )
+      );
+    documents.push({
+      path: file2.path,
+      source: source2,
+      format: yaml ? "yaml" : file2.path.endsWith(".jsonl") ? "jsonl" : "markdown",
+      value: value ?? null
+    });
+    if (/^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(file2.path)) {
+      const representation = isRecord(value) ? supersedes(value.supersedes) : { supersedes: [], supersedesRepresentation: "absent" };
+      records.push({
+        path: file2.path,
+        value: value ?? null,
+        target: claim(value, "target"),
+        status: claim(value, "status"),
+        unit: claim(value, "unit"),
+        units: claim(value, "units"),
+        topics: claim(value, "topics"),
+        ...representation
+      });
+      if (representation.supersedesRepresentation === "invalid")
+        diagnostics.push(
+          diagnostic(
+            "invalid-legacy-supersedes",
+            file2.path,
+            "supersedes is neither a string/integer record ID nor an ordered ID list.",
+            "Retain the raw value and resolve it explicitly; do not invent supersession links."
+          )
+        );
+    }
+  }
+  const definition = documents.find(
+    (document) => document.path === moduleControlPaths.definition
+  )?.value;
+  const source = documents.find(
+    (document) => document.path === moduleControlPaths.sourceMap
+  );
+  const sourceMap = source === void 0 ? void 0 : readSourceMap(source.source);
+  if (sourceMap?.kind === "invalid")
+    diagnostics.push(
+      diagnostic(
+        "invalid-legacy-source-map",
+        moduleControlPaths.sourceMap,
+        sourceMap.finding.evidence,
+        "Use the original Source Map declaration order; resolve unsupported entries before interpreting units."
+      )
+    );
+  return {
+    kind: "legacy",
+    shape: {
+      kind: "legacy",
+      declared: {
+        schemaVersion: isRecord(definition) ? definition.schema_version ?? null : null,
+        contractVersion: isRecord(definition) ? definition.contract_version ?? null : null
+      },
+      procedureFingerprints: input.files.flatMap(
+        (file2) => file2.kind === "file" && /^docs\/[^/]+Procedure\.md$/u.test(file2.path) ? [{ path: file2.path, sha256: byteSha256(file2.bytes) }] : []
+      ),
+      missingControls: Object.values(moduleControlPaths).filter(
+        (path) => !documents.some((document) => document.path === path)
+      ),
+      reader: "legacy-observed/1"
+    },
+    evidence: controlEvidence(input.files),
+    documents,
+    records,
+    diagnostics,
+    sourceMap: sourceMap === void 0 ? { kind: "absent" } : sourceMap.kind === "invalid" ? { kind: "invalid" } : {
+      kind: "read",
+      units: sourceMap.units,
+      exerciseSets: sourceMap.exerciseSets
+    },
+    coverage: "legacy-observation-only"
+  };
+}
+function claim(value, key) {
+  return isRecord(value) && Object.hasOwn(value, key) ? { kind: "observed", value: value[key] } : { kind: "unknown" };
+}
+function supersedes(value) {
+  if (value === void 0)
+    return { supersedes: [], supersedesRepresentation: "absent" };
+  if (isLegacyRecordId(value))
+    return { supersedes: [value], supersedesRepresentation: "scalar" };
+  if (Array.isArray(value) && value.every(isLegacyRecordId))
+    return { supersedes: value, supersedesRepresentation: "list" };
+  return { supersedes: [], supersedesRepresentation: "invalid" };
+}
+function isLegacyRecordId(value) {
+  return typeof value === "string" || typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+var init_read_module_controls = __esm({
+  "src/controls/legacy/read-module-controls.ts"() {
+    "use strict";
+    init_read_curation_register();
+    init_control_paths();
+    init_control_document();
+    init_source_map();
+    init_value_shape();
+    init_evidence();
+    init_types();
+  }
+});
+
+// src/controls/generated/verification-dependencies.ts
+var verificationDependencies;
+var init_verification_dependencies = __esm({
+  "src/controls/generated/verification-dependencies.ts"() {
+    "use strict";
+    verificationDependencies = {
+      $id: "urn:academic-os:publication-contract:1",
+      definitions: {
+        ByteBinding: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+          },
+          required: ["byteLength", "byteSha256"]
+        },
+        FrozenBytes: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+            bytesBase64: { type: "string", format: "publication-base64" }
+          },
+          required: ["byteLength", "byteSha256", "bytesBase64"]
+        }
+      }
+    };
+  }
+});
+
+// src/controls/generated/supported-controls.ts
+var supportedControlSchemas, moduleDataRoles, canonicalReferenceKinds;
+var init_supported_controls = __esm({
+  "src/controls/generated/supported-controls.ts"() {
+    "use strict";
+    supportedControlSchemas = [
+      {
+        role: "definition",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "profile",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "evidence",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "artifacts",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "source-map",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      { role: "terms", schema: "urn:academic-os:module-data:1", schemaVersion: 1 },
+      {
+        role: "decisions",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "preferences",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "learning-records",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "revisit",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "glossary",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "resources",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "textbooks",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "curation",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "provider-mirrors",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "verification",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "learning-workspace",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "verification",
+        schema: "urn:academic-os:module-data:2",
+        schemaVersion: 2
+      },
+      {
+        role: "learning-records",
+        schema: "urn:academic-os:module-data:2",
+        schemaVersion: 2
+      },
+      {
+        role: "module-identity",
+        schema: "urn:academic-os:module-identity:1",
+        schemaVersion: 1
+      }
+    ];
+    moduleDataRoles = [
+      "definition",
+      "profile",
+      "evidence",
+      "artifacts",
+      "source-map",
+      "terms",
+      "decisions",
+      "preferences",
+      "learning-records",
+      "revisit",
+      "glossary",
+      "resources",
+      "textbooks",
+      "curation",
+      "provider-mirrors",
+      "verification",
+      "learning-workspace"
+    ];
+    canonicalReferenceKinds = [
+      "artifact",
+      "assessment",
+      "curation-event",
+      "decision",
+      "evidence",
+      "learning-record",
+      "source",
+      "teaching-week",
+      "term",
+      "topic",
+      "tutorial-block",
+      "unit"
+    ];
+  }
+});
+
+// src/controls/schema-registry.ts
+function supportedControlSchema(role, schema) {
+  return supportedControlSchemas.some(
+    (entry) => entry.role === role && entry.schema === schema
+  );
+}
+function moduleDataValidator(schema) {
+  return [...dataValidators].find(([id]) => id === schema)?.[1];
+}
+function validator(id) {
+  const validate = ajv3.getSchema(id);
+  if (validate === void 0)
+    throw new Error(`Missing built-in control schema ${id}.`);
+  return validate;
+}
+function schemaDiagnostics(validate, path) {
+  return (validate.errors ?? []).map(
+    (error) => diagnostic(
+      "invalid-control-schema",
+      path,
+      `${error.message ?? error.keyword}: ${JSON.stringify(error.params)}`,
+      "Use the referenced supported schema and version; a readable envelope does not establish complete module conformance.",
+      error.instancePath
+    )
+  );
+}
+var import_ajv3, headSchemaId, generationSchemaId, identitySchemaId, moduleDataGenerationSchemaId, moduleDataSchemaId, ajv3, validateHead, validateGeneration, validateIdentity, validateModuleDataGeneration, validateModuleData, dataValidators, validateSupportedModuleData;
+var init_schema_registry = __esm({
+  "src/controls/schema-registry.ts"() {
+    "use strict";
+    import_ajv3 = __toESM(require_ajv(), 1);
+    init_schemas();
+    init_verification_dependencies();
+    init_schemas2();
+    init_supported_controls();
+    init_module_data_formats();
+    init_types();
+    init_canonical_json();
+    init_record_schema_registry();
+    headSchemaId = "urn:academic-os:module-head:1";
+    generationSchemaId = "urn:academic-os:control-generation:1";
+    identitySchemaId = "urn:academic-os:module-identity:1";
+    moduleDataGenerationSchemaId = "urn:academic-os:control-generation:2";
+    moduleDataSchemaId = "urn:academic-os:module-data:1";
+    ajv3 = new import_ajv3.Ajv({ allErrors: true, strict: true, validateFormats: true });
+    ajv3.addFormat("publication-base64", canonicalBase64);
+    ajv3.addFormat("module-calendar-date", moduleCalendarDate);
+    ajv3.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
+    for (const schema of [
+      ...controlSchemas,
+      ...activitySchemas,
+      verificationDependencies
+    ])
+      ajv3.addSchema(schema);
+    validateHead = validator(headSchemaId);
+    validateGeneration = validator(generationSchemaId);
+    validateIdentity = validator(identitySchemaId);
+    validateModuleDataGeneration = validator(
+      moduleDataGenerationSchemaId
+    );
+    validateModuleData = validator(moduleDataSchemaId);
+    dataValidators = new Map(
+      supportedControlSchemas.filter((entry) => entry.role !== "module-identity").map((entry) => [
+        entry.schema,
+        validator(entry.schema)
+      ])
+    );
+    validateSupportedModuleData = ajv3.compile({
+      oneOf: [...dataValidators.keys()].map(($ref) => ({ $ref }))
+    });
+  }
+});
+
+// src/controls/validate-native-representations.ts
+function validateNativeRepresentations(artifacts, problem) {
+  const hardlinks = /* @__PURE__ */ new Map();
+  const membership = new Map(
+    artifacts.map((artifact, index) => [
+      artifact.id,
+      { artifact, pointer: `/artifacts/${index}/representation` }
+    ])
+  );
+  for (const [index, artifact] of artifacts.entries()) {
+    const representation = artifact.representation;
+    const pointer = `/artifacts/${index}/representation`;
+    const entries = representation.entries.map((entry) => ({
+      entry,
+      raw: Buffer.from(entry.pathBytesBase64, "base64").toString("latin1")
+    }));
+    const roots = entries.filter(
+      (root2) => entries.every(
+        (item) => item.raw === root2.raw || item.raw.startsWith(`${root2.raw}/`)
+      )
+    );
+    const root = roots[0];
+    const directory = representation.kind === "directory" || representation.kind === "native-bundle";
+    if (roots.length !== 1 || root?.entry.kind !== (directory ? "directory" : representation.kind) || !directory && entries.length !== 1)
+      problem(
+        "conflicting-native-representation-root",
+        pointer,
+        "Include one coherent raw-path root. Directory and native-bundle roots must be directories containing all entries; file, symlink and special representations require one matching entry."
+      );
+    if (!directory && representation.bundleMembers.length)
+      problem(
+        "invalid-native-bundle-membership",
+        `${pointer}/bundleMembers`,
+        "Only directory and native-bundle representations can contain artifact members."
+      );
+    const paths = new Map(entries.map((item) => [item.raw, item.entry]));
+    for (const [offset, { entry, raw }] of entries.entries()) {
+      const entryPointer = `${pointer}/entries/${offset}`;
+      if (raw !== root?.raw && paths.get(raw.slice(0, raw.lastIndexOf("/")))?.kind !== "directory")
+        problem(
+          "invalid-native-entry-parent",
+          `${entryPointer}/pathBytesBase64`,
+          "Every nonroot entry requires an included directory at its immediate raw-path parent. Native representations never descend through files, symlinks or special entries."
+        );
+      if (entry.xattrs.kind === "known") {
+        const names = /* @__PURE__ */ new Set();
+        for (const [
+          attributeIndex,
+          attribute2
+        ] of entry.xattrs.entries.entries()) {
+          if (names.has(attribute2.nameBytesBase64))
+            problem(
+              "duplicate-native-xattr-name",
+              `${entryPointer}/xattrs/entries/${attributeIndex}/nameBytesBase64`,
+              "Each raw xattr name identifies one value within a native entry."
+            );
+          names.add(attribute2.nameBytesBase64);
+        }
+      }
+      if (entry.hardlinkGroup.kind !== "known") continue;
+      const group = entry.hardlinkGroup.value;
+      let facts = hardlinks.get(group);
+      if (facts === void 0) {
+        facts = /* @__PURE__ */ new Map();
+        hardlinks.set(group, facts);
+      }
+      for (const [field, value] of inodeFacts(entry)) {
+        const previous = facts.get(field);
+        if (previous !== void 0 && previous.value !== value)
+          problem(
+            "conflicting-native-hardlink",
+            `${entryPointer}/${field}`,
+            `Known hardlink group ${group} has conflicting ${field} at ${previous.pointer} and ${entryPointer}/${field}. Unknown and disputed claims do not establish a conflicting value.`
+          );
+        else facts.set(field, { value, pointer: `${entryPointer}/${field}` });
+      }
+    }
+  }
+  const completed = /* @__PURE__ */ new Set();
+  for (const id of membership.keys()) {
+    const active = /* @__PURE__ */ new Set();
+    const stack = [{ id, exit: false }];
+    while (stack.length) {
+      const next = stack.pop();
+      if (next === void 0) break;
+      if (next.exit) {
+        active.delete(next.id);
+        completed.add(next.id);
+        continue;
+      }
+      const current = membership.get(next.id);
+      if (active.has(next.id)) {
+        problem(
+          "native-bundle-cycle",
+          `${current?.pointer ?? ""}/bundleMembers`,
+          `Native containment cycle reaches ${next.id}.`
+        );
+        continue;
+      }
+      if (completed.has(next.id)) continue;
+      active.add(next.id);
+      stack.push({ id: next.id, exit: true });
+      for (const member of current?.artifact.representation.bundleMembers ?? [])
+        stack.push({ id: member.id, exit: false });
+    }
+  }
+}
+function inodeFacts(entry) {
+  const facts = /* @__PURE__ */ new Map([["kind", entry.kind]]);
+  for (const field of [
+    "data",
+    "mode",
+    "flags",
+    "mtimeNanoseconds",
+    "birthtimeNanoseconds",
+    "acl",
+    "symlinkTargetBytesBase64",
+    "specialType"
+  ]) {
+    const claim2 = entry[field];
+    if (claim2?.kind === "known") facts.set(field, JSON.stringify(claim2.value));
+  }
+  if (entry.xattrs.kind === "known")
+    facts.set(
+      "xattrs",
+      JSON.stringify(
+        [...entry.xattrs.entries].sort(
+          (left, right) => left.nameBytesBase64 < right.nameBytesBase64 ? -1 : left.nameBytesBase64 > right.nameBytesBase64 ? 1 : 0
+        ).map((attribute2) => [
+          attribute2.nameBytesBase64,
+          attribute2.valueSha256,
+          attribute2.byteLength
+        ])
+      )
+    );
+  if (entry.resourceFork.kind === "absent") facts.set("resourceFork", "absent");
+  else if (entry.resourceFork.kind === "present")
+    facts.set(
+      "resourceFork",
+      JSON.stringify([
+        entry.resourceFork.byteSha256,
+        entry.resourceFork.byteLength
+      ])
+    );
+  return facts;
+}
+var init_validate_native_representations = __esm({
+  "src/controls/validate-native-representations.ts"() {
+    "use strict";
+  }
+});
+
+// src/controls/verification-reviews.ts
+function assessmentProblems(review) {
+  const problems = [];
+  const ids = review.criteria.map((criterion) => criterion.id);
+  if (new Set(ids).size !== ids.length)
+    problems.push("Criterion IDs must be unique within one assessment.");
+  for (const criterion of review.criteria) {
+    if (criterion.applicability !== "applies") continue;
+    if (review.kind === "rubric-linked" && criterion.basis.kind !== "rubric")
+      problems.push(
+        `${criterion.id}: inferred criteria require a provisional assessment.`
+      );
+    const allocation = criterion.allocation;
+    if (allocation.kind === "numeric") {
+      if (allocation.estimate.kind === "known" && compareDecimals(allocation.estimate.value, allocation.maximum) > 0)
+        problems.push(
+          `${criterion.id}: estimated points exceed the explicit maximum.`
+        );
+      const sources = criterion.basis.kind === "rubric" ? [criterion.basis.fragment] : criterion.basis.sources;
+      if (allocation.allocationSource.source.id !== review.question.reference.id && !sources.some(
+        (source) => source.source.id === allocation.allocationSource.source.id
+      ))
+        problems.push(
+          `${criterion.id}: numeric allocation must bind a declared criterion or question source.`
+        );
+    }
+    if (allocation.kind === "qualitative") {
+      const bands = allocation.bands.map((band) => band.id);
+      if (new Set(bands).size !== bands.length || allocation.estimate.kind === "band" && !bands.includes(allocation.estimate.id))
+        problems.push(
+          `${criterion.id}: qualitative bands must be unique and the estimate must select a declared band.`
+        );
+    }
+  }
+  const aggregate = review.aggregate;
+  if (aggregate.kind !== "numeric-estimate") return problems;
+  const selected = review.criteria.filter(
+    (criterion) => aggregate.criterionIds.includes(criterion.id)
+  );
+  if (new Set(aggregate.criterionIds).size !== aggregate.criterionIds.length || selected.length !== aggregate.criterionIds.length)
+    problems.push(
+      "Numeric aggregation must select distinct existing criteria."
+    );
+  const numeric = selected.flatMap(
+    (criterion) => criterion.applicability === "applies" && criterion.allocation.kind === "numeric" && criterion.allocation.estimate.kind === "known" ? [criterion.allocation] : []
+  );
+  if (numeric.length !== selected.length || selected.length === 0)
+    problems.push(
+      "Only applicable numeric criteria with complete estimates can be aggregated. Excluded, unresolved, qualitative and unknown criteria contribute nothing."
+    );
+  const locations = numeric.map((allocation) => allocation.allocationSource);
+  if (locations.some(
+    (fragment, index) => locations.slice(0, index).some((other) => overlappingFragments(fragment, other))
+  ))
+    problems.push(
+      "Numeric aggregation cannot double-count overlapping source allocations."
+    );
+  if (numeric.length === selected.length && (compareDecimalSum(
+    numeric.map((allocation) => allocation.maximum),
+    aggregate.maximum
+  ) !== 0 || compareDecimalSum(
+    numeric.flatMap(
+      (allocation) => allocation.estimate.kind === "known" ? [allocation.estimate.value] : []
+    ),
+    aggregate.value
+  ) !== 0))
+    problems.push(
+      "Aggregate value and maximum must equal the exact selected numeric sums."
+    );
+  if (compareDecimals(aggregate.value, aggregate.maximum) > 0)
+    problems.push("Aggregate estimate exceeds its maximum.");
+  return problems;
+}
+function overlappingFragments(left, right) {
+  return left.source.id === right.source.id && digest2(left.extraction) === digest2(right.extraction) && left.location.kind === right.location.kind && (left.location.kind !== "page-text" || right.location.kind !== "page-text" || left.location.page === right.location.page) && left.location.start < right.location.start + right.location.length && right.location.start < left.location.start + left.location.length;
+}
+function scaled(value, scale) {
+  const [whole = "0", fraction = ""] = value.split(".");
+  return BigInt(whole + fraction.padEnd(scale, "0"));
+}
+function compareDecimals(left, right) {
+  return compareDecimalSum([left], right);
+}
+function compareDecimalSum(values, expected) {
+  const scale = Math.max(
+    ...[...values, expected].map((value) => value.split(".")[1]?.length ?? 0)
+  );
+  const sum = values.reduce((total, value) => total + scaled(value, scale), 0n);
+  const right = scaled(expected, scale);
+  return sum < right ? -1 : sum > right ? 1 : 0;
+}
+var init_verification_reviews = __esm({
+  "src/controls/verification-reviews.ts"() {
+    "use strict";
+    init_canonical_json();
+  }
+});
+
+// src/controls/verification-facts.ts
+function validateVerificationFacts(input) {
+  const { value, controls, observations, problem } = input;
+  const evidence = /* @__PURE__ */ new Map();
+  const artifacts = /* @__PURE__ */ new Map();
+  for (const control of controls) {
+    if (control.role === "module-identity" || !("role" in control.value))
+      continue;
+    if (control.value.role === "evidence")
+      for (const entry of control.value.entries) evidence.set(entry.id, entry);
+    if (control.value.role === "artifacts")
+      for (const entry of control.value.artifacts)
+        artifacts.set(entry.id, entry);
+  }
+  function sourceBinding(reference, binding, pointer) {
+    const source = evidence.get(reference);
+    if (source?.content.kind === "known" && source.content.value !== binding.byteSha256)
+      problem(
+        pointer,
+        "Source binding differs from the canonical evidence hash."
+      );
+    if (source?.locator.kind === "retained-original" && (source.locator.byteLength !== binding.byteLength || source.locator.byteSha256 !== binding.byteSha256))
+      problem(
+        pointer,
+        "Source binding differs from its exact retained-original locator."
+      );
+    return source;
+  }
+  function fragment(fragment2, pointer) {
+    const source = sourceBinding(
+      fragment2.source.id,
+      fragment2.original,
+      pointer
+    );
+    if (fragment2.location.length > fragment2.extraction.byteLength || fragment2.location.start > fragment2.extraction.byteLength - fragment2.location.length)
+      problem(
+        pointer,
+        "Fragment range exceeds the exact extraction byte length."
+      );
+    if (fragment2.location.length === 0 && fragment2.fragmentSha256 !== sha2562(new Uint8Array()))
+      problem(
+        pointer,
+        "Empty fragment hash differs from SHA-256 of empty bytes."
+      );
+    if (fragment2.location.kind === "utf8-bytes" && fragment2.location.start === 0 && fragment2.location.length === fragment2.extraction.byteLength && fragment2.fragmentSha256 !== fragment2.extraction.byteSha256)
+      problem(
+        pointer,
+        "Whole-extraction fragment hash differs from the exact extraction binding."
+      );
+    if (fragment2.extractor.recipe !== "utf8-identity/1") return;
+    if (digest2(fragment2.original) !== digest2(fragment2.extraction) || fragment2.location.kind !== "utf8-bytes") {
+      problem(
+        pointer,
+        "UTF-8 identity extraction must retain its exact original binding and byte coordinate system."
+      );
+      return;
+    }
+    if (!source || source.locator.kind !== "retained-original" && source.locator.kind !== "module-file")
+      return;
+    const path = source.locator.path;
+    const file2 = observations.find((file3) => file3.path === path);
+    if (file2?.kind !== "file") return;
+    if (file2.bytes.byteLength !== fragment2.original.byteLength || sha2562(file2.bytes) !== fragment2.original.byteSha256 || sha2562(
+      file2.bytes.subarray(
+        fragment2.location.start,
+        fragment2.location.start + fragment2.location.length
+      )
+    ) !== fragment2.fragmentSha256)
+      problem(
+        pointer,
+        "Observed source bytes or exact fragment hash differ from the declared binding."
+      );
+  }
+  function submission(review, pointer) {
+    const artifact = artifacts.get(review.submission.reference.id);
+    if (artifact?.representation.kind === "file") {
+      const data = artifact.representation.entries[0].data;
+      if (data.kind === "known" && data.value !== review.submission.bytes.byteSha256)
+        problem(
+          pointer,
+          "Assessment attempt differs from the canonical artifact data hash."
+        );
+    }
+    sourceBinding(
+      review.question.reference.id,
+      review.question.bytes,
+      `${pointer}/question`
+    );
+  }
+  if (value.role === "verification") {
+    for (const [index, check] of value.checks.entries())
+      if (check.kind === "mathematics")
+        fragment(check.claim, `/checks/${index}/claim`);
+    return;
+  }
+  for (const [index, review] of value.assessments.entries()) {
+    if (!("recordVersion" in review)) continue;
+    const pointer = `/assessments/${index}`;
+    submission(review, pointer);
+    for (const [index2, criterion] of review.criteria.entries()) {
+      const position = `${pointer}/criteria/${index2}`;
+      if (criterion.applicability !== "applies") {
+        fragment(criterion.fragment, position);
+        continue;
+      }
+      if (criterion.basis.kind === "rubric") {
+        fragment(criterion.basis.fragment, `${position}/basis`);
+      } else
+        for (const source of criterion.basis.sources)
+          fragment(source, `${position}/basis`);
+      if (criterion.allocation.kind === "numeric")
+        fragment(
+          criterion.allocation.allocationSource,
+          `${position}/allocation`
+        );
+      if (criterion.allocation.kind === "qualitative")
+        for (const band of criterion.allocation.bands)
+          fragment(band.descriptor, `${position}/allocation`);
+    }
+    if (review.aggregate.kind === "numeric-estimate")
+      fragment(review.aggregate.aggregationSource, `${pointer}/aggregate`);
+  }
+}
+var init_verification_facts = __esm({
+  "src/controls/verification-facts.ts"() {
+    "use strict";
+    init_canonical_json();
+  }
+});
+
+// src/controls/validate-module-facts.ts
+function validateModuleFacts({
+  value,
+  path,
+  artifacts,
+  decisions,
+  sourceMap,
+  supersession,
+  controls,
+  observations,
+  problem
+}) {
+  if (value.schemaVersion === 2)
+    validateVerificationFacts({
+      value,
+      controls,
+      observations,
+      problem: (pointer, message) => problem("invalid-verification-binding", path, pointer, message)
+    });
+  const relative5 = (value2, pointer) => {
+    if (!safeRelativePath(value2))
+      problem(
+        "unsafe-module-data-path",
+        path,
+        pointer,
+        `Expected a normalized module-relative path, observed ${JSON.stringify(value2)}.`
+      );
+  };
+  const accepted = (id, pointer, component) => {
+    const decision = decisions.get(id);
+    if (decision?.status !== "accepted")
+      problem(
+        "unaccepted-control-decision",
+        path,
+        pointer,
+        `${id} must resolve to an accepted decision.`
+      );
+    if (value.schemaVersion !== 2 || !decision) return;
+    const localComponents = controls.flatMap(
+      (control) => control.role === "profile" && "role" in control.value && control.value.role === "profile" ? control.value.assessments.map((entry) => entry.id) : []
+    );
+    if (decision.scope.subjects.some(
+      (subject) => subject.startsWith("module:") && subject !== value.module
+    ))
+      problem(
+        "invalid-verification-binding",
+        path,
+        pointer,
+        "Decision scope explicitly names a different Module. Accepted status alone grants no applicability authority."
+      );
+    if (decision.scope.subjects.some(
+      (subject) => subject.startsWith("assessment-component:") && (component === void 0 ? !localComponents.includes(subject) : subject !== component)
+    ))
+      problem(
+        "invalid-verification-binding",
+        path,
+        pointer,
+        "Decision scope names an assessment component outside the known local scope."
+      );
+  };
+  const sourceUse = (use, pointer) => {
+    const artifact = artifacts.get(use.artifact.id);
+    if (artifact !== void 0 && artifact.source.id !== use.source.id)
+      problem(
+        "conflicting-source-reference",
+        path,
+        pointer,
+        `${use.artifact.id} belongs to ${artifact.source.id}, not ${use.source.id}.`
+      );
+  };
+  switch (value.role) {
+    case "evidence":
+      for (const [index, entry] of value.entries.entries())
+        if (entry.locator.kind === "module-file" || entry.locator.kind === "retained-original")
+          relative5(entry.locator.path, `/entries/${index}/locator/path`);
+      break;
+    case "definition":
+      for (const [index, importer] of value.importers.entries())
+        relative5(importer.root, `/importers/${index}/root`);
+      if (new Set(value.importers.map((item) => item.root)).size !== value.importers.length)
+        problem(
+          "duplicate-importer-root",
+          path,
+          "/importers",
+          "Importer roots must be unique."
+        );
+      break;
+    case "profile":
+      for (const [index, workspace] of value.workspaces.entries())
+        relative5(workspace.path, `/workspaces/${index}/path`);
+      break;
+    case "artifacts":
+      validateNativeRepresentations(
+        value.artifacts,
+        (code, pointer, message) => problem(code, path, pointer, message)
+      );
+      for (const [index, source] of value.sources.entries())
+        for (const [locator, observed] of source.locators.entries())
+          if (observed.kind === "module-file")
+            relative5(
+              observed.value,
+              `/sources/${index}/locators/${locator}/value`
+            );
+      for (const [index, artifact] of value.artifacts.entries()) {
+        relative5(artifact.path, `/artifacts/${index}/path`);
+        if (artifact.representation.bundleMembers.some(
+          (member) => member.id === artifact.id
+        ))
+          problem(
+            "invalid-native-bundle-membership",
+            path,
+            `/artifacts/${index}/representation/bundleMembers`,
+            "A native artifact cannot be a member of itself."
+          );
+        const rawPaths = /* @__PURE__ */ new Set();
+        for (const [
+          entryIndex,
+          entry
+        ] of artifact.representation.entries.entries()) {
+          const pointer = `/artifacts/${index}/representation/entries/${entryIndex}`;
+          const raw = Buffer.from(entry.pathBytesBase64, "base64");
+          if (raw.toString("base64") !== entry.pathBytesBase64 || raw.includes(0) || raw[0] === 47 || raw.toString("latin1").split("/").some((part) => ["", ".", ".."].includes(part)))
+            problem(
+              "invalid-native-path-bytes",
+              path,
+              `${pointer}/pathBytesBase64`,
+              "Native path bytes must be exact base64 of a contained relative path without empty, dot or NUL components."
+            );
+          if (rawPaths.has(entry.pathBytesBase64))
+            problem(
+              "duplicate-native-path",
+              path,
+              pointer,
+              "A native representation path is listed more than once."
+            );
+          rawPaths.add(entry.pathBytesBase64);
+          if (entry.kind === "symlink" !== (entry.symlinkTargetBytesBase64 !== null) || entry.kind === "special" !== (entry.specialType !== null))
+            problem(
+              "conflicting-native-entry-kind",
+              path,
+              pointer,
+              "Symlink targets and special types must match the native entry kind."
+            );
+        }
+      }
+      if (new Set(value.artifacts.map((item) => item.path)).size !== value.artifacts.length)
+        problem(
+          "duplicate-artifact-path",
+          path,
+          "/artifacts",
+          "One exact module path cannot identify multiple artifacts."
+        );
+      break;
+    case "source-map":
+      if (value.availability.kind === "unknown" && (value.units.length || value.teachingWeeks.length))
+        problem(
+          "conflicting-source-map-availability",
+          path,
+          "/availability",
+          "An unknown historical Source Map cannot establish units or teaching weeks. Record mapped claims with evidence, or retain the unknown state."
+        );
+      for (const [index, unit] of value.units.entries()) {
+        for (const field of ["lectures", "textbook", "supplementary"])
+          unit[field].forEach((use, offset) => {
+            sourceUse(use, `/units/${index}/${field}/${offset}`);
+          });
+        for (const [offset, block] of unit.tutorials.entries())
+          block.sources.forEach((use, source) => {
+            sourceUse(
+              use,
+              `/units/${index}/tutorials/${offset}/sources/${source}`
+            );
+          });
+      }
+      break;
+    case "terms":
+      for (const [index, term] of value.entries.entries())
+        if (![...supersession.values()].some(
+          (refs) => refs.some((ref) => ref.id === term.id)
+        ))
+          accepted(term.decision.id, `/entries/${index}/decision`);
+      break;
+    case "preferences":
+      value.refinements.forEach((item, index) => {
+        accepted(item.ownerDecision.id, `/refinements/${index}/ownerDecision`);
+      });
+      break;
+    case "learning-records":
+      value.records.forEach((record, index) => {
+        const target = establishedTarget(record);
+        if (target !== void 0)
+          validateTarget(
+            target,
+            sourceMap,
+            artifacts,
+            (message) => problem(
+              "invalid-learning-target",
+              path,
+              `/records/${index}/target`,
+              message
+            )
+          );
+        if (record.kind === "legacy-evidence" && record.established.includes("exact-single-topic-coverage") && !(target?.kind === "revision" && target.topics.length === 1))
+          problem(
+            "invalid-legacy-coverage-claim",
+            path,
+            `/records/${index}/established`,
+            "Exact single-topic coverage requires an established revision target naming exactly one topic. Missing historical targets remain unknown."
+          );
+      });
+      for (const [index, assessment] of value.assessments.entries()) {
+        if ("recordVersion" in assessment) {
+          for (const message of assessmentProblems(assessment))
+            problem(
+              "invalid-assessment-review",
+              path,
+              `/assessments/${index}`,
+              message
+            );
+          const profile = controls.find(
+            (control) => control.role === "profile"
+          )?.value;
+          if (!profile || !("role" in profile) || profile.role !== "profile" || !profile.assessments.some(
+            (component) => component.id === assessment.component
+          ))
+            problem(
+              "missing-assessment-component",
+              path,
+              `/assessments/${index}/component`,
+              "Assessment component is absent from this Module profile."
+            );
+          for (const criterion of assessment.criteria) {
+            if (criterion.applicability === "excluded")
+              accepted(
+                criterion.decision.id,
+                `/assessments/${index}/criteria`,
+                assessment.component
+              );
+            if (criterion.applicability === "applies" && criterion.basis.kind === "rubric")
+              accepted(
+                criterion.basis.applicabilityDecision.id,
+                `/assessments/${index}/criteria`,
+                assessment.component
+              );
+          }
+          continue;
+        }
+        if (assessment.kind === "rubric-linked" && assessment.authority.kind !== "known")
+          problem(
+            "missing-assessment-rubric",
+            path,
+            `/assessments/${index}/authority`,
+            "A rubric-linked assessment requires its established rubric authority. Use a provisional judgment when no rubric is established."
+          );
+        for (const [criterion, marks] of assessment.criteria.entries())
+          if (decimalGreater(marks.estimated, marks.maximum))
+            problem(
+              "invalid-assessment-marks",
+              path,
+              `/assessments/${index}/criteria/${criterion}/estimated`,
+              "Estimated marks exceed the stated maximum."
+            );
+      }
+      break;
+    case "revisit":
+      for (const [index, entry] of value.entries.entries()) {
+        if (entry.state === "owner-resolved" !== (entry.ownerDecision !== null))
+          problem(
+            "invalid-revisit-resolution",
+            path,
+            `/entries/${index}`,
+            "Only an Owner-resolved entry carries its accepted Owner decision."
+          );
+        if (entry.ownerDecision !== null)
+          accepted(entry.ownerDecision.id, `/entries/${index}/ownerDecision`);
+      }
+      break;
+    case "textbooks":
+      value.entries.forEach((item, index) => {
+        if (item.pages.first > item.pages.last)
+          problem(
+            "invalid-textbook-pages",
+            path,
+            `/entries/${index}/pages`,
+            "The last page precedes the first page."
+          );
+      });
+      break;
+    case "curation":
+      value.events.forEach((event, index) => {
+        if (["curated", "rederived"].includes(event.decision) && event.artifacts.length === 0)
+          problem(
+            "missing-curation-artifact",
+            path,
+            `/events/${index}/artifacts`,
+            `${event.decision} requires its actual destination artifacts.`
+          );
+        if (event.decision === "withdrawn" && event.supersedes.length)
+          problem(
+            "invalid-withdrawal-supersession",
+            path,
+            `/events/${index}/supersedes`,
+            "Withdrawal retains the earlier placement history and supersedes nothing."
+          );
+      });
+      break;
+    case "provider-mirrors":
+      for (const [index, mirror] of value.entries.entries())
+        if (new Set(mirror.items.map((item) => item.providerId)).size !== mirror.items.length)
+          problem(
+            "duplicate-provider-item",
+            path,
+            `/entries/${index}/items`,
+            "Provider IDs must be unique within one exact mirror target."
+          );
+      if (new Set(
+        value.entries.map((item) => `${item.provider}:${item.targetId}`)
+      ).size !== value.entries.length)
+        problem(
+          "duplicate-provider-target",
+          path,
+          "/entries",
+          "A provider target has more than one selected mirror."
+        );
+      break;
+    case "verification":
+      if (value.schemaVersion === 2) {
+        for (const [index, check] of value.checks.entries()) {
+          if (check.kind === "workflow")
+            validateTarget(
+              check.target,
+              sourceMap,
+              artifacts,
+              (message) => problem(
+                "invalid-verification-target",
+                path,
+                `/checks/${index}/target`,
+                message
+              )
+            );
+          if (check.kind === "assessment")
+            for (const decision of check.applicabilityDecisions)
+              accepted(decision.id, `/checks/${index}/applicabilityDecisions`);
+        }
+        for (const decision of value.adaptationDecisions)
+          accepted(decision.id, "/adaptationDecisions");
+      }
+      break;
+    case "decisions":
+    case "glossary":
+    case "resources":
+    case "learning-workspace":
+      break;
+    default: {
+      const _exhaustive = value;
+      break;
+    }
+  }
+}
+function establishedTarget(record) {
+  if (record.kind === "current") return record.target;
+  return record.parsedTarget.kind === "established" ? record.parsedTarget.value : void 0;
+}
+function validateTarget(target, map, artifacts, reject) {
+  if (target.kind === "past-paper") {
+    const paper = artifacts.get(target.paper.id);
+    if (paper !== void 0 && !paper.traits.content.includes("questions"))
+      reject(
+        "A past-paper target must bind an artifact with question content."
+      );
+    return;
+  }
+  const unit = map?.units.find((unit2) => unit2.id === target.unit.id);
+  if (unit === void 0) {
+    reject(
+      `Target unit ${target.unit.id} is absent from the ordered Source Map.`
+    );
+    return;
+  }
+  if (target.kind === "tutorial" && !unit.tutorials.some((block) => block.id === target.block.id))
+    reject(`Tutorial block ${target.block.id} does not belong to ${unit.id}.`);
+  if (target.kind !== "revision") return;
+  const indices = target.topics.map(
+    (topic) => unit.topics.findIndex((entry) => entry.id === topic.id)
+  );
+  const first = indices[0];
+  if (first === void 0 || first < 0 || indices.some((position, index) => position !== first + index))
+    reject(
+      `Revision topics must be one ordered contiguous block within unit ${unit.id}.`
+    );
+}
+function decimalGreater(left, right) {
+  const [leftWhole = "0", leftFraction = ""] = left.split(".");
+  const [rightWhole = "0", rightFraction = ""] = right.split(".");
+  const scale = Math.max(leftFraction.length, rightFraction.length);
+  return BigInt(leftWhole + leftFraction.padEnd(scale, "0")) > BigInt(rightWhole + rightFraction.padEnd(scale, "0"));
+}
+var init_validate_module_facts = __esm({
+  "src/controls/validate-module-facts.ts"() {
+    "use strict";
+    init_validate_native_representations();
+    init_verification_reviews();
+    init_verification_facts();
+    init_read_controls();
+  }
+});
+
+// src/controls/validate-module-graph.ts
+function validateModuleGraph(controls, generationPath, observations = []) {
+  const diagnostics = [];
+  const identities = /* @__PURE__ */ new Map();
+  const supersession = /* @__PURE__ */ new Map();
+  const artifacts = /* @__PURE__ */ new Map();
+  const decisions = /* @__PURE__ */ new Map();
+  let sourceMap;
+  const problem = (code, path, pointer, message) => {
+    diagnostics.push(
+      diagnostic(
+        code,
+        path,
+        message,
+        "Correct the referenced canonical data in a new candidate generation and validate again; selected generations remain immutable.",
+        pointer
+      )
+    );
+  };
+  for (const role of ["module-identity", ...moduleDataRoles])
+    if (!controls.some((control) => control.role === role))
+      problem(
+        "missing-module-data-role",
+        generationPath,
+        "/controls",
+        `Full module data requires role ${role}, including an explicit empty control when applicable.`
+      );
+  const add = (kind, entries, path, pointer) => {
+    for (const [index, entry] of entries.entries()) {
+      const location = `${pointer}/${index}`;
+      const previous = identities.get(entry.id);
+      if (previous !== void 0)
+        problem(
+          "duplicate-control-id",
+          path,
+          `${location}/id`,
+          `${entry.id} already identifies ${previous.kind} at ${previous.path}${previous.pointer}.`
+        );
+      else identities.set(entry.id, { kind, path, pointer: location });
+      if (entry.supersedes !== void 0)
+        supersession.set(entry.id, entry.supersedes);
+    }
+  };
+  for (const control of controls) {
+    if (control.role === "module-identity") continue;
+    const value = control.value;
+    const path = control.path;
+    switch (value.role) {
+      case "evidence":
+        add("evidence", value.entries, path, "/entries");
+        break;
+      case "artifacts":
+        add("source", value.sources, path, "/sources");
+        add("artifact", value.artifacts, path, "/artifacts");
+        for (const artifact of value.artifacts)
+          artifacts.set(artifact.id, artifact);
+        break;
+      case "source-map":
+        sourceMap = value;
+        add("teaching-week", value.teachingWeeks, path, "/teachingWeeks");
+        add("unit", value.units, path, "/units");
+        for (const [index, unit] of value.units.entries()) {
+          add("topic", unit.topics, path, `/units/${index}/topics`);
+          add(
+            "tutorial-block",
+            unit.tutorials,
+            path,
+            `/units/${index}/tutorials`
+          );
+        }
+        break;
+      case "terms":
+        add("term", value.entries, path, "/entries");
+        break;
+      case "decisions":
+        add("decision", value.entries, path, "/entries");
+        for (const decision of value.entries)
+          decisions.set(decision.id, decision);
+        break;
+      case "preferences":
+        add("preference", value.refinements, path, "/refinements");
+        break;
+      case "learning-records":
+        add("learning-record", value.records, path, "/records");
+        add("assessment", value.assessments, path, "/assessments");
+        break;
+      case "revisit":
+        add("revisit", value.entries, path, "/entries");
+        break;
+      case "glossary":
+        add("concept", value.entries, path, "/entries");
+        break;
+      case "resources":
+        add("resource", value.entries, path, "/entries");
+        break;
+      case "textbooks":
+        add("textbook", value.entries, path, "/entries");
+        break;
+      case "curation":
+        add("curation-event", value.events, path, "/events");
+        break;
+      case "provider-mirrors":
+        add("provider-mirror", value.entries, path, "/entries");
+        break;
+      case "verification":
+        add("verification-check", value.checks, path, "/checks");
+        break;
+      case "learning-workspace":
+        add("workspace-note", value.notes, path, "/notes");
+        break;
+      case "definition":
+        add("exception", value.exceptions, path, "/exceptions");
+        break;
+      case "profile":
+        add("profile-claim", value.scope, path, "/scope");
+        add("teaching-component", value.teaching, path, "/teaching");
+        add("assessment-component", value.assessments, path, "/assessments");
+        add("profile-gap", value.gaps, path, "/gaps");
+        break;
+      default: {
+        const exhaustive = value;
+        return exhaustive;
+      }
+    }
+  }
+  for (const control of controls) {
+    if (control.role === "module-identity") continue;
+    const path = control.path;
+    visitReferences(control.value, "", (reference, pointer) => {
+      const target = identities.get(reference.id);
+      if (target === void 0)
+        problem(
+          "missing-control-reference",
+          path,
+          pointer,
+          `No ${reference.kind} has ID ${reference.id}.`
+        );
+      else if (target.kind !== reference.kind)
+        problem(
+          "wrong-kind-control-reference",
+          path,
+          pointer,
+          `${reference.id} identifies ${target.kind}, but this field requires ${reference.kind}.`
+        );
+    });
+    validateModuleFacts({
+      value: control.value,
+      path,
+      artifacts,
+      decisions,
+      sourceMap,
+      controls,
+      observations,
+      supersession,
+      problem
+    });
+  }
+  const completed = /* @__PURE__ */ new Set();
+  for (const id of supersession.keys()) {
+    if (completed.has(id)) continue;
+    const active = /* @__PURE__ */ new Set();
+    const stack = [{ id, exit: false }];
+    while (stack.length) {
+      const next = stack.pop();
+      if (next === void 0) break;
+      if (next.exit) {
+        active.delete(next.id);
+        completed.add(next.id);
+        continue;
+      }
+      if (active.has(next.id)) {
+        const location = identities.get(next.id);
+        problem(
+          "control-supersession-cycle",
+          location?.path ?? generationPath,
+          `${location?.pointer ?? ""}/supersedes`,
+          `Supersession cycle reaches ${next.id}.`
+        );
+        continue;
+      }
+      if (completed.has(next.id)) continue;
+      active.add(next.id);
+      stack.push({ id: next.id, exit: true });
+      for (const ref of supersession.get(next.id) ?? [])
+        stack.push({ id: ref.id, exit: false });
+    }
+  }
+  return diagnostics;
+}
+function visitReferences(value, pointer, visit3) {
+  if (Array.isArray(value)) {
+    value.forEach((entry, index) => {
+      visitReferences(entry, `${pointer}/${index}`, visit3);
+    });
+    return;
+  }
+  if (!isRecord(value)) return;
+  if (Object.keys(value).length === 2 && typeof value.kind === "string" && typeof value.id === "string" && canonicalReferenceKinds.some((kind) => kind === value.kind)) {
+    visit3({ kind: value.kind, id: value.id }, pointer);
+    return;
+  }
+  for (const [key, entry] of Object.entries(value))
+    visitReferences(
+      entry,
+      `${pointer}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`,
+      visit3
+    );
+}
+var init_validate_module_graph = __esm({
+  "src/controls/validate-module-graph.ts"() {
+    "use strict";
+    init_value_shape();
+    init_validate_module_facts();
+    init_types();
+    init_supported_controls();
+  }
+});
+
+// src/controls/read-controls.ts
+function readControls(input) {
+  const evidence = controlEvidence(input.files);
+  const duplicates = input.files.filter(
+    (file2, index) => input.files.findIndex((other) => other.path === file2.path) !== index
+  );
+  if (duplicates.length)
+    return {
+      kind: "unsupported",
+      shape: { kind: "unsupported", detected: "conflicting-observations" },
+      evidence,
+      coverage: "no-supported-read",
+      diagnostics: duplicates.map(
+        (file2) => diagnostic(
+          "conflicting-observations",
+          file2.path,
+          "Multiple observations claim the same path.",
+          "Collect one coherent observation per exact relative path and retry."
+        )
+      )
+    };
+  const headObservation = input.files.find(
+    (file2) => file2.path === moduleHeadPath
+  );
+  if (headObservation === void 0) return readLegacyModuleControls(input);
+  const diagnostics = [];
+  const refuse2 = () => ({
+    kind: "unsupported",
+    shape: { kind: "unsupported", detected: "canonical" },
+    evidence,
+    diagnostics,
+    coverage: "no-supported-read"
+  });
+  const headValue = decode(headObservation, headSchemaId, diagnostics);
+  if (!validateHead(headValue)) {
+    diagnostics.push(...schemaDiagnostics(validateHead, moduleHeadPath));
+    return refuse2();
+  }
+  const head = headValue;
+  if (head.moduleCode !== input.moduleCode)
+    diagnostics.push(
+      identityConflict(
+        moduleHeadPath,
+        "moduleCode does not match the observed target."
+      )
+    );
+  const generationRoot = `.academic-os/control-generations/${head.generation.id}`;
+  const generationPath = `${generationRoot}/generation.json`;
+  if (head.generation.file !== generationPath)
+    diagnostics.push(
+      diagnostic(
+        "invalid-generation-path",
+        moduleHeadPath,
+        "Head generation path must select its exact immutable generation.json.",
+        `Use ${generationPath}.`,
+        "/generation/file"
+      )
+    );
+  const fullModuleData = head.generation.schema === moduleDataGenerationSchemaId;
+  if (head.generation.schema !== generationSchemaId && !fullModuleData)
+    diagnostics.push(unsupportedSchema(moduleHeadPath, head.generation.schema));
+  if (diagnostics.length) return refuse2();
+  const generationObservation = referenced(
+    input.files,
+    generationPath,
+    head.generation.byteSha256,
+    diagnostics
+  );
+  const generationValue = generationObservation === void 0 ? void 0 : decode(generationObservation, head.generation.schema, diagnostics);
+  let generation;
+  if (fullModuleData) {
+    if (!validateModuleDataGeneration(generationValue)) {
+      diagnostics.push(
+        ...schemaDiagnostics(validateModuleDataGeneration, generationPath)
+      );
+      return refuse2();
+    }
+    generation = generationValue;
+  } else {
+    if (!validateGeneration(generationValue)) {
+      diagnostics.push(
+        ...schemaDiagnostics(validateGeneration, generationPath)
+      );
+      return refuse2();
+    }
+    generation = generationValue;
+  }
+  if (generation.module !== head.module || generation.moduleCode !== head.moduleCode || generation.generationId !== head.generation.id)
+    diagnostics.push(
+      identityConflict(
+        generationPath,
+        "Generation identity conflicts with the selected head."
+      )
+    );
+  const controls = [];
+  const roles2 = /* @__PURE__ */ new Set();
+  const paths = /* @__PURE__ */ new Set();
+  for (const ref of generation.controls) {
+    if (!safeRelativePath(ref.file) || ref.file === "generation.json") {
+      diagnostics.push(
+        diagnostic(
+          "unsafe-control-path",
+          generationPath,
+          `Unsafe generation control path ${JSON.stringify(ref.file)}.`,
+          "Use a normalized relative file path inside the selected generation, without links, dot segments or backslashes."
+        )
+      );
+      continue;
+    }
+    const path = `${generationRoot}/${ref.file}`;
+    if (roles2.has(ref.role) || paths.has(path)) {
+      diagnostics.push(
+        diagnostic(
+          "conflicting-control-identity",
+          generationPath,
+          "A control role or path is declared more than once.",
+          "Give each control one unique role and path in the immutable generation."
+        )
+      );
+      continue;
+    }
+    roles2.add(ref.role);
+    paths.add(path);
+    if (!supportedControlSchema(ref.role, ref.schema) || !fullModuleData && ref.schema !== identitySchemaId) {
+      diagnostics.push(unsupportedSchema(path, ref.schema));
+      continue;
+    }
+    if (ref.role !== "module-identity" && !fullModuleData) {
+      diagnostics.push(
+        diagnostic(
+          "unsupported-control-role",
+          path,
+          `Schema ${ref.schema} cannot fulfill role ${ref.role}.`,
+          "Use module-identity for the supported identity read; other control readers remain unimplemented."
+        )
+      );
+      continue;
+    }
+    const file2 = referenced(input.files, path, ref.byteSha256, diagnostics);
+    const value = file2 === void 0 ? void 0 : decode(file2, ref.schema, diagnostics);
+    const validateData = moduleDataValidator(ref.schema);
+    if (validateData !== void 0) {
+      if (!validateData(value)) {
+        diagnostics.push(...schemaDiagnostics(validateData, path));
+        continue;
+      }
+      if (value.role !== ref.role) {
+        diagnostics.push(
+          diagnostic(
+            "conflicting-control-role",
+            path,
+            `Declared role ${ref.role} conflicts with control role ${value.role}.`,
+            "Bind each schema-validated control to its exact role in the generation."
+          )
+        );
+        continue;
+      }
+      if (value.module !== head.module || value.moduleCode !== head.moduleCode)
+        diagnostics.push(
+          identityConflict(
+            path,
+            "Control identity conflicts with the selected head."
+          )
+        );
+      controls.push({ role: value.role, path, value });
+      continue;
+    }
+    if (ref.role !== "module-identity") {
+      diagnostics.push(
+        diagnostic(
+          "conflicting-control-role",
+          path,
+          `The identity schema cannot fulfill ${ref.role}.`,
+          "Use module-identity for the identity schema."
+        )
+      );
+      continue;
+    }
+    if (!validateIdentity(value)) {
+      diagnostics.push(...schemaDiagnostics(validateIdentity, path));
+      continue;
+    }
+    if (value.module !== head.module || value.moduleCode !== head.moduleCode)
+      diagnostics.push(
+        identityConflict(
+          path,
+          "Control identity conflicts with the selected head."
+        )
+      );
+    controls.push({ role: "module-identity", path, value });
+  }
+  if (!roles2.has("module-identity"))
+    diagnostics.push(
+      diagnostic(
+        "missing-identity-control",
+        generationPath,
+        "Generation lacks a module-identity control.",
+        "Bind an exact identity control before claiming a supported canonical read."
+      )
+    );
+  if (diagnostics.length) return refuse2();
+  if (fullModuleData)
+    diagnostics.push(
+      ...validateModuleGraph(controls, generationPath, input.files)
+    );
+  if (diagnostics.length) return refuse2();
+  const candidateVerification = controls.some(
+    (control) => control.role === "verification" && "activation" in control.value && control.value.activation === "candidate-required"
+  );
+  return {
+    kind: "canonical",
+    shape: { kind: "canonical", head, generation },
+    evidence,
+    controls,
+    diagnostics,
+    readiness: {
+      publication: "not-implemented",
+      workflows: "not-implemented",
+      moduleConformance: "not-implemented",
+      migration: "not-implemented",
+      ...candidateVerification ? { verification: "not-implemented" } : {}
+    },
+    limitations: [
+      "Validation binds selected control bytes and recorded graph relationships. It does not verify native artifact contents, evidence truth, upstream provider state or corpus completeness.",
+      ...candidateVerification ? [
+        "Candidate verification is unavailable. Structural validation does not execute checks, establish grading or mathematical correctness, accept evaluation, or establish verification readiness."
+      ] : []
+    ],
+    coverage: fullModuleData ? "validated-module-data" : "incomplete-module-contract",
+    unsupportedReads: fullModuleData ? [
+      "publication",
+      "workflows",
+      "module-conformance",
+      "migration-readiness"
+    ] : [
+      "definition",
+      "profile",
+      "source-map",
+      "learning-records",
+      "workflows",
+      "module-conformance",
+      "migration-readiness"
+    ]
+  };
+}
+function decode(file2, expectedSchema, diagnostics) {
+  if (file2.kind === "unreadable") {
+    diagnostics.push(
+      diagnostic(
+        "unreadable-canonical-control",
+        file2.path,
+        file2.reason,
+        "Restore a safe regular UTF-8 file at this exact path; canonical state cannot fall back to legacy."
+      )
+    );
+    return void 0;
+  }
+  const parsed = readStrictJson(file2.bytes, file2.path);
+  if (parsed.kind === "invalid") {
+    diagnostics.push(...parsed.diagnostics);
+    return void 0;
+  }
+  if (isRecord(parsed.value) && parsed.value.$schema !== expectedSchema)
+    diagnostics.push(
+      unsupportedSchema(file2.path, String(parsed.value.$schema))
+    );
+  return parsed.value;
+}
+function referenced(files, path, expectedHash, diagnostics) {
+  const file2 = files.find((file3) => file3.path === path);
+  if (file2 === void 0) {
+    diagnostics.push(
+      diagnostic(
+        "missing-canonical-reference",
+        path,
+        "Selected canonical file is absent.",
+        "Restore the exact referenced immutable bytes or select a complete generation explicitly; do not fall back to legacy."
+      )
+    );
+    return void 0;
+  }
+  if (file2.kind === "file" && byteSha256(file2.bytes) !== expectedHash)
+    diagnostics.push(
+      diagnostic(
+        "canonical-hash-mismatch",
+        path,
+        `Expected byte SHA256 ${expectedHash}; observed ${byteSha256(file2.bytes)}.`,
+        "Restore the referenced bytes or publish a separately verified generation; never edit the selected immutable generation in place."
+      )
+    );
+  return file2;
+}
+function identityConflict(path, message) {
+  return diagnostic(
+    "canonical-identity-conflict",
+    path,
+    message,
+    "Resolve the aggregate and target identity conflict explicitly before reading controls."
+  );
+}
+function unsupportedSchema(path, schema) {
+  return diagnostic(
+    "unsupported-control-schema",
+    path,
+    `Unsupported referenced schema ${JSON.stringify(schema)}.`,
+    "Use a schema supported by this installed reader or install a reviewed compatible reader; legacy fallback is disabled."
+  );
+}
+var init_read_controls = __esm({
+  "src/controls/read-controls.ts"() {
+    "use strict";
+    init_value_shape();
+    init_evidence();
+    init_read_module_controls();
+    init_schema_registry();
+    init_validate_module_graph();
+    init_strict_json();
+    init_types();
+    init_safe_relative_path();
+    init_safe_relative_path();
+    init_authority_paths();
+    init_authority_paths();
+  }
+});
+
+// src/controls/detect-control-shape.ts
+var init_detect_control_shape = __esm({
+  "src/controls/detect-control-shape.ts"() {
+    "use strict";
+    init_read_controls();
+  }
+});
+
+// src/controls/activity-closure.ts
+var init_activity_closure = __esm({
+  "src/controls/activity-closure.ts"() {
+    "use strict";
+    init_activity_packets();
+    init_canonical_json();
+    init_read_controls();
+  }
+});
+
+// src/controls/activity-failure.ts
+var init_activity_failure = __esm({
+  "src/controls/activity-failure.ts"() {
+    "use strict";
+  }
+});
+
+// src/controls/activity-registry.ts
+var activityProcedureRegistry, activityRegistryDigest;
+var init_activity_registry = __esm({
+  "src/controls/activity-registry.ts"() {
+    "use strict";
+    init_canonical_json();
+    activityProcedureRegistry = [
+      {
+        bindingId: "retained-teaching-b7c02313d12d84eb",
+        moduleCode: "CC0001",
+        procedureSha256: "b7c02313d12d84eb98106ac08a027d97c3b42d0506e36f3c50b592e23e8d9d8f",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-f51e5b6a849698e9",
+        moduleCode: "MH1100",
+        procedureSha256: "f51e5b6a849698e987d355a17acd1c0d7f108e1ba70c0edb304c8544a58466bb",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-9607e8d9f95507c9",
+        moduleCode: "MH1200",
+        procedureSha256: "9607e8d9f95507c9595ef6a689fb6fc67f057583a756380594d0072a606b391f",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-a9ce79b445e9ddda",
+        moduleCode: "MH1300",
+        procedureSha256: "a9ce79b445e9ddda608cbb1a1bb642c51028ad486790ee0fcf1c247991e41eba",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-acbb6bfa23f3e388",
+        moduleCode: "PH1104",
+        procedureSha256: "acbb6bfa23f3e38861076620b6018b72430743871274b3d5da940f4591518233",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-0214ed5838795627",
+        moduleCode: "PH1198",
+        procedureSha256: "0214ed583879562741b6cffcdcab0b8354ce37b326ccae73d62b39fb8ed062d3",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-c7cb155a6a6b77ba",
+        moduleCode: "PS0001",
+        procedureSha256: "c7cb155a6a6b77ba9a7976cfee331e4476ec5df3164db0e8452515ced6fc1773",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-4b0c33a277d482d0",
+        moduleCode: "CC0003",
+        procedureSha256: "4b0c33a277d482d0d24594dd05acf60d9f6e349e87a62c2fd95ccde1e19002cb",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-ed780c5a74530194",
+        moduleCode: "CC0015",
+        procedureSha256: "ed780c5a745301946687236c9cc9cf13b7067d78cafcfeef50fa0697f8077888",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-f7234b941b6e26c7",
+        moduleCode: "CL0101",
+        procedureSha256: "f7234b941b6e26c7b7459310a39fc6ecf8f70bed92acb971240abdf74b4d4a1e",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-dce461f6afe476ff",
+        moduleCode: "MH1101",
+        procedureSha256: "dce461f6afe476fff8c07cb38f91cc0eb95a2c4766f9b8716966a8717cb7bee1",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-0c925aab4bc650f7",
+        moduleCode: "MH1201",
+        procedureSha256: "0c925aab4bc650f7ef6c53d1feacd5d2b502f61401e741b5c4efe52f937ead1c",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-c257c6609a8dc1e0",
+        moduleCode: "MH2220",
+        procedureSha256: "c257c6609a8dc1e0eccc8d43e995b63cfac36593181e3218993ff108eb335717",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-e76be7fe327087d7",
+        moduleCode: "PH1106",
+        procedureSha256: "e76be7fe327087d7b0f2ce5b83f3637b726be6987be6ece231bf51fb562be80a",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-aafea210b40b6156",
+        moduleCode: "PH1107",
+        procedureSha256: "aafea210b40b6156dd5a942e3183bf52ea6d7434d30888304e20c327c4825a90",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-7a782a2e7c912b24",
+        moduleCode: "PS0002",
+        procedureSha256: "7a782a2e7c912b249336a12ea1df22f8d94ee2b2fbf2db032d08b362816907f5",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-0e978669a40008f7",
+        moduleCode: "CC0006",
+        procedureSha256: "0e978669a40008f7c6e7f9bbf87f93462658397601221891039f15aeaa0bd210",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-9a4e411834d08663",
+        moduleCode: "MH2100",
+        procedureSha256: "9a4e411834d08663e20e502b6bef465a2d9f2bd6353b97f920a5fbe6c7e73e88",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-996cc61c9a433470",
+        moduleCode: "MH2500",
+        procedureSha256: "996cc61c9a4334700b04e364b586a48e9b1b99902142606529f10206e4d9e5a6",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-4642388804a1716a",
+        moduleCode: "MH3210",
+        procedureSha256: "4642388804a1716ab4472087810766331dc8d0d042fd9835286b221a4dee990a",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-9997b035ef02b7e2",
+        moduleCode: "MH3220",
+        procedureSha256: "9997b035ef02b7e27b94bad8e1a43a18c10ec3183e4bdda0c7e34396710155ce",
+        revisionRule: "contiguous-block-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "retained-teaching-4b623aea7738941d",
+        moduleCode: "ML0004",
+        procedureSha256: "4b623aea7738941d48e3662c88909dc7a84fc3b574566d4668f64f08d48da259",
+        revisionRule: "single-topic-revision",
+        sharedId: "retained-teaching-preferences",
+        sharedVersion: "registry-1",
+        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+        local: "absent",
+        revisionOutput: "native-note-or-verified-reuse",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "synthetic-retained-revision-1",
+        moduleCode: "ABCD1234A",
+        procedureSha256: "efac3f583add0914d4a1149e5868bc7e46cb8ffbce14b0876bc07af0aaee9a64",
+        revisionRule: "single-topic-revision",
+        sharedId: "synthetic-preferences",
+        sharedVersion: "1",
+        sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
+        local: "absent",
+        revisionOutput: "not-required",
+        scope: "generated-control-evidence-only"
+      },
+      {
+        bindingId: "synthetic-retained-block-revision-1",
+        moduleCode: "ABCD1234A",
+        procedureSha256: "5a89449895056d4f34a75474f33748a8ce3b4d930b434bfdd505118ccef8382c",
+        revisionRule: "contiguous-block-revision",
+        sharedId: "synthetic-preferences",
+        sharedVersion: "1",
+        sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
+        local: "absent",
+        revisionOutput: "not-required",
+        scope: "generated-control-evidence-only"
+      }
+    ];
+    activityRegistryDigest = digest2(activityProcedureRegistry);
+  }
+});
+
+// src/controls/activity-preparation.ts
+var init_activity_preparation = __esm({
+  "src/controls/activity-preparation.ts"() {
+    "use strict";
+    init_activity_closure();
+    init_activity_failure();
+    init_activity_registry();
+    init_canonical_json();
+  }
+});
+
+// src/controls/activity-evidence.ts
+var init_activity_evidence = __esm({
+  "src/controls/activity-evidence.ts"() {
+    "use strict";
+    init_activity_failure();
+    init_activity_packets();
+    init_activity_preparation();
+    init_canonical_json();
+  }
+});
+
+// src/controls/activity-closeout.ts
+var init_activity_closeout = __esm({
+  "src/controls/activity-closeout.ts"() {
+    "use strict";
+    init_activity_closure();
+    init_activity_evidence();
+    init_activity_failure();
+    init_activity_packets();
+    init_activity_preparation();
+    init_canonical_json();
+    init_validate_module_graph();
+  }
+});
+
+// src/controls/module-activity.ts
+var init_module_activity = __esm({
+  "src/controls/module-activity.ts"() {
+    "use strict";
+    init_activity_closeout();
+    init_activity_closure();
+    init_activity_failure();
+    init_activity_packets();
+    init_activity_preparation();
+    init_canonical_json();
+    init_activity_closeout();
+    init_activity_failure();
+    init_activity_preparation();
+    init_activity_registry();
+  }
+});
+
+// src/controls/index.ts
+var init_controls = __esm({
+  "src/controls/index.ts"() {
+    "use strict";
+    init_activity_packets();
+    init_canonical_json();
+    init_detect_control_shape();
+    init_supported_controls();
+    init_module_activity();
+    init_read_controls();
+  }
+});
+
+// src/mounted/read-module-control-view.ts
+async function readModuleControlView(root, inventory, semester) {
+  const existing = (files2) => ({
+    kind: "existing",
+    read: readControls({ moduleCode: inventory.moduleCode, files: files2 })
+  });
+  const admin = inventory.entries.find(
+    ({ path }) => path === "00 Module Admin"
+  );
+  if (admin !== void 0 && admin.kind !== "directory") {
+    const files2 = await observeModuleControls(root, inventory);
+    return existing(
+      files2.filter(({ path }) => !path.startsWith("00 Module Admin/"))
+    );
+  }
+  const selection = await readMountedRecordSelection(
+    root,
+    inventory.moduleCode,
+    semester
+  );
+  const files = await observeModuleControls(root, inventory);
+  const current = await readMountedRecordSelection(
+    root,
+    inventory.moduleCode,
+    semester
+  );
+  const observedHead = files.find((file2) => file2.path === moduleHeadPath);
+  if (current.kind !== selection.kind || current.kind === "selected" && selection.kind === "selected" && current.selectorSha256 !== selection.selectorSha256 || selection.kind !== "canonical" && observedHead !== void 0 || current.kind === "canonical" && selection.kind === "canonical" && (current.headSha256 !== selection.headSha256 || !observedHead || (observedHead.kind === "file" ? sha2562(observedHead.bytes) : null) !== selection.headSha256))
+    throw new OperationalError(
+      "invalid-target",
+      "Module record authority changed during observation."
+    );
+  if (selection.kind !== "selected") return existing(files);
+  const excluded = new Set(
+    Object.keys(selectedControlNames).map(
+      (name) => moduleControlPaths[name]
+    )
+  );
+  const controls = {};
+  for (const [name, path] of Object.entries(moduleControlPaths)) {
+    if (excluded.has(path)) continue;
+    const file2 = files.find((file3) => file3.path === path);
+    if (file2?.kind === "file")
+      controls[name] = new TextDecoder("utf-8", {
+        fatal: true
+      }).decode(file2.bytes);
+  }
+  for (const [name, kind] of Object.entries(selectedControlNames)) {
+    if (selection.records.has(kind))
+      controls[name] = selectedControl(
+        selection,
+        kind
+      ).text;
+  }
+  const selectedControls = selectedControlEvidence(selection);
+  return {
+    kind: "selected",
+    controls,
+    selectedControls,
+    read: {
+      kind: "selected",
+      shape: {
+        kind: "selected",
+        ...selectedControls
+      },
+      coverage: "selected-record-controls",
+      diagnostics: [],
+      evidence: selection.evidence,
+      selectedControls,
+      records: [...selection.records].map(([kind, value]) => ({ kind, value })),
+      readiness: {
+        mutation: "not-implemented",
+        prompt: "morning-maintenance-only"
+      }
+    }
+  };
+}
+var selectedControlNames;
+var init_read_module_control_view = __esm({
+  "src/mounted/read-module-control-view.ts"() {
+    "use strict";
+    init_control_paths();
+    init_controls();
+    init_authority_paths();
+    init_canonical_json();
+    init_operational_error();
+    init_observe_module_controls();
+    init_read_mounted_record_selection();
+    init_read_selected_control();
+    selectedControlNames = {
+      definition: "definition",
+      sourceMap: "source-map",
+      taskRegister: "task-register",
+      textbookRegister: "textbook-register"
+    };
+  }
+});
+
+// src/cheatsheet/prepare-canonical.ts
+var prepare_canonical_exports = {};
+__export(prepare_canonical_exports, {
+  readCanonicalPreparation: () => readCanonicalPreparation
+});
+async function readCanonicalPreparation(input, selection, requested) {
+  const { read } = await readModuleControlView(input.moduleRoot, {
+    moduleCode: input.moduleCode,
+    entries: await inventoryDirectory(input.moduleRoot)
+  });
+  const head = read.evidence.find(({ path }) => path === moduleHeadPath);
+  if (read.kind !== "canonical")
+    throw new Error(
+      `Cannot prepare from canonical controls. ${read.diagnostics.map(({ code, path, message }) => `${code} at ${path}: ${message}`).join(" ")}`.trim()
+    );
+  if (!head || head.sha256 !== selection.headSha256)
+    throw new Error("Module record authority changed during observation.");
+  if (read.coverage !== "validated-module-data")
+    throw new Error(
+      "Cheatsheet preparation requires a complete canonical Module control generation."
+    );
+  const definition = moduleData(read, "definition");
+  const profile = moduleData(read, "profile");
+  const sourceMap = moduleData(read, "source-map");
+  const { artifacts } = moduleData(read, "artifacts");
+  const identity = read.controls.find(({ value }) => !("role" in value))?.value;
+  if (!identity || "role" in identity)
+    throw new Error("Canonical Module identity is missing.");
+  const { academicYear, semester } = definition.offering;
+  const generation = read.shape.head.generation;
+  const canonicalControls = {
+    headPath: head.path,
+    headSha256: head.sha256,
+    generationId: generation.id,
+    generationPath: generation.file,
+    generationSha256: generation.byteSha256,
+    contractVersion: read.shape.head.contractVersion
+  };
+  const byPath = new Map(read.evidence.map((file2) => [file2.path, file2]));
+  const controls = [
+    head.path,
+    generation.file,
+    ...read.controls.map(({ path }) => path)
+  ].map((path) => {
+    const file2 = byPath.get(path);
+    if (!file2)
+      throw new Error(`Canonical control evidence is missing at ${path}.`);
+    return { path, sha256: file2.sha256 };
+  });
+  const name = ({ label }) => label.trim().toLowerCase();
+  const exact = profile.assessments.filter((fact) => name(fact) === requested);
+  const assessments = exact.length > 0 ? exact : profile.assessments.filter((fact) => name(fact).includes(requested));
+  const artifactPaths = new Map(artifacts.map(({ id, path }) => [id, path]));
+  const candidates = sourceMap.units.flatMap((unit) => {
+    const topics = unit.topics.map(({ title }) => title);
+    function candidate(use, missing = [], tutorialBlockId) {
+      const path = artifactPaths.get(use.artifact.id);
+      if (path === void 0)
+        throw new Error(
+          `Canonical Source Map artifact is missing: ${use.artifact.id}.`
+        );
+      return {
+        unit: unit.label,
+        topics,
+        path,
+        locator: use.locator,
+        role: use.role,
+        missing,
+        availability: "unavailable",
+        sourceUse: {
+          sourceId: use.source.id,
+          artifactId: use.artifact.id,
+          unitId: unit.id,
+          ...tutorialBlockId === void 0 ? {} : { tutorialBlockId }
+        }
+      };
+    }
+    return [
+      ...unit.lectures.map((use) => candidate(use)),
+      ...unit.textbook.map((use) => candidate(use)),
+      ...unit.tutorials.flatMap((block) => {
+        const missing = block.missing.map(
+          ({ role, reason }) => `${role}: ${reason}`
+        );
+        return block.sources.map((use) => candidate(use, missing, block.id));
+      }),
+      ...unit.supplementary.map((use) => candidate(use))
+    ];
+  });
+  const unresolved = [
+    ...academicYear.kind !== "known" || semester.kind !== "known" ? ["Canonical offering has unresolved academic year or semester."] : [],
+    ...assessments.length === 1 ? [] : [
+      `Assessment request matches ${assessments.length} Profile entries; select the assessment.`
+    ],
+    ...assessments.some(
+      ({ weight, timing, coverage }) => [weight, timing, coverage].some(({ kind }) => kind !== "known")
+    ) ? [
+      "Assessment has explicit unknown or disputed facts; resolve those affecting scope or exam constraints."
+    ] : [],
+    ...sourceMap.availability.kind === "unknown" ? [
+      `Canonical Source Map availability is unknown: ${sourceMap.availability.reason}`
+    ] : []
+  ];
+  return {
+    module: {
+      code: identity.moduleCode,
+      title: identity.title,
+      academicYear: academicYear.kind === "known" ? academicYear.value : null,
+      semester: semester.kind === "known" ? semester.value : null
+    },
+    canonicalControls,
+    assessments,
+    controlFindings: read.diagnostics,
+    controls,
+    context: {
+      scope: profile.scope,
+      sourceAuthority: profile.sourceAuthority,
+      knownGaps: profile.gaps
+    },
+    candidates,
+    unresolved
+  };
+}
+function moduleData(read, role) {
+  const values = read.controls.map(({ value: value2 }) => value2);
+  const value = values.find(
+    (value2) => "role" in value2 && value2.schemaVersion === 1 && value2.role === role
+  );
+  if (!value) throw new Error(`Canonical ${role} control is missing.`);
+  return value;
+}
+var init_prepare_canonical = __esm({
+  "src/cheatsheet/prepare-canonical.ts"() {
+    "use strict";
+    init_authority_paths();
+    init_inventory_mounted_module();
+    init_read_module_control_view();
   }
 });
 
@@ -18967,8 +29598,8 @@ init_control_document();
 init_definition_shape();
 import { createHash as createHash4 } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat as lstat4, opendir, realpath as realpath3 } from "node:fs/promises";
-import { extname, join as join4, posix as posix2 } from "node:path";
+import { lstat as lstat5, opendir, realpath as realpath3 } from "node:fs/promises";
+import { extname, join as join5, posix as posix2 } from "node:path";
 
 // src/conformance/markdown-control-helpers.ts
 function validateHeadingSubsequence(source, expected) {
@@ -19277,9 +29908,9 @@ async function inventorySources(moduleRoot, mapped) {
   const unmappedFiles = [];
   const gaps = [];
   async function visit3(relativePath) {
-    const path = join4(root, relativePath);
+    const path = join5(root, relativePath);
     try {
-      if (!(await lstat4(path)).isDirectory()) {
+      if (!(await lstat5(path)).isDirectory()) {
         gaps.push(relativePath);
         return;
       }
@@ -19301,16 +29932,45 @@ async function inventorySources(moduleRoot, mapped) {
   return { unmappedFiles: unmappedFiles.sort(), gaps: gaps.sort() };
 }
 async function prepareCheatsheet(input) {
+  const { selectedControl: selectedControl2, selectedControlEvidence: selectedControlEvidence2 } = await Promise.resolve().then(() => (init_read_selected_control(), read_selected_control_exports));
+  const { readMountedRecordSelection: readMountedRecordSelection2 } = await Promise.resolve().then(() => (init_read_mounted_record_selection(), read_mounted_record_selection_exports));
+  const selection = await readMountedRecordSelection2(
+    input.moduleRoot,
+    input.moduleCode
+  );
+  if (selection.kind === "canonical") {
+    const requested2 = input.assessment.trim().toLowerCase();
+    if (requested2 === "") throw new Error("An assessment name is required.");
+    const { readCanonicalPreparation: readCanonicalPreparation2 } = await Promise.resolve().then(() => (init_prepare_canonical(), prepare_canonical_exports));
+    const { moduleControlPaths: moduleControlPaths2 } = await Promise.resolve().then(() => (init_control_paths(), control_paths_exports));
+    const { candidates: candidates2, unresolved: unresolved2, ...context } = await readCanonicalPreparation2(input, selection, requested2);
+    const observed2 = await observeSources(input.moduleRoot, candidates2, [
+      ...context.controls.map(({ path }) => path),
+      ...Object.values(moduleControlPaths2)
+    ]);
+    const current = await readMountedRecordSelection2(
+      input.moduleRoot,
+      input.moduleCode
+    );
+    if (current.kind !== "canonical" || current.headSha256 !== selection.headSha256)
+      throw new Error("Module record authority changed during observation.");
+    const remaining = [...unresolved2, ...observed2.unresolved];
+    return {
+      status: remaining.length > 0 ? "needs-choice" : "context-discovered",
+      ...context,
+      assessmentRequest: input.assessment,
+      candidates: candidates2,
+      inventory: observed2.inventory,
+      unresolved: remaining,
+      limits: [...preparationLimits]
+    };
+  }
+  const selected = selection.kind === "selected" ? selection : void 0;
   const paths = {
     profile: "00 Module Admin/00 Module Profile.md",
     definition: "00 Module Admin/10 Module Definition.yaml",
     sourceMap: "00 Module Admin/40 Source Map.yaml"
   };
-  const { readSelectedControls: readSelectedControls2, selectedControl: selectedControl2, selectedControlEvidence: selectedControlEvidence2 } = await Promise.resolve().then(() => (init_read_selected_control(), read_selected_control_exports));
-  const selected = await readSelectedControls2(
-    input.moduleRoot,
-    input.moduleCode
-  );
   const controls = await Promise.all(
     Object.entries(paths).map(async ([kind, path]) => ({
       kind,
@@ -19344,26 +30004,10 @@ async function prepareCheatsheet(input) {
     (unit) => read.units.filter((entry) => entry.unit === unit)
   ) : read.units;
   const candidates = units.flatMap(declaredCandidates);
-  const digests = /* @__PURE__ */ new Map();
-  for (const candidate of candidates) {
-    try {
-      let digest3 = digests.get(candidate.path);
-      if (digest3 === void 0) {
-        const hash2 = createHash4("sha256");
-        const path = await resolveModuleFile(input.moduleRoot, candidate.path);
-        for await (const chunk of createReadStream(path)) hash2.update(chunk);
-        digest3 = hash2.digest("hex");
-        digests.set(candidate.path, digest3);
-      }
-      candidate.sha256 = digest3;
-      candidate.availability = "observed";
-    } catch (error) {
-      candidate.reason = error instanceof Error ? error.message : String(error);
-    }
-  }
-  const inventory = await inventorySources(
+  const observed = await observeSources(
     input.moduleRoot,
-    /* @__PURE__ */ new Set([...candidates.map(({ path }) => path), ...Object.values(paths)])
+    candidates,
+    Object.values(paths)
   );
   const rows = firstDirectTableRows(
     sectionBody(profile, "Assessment Structure")
@@ -19387,10 +30031,7 @@ async function prepareCheatsheet(input) {
     ) ? [
       "Assessment has explicit unknown facts; resolve those affecting scope or exam constraints."
     ] : [],
-    ...candidates.length === 0 ? ["Source Map has no candidate sources."] : [],
-    ...candidates.some(({ availability }) => availability === "unavailable") ? [
-      "Some mapped sources are unreadable; resolve required-source gaps before authoring."
-    ] : []
+    ...observed.unresolved
   ];
   return {
     status: unresolved.length > 0 ? "needs-choice" : "context-discovered",
@@ -19409,13 +30050,44 @@ async function prepareCheatsheet(input) {
       knownGaps: sectionBody(profile, "Known Gaps")
     },
     candidates,
-    inventory,
+    inventory: observed.inventory,
     unresolved,
-    limits: [
-      "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
-      "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work."
-    ]
+    limits: [...preparationLimits]
   };
+}
+var preparationLimits = [
+  "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
+  "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work."
+];
+async function observeSources(moduleRoot, candidates, controlPaths2) {
+  const digests = /* @__PURE__ */ new Map();
+  for (const candidate of candidates) {
+    try {
+      let digest3 = digests.get(candidate.path);
+      if (digest3 === void 0) {
+        const hash2 = createHash4("sha256");
+        const path = await resolveModuleFile(moduleRoot, candidate.path);
+        for await (const chunk of createReadStream(path)) hash2.update(chunk);
+        digest3 = hash2.digest("hex");
+        digests.set(candidate.path, digest3);
+      }
+      candidate.sha256 = digest3;
+      candidate.availability = "observed";
+    } catch (error) {
+      candidate.reason = error instanceof Error ? error.message : String(error);
+    }
+  }
+  const inventory = await inventorySources(
+    moduleRoot,
+    /* @__PURE__ */ new Set([...candidates.map(({ path }) => path), ...controlPaths2])
+  );
+  const unresolved = [
+    ...candidates.length === 0 ? ["Source Map has no candidate sources."] : [],
+    ...candidates.some(({ availability }) => availability === "unavailable") ? [
+      "Some mapped sources are unreadable; resolve required-source gaps before authoring."
+    ] : []
+  ];
+  return { inventory, unresolved };
 }
 function declaredCandidates({
   unit,
@@ -19466,18 +30138,18 @@ function declaredCandidates({
 }
 
 // src/cheatsheet/portable-release.ts
-import { execFile as execFile2 } from "node:child_process";
+import { execFile as execFile3 } from "node:child_process";
 import {
   mkdtemp,
   mkdir,
   readFile as readFile7,
-  readdir as readdir2,
+  readdir as readdir3,
   rm,
   writeFile as writeFile2
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join as join8 } from "node:path";
-import { promisify as promisify2 } from "node:util";
+import { basename, join as join9 } from "node:path";
+import { promisify as promisify3 } from "node:util";
 
 // src/cheatsheet/structure.ts
 var explanationArguments = { Proof: 1, Worked: 4, QuestionPart: 5 };
@@ -19567,17 +30239,17 @@ function assertCheatsheetParagraphStructure(source) {
 
 // src/cheatsheet/retained-build.ts
 import { copyFile, readFile as readFile5, writeFile } from "node:fs/promises";
-import { join as join5 } from "node:path";
+import { join as join6 } from "node:path";
 async function retainCheatsheetBuild(input) {
   const copy = async (from, path) => {
-    await copyFile(from, join5(input.destination, path));
+    await copyFile(from, join6(input.destination, path));
     return {
       path,
-      sha256: sha256Bytes(await readFile5(join5(input.destination, path)))
+      sha256: sha256Bytes(await readFile5(join6(input.destination, path)))
     };
   };
   const save = async (body, path) => {
-    await writeFile(join5(input.destination, path), body, { flag: "wx" });
+    await writeFile(join6(input.destination, path), body, { flag: "wx" });
     return { path, sha256: sha256Bytes(Buffer.from(body, "utf8")) };
   };
   const artifacts = {
@@ -19609,12 +30281,12 @@ async function retainCheatsheetBuild(input) {
 }
 
 // src/cheatsheet/portable-build.ts
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { execFile as execFile2 } from "node:child_process";
+import { promisify as promisify2 } from "node:util";
 
 // src/compilation/portable-latex.ts
 import { readFile as readFile6, realpath as realpath4 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute4, join as join6, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
+import { dirname as dirname2, isAbsolute as isAbsolute4, join as join7, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
 async function observePortableLatex(input) {
   const { root, filename } = input;
   const workspace = dirname2(root);
@@ -19622,9 +30294,9 @@ async function observePortableLatex(input) {
     PATH: input.toolPath,
     HOME: workspace,
     TMPDIR: workspace,
-    TEXMFHOME: join6(workspace, "texmf-home"),
-    TEXMFCONFIG: join6(workspace, "texmf-config"),
-    TEXMFVAR: join6(workspace, "texmf-var"),
+    TEXMFHOME: join7(workspace, "texmf-home"),
+    TEXMFCONFIG: join7(workspace, "texmf-config"),
+    TEXMFVAR: join7(workspace, "texmf-var"),
     openin_any: "p",
     openout_any: "p",
     shell_escape: "f"
@@ -19673,14 +30345,14 @@ async function observePortableLatex(input) {
     `./${filename}`
   ]);
   const recorder = await (input.readRecorder ?? readFile6)(
-    join6(root, "aux", filename.replace(/\.tex$/u, ".fls"))
+    join7(root, "aux", filename.replace(/\.tex$/u, ".fls"))
   );
   const recordedPaths = new TextDecoder("utf-8", {
     fatal: true,
     ignoreBOM: true
   }).decode(recorder);
   const buildRoot = await realpath4(root);
-  const source = await realpath4(join6(root, filename));
+  const source = await realpath4(join7(root, filename));
   const inputs = /* @__PURE__ */ new Set();
   for (const line2 of recordedPaths.split(/\r?\n/u)) {
     if (!line2.startsWith("INPUT ")) continue;
@@ -19709,7 +30381,7 @@ function within(directory, path) {
 // src/cheatsheet/toolchain.ts
 import { accessSync, constants as constants2 } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, join as join7 } from "node:path";
+import { delimiter, join as join8 } from "node:path";
 var cheatsheetExecutables = [
   "latexmk",
   "kpsewhich",
@@ -19721,7 +30393,7 @@ var cheatsheetExecutables = [
 ];
 function cheatsheetExecutablePath(env = process.env) {
   if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
-  const dependencies = join7(
+  const dependencies = join8(
     homedir(),
     ".cache/codex-runtimes/codex-primary-runtime/dependencies"
   );
@@ -19730,18 +30402,18 @@ function cheatsheetExecutablePath(env = process.env) {
       [
         ...(env.PATH ?? "").split(delimiter),
         ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
-        join7(dependencies, "bin/override"),
-        join7(dependencies, "bin/fallback"),
-        join7(dependencies, "native/poppler/poppler/bin"),
-        join7(homedir(), "Library/TinyTeX/bin/universal-darwin"),
-        join7(homedir(), ".TinyTeX/bin/universal-darwin")
+        join8(dependencies, "bin/override"),
+        join8(dependencies, "bin/fallback"),
+        join8(dependencies, "native/poppler/poppler/bin"),
+        join8(homedir(), "Library/TinyTeX/bin/universal-darwin"),
+        join8(homedir(), ".TinyTeX/bin/universal-darwin")
       ].filter(Boolean)
     )
   ].join(delimiter);
 }
 function findCheatsheetExecutable(executable, env = process.env) {
   for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
-    const path = join7(directory, executable);
+    const path = join8(directory, executable);
     try {
       accessSync(path, constants2.X_OK);
       return path;
@@ -19760,7 +30432,7 @@ function requireCheatsheetExecutable(executable) {
 }
 
 // src/cheatsheet/portable-build.ts
-var run = promisify(execFile);
+var run = promisify2(execFile2);
 async function compilePortableSource(root, filename) {
   const evidence = await observePortableLatex({
     root,
@@ -19777,7 +30449,7 @@ async function compilePortableSource(root, filename) {
 }
 
 // src/cheatsheet/portable-release.ts
-var run2 = promisify2(execFile2);
+var run2 = promisify3(execFile3);
 async function command(executable, arguments_, cwd) {
   const result = await run2(
     requireCheatsheetExecutable(executable),
@@ -19841,18 +30513,18 @@ function fontsAreEmbedded(pdffonts) {
 }
 async function renderedDigests(root, pdf, prefix) {
   await command("pdftoppm", ["-png", "-r", "180", pdf, prefix], root);
-  const names = (await readdir2(root)).filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")).sort();
+  const names = (await readdir3(root)).filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")).sort();
   return Promise.all(
-    names.map(async (name) => sha256Bytes(await readFile7(join8(root, name))))
+    names.map(async (name) => sha256Bytes(await readFile7(join9(root, name))))
   );
 }
 async function assertRenderedColor(root, pdf, pageCount, layout) {
   await command("pdftoppm", ["-r", "90", pdf, "color-proof"], root);
-  const names = (await readdir2(root)).filter((name) => /^color-proof-\d+\.ppm$/u.test(name)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
+  const names = (await readdir3(root)).filter((name) => /^color-proof-\d+\.ppm$/u.test(name)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
   if (names.length !== pageCount)
     throw new Error("Incomplete PDF color render.");
   for (const [index, name] of names.entries()) {
-    const raster = await readFile7(join8(root, name));
+    const raster = await readFile7(join9(root, name));
     const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(
       raster.subarray(0, 64).toString("ascii")
     );
@@ -19899,34 +30571,34 @@ async function verifyPortableCheatsheetRelease(input) {
   }
   if (input.evidenceDestination !== void 0)
     await mkdir(input.evidenceDestination);
-  const workspace = await mkdtemp(join8(tmpdir(), "cheatsheet-portable-"));
+  const workspace = await mkdtemp(join9(tmpdir(), "cheatsheet-portable-"));
   try {
-    const buildRoot = join8(workspace, "build");
-    const referenceRoot = join8(workspace, "reference");
-    const renderRoot = join8(workspace, "renders");
+    const buildRoot = join9(workspace, "build");
+    const referenceRoot = join9(workspace, "reference");
+    const renderRoot = join9(workspace, "renders");
     const texName = basename(input.filename);
     if (!texName.endsWith(".tex")) {
       throw new Error("Release filename must end in .tex.");
     }
     const builtPdfName = texName.replace(/\.tex$/u, ".pdf");
     await Promise.all([
-      mkdir(join8(buildRoot, "aux"), { recursive: true }),
+      mkdir(join9(buildRoot, "aux"), { recursive: true }),
       mkdir(referenceRoot),
       mkdir(renderRoot)
     ]);
-    const referencePdf = join8(referenceRoot, "released.pdf");
+    const referencePdf = join9(referenceRoot, "released.pdf");
     await Promise.all([
-      writeFile2(join8(buildRoot, texName), input.source, "utf8"),
+      writeFile2(join9(buildRoot, texName), input.source, "utf8"),
       writeFile2(referencePdf, input.releasedPdf)
     ]);
     const recordedInputs = await compilePortableSource(buildRoot, texName);
     const latexLog = await readFile7(
-      join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+      join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       "utf8"
     );
     if ((input.requiredLabels?.length ?? 0) > 0) {
       const auxiliary = await readFile7(
-        join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+        join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
         "utf8"
       );
       const compiledLabels = new Set(
@@ -19973,7 +30645,7 @@ async function verifyPortableCheatsheetRelease(input) {
           "Isolated build must declare a native size within its layout constraints."
         );
     }
-    const builtPdf = join8(buildRoot, builtPdfName);
+    const builtPdf = join9(buildRoot, builtPdfName);
     const fontXml = await command(
       "pdftohtml",
       [
@@ -20072,16 +30744,16 @@ async function verifyPortableCheatsheetRelease(input) {
       );
     }
     const builtPdfBytes = await readFile7(builtPdf);
-    const renderPaths = async (prefix) => (await readdir2(renderRoot)).filter(
+    const renderPaths = async (prefix) => (await readdir3(renderRoot)).filter(
       (name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")
-    ).sort((a, b) => a.localeCompare(b, void 0, { numeric: true })).map((name) => join8(renderRoot, name));
+    ).sort((a, b) => a.localeCompare(b, void 0, { numeric: true })).map((name) => join9(renderRoot, name));
     const buildEvidence = input.evidenceDestination === void 0 ? void 0 : await retainCheatsheetBuild({
       destination: input.evidenceDestination,
-      source: join8(buildRoot, texName),
+      source: join9(buildRoot, texName),
       pdf: builtPdf,
       releasedPdf: referencePdf,
-      aux: join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
-      log: join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+      aux: join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+      log: join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       pdfInfo: pdfinfo,
       fontXml,
       fullXml,
@@ -20117,7 +30789,7 @@ async function verifyPortableCheatsheetRelease(input) {
     };
     if (input.evidenceDestination !== void 0)
       await writeFile2(
-        join8(input.evidenceDestination, "verification.json"),
+        join9(input.evidenceDestination, "verification.json"),
         `${JSON.stringify(verification, null, 2)}
 `,
         { flag: "wx" }
@@ -20126,7 +30798,7 @@ async function verifyPortableCheatsheetRelease(input) {
   } catch (error) {
     if (input.evidenceDestination !== void 0)
       await writeFile2(
-        join8(input.evidenceDestination, "failure.json"),
+        join9(input.evidenceDestination, "failure.json"),
         JSON.stringify({
           error: error instanceof Error ? error.message : String(error)
         }),
@@ -20140,16 +30812,16 @@ async function verifyPortableCheatsheetRelease(input) {
 
 // src/cheatsheet/review-package.ts
 import { randomUUID } from "node:crypto";
-import { lstat as lstat6, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname5, join as join11 } from "node:path";
+import { lstat as lstat7, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname5, join as join12 } from "node:path";
 
 // src/cheatsheet/package-publication.ts
-import { mkdir as mkdir3, readFile as readFile9, readdir as readdir4, realpath as realpath5 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname4, join as join10, resolve as resolve4 } from "node:path";
+import { mkdir as mkdir3, readFile as readFile9, readdir as readdir5, realpath as realpath5 } from "node:fs/promises";
+import { basename as basename2, dirname as dirname4, join as join11, resolve as resolve4 } from "node:path";
 
 // src/mounted/seed-target-state.ts
-import { lstat as lstat5, mkdir as mkdir2, readFile as readFile8, readdir as readdir3, writeFile as writeFile3 } from "node:fs/promises";
-import { dirname as dirname3, isAbsolute as isAbsolute5, join as join9, relative as relative4, resolve as resolve3 } from "node:path";
+import { lstat as lstat6, mkdir as mkdir2, readFile as readFile8, readdir as readdir4, writeFile as writeFile3 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute5, join as join10, relative as relative4, resolve as resolve3 } from "node:path";
 
 // src/conformance/contextual-structure.ts
 init_artifact_homes();
@@ -20230,6 +30902,8 @@ init_control_paths();
 var contextPath = writtenControlPaths.context;
 
 // src/conformance/validate-curation-register.ts
+init_normalize_curation_event_optionals();
+init_unnumbered_source_path();
 init_control_finding();
 init_control_paths();
 init_value_shape();
@@ -20368,8564 +31042,7 @@ init_definition_shape();
 init_source_map();
 init_value_shape();
 init_validate_definition();
-
-// src/controls/activity-packets.ts
-var import_ajv2 = __toESM(require_ajv(), 1);
-
-// src/module-activity/generated/schemas.ts
-var activitySchemas = [
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "urn:academic-os:module-activity:1",
-    title: "ModuleActivityContract",
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      actions: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          prepare: { $ref: "#/definitions/PrepareInput" },
-          submit: { $ref: "#/definitions/SubmitInput" },
-          close: { $ref: "#/definitions/CloseInput" }
-        },
-        required: ["prepare", "submit", "close"]
-      }
-    },
-    required: ["actions"],
-    definitions: {
-      FrozenBytes: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          byteLength: {
-            type: "integer",
-            minimum: 0,
-            maximum: 9007199254740991
-          },
-          byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          bytesBase64: { type: "string", format: "publication-base64" }
-        },
-        required: ["byteLength", "byteSha256", "bytesBase64"]
-      },
-      SourceLocator: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          evidenceId: { type: "string", minLength: 1 },
-          locator: { type: "string", minLength: 1 }
-        },
-        required: ["evidenceId", "locator"]
-      },
-      Judgment: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: { type: "string", minLength: 1 },
-          kind: {
-            enum: [
-              "coverage",
-              "scope-membership",
-              "requested-extension",
-              "grouping",
-              "unaided-understanding",
-              "artifact-reuse",
-              "artifact-split",
-              "mathematics",
-              "visual",
-              "owner-request-attestation",
-              "supersession",
-              "artifact-not-required"
-            ]
-          },
-          author: { type: "string", minLength: 1 },
-          subjectDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          evidenceIds: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 1
-          },
-          reasoning: { type: "string", minLength: 1 },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          authority: { const: "attributed-claim" }
-        },
-        required: [
-          "id",
-          "kind",
-          "author",
-          "subjectDigest",
-          "evidenceIds",
-          "reasoning",
-          "limitations",
-          "authority"
-        ]
-      },
-      RequestedScope: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: { kind: { const: "official" } },
-            required: ["kind"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "extension" },
-              official: { const: "whole-target" },
-              additional: {
-                type: "array",
-                items: { $ref: "#/definitions/SourceLocator" },
-                minItems: 1
-              },
-              request: { $ref: "#/definitions/Judgment" }
-            },
-            required: ["kind", "official", "additional", "request"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "selection" },
-              members: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              },
-              membership: { $ref: "#/definitions/Judgment" }
-            },
-            required: ["kind", "members", "membership"]
-          }
-        ]
-      },
-      Target: { $ref: "#/definitions/DataTarget" },
-      Selection: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "exact" },
-              target: { $ref: "#/definitions/Target" }
-            },
-            required: ["kind", "target"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "earliest-uncovered" },
-              activity: {
-                enum: ["lecture", "tutorial", "revision", "past-paper"]
-              }
-            },
-            required: ["kind", "activity"]
-          }
-        ]
-      },
-      PrepareInput: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          candidateId: { $ref: "#/definitions/candidateId" },
-          selection: { $ref: "#/definitions/Selection" },
-          requested: { $ref: "#/definitions/RequestedScope" },
-          sessionInstructions: {
-            type: "array",
-            items: { $ref: "#/definitions/Judgment" }
-          }
-        },
-        required: ["candidateId", "selection", "requested"]
-      },
-      ObservedFile: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          path: { type: "string", minLength: 1 },
-          bytes: { $ref: "#/definitions/FrozenBytes" }
-        },
-        required: ["path", "bytes"]
-      },
-      Procedure: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          profile: {
-            enum: ["single-topic-revision", "contiguous-block-revision"]
-          },
-          evidenceId: { type: "string", minLength: 1 },
-          bytes: { $ref: "#/definitions/FrozenBytes" },
-          profileRegistryDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          bindingId: { type: "string", minLength: 1 }
-        },
-        required: [
-          "profile",
-          "evidenceId",
-          "bytes",
-          "profileRegistryDigest",
-          "bindingId"
-        ]
-      },
-      OfficialScope: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          target: { $ref: "#/definitions/Target" },
-          membership: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "declared" },
-                  orderedMembers: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 1
-                  },
-                  evidenceIds: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 1
-                  }
-                },
-                required: ["kind", "orderedMembers", "evidenceIds"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "opaque" },
-                  text: { type: "string", minLength: 1 },
-                  evidenceIds: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 1
-                  }
-                },
-                required: ["kind", "text", "evidenceIds"]
-              }
-            ]
-          },
-          governingUnit: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "known" },
-                  unitId: { type: "string", minLength: 1 },
-                  evidenceIds: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 1
-                  }
-                },
-                required: ["kind", "unitId", "evidenceIds"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unknown" },
-                  reason: { type: "string", minLength: 1 }
-                },
-                required: ["kind", "reason"]
-              }
-            ]
-          }
-        },
-        required: ["target", "membership", "governingUnit"]
-      },
-      PreferenceBinding: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          sharedId: { type: "string", minLength: 1 },
-          sharedVersion: { type: "string", minLength: 1 },
-          sharedByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          local: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: { kind: { const: "absent" } },
-                required: ["kind"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "bound" },
-                  controlByteSha256: {
-                    type: "string",
-                    pattern: "^[a-f0-9]{64}$"
-                  },
-                  acceptedDecisionIds: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 0
-                  }
-                },
-                required: ["kind", "controlByteSha256", "acceptedDecisionIds"]
-              }
-            ]
-          },
-          sessionInstructions: {
-            type: "array",
-            items: { $ref: "#/definitions/Judgment" },
-            minItems: 0
-          }
-        },
-        required: [
-          "sharedId",
-          "sharedVersion",
-          "sharedByteSha256",
-          "local",
-          "sessionInstructions"
-        ]
-      },
-      Preparation: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          schemaVersion: { const: 1 },
-          kind: { const: "module-activity-preparation" },
-          preparationId: { type: "string", minLength: 1 },
-          candidateId: { $ref: "#/definitions/candidateId" },
-          moduleId: { type: "string", minLength: 1 },
-          releaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          baseHeadByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          baseGenerationId: { type: "string", minLength: 1 },
-          files: {
-            type: "array",
-            items: { $ref: "#/definitions/ObservedFile" },
-            minItems: 1
-          },
-          procedure: { $ref: "#/definitions/Procedure" },
-          preferences: { $ref: "#/definitions/PreferenceBinding" },
-          official: { $ref: "#/definitions/OfficialScope" },
-          requested: { $ref: "#/definitions/RequestedScope" },
-          orderedSources: {
-            type: "array",
-            items: { $ref: "#/definitions/SourceLocator" },
-            minItems: 0
-          },
-          writes: {
-            const: [
-              "learning-records:append",
-              "evidence:append",
-              "retained-inputs:create"
-            ]
-          }
-        },
-        required: [
-          "schemaVersion",
-          "kind",
-          "preparationId",
-          "candidateId",
-          "moduleId",
-          "releaseDigest",
-          "baseHeadByteSha256",
-          "baseGenerationId",
-          "files",
-          "procedure",
-          "preferences",
-          "official",
-          "requested",
-          "orderedSources",
-          "writes"
-        ]
-      },
-      EvidencePacket: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: { type: "string", minLength: 1 },
-          bytes: { $ref: "#/definitions/FrozenBytes" },
-          role: {
-            enum: [
-              "coverage-account",
-              "source-extract",
-              "owner-attempt-claim",
-              "independent-review-claim",
-              "judgment",
-              "historical-claim"
-            ]
-          }
-        },
-        required: ["id", "bytes", "role"]
-      },
-      Coverage: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          requested: { enum: ["none", "partial", "covered"] },
-          official: { enum: ["unknown", "partial", "covered"] },
-          coveredMembers: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          judgment: { $ref: "#/definitions/Judgment" }
-        },
-        required: ["requested", "official", "coveredMembers", "judgment"]
-      },
-      Understanding: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unassessed" },
-              reason: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "reason"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "agent-assessed" },
-              judgment: { $ref: "#/definitions/Judgment" },
-              attemptEvidenceId: { type: "string", minLength: 1 },
-              independentReview: { $ref: "#/definitions/Judgment" },
-              scope: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              },
-              status: { enum: ["unaided-demonstrated", "needs-work"] }
-            },
-            required: [
-              "kind",
-              "judgment",
-              "attemptEvidenceId",
-              "independentReview",
-              "scope",
-              "status"
-            ]
-          }
-        ]
-      },
-      Assessment: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: { kind: { const: "unassessed" } },
-            required: ["kind"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "retained-claim" },
-              assessmentId: { type: "string", minLength: 1 },
-              evidenceIds: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              },
-              official: { const: false }
-            },
-            required: ["kind", "assessmentId", "evidenceIds", "official"]
-          }
-        ]
-      },
-      ArtifactOutcome: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "not-required" },
-              reason: { type: "string", minLength: 1 },
-              judgment: { $ref: "#/definitions/Judgment" }
-            },
-            required: ["kind", "reason", "judgment"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "parked" },
-              output: { type: "string", minLength: 1 },
-              reason: { type: "string", minLength: 1 },
-              retainedSourceEvidenceIds: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 0
-              }
-            },
-            required: ["kind", "output", "reason", "retainedSourceEvidenceIds"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "reused-claim" },
-              artifactId: { type: "string", minLength: 1 },
-              contentSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-              judgment: { $ref: "#/definitions/Judgment" },
-              admission: { const: "retained-claim-only" }
-            },
-            required: [
-              "kind",
-              "artifactId",
-              "contentSha256",
-              "judgment",
-              "admission"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unsupported" },
-              output: { type: "string", minLength: 1 },
-              reason: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "output", "reason"]
-          }
-        ]
-      },
-      ProviderOutcome: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: { kind: { const: "not-requested" } },
-            required: ["kind"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { enum: ["parked", "conflict"] },
-              provider: { enum: ["tasks", "calendar"] },
-              reason: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "provider", "reason"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "retained-verification-claim" },
-              provider: { enum: ["tasks", "calendar"] },
-              evidenceIds: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              },
-              authority: { const: "unverified-by-this-action" }
-            },
-            required: ["kind", "provider", "evidenceIds", "authority"]
-          }
-        ]
-      },
-      ActivityEvidence: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          packets: {
-            type: "array",
-            items: { $ref: "#/definitions/EvidencePacket" },
-            minItems: 1
-          },
-          coverage: { $ref: "#/definitions/Coverage" },
-          understanding: { $ref: "#/definitions/Understanding" },
-          assessment: { $ref: "#/definitions/Assessment" },
-          artifacts: {
-            type: "array",
-            items: { $ref: "#/definitions/ArtifactOutcome" },
-            minItems: 0
-          },
-          providers: {
-            type: "array",
-            items: { $ref: "#/definitions/ProviderOutcome" },
-            minItems: 0
-          },
-          unresolved: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          }
-        },
-        required: [
-          "packets",
-          "coverage",
-          "understanding",
-          "assessment",
-          "artifacts",
-          "providers",
-          "unresolved"
-        ]
-      },
-      SubmitInput: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          preparation: { $ref: "#/definitions/Preparation" },
-          requestId: { $ref: "#/definitions/requestId" },
-          evidence: { $ref: "#/definitions/ActivityEvidence" },
-          supersedes: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          date: { $ref: "#/definitions/DateClaim" },
-          supersessionJudgment: { $ref: "#/definitions/Judgment" }
-        },
-        required: [
-          "preparation",
-          "requestId",
-          "evidence",
-          "supersedes",
-          "date"
-        ],
-        allOf: [
-          {
-            if: { properties: { supersedes: { minItems: 1, type: "array" } } },
-            then: {
-              required: ["supersessionJudgment"],
-              properties: {
-                supersessionJudgment: { $ref: "#/definitions/Judgment" }
-              }
-            }
-          }
-        ]
-      },
-      LogicalCloseout: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          requestId: { $ref: "#/definitions/requestId" },
-          recordId: { type: "string", minLength: 1 },
-          preparationId: { type: "string", minLength: 1 },
-          scope: { const: "generated-control-evidence-only" },
-          coverage: { $ref: "#/definitions/Coverage" },
-          understanding: { $ref: "#/definitions/Understanding" },
-          assessment: { $ref: "#/definitions/Assessment" },
-          artifacts: {
-            type: "array",
-            items: { $ref: "#/definitions/ArtifactOutcome" },
-            minItems: 0
-          },
-          providers: {
-            type: "array",
-            items: { $ref: "#/definitions/ProviderOutcome" },
-            minItems: 0
-          },
-          sessionStatus: { enum: ["complete", "partial", "parked"] },
-          unresolved: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          checks: { $ref: "#/definitions/DeterministicChecks" }
-        },
-        required: [
-          "requestId",
-          "recordId",
-          "preparationId",
-          "scope",
-          "coverage",
-          "understanding",
-          "assessment",
-          "artifacts",
-          "providers",
-          "sessionStatus",
-          "unresolved",
-          "checks"
-        ]
-      },
-      CloseoutPlan: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          schemaVersion: { const: 1 },
-          kind: { const: "module-activity-closeout-plan" },
-          encoding: { const: "academic-os-activity-plan/1" },
-          planId: { type: "string", minLength: 1 },
-          candidateId: { $ref: "#/definitions/candidateId" },
-          requestId: { $ref: "#/definitions/requestId" },
-          releaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          preparation: { $ref: "#/definitions/Preparation" },
-          evidence: { $ref: "#/definitions/ActivityEvidence" },
-          supersedes: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          logicalResult: { $ref: "#/definitions/LogicalCloseout" },
-          expectedHead: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "digest" },
-              headByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-            },
-            required: ["kind", "headByteSha256"]
-          },
-          bundleBytes: { $ref: "#/definitions/FrozenBytes" },
-          date: { $ref: "#/definitions/DateClaim" },
-          exactWrites: { $ref: "#/definitions/ExactWrites" },
-          supersessionJudgment: { $ref: "#/definitions/Judgment" }
-        },
-        required: [
-          "schemaVersion",
-          "kind",
-          "encoding",
-          "planId",
-          "candidateId",
-          "requestId",
-          "releaseDigest",
-          "preparation",
-          "evidence",
-          "supersedes",
-          "logicalResult",
-          "expectedHead",
-          "bundleBytes",
-          "date",
-          "exactWrites"
-        ],
-        allOf: [
-          {
-            if: { properties: { supersedes: { minItems: 1, type: "array" } } },
-            then: {
-              required: ["supersessionJudgment"],
-              properties: {
-                supersessionJudgment: { $ref: "#/definitions/Judgment" }
-              }
-            }
-          }
-        ]
-      },
-      CloseInput: {
-        type: "object",
-        additionalProperties: false,
-        properties: { plan: { $ref: "#/definitions/CloseoutPlan" } },
-        required: ["plan"]
-      },
-      Problem: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { enum: ["needs-judgment", "refused", "unsupported"] },
-              code: {
-                enum: [
-                  "missing-prerequisite",
-                  "unsupported-procedure",
-                  "unsupported-native-source",
-                  "scope-ambiguous",
-                  "grouping-required",
-                  "preference-conflict",
-                  "owner-evidence-required",
-                  "invalid-packet",
-                  "illegal-transition",
-                  "foreign-target",
-                  "foreign-supersession",
-                  "release-conflict"
-                ]
-              },
-              evidence: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              }
-            },
-            required: ["kind", "code", "evidence"]
-          },
-          { $ref: "#/definitions/Refused" },
-          { $ref: "#/definitions/RecoveryRequired" }
-        ]
-      },
-      PrepareResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "prepared" },
-              preparation: { $ref: "#/definitions/Preparation" }
-            },
-            required: ["kind", "preparation"]
-          },
-          { $ref: "#/definitions/Problem" }
-        ]
-      },
-      SubmitResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "planned" },
-              plan: { $ref: "#/definitions/CloseoutPlan" }
-            },
-            required: ["kind", "plan"]
-          },
-          { $ref: "#/definitions/Problem" }
-        ]
-      },
-      PublisherReceiptBinding: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          requestId: { $ref: "#/definitions/requestId" },
-          receiptId: { type: "string", minLength: 1 },
-          planDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          selectedGenerationId: { type: "string", minLength: 1 },
-          selectedHeadByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-        },
-        required: [
-          "requestId",
-          "receiptId",
-          "planDigest",
-          "selectedGenerationId",
-          "selectedHeadByteSha256"
-        ]
-      },
-      CloseResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "published" },
-              logicalResult: { $ref: "#/definitions/LogicalCloseout" },
-              publication: { $ref: "#/definitions/PublisherReceiptBinding" },
-              replayed: { type: "boolean" },
-              currentHead: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  generationId: { type: "string", minLength: 1 },
-                  headByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-                },
-                required: ["generationId", "headByteSha256"]
-              }
-            },
-            required: [
-              "kind",
-              "logicalResult",
-              "publication",
-              "replayed",
-              "currentHead"
-            ]
-          },
-          { $ref: "#/definitions/Problem" }
-        ]
-      },
-      StoredCloseout: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          schemaVersion: { const: 1 },
-          requestId: { $ref: "#/definitions/requestId" },
-          preparationDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          submissionDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          plannerReleaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          preparationEvidenceId: { type: "string", minLength: 1 },
-          submissionEvidenceId: { type: "string", minLength: 1 },
-          logicalResult: { $ref: "#/definitions/LogicalCloseout" },
-          official: { $ref: "#/definitions/OfficialScope" },
-          requested: { $ref: "#/definitions/RequestedScope" },
-          supersedes: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          id: { type: "string", minLength: 1 },
-          supersessionJudgment: { $ref: "#/definitions/Judgment" }
-        },
-        required: [
-          "schemaVersion",
-          "requestId",
-          "preparationDigest",
-          "submissionDigest",
-          "plannerReleaseDigest",
-          "preparationEvidenceId",
-          "submissionEvidenceId",
-          "logicalResult",
-          "official",
-          "requested",
-          "supersedes",
-          "id"
-        ],
-        allOf: [
-          {
-            if: { properties: { supersedes: { minItems: 1, type: "array" } } },
-            then: {
-              required: ["supersessionJudgment"],
-              properties: {
-                supersessionJudgment: { $ref: "#/definitions/Judgment" }
-              }
-            }
-          }
-        ]
-      },
-      DateClaim: { $ref: "#/definitions/DataDateClaim" },
-      DeterministicObservation: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "deterministic-observation" },
-          subjectDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          checkerReleaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          result: { const: "pass" }
-        },
-        required: ["kind", "subjectDigest", "checkerReleaseDigest", "result"]
-      },
-      DeterministicChecks: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          "selected-byte-closure": {
-            $ref: "#/definitions/DeterministicObservation"
-          },
-          "procedure-preference-bindings": {
-            $ref: "#/definitions/DeterministicObservation"
-          },
-          "target-source-scope": {
-            $ref: "#/definitions/DeterministicObservation"
-          },
-          "write-ceiling": { $ref: "#/definitions/DeterministicObservation" },
-          "evidence-reference-byte-bindings": {
-            $ref: "#/definitions/DeterministicObservation"
-          },
-          "append-supersession": {
-            $ref: "#/definitions/DeterministicObservation"
-          },
-          "outcome-separation": {
-            $ref: "#/definitions/DeterministicObservation"
-          }
-        },
-        required: [
-          "selected-byte-closure",
-          "procedure-preference-bindings",
-          "target-source-scope",
-          "write-ceiling",
-          "evidence-reference-byte-bindings",
-          "append-supersession",
-          "outcome-separation"
-        ]
-      },
-      AppendRegion: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              role: { const: "learning-records" },
-              collection: { const: "records" },
-              entryId: { type: "string", minLength: 1 }
-            },
-            required: ["role", "collection", "entryId"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              role: { const: "learning-records" },
-              collection: { const: "activityCloseouts" },
-              entryId: { type: "string", minLength: 1 }
-            },
-            required: ["role", "collection", "entryId"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              role: { const: "evidence" },
-              collection: { const: "entries" },
-              entryId: { type: "string", minLength: 1 }
-            },
-            required: ["role", "collection", "entryId"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              role: { const: "retained-inputs" },
-              collection: { const: "dependencies" },
-              entryId: { type: "string", minLength: 1 },
-              path: { type: "string", minLength: 1 },
-              byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-            },
-            required: ["role", "collection", "entryId", "path", "byteSha256"]
-          }
-        ]
-      },
-      ExactWrites: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          preservedRoles: {
-            type: "array",
-            items: { $ref: "#/definitions/ControlRole" },
-            uniqueItems: true
-          },
-          regions: {
-            type: "array",
-            items: { $ref: "#/definitions/AppendRegion" },
-            minItems: 4,
-            uniqueItems: true
-          }
-        },
-        required: ["preservedRoles", "regions"]
-      },
-      ActivityProtocol: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          schema: { const: "urn:academic-os:module-activity:1" },
-          bindingId: { type: "string", minLength: 1 },
-          procedureEvidenceId: { type: "string", minLength: 1 },
-          profileRegistryDigest: { type: "string", pattern: "^[a-f0-9]{64}$" }
-        },
-        required: [
-          "schema",
-          "bindingId",
-          "procedureEvidenceId",
-          "profileRegistryDigest"
-        ]
-      },
-      candidateId: {
-        type: "string",
-        pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
-      },
-      requestId: {
-        type: "string",
-        pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
-      },
-      ControlRole: {
-        enum: [
-          "module-identity",
-          "definition",
-          "profile",
-          "evidence",
-          "artifacts",
-          "source-map",
-          "terms",
-          "decisions",
-          "preferences",
-          "learning-records",
-          "revisit",
-          "glossary",
-          "resources",
-          "textbooks",
-          "curation",
-          "provider-mirrors",
-          "verification",
-          "learning-workspace"
-        ]
-      },
-      Refused: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "refused" },
-          code: {
-            enum: [
-              "busy",
-              "unsupported-host",
-              "unsafe-namespace",
-              "bootstrap-unclaimed",
-              "unknown-candidate",
-              "root-replaced",
-              "request-conflict",
-              "stale-head",
-              "invalid-controls",
-              "evidence-mismatch",
-              "unsupported-effect",
-              "unowned-output"
-            ]
-          },
-          evidence: { type: "array", items: { type: "string", minLength: 1 } }
-        },
-        required: ["kind", "code", "evidence"]
-      },
-      RecoveryRequired: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "recovery-required" },
-          code: {
-            enum: [
-              "uncertain-claim",
-              "uncertain-publication",
-              "durability-unavailable",
-              "journal-recovery-required"
-            ]
-          },
-          requestId: {
-            oneOf: [
-              { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$" },
-              { type: "null" }
-            ]
-          },
-          retainedPlanDigest: {
-            oneOf: [
-              { type: "string", pattern: "^[a-f0-9]{64}$" },
-              { type: "null" }
-            ]
-          },
-          evidence: { type: "array", items: { type: "string", minLength: 1 } }
-        },
-        required: [
-          "kind",
-          "code",
-          "requestId",
-          "retainedPlanDigest",
-          "evidence"
-        ]
-      },
-      DataTarget: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "lecture" },
-              unit: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unit" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              }
-            },
-            required: ["kind", "unit"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "tutorial" },
-              unit: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unit" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              block: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "tutorial-block" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              }
-            },
-            required: ["kind", "unit", "block"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "revision" },
-              unit: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unit" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              topics: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "topic" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                minItems: 1,
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "unit", "topics"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "past-paper" },
-              paper: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "artifact" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              questions: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1,
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "paper", "questions"]
-          }
-        ]
-      },
-      DataDateClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: {
-                type: "string",
-                pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-                format: "module-calendar-date"
-              },
-              evidence: { $ref: "#/definitions/DataEvidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: {
-                      type: "string",
-                      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-                      format: "module-calendar-date"
-                    },
-                    evidence: { $ref: "#/definitions/DataEvidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      DataEvidenceReferences: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            kind: { const: "evidence" },
-            id: {
-              type: "string",
-              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-            }
-          },
-          required: ["kind", "id"]
-        },
-        minItems: 1,
-        uniqueItems: true
-      },
-      ByteBinding: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          byteLength: {
-            type: "integer",
-            minimum: 0,
-            maximum: 9007199254740991
-          },
-          byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-        },
-        required: ["byteLength", "byteSha256"]
-      },
-      PreparationDescriptor: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          encoding: { const: "academic-os-activity-preparation-descriptor/1" },
-          preparation: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              schemaVersion: { const: 1 },
-              kind: { const: "module-activity-preparation" },
-              preparationId: { type: "string", minLength: 1 },
-              candidateId: { $ref: "#/definitions/candidateId" },
-              moduleId: { type: "string", minLength: 1 },
-              releaseDigest: { type: "string", pattern: "^[a-f0-9]{64}$" },
-              baseHeadByteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-              baseGenerationId: { type: "string", minLength: 1 },
-              procedure: { $ref: "#/definitions/Procedure" },
-              preferences: { $ref: "#/definitions/PreferenceBinding" },
-              official: { $ref: "#/definitions/OfficialScope" },
-              requested: { $ref: "#/definitions/RequestedScope" },
-              orderedSources: {
-                type: "array",
-                items: { $ref: "#/definitions/SourceLocator" },
-                minItems: 0
-              },
-              writes: {
-                const: [
-                  "learning-records:append",
-                  "evidence:append",
-                  "retained-inputs:create"
-                ]
-              }
-            },
-            required: [
-              "schemaVersion",
-              "kind",
-              "preparationId",
-              "candidateId",
-              "moduleId",
-              "releaseDigest",
-              "baseHeadByteSha256",
-              "baseGenerationId",
-              "procedure",
-              "preferences",
-              "official",
-              "requested",
-              "orderedSources",
-              "writes"
-            ]
-          },
-          filesDigest: { type: "string", pattern: "^[a-f0-9]{64}$" }
-        },
-        required: ["encoding", "preparation", "filesDigest"]
-      },
-      SubmissionDescriptor: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          requestId: { $ref: "#/definitions/requestId" },
-          evidence: { $ref: "#/definitions/ActivityEvidence" },
-          supersedes: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          },
-          date: { $ref: "#/definitions/DateClaim" },
-          supersessionJudgment: { $ref: "#/definitions/Judgment" },
-          encoding: { const: "academic-os-activity-submission/1" },
-          preparationDigest: { type: "string", pattern: "^[a-f0-9]{64}$" }
-        },
-        required: [
-          "requestId",
-          "evidence",
-          "supersedes",
-          "date",
-          "encoding",
-          "preparationDigest"
-        ],
-        allOf: [
-          {
-            if: { properties: { supersedes: { minItems: 1, type: "array" } } },
-            then: {
-              required: ["supersessionJudgment"],
-              properties: {
-                supersessionJudgment: { $ref: "#/definitions/Judgment" }
-              }
-            }
-          }
-        ]
-      }
-    },
-    description: "Module activity generated-control evidence protocol."
-  }
-];
-
-// src/controls/activity-packets.ts
-init_canonical_json();
-
-// src/controls/generated/schemas.ts
-var controlSchemas = [
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    type: "object",
-    additionalProperties: false,
-    $id: "urn:academic-os:control-generation:1",
-    title: "ControlGeneration",
-    properties: {
-      $schema: { const: "urn:academic-os:control-generation:1" },
-      schemaVersion: { const: 1 },
-      module: {
-        type: "string",
-        pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-      },
-      moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-      generationId: {
-        type: "string",
-        pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
-      },
-      controls: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            file: { type: "string", minLength: 1, maxLength: 1024 },
-            schema: { type: "string", minLength: 1 },
-            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-            role: { type: "string", minLength: 1, maxLength: 80 }
-          },
-          required: ["file", "schema", "byteSha256", "role"]
-        }
-      }
-    },
-    required: [
-      "$schema",
-      "schemaVersion",
-      "module",
-      "moduleCode",
-      "generationId",
-      "controls"
-    ]
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    type: "object",
-    additionalProperties: false,
-    $id: "urn:academic-os:control-generation:2",
-    title: "ModuleDataGeneration",
-    properties: {
-      $schema: { const: "urn:academic-os:control-generation:2" },
-      schemaVersion: { const: 2 },
-      module: {
-        type: "string",
-        pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-      },
-      moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-      generationId: {
-        type: "string",
-        pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
-      },
-      controls: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            file: { type: "string", minLength: 1, maxLength: 1024 },
-            schema: { type: "string", minLength: 1 },
-            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-            role: {
-              enum: [
-                "module-identity",
-                "definition",
-                "profile",
-                "evidence",
-                "artifacts",
-                "source-map",
-                "terms",
-                "decisions",
-                "preferences",
-                "learning-records",
-                "revisit",
-                "glossary",
-                "resources",
-                "textbooks",
-                "curation",
-                "provider-mirrors",
-                "verification",
-                "learning-workspace"
-              ]
-            }
-          },
-          required: ["file", "schema", "byteSha256", "role"]
-        }
-      },
-      coverage: { const: "module-data" }
-    },
-    required: [
-      "$schema",
-      "schemaVersion",
-      "module",
-      "moduleCode",
-      "generationId",
-      "controls",
-      "coverage"
-    ]
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "urn:academic-os:module-data:1",
-    title: "ModuleDataControl",
-    oneOf: [
-      { $ref: "#/definitions/DefinitionControl" },
-      { $ref: "#/definitions/ProfileControl" },
-      { $ref: "#/definitions/EvidenceControl" },
-      { $ref: "#/definitions/ArtifactsControl" },
-      { $ref: "#/definitions/SourceMapControl" },
-      { $ref: "#/definitions/TermsControl" },
-      { $ref: "#/definitions/DecisionsControl" },
-      { $ref: "#/definitions/PreferencesControl" },
-      { $ref: "#/definitions/LearningRecordsControl" },
-      { $ref: "#/definitions/RevisitControl" },
-      { $ref: "#/definitions/GlossaryControl" },
-      { $ref: "#/definitions/ResourcesControl" },
-      { $ref: "#/definitions/TextbooksControl" },
-      { $ref: "#/definitions/CurationControl" },
-      { $ref: "#/definitions/ProviderMirrorsControl" },
-      { $ref: "#/definitions/VerificationControl" },
-      { $ref: "#/definitions/LearningWorkspaceControl" }
-    ],
-    definitions: {
-      textClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: { type: "string", minLength: 1 },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: { type: "string", minLength: 1 },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      dateClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: {
-                type: "string",
-                pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-                format: "module-calendar-date"
-              },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: {
-                      type: "string",
-                      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-                      format: "module-calendar-date"
-                    },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      hashClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: { type: "string", pattern: "^[a-f0-9]{64}$" },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: { type: "string", pattern: "^[a-f0-9]{64}$" },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      integerClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: { type: "integer", minimum: 0 },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: { type: "integer", minimum: 0 },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      evidence: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^evidence:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          citation: { type: "string", minLength: 1 },
-          locator: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "module-file" },
-                  path: { type: "string", minLength: 1 },
-                  fragment: { type: "string", minLength: 1 }
-                },
-                required: ["kind", "path"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "external" },
-                  uri: { type: "string", minLength: 1 },
-                  fragment: { type: "string", minLength: 1 }
-                },
-                required: ["kind", "uri"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "owner-statement" },
-                  statement: { type: "string", minLength: 1 }
-                },
-                required: ["kind", "statement"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "retained-original" },
-                  path: { type: "string", minLength: 1 },
-                  byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-                  byteLength: { type: "integer", minimum: 0 }
-                },
-                required: ["kind", "path", "byteSha256", "byteLength"]
-              }
-            ]
-          },
-          checked: { $ref: "#/definitions/dateClaim" },
-          content: { $ref: "#/definitions/hashClaim" }
-        },
-        required: ["id", "citation", "locator", "checked", "content"]
-      },
-      nativeEntry: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          pathBytesBase64: { type: "string", minLength: 1 },
-          kind: { enum: ["file", "directory", "symlink", "special"] },
-          data: { $ref: "#/definitions/hashClaim" },
-          mode: { $ref: "#/definitions/integerClaim" },
-          flags: { $ref: "#/definitions/integerClaim" },
-          mtimeNanoseconds: { $ref: "#/definitions/nanosecondsClaim" },
-          birthtimeNanoseconds: { $ref: "#/definitions/nanosecondsClaim" },
-          acl: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "known" },
-                  value: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 }
-                  },
-                  evidence: { $ref: "#/definitions/evidenceReferences" },
-                  reasoning: { type: "string", minLength: 1 }
-                },
-                required: ["kind", "value", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unknown" },
-                  reason: { type: "string", minLength: 1 },
-                  evidence: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "evidence" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    },
-                    uniqueItems: true
-                  }
-                },
-                required: ["kind", "reason", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "disputed" },
-                  alternatives: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        value: {
-                          type: "array",
-                          items: { type: "string", minLength: 1 }
-                        },
-                        evidence: { $ref: "#/definitions/evidenceReferences" },
-                        reasoning: { type: "string", minLength: 1 }
-                      },
-                      required: ["value", "evidence", "reasoning"]
-                    },
-                    minItems: 2
-                  }
-                },
-                required: ["kind", "alternatives"]
-              }
-            ]
-          },
-          xattrs: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "known" },
-                  entries: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        nameBytesBase64: {
-                          type: "string",
-                          minLength: 1,
-                          format: "native-nul-free-bytes"
-                        },
-                        valueSha256: {
-                          type: "string",
-                          pattern: "^[a-f0-9]{64}$"
-                        },
-                        byteLength: { type: "integer", minimum: 0 }
-                      },
-                      required: [
-                        "nameBytesBase64",
-                        "valueSha256",
-                        "byteLength"
-                      ]
-                    }
-                  },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: ["kind", "entries", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unknown" },
-                  reason: { type: "string", minLength: 1 },
-                  evidence: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "evidence" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    },
-                    uniqueItems: true
-                  }
-                },
-                required: ["kind", "reason", "evidence"]
-              }
-            ]
-          },
-          resourceFork: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "absent" },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: ["kind", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "present" },
-                  byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-                  byteLength: { type: "integer", minimum: 0 },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: ["kind", "byteSha256", "byteLength", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unknown" },
-                  reason: { type: "string", minLength: 1 },
-                  evidence: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "evidence" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    },
-                    uniqueItems: true
-                  }
-                },
-                required: ["kind", "reason", "evidence"]
-              }
-            ]
-          },
-          symlinkTargetBytesBase64: {
-            oneOf: [
-              { type: "null" },
-              { $ref: "#/definitions/nativeBytesClaim" }
-            ]
-          },
-          specialType: {
-            oneOf: [{ type: "null" }, { $ref: "#/definitions/textClaim" }]
-          },
-          hardlinkGroup: {
-            $ref: "#/definitions/textClaim",
-            description: "Known equal group identities within a module generation claim one inode and coherent known inode metadata. Unknown and disputed observations remain unresolved."
-          }
-        },
-        required: [
-          "pathBytesBase64",
-          "kind",
-          "data",
-          "mode",
-          "flags",
-          "mtimeNanoseconds",
-          "birthtimeNanoseconds",
-          "acl",
-          "xattrs",
-          "resourceFork",
-          "symlinkTargetBytesBase64",
-          "specialType",
-          "hardlinkGroup"
-        ]
-      },
-      artifact: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^artifact:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          path: { type: "string", minLength: 1 },
-          source: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "source" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          representation: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: {
-                enum: [
-                  "file",
-                  "native-bundle",
-                  "directory",
-                  "symlink",
-                  "special"
-                ]
-              },
-              fingerprintPolicy: { type: "string", minLength: 1 },
-              digest: { $ref: "#/definitions/hashClaim" },
-              entries: {
-                type: "array",
-                items: { $ref: "#/definitions/nativeEntry" },
-                minItems: 1,
-                description: "Complete native representation with one included raw-path root. Directory and native-bundle roots are directories containing every other entry by raw path components. File, symlink and special representations have one entry matching that kind. Raw paths are independent of the display artifact path."
-              },
-              bundleMembers: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "artifact" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true,
-                description: "Acyclic native containment references. Membership does not follow symlink targets."
-              },
-              evidence: { $ref: "#/definitions/evidenceReferences" }
-            },
-            required: [
-              "kind",
-              "fingerprintPolicy",
-              "digest",
-              "entries",
-              "bundleMembers",
-              "evidence"
-            ]
-          },
-          traits: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              content: {
-                type: "array",
-                items: {
-                  enum: [
-                    "questions",
-                    "solutions",
-                    "notes",
-                    "submission",
-                    "rubric",
-                    "reference",
-                    "code",
-                    "data",
-                    "brief",
-                    "other"
-                  ]
-                },
-                minItems: 1,
-                uniqueItems: true
-              },
-              annotation: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: { enum: ["clean", "annotated"] },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: { enum: ["clean", "annotated"] },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              },
-              grading: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: { enum: ["ungraded", "graded"] },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: { enum: ["ungraded", "graded"] },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              }
-            },
-            required: ["content", "annotation", "grading"]
-          },
-          evidence: { $ref: "#/definitions/evidenceReferences" }
-        },
-        required: [
-          "id",
-          "path",
-          "source",
-          "representation",
-          "traits",
-          "evidence"
-        ]
-      },
-      source: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^source:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          identity: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "upstream" },
-                  provider: { type: "string", minLength: 1 },
-                  upstreamId: { type: "string", minLength: 1 },
-                  algorithm: { type: "string", minLength: 1 },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: [
-                  "kind",
-                  "provider",
-                  "upstreamId",
-                  "algorithm",
-                  "evidence"
-                ]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "acquisition" },
-                  acquisitionId: { type: "string", minLength: 1 },
-                  algorithm: { type: "string", minLength: 1 },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: ["kind", "acquisitionId", "algorithm", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "legacy" },
-                  algorithm: { type: "string", minLength: 1 },
-                  originalId: { type: "string", minLength: 1 },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: ["kind", "algorithm", "originalId", "evidence"]
-              }
-            ]
-          },
-          title: { type: "string", minLength: 1 },
-          locators: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { enum: ["module-file", "external", "human-citation"] },
-                value: { type: "string", minLength: 1 }
-              },
-              required: ["kind", "value"]
-            },
-            minItems: 1
-          },
-          evidence: { $ref: "#/definitions/evidenceReferences" }
-        },
-        required: ["id", "identity", "title", "locators", "evidence"]
-      },
-      sourceUse: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          source: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "source" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          artifact: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "artifact" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          locator: { type: "string", minLength: 1 },
-          role: {
-            enum: [
-              "lecture",
-              "textbook",
-              "questions",
-              "solutions",
-              "hints",
-              "reading",
-              "content",
-              "code",
-              "supplementary",
-              "past-paper",
-              "practice-test",
-              "historical-reference",
-              "other"
-            ]
-          },
-          evidence: { $ref: "#/definitions/evidenceReferences" }
-        },
-        required: ["source", "artifact", "locator", "role", "evidence"]
-      },
-      tutorialBlock: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^tutorial-block:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          label: { type: "string", minLength: 1 },
-          exercises: { type: "string", minLength: 1 },
-          teachingWeeks: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { const: "teaching-week" },
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                }
-              },
-              required: ["kind", "id"]
-            },
-            uniqueItems: true
-          },
-          sources: {
-            type: "array",
-            items: { $ref: "#/definitions/sourceUse" },
-            minItems: 1
-          },
-          missing: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                role: {
-                  enum: [
-                    "questions",
-                    "solutions",
-                    "hints",
-                    "content",
-                    "code",
-                    "other"
-                  ]
-                },
-                reason: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["role", "reason", "evidence"]
-            }
-          },
-          evidence: { $ref: "#/definitions/evidenceReferences" }
-        },
-        required: [
-          "id",
-          "label",
-          "exercises",
-          "teachingWeeks",
-          "sources",
-          "missing",
-          "evidence"
-        ]
-      },
-      unit: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^unit:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          label: { type: "string", minLength: 1 },
-          topics: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^topic:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                title: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["id", "title", "evidence"]
-            }
-          },
-          teachingWeeks: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { const: "teaching-week" },
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                }
-              },
-              required: ["kind", "id"]
-            },
-            uniqueItems: true
-          },
-          lectures: {
-            type: "array",
-            items: { $ref: "#/definitions/sourceUse" }
-          },
-          textbook: {
-            type: "array",
-            items: { $ref: "#/definitions/sourceUse" }
-          },
-          tutorials: {
-            type: "array",
-            items: { $ref: "#/definitions/tutorialBlock" }
-          },
-          supplementary: {
-            type: "array",
-            items: { $ref: "#/definitions/sourceUse" }
-          },
-          evidence: { $ref: "#/definitions/evidenceReferences" }
-        },
-        required: [
-          "id",
-          "label",
-          "topics",
-          "teachingWeeks",
-          "lectures",
-          "textbook",
-          "tutorials",
-          "supplementary",
-          "evidence"
-        ]
-      },
-      target: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "lecture" },
-              unit: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unit" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              }
-            },
-            required: ["kind", "unit"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "tutorial" },
-              unit: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unit" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              block: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "tutorial-block" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              }
-            },
-            required: ["kind", "unit", "block"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "revision" },
-              unit: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unit" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              topics: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "topic" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                minItems: 1,
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "unit", "topics"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "past-paper" },
-              paper: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "artifact" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              questions: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1,
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "paper", "questions"]
-          }
-        ]
-      },
-      understanding: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unassessed" },
-              reason: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "reason"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "agent-assessed" },
-              judgment: { enum: ["unaided-demonstrated", "needs-work"] },
-              ownerAttempt: { $ref: "#/definitions/evidenceReferences" },
-              independentReview: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 },
-              limitations: {
-                type: "array",
-                items: { type: "string", minLength: 1 }
-              }
-            },
-            required: [
-              "kind",
-              "judgment",
-              "ownerAttempt",
-              "independentReview",
-              "reasoning",
-              "limitations"
-            ]
-          }
-        ]
-      },
-      assessment: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^assessment:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          kind: { enum: ["rubric-linked", "provisional"] },
-          official: { const: false },
-          submission: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "artifact" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          question: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "evidence" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          authority: { $ref: "#/definitions/textClaim" },
-          criteria: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                label: { type: "string", minLength: 1 },
-                maximum: { type: "string", pattern: "^[0-9]+(?:\\.[0-9]+)?$" },
-                estimated: {
-                  type: "string",
-                  pattern: "^[0-9]+(?:\\.[0-9]+)?$"
-                },
-                source: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                observations: { $ref: "#/definitions/evidenceReferences" },
-                reasoning: { type: "string", minLength: 1 },
-                uncertainty: { $ref: "#/definitions/textClaim" }
-              },
-              required: [
-                "label",
-                "maximum",
-                "estimated",
-                "source",
-                "observations",
-                "reasoning",
-                "uncertainty"
-              ]
-            },
-            minItems: 1
-          },
-          independentReference: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "evidence" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 }
-          }
-        },
-        required: [
-          "id",
-          "kind",
-          "official",
-          "submission",
-          "question",
-          "authority",
-          "criteria",
-          "independentReference",
-          "limitations"
-        ]
-      },
-      learningRecord: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              id: {
-                type: "string",
-                pattern: "^learning-record:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              kind: { const: "current" },
-              date: { $ref: "#/definitions/dateClaim" },
-              target: { $ref: "#/definitions/target" },
-              coverage: { enum: ["partial", "requested-target-covered"] },
-              understanding: { $ref: "#/definitions/understanding" },
-              sources: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "artifact" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              },
-              produced: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "artifact" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              },
-              assessments: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "assessment" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              supersedes: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "learning-record" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: [
-              "id",
-              "kind",
-              "date",
-              "target",
-              "coverage",
-              "understanding",
-              "sources",
-              "produced",
-              "assessments",
-              "evidence",
-              "supersedes"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              id: {
-                type: "string",
-                pattern: "^learning-record:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              kind: { const: "legacy-evidence" },
-              original: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "evidence" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              parsedTarget: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "reason"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "established" },
-                      value: { $ref: "#/definitions/target" },
-                      evidence: { $ref: "#/definitions/evidenceReferences" }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  }
-                ]
-              },
-              observedStatus: { $ref: "#/definitions/textClaim" },
-              established: {
-                type: "array",
-                items: {
-                  enum: ["observed-session", "exact-single-topic-coverage"]
-                },
-                uniqueItems: true
-              },
-              missing: {
-                type: "array",
-                items: { type: "string", minLength: 1 }
-              },
-              supersedes: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "learning-record" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              },
-              evidence: { $ref: "#/definitions/evidenceReferences" }
-            },
-            required: [
-              "id",
-              "kind",
-              "original",
-              "parsedTarget",
-              "observedStatus",
-              "established",
-              "missing",
-              "supersedes",
-              "evidence"
-            ]
-          }
-        ]
-      },
-      decision: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^decision:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          status: { enum: ["proposed", "accepted", "rejected", "superseded"] },
-          scope: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              domain: {
-                enum: [
-                  "placement",
-                  "naming",
-                  "source-authority",
-                  "teaching",
-                  "structure",
-                  "terminology",
-                  "preferences",
-                  "other"
-                ]
-              },
-              subjects: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              }
-            },
-            required: ["domain", "subjects"]
-          },
-          consequences: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: {
-                  enum: [
-                    "place",
-                    "name",
-                    "prefer-source",
-                    "distinguish",
-                    "retire",
-                    "require",
-                    "allow"
-                  ]
-                },
-                subject: { type: "string", minLength: 1 },
-                value: { type: "string", minLength: 1 }
-              },
-              required: ["kind", "subject", "value"]
-            },
-            minItems: 1
-          },
-          rationale: { type: "string", minLength: 1 },
-          evidence: { $ref: "#/definitions/evidenceReferences" },
-          supersedes: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { const: "decision" },
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                }
-              },
-              required: ["kind", "id"]
-            },
-            uniqueItems: true
-          }
-        },
-        required: [
-          "id",
-          "status",
-          "scope",
-          "consequences",
-          "rationale",
-          "evidence",
-          "supersedes"
-        ]
-      },
-      term: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^term:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          term: { type: "string", minLength: 1 },
-          meaning: { type: "string", minLength: 1 },
-          avoid: { type: "array", items: { type: "string", minLength: 1 } },
-          consequences: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { enum: ["placement", "naming", "distinction"] },
-                value: { type: "string", minLength: 1 }
-              },
-              required: ["kind", "value"]
-            }
-          },
-          decision: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "decision" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          evidence: { $ref: "#/definitions/evidenceReferences" },
-          supersedes: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { const: "term" },
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                }
-              },
-              required: ["kind", "id"]
-            },
-            uniqueItems: true
-          }
-        },
-        required: [
-          "id",
-          "term",
-          "meaning",
-          "avoid",
-          "consequences",
-          "decision",
-          "evidence",
-          "supersedes"
-        ]
-      },
-      curationEvent: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          id: {
-            type: "string",
-            pattern: "^curation-event:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          decision: {
-            enum: [
-              "curated",
-              "source-only",
-              "rederived",
-              "withdrawn",
-              "unresolved",
-              "identity-supersession",
-              "standing-divergence"
-            ]
-          },
-          source: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "source" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          artifacts: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { const: "artifact" },
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                }
-              },
-              required: ["kind", "id"]
-            },
-            uniqueItems: true
-          },
-          original: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "evidence" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              }
-            },
-            required: ["kind", "id"]
-          },
-          identityPolicy: { type: "string", minLength: 1 },
-          supersedes: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { const: "curation-event" },
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                }
-              },
-              required: ["kind", "id"]
-            },
-            uniqueItems: true
-          },
-          rationale: { type: "string", minLength: 1 },
-          evidence: { $ref: "#/definitions/evidenceReferences" }
-        },
-        required: [
-          "id",
-          "decision",
-          "source",
-          "artifacts",
-          "original",
-          "identityPolicy",
-          "supersedes",
-          "rationale",
-          "evidence"
-        ]
-      },
-      providerMirror: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              id: {
-                type: "string",
-                pattern: "^provider-mirror:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              provider: { const: "google-tasks" },
-              authority: { const: "provider" },
-              targetId: { type: "string", minLength: 1 },
-              snapshot: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "evidence" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              pullReceipt: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "evidence" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              items: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    providerId: { type: "string", minLength: 1 },
-                    title: { type: "string", minLength: 1 },
-                    status: {
-                      oneOf: [
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "known" },
-                            value: { enum: ["needsAction", "completed"] },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["kind", "value", "evidence"]
-                        },
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "unknown" },
-                            reason: { type: "string", minLength: 1 },
-                            evidence: {
-                              type: "array",
-                              items: {
-                                type: "object",
-                                additionalProperties: false,
-                                properties: {
-                                  kind: { const: "evidence" },
-                                  id: {
-                                    type: "string",
-                                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                                  }
-                                },
-                                required: ["kind", "id"]
-                              },
-                              uniqueItems: true
-                            }
-                          },
-                          required: ["kind", "reason", "evidence"]
-                        },
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "disputed" },
-                            alternatives: {
-                              type: "array",
-                              items: {
-                                type: "object",
-                                additionalProperties: false,
-                                properties: {
-                                  value: { enum: ["needsAction", "completed"] },
-                                  evidence: {
-                                    $ref: "#/definitions/evidenceReferences"
-                                  },
-                                  reasoning: { type: "string", minLength: 1 }
-                                },
-                                required: ["value", "evidence", "reasoning"]
-                              },
-                              minItems: 2
-                            }
-                          },
-                          required: ["kind", "alternatives"]
-                        }
-                      ]
-                    },
-                    tombstone: { type: "boolean" },
-                    provenance: { $ref: "#/definitions/evidenceReferences" }
-                  },
-                  required: [
-                    "providerId",
-                    "title",
-                    "status",
-                    "tombstone",
-                    "provenance"
-                  ]
-                }
-              },
-              evidence: { $ref: "#/definitions/evidenceReferences" }
-            },
-            required: [
-              "id",
-              "provider",
-              "authority",
-              "targetId",
-              "snapshot",
-              "pullReceipt",
-              "items",
-              "evidence"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              id: {
-                type: "string",
-                pattern: "^provider-mirror:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              provider: { const: "google-calendar" },
-              authority: { const: "provider" },
-              targetId: { type: "string", minLength: 1 },
-              snapshot: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "evidence" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              pullReceipt: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "evidence" },
-                  id: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  }
-                },
-                required: ["kind", "id"]
-              },
-              items: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    providerId: { type: "string", minLength: 1 },
-                    title: { type: "string", minLength: 1 },
-                    status: {
-                      oneOf: [
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "known" },
-                            value: {
-                              enum: ["confirmed", "tentative", "cancelled"]
-                            },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["kind", "value", "evidence"]
-                        },
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "unknown" },
-                            reason: { type: "string", minLength: 1 },
-                            evidence: {
-                              type: "array",
-                              items: {
-                                type: "object",
-                                additionalProperties: false,
-                                properties: {
-                                  kind: { const: "evidence" },
-                                  id: {
-                                    type: "string",
-                                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                                  }
-                                },
-                                required: ["kind", "id"]
-                              },
-                              uniqueItems: true
-                            }
-                          },
-                          required: ["kind", "reason", "evidence"]
-                        },
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "disputed" },
-                            alternatives: {
-                              type: "array",
-                              items: {
-                                type: "object",
-                                additionalProperties: false,
-                                properties: {
-                                  value: {
-                                    enum: [
-                                      "confirmed",
-                                      "tentative",
-                                      "cancelled"
-                                    ]
-                                  },
-                                  evidence: {
-                                    $ref: "#/definitions/evidenceReferences"
-                                  },
-                                  reasoning: { type: "string", minLength: 1 }
-                                },
-                                required: ["value", "evidence", "reasoning"]
-                              },
-                              minItems: 2
-                            }
-                          },
-                          required: ["kind", "alternatives"]
-                        }
-                      ]
-                    },
-                    tombstone: { type: "boolean" },
-                    provenance: { $ref: "#/definitions/evidenceReferences" }
-                  },
-                  required: [
-                    "providerId",
-                    "title",
-                    "status",
-                    "tombstone",
-                    "provenance"
-                  ]
-                }
-              },
-              evidence: { $ref: "#/definitions/evidenceReferences" }
-            },
-            required: [
-              "id",
-              "provider",
-              "authority",
-              "targetId",
-              "snapshot",
-              "pullReceipt",
-              "items",
-              "evidence"
-            ]
-          }
-        ]
-      },
-      DefinitionControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "definition" },
-          offering: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              academicYear: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: { type: "string", pattern: "^[0-9]{4}-[0-9]{4}$" },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: {
-                              type: "string",
-                              pattern: "^[0-9]{4}-[0-9]{4}$"
-                            },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              },
-              semester: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: { enum: [1, 2] },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: { enum: [1, 2] },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              },
-              status: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: { enum: ["active", "past", "future"] },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: { enum: ["active", "past", "future"] },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              },
-              timezone: { $ref: "#/definitions/textClaim" },
-              academicUnits: { $ref: "#/definitions/textClaim" },
-              prerequisites: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: {
-                        type: "array",
-                        items: { type: "string", minLength: 1 }
-                      },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: {
-                              type: "array",
-                              items: { type: "string", minLength: 1 }
-                            },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              },
-              mutualExclusion: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: {
-                        type: "array",
-                        items: { type: "string", minLength: 1 }
-                      },
-                      evidence: { $ref: "#/definitions/evidenceReferences" },
-                      reasoning: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "value", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "disputed" },
-                      alternatives: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            value: {
-                              type: "array",
-                              items: { type: "string", minLength: 1 }
-                            },
-                            evidence: {
-                              $ref: "#/definitions/evidenceReferences"
-                            },
-                            reasoning: { type: "string", minLength: 1 }
-                          },
-                          required: ["value", "evidence", "reasoning"]
-                        },
-                        minItems: 2
-                      }
-                    },
-                    required: ["kind", "alternatives"]
-                  }
-                ]
-              },
-              courseType: { $ref: "#/definitions/textClaim" }
-            },
-            required: [
-              "academicYear",
-              "semester",
-              "status",
-              "timezone",
-              "academicUnits",
-              "prerequisites",
-              "mutualExclusion",
-              "courseType"
-            ]
-          },
-          structure: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              tutorials: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "flat" },
-                      evidence: { $ref: "#/definitions/evidenceReferences" }
-                    },
-                    required: ["kind", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "grouped" },
-                      groups: {
-                        type: "array",
-                        items: { type: "string", minLength: 1 },
-                        minItems: 1,
-                        uniqueItems: true
-                      },
-                      evidence: { $ref: "#/definitions/evidenceReferences" }
-                    },
-                    required: ["kind", "groups", "evidence"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 },
-                      evidence: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          properties: {
-                            kind: { const: "evidence" },
-                            id: {
-                              type: "string",
-                              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                            }
-                          },
-                          required: ["kind", "id"]
-                        },
-                        uniqueItems: true
-                      }
-                    },
-                    required: ["kind", "reason", "evidence"]
-                  }
-                ]
-              },
-              quizzes: { $ref: "#/definitions/booleanClaim" },
-              tests: { $ref: "#/definitions/booleanClaim" },
-              assignments: { $ref: "#/definitions/booleanClaim" },
-              projects: { $ref: "#/definitions/booleanClaim" },
-              labs: { $ref: "#/definitions/booleanClaim" },
-              resourceCategories: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    name: { type: "string", minLength: 1 },
-                    evidence: { $ref: "#/definitions/evidenceReferences" }
-                  },
-                  required: ["name", "evidence"]
-                }
-              }
-            },
-            required: [
-              "tutorials",
-              "quizzes",
-              "tests",
-              "assignments",
-              "projects",
-              "labs",
-              "resourceCategories"
-            ]
-          },
-          importers: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                integration: { type: "string", minLength: 1 },
-                role: { type: "string", minLength: 1 },
-                root: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["integration", "role", "root", "evidence"]
-            }
-          },
-          exceptions: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^exception:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                rule: { type: "string", minLength: 1 },
-                reason: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["id", "rule", "reason", "evidence"]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "offering",
-          "structure",
-          "importers",
-          "exceptions"
-        ]
-      },
-      ProfileControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "profile" },
-          scope: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^profile-claim:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                claim: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" },
-                reasoning: { type: "string", minLength: 1 }
-              },
-              required: ["id", "claim", "evidence"]
-            }
-          },
-          teaching: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^teaching-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                label: { type: "string", minLength: 1 },
-                mode: {
-                  enum: [
-                    "lecture",
-                    "tutorial",
-                    "lab",
-                    "project",
-                    "assignment",
-                    "other"
-                  ]
-                },
-                description: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["id", "label", "mode", "description", "evidence"]
-            }
-          },
-          assessments: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^assessment-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                label: { type: "string", minLength: 1 },
-                family: {
-                  enum: [
-                    "weekly-quiz",
-                    "midsemester-quiz",
-                    "test",
-                    "assignment",
-                    "midterm",
-                    "final",
-                    "project",
-                    "lab",
-                    "other"
-                  ]
-                },
-                weight: { $ref: "#/definitions/textClaim" },
-                timing: { $ref: "#/definitions/textClaim" },
-                coverage: { $ref: "#/definitions/textClaim" },
-                policies: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: {
-                        enum: [
-                          "permitted-aid",
-                          "attendance",
-                          "submission",
-                          "eligibility",
-                          "makeup",
-                          "absence",
-                          "weighting",
-                          "access",
-                          "other"
-                        ]
-                      },
-                      requirement: { type: "string", minLength: 1 },
-                      evidence: { $ref: "#/definitions/evidenceReferences" }
-                    },
-                    required: ["kind", "requirement", "evidence"]
-                  }
-                },
-                arrangements: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: {
-                        enum: ["issued", "owner-reservation", "derived"]
-                      },
-                      date: { $ref: "#/definitions/dateClaim" },
-                      startTime: { $ref: "#/definitions/textClaim" },
-                      endTime: { $ref: "#/definitions/textClaim" },
-                      timezone: { $ref: "#/definitions/textClaim" },
-                      venue: { $ref: "#/definitions/textClaim" },
-                      condition: { $ref: "#/definitions/textClaim" },
-                      evidence: { $ref: "#/definitions/evidenceReferences" }
-                    },
-                    required: [
-                      "kind",
-                      "date",
-                      "startTime",
-                      "endTime",
-                      "timezone",
-                      "venue",
-                      "condition",
-                      "evidence"
-                    ]
-                  }
-                },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "label",
-                "family",
-                "weight",
-                "timing",
-                "coverage",
-                "policies",
-                "arrangements",
-                "evidence"
-              ]
-            }
-          },
-          sourceAuthority: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                source: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "source" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                rank: { type: "integer", minimum: 1 },
-                governs: {
-                  type: "array",
-                  items: { type: "string", minLength: 1 },
-                  minItems: 1
-                },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["source", "rank", "governs", "evidence"]
-            }
-          },
-          workspaces: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                path: { type: "string", minLength: 1 },
-                purpose: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["path", "purpose", "evidence"]
-            }
-          },
-          gaps: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^profile-gap:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                gap: { type: "string", minLength: 1 },
-                consequence: { type: "string", minLength: 1 },
-                nextEvidence: { type: "string", minLength: 1 }
-              },
-              required: ["id", "gap", "consequence", "nextEvidence"]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "scope",
-          "teaching",
-          "assessments",
-          "sourceAuthority",
-          "workspaces",
-          "gaps"
-        ]
-      },
-      EvidenceControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "evidence" },
-          entries: { type: "array", items: { $ref: "#/definitions/evidence" } }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      ArtifactsControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "artifacts" },
-          sources: { type: "array", items: { $ref: "#/definitions/source" } },
-          artifacts: {
-            type: "array",
-            items: { $ref: "#/definitions/artifact" }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "sources",
-          "artifacts"
-        ]
-      },
-      SourceMapControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "source-map" },
-          availability: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "mapped" },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: ["kind", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "unknown" },
-                  reason: { type: "string", minLength: 1 },
-                  evidence: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "evidence" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    },
-                    uniqueItems: true
-                  }
-                },
-                required: ["kind", "reason", "evidence"]
-              }
-            ]
-          },
-          teachingWeeks: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^teaching-week:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                label: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["id", "label", "evidence"]
-            }
-          },
-          units: { type: "array", items: { $ref: "#/definitions/unit" } }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "availability",
-          "teachingWeeks",
-          "units"
-        ]
-      },
-      TermsControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "terms" },
-          entries: { type: "array", items: { $ref: "#/definitions/term" } }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      DecisionsControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "decisions" },
-          entries: { type: "array", items: { $ref: "#/definitions/decision" } }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      PreferencesControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "preferences" },
-          sharedBundle: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              id: { type: "string", minLength: 1 },
-              version: { type: "string", minLength: 1 },
-              byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-              evidence: { $ref: "#/definitions/evidenceReferences" }
-            },
-            required: ["id", "version", "byteSha256", "evidence"]
-          },
-          refinements: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^preference:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                setting: {
-                  enum: [
-                    "owner-present",
-                    "explain-then-check",
-                    "statement-before-intuition",
-                    "source-depth",
-                    "follow-wrong-step",
-                    "source-practice",
-                    "plain-feedback",
-                    "module-language",
-                    "owner-starts-revisit",
-                    "other"
-                  ]
-                },
-                value: { type: "string", minLength: 1 },
-                ownerDecision: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "decision" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: ["id", "setting", "value", "ownerDecision", "evidence"]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "sharedBundle",
-          "refinements"
-        ]
-      },
-      LearningRecordsControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "learning-records" },
-          records: {
-            type: "array",
-            items: { $ref: "#/definitions/learningRecord" }
-          },
-          assessments: {
-            type: "array",
-            items: { $ref: "#/definitions/assessment" }
-          },
-          activityCloseouts: {
-            type: "array",
-            items: {
-              $ref: "urn:academic-os:module-activity:1#/definitions/StoredCloseout"
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "records",
-          "assessments"
-        ]
-      },
-      RevisitControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "revisit" },
-          entries: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^revisit:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                question: { type: "string", minLength: 1 },
-                understandingLimit: { type: "string", minLength: 1 },
-                state: { enum: ["open", "owner-resolved"] },
-                ownerDecision: {
-                  oneOf: [
-                    { type: "null" },
-                    {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "decision" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    }
-                  ]
-                },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "question",
-                "understandingLimit",
-                "state",
-                "ownerDecision",
-                "evidence"
-              ]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      GlossaryControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "glossary" },
-          entries: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^concept:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                term: { type: "string", minLength: 1 },
-                definition: { type: "string", minLength: 1 },
-                notation: {
-                  type: "array",
-                  items: { type: "string", minLength: 1 }
-                },
-                uncertainty: { $ref: "#/definitions/textClaim" },
-                sources: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "term",
-                "definition",
-                "notation",
-                "uncertainty",
-                "sources"
-              ]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      ResourcesControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "resources" },
-          entries: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^resource:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                title: { type: "string", minLength: 1 },
-                role: {
-                  enum: [
-                    "required",
-                    "supplementary",
-                    "practice",
-                    "reference",
-                    "planning",
-                    "other"
-                  ]
-                },
-                locator: { type: "string", minLength: 1 },
-                artifact: {
-                  oneOf: [
-                    { type: "null" },
-                    {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "artifact" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    }
-                  ]
-                },
-                checked: { $ref: "#/definitions/booleanClaim" },
-                use: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "title",
-                "role",
-                "locator",
-                "artifact",
-                "checked",
-                "use",
-                "evidence"
-              ]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      TextbooksControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "textbooks" },
-          entries: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^textbook:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                shelf: { type: "string", minLength: 1 },
-                book: { type: "string", minLength: 1 },
-                division: { type: "string", minLength: 1 },
-                title: { type: "string", minLength: 1 },
-                pages: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    first: { type: "integer", minimum: 1 },
-                    last: { type: "integer", minimum: 1 }
-                  },
-                  required: ["first", "last"]
-                },
-                artifact: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "artifact" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                sourceHash: { $ref: "#/definitions/hashClaim" },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "shelf",
-                "book",
-                "division",
-                "title",
-                "pages",
-                "artifact",
-                "sourceHash",
-                "evidence"
-              ]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      CurationControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "curation" },
-          events: {
-            type: "array",
-            items: { $ref: "#/definitions/curationEvent" }
-          },
-          segments: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                evidence: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                schema: { type: "string", minLength: 1 },
-                identityPolicy: { type: "string", minLength: 1 }
-              },
-              required: ["evidence", "schema", "identityPolicy"]
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "events",
-          "segments"
-        ]
-      },
-      ProviderMirrorsControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "provider-mirrors" },
-          entries: {
-            type: "array",
-            items: { $ref: "#/definitions/providerMirror" }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "entries"
-        ]
-      },
-      VerificationControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "verification" },
-          checks: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^verification-check:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                kind: {
-                  enum: ["structural", "build", "assessment", "mathematics"]
-                },
-                capability: { type: "string", minLength: 1 },
-                prerequisites: {
-                  type: "array",
-                  items: { type: "string", minLength: 1 }
-                },
-                requiredEvidence: {
-                  type: "array",
-                  items: { type: "string", minLength: 1 },
-                  minItems: 1
-                },
-                sources: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "kind",
-                "capability",
-                "prerequisites",
-                "requiredEvidence",
-                "sources"
-              ]
-            }
-          },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "checks",
-          "limitations"
-        ]
-      },
-      LearningWorkspaceControl: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:1" },
-          schemaVersion: { const: 1 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "learning-workspace" },
-          mission: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "absent" },
-                  evidence: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "evidence" },
-                        id: {
-                          type: "string",
-                          pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                        }
-                      },
-                      required: ["kind", "id"]
-                    },
-                    uniqueItems: true
-                  }
-                },
-                required: ["kind", "evidence"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "recorded" },
-                  purpose: { type: "string", minLength: 1 },
-                  successCriteria: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        criterion: { type: "string", minLength: 1 },
-                        evidence: { $ref: "#/definitions/evidenceReferences" }
-                      },
-                      required: ["criterion", "evidence"]
-                    }
-                  },
-                  constraints: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        constraint: { type: "string", minLength: 1 },
-                        evidence: { $ref: "#/definitions/evidenceReferences" }
-                      },
-                      required: ["constraint", "evidence"]
-                    }
-                  },
-                  outOfScope: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        subject: { type: "string", minLength: 1 },
-                        evidence: { $ref: "#/definitions/evidenceReferences" }
-                      },
-                      required: ["subject", "evidence"]
-                    }
-                  },
-                  evidence: { $ref: "#/definitions/evidenceReferences" }
-                },
-                required: [
-                  "kind",
-                  "purpose",
-                  "successCriteria",
-                  "constraints",
-                  "outOfScope",
-                  "evidence"
-                ]
-              }
-            ]
-          },
-          notes: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^workspace-note:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                kind: {
-                  enum: [
-                    "learner-context",
-                    "material-presentation",
-                    "session-guidance"
-                  ]
-                },
-                statement: { type: "string", minLength: 1 },
-                standingAuthority: { const: false },
-                evidence: { $ref: "#/definitions/evidenceReferences" }
-              },
-              required: [
-                "id",
-                "kind",
-                "statement",
-                "standingAuthority",
-                "evidence"
-              ]
-            }
-          },
-          activityProtocol: {
-            $ref: "urn:academic-os:module-activity:1#/definitions/ActivityProtocol"
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "mission",
-          "notes"
-        ]
-      },
-      nativeBytesClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: { type: "string", format: "native-nul-free-bytes" },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: { type: "string", format: "native-nul-free-bytes" },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      nanosecondsClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: { type: "string", pattern: "^(0|-?[1-9][0-9]*)$" },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: { type: "string", pattern: "^(0|-?[1-9][0-9]*)$" },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      },
-      evidenceReferences: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            kind: { const: "evidence" },
-            id: {
-              type: "string",
-              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-            }
-          },
-          required: ["kind", "id"]
-        },
-        minItems: 1,
-        uniqueItems: true
-      },
-      booleanClaim: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "known" },
-              value: { type: "boolean" },
-              evidence: { $ref: "#/definitions/evidenceReferences" },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "value", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              evidence: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    kind: { const: "evidence" },
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    }
-                  },
-                  required: ["kind", "id"]
-                },
-                uniqueItems: true
-              }
-            },
-            required: ["kind", "reason", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "disputed" },
-              alternatives: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    value: { type: "boolean" },
-                    evidence: { $ref: "#/definitions/evidenceReferences" },
-                    reasoning: { type: "string", minLength: 1 }
-                  },
-                  required: ["value", "evidence", "reasoning"]
-                },
-                minItems: 2
-              }
-            },
-            required: ["kind", "alternatives"]
-          }
-        ]
-      }
-    }
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "urn:academic-os:module-data:2",
-    title: "ModuleDataControlV2",
-    oneOf: [
-      { $ref: "#/definitions/VerificationControlV2" },
-      { $ref: "#/definitions/LearningRecordsControlV2" }
-    ],
-    definitions: {
-      VerificationControlV2: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:2" },
-          schemaVersion: { const: 2 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "verification" },
-          protocol: { const: "module-verification/1" },
-          activation: { const: "candidate-required" },
-          runtime: {
-            $ref: "urn:academic-os:module-verification:1#/definitions/ByteBinding"
-          },
-          evaluationPolicy: {
-            $ref: "urn:academic-os:module-verification:1#/definitions/EvaluationPolicy"
-          },
-          checks: {
-            type: "array",
-            items: {
-              $ref: "urn:academic-os:module-verification:1#/definitions/Check"
-            },
-            minItems: 1
-          },
-          adaptationDecisions: {
-            type: "array",
-            items: {
-              $ref: "urn:academic-os:module-verification:1#/definitions/DecisionRef"
-            },
-            minItems: 0
-          },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "protocol",
-          "activation",
-          "runtime",
-          "evaluationPolicy",
-          "checks",
-          "adaptationDecisions",
-          "limitations"
-        ]
-      },
-      LearningRecordsControlV2: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          $schema: { const: "urn:academic-os:module-data:2" },
-          schemaVersion: { const: 2 },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          role: { const: "learning-records" },
-          records: {
-            type: "array",
-            items: {
-              $ref: "urn:academic-os:module-data:1#/definitions/learningRecord"
-            }
-          },
-          assessments: {
-            type: "array",
-            items: {
-              oneOf: [
-                {
-                  $ref: "urn:academic-os:module-data:1#/definitions/assessment"
-                },
-                {
-                  $ref: "urn:academic-os:module-verification:1#/definitions/AssessmentReviewV2"
-                }
-              ]
-            }
-          },
-          activityCloseouts: {
-            type: "array",
-            items: {
-              $ref: "urn:academic-os:module-activity:1#/definitions/StoredCloseout"
-            }
-          }
-        },
-        required: [
-          "$schema",
-          "schemaVersion",
-          "module",
-          "moduleCode",
-          "role",
-          "records",
-          "assessments"
-        ]
-      }
-    }
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    type: "object",
-    additionalProperties: false,
-    $id: "urn:academic-os:module-head:1",
-    title: "ModuleHead",
-    properties: {
-      $schema: { const: "urn:academic-os:module-head:1" },
-      schemaVersion: { const: 1 },
-      module: {
-        type: "string",
-        pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-      },
-      moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-      contractVersion: { const: 8 },
-      generation: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          file: { type: "string", minLength: 1, maxLength: 1024 },
-          schema: { type: "string", minLength: 1 },
-          byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-          id: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$" }
-        },
-        required: ["file", "schema", "byteSha256", "id"]
-      }
-    },
-    required: [
-      "$schema",
-      "schemaVersion",
-      "module",
-      "moduleCode",
-      "contractVersion",
-      "generation"
-    ]
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    type: "object",
-    additionalProperties: false,
-    $id: "urn:academic-os:module-identity:1",
-    title: "ModuleIdentity",
-    properties: {
-      $schema: { const: "urn:academic-os:module-identity:1" },
-      schemaVersion: { const: 1 },
-      module: {
-        type: "string",
-        pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-      },
-      moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-      title: { type: "string", minLength: 1 }
-    },
-    required: ["$schema", "schemaVersion", "module", "moduleCode", "title"]
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "urn:academic-os:module-json-record:1",
-    title: "ModuleJsonRecord",
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      kind: {
-        type: "string",
-        enum: [
-          "definition",
-          "source-map",
-          "task-register",
-          "textbook-register"
-        ]
-      },
-      record: { type: "object", additionalProperties: true },
-      schemaVersion: { const: 1 }
-    },
-    required: ["kind", "record", "schemaVersion"]
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "urn:academic-os:module-record-selector:1",
-    title: "ModuleRecordSelector",
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      kind: { const: "module-record-selector" },
-      schemaVersion: { const: 1 },
-      identity: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          code: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          academicYear: { type: "string", pattern: "^[0-9]{4}-[0-9]{4}$" },
-          semester: { type: "integer", enum: [1, 2] }
-        },
-        required: ["code", "academicYear", "semester"]
-      },
-      records: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          definition: { $ref: "#/definitions/hash" },
-          "source-map": { $ref: "#/definitions/optionalHash" },
-          "task-register": { $ref: "#/definitions/optionalHash" },
-          "textbook-register": { $ref: "#/definitions/optionalHash" }
-        },
-        required: [
-          "definition",
-          "source-map",
-          "task-register",
-          "textbook-register"
-        ]
-      }
-    },
-    required: ["kind", "schemaVersion", "identity", "records"],
-    definitions: {
-      hash: { type: "string", pattern: "^[a-f0-9]{64}$" },
-      optionalHash: {
-        anyOf: [{ $ref: "#/definitions/hash" }, { type: "null" }]
-      }
-    }
-  },
-  {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "urn:academic-os:module-verification:1",
-    title: "ModuleVerificationContract",
-    $ref: "#/definitions/WireAction",
-    definitions: {
-      ByteBinding: {
-        $ref: "urn:academic-os:publication-contract:1#/definitions/ByteBinding"
-      },
-      FrozenBytes: {
-        $ref: "urn:academic-os:publication-contract:1#/definitions/FrozenBytes"
-      },
-      EvidenceRef: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "evidence" },
-          id: {
-            type: "string",
-            pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          }
-        },
-        required: ["kind", "id"]
-      },
-      ArtifactRef: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "artifact" },
-          id: {
-            type: "string",
-            pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          }
-        },
-        required: ["kind", "id"]
-      },
-      CheckId: {
-        type: "string",
-        pattern: "^verification-check:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-      },
-      DecisionRef: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "decision" },
-          id: {
-            type: "string",
-            pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          }
-        },
-        required: ["kind", "id"]
-      },
-      Target: { $ref: "urn:academic-os:module-data:1#/definitions/target" },
-      LogicalFile: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          path: { type: "string", minLength: 1 },
-          content: { $ref: "#/definitions/FrozenBytes" }
-        },
-        required: ["path", "content"]
-      },
-      Fragment: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          source: { $ref: "#/definitions/EvidenceRef" },
-          original: { $ref: "#/definitions/ByteBinding" },
-          extraction: { $ref: "#/definitions/ByteBinding" },
-          extractor: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              name: { type: "string", minLength: 1 },
-              version: { type: "string", minLength: 1 },
-              recipe: {
-                enum: ["utf8-identity/1", "pdf-text/1", "docx-text/1"]
-              }
-            },
-            required: ["name", "version", "recipe"]
-          },
-          location: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "utf8-bytes" },
-                  start: {
-                    type: "integer",
-                    minimum: 0,
-                    maximum: 9007199254740991
-                  },
-                  length: {
-                    type: "integer",
-                    minimum: 0,
-                    maximum: 9007199254740991
-                  }
-                },
-                required: ["kind", "start", "length"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "page-text" },
-                  page: { type: "integer", minimum: 1 },
-                  start: {
-                    type: "integer",
-                    minimum: 0,
-                    maximum: 9007199254740991
-                  },
-                  length: {
-                    type: "integer",
-                    minimum: 0,
-                    maximum: 9007199254740991
-                  }
-                },
-                required: ["kind", "page", "start", "length"]
-              }
-            ]
-          },
-          fragmentSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-        },
-        required: [
-          "source",
-          "original",
-          "extraction",
-          "extractor",
-          "location",
-          "fragmentSha256"
-        ]
-      },
-      Independence: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "attributed" },
-              limitations: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              }
-            },
-            required: ["kind", "limitations"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "context-separated" },
-              request: { $ref: "#/definitions/ByteBinding" },
-              response: { $ref: "#/definitions/ByteBinding" },
-              contextManifest: { $ref: "#/definitions/ByteBinding" },
-              toolReads: { $ref: "#/definitions/ByteBinding" },
-              separateDerivation: { $ref: "#/definitions/ByteBinding" },
-              acceptedJudgment: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: [
-              "kind",
-              "request",
-              "response",
-              "contextManifest",
-              "toolReads",
-              "separateDerivation",
-              "acceptedJudgment"
-            ]
-          }
-        ]
-      },
-      Provenance: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          actor: { type: "string", minLength: 1 },
-          subject: { $ref: "#/definitions/ByteBinding" },
-          invocation: { $ref: "#/definitions/ByteBinding" },
-          independence: { $ref: "#/definitions/Independence" }
-        },
-        required: ["actor", "subject", "invocation", "independence"]
-      },
-      Allocation: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "numeric" },
-              unit: { const: "points" },
-              maximum: {
-                type: "string",
-                pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
-              },
-              allocationSource: { $ref: "#/definitions/Fragment" },
-              estimate: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "known" },
-                      value: {
-                        type: "string",
-                        pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
-                      }
-                    },
-                    required: ["kind", "value"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "reason"]
-                  }
-                ]
-              }
-            },
-            required: [
-              "kind",
-              "unit",
-              "maximum",
-              "allocationSource",
-              "estimate"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "qualitative" },
-              bands: {
-                type: "array",
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    id: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    },
-                    label: { type: "string", minLength: 1 },
-                    descriptor: { $ref: "#/definitions/Fragment" }
-                  },
-                  required: ["id", "label", "descriptor"]
-                },
-                minItems: 1
-              },
-              estimate: {
-                oneOf: [
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "band" },
-                      id: {
-                        type: "string",
-                        pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                      }
-                    },
-                    required: ["kind", "id"]
-                  },
-                  {
-                    type: "object",
-                    additionalProperties: false,
-                    properties: {
-                      kind: { const: "unknown" },
-                      reason: { type: "string", minLength: 1 }
-                    },
-                    required: ["kind", "reason"]
-                  }
-                ]
-              }
-            },
-            required: ["kind", "bands", "estimate"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unknown" },
-              reason: { type: "string", minLength: 1 },
-              observation: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "reason", "observation"]
-          }
-        ]
-      },
-      Basis: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "rubric" },
-              fragment: { $ref: "#/definitions/Fragment" },
-              applicabilityDecision: { $ref: "#/definitions/DecisionRef" }
-            },
-            required: ["kind", "fragment", "applicabilityDecision"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "inferred" },
-              sources: {
-                type: "array",
-                items: { $ref: "#/definitions/Fragment" },
-                minItems: 1
-              },
-              rationale: { type: "string", minLength: 1 },
-              uncertainty: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "sources", "rationale", "uncertainty"]
-          }
-        ]
-      },
-      Criterion: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              applicability: { const: "applies" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              label: { type: "string", minLength: 1 },
-              basis: { $ref: "#/definitions/Basis" },
-              allocation: { $ref: "#/definitions/Allocation" },
-              observations: {
-                type: "array",
-                items: { $ref: "#/definitions/EvidenceRef" },
-                minItems: 1
-              },
-              reasoning: { type: "string", minLength: 1 }
-            },
-            required: [
-              "applicability",
-              "id",
-              "label",
-              "basis",
-              "allocation",
-              "observations",
-              "reasoning"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              applicability: { const: "excluded" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              fragment: { $ref: "#/definitions/Fragment" },
-              decision: { $ref: "#/definitions/DecisionRef" },
-              reason: { type: "string", minLength: 1 }
-            },
-            required: ["applicability", "id", "fragment", "decision", "reason"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              applicability: { const: "unresolved" },
-              id: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              fragment: { $ref: "#/definitions/Fragment" },
-              reason: { type: "string", minLength: 1 }
-            },
-            required: ["applicability", "id", "fragment", "reason"]
-          }
-        ]
-      },
-      AssessmentReviewV2: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          recordVersion: { const: 2 },
-          id: {
-            type: "string",
-            pattern: "^assessment:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          kind: { enum: ["rubric-linked", "provisional"] },
-          official: { const: false },
-          submission: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              reference: { $ref: "#/definitions/ArtifactRef" },
-              bytes: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["reference", "bytes"]
-          },
-          question: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              reference: { $ref: "#/definitions/EvidenceRef" },
-              bytes: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["reference", "bytes"]
-          },
-          component: {
-            type: "string",
-            pattern: "^assessment-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          criteria: {
-            type: "array",
-            items: { $ref: "#/definitions/Criterion" },
-            minItems: 1
-          },
-          aggregate: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "numeric-estimate" },
-                  value: {
-                    type: "string",
-                    pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
-                  },
-                  maximum: {
-                    type: "string",
-                    pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
-                  },
-                  aggregationSource: { $ref: "#/definitions/Fragment" },
-                  criterionIds: {
-                    type: "array",
-                    items: {
-                      type: "string",
-                      pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                    },
-                    minItems: 1
-                  }
-                },
-                required: [
-                  "kind",
-                  "value",
-                  "maximum",
-                  "aggregationSource",
-                  "criterionIds"
-                ]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "not-aggregated" },
-                  reason: { type: "string", minLength: 1 }
-                },
-                required: ["kind", "reason"]
-              }
-            ]
-          },
-          reviewer: { $ref: "#/definitions/Provenance" },
-          independentReference: { $ref: "#/definitions/EvidenceRef" },
-          uncertainty: { type: "string", minLength: 1 },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          }
-        },
-        required: [
-          "recordVersion",
-          "id",
-          "kind",
-          "official",
-          "submission",
-          "question",
-          "component",
-          "criteria",
-          "aggregate",
-          "reviewer",
-          "independentReference",
-          "uncertainty",
-          "limitations"
-        ]
-      },
-      Support: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "independent-derivation" },
-              derivation: { $ref: "#/definitions/EvidenceRef" },
-              provenance: { $ref: "#/definitions/Provenance" }
-            },
-            required: ["kind", "derivation", "provenance"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "counterexample" },
-              obligation: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              assignment: { $ref: "#/definitions/EvidenceRef" },
-              domainMembership: { $ref: "#/definitions/EvidenceRef" },
-              contradiction: { $ref: "#/definitions/EvidenceRef" }
-            },
-            required: [
-              "kind",
-              "obligation",
-              "assignment",
-              "domainMembership",
-              "contradiction"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "computational-candidate" },
-              recipe: { const: "arithmetic-check/1" },
-              input: { $ref: "#/definitions/EvidenceRef" }
-            },
-            required: ["kind", "recipe", "input"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "formal-candidate" },
-              recipe: { const: "lean4/1" },
-              artifact: { $ref: "#/definitions/ArtifactRef" },
-              theorem: { type: "string", minLength: 1 },
-              assumptionIds: {
-                type: "array",
-                items: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                minItems: 0
-              },
-              correspondence: { $ref: "#/definitions/EvidenceRef" }
-            },
-            required: [
-              "kind",
-              "recipe",
-              "artifact",
-              "theorem",
-              "assumptionIds",
-              "correspondence"
-            ]
-          }
-        ]
-      },
-      MathematicalReview: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "mathematical-review/1" },
-          check: { $ref: "#/definitions/CheckId" },
-          claim: { $ref: "#/definitions/Fragment" },
-          attempt: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              reference: { $ref: "#/definitions/ArtifactRef" },
-              bytes: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["reference", "bytes"]
-          },
-          assumptions: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                status: { enum: ["stated", "inferred", "unresolved"] },
-                statement: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/EvidenceRef" }
-              },
-              required: ["id", "status", "statement", "evidence"]
-            },
-            minItems: 0
-          },
-          domains: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                statement: { type: "string", minLength: 1 },
-                evidence: { $ref: "#/definitions/EvidenceRef" }
-              },
-              required: ["id", "statement", "evidence"]
-            },
-            minItems: 1
-          },
-          quantifiers: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kind: { enum: ["forall", "exists"] },
-                variable: { type: "string", minLength: 1 },
-                domain: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                dependsOnVariables: {
-                  type: "array",
-                  items: { type: "string", minLength: 1 },
-                  minItems: 0
-                }
-              },
-              required: ["kind", "variable", "domain", "dependsOnVariables"]
-            },
-            minItems: 0
-          },
-          obligations: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                id: {
-                  type: "string",
-                  pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                },
-                statement: { type: "string", minLength: 1 },
-                assumptionIds: {
-                  type: "array",
-                  items: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  },
-                  minItems: 0
-                },
-                requiredCases: {
-                  type: "array",
-                  items: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  },
-                  minItems: 0
-                },
-                dependsOn: {
-                  type: "array",
-                  items: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  },
-                  minItems: 0
-                },
-                support: {
-                  type: "array",
-                  items: { $ref: "#/definitions/Support" },
-                  minItems: 0
-                }
-              },
-              required: [
-                "id",
-                "statement",
-                "assumptionIds",
-                "requiredCases",
-                "dependsOn",
-                "support"
-              ]
-            },
-            minItems: 1
-          },
-          omittedCases: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                statement: { type: "string", minLength: 1 },
-                affects: {
-                  type: "array",
-                  items: {
-                    type: "string",
-                    pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  },
-                  minItems: 1
-                }
-              },
-              required: ["statement", "affects"]
-            },
-            minItems: 0
-          },
-          verdict: { enum: ["supported", "refuted", "incomplete", "unknown"] },
-          reviewer: { $ref: "#/definitions/Provenance" },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 0
-          }
-        },
-        required: [
-          "protocol",
-          "check",
-          "claim",
-          "attempt",
-          "assumptions",
-          "domains",
-          "quantifiers",
-          "obligations",
-          "omittedCases",
-          "verdict",
-          "reviewer",
-          "limitations"
-        ]
-      },
-      ReviewPacket: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "assessment" },
-              check: { $ref: "#/definitions/CheckId" },
-              review: { $ref: "#/definitions/AssessmentReviewV2" }
-            },
-            required: ["kind", "check", "review"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "mathematics" },
-              check: { $ref: "#/definitions/CheckId" },
-              review: { $ref: "#/definitions/MathematicalReview" }
-            },
-            required: ["kind", "check", "review"]
-          }
-        ]
-      },
-      Check: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "controls" },
-              id: { $ref: "#/definitions/CheckId" }
-            },
-            required: ["kind", "id"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "naming" },
-              id: { $ref: "#/definitions/CheckId" },
-              artifacts: {
-                type: "array",
-                items: { $ref: "#/definitions/ArtifactRef" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "id", "artifacts"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "artifact" },
-              id: { $ref: "#/definitions/CheckId" },
-              artifact: { $ref: "#/definitions/ArtifactRef" },
-              requiredSources: {
-                type: "array",
-                items: { $ref: "#/definitions/EvidenceRef" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "id", "artifact", "requiredSources"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "build" },
-              id: { $ref: "#/definitions/CheckId" },
-              artifact: { $ref: "#/definitions/ArtifactRef" },
-              recipe: { const: "latex-portable/1" }
-            },
-            required: ["kind", "id", "artifact", "recipe"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "workflow" },
-              id: { $ref: "#/definitions/CheckId" },
-              target: { $ref: "#/definitions/Target" },
-              procedure: { $ref: "#/definitions/EvidenceRef" },
-              scope: { enum: ["pure-content-contract", "native-execution"] }
-            },
-            required: ["kind", "id", "target", "procedure", "scope"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "assessment" },
-              id: { $ref: "#/definitions/CheckId" },
-              submission: { $ref: "#/definitions/ArtifactRef" },
-              question: { $ref: "#/definitions/EvidenceRef" },
-              applicabilityDecisions: {
-                type: "array",
-                items: { $ref: "#/definitions/DecisionRef" },
-                minItems: 0
-              },
-              allocationRequirement: {
-                enum: ["truthful-review", "allocated-numeric-score"]
-              }
-            },
-            required: [
-              "kind",
-              "id",
-              "submission",
-              "question",
-              "applicabilityDecisions",
-              "allocationRequirement"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "mathematics" },
-              id: { $ref: "#/definitions/CheckId" },
-              claim: { $ref: "#/definitions/Fragment" },
-              attempt: { $ref: "#/definitions/ArtifactRef" },
-              requiredVerdict: { const: "supported" },
-              requiredStrength: {
-                enum: ["reasoned-review", "checked-formal-artifact"]
-              }
-            },
-            required: [
-              "kind",
-              "id",
-              "claim",
-              "attempt",
-              "requiredVerdict",
-              "requiredStrength"
-            ]
-          }
-        ]
-      },
-      EvaluationPolicy: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-review-evaluation/1" },
-          caseSet: { const: "paired-24-plus-checker-3/1" },
-          threshold: { const: "every-frozen-case" },
-          ordinaryReviewIndependence: { const: "separate-per-review-evidence" }
-        },
-        required: [
-          "protocol",
-          "caseSet",
-          "threshold",
-          "ordinaryReviewIndependence"
-        ]
-      },
-      Observation: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          reference: {
-            oneOf: [
-              { $ref: "#/definitions/EvidenceRef" },
-              { $ref: "#/definitions/ArtifactRef" },
-              { $ref: "#/definitions/DecisionRef" }
-            ]
-          },
-          role: {
-            enum: [
-              "source",
-              "artifact",
-              "question",
-              "attempt",
-              "rubric",
-              "extraction",
-              "procedure",
-              "preferences",
-              "accepted-decision",
-              "formal-import"
-            ]
-          },
-          file: { $ref: "#/definitions/LogicalFile" },
-          origin: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "direct" },
-                  binding: { $ref: "#/definitions/ByteBinding" }
-                },
-                required: ["kind", "binding"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "extracted" },
-                  original: { $ref: "#/definitions/ByteBinding" },
-                  extractor: { type: "string", minLength: 1 },
-                  version: { type: "string", minLength: 1 },
-                  recipe: {
-                    enum: ["utf8-identity/1", "pdf-text/1", "docx-text/1"]
-                  },
-                  transcript: { $ref: "#/definitions/LogicalFile" }
-                },
-                required: [
-                  "kind",
-                  "original",
-                  "extractor",
-                  "version",
-                  "recipe",
-                  "transcript"
-                ]
-              }
-            ]
-          }
-        },
-        required: ["reference", "role", "file", "origin"]
-      },
-      AcceptedDecision: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          reference: { $ref: "#/definitions/DecisionRef" },
-          status: { const: "accepted" },
-          subject: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "rubric-applicability" },
-                  module: {
-                    type: "string",
-                    pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  },
-                  component: {
-                    type: "string",
-                    pattern: "^assessment-component:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-                  },
-                  question: { $ref: "#/definitions/ByteBinding" },
-                  submission: { $ref: "#/definitions/ByteBinding" },
-                  fragment: { $ref: "#/definitions/Fragment" }
-                },
-                required: [
-                  "kind",
-                  "module",
-                  "component",
-                  "question",
-                  "submission",
-                  "fragment"
-                ]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "procedure-adaptation" },
-                  procedure: { $ref: "#/definitions/ByteBinding" },
-                  preferences: { $ref: "#/definitions/ByteBinding" },
-                  target: { $ref: "#/definitions/Target" }
-                },
-                required: ["kind", "procedure", "preferences", "target"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "verification-adaptation" },
-                  checks: {
-                    type: "array",
-                    items: { $ref: "#/definitions/CheckId" },
-                    minItems: 1
-                  },
-                  inputs: {
-                    type: "array",
-                    items: { $ref: "#/definitions/ByteBinding" },
-                    minItems: 1
-                  }
-                },
-                required: ["kind", "checks", "inputs"]
-              }
-            ]
-          },
-          judgment: { $ref: "#/definitions/LogicalFile" }
-        },
-        required: ["reference", "status", "subject", "judgment"]
-      },
-      SnapshotPacket: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-verification-observation/1" },
-          admission: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "isolated-synthetic/1" },
-                  fixtureManifest: { $ref: "#/definitions/ByteBinding" }
-                },
-                required: ["kind", "fixtureManifest"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "acquisition-handle/1" },
-                  owner: { const: "module-acquisition" },
-                  handle: { type: "string", minLength: 1 },
-                  receipt: { $ref: "#/definitions/ByteBinding" },
-                  manifest: { $ref: "#/definitions/ByteBinding" }
-                },
-                required: ["kind", "owner", "handle", "receipt", "manifest"]
-              }
-            ]
-          },
-          scope: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "supplied-bytes" },
-                  limitations: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 1
-                  }
-                },
-                required: ["kind", "limitations"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "local-read-only" },
-                  collectorRelease: { $ref: "#/definitions/ByteBinding" },
-                  before: { $ref: "#/definitions/ByteBinding" },
-                  after: { $ref: "#/definitions/ByteBinding" },
-                  physicalReadReceipt: { $ref: "#/definitions/LogicalFile" }
-                },
-                required: [
-                  "kind",
-                  "collectorRelease",
-                  "before",
-                  "after",
-                  "physicalReadReceipt"
-                ]
-              }
-            ]
-          },
-          selectedFiles: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 20
-          },
-          observations: {
-            type: "array",
-            items: { $ref: "#/definitions/Observation" },
-            minItems: 0
-          },
-          acceptedDecisions: {
-            type: "array",
-            items: { $ref: "#/definitions/AcceptedDecision" },
-            minItems: 0
-          },
-          procedurePreferences: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 1
-          }
-        },
-        required: [
-          "protocol",
-          "admission",
-          "scope",
-          "selectedFiles",
-          "observations",
-          "acceptedDecisions",
-          "procedurePreferences"
-        ]
-      },
-      SyntheticFixtureManifest: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-verification-observation/1" },
-          scope: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "supplied-bytes" },
-                  limitations: {
-                    type: "array",
-                    items: { type: "string", minLength: 1 },
-                    minItems: 1
-                  }
-                },
-                required: ["kind", "limitations"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "local-read-only" },
-                  collectorRelease: { $ref: "#/definitions/ByteBinding" },
-                  before: { $ref: "#/definitions/ByteBinding" },
-                  after: { $ref: "#/definitions/ByteBinding" },
-                  physicalReadReceipt: { $ref: "#/definitions/LogicalFile" }
-                },
-                required: [
-                  "kind",
-                  "collectorRelease",
-                  "before",
-                  "after",
-                  "physicalReadReceipt"
-                ]
-              }
-            ]
-          },
-          selectedFiles: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 20
-          },
-          observations: {
-            type: "array",
-            items: { $ref: "#/definitions/Observation" },
-            minItems: 0
-          },
-          acceptedDecisions: {
-            type: "array",
-            items: { $ref: "#/definitions/AcceptedDecision" },
-            minItems: 0
-          },
-          procedurePreferences: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 1
-          },
-          admission: {
-            type: "object",
-            additionalProperties: false,
-            properties: { kind: { const: "isolated-synthetic/1" } },
-            required: ["kind"]
-          }
-        },
-        required: [
-          "protocol",
-          "scope",
-          "selectedFiles",
-          "observations",
-          "acceptedDecisions",
-          "procedurePreferences",
-          "admission"
-        ]
-      },
-      ToolRecipe: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "latex-portable/1" },
-              engine: { const: "pdflatex" },
-              version: { type: "string", minLength: 1 },
-              binary: { $ref: "#/definitions/ByteBinding" },
-              distributionManifest: { $ref: "#/definitions/LogicalFile" },
-              arguments: {
-                const: [
-                  "-interaction=nonstopmode",
-                  "-halt-on-error",
-                  "-no-shell-escape",
-                  "-recorder"
-                ]
-              },
-              environment: { const: "latex-offline/1" }
-            },
-            required: [
-              "kind",
-              "engine",
-              "version",
-              "binary",
-              "distributionManifest",
-              "arguments",
-              "environment"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "lean4/1" },
-              engine: { const: "lean" },
-              version: { type: "string", minLength: 1 },
-              binary: { $ref: "#/definitions/ByteBinding" },
-              imports: {
-                type: "array",
-                items: { $ref: "#/definitions/LogicalFile" },
-                minItems: 0
-              },
-              axiomPolicy: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "lean-standard-no-placeholder/1" },
-                  admitted: {
-                    const: ["propext", "Quot.sound", "Classical.choice"]
-                  },
-                  incomplete: {
-                    const: "reject-sorryAx-and-unresolved-metavariables"
-                  },
-                  newAxioms: { const: "reject-any-unlisted-axiom" }
-                },
-                required: ["kind", "admitted", "incomplete", "newAxioms"]
-              },
-              arguments: { const: [] },
-              environment: { const: "lean-offline/1" }
-            },
-            required: [
-              "kind",
-              "engine",
-              "version",
-              "binary",
-              "imports",
-              "axiomPolicy",
-              "arguments",
-              "environment"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "arithmetic-check/1" },
-              engine: { const: "exact-rational" },
-              version: { const: "1" },
-              limits: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  maximumOperations: {
-                    type: "integer",
-                    minimum: 0,
-                    maximum: 9007199254740991
-                  }
-                },
-                required: ["maximumOperations"]
-              }
-            },
-            required: ["kind", "engine", "version", "limits"]
-          }
-        ]
-      },
-      ReleasePacket: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-verification-release/1" },
-          nodeMajor: { const: 24 },
-          sources: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                path: { type: "string", minLength: 1 },
-                identity: {
-                  oneOf: [
-                    {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "git" },
-                        gitBlob: { type: "string", pattern: "^[a-f0-9]{40}$" }
-                      },
-                      required: ["kind", "gitBlob"]
-                    },
-                    {
-                      type: "object",
-                      additionalProperties: false,
-                      properties: {
-                        kind: { const: "private-contract" },
-                        binding: { $ref: "#/definitions/ByteBinding" }
-                      },
-                      required: ["kind", "binding"]
-                    }
-                  ]
-                },
-                content: { $ref: "#/definitions/FrozenBytes" }
-              },
-              required: ["path", "identity", "content"]
-            },
-            minItems: 1
-          },
-          lockfile: { $ref: "#/definitions/FrozenBytes" },
-          schemas: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 1
-          },
-          templates: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 1
-          },
-          runner: { $ref: "#/definitions/FrozenBytes" },
-          runtimeDescriptor: { $ref: "#/definitions/FrozenBytes" },
-          toolRecipes: {
-            type: "array",
-            items: { $ref: "#/definitions/ToolRecipe" },
-            minItems: 0
-          }
-        },
-        required: [
-          "protocol",
-          "nodeMajor",
-          "sources",
-          "lockfile",
-          "schemas",
-          "templates",
-          "runner",
-          "runtimeDescriptor",
-          "toolRecipes"
-        ]
-      },
-      InstalledReleaseAnchor: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "installed-module-verification-release/1" },
-          release: { $ref: "#/definitions/ByteBinding" },
-          runner: { $ref: "#/definitions/ByteBinding" },
-          runtimeDescriptor: { $ref: "#/definitions/ByteBinding" },
-          sources: { $ref: "#/definitions/ByteBinding" },
-          schemas: { $ref: "#/definitions/ByteBinding" },
-          templates: { $ref: "#/definitions/ByteBinding" },
-          toolRecipes: { $ref: "#/definitions/ByteBinding" }
-        },
-        required: [
-          "protocol",
-          "release",
-          "runner",
-          "runtimeDescriptor",
-          "sources",
-          "schemas",
-          "templates",
-          "toolRecipes"
-        ]
-      },
-      OwnerEvidence: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "owner-evidence" },
-          owner: {
-            enum: [
-              "controls",
-              "graph",
-              "facts",
-              "naming",
-              "conformance",
-              "activity",
-              "compilation"
-            ]
-          },
-          diagnostics: { $ref: "#/definitions/FrozenBytes" },
-          subject: { $ref: "#/definitions/ByteBinding" }
-        },
-        required: ["kind", "owner", "diagnostics", "subject"]
-      },
-      Prerequisite: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "missing-review" },
-              check: { $ref: "#/definitions/CheckId" },
-              request: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "check", "request"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unresolved-applicability" },
-              check: { $ref: "#/definitions/CheckId" },
-              fragment: { $ref: "#/definitions/Fragment" }
-            },
-            required: ["kind", "check", "fragment"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "missing-subject" },
-              check: { $ref: "#/definitions/CheckId" },
-              reference: {
-                oneOf: [
-                  { $ref: "#/definitions/EvidenceRef" },
-                  { $ref: "#/definitions/ArtifactRef" }
-                ]
-              }
-            },
-            required: ["kind", "check", "reference"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "allocation-required" },
-              check: { $ref: "#/definitions/CheckId" },
-              criterion: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              required: { const: "allocated-numeric-score" }
-            },
-            required: ["kind", "check", "criterion", "required"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unavailable-tool" },
-              check: { $ref: "#/definitions/CheckId" },
-              recipe: { enum: ["latex-portable/1", "lean4/1"] }
-            },
-            required: ["kind", "check", "recipe"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unsupported-recipe" },
-              check: { $ref: "#/definitions/CheckId" },
-              requested: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "check", "requested"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "native-workflow-unmet" },
-              check: { $ref: "#/definitions/CheckId" },
-              owner: { $ref: "#/definitions/OwnerEvidence" }
-            },
-            required: ["kind", "check", "owner"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "review-independence-unmet" },
-              check: { $ref: "#/definitions/CheckId" },
-              provenance: { $ref: "#/definitions/Provenance" }
-            },
-            required: ["kind", "check", "provenance"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "evaluation-missing" },
-              policy: { $ref: "#/definitions/EvaluationPolicy" }
-            },
-            required: ["kind", "policy"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "evaluation-stale" },
-              expected: { $ref: "#/definitions/ByteBinding" },
-              observed: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "expected", "observed"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "evaluation-failed" },
-              report: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "report"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: { kind: { const: "kit-missing" } },
-            required: ["kind"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: { kind: { const: "proof-missing" } },
-            required: ["kind"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "incomplete-coverage" },
-              checks: {
-                type: "array",
-                items: { $ref: "#/definitions/CheckId" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "checks"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "formal-import-missing" },
-              check: { $ref: "#/definitions/CheckId" },
-              path: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "check", "path"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "correspondence-unmet" },
-              check: { $ref: "#/definitions/CheckId" },
-              theorem: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "check", "theorem"]
-          }
-        ]
-      },
-      Refusal: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "malformed-packet" },
-              diagnostics: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              }
-            },
-            required: ["kind", "diagnostics"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unsupported-version" },
-              schema: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "schema"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unsupported-admission" },
-              admission: { const: "acquisition-handle/1" }
-            },
-            required: ["kind", "admission"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "stale-input" },
-              subject: { type: "string", minLength: 1 },
-              expected: { $ref: "#/definitions/ByteBinding" },
-              observed: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "subject", "expected", "observed"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "binding-mismatch" },
-              subject: { type: "string", minLength: 1 },
-              expected: { $ref: "#/definitions/ByteBinding" },
-              observed: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "subject", "expected", "observed"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "owner-refused" },
-              evidence: { $ref: "#/definitions/OwnerEvidence" }
-            },
-            required: ["kind", "evidence"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "packet-overflow" },
-              direction: { enum: ["request", "response"] },
-              actualBytes: {
-                type: "integer",
-                minimum: 0,
-                maximum: 9007199254740991
-              },
-              limitBytes: {
-                type: "integer",
-                minimum: 0,
-                maximum: 9007199254740991
-              }
-            },
-            required: ["kind", "direction", "actualBytes", "limitBytes"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unsafe-output" },
-              reason: {
-                enum: [
-                  "existing-output",
-                  "link",
-                  "traversal",
-                  "foreign-claim",
-                  "changed-claim"
-                ]
-              }
-            },
-            required: ["kind", "reason"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "untrusted-release" },
-              expected: { $ref: "#/definitions/ByteBinding" },
-              observed: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "expected", "observed"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "untrusted-fixture" },
-              expectedFixtures: {
-                type: "array",
-                items: { $ref: "#/definitions/ByteBinding" },
-                minItems: 0
-              },
-              observed: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "expectedFixtures", "observed"]
-          }
-        ]
-      },
-      ReleaseAuthorityResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "authorized-release" },
-              release: { $ref: "#/definitions/ReleasePacket" },
-              anchor: { $ref: "#/definitions/InstalledReleaseAnchor" }
-            },
-            required: ["kind", "release", "anchor"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "refused" },
-              refusal: { $ref: "#/definitions/Refusal" }
-            },
-            required: ["kind", "refusal"]
-          }
-        ]
-      },
-      SyntheticAuthorityResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "authorized-synthetic" },
-              snapshot: { $ref: "#/definitions/SnapshotPacket" },
-              manifest: { $ref: "#/definitions/ByteBinding" }
-            },
-            required: ["kind", "snapshot", "manifest"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "refused" },
-              refusal: { $ref: "#/definitions/Refusal" }
-            },
-            required: ["kind", "refusal"]
-          }
-        ]
-      },
-      PlanPrerequisite: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unresolved-applicability" },
-              check: { $ref: "#/definitions/CheckId" },
-              fragment: { $ref: "#/definitions/Fragment" }
-            },
-            required: ["kind", "check", "fragment"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "missing-subject" },
-              check: { $ref: "#/definitions/CheckId" },
-              reference: {
-                oneOf: [
-                  { $ref: "#/definitions/EvidenceRef" },
-                  { $ref: "#/definitions/ArtifactRef" }
-                ]
-              }
-            },
-            required: ["kind", "check", "reference"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "allocation-required" },
-              check: { $ref: "#/definitions/CheckId" },
-              criterion: {
-                type: "string",
-                pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-              },
-              required: { const: "allocated-numeric-score" }
-            },
-            required: ["kind", "check", "criterion", "required"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unsupported-recipe" },
-              check: { $ref: "#/definitions/CheckId" },
-              requested: { type: "string", minLength: 1 }
-            },
-            required: ["kind", "check", "requested"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "native-workflow-unmet" },
-              check: { $ref: "#/definitions/CheckId" },
-              owner: { $ref: "#/definitions/OwnerEvidence" }
-            },
-            required: ["kind", "check", "owner"]
-          }
-        ]
-      },
-      Plan: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-verification-plan/1" },
-          module: {
-            type: "string",
-            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-          },
-          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
-          selectedHead: { $ref: "#/definitions/ByteBinding" },
-          selectedGeneration: { $ref: "#/definitions/ByteBinding" },
-          inputManifest: { $ref: "#/definitions/ByteBinding" },
-          procedurePreferences: { $ref: "#/definitions/ByteBinding" },
-          acceptedDecisions: { $ref: "#/definitions/ByteBinding" },
-          runtimeRelease: { $ref: "#/definitions/ByteBinding" },
-          entryTemplate: { $ref: "#/definitions/ByteBinding" },
-          evaluationPolicy: { $ref: "#/definitions/EvaluationPolicy" },
-          checks: {
-            type: "array",
-            items: { $ref: "#/definitions/Check" },
-            minItems: 1
-          },
-          prerequisites: {
-            type: "array",
-            items: { $ref: "#/definitions/PlanPrerequisite" },
-            minItems: 0
-          }
-        },
-        required: [
-          "protocol",
-          "module",
-          "moduleCode",
-          "selectedHead",
-          "selectedGeneration",
-          "inputManifest",
-          "procedurePreferences",
-          "acceptedDecisions",
-          "runtimeRelease",
-          "entryTemplate",
-          "evaluationPolicy",
-          "checks",
-          "prerequisites"
-        ]
-      },
-      ManifestEntry: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          path: { type: "string", minLength: 1 },
-          binding: { $ref: "#/definitions/ByteBinding" }
-        },
-        required: ["path", "binding"]
-      },
-      KitManifest: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-verification-kit/1" },
-          plan: { $ref: "#/definitions/ByteBinding" },
-          runtimeRelease: { $ref: "#/definitions/ByteBinding" },
-          files: {
-            type: "array",
-            items: { $ref: "#/definitions/ManifestEntry" },
-            minItems: 1
-          }
-        },
-        required: ["protocol", "plan", "runtimeRelease", "files"]
-      },
-      KitPacket: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          plan: { $ref: "#/definitions/Plan" },
-          releaseAuthority: { $ref: "#/definitions/InstalledReleaseAnchor" },
-          files: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 1
-          },
-          manifest: { $ref: "#/definitions/KitManifest" },
-          digest: { $ref: "#/definitions/ByteBinding" }
-        },
-        required: ["plan", "releaseAuthority", "files", "manifest", "digest"]
-      },
-      CheckedFormalRecord: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          kind: { const: "formal-checked" },
-          check: { $ref: "#/definitions/CheckId" },
-          recipe: { const: "lean4/1" },
-          artifact: { $ref: "#/definitions/ByteBinding" },
-          importManifest: { $ref: "#/definitions/ByteBinding" },
-          binary: { $ref: "#/definitions/ByteBinding" },
-          version: { type: "string", minLength: 1 },
-          theorem: { type: "string", minLength: 1 },
-          extractedStatement: { $ref: "#/definitions/ByteBinding" },
-          dependencyClosure: { $ref: "#/definitions/ByteBinding" },
-          extractedAxioms: { $ref: "#/definitions/ByteBinding" },
-          acceptedAssumptions: {
-            type: "array",
-            items: {
-              type: "string",
-              pattern: "^[a-z][a-z0-9-]*:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
-            },
-            minItems: 0
-          },
-          axiomPolicy: { const: "lean-standard-no-placeholder/1" },
-          transcript: { $ref: "#/definitions/ByteBinding" },
-          exitCode: { const: 0 },
-          correspondenceReview: { $ref: "#/definitions/ByteBinding" }
-        },
-        required: [
-          "kind",
-          "check",
-          "recipe",
-          "artifact",
-          "importManifest",
-          "binary",
-          "version",
-          "theorem",
-          "extractedStatement",
-          "dependencyClosure",
-          "extractedAxioms",
-          "acceptedAssumptions",
-          "axiomPolicy",
-          "transcript",
-          "exitCode",
-          "correspondenceReview"
-        ]
-      },
-      CheckResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "observed" },
-              check: { $ref: "#/definitions/CheckId" },
-              evidence: {
-                type: "array",
-                items: { $ref: "#/definitions/ByteBinding" },
-                minItems: 1
-              },
-              claim: {
-                enum: [
-                  "controls",
-                  "naming",
-                  "artifact",
-                  "build-executed",
-                  "pure-workflow-contract"
-                ]
-              }
-            },
-            required: ["kind", "check", "evidence", "claim"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "review-contract-valid" },
-              check: { $ref: "#/definitions/CheckId" },
-              review: { $ref: "#/definitions/ByteBinding" },
-              provenance: { $ref: "#/definitions/Provenance" },
-              limitations: {
-                type: "array",
-                items: { type: "string", minLength: 1 },
-                minItems: 1
-              }
-            },
-            required: ["kind", "check", "review", "provenance", "limitations"]
-          },
-          { $ref: "#/definitions/CheckedFormalRecord" },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unmet" },
-              prerequisite: { $ref: "#/definitions/Prerequisite" }
-            },
-            required: ["kind", "prerequisite"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "failed" },
-              check: { $ref: "#/definitions/CheckId" },
-              reason: {
-                enum: [
-                  "owner-finding",
-                  "build-failed",
-                  "artifact-mismatch",
-                  "review-contract-invalid",
-                  "claim-refuted",
-                  "claim-incomplete",
-                  "circular-support",
-                  "axiom-policy",
-                  "formal-check-failed"
-                ]
-              },
-              evidence: {
-                type: "array",
-                items: { $ref: "#/definitions/ByteBinding" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "check", "reason", "evidence"]
-          }
-        ]
-      },
-      RunProof: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-verification-run/1" },
-          kit: { $ref: "#/definitions/ByteBinding" },
-          inputManifest: { $ref: "#/definitions/ByteBinding" },
-          runtimeRelease: { $ref: "#/definitions/ByteBinding" },
-          scope: { enum: ["supplied-bytes", "local-read-only"] },
-          reviews: {
-            type: "array",
-            items: { $ref: "#/definitions/ByteBinding" },
-            minItems: 0
-          },
-          results: {
-            type: "array",
-            items: { $ref: "#/definitions/CheckResult" },
-            minItems: 1
-          },
-          evidenceFiles: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 1
-          },
-          cleanup: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "pending" },
-                  claim: { $ref: "#/definitions/ByteBinding" }
-                },
-                required: ["kind", "claim"]
-              },
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  kind: { const: "retained" },
-                  claim: { $ref: "#/definitions/ByteBinding" },
-                  teardown: { $ref: "#/definitions/ByteBinding" },
-                  evidenceReadback: { $ref: "#/definitions/ByteBinding" }
-                },
-                required: ["kind", "claim", "teardown", "evidenceReadback"]
-              }
-            ]
-          }
-        },
-        required: [
-          "protocol",
-          "kit",
-          "inputManifest",
-          "runtimeRelease",
-          "scope",
-          "reviews",
-          "results",
-          "evidenceFiles",
-          "cleanup"
-        ]
-      },
-      CompileResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "compiled" },
-              kit: { $ref: "#/definitions/KitPacket" }
-            },
-            required: ["kind", "kit"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unmet" },
-              prerequisites: {
-                type: "array",
-                items: { $ref: "#/definitions/Prerequisite" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "prerequisites"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "refused" },
-              refusal: { $ref: "#/definitions/Refusal" }
-            },
-            required: ["kind", "refusal"]
-          }
-        ]
-      },
-      RunResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "recorded" },
-              proof: { $ref: "#/definitions/RunProof" }
-            },
-            required: ["kind", "proof"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "review-required" },
-              proof: { $ref: "#/definitions/RunProof" },
-              requests: {
-                type: "array",
-                items: { $ref: "#/definitions/LogicalFile" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "proof", "requests"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "retained-locally" },
-              runHandle: { type: "string", minLength: 1 },
-              proof: { $ref: "#/definitions/ByteBinding" },
-              receipt: { $ref: "#/definitions/ByteBinding" },
-              completeBytes: {
-                type: "integer",
-                minimum: 0,
-                maximum: 9007199254740991
-              }
-            },
-            required: [
-              "kind",
-              "runHandle",
-              "proof",
-              "receipt",
-              "completeBytes"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "run-interrupted" },
-              runHandle: { type: "string", pattern: "^[a-f0-9]{64}$" },
-              failure: { $ref: "#/definitions/Refusal" },
-              receipt: {
-                anyOf: [
-                  { $ref: "#/definitions/ByteBinding" },
-                  { type: "null" }
-                ]
-              }
-            },
-            required: ["kind", "runHandle", "failure", "receipt"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "refused" },
-              refusal: { $ref: "#/definitions/Refusal" }
-            },
-            required: ["kind", "refusal"]
-          }
-        ]
-      },
-      DoctorResult: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "healthy" },
-              kit: { $ref: "#/definitions/ByteBinding" },
-              tools: {
-                type: "array",
-                items: { $ref: "#/definitions/ByteBinding" },
-                minItems: 0
-              },
-              observationScope: { enum: ["supplied-bytes", "local-read-only"] }
-            },
-            required: ["kind", "kit", "tools", "observationScope"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unmet" },
-              prerequisites: {
-                type: "array",
-                items: { $ref: "#/definitions/Prerequisite" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "prerequisites"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "refused" },
-              refusal: { $ref: "#/definitions/Refusal" }
-            },
-            required: ["kind", "refusal"]
-          }
-        ]
-      },
-      Readiness: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "candidate-ready" },
-              scope: { const: "isolated-candidate" },
-              kit: { $ref: "#/definitions/ByteBinding" },
-              proof: { $ref: "#/definitions/ByteBinding" },
-              acceptedEvaluation: { $ref: "#/definitions/ByteBinding" },
-              judgmentStatus: {
-                const: "attributed-with-separate-context-evidence"
-              }
-            },
-            required: [
-              "kind",
-              "scope",
-              "kit",
-              "proof",
-              "acceptedEvaluation",
-              "judgmentStatus"
-            ]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "unmet" },
-              prerequisites: {
-                type: "array",
-                items: { $ref: "#/definitions/Prerequisite" },
-                minItems: 1
-              }
-            },
-            required: ["kind", "prerequisites"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              kind: { const: "refused" },
-              refusal: { $ref: "#/definitions/Refusal" }
-            },
-            required: ["kind", "refusal"]
-          }
-        ]
-      },
-      EvaluationReceipt: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "module-review-evaluation/1" },
-          policy: { $ref: "#/definitions/EvaluationPolicy" },
-          runtimeRelease: { $ref: "#/definitions/ByteBinding" },
-          evaluatedKits: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                kit: { $ref: "#/definitions/ByteBinding" },
-                files: {
-                  type: "array",
-                  items: { $ref: "#/definitions/ManifestEntry" },
-                  minItems: 1
-                }
-              },
-              required: ["kit", "files"]
-            },
-            minItems: 1
-          },
-          oracleManifest: { $ref: "#/definitions/ByteBinding" },
-          referenceDerivations: {
-            type: "array",
-            items: { $ref: "#/definitions/ByteBinding" },
-            minItems: 24
-          },
-          referenceAdjudication: { $ref: "#/definitions/ByteBinding" },
-          freezeEvent: { $ref: "#/definitions/ByteBinding" },
-          reviewerInvocations: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 24
-          },
-          contextLineage: { $ref: "#/definitions/LogicalFile" },
-          allowedInputs: { $ref: "#/definitions/LogicalFile" },
-          actualToolReads: { $ref: "#/definitions/LogicalFile" },
-          responses: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 24
-          },
-          scorerReport: { $ref: "#/definitions/LogicalFile" },
-          checkerReports: {
-            type: "array",
-            items: { $ref: "#/definitions/LogicalFile" },
-            minItems: 3
-          },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 1
-          }
-        },
-        required: [
-          "protocol",
-          "policy",
-          "runtimeRelease",
-          "evaluatedKits",
-          "oracleManifest",
-          "referenceDerivations",
-          "referenceAdjudication",
-          "freezeEvent",
-          "reviewerInvocations",
-          "contextLineage",
-          "allowedInputs",
-          "actualToolReads",
-          "responses",
-          "scorerReport",
-          "checkerReports",
-          "limitations"
-        ]
-      },
-      AcceptedManifest: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "accepted-module-review-evaluation/1" },
-          receipt: { $ref: "#/definitions/ByteBinding" },
-          oracleManifest: { $ref: "#/definitions/ByteBinding" },
-          runtimeRelease: { $ref: "#/definitions/ByteBinding" },
-          evaluatedKits: {
-            type: "array",
-            items: { $ref: "#/definitions/ByteBinding" },
-            minItems: 1
-          },
-          acceptanceJudgment: { $ref: "#/definitions/LogicalFile" },
-          retainedContextJudgments: {
-            const: "coordinator-authority-and-context-separation-not-offline-authenticated"
-          }
-        },
-        required: [
-          "protocol",
-          "receipt",
-          "oracleManifest",
-          "runtimeRelease",
-          "evaluatedKits",
-          "acceptanceJudgment",
-          "retainedContextJudgments"
-        ]
-      },
-      IndividualReviewAcceptance: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          protocol: { const: "accepted-individual-review-contexts/1" },
-          reviews: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                request: { $ref: "#/definitions/ByteBinding" },
-                response: { $ref: "#/definitions/ByteBinding" },
-                contextManifest: { $ref: "#/definitions/ByteBinding" },
-                actualToolReads: { $ref: "#/definitions/ByteBinding" },
-                separateDerivation: { $ref: "#/definitions/ByteBinding" },
-                acceptedJudgment: { $ref: "#/definitions/ByteBinding" }
-              },
-              required: [
-                "request",
-                "response",
-                "contextManifest",
-                "actualToolReads",
-                "separateDerivation",
-                "acceptedJudgment"
-              ]
-            },
-            minItems: 1
-          },
-          limitations: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            minItems: 1
-          }
-        },
-        required: ["protocol", "reviews", "limitations"]
-      },
-      WireAction: {
-        oneOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              action: { const: "compile" },
-              snapshot: { $ref: "#/definitions/SnapshotPacket" }
-            },
-            required: ["action", "snapshot"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              action: { const: "run" },
-              snapshot: { $ref: "#/definitions/SnapshotPacket" },
-              kit: { $ref: "#/definitions/KitPacket" },
-              reviews: {
-                type: "array",
-                items: { $ref: "#/definitions/ReviewPacket" },
-                minItems: 0
-              }
-            },
-            required: ["action", "snapshot", "kit", "reviews"]
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              action: { const: "ready" },
-              snapshot: { $ref: "#/definitions/SnapshotPacket" },
-              kit: {
-                oneOf: [{ $ref: "#/definitions/KitPacket" }, { type: "null" }]
-              },
-              proof: {
-                oneOf: [{ $ref: "#/definitions/RunProof" }, { type: "null" }]
-              }
-            },
-            required: ["action", "snapshot", "kit", "proof"]
-          }
-        ]
-      }
-    }
-  }
-];
-
-// src/controls/module-data-formats.ts
-function nativeNulFreeBytes(value) {
-  const bytes = Buffer.from(value, "base64");
-  return bytes.length > 0 && !bytes.includes(0) && bytes.toString("base64") === value;
-}
-function moduleCalendarDate(value) {
-  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
-  const year = Number(value.slice(0, 4));
-  const month = Number(value.slice(5, 7));
-  const day = Number(value.slice(8, 10));
-  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  const maximum = days[month - 1];
-  return maximum !== void 0 && day >= 1 && day <= maximum;
-}
-
-// src/controls/activity-packets.ts
-init_strict_json();
-var ajv2 = new import_ajv2.Ajv({ strict: true, allErrors: true });
-ajv2.addFormat("module-calendar-date", moduleCalendarDate);
-ajv2.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
-ajv2.addFormat("publication-base64", canonicalBase64);
-for (const schema of [...controlSchemas, ...activitySchemas])
-  ajv2.addSchema(schema);
-
-// src/controls/index.ts
-init_canonical_json();
-
-// src/controls/read-controls.ts
-init_value_shape();
-init_evidence();
-
-// src/curation/read-curation-register.ts
-init_value_shape();
-
-// src/controls/legacy/read-module-controls.ts
-init_control_paths();
-init_control_document();
-init_source_map();
-init_value_shape();
-init_evidence();
-init_types();
-
-// src/controls/schema-registry.ts
-var import_ajv3 = __toESM(require_ajv(), 1);
-
-// src/controls/generated/verification-dependencies.ts
-var verificationDependencies = {
-  $id: "urn:academic-os:publication-contract:1",
-  definitions: {
-    ByteBinding: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
-        byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-      },
-      required: ["byteLength", "byteSha256"]
-    },
-    FrozenBytes: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
-        byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-        bytesBase64: { type: "string", format: "publication-base64" }
-      },
-      required: ["byteLength", "byteSha256", "bytesBase64"]
-    }
-  }
-};
-
-// src/controls/generated/supported-controls.ts
-var supportedControlSchemas = [
-  {
-    role: "definition",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "profile",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "evidence",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "artifacts",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "source-map",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  { role: "terms", schema: "urn:academic-os:module-data:1", schemaVersion: 1 },
-  {
-    role: "decisions",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "preferences",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "learning-records",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "revisit",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "glossary",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "resources",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "textbooks",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "curation",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "provider-mirrors",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "verification",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "learning-workspace",
-    schema: "urn:academic-os:module-data:1",
-    schemaVersion: 1
-  },
-  {
-    role: "verification",
-    schema: "urn:academic-os:module-data:2",
-    schemaVersion: 2
-  },
-  {
-    role: "learning-records",
-    schema: "urn:academic-os:module-data:2",
-    schemaVersion: 2
-  },
-  {
-    role: "module-identity",
-    schema: "urn:academic-os:module-identity:1",
-    schemaVersion: 1
-  }
-];
-
-// src/controls/schema-registry.ts
-init_types();
-init_canonical_json();
-init_record_schema_registry();
-var headSchemaId = "urn:academic-os:module-head:1";
-var generationSchemaId = "urn:academic-os:control-generation:1";
-var identitySchemaId = "urn:academic-os:module-identity:1";
-var moduleDataGenerationSchemaId = "urn:academic-os:control-generation:2";
-var moduleDataSchemaId = "urn:academic-os:module-data:1";
-var ajv3 = new import_ajv3.Ajv({ allErrors: true, strict: true, validateFormats: true });
-ajv3.addFormat("publication-base64", canonicalBase64);
-ajv3.addFormat("module-calendar-date", moduleCalendarDate);
-ajv3.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
-for (const schema of [
-  ...controlSchemas,
-  ...activitySchemas,
-  verificationDependencies
-])
-  ajv3.addSchema(schema);
-var validateHead = validator(headSchemaId);
-var validateGeneration = validator(generationSchemaId);
-var validateIdentity = validator(identitySchemaId);
-var validateModuleDataGeneration = validator(
-  moduleDataGenerationSchemaId
-);
-var validateModuleData = validator(moduleDataSchemaId);
-var dataValidators = new Map(
-  supportedControlSchemas.filter((entry) => entry.role !== "module-identity").map((entry) => [
-    entry.schema,
-    validator(entry.schema)
-  ])
-);
-var validateSupportedModuleData = ajv3.compile({
-  oneOf: [...dataValidators.keys()].map(($ref) => ({ $ref }))
-});
-function validator(id) {
-  const validate = ajv3.getSchema(id);
-  if (validate === void 0)
-    throw new Error(`Missing built-in control schema ${id}.`);
-  return validate;
-}
-
-// src/controls/validate-module-graph.ts
-init_value_shape();
-
-// src/controls/verification-reviews.ts
-init_canonical_json();
-
-// src/controls/verification-facts.ts
-init_canonical_json();
-
-// src/controls/validate-module-graph.ts
-init_types();
-
-// src/controls/read-controls.ts
-init_strict_json();
-init_types();
-init_safe_relative_path();
-init_safe_relative_path();
-init_authority_paths();
-init_authority_paths();
-
-// src/controls/activity-closure.ts
-init_canonical_json();
-
-// src/controls/activity-registry.ts
-init_canonical_json();
-var activityProcedureRegistry = [
-  {
-    bindingId: "retained-teaching-b7c02313d12d84eb",
-    moduleCode: "CC0001",
-    procedureSha256: "b7c02313d12d84eb98106ac08a027d97c3b42d0506e36f3c50b592e23e8d9d8f",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-f51e5b6a849698e9",
-    moduleCode: "MH1100",
-    procedureSha256: "f51e5b6a849698e987d355a17acd1c0d7f108e1ba70c0edb304c8544a58466bb",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-9607e8d9f95507c9",
-    moduleCode: "MH1200",
-    procedureSha256: "9607e8d9f95507c9595ef6a689fb6fc67f057583a756380594d0072a606b391f",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-a9ce79b445e9ddda",
-    moduleCode: "MH1300",
-    procedureSha256: "a9ce79b445e9ddda608cbb1a1bb642c51028ad486790ee0fcf1c247991e41eba",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-acbb6bfa23f3e388",
-    moduleCode: "PH1104",
-    procedureSha256: "acbb6bfa23f3e38861076620b6018b72430743871274b3d5da940f4591518233",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-0214ed5838795627",
-    moduleCode: "PH1198",
-    procedureSha256: "0214ed583879562741b6cffcdcab0b8354ce37b326ccae73d62b39fb8ed062d3",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-c7cb155a6a6b77ba",
-    moduleCode: "PS0001",
-    procedureSha256: "c7cb155a6a6b77ba9a7976cfee331e4476ec5df3164db0e8452515ced6fc1773",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-4b0c33a277d482d0",
-    moduleCode: "CC0003",
-    procedureSha256: "4b0c33a277d482d0d24594dd05acf60d9f6e349e87a62c2fd95ccde1e19002cb",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-ed780c5a74530194",
-    moduleCode: "CC0015",
-    procedureSha256: "ed780c5a745301946687236c9cc9cf13b7067d78cafcfeef50fa0697f8077888",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-f7234b941b6e26c7",
-    moduleCode: "CL0101",
-    procedureSha256: "f7234b941b6e26c7b7459310a39fc6ecf8f70bed92acb971240abdf74b4d4a1e",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-dce461f6afe476ff",
-    moduleCode: "MH1101",
-    procedureSha256: "dce461f6afe476fff8c07cb38f91cc0eb95a2c4766f9b8716966a8717cb7bee1",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-0c925aab4bc650f7",
-    moduleCode: "MH1201",
-    procedureSha256: "0c925aab4bc650f7ef6c53d1feacd5d2b502f61401e741b5c4efe52f937ead1c",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-c257c6609a8dc1e0",
-    moduleCode: "MH2220",
-    procedureSha256: "c257c6609a8dc1e0eccc8d43e995b63cfac36593181e3218993ff108eb335717",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-e76be7fe327087d7",
-    moduleCode: "PH1106",
-    procedureSha256: "e76be7fe327087d7b0f2ce5b83f3637b726be6987be6ece231bf51fb562be80a",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-aafea210b40b6156",
-    moduleCode: "PH1107",
-    procedureSha256: "aafea210b40b6156dd5a942e3183bf52ea6d7434d30888304e20c327c4825a90",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-7a782a2e7c912b24",
-    moduleCode: "PS0002",
-    procedureSha256: "7a782a2e7c912b249336a12ea1df22f8d94ee2b2fbf2db032d08b362816907f5",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-0e978669a40008f7",
-    moduleCode: "CC0006",
-    procedureSha256: "0e978669a40008f7c6e7f9bbf87f93462658397601221891039f15aeaa0bd210",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-9a4e411834d08663",
-    moduleCode: "MH2100",
-    procedureSha256: "9a4e411834d08663e20e502b6bef465a2d9f2bd6353b97f920a5fbe6c7e73e88",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-996cc61c9a433470",
-    moduleCode: "MH2500",
-    procedureSha256: "996cc61c9a4334700b04e364b586a48e9b1b99902142606529f10206e4d9e5a6",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-4642388804a1716a",
-    moduleCode: "MH3210",
-    procedureSha256: "4642388804a1716ab4472087810766331dc8d0d042fd9835286b221a4dee990a",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-9997b035ef02b7e2",
-    moduleCode: "MH3220",
-    procedureSha256: "9997b035ef02b7e27b94bad8e1a43a18c10ec3183e4bdda0c7e34396710155ce",
-    revisionRule: "contiguous-block-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "retained-teaching-4b623aea7738941d",
-    moduleCode: "ML0004",
-    procedureSha256: "4b623aea7738941d48e3662c88909dc7a84fc3b574566d4668f64f08d48da259",
-    revisionRule: "single-topic-revision",
-    sharedId: "retained-teaching-preferences",
-    sharedVersion: "registry-1",
-    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-    local: "absent",
-    revisionOutput: "native-note-or-verified-reuse",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "synthetic-retained-revision-1",
-    moduleCode: "ABCD1234A",
-    procedureSha256: "efac3f583add0914d4a1149e5868bc7e46cb8ffbce14b0876bc07af0aaee9a64",
-    revisionRule: "single-topic-revision",
-    sharedId: "synthetic-preferences",
-    sharedVersion: "1",
-    sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
-    local: "absent",
-    revisionOutput: "not-required",
-    scope: "generated-control-evidence-only"
-  },
-  {
-    bindingId: "synthetic-retained-block-revision-1",
-    moduleCode: "ABCD1234A",
-    procedureSha256: "5a89449895056d4f34a75474f33748a8ce3b4d930b434bfdd505118ccef8382c",
-    revisionRule: "contiguous-block-revision",
-    sharedId: "synthetic-preferences",
-    sharedVersion: "1",
-    sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
-    local: "absent",
-    revisionOutput: "not-required",
-    scope: "generated-control-evidence-only"
-  }
-];
-var activityRegistryDigest = digest2(activityProcedureRegistry);
-
-// src/controls/activity-preparation.ts
-init_canonical_json();
-
-// src/controls/activity-evidence.ts
-init_canonical_json();
-
-// src/controls/activity-closeout.ts
-init_canonical_json();
-
-// src/controls/module-activity.ts
-init_canonical_json();
-
-// src/migration/module-records.ts
+init_controls();
 init_record_selection();
 var legacyRecords = [
   ["definition", writtenControlPaths.definition],
@@ -28951,15 +31068,13 @@ var moduleRecordPreviewPaths = [
 var import_ajv4 = __toESM(require_ajv(), 1);
 init_definition_shape();
 init_validate_definition();
+init_controls();
 init_record_selection();
-
-// src/mounted/ensure-materialized.ts
-init_operational_error();
-import { execFile as execFile3 } from "node:child_process";
-import { promisify as promisify3 } from "node:util";
-var executeFile = promisify3(execFile3);
+init_schema_registry();
 
 // src/migration/record-activation-snapshot.ts
+init_controls();
+init_ensure_materialized();
 init_observe_module_controls();
 init_operational_error();
 
@@ -29083,15 +31198,9 @@ function isCanonicalBase64(source) {
   return Buffer.from(source, "base64").toString("base64") === source;
 }
 
-// src/mounted/resolve-target.ts
-init_is_contained_by();
-init_operational_error();
-
-// src/mounted/resolve-configured-roots.ts
-init_operational_error();
-init_is_contained_by();
-
 // src/mounted/seed-target-state.ts
+init_ensure_materialized();
+init_inventory_mounted_module();
 init_operational_error();
 
 // src/mounted/read-module-controls.ts
@@ -29099,16 +31208,8 @@ init_control_paths();
 init_operational_error();
 init_is_contained_by();
 
-// src/mounted/read-module-control-view.ts
-init_control_paths();
-init_authority_paths();
-init_canonical_json();
-init_operational_error();
-init_observe_module_controls();
-init_read_mounted_record_selection();
-init_read_selected_control();
-
 // src/mounted/seed-target-state.ts
+init_read_module_control_view();
 init_read_selected_control();
 async function createSeedOperation(root, operation) {
   const path = containedSeedPath(root, operation.path);
@@ -29121,7 +31222,7 @@ async function createSeedOperation(root, operation) {
 }
 async function optionalLstat(path) {
   try {
-    return await lstat5(path);
+    return await lstat6(path);
   } catch (error) {
     if (isNodeError(error) && error.code === "ENOENT") return void 0;
     throw error;
@@ -29145,18 +31246,18 @@ function isNodeError(error) {
 // src/cheatsheet/package-publication.ts
 async function publishCheatsheetPackage(staging, destination, checkpoint) {
   const requested = resolve4(destination);
-  const root = join10(await realpath5(dirname4(requested)), basename2(requested));
+  const root = join11(await realpath5(dirname4(requested)), basename2(requested));
   await mkdir3(root);
   const identities = /* @__PURE__ */ new Map();
   try {
-    const claim = await recordDirectoryIdentity(root, identities);
+    const claim2 = await recordDirectoryIdentity(root, identities);
     await verifyDirectories(identities);
     await createSeedOperation(root, {
       kind: "file",
       path: ".package-publication.json",
       contents: `${JSON.stringify({
         schemaVersion: 1,
-        ...claim,
+        ...claim2,
         state: "claimed; completion requires package checksums and verification"
       })}
 `
@@ -29172,7 +31273,7 @@ async function publishCheatsheetPackage(staging, destination, checkpoint) {
   }
 }
 async function copyTree(staging, destination, path, identities) {
-  for (const entry of (await readdir4(join10(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of (await readdir5(join11(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
     const child = path === "" ? entry.name : `${path}/${entry.name}`;
     await verifyDirectories(identities);
     let operation;
@@ -29181,7 +31282,7 @@ async function copyTree(staging, destination, path, identities) {
       operation = {
         kind: "file",
         path: child,
-        contentsBase64: (await readFile9(join10(staging, child))).toString(
+        contentsBase64: (await readFile9(join11(staging, child))).toString(
           "base64"
         )
       };
@@ -29190,7 +31291,7 @@ async function copyTree(staging, destination, path, identities) {
     await verifyDirectories(identities);
     await createSeedOperation(destination, operation);
     if (operation.kind === "directory") {
-      await recordDirectoryIdentity(join10(destination, child), identities);
+      await recordDirectoryIdentity(join11(destination, child), identities);
       await copyTree(staging, destination, child, identities);
     }
     await verifyDirectories(identities);
@@ -29218,7 +31319,7 @@ async function verifyDirectories(identities) {
 
 // src/cheatsheet/review-package.ts
 async function addFile(input) {
-  const destination = join11(input.root, input.path);
+  const destination = join12(input.root, input.path);
   await mkdir4(dirname5(destination), { recursive: true });
   await writeFile4(destination, input.bytes);
   input.checksums.push(
@@ -29230,7 +31331,7 @@ async function verifyChecksums(root, checksums) {
     const separator = line2.indexOf("  ");
     const expected = line2.slice(0, separator);
     const path = line2.slice(separator + 2);
-    if (sha256Bytes(await readFile10(join11(root, path))) !== expected) {
+    if (sha256Bytes(await readFile10(join12(root, path))) !== expected) {
       throw new Error(`Packaged checksum failed for ${path}.`);
     }
   }
@@ -29243,14 +31344,14 @@ async function createCheatsheetReviewPackage(input) {
   });
   assertCheatsheetReleaseReady(evidence);
   try {
-    await lstat6(input.destination);
+    await lstat7(input.destination);
     throw new Error("Review package destination already exists.");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
   const parent = dirname5(input.destination);
   await mkdir4(parent, { recursive: true });
-  const staging = join11(parent, `.cheatsheet-review-${randomUUID()}`);
+  const staging = join12(parent, `.cheatsheet-review-${randomUUID()}`);
   await mkdir4(staging);
   try {
     const checksums = [];
@@ -29358,10 +31459,10 @@ async function createCheatsheetReviewPackage(input) {
     const verification = await verifyPortableCheatsheetRelease({
       requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
       source: decodeCheatsheetText(
-        await readFile10(join11(staging, texName)),
+        await readFile10(join12(staging, texName)),
         texName
       ),
-      releasedPdf: await readFile10(join11(staging, pdfName)),
+      releasedPdf: await readFile10(join12(staging, pdfName)),
       filename: texName,
       constraints: evidence.manifest.constraints,
       requiredLabels: evidence.coverage.flatMap(
@@ -29378,14 +31479,14 @@ async function createCheatsheetReviewPackage(input) {
     });
     checksums.sort();
     await writeFile4(
-      join11(staging, "SHA256SUMS"),
+      join12(staging, "SHA256SUMS"),
       `${checksums.join("\n")}
 `,
       "utf8"
     );
     await verifyChecksums(staging, checksums);
     await writeFile4(
-      join11(staging, "README.md"),
+      join12(staging, "README.md"),
       `# Cheatsheet review package
 
 This exact package passed isolated compilation and release comparison. Recompile its single dependency-free top-level release source from this directory:

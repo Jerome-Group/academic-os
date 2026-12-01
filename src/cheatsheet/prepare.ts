@@ -27,6 +27,12 @@ export interface CheatsheetCandidate {
   role: string;
   missing: string[];
   availability: "observed" | "unavailable";
+  sourceUse?: {
+    sourceId: string;
+    artifactId: string;
+    unitId: string;
+    tutorialBlockId?: string;
+  };
   sha256?: string;
   reason?: string;
 }
@@ -97,17 +103,55 @@ export async function prepareCheatsheet(input: {
   moduleCode: string;
   assessment: string;
 }) {
+  const { selectedControl, selectedControlEvidence } = await import(
+    "../mounted/read-selected-control.js"
+  );
+  const { readMountedRecordSelection } = await import(
+    "../mounted/read-mounted-record-selection.js"
+  );
+  const selection = await readMountedRecordSelection(
+    input.moduleRoot,
+    input.moduleCode,
+  );
+  if (selection.kind === "canonical") {
+    const requested = input.assessment.trim().toLowerCase();
+    if (requested === "") throw new Error("An assessment name is required.");
+    const { readCanonicalPreparation } = await import("./prepare-canonical.js");
+    const { moduleControlPaths } = await import(
+      "../conformance/control-paths.js"
+    );
+    const { candidates, unresolved, ...context } =
+      await readCanonicalPreparation(input, selection, requested);
+    const observed = await observeSources(input.moduleRoot, candidates, [
+      ...context.controls.map(({ path }) => path),
+      ...Object.values(moduleControlPaths),
+    ]);
+    const current = await readMountedRecordSelection(
+      input.moduleRoot,
+      input.moduleCode,
+    );
+    if (
+      current.kind !== "canonical" ||
+      current.headSha256 !== selection.headSha256
+    )
+      throw new Error("Module record authority changed during observation.");
+    const remaining = [...unresolved, ...observed.unresolved];
+    return {
+      status: remaining.length > 0 ? "needs-choice" : "context-discovered",
+      ...context,
+      assessmentRequest: input.assessment,
+      candidates,
+      inventory: observed.inventory,
+      unresolved: remaining,
+      limits: [...preparationLimits],
+    };
+  }
+  const selected = selection.kind === "selected" ? selection : undefined;
   const paths = {
     profile: "00 Module Admin/00 Module Profile.md",
     definition: "00 Module Admin/10 Module Definition.yaml",
     sourceMap: "00 Module Admin/40 Source Map.yaml",
   };
-  const { readSelectedControls, selectedControl, selectedControlEvidence } =
-    await import("../mounted/read-selected-control.js");
-  const selected = await readSelectedControls(
-    input.moduleRoot,
-    input.moduleCode,
-  );
   const controls = await Promise.all(
     Object.entries(paths).map(async ([kind, path]) => ({
       kind,
@@ -149,26 +193,10 @@ export async function prepareCheatsheet(input: {
       )
     : read.units;
   const candidates = units.flatMap(declaredCandidates);
-  const digests = new Map<string, string>();
-  for (const candidate of candidates) {
-    try {
-      let digest = digests.get(candidate.path);
-      if (digest === undefined) {
-        const hash = createHash("sha256");
-        const path = await resolveModuleFile(input.moduleRoot, candidate.path);
-        for await (const chunk of createReadStream(path)) hash.update(chunk);
-        digest = hash.digest("hex");
-        digests.set(candidate.path, digest);
-      }
-      candidate.sha256 = digest;
-      candidate.availability = "observed";
-    } catch (error) {
-      candidate.reason = error instanceof Error ? error.message : String(error);
-    }
-  }
-  const inventory = await inventorySources(
+  const observed = await observeSources(
     input.moduleRoot,
-    new Set([...candidates.map(({ path }) => path), ...Object.values(paths)]),
+    candidates,
+    Object.values(paths),
   );
   const rows = firstDirectTableRows(
     sectionBody(profile, "Assessment Structure"),
@@ -205,14 +233,7 @@ export async function prepareCheatsheet(input: {
           "Assessment has explicit unknown facts; resolve those affecting scope or exam constraints.",
         ]
       : []),
-    ...(candidates.length === 0
-      ? ["Source Map has no candidate sources."]
-      : []),
-    ...(candidates.some(({ availability }) => availability === "unavailable")
-      ? [
-          "Some mapped sources are unreadable; resolve required-source gaps before authoring.",
-        ]
-      : []),
+    ...observed.unresolved,
   ];
   return {
     status: unresolved.length > 0 ? "needs-choice" : "context-discovered",
@@ -233,13 +254,54 @@ export async function prepareCheatsheet(input: {
       knownGaps: sectionBody(profile, "Known Gaps"),
     },
     candidates,
-    inventory,
+    inventory: observed.inventory,
     unresolved,
-    limits: [
-      "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
-      "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work.",
-    ],
+    limits: [...preparationLimits],
   };
+}
+
+const preparationLimits = [
+  "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
+  "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work.",
+];
+
+async function observeSources(
+  moduleRoot: string,
+  candidates: CheatsheetCandidate[],
+  controlPaths: string[],
+) {
+  const digests = new Map<string, string>();
+  for (const candidate of candidates) {
+    try {
+      let digest = digests.get(candidate.path);
+      if (digest === undefined) {
+        const hash = createHash("sha256");
+        const path = await resolveModuleFile(moduleRoot, candidate.path);
+        for await (const chunk of createReadStream(path)) hash.update(chunk);
+        digest = hash.digest("hex");
+        digests.set(candidate.path, digest);
+      }
+      candidate.sha256 = digest;
+      candidate.availability = "observed";
+    } catch (error) {
+      candidate.reason = error instanceof Error ? error.message : String(error);
+    }
+  }
+  const inventory = await inventorySources(
+    moduleRoot,
+    new Set([...candidates.map(({ path }) => path), ...controlPaths]),
+  );
+  const unresolved = [
+    ...(candidates.length === 0
+      ? ["Source Map has no candidate sources."]
+      : []),
+    ...(candidates.some(({ availability }) => availability === "unavailable")
+      ? [
+          "Some mapped sources are unreadable; resolve required-source gaps before authoring.",
+        ]
+      : []),
+  ];
+  return { inventory, unresolved };
 }
 
 function declaredCandidates({

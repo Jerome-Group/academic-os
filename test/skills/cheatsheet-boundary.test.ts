@@ -32,6 +32,8 @@ describe("the cheatsheet router skill", () => {
     assert.match(manifest, /allow_implicit_invocation: false/u);
     assert.match(skill, /docs\/40 Cheatsheet Procedure\.md/u);
     assert.match(skill, /migration read-records/u);
+    assert.match(skill, /module inspect --root <module-root> --json/u);
+    assert.match(skill, /validated-module-data/u);
     assert.doesNotMatch(
       skill,
       /10 Module Definition\.yaml|40 Source Map\.yaml/u,

@@ -10,9 +10,9 @@
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
-    "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "b086956cba2b7289b4b45fa750ec23848969a84d",
+    "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "7b01959ff098f4a4653893225aa8cb3bfb9e6399",
     "src/capabilities/catalog.ts": "cacc72c0e677cb65ac74d98c3b8c8719ddab1def",
-    "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
+    "src/cheatsheet/prepare.ts": "004f370cf7f1b6cd17884c2c2d8ae55b9c69c2d0",
     "src/cli.ts": "96884af0329729cbe0d0066729df3d8105865435",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
     "src/cohort/run-cohort-audit.ts": "0c69e4acdabf692a65fea1b4458e5c1725f55f5b",
@@ -99,9 +99,9 @@
     "test/migration/textbook-stage-cli.test.ts": "f4db44be54a456017dfda4cf2bc5805cb7f4b933",
     "test/mounted/inspect-mounted-module.test.ts": "67d619e6fb82634c2cbe1eaaf13defc120f2ae7b",
     "test/tasks/selected-task-register-store.test.ts": "5d9896de459c7cf25fce28b237f3ccd4c50059f3",
-    "skills/cheatsheet/SKILL.md": "6ae7cc12a56e8150eb482a7df96aeb97b50ff380",
+    "skills/cheatsheet/SKILL.md": "84d880288119323445badb8b76642ec50c69591c",
     "skills/cheatsheet/scripts/find-candidates.zsh": "3dd86d8acb2f09b68459da6b44dea383504fd6e9",
-    "test/skills/cheatsheet-boundary.test.ts": "8b7e8559148e3ba1a6b70820c90acaa9da846541",
+    "test/skills/cheatsheet-boundary.test.ts": "357cb9af2b0a67973bd0b7d2e1469802237a3c82",
     "src/commands/module-workspace-command.ts": "5b6898dc07333f2c401302db3db209e0b0d83451",
     "src/contract/learning-workspace.ts": "1429d6c7a1e0437896ce1f5743d9f6e418ec4f5d",
     "src/contract/load-module-contract.ts": "57d06cf2a0571d814b7c66b11719ebdf0cf008de",
@@ -120,6 +120,8 @@
     "src/migration/context-review/context-transition-graph.ts": "2e8f98b01fb65a1d8049a6f482511b20627f474b",
     "src/migration/context-review/generated/module-context-transition-plan-1.d.ts": "99f5b6e3f3b7923377bdbdce03c15e326fe03180",
     "src/migration/context-review/schemas/module-context-transition-plan-1.schema.json": "b61838d01c11901025c857f827e551dd74b4fc75",
-    "src/migration/context-preview-projection.ts": "d76c6d160d79d40cca4eed524af3755839a8fbef"
+    "src/migration/context-preview-projection.ts": "d76c6d160d79d40cca4eed524af3755839a8fbef",
+    "src/cheatsheet/prepare-canonical.ts": "e8fb244f7dd1adf15aae57f676c3eb151f3cfcd2",
+    "test/cheatsheet/prepare.test.ts": "88ed54cee2700431344f5c6947c437cf132610cf"
   }
 }

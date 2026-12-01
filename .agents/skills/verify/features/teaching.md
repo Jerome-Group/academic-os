@@ -30,6 +30,9 @@ node dist/src/cli.js capabilities verify --workflow teaching --json --log "$aos_
 
 Require both the synthetic workflow and cheatsheet journey to pass.
 Learning-material tests and preparation API/shipped-helper fixtures assert Source Map order, including numeric keys.
+The isolated shipped helper test binds a complete canonical generation and its mapped source bytes.
+It preserves typed unknown assessment facts and refuses mismatched control bytes, mixed authority
+and identity-only generations even when retained legacy controls are present.
 Portable-build fixtures reject host-local inputs and caller search-path dependencies and ignore user latexmk configuration; recorded inputs remain bound to the release and trusted TeX distribution.
 CLI journeys assert gap reporting, human/JSON output, read-only behavior, sibling retention and symlink refusal.
 Source Map assertions preserve accepted legacy paths. The exercise CLI journey selects a cross-unit review block and refuses unknown units, unavailable, linked or empty sources. Its output names `units`, never an invented single governing `unit`.

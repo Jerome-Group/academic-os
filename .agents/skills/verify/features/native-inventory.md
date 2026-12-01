@@ -50,7 +50,10 @@ The discovery journey compiles the actual core with a C++ consumer. It checks tw
 resource fork delivered in at most 65,536-byte fragments, sixteen `value_bytes` callback stops,
 unchanged descriptor count and a successful subsequent pass. Other callback stop paths and borrowed
 view lifetimes remain source-inspected premises, not exhaustive native memory-safety proof.
-Public fixtures also check files above 64 MiB, signed dates, changing directory membership and
-depth 256 versus 257. Native entry/allocation ceilings remain finite runtime bounds.
+Public fixtures also check files above 64 MiB, signed dates and depth 256 versus 257.
+The membership fixture retains a successful unchanged scan and a refusal after a deterministic
+rename between the two native walks in a disposable installation. Verify both renamed path
+diagnostics and the absent fingerprint in the retained report. Native entry and allocation
+ceilings remain finite runtime bounds.
 The two walks detect observed changes. They do not prove an atomic snapshot or safety against arbitrary hostile syscall races.
 A source fingerprint includes inode, device and change time and therefore cannot serve as copy-preservation equality.

@@ -10,22 +10,23 @@ import {
   mkdir,
   mkdtemp,
   open,
-  readFile,
   readdir,
-  rename,
+  readFile,
   realpath,
+  rename,
   symlink,
   utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { test } from "node:test";
-import { repositorySandboxFixture } from "../support/repository-fixtures.js";
 import type { NativeInventory } from "../../src/migration/native-inventory/index.js";
+import { helperBinding } from "../../src/migration/native-inventory/native/helper-binding.js";
 import { validateNativeInventory } from "../../src/migration/native-inventory/schema.js";
+import { repositorySandboxFixture } from "../support/repository-fixtures.js";
 
 const cli = fileURLToPath(new URL("../../src/cli.js", import.meta.url));
 const run = promisify(execFile);
@@ -266,36 +267,120 @@ test("native CLI refuses changed source instead of returning a stale complete fi
   );
 });
 
-test("native CLI refuses changing enumeration instead of a complete stale membership", {
+async function copyCliInstallation(installation: string): Promise<string> {
+  await mkdir(join(installation, "dist"), { recursive: true });
+  await cp(
+    fileURLToPath(new URL("../../src/", import.meta.url)),
+    join(installation, "dist/src"),
+    { recursive: true },
+  );
+  await writeFile(join(installation, "package.json"), '{"type":"module"}');
+  await symlink(resolve("node_modules"), join(installation, "node_modules"));
+  return join(installation, "dist/src/cli.js");
+}
+
+test("native CLI refuses changed membership observed between scanner passes", {
   skip: process.platform !== "darwin",
-  timeout: 15000,
-}, async () => {
-  const { root } = await fixture();
-  const large = await open(join(root, "large"), "wx");
-  await large.truncate(128 * 1024 * 1024);
-  await large.close();
+  timeout: 30000,
+}, async (context) => {
+  const { proof, root } = await fixture();
   const first = join(root, "member-a");
   const second = join(root, "member-b");
-  await writeFile(first, "membership");
-  let active = true;
-  const changing = (async () => {
-    while (active) {
-      await rename(first, second);
-      await rename(second, first);
-    }
-  })();
-  let result: Awaited<ReturnType<typeof inventory>>;
-  try {
-    result = await inventory(root);
-  } finally {
-    active = false;
-    await changing;
-  }
-  assert.equal(result.exit, 2);
-  assert.equal(result.report.complete, false);
-  assert.equal(result.report.sourceFingerprint, null);
-  assert(
-    result.report.diagnostics.some((entry) => entry.code === "source-changed"),
+  const contents = "unchanged membership bytes";
+  await writeFile(first, contents);
+  const before = await lstat(first, { bigint: true });
+  const installation = join(proof, "installation");
+  const copiedCli = await copyCliInstallation(installation);
+
+  const stable = await inventory(
+    root,
+    ["--log", join(proof, "stable.json")],
+    copiedCli,
+  );
+  assert.equal(stable.exit, 0);
+  assert.equal(stable.report.complete, true);
+  assert.equal(
+    stable.report.adapter.executableSha256,
+    helperBinding.executableSha256,
+  );
+  assert.notEqual(stable.report.sourceFingerprint, null);
+  assert.deepEqual(
+    stable.report.entries.map((entry) => entry.pathHex),
+    ["", hex("member-a")],
+  );
+
+  const native = join(
+    installation,
+    "dist/src/migration/native-inventory/native",
+  );
+  const executable = join(native, "scan.native");
+  await run("/usr/bin/xcrun", [
+    "clang",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Wno-deprecated-declarations",
+    "-I",
+    native,
+    resolve("test/migration/native-scan-membership-fixture.c"),
+    join(native, "scan-core.c"),
+    "-o",
+    executable,
+  ]);
+  const executableSha256 = sha(await readFile(executable));
+  assert.notEqual(executableSha256, helperBinding.executableSha256);
+  const unbound = await inventory(
+    root,
+    ["--log", join(proof, "unbound.json")],
+    copiedCli,
+  );
+  assert.equal(unbound.exit, 2);
+  assert.equal(unbound.report.diagnostics[0]?.code, "invalid-adapter-binding");
+  assert.equal(await readFile(first, "utf8"), contents);
+  await writeFile(
+    join(native, "helper-binding.js"),
+    `export const helperBinding = ${JSON.stringify({ ...helperBinding, executableSha256 })};\n`,
+  );
+
+  const changed = await inventory(
+    root,
+    ["--log", join(proof, "changed.json")],
+    copiedCli,
+  );
+  assert.equal(changed.exit, 2);
+  assert.equal(changed.report.outcome, "refused");
+  assert.equal(changed.report.complete, false);
+  assert.equal(changed.report.sourceFingerprint, null);
+  assert.equal(
+    changed.report.adapter.sourceSha256,
+    stable.report.adapter.sourceSha256,
+  );
+  assert.equal(changed.report.adapter.executableSha256, executableSha256);
+  assert.deepEqual(
+    changed.report.entries.map((entry) => entry.pathHex),
+    stable.report.entries.map((entry) => entry.pathHex),
+  );
+  const memberPaths = [hex("member-a"), hex("member-b")];
+  assert.deepEqual(
+    changed.report.diagnostics.filter((entry) =>
+      memberPaths.includes(entry.pathHex),
+    ),
+    memberPaths.map((pathHex) => ({
+      pathHex,
+      code: "source-changed",
+      detail:
+        "Complete membership or native representation differs between passes.",
+    })),
+  );
+  await assert.rejects(lstat(first), { code: "ENOENT" });
+  const after = await lstat(second, { bigint: true });
+  assert.equal(after.ino, before.ino);
+  assert.equal(after.dev, before.dev);
+  assert.equal(await readFile(second, "utf8"), contents);
+  context.diagnostic(
+    `Retained stable, unbound and changed membership reports under ${proof}`,
   );
 });
 
@@ -332,15 +417,7 @@ test("native CLI rejects changed bundled helper artifacts", {
 }, async () => {
   const { proof, root } = await fixture();
   const installation = join(proof, "installation");
-  await mkdir(join(installation, "dist"), { recursive: true });
-  await cp(
-    fileURLToPath(new URL("../../src/", import.meta.url)),
-    join(installation, "dist/src"),
-    { recursive: true },
-  );
-  await writeFile(join(installation, "package.json"), '{"type":"module"}');
-  await symlink(resolve("node_modules"), join(installation, "node_modules"));
-  const copiedCli = join(installation, "dist/src/cli.js");
+  const copiedCli = await copyCliInstallation(installation);
   const helper = join(
     installation,
     "dist/src/migration/native-inventory/native/scan.native",

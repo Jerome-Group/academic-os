@@ -209,7 +209,7 @@
     "test/controls/module-inspect-cli.test.ts": "6650ab6d71e54467068f51bc6527f9cc704adf85416af19925e8e1fc46493133",
     "test/controls/module-verification-fixtures.ts": "5148c11f957a399152d468b94f08c04cb3a93956b48c2e10fcfe858c5032d011",
     "test/controls/module-verification.test.ts": "9b5ff968f1818ee04da88b25ddfe51cdfd78437918aea6d9745c83747bc0d95f",
-    "test/migration/native-inventory-cli.test.ts": "55c1ef34aa426124f8a60357b02e7351592f696844f11b9d901aa7451e25c2fb",
+    "test/migration/native-inventory-cli.test.ts": "0baddff2eb18aa6af89b6049130bad8c7a70de8cde70f3e9168a951f3d3ef0f9",
     "test/migration/native-scan-core-fixture.cc": "25762434d023f008eb2c8652c24df5403a14487d4bb826bdbe565b614faba3e7",
     "test/module-activity/fixtures.ts": "bba9bc187f89a4d857f5e0a5826bfaefd800df978979f8aef99b24d202552018",
     "test/module-activity/journey.test.ts": "99fbcf866c3b5b8c78574363fbcb4cc0092a40edb547451d7ac852bf977e391c",

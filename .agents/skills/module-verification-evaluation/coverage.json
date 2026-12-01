@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "src/capabilities/checks.ts": "4b3bcd09e90bb47d864589ae550460ef7809754e48878792bc2c7705ead23e19",
+    "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
+    "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
+    "src/controls/schemas/module-verification-1.schema.json": "a40b736a1e3f866862cc530cb6680cdcf5a1207a81ccf4153b9ab71d63d48261",
+    "src/module-verification/evaluation-bytes.ts": "edfa4316dab30e2db8689421fd2c301173013e2f4aed9ce54523a551c1bb0f39",
+    "src/module-verification/evaluation-trials.ts": "54aa8cc6b31b00ce610cf1e55b260b8fcb9cf8f327613ffda54c87661bff6ff3",
+    "src/module-verification/evaluation.ts": "21e777769ac20254c02a4aa74d22240b9dfb0874133ffbf20dd92e329e81b826",
+    "test/module-verification/evaluation-invocation.test.ts": "711ed4322a937289a6127ad5174c57b5757196f00d95d92e83c86c79479e3247",
+    "test/module-verification/evaluation-trials.test.ts": "8137fa069fd48470ca05cdb4e3c0b3f17b83f68e8618b700eaf5d9f62ffe7708"
+  }
+}

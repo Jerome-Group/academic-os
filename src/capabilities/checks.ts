@@ -169,6 +169,10 @@ const workflowTests = {
     areas: ["module-activity"],
     cli: /^$/u,
   },
+  "module-verification": {
+    areas: ["module-verification"],
+    cli: /^$/u,
+  },
   discovery: {
     areas: [
       "capabilities",

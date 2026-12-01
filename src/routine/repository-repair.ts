@@ -14,7 +14,6 @@ import { isAbsolute, join } from "node:path";
 import { isContainedBy } from "../mounted/is-contained-by.js";
 import { createRepositoryRepairPorts } from "./repository-repair-adapters.js";
 import {
-  REQUIRED_REPOSITORY_CHECKS,
   type RepositoryCandidate,
   type RepositoryPullRequestState,
   type RepositoryRepairPorts,
@@ -177,11 +176,16 @@ export async function runRepositoryRepair(input: {
     reviews: RepositoryReview[],
   ): Promise<RepositoryRepairReport> {
     const remote = await ports.pullRequest(pr);
-    if (!repositoryMergeReady(remote, repairHead, base)) {
+    if (
+      remote === undefined ||
+      !repositoryMergeReady(remote, repairHead, base)
+    ) {
       await stage("publish-intent-resumed", { reviews });
       await stage("awaiting-checks", {
         code: "protected-merge-not-ready",
         reviews,
+        protection: remote?.protection ?? null,
+        checks: remote?.checks ?? [],
       });
       terminal = true;
       return result("blocked", {
@@ -193,7 +197,12 @@ export async function runRepositoryRepair(input: {
         evidence,
       });
     }
-    await stage("merge-intent", { head: repairHead, pullRequest: pr });
+    await stage("merge-intent", {
+      head: repairHead,
+      pullRequest: pr,
+      protection: remote.protection,
+      checks: remote.checks,
+    });
     mergeCommit = await ports.merge(pr, repairHead);
     if (!(await ports.merged(pr, repairHead, mergeCommit))) {
       await stage("merge-unknown", { mergeCommit });
@@ -518,6 +527,7 @@ export function repositoryMergeReady(
   head: string,
   base: string,
 ): boolean {
+  const protection = remote.protection;
   return (
     remote.open &&
     remote.owned &&
@@ -525,10 +535,30 @@ export function repositoryMergeReady(
     remote.unresolvedThreads === 0 &&
     remote.head === head &&
     remote.base === base &&
-    REQUIRED_REPOSITORY_CHECKS.every((name) =>
-      remote.checks.some(
-        (c) => c.name === name && c.head === head && c.state === "SUCCESS",
-      ),
-    )
+    protection !== null &&
+    protection.base === base &&
+    protection.requiredChecks.length > 0 &&
+    protection.requiredChecks.every((required) => {
+      const matching = remote.checks.filter(
+        (check) =>
+          check.name === required.name &&
+          (required.integrationId === null ||
+            check.kind === "status" ||
+            check.integrationId === required.integrationId),
+      );
+      return (
+        matching.some(
+          (check) =>
+            required.integrationId === null ||
+            check.integrationId === required.integrationId,
+        ) &&
+        matching.every(
+          (check) =>
+            check.head === head &&
+            check.state === "SUCCESS" &&
+            (required.integrationId === null || check.kind === "run"),
+        )
+      );
+    })
   );
 }

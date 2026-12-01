@@ -1,17 +1,22 @@
 {
   "schemaVersion": 1,
-  "sourceBase": "80708cfcf61e1012af8ef4d6e7a41da879e84f64",
+  "sourceBase": "ee9dbf74a299a82473f763b765df4df9908dbfa8",
   "sourceHashes": {
     "src/commands/routine-morning-command.ts": "41f69e0eb2b3d0e0a4628a0a190227033990c1db644248a04c54063658f40386",
     "src/commands/routine-repository-repair-command.ts": "9c1b8d82acfa9d3d1972c115d5756c38a44089a07094be3dd50261567e1b0d76",
     "src/config/generated/configuration-1.d.ts": "64fcdc033094e7d874051ec48e040877b291895288522c418a950c5741e6a6c3",
     "src/config/generated/schema.ts": "0ee1e835f7c11a121e39ab65cd53bb330c6c545c053aed0a173dd235f9f0be51",
     "src/config/schemas/configuration-1.schema.json": "4e8f42467294b6f65e87e596695ffc907f891186ba75c92632adb070c6d41ce3",
-    "src/routine/repository-repair-adapters.ts": "2e4058fb7a522fea6118180272a912f6e42d45ce9ef109cbe4fd55a2f36b9ca6",
-    "src/routine/repository-repair-types.ts": "b46e3e077def293b67669f8bd6e867e6bf398c8a058243edae489209ec3a865c",
-    "src/routine/repository-repair.ts": "950446806df6cc23967411f666ccd04888d28e81f33c1c897430e7b17203d4f8",
+    "src/routine/repository-repair-adapters.ts": "046ffc0fb7b1674c1ec2b3d3a91bac0faf735228df4a2d855f2e6e239f11d38b",
+    "src/routine/repository-repair-protected-merge.ts": "d55aab761aa6068ad0b9f6f68777dde228421fd85cacbdac986d9c816a88b0ac",
+    "src/routine/repository-repair-types.ts": "08aea6399a0092355f21bb4378fb7a0befbbc6fcecf44426f3dbd215d0d1ee3a",
+    "src/routine/repository-repair.ts": "ec33ffbe587bcaa627e3656e561c101add0eff337b13caefdb03767f68f9bdd3",
     "test/cli/routine-morning-cli.test.ts": "50d72796946cda9b17bfb600ba8a7e32c331a1157b7ec72be432932e002309e3",
     "test/config/configuration-boundary.test.ts": "0aeb11ed523194e267f4ed068beba5706b5aab6f2df87cee7d99dfc187067ed2",
-    "test/routine/repository-repair-checkout.test.ts": "63e85078631f1a98446b8e32a31bc38643f78afb15f970d5c0f919e4d6f1fb6e"
+    "test/routine/repository-repair-checkout.test.ts": "63e85078631f1a98446b8e32a31bc38643f78afb15f970d5c0f919e4d6f1fb6e",
+    "test/routine/repository-repair-conclusion.test.ts": "22865a23b18f45fec9d4c91db0cfacae03f55fac5cae93a73d2ade1762afe5fd",
+    "test/routine/repository-repair-protected-merge.test.ts": "06fdd9dd343ff01acc5f61c2f206e436a9955a8f1119752b1fa8bd8bcbdac033",
+    "test/routine/repository-repair.test.ts": "a3abcd344b669459cd59bb66907854f66ac6bb03fe876f3b5ce083ff49e6ed63",
+    "test/support/repository-repair-hosted-state.ts": "a324c6295e675f3ebe38c97b1ad923cd6f1512586fc8355b866cdaa47f8ca952"
   }
 }

@@ -1,10 +1,11 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
 export const FULL_CHECK_PROFILE_TIMEOUT_MS = 3 * CHECK_PROFILE_TIMEOUT_MS;
+const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
 
 export const checkProfiles = {
   fast: [
@@ -101,7 +102,7 @@ export async function observeProcess(input: {
           child.kill("SIGKILL");
         }
       } else child.kill("SIGKILL");
-    }, input.timeoutMs ?? 480_000);
+    }, input.timeoutMs ?? DEFAULT_PROCESS_TIMEOUT_MS);
     child.on("error", () => {
       unavailable = true;
     });
@@ -164,6 +165,8 @@ export async function runChecks(
   return results;
 }
 
+const controlsPublicationArea = "controls-publication";
+
 const workflowTests = {
   "module-activity": {
     areas: ["module-activity"],
@@ -177,7 +180,7 @@ const workflowTests = {
     areas: [
       "capabilities",
       "controls",
-      "controls-publication",
+      controlsPublicationArea,
       "config",
       "naming",
       "migration",
@@ -238,16 +241,37 @@ export async function runWorkflowChecks(
   workflow: string,
 ): Promise<ProcessEvidence[]> {
   const files = await workflowTestFiles(root, workflow);
-  const results = [
-    await observeProcess({
-      action: `synthetic workflow ${workflow}`,
-      executable: process.execPath,
-      arguments: ["--test", "--test-concurrency=4", ...files],
-      cwd: root,
-      // Recovery includes the complete mounted seed and subprocess barriers.
-      ...(workflow === "recovery" ? { timeoutMs: 20 * 60_000 } : {}),
-    }),
-  ];
+  const stages =
+    workflow === "discovery"
+      ? discoveryStages(root, files)
+      : [{ name: workflow, files }];
+  const deadline =
+    workflow === "discovery"
+      ? performance.now() + DEFAULT_PROCESS_TIMEOUT_MS
+      : undefined;
+  // Recovery includes the complete mounted seed and subprocess barriers.
+  const recoveryTimeoutMs = workflow === "recovery" ? 20 * 60_000 : undefined;
+  const results: ProcessEvidence[] = [];
+  for (const stage of stages) {
+    const action = `synthetic workflow ${stage.name}`;
+    const timeoutMs =
+      deadline === undefined
+        ? recoveryTimeoutMs
+        : Math.floor(deadline - performance.now());
+    if (timeoutMs !== undefined && timeoutMs <= 0) {
+      results.push(discoveryBudgetExpired(action));
+      continue;
+    }
+    results.push(
+      await observeProcess({
+        action,
+        executable: process.execPath,
+        arguments: ["--test", "--test-concurrency=4", ...stage.files],
+        cwd: root,
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      }),
+    );
+  }
   if (workflow === "teaching")
     results.push(
       await observeProcess({
@@ -258,4 +282,34 @@ export async function runWorkflowChecks(
       }),
     );
   return results;
+}
+
+function discoveryBudgetExpired(action: string): ProcessEvidence {
+  const result: ProcessEvidence = {
+    action,
+    outcome: "timed-out",
+    exitCode: null,
+    durationMs: 0,
+    outputBytes: 0,
+    outputSha256: createHash("sha256").digest("hex"),
+  };
+  diagnostics.set(result, {
+    stdout: "",
+    stderr: "Stage not started because the Discovery budget expired.",
+    truncated: false,
+  });
+  return result;
+}
+
+function discoveryStages(root: string, files: string[]) {
+  const publicationDirectory = `${join(root, "dist/test", controlsPublicationArea)}${sep}`;
+  const { core, publication } = Object.groupBy(files, (file) =>
+    file.startsWith(publicationDirectory) ? "publication" : "core",
+  );
+  if (core === undefined || publication === undefined)
+    throw new Error("Discovery requires compiled core and publication tests.");
+  return [
+    { name: "discovery core", files: core },
+    { name: "discovery controls-publication", files: publication },
+  ];
 }

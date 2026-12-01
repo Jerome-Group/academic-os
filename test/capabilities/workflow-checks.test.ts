@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cp,
   mkdir,
@@ -75,6 +76,188 @@ it("exercises the printed cheatsheet interface in the teaching workflow", async 
     "seed-templates/cheatsheet-semantic-rendering",
   ]) {
     assert.ok(selected.includes(resolve(`dist/test/${file}.test.js`)), file);
+  }
+});
+
+it("reports every Discovery stage within the shared budget", async () => {
+  const fixture = await mkdtemp(join(tmpdir(), "academic-discovery-proof-"));
+  const installation = join(fixture, "installation");
+  const visits = join(fixture, "visits.jsonl");
+  const timers = join(fixture, "timers.jsonl");
+  const suites = [
+    { directory: "migration", file: "record.test.js", stage: "core" },
+    { directory: "cli", file: "argument-safety.test.js", stage: "core" },
+    {
+      directory: "controls-publication/fixtures",
+      file: "publication.test.js",
+      stage: "controls-publication",
+    },
+  ];
+  try {
+    await cp("dist/src", join(installation, "dist/src"), { recursive: true });
+    await writeFile(join(installation, "package.json"), '{"type":"module"}\n');
+    await symlink(
+      join(process.cwd(), "node_modules"),
+      join(installation, "node_modules"),
+      "junction",
+    );
+    for (const directory of ["capabilities", "controls", "config", "naming"])
+      await mkdir(join(installation, "dist/test", directory), {
+        recursive: true,
+      });
+    for (const { directory, file, stage } of suites) {
+      const folder = join(installation, "dist/test", directory);
+      await mkdir(folder, { recursive: true });
+      await writeFile(
+        join(folder, file),
+        `import assert from "node:assert/strict";
+import { appendFileSync } from "node:fs";
+import { test } from "node:test";
+test(${JSON.stringify(file)}, () => {
+  appendFileSync(${JSON.stringify(visits)}, JSON.stringify({pid: process.pid, file: ${JSON.stringify(file)}}) + "\\n");
+  assert.notEqual(process.env.AOS_TEST_DISCOVERY_FAILURE, ${JSON.stringify(stage)}, "private-discovery-stage-marker");
+});
+`,
+      );
+    }
+    await writeFile(
+      join(installation, "dist/test/cli/unselected.test.js"),
+      'throw new Error("unselected Discovery CLI test");\n',
+    );
+    const probe = join(fixture, "budget-clock.mjs");
+    await writeFile(
+      probe,
+      `import { appendFileSync } from "node:fs";
+const schedule = globalThis.setTimeout;
+const cancel = globalThis.clearTimeout;
+let clock = 0;
+let firstStageTimer;
+Object.defineProperty(performance, "now", { value: () => clock });
+globalThis.setTimeout = (callback, delay, ...args) => {
+  const timer = schedule(callback, delay, ...args);
+  if (delay >= 100_000) {
+    appendFileSync(${JSON.stringify(timers)}, JSON.stringify(delay) + "\\n");
+    firstStageTimer ??= timer;
+  }
+  return timer;
+};
+globalThis.clearTimeout = (timer) => {
+  if (firstStageTimer && timer === firstStageTimer)
+    clock = Number(process.env.AOS_TEST_DISCOVERY_CORE_DURATION);
+  cancel(timer);
+};
+`,
+    );
+    const marker = "private-discovery-stage-marker";
+    const budgetMarker =
+      "Stage not started because the Discovery budget expired.";
+    const actions = [
+      "synthetic workflow discovery core",
+      "synthetic workflow discovery controls-publication",
+    ];
+    const resultSchema = z.object({
+      outcome: z.string(),
+      checks: z.array(
+        z.object({
+          action: z.string(),
+          outcome: z.string(),
+          exitCode: z.number().nullable(),
+          durationMs: z.number(),
+          outputBytes: z.number(),
+          outputSha256: z.string(),
+        }),
+      ),
+    });
+    const visitSchema = z.object({ file: z.string(), pid: z.number() });
+    const attempts = [
+      { name: "core-failure", failingStage: "core" },
+      { name: "publication-failure", failingStage: "controls-publication" },
+      { name: "restored" },
+      { name: "remaining", elapsed: 360_000 },
+      { name: "exhausted", elapsed: 480_000 },
+    ];
+    for (const { name, failingStage = "", elapsed = 0 } of attempts) {
+      const exhausted = elapsed === 480_000;
+      const failed = failingStage !== "" || exhausted;
+      await writeFile(visits, "");
+      await writeFile(timers, "");
+      const environment: NodeJS.ProcessEnv = {
+        ...process.env,
+        AOS_TEST_DISCOVERY_FAILURE: failingStage,
+        AOS_TEST_DISCOVERY_CORE_DURATION: String(elapsed),
+      };
+      delete environment.NODE_TEST_CONTEXT;
+      const log = join(fixture, `${name}.json`);
+      const result = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          probe,
+          join(installation, "dist/src/cli.js"),
+          "capabilities",
+          "verify",
+          "--workflow",
+          "discovery",
+          "--json",
+          "--log",
+          log,
+        ],
+        { cwd: installation, env: environment, encoding: "utf8" },
+      );
+      assert.equal(result.status, failed ? 1 : 0, result.stderr);
+      const report = resultSchema.parse(JSON.parse(result.stdout));
+      assert.equal(report.outcome, failed ? "failed" : "passed");
+      assert.deepEqual(
+        report.checks.map(({ action, outcome }) => ({ action, outcome })),
+        [
+          {
+            action: actions[0],
+            outcome: failingStage === "core" ? "failed" : "passed",
+          },
+          {
+            action: actions[1],
+            outcome: exhausted
+              ? "timed-out"
+              : failingStage === "controls-publication"
+                ? "failed"
+                : "passed",
+          },
+        ],
+      );
+      assert.deepEqual(
+        (await readFile(timers, "utf8")).trim().split("\n").map(Number),
+        exhausted ? [480_000] : [480_000, 480_000 - elapsed],
+      );
+      if (exhausted)
+        assert.deepEqual(report.checks[1], {
+          action: actions[1],
+          outcome: "timed-out",
+          exitCode: null,
+          durationMs: 0,
+          outputBytes: 0,
+          outputSha256: createHash("sha256").digest("hex"),
+        });
+      assert.ok(!result.stdout.includes(marker));
+      assert.ok(!result.stdout.includes(budgetMarker));
+      const diagnostics = await readFile(log, "utf8");
+      assert.equal(diagnostics.includes(marker), Boolean(failingStage));
+      assert.equal(diagnostics.includes(budgetMarker), exhausted);
+      const run = (await readFile(visits, "utf8"))
+        .trim()
+        .split("\n")
+        .map((line) => visitSchema.parse(JSON.parse(line)));
+      assert.deepEqual(
+        run.map(({ file }) => file).sort(),
+        suites
+          .filter(({ stage }) => !exhausted || stage === "core")
+          .map(({ file }) => file)
+          .sort(),
+      );
+      for (const { pid } of run)
+        assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+    }
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
   }
 });
 

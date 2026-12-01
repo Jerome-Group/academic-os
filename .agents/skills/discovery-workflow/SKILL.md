@@ -1,0 +1,53 @@
+---
+name: discovery-workflow
+description: Verify changes to Discovery stage selection, process bounds, or aggregate verification results.
+---
+
+# Discovery workflow
+
+Run Discovery's core and publication stages in sequence under one 480-second budget.
+The workflow passes only when both checks pass. Record a timeout for any stage the budget
+prevents from starting.
+
+## Run
+
+Use [verify](../verify/SKILL.md) to build and prepare private fixture paths.
+Run the compiled regression, then the [public Discovery journey](../verify/features/discovery-imports.md).
+
+```sh
+node --test --test-name-pattern 'reports every Discovery stage' dist/test/capabilities/workflow-checks.test.js
+```
+
+Require both receipts after either staged failure, exit 1, private diagnostics, one visit per
+selected fixture, and settled worker PIDs. The controlled clock must give publication only
+120 seconds after 360 seconds of core time. After 480 seconds of core time, require no
+publication visit and a zero-duration timeout receipt. Require both receipts and exit 0
+after restoration. For the full journey, require passed core and publication checks.
+
+Run [DiscoveryWorkflow.tla](DiscoveryWorkflow.tla) with [normal.cfg](normal.cfg) in owned
+external scratch. Use Java 21 and the pinned TLC artifact from [seed ownership](../seed-ownership/SKILL.md).
+Require `ReliableReport`, `BudgetAdmission`, and deadlock checking to pass. Render [view.mjs](view.mjs) with
+pstack `/statechart` and its compatible pinned TLC release. Compare the generated [chart](chart.mmd).
+
+## Failure controls
+
+Run [ignore-earlier-failure.cfg](ignore-earlier-failure.cfg). Require `ReliableReport`
+to fail after a failed core check and a passed publication check.
+Run [allow-expired-start.cfg](allow-expired-start.cfg). Require `BudgetAdmission`
+to fail when publication starts after core exhausts the shared budget.
+In a scratch compilation, change the aggregate from every check passing to only
+the last check passing. Require the compiled regression to fail on the core failure.
+Separately give each Discovery stage a fresh 480-second timeout. Require the regression
+to fail when publication's scheduled timeout exceeds the remaining budget.
+Restore the source, rebuild, and rerun the regression and normal model.
+
+## Source and bounds
+
+`runWorkflowChecks` reads a monotonic deadline before each stage. `observeProcess` records
+child closure. `runCapabilitiesCommand` reports both stages and derives the exit status.
+The model covers two stages with four child outcomes and two units of shared budget.
+The compiled fixtures check the timer values, selected files, and process teardown.
+Native test coverage and operating-system scheduling require the full journey.
+
+Check [coverage.json](coverage.json) before using the proof. After covered source changes,
+replay the model and compiled checks, regenerate the chart, and refresh the binding.

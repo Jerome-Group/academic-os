@@ -42,6 +42,10 @@ node dist/src/cli.js capabilities check --profile full --json --log "$aos_proof/
 ```
 
 Require passed outcomes for verification and profile results. Help returns `indexed`; health returns `observed`.
+Discovery reports core and controls-publication checks separately under a shared 480-second
+budget. A stage that cannot start within the budget reports a timeout with zero duration.
+Read both outcomes even when one fails. Use the
+[Discovery workflow skill](../../discovery-workflow/SKILL.md) after changing selection, bounds, or aggregation.
 The discovery journey checks generated configuration/schema parity, unversioned and version 1 local/cohort/service configurations, strict JSON refusals, redacted errors and unchanged configuration/module/state bytes. It runs the Calendar wizard candidate function against disposable files and proves failed validation preserves the source. It does not run OAuth or the interactive setup flow.
 The naming journey checks locale and timezone independence, pinned Unicode collision behavior, semantic
 disambiguation, native bundle occupancy, compound extensions, exact calendar days and unchanged fixtures.

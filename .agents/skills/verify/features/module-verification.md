@@ -130,8 +130,8 @@ custody files.
 Match the returned context and response digests to the exact retained request,
 claim and proof. Exit 2 reports missing context or a refusal. An independently
 installed coordinator judgment owns the context and derivation acceptance.
-This action verifies observed byte bindings. Candidate readiness and semantic
-assessment remain separate checks.
+This action verifies observed byte bindings. The coordinator owns semantic
+assessment.
 
 ## Installed evaluation custody
 
@@ -152,3 +152,21 @@ Exit 0 reports the accepted manifest, exact runtime and evaluated kit bindings.
 Exit 2 reports missing or stale evaluation or refuses invalid custody.
 Candidate readiness also requires retained execution proof and separately
 accepted individual reviews.
+
+## Isolated candidate readiness
+
+Add `--candidate-readiness` to the retained-run command. It recompiles the
+retained snapshot against the fixed installed fixture and release, checks the
+retained results and verifies both installed acceptance selections. Exit 0
+reports `candidate-ready` for the exact isolated kit and proof. Exit 2 reports
+unmet prerequisites or invalid evidence.
+
+Check the exact coverage and observed files for each declared check. Each
+retained assessment or mathematical request needs its separately accepted
+response. A truthful assessment may be qualitative or provisional. A check
+that requires numeric allocation needs the applicable numeric estimates.
+The command checks numeric arithmetic and exact question, rubric, applicability
+and citation bindings.
+A reasoned mathematical response leaves a formal-artifact requirement unmet
+when no ordinary checker proof is available. Evaluation cases and their checker
+receipts belong to the release evaluation.

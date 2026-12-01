@@ -236,6 +236,7 @@ test("built retained-run inspection reads exact fixed individual review contexts
         proof?: typeof first.proof;
         accepted?: boolean;
         wrongSource?: boolean;
+        impossibleEstimate?: boolean;
       } = {},
     ) => {
       const contextId = "structural-context";
@@ -243,6 +244,18 @@ test("built retained-run inspection reads exact fixed individual review contexts
         JSON.parse(Buffer.from(bytes(requestFile.content)).toString("utf8")),
       );
       const output = structuredClone(response);
+      if (options.impossibleEstimate) {
+        const criterion = output.review.criteria[0];
+        assert.equal(criterion.applicability, "applies");
+        assert.equal(criterion.basis.kind, "inferred");
+        criterion.allocation = {
+          kind: "numeric",
+          unit: "points",
+          maximum: "2",
+          estimate: { kind: "known", value: "3" },
+          allocationSource: criterion.basis.sources[0],
+        };
+      }
       if (options.wrongSource)
         output.review.question.bytes = binding(Buffer.from("wrong source"));
       const result = await retain(output);
@@ -310,6 +323,13 @@ test("built retained-run inspection reads exact fixed individual review contexts
       );
       return accepted;
     };
+    await install([await makeEntry(first, { impossibleEstimate: true })]);
+    const invalidEstimate = inspect(first, "refused");
+    assert.match(
+      JSON.stringify(invalidEstimate.refusal),
+      /estimated points exceed/u,
+    );
+
     const original = await makeEntry(first);
     const accepted = await install([original]);
     const before = await readFile(anchor);

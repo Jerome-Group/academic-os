@@ -1,6 +1,6 @@
 ---
 name: discovery-workflow
-description: Verify changes to Discovery stage selection, process bounds, or aggregate verification results.
+description: Verify changes to Discovery stages, process bounds, aggregate results, or Coverage and Full test selection.
 ---
 
 # Discovery workflow
@@ -40,6 +40,30 @@ the last check passing. Require the compiled regression to fail on the core fail
 Separately give each Discovery stage a fresh 480-second timeout. Require the regression
 to fail when publication's scheduled timeout exceeds the remaining budget.
 Restore the source, rebuild, and rerun the regression and normal model.
+
+## Coverage and Full
+
+Run the compiled profile regression in [workflow-checks.test.ts](../../../test/capabilities/workflow-checks.test.ts).
+Require Coverage to invoke the focused evidence check, propagate failure, and pass after restoration.
+Require Full to retain its full-inventory check.
+
+The [compiled test selector](../../../scripts/check-contract-rule-coverage.mjs) limits Coverage
+to files that directly import the compiled rule-evidence recorder. Full runs the entire
+compiled test inventory. The [evidence assertion](../../../test/support/rule-evidence.ts)
+independently requires the exact expected module and deterministic research rule IDs.
+
+Run [CoverageSelection.tla](CoverageSelection.tla) with [coverage-normal.cfg](coverage-normal.cfg)
+under the same pinned TLC toolchain. Require `CoverageSelectsProducers`, `FullRetainsInventory`,
+`PassRequiresExactEvidence`, and deadlock checking to pass. Render with
+[coverage-view.mjs](coverage-view.mjs) and compare the resulting [chart](coverage-chart.mmd).
+Run [coverage-drop-producer.cfg](coverage-drop-producer.cfg) and require
+`CoverageSelectsProducers` to fail immediately after selection. Run
+[coverage-narrow-full.cfg](coverage-narrow-full.cfg) and require
+`FullRetainsInventory` to fail at the same step.
+
+The model covers two evidence producers, one unrelated test, and sets of observed rule IDs.
+The compiled profile regression checks dispatch. The Coverage and Full command receipts
+check the real inventory and evidence, including the marker parser and rule registries.
 
 ## Source and bounds
 

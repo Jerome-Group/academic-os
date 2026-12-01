@@ -9206,12 +9206,14 @@ var init_canonical_json = __esm({
 });
 
 // src/controls/authority-paths.ts
-var moduleHeadPath, recordSelectorPath;
+var moduleHeadPath, recordSelectorPath, moduleRecordDirectory, moduleGenerationDirectory;
 var init_authority_paths = __esm({
   "src/controls/authority-paths.ts"() {
     "use strict";
     moduleHeadPath = "00 Module Admin/00 Module.json";
     recordSelectorPath = "00 Module Admin/01 Module Records.json";
+    moduleRecordDirectory = ".academic-os/module-records";
+    moduleGenerationDirectory = ".academic-os/control-generations";
   }
 });
 
@@ -16241,7 +16243,7 @@ function selectedRecordReferences(selector) {
       {
         kind,
         digest: digest3,
-        path: `.academic-os/module-records/${kind}/${digest3}.json`
+        path: `${moduleRecordDirectory}/${kind}/${digest3}.json`
       }
     ]
   );
@@ -26117,7 +26119,7 @@ function readControls(input, onVerificationInput) {
         "moduleCode does not match the observed target."
       )
     );
-  const generationRoot = `.academic-os/control-generations/${head.generation.id}`;
+  const generationRoot = `${moduleGenerationDirectory}/${head.generation.id}`;
   const generationPath = `${generationRoot}/generation.json`;
   if (head.generation.file !== generationPath)
     diagnostics.push(

@@ -408,12 +408,13 @@ export const cliCapabilities: Capability[] = [
     prerequisites: [
       "Node >=24",
       buildPrerequisite,
-      "complete private version 1 regular-file observation and accepted naming inputs",
+      "complete private version 1 or 2 source and destination observations",
+      "accepted naming inputs and any version 2 retention decisions",
       "independently retained source and destination observation digests",
     ],
     reads: ["exact private JSON packet only"],
     result:
-      "Emits a canonical unadmitted artifact migration plan. Exit 2 refuses incomplete, stale or unresolved inputs. Opens no source or destination root.",
+      "Emits a canonical unadmitted artifact migration plan. Version 2 includes reserved-control archive and exact-path retention dispositions. Exit 2 refuses incomplete, stale or unresolved inputs. Opens only the packet.",
   },
   {
     ...cli(

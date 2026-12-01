@@ -4,7 +4,7 @@ Use `migration plan-native-artifacts --input <private-json> --source-sha256 <dig
 It reads one bounded UTF-8 JSON packet and produces canonical JSON on stdout. Exit two returns a
 refusal. The command takes no Module or destination path.
 
-Use a version 1 packet with `source`, `destination` and `naming`.
+Use a version 1 or 2 packet with `source`, `destination` and `naming`.
 
 - `source` contains `rootId`, the SHA-256 fields `admissionSha256`, `receiptSha256`,
   `manifestSha256` and `preservationPolicySha256`, and a complete `members` array.
@@ -14,16 +14,27 @@ Use a version 1 packet with `source`, `destination` and `naming`.
   independently of the enclosing source observation digest.
 - `destination` contains a different `rootId`, `headSha256` (null before publication), and
   `occupiedPaths` using the naming request's path and kind shape. Include the directory ancestors of nested paths.
-- `naming` is an existing naming request. Include the same occupancy and one accepted artifact
-  per regular member. Use `source:<sha256>` where the digest names the canonical member record
+- `naming` is an existing naming request. Include the same observed occupancy and one accepted
+  artifact per regular member assigned to naming. Use `source:<sha256>` where the digest names the canonical member record
   and supply its exact UTF-8 basename in `source.filename`.
+
+Version 1 assigns every regular member to naming. Version 2 also requires a `retain` array.
+Each entry names a regular member by its exact `pathHex` and supplies nonempty `evidence` strings.
+Use `reserved-control` for Module controls and the private control namespace. The plan records
+their archive disposition without a target Module path. Use `unchanged-material` for a
+non-artifact file that should keep its exact relative path. Planned retained files and their
+parent directories participate in naming collisions. Keep source directories, including empty
+ones, in the source observation. The plan preserves their directory evidence. Version 2 requires
+safe UTF-8 member paths with consistent separators after normalization. Fixed control files and
+governed directories must have their expected kind in both observations.
 
 Pass SHA-256 digests of independently retained canonical source and destination objects. Sort
 source members by raw path and occupancy by UTF-8 path before hashing. Canonical JSON sorts
 object keys by UTF-8 bytes and has no trailing LF for hashing. The plan's own digest uses the same
 encoding. Keep the observations, classification evidence and packet private.
 
-Version 1 projects directories and regular files with UTF-8 basenames. It takes at most 2,048 source
-members and 2,048 occupied destination paths. A digest binds an observation supplied to the compiler.
+The planner projects directories and regular files. Version 1 requires UTF-8 regular basenames.
+Both versions require at least one regular file and take at most 2,048 source members and 2,048
+observed destination paths. A digest binds an observation supplied to the compiler.
 The result carries unadmitted authority. The owner must later link the projection to the native receipt and raw manifest. Use the [native artifact plan skill](../../native-artifact-plan/SKILL.md)
 to drive the compiled CLI fixture and bounded gate model.

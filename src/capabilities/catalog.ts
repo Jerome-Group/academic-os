@@ -171,6 +171,29 @@ export const cliCapabilities: Capability[] = [
       "Returns observed checks or a refusal as JSON. Writes private proof and emits independent review requests. Exit 2 marks failed or unmet checks, a refusal, an interruption, or proof requiring local retrieval.",
   },
   {
+    id: "module verification retained run",
+    surface: "script",
+    invocation:
+      "node dist/src/module-verification/retained-run-command.js --run-directory <path> --claim <sha256> --proof <sha256>",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "fixed installed run owner and independently retained claim and proof digests",
+    ],
+    reads: [
+      "owned run claim, proof, input, results, teardown and evidence index",
+    ],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "src/module-verification/retained-run-command.ts",
+    tests: ["test/module-verification/compile-structure.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Reports exact verified retained run bindings or a refusal. Exit 2 marks a changed, foreign or incomplete run.",
+  },
+  {
     id: "module verification evaluation status",
     surface: "script",
     invocation:

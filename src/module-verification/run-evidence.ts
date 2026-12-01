@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { lstat, mkdir, mkdtemp, open, realpath, rm } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { type BigIntStats, constants } from "node:fs";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  open,
+  opendir,
+  realpath,
+  rm,
+} from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import type {
   LogicalFile,
   Refusal,
@@ -22,6 +30,8 @@ import {
   readJson,
   requireBinding,
   type Binding,
+  parseVerification,
+  valueBinding,
   VerificationFailure,
 } from "./packets.js";
 import { readVerificationInput } from "./read-input.js";
@@ -90,6 +100,85 @@ export class VerificationRunOwner {
       if (dirname(ancestor) === ancestor) break;
     }
     return new VerificationRunOwner(parent);
+  }
+
+  async openRetained(directory: string, claimSha256: string) {
+    await requireDirectory(this.parent);
+    if (
+      dirname(directory) !== this.parent.path ||
+      !basename(directory).startsWith("module-verification-run-")
+    )
+      malformed("The retained run is outside its fixed owner.");
+    const run = await observeDirectory(directory);
+    if (run.device !== this.parent.device)
+      malformed("The retained run is on a different owner volume.");
+    const fileIdentities = new Map<string, string>();
+    const read = (path: string) =>
+      readOwnedEvidence(run, path, (metadata) => {
+        const observed = retainedFileIdentity(metadata, run.device);
+        const previous = fileIdentities.get(path);
+        if (previous !== undefined && previous !== observed)
+          malformed("A retained run evidence file changed.");
+        fileIdentities.set(path, observed);
+      });
+    const raw = await read("claim.json");
+    const claim = binding(raw);
+    if (claim.byteSha256 !== claimSha256)
+      malformed("The retained run claim hash differs.");
+    const recorded = readJson(raw);
+    if (
+      !isRecord(recorded) ||
+      recorded.protocol !== "module-verification-run-claim/1"
+    )
+      malformed("Invalid retained run claim.");
+    requireBinding("canonical retained claim", valueBinding(recorded), claim);
+    requireBinding(
+      "retained run directory",
+      valueBinding(run),
+      valueBinding(recorded.run),
+    );
+    requireBinding(
+      "retained run owner",
+      valueBinding(this.parent),
+      valueBinding(recorded.parent),
+    );
+    const requireCurrent = async () => {
+      await requireDirectory(this.parent);
+      await requireDirectory(run);
+      for await (const entry of await opendir(run.path)) {
+        if (
+          entry.name === interruptionFile ||
+          entry.name.startsWith("owned-scratch-")
+        )
+          malformed(
+            "The retained run has an interruption or unsettled scratch.",
+          );
+      }
+      requireBinding(
+        "retained run claim",
+        claim,
+        binding(await read("claim.json")),
+        "stale-input",
+      );
+      for (const [path, identity] of fileIdentities) {
+        const metadata = await lstat(await ownedEvidencePath(run, path), {
+          bigint: true,
+        });
+        if (retainedFileIdentity(metadata, run.device) !== identity)
+          malformed("A retained run evidence file changed.");
+      }
+      await requireDirectory(this.parent);
+      await requireDirectory(run);
+    };
+    await requireCurrent();
+    return {
+      claim,
+      kit: parseVerification<Binding>(recorded.kit, "ByteBinding"),
+      input: parseVerification<Binding>(recorded.input, "ByteBinding"),
+      release: parseVerification<Binding>(recorded.release, "ByteBinding"),
+      read,
+      requireCurrent,
+    };
   }
 
   async begin(admission: {
@@ -212,10 +301,7 @@ class VerificationRunEvidence {
       await this.requireClaim();
       const files = [];
       for (const [path, expected] of this.files) {
-        const file = join(this.root.path, path);
-        if ((await realpath(dirname(file))) !== dirname(file))
-          malformed("A run evidence parent changed.");
-        const observed = binding(await readVerificationInput(file));
+        const observed = binding(await readOwnedEvidence(this.root, path));
         requireBinding(path, expected, observed, "stale-input");
         files.push({ path, binding: observed });
       }
@@ -277,6 +363,42 @@ async function requireDirectory(expected: OwnedDirectory) {
   const observed = await observeDirectory(expected.path);
   if (observed.device !== expected.device || observed.inode !== expected.inode)
     malformed("The owned verification run directory changed.");
+}
+
+async function ownedEvidencePath(root: OwnedDirectory, path: string) {
+  if (!safeRelativePath(path)) malformed("Invalid run evidence path.");
+  await requireDirectory(root);
+  const file = join(root.path, path);
+  if ((await realpath(dirname(file))) !== dirname(file))
+    malformed("A run evidence parent changed.");
+  return file;
+}
+
+async function readOwnedEvidence(
+  root: OwnedDirectory,
+  path: string,
+  observeFile?: (metadata: BigIntStats) => void,
+) {
+  const file = await ownedEvidencePath(root, path);
+  const raw = await readVerificationInput(file, observeFile);
+  await requireDirectory(root);
+  return raw;
+}
+
+function retainedFileIdentity(metadata: BigIntStats, device: string): string {
+  if (
+    !metadata.isFile() ||
+    String(metadata.dev) !== device ||
+    metadata.nlink !== 1n ||
+    (metadata.mode & 0o7777n) !== 0o600n ||
+    (process.getuid !== undefined && metadata.uid !== BigInt(process.getuid()))
+  )
+    malformed(
+      "Retained run evidence requires a private owner-volume file with one link.",
+    );
+  return [metadata.ino, metadata.size, metadata.mtimeNs, metadata.ctimeNs].join(
+    ":",
+  );
 }
 
 async function writePrivateFile(root: string, file: LogicalFile) {

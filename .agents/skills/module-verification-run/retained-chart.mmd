@@ -1,0 +1,10 @@
+---
+title: "Retained verification run"
+---
+stateDiagram-v2
+  s0: Inspect retained run
+  s1: Retained evidence refused
+  s2: Owned exact evidence verified
+  [*] --> s0
+  s0 --> s1: check owner, evidence and settlement
+  s0 --> s2: check owner, evidence and settlement

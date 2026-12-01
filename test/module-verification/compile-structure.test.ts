@@ -5,7 +5,9 @@ import {
   type SpawnSyncReturns,
 } from "node:child_process";
 import {
+  chmod,
   cp,
+  link,
   mkdir,
   mkdtemp,
   readFile,
@@ -449,6 +451,85 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
         (path) => !path.startsWith("owned-scratch-"),
       ),
     );
+    const claimSha256 = runReport.proof.cleanup.claim.byteSha256;
+    const proofSha256 = valueBinding(runReport.proof).byteSha256;
+    const inspect = (
+      directory = runRoot,
+      claim = claimSha256,
+      proof = proofSha256,
+    ) =>
+      spawnSync(
+        node24,
+        [
+          join(packageDist, "src/module-verification/retained-run-command.js"),
+          "--run-directory",
+          directory,
+          "--claim",
+          claim,
+          "--proof",
+          proof,
+        ],
+        { cwd: installation, encoding: "utf8", timeout: 15_000 },
+      );
+    const verifies = () => {
+      const verified = inspect();
+      assert.ifError(verified.error);
+      assert.equal(verified.status, 0, verified.stderr + verified.stdout);
+      assert.deepEqual(JSON.parse(verified.stdout), {
+        kind: "verified-run-evidence",
+        claim: runReport.proof.cleanup.claim,
+        proof: valueBinding(runReport.proof),
+        kit: runReport.proof.kit,
+        inputManifest: runReport.proof.inputManifest,
+        runtimeRelease: runReport.proof.runtimeRelease,
+        evidenceFiles: runReport.proof.evidenceFiles.length,
+      });
+    };
+    const rejects = (result: SpawnSyncReturns<string>, detail?: RegExp) => {
+      assert.ifError(result.error);
+      assert.equal(result.status, 2, result.stderr + result.stdout);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.kind, "refused");
+      if (detail) assert.match(JSON.stringify(report.refusal), detail);
+    };
+    verifies();
+    rejects(
+      inspect(join(excludedRoot, ownerEntry)),
+      /outside its fixed owner/u,
+    );
+    rejects(inspect(runRoot, "0".repeat(64)), /claim hash differs/u);
+    rejects(
+      inspect(runRoot, claimSha256, "0".repeat(64)),
+      /proof hash differs/u,
+    );
+    const scratchMarker = join(runRoot, "owned-scratch-verification-control");
+    await mkdir(scratchMarker);
+    rejects(inspect(), /unsettled scratch/u);
+    await rm(scratchMarker, { recursive: true });
+    const resultPath = join(runRoot, "results.json");
+    const retainedResults = await readFile(resultPath);
+    await writeFile(
+      resultPath,
+      Buffer.concat([retainedResults, Buffer.from("\n")]),
+    );
+    rejects(inspect(), /stale-input/u);
+    const outsideEvidence = join(scratch, "same-results.json");
+    await writeFile(outsideEvidence, retainedResults, { mode: 0o600 });
+    await unlink(resultPath);
+    await link(outsideEvidence, resultPath);
+    rejects(inspect(), /private owner-volume file with one link/u);
+    assert.deepEqual(await readFile(outsideEvidence), retainedResults);
+    await unlink(resultPath);
+    await symlink(outsideEvidence, resultPath);
+    rejects(inspect());
+    assert.deepEqual(await readFile(outsideEvidence), retainedResults);
+    await unlink(resultPath);
+    await writeFile(resultPath, retainedResults, { mode: 0o600, flag: "wx" });
+    await chmod(resultPath, 0o644);
+    rejects(inspect(), /private owner-volume file with one link/u);
+    await chmod(resultPath, 0o600);
+    verifies();
+    assert.deepEqual(await readdir(ownerRoot), ownerEntries);
 
     const packetPath = join(scratch, "run-packet.json");
     await writeFile(
@@ -518,6 +599,10 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     const failedRecord = JSON.parse(receipt.toString("utf8"));
     assert.deepEqual(failedRecord.claim, failedRun.claim);
     assert.equal(failedRecord.failure, "packet-overflow");
+    rejects(
+      inspect(failedRun.path, failedRun.claim.byteSha256),
+      /interruption/u,
+    );
     const unreadRun = claimed.find(
       ({ claim }) => claim.byteSha256 === unconfirmed.runHandle,
     );

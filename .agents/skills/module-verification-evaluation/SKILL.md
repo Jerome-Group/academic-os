@@ -61,5 +61,8 @@ Run `custody-ignore-release.cfg` and `custody-ignore-selector.cfg` and require
 each to violate `AcceptedQualifiedSnapshot`. The model uses two release and
 selector identities and allows either to change between the command's reads.
 The compiled status fixture replaces each identity during evidence validation.
-Require the command to refuse both replacements and pass after exact restoration.
+Use the private-file control in `custody-ignore-file.cfg` to violate
+`AcceptedPrivateFile`. Verify the compiled reader refuses same-byte hard links
+and a same-byte replacement at the opened path. Restore ordinary private files
+and require the original accepted result.
 Acceptance describes the checked observations of that invocation.

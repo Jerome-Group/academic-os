@@ -225,11 +225,6 @@ describe("same-process publication native boundary", {
     context.diagnostic(`Retained native fixture ${fixture.root}`);
   });
   it("resolves the actual account under changed HOME/XDG/cwd without publisher writes", () => {
-    execFileSync(
-      process.execPath,
-      ["scripts/build-control-publication-native.mjs"],
-      { encoding: "utf8", timeout: 30000 },
-    );
     const addon = resolve(
       "dist/src/controls-publication/native/publication-native.node",
     );

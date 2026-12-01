@@ -189,8 +189,8 @@ Run pstack statechart on `ContextRecordProposal.tla` with `proposal.cfg`,
 The model abstracts the review and proposal authority. Use the compiled
 command for byte bindings and filesystem observations. The transition fixture feeds the captured
 controls, offering and candidate bytes to `compileContextRecordProposal`. The CLI calls this
-compiler on its captured bytes after mounted readback. Require matching proposals and prove
-that changed candidate bytes change the exact candidate digest and emitted decision. Refuse a
+compiler with the verified Definition academic year after mounted readback. Require matching
+proposals, exact candidate digests and the corresponding decisions. Refuse a missing or
 different academic year, changed Context or duplicate observations. Missing or invalid selected
 records raise `OperationalError` with `invalid-target`. The compiler returns unadmitted data.
 Its caller owns capture consistency and any host admission.

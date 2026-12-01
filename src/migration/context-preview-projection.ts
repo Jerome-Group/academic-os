@@ -33,7 +33,9 @@ export interface ContextSourceObservation {
 
 type ContextAuthority = ReturnType<typeof readRecordAuthority>;
 
-export function contextRecordPaths(authority: ContextAuthority) {
+export function contextRecordPaths(
+  authority: Exclude<ContextAuthority, { kind: "canonical" }>,
+) {
   return authority.kind === "selected"
     ? selectedRecordReferences(authority.selector).map(({ path }) => path)
     : [definitionPath];

@@ -576,6 +576,15 @@ test("compiled Context transition binds the exact offering, decisions and archiv
   const compile = compileContextRecordProposal;
   assert.deepEqual(compile(sourceObservation), proposal);
   assert.deepEqual(
+    Reflect.apply(compile, undefined, [
+      {
+        ...sourceObservation,
+        target: { module: canonicalModuleCode, semester: "Y1S1" },
+      },
+    ]),
+    { schemaVersion: 1, outcome: "refused", code: "definition-mismatch" },
+  );
+  assert.deepEqual(
     compile({
       ...sourceObservation,
       target: { ...sourceObservation.target, academicYear: "2026-2027" },

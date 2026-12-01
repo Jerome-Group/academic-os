@@ -25,17 +25,24 @@ export async function reviewModuleContext(input: ReviewInput) {
 }
 
 export interface ContextProposalInput extends ContextSourceObservation {
+  readonly target: ContextSourceObservation["target"] & {
+    readonly academicYear: string;
+  };
   readonly candidateBytes: Uint8Array;
 }
 
 export async function observeContextProposalInputs(input: ReviewInput) {
   const captured = await observeContextReviewInputs(input);
   if ("report" in captured) return captured;
-  if (!("observation" in captured.source))
-    return { report: captured.source.report };
+  const { source, review } = captured;
+  if (!("observation" in source)) return { report: source.report };
   return {
-    ...captured.source.observation,
-    candidateBytes: captured.review.bytes,
+    files: source.observation.files,
+    target: {
+      ...source.observation.target,
+      academicYear: source.report.target.academicYear,
+    },
+    candidateBytes: review.bytes,
   };
 }
 
@@ -44,6 +51,8 @@ export function reviewObservedContext(input: ContextProposalInput) {
     parseContextReviewCandidate(input.candidateBytes),
   );
   if ("report" in prepared) return prepared;
+  if (typeof input.target?.academicYear !== "string")
+    return refuse("definition-mismatch");
   return bindContextReview({
     review: prepared,
     source: projectContextPreview(input),

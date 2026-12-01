@@ -30,7 +30,7 @@ export async function observeModuleContext(input: RecordRequest) {
   const definitionPaths = contextRecordPaths(authority);
   const definitionSnapshot = await recordSnapshot(root, definitionPaths);
   const observation = {
-    target,
+    target: { module: target.module, semester: target.semester },
     files: [...contextSnapshot.files, ...definitionSnapshot.files],
   };
   const observed = projectContextPreview(observation);
@@ -51,5 +51,9 @@ export async function observeModuleContext(input: RecordRequest) {
     !isDeepStrictEqual(await activationRootIdentity(root), rootIdentity)
   )
     return contextPreviewRefusal("preview-input-changed");
-  return { ...observed, observation };
+  return {
+    report: observed.report,
+    selector: "selector" in observed ? observed.selector : undefined,
+    observation,
+  };
 }

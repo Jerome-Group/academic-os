@@ -38,7 +38,7 @@ the documented reader from a separate directory. Check selected and legacy unit 
 digests, unsupported and changed authority, retained YAML refusal, and untouched fixture inputs.
 The selected success case retains older pins that name the Academic OS CLI for this read.
 The authority-change fixture replaces one selector while the generated reader opens its selected
-records. See the [record selection model](../../module-record-migration/SKILL.md#selected-record-readback).
+records. See the [copied Source Map proof](../../module-record-migration/SKILL.md#copied-source-map-readback).
 Learning-material tests and preparation API/shipped-helper fixtures assert Source Map order, including numeric keys.
 The isolated shipped helper test binds a complete canonical generation and its mapped source bytes.
 It preserves typed unknown assessment facts and refuses mismatched control bytes, mixed authority

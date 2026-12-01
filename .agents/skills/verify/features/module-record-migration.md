@@ -22,6 +22,9 @@ For a private Textbook Register stage, look up `migration stage-textbook` with
 directory outside the Module and repository. Allow the stage to retain its original YAML
 and candidate JSON and read `receipt.json` for the accepted hashes.
 Use `migration read-records --root <module-root> --json` for selected-record readback.
+Use `learn read-source-map` from the capability index for a copied `/learn` installation.
+Drive its [copied Source Map fixture](../../module-record-migration/SKILL.md#copied-source-map-readback)
+through the [Teaching journey](teaching.md).
 The configured Operations action `module_read_records` takes the exact semester and Module and
 returns the same report. A canonical head reported without a record selector can be validated
 through `module validate`.

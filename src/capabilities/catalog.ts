@@ -588,7 +588,7 @@ export const cliCapabilities: Capability[] = [
     invocation:
       '/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"',
     prerequisites: [
-      "macOS with built-in JavaScript for Automation",
+      "macOS with built-in JavaScript for Automation and Foundation",
       "copied learn skill and a physical readable Module root",
     ],
     reads: [

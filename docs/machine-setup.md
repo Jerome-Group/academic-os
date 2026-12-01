@@ -69,8 +69,9 @@ What it is and what it may carry is
 install.
 
 **It adds nothing to the checklist above.** The copied directory includes a read-only Source Map
-reader that runs on the Mac's built-in JavaScript for Automation. A Mac with the synced folders is
-already able to run it. Copy the whole skill into each harness's user-scope skills directory:
+reader that runs on macOS-provided JavaScript for Automation and Foundation. Runtime verification
+used macOS 27.0 on arm64. Older macOS releases and Intel Macs remain unverified. Copy the whole
+skill into each harness's user-scope skills directory:
 
 ```sh
 for harness in .claude .codex; do

@@ -68,10 +68,9 @@ What it is and what it may carry is
 [ADR-0017](adr/0017-the-teaching-skill-routes-and-the-pinned-procedure-rules.md); this is the
 install.
 
-**It adds nothing to the checklist above.** The skill is two files, and it reads the module folders
-and nothing else — no clone of this repository, no configuration, no credential. A machine that
-syncs the folders is already able to run it. Copy the skill into each harness's user-scope skills
-directory:
+**It adds nothing to the checklist above.** The copied directory includes a read-only Source Map
+reader that runs on the Mac's built-in JavaScript for Automation. A Mac with the synced folders is
+already able to run it. Copy the whole skill into each harness's user-scope skills directory:
 
 ```sh
 for harness in .claude .codex; do

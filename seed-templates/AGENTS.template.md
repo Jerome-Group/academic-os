@@ -17,7 +17,8 @@ the requested work.
 
 **Record authority**
 
-When `00 Module Admin/01 Module Records.json` exists, run
+For Source Map reads through `/learn`, use the copied skill's reader. For other reads
+when `00 Module Admin/01 Module Records.json` exists, run
 `academic-os migration read-records --root <module-root> --json`. Use the selected
 Definition, ordered Source Map, Task Register and Textbook Register. A missing role needs
 reconciliation through its route. Stop on an invalid selector or digest.

@@ -29,7 +29,7 @@ describe("the learn skill", () => {
     const skill = await readFile("skills/learn/SKILL.md", "utf8");
     assert.match(
       skill,
-      /academic-os migration read-records --root <module-root> --json/u,
+      /\/usr\/bin\/osascript -l JavaScript "<learn-skill-directory>\/scripts\/read-source-map\.js" "<module-root>"/u,
     );
     assert.match(skill, /When the Owner supplies an absolute folder path/u);
     assert.match(
@@ -47,6 +47,21 @@ describe("the learn skill", () => {
 
   it("reads no configuration of the system that seeded the folders", async () => {
     assert.equal(systemConfiguration.test(await readSkillText()), false);
+  });
+
+  it("uses the copied reader through the pinned Teaching route", async () => {
+    const [router, procedure] = await Promise.all([
+      readFile("seed-templates/AGENTS.template.md", "utf8"),
+      readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
+    ]);
+    assert.match(
+      router,
+      /For Source Map reads through `\/learn`, use the copied skill's reader/u,
+    );
+    assert.match(
+      procedure,
+      /For the Source Map in a `\/learn` session, use the copied skill's reader/u,
+    );
   });
 
   it("names no compile invocation", async () => {

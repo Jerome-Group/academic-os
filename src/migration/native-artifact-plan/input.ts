@@ -25,8 +25,13 @@ export type RegularMember = {
   byteSha256: string;
 };
 
-type Packet = {
-  schemaVersion: 1;
+export type RetainedMember = {
+  pathHex: string;
+  reason: "reserved-control" | "unchanged-material";
+  evidence: [string, ...string[]];
+};
+
+type PacketObservations = {
   source: {
     rootId: string;
     admissionSha256: string;
@@ -40,54 +45,80 @@ type Packet = {
     headSha256: string | null;
     occupiedPaths: OccupiedPath[];
   };
-  naming: unknown;
 };
 
-const validatePacket = new Ajv({ strict: true }).compile<Packet>(
-  object({
-    schemaVersion: { const: 1 },
-    source: object({
-      rootId: digest,
-      admissionSha256: digest,
-      receiptSha256: digest,
-      manifestSha256: digest,
-      preservationPolicySha256: digest,
-      members: {
-        type: "array",
-        minItems: 1,
-        maxItems: maximumMembers,
-        items: {
-          oneOf: [
-            object({ kind: { const: "directory" }, pathHex }),
-            object({
-              kind: { const: "regular" },
-              pathHex,
-              byteLength: size,
-              byteSha256: digest,
-            }),
-          ],
-        },
+type Packet = PacketObservations &
+  ({ schemaVersion: 1 } | { schemaVersion: 2; retain: RetainedMember[] });
+
+const observations = {
+  source: object({
+    rootId: digest,
+    admissionSha256: digest,
+    receiptSha256: digest,
+    manifestSha256: digest,
+    preservationPolicySha256: digest,
+    members: {
+      type: "array",
+      minItems: 1,
+      maxItems: maximumMembers,
+      items: {
+        oneOf: [
+          object({ kind: { const: "directory" }, pathHex }),
+          object({
+            kind: { const: "regular" },
+            pathHex,
+            byteLength: size,
+            byteSha256: digest,
+          }),
+        ],
       },
-    }),
-    destination: object({
-      rootId: digest,
-      headSha256: { anyOf: [digest, { type: "null" }] },
-      occupiedPaths: {
+    },
+  }),
+  destination: object({
+    rootId: digest,
+    headSha256: { anyOf: [digest, { type: "null" }] },
+    occupiedPaths: {
+      type: "array",
+      maxItems: maximumMembers,
+      items: object({
+        path: { type: "string" },
+        kind: { enum: ["file", "directory", "native-bundle"] },
+      }),
+    },
+  }),
+  naming: { type: "object" },
+};
+
+const validatePacket = new Ajv({ strict: true }).compile<
+  Packet & { naming: unknown }
+>({
+  oneOf: [
+    object({ schemaVersion: { const: 1 }, ...observations }),
+    object({
+      schemaVersion: { const: 2 },
+      ...observations,
+      retain: {
         type: "array",
         maxItems: maximumMembers,
         items: object({
-          path: { type: "string" },
-          kind: { enum: ["file", "directory", "native-bundle"] },
+          pathHex,
+          reason: { enum: ["reserved-control", "unchanged-material"] },
+          evidence: {
+            type: "array",
+            minItems: 1,
+            maxItems: 16,
+            uniqueItems: true,
+            items: { type: "string", minLength: 1, maxLength: 2_048 },
+          },
         }),
       },
     }),
-    naming: { type: "object" },
-  }),
-);
+  ],
+});
 
 export function parseArtifactPlanPacket(
   bytes: Uint8Array,
-): (Omit<Packet, "naming"> & { naming: NamingRequest }) | undefined {
+): (Packet & { naming: NamingRequest }) | undefined {
   const read = readStrictJson(bytes, "native artifact migration packet");
   if (
     read.kind !== "read" ||

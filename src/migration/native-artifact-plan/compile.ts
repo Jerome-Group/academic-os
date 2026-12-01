@@ -3,6 +3,7 @@ import { digest } from "../../controls/canonical-json.js";
 import { resolveArtifactNames } from "../../naming/index.js";
 import { collisionKey, compareNames } from "../../naming/unicode.js";
 import { parseArtifactPlanPacket, type RegularMember } from "./input.js";
+import { planRetainedMembers } from "./retention.js";
 
 type Packet = NonNullable<ReturnType<typeof parseArtifactPlanPacket>>;
 
@@ -108,19 +109,41 @@ export function compileNativeArtifactPlan(
   const members = regularMembers(source.members);
   if (!members || members.size === 0)
     return refuse("invalid-source-membership");
+  const retention =
+    packet.schemaVersion === 2
+      ? planRetainedMembers(
+          Array.from(members.values(), ({ member }) => member),
+          packet.retain,
+          destination.occupiedPaths,
+        )
+      : undefined;
+  if (packet.schemaVersion === 2 && retention === undefined)
+    return refuse("invalid-retention");
+  if (retention?.kind === "collision") return refuse("retention-collision");
+  const occupiedPaths = retention
+    ? sortedOccupancy(retention.occupiedPaths)
+    : naming.occupiedPaths;
+  if (retention && !hasConsistentOccupancy(occupiedPaths))
+    return refuse("retention-collision");
+  const namingCount = members.size - (retention?.operations.size ?? 0);
   const classified = new Set(naming.artifacts.map(({ source }) => source.id));
   if (
-    classified.size !== members.size ||
+    classified.size !== namingCount ||
     naming.artifacts.length !== classified.size ||
-    naming.artifacts.some(
-      ({ source, representation }) =>
-        source.filename !== members.get(source.id)?.filename ||
-        representation.kind !== "file",
-    )
+    naming.artifacts.some(({ source, representation }) => {
+      const original = members.get(source.id);
+      return (
+        original === undefined ||
+        source.filename !== original.filename ||
+        representation.kind !== "file" ||
+        retention?.operations.has(original.member.pathHex)
+      );
+    })
   )
     return refuse("incomplete-classification");
 
-  const named = resolveArtifactNames(naming);
+  const effectiveNaming = { ...naming, occupiedPaths };
+  const named = resolveArtifactNames(effectiveNaming);
   if (named.outcome !== "resolved") return refuse("unresolved-naming");
   const operations = named.entries.flatMap((entry) => {
     if (entry.kind !== "resolved") return [];
@@ -135,10 +158,9 @@ export function compileNativeArtifactPlan(
       },
     ];
   });
-  if (operations.length !== members.size)
+  if (operations.length !== namingCount)
     return refuse("incomplete-classification");
-  const plan = {
-    schemaVersion: 1,
+  const base = {
     kind: "native-artifact-migration-plan" as const,
     authority: "unadmitted" as const,
     source: {
@@ -162,8 +184,23 @@ export function compileNativeArtifactPlan(
     },
     operations,
   };
+  const plan = retention
+    ? {
+        ...base,
+        schemaVersion: 2,
+        retentionPolicy: "archive-reserved-controls/1",
+        sourceDirectories: source.members.filter(
+          ({ kind }) => kind === "directory",
+        ),
+        naming: {
+          ...base.naming,
+          effectiveRequestSha256: digest(effectiveNaming),
+        },
+        operations: [...retention.operations.values(), ...operations],
+      }
+    : { ...base, schemaVersion: 1 };
   return {
-    schemaVersion: 1,
+    schemaVersion: plan.schemaVersion,
     outcome: "compiled" as const,
     planSha256: digest(plan),
     plan,

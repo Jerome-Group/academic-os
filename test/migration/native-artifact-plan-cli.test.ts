@@ -18,6 +18,8 @@ import { runCli } from "../support/run-cli.js";
 const hash = (value: string | Uint8Array) =>
   createHash("sha256").update(value).digest("hex");
 
+const pathHex = (path: string) => Buffer.from(path, "utf8").toString("hex");
+
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (typeof value !== "object" || value === null) return JSON.stringify(value);
@@ -26,6 +28,163 @@ function canonical(value: unknown): string {
     .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
     .join(",")}}`;
 }
+
+test("plans mixed artifact, retained file and reserved-control dispositions", async (t) => {
+  const privateRoot = await mkdtemp(join(tmpdir(), "academic-os-retention-"));
+  t.after(() => rm(privateRoot, { recursive: true, force: true }));
+  const packetPath = join(privateRoot, "packet.json");
+  const sourceRoot = join(privateRoot, "source");
+  const destinationRoot = join(privateRoot, "destination");
+  const directories = ["", "empty", "issued", "notes"];
+  for (const path of directories) await mkdir(join(sourceRoot, path));
+  await mkdir(destinationRoot);
+  async function member(path: string, content: string) {
+    await writeFile(join(sourceRoot, path), content);
+    const bytes = await readFile(join(sourceRoot, path));
+    return {
+      kind: "regular" as const,
+      pathHex: pathHex(path),
+      byteLength: bytes.length,
+      byteSha256: hash(bytes),
+    };
+  }
+  const artifactFile = await member(
+    "issued/Synthetic_Source_1.pdf",
+    "artifact",
+  );
+  const retainedFile = await member("notes/readme.md", "retained");
+  const controlFile = await member("AGENTS.md", "control");
+  const members = [
+    ...directories.map((path) => ({
+      kind: "directory" as const,
+      pathHex: pathHex(path),
+    })),
+    artifactFile,
+    retainedFile,
+    controlFile,
+  ].sort((left, right) =>
+    Buffer.compare(Buffer.from(left.pathHex), Buffer.from(right.pathHex)),
+  );
+  const naming = request([
+    artifact({
+      source: {
+        ...artifact().source,
+        id: `source:${hash(canonical(artifactFile))}`,
+      },
+    }),
+  ]);
+  const packet = {
+    schemaVersion: 2,
+    source: {
+      rootId: hash("source root"),
+      admissionSha256: hash("admission"),
+      receiptSha256: hash("receipt"),
+      preservationPolicySha256: hash("policy"),
+      manifestSha256: hash(canonical(members)),
+      members,
+    },
+    destination: {
+      rootId: hash("destination root"),
+      headSha256: null,
+      occupiedPaths: naming.occupiedPaths,
+    },
+    naming,
+    retain: [
+      {
+        pathHex: controlFile.pathHex,
+        reason: "reserved-control",
+        evidence: ["fixed Module instruction path"],
+      },
+      {
+        pathHex: retainedFile.pathHex,
+        reason: "unchanged-material",
+        evidence: ["retain accompanying notes"],
+      },
+    ],
+  };
+  const sourceSha256 = hash(canonical(packet.source));
+  const destinationSha256 = hash(canonical(packet.destination));
+  async function compile(input = packet, destination = destinationSha256) {
+    await writeFile(packetPath, JSON.stringify(input));
+    const result = await runCli(
+      "migration",
+      "plan-native-artifacts",
+      "--input",
+      packetPath,
+      "--source-sha256",
+      sourceSha256,
+      "--destination-sha256",
+      destination,
+      "--json",
+    );
+    assert.equal(await readFile(packetPath, "utf8"), JSON.stringify(input));
+    return result;
+  }
+  const first = await compile();
+  assert.equal(first.exitCode, 0, first.stdout);
+  const result = JSON.parse(first.stdout);
+  assert.equal(result.schemaVersion, 2);
+  assert.equal(result.plan.authority, "unadmitted");
+  assert.equal(result.planSha256, hash(canonical(result.plan)));
+  assert.deepEqual(
+    result.plan.sourceDirectories.map(
+      ({ pathHex: path }: { pathHex: string }) => path,
+    ),
+    directories.map(pathHex),
+  );
+  assert.deepEqual(
+    result.plan.operations.map(({ kind }: { kind: string }) => kind),
+    ["archive-control", "copy-retained-regular", "copy-regular"],
+  );
+  assert.deepEqual(result.plan.operations[0].source, controlFile);
+  assert.equal(result.plan.operations[0].destinationPath, undefined);
+  assert.deepEqual(result.plan.operations[1].source, retainedFile);
+  assert.equal(result.plan.operations[1].destinationPath, "notes/readme.md");
+  const reordered = structuredClone(packet);
+  reordered.source.members.reverse();
+  reordered.retain.reverse();
+  assert.equal((await compile(reordered)).stdout, first.stdout);
+
+  async function refuse(
+    input: typeof packet,
+    code: string,
+    destination = destinationSha256,
+  ) {
+    const observed = await compile(input, destination);
+    assert.equal(observed.exitCode, 2, observed.stdout);
+    assert.equal(JSON.parse(observed.stdout).code, code);
+    assert.equal(JSON.parse(observed.stdout).plan, undefined);
+  }
+  const missing = structuredClone(packet);
+  missing.retain.shift();
+  await refuse(missing, "invalid-retention");
+  const duplicate = structuredClone(packet);
+  duplicate.retain.push(...duplicate.retain);
+  await refuse(duplicate, "invalid-retention");
+  const claimed = structuredClone(packet);
+  const [archived] = claimed.retain;
+  assert.ok(archived);
+  archived.reason = "unchanged-material";
+  await refuse(claimed, "invalid-retention");
+  const stale = structuredClone(packet);
+  stale.source.receiptSha256 = hash("replaced receipt");
+  await refuse(stale, "stale-source");
+  const collision = structuredClone(packet);
+  const occupied = [{ kind: "directory" as const, path: "Notes" }];
+  collision.destination.occupiedPaths = occupied;
+  collision.naming.occupiedPaths = occupied;
+  await refuse(
+    collision,
+    "retention-collision",
+    hash(canonical(collision.destination)),
+  );
+  assert.deepEqual(await readdir(destinationRoot), []);
+  assert.deepEqual(await readdir(join(sourceRoot, "empty")), []);
+  for (const file of [controlFile, retainedFile, artifactFile]) {
+    const path = Buffer.from(file.pathHex, "hex").toString("utf8");
+    assert.equal(hash(await readFile(join(sourceRoot, path))), file.byteSha256);
+  }
+});
 
 test("compiles exact native observations and leaves both synthetic roots unchanged", async (t) => {
   const privateRoot = await mkdtemp(

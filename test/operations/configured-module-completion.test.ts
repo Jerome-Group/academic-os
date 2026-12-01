@@ -40,6 +40,7 @@ const selector = {
   module: target.title,
   task_id: originalId,
 };
+const syntheticEvidenceAgeMs = 60 * 60 * 1_000;
 
 async function fixture(t: TestContext, ignored = false) {
   const { releasePath, fixturesPath, sourceCommit, manifestSha256 } =
@@ -110,8 +111,22 @@ async function fixture(t: TestContext, ignored = false) {
   assert.equal(typeof fixtureFactory, "function");
   if (typeof fixtureFactory !== "function")
     throw new Error("Missing fixture factory");
-  const producerFixture = object(fixtureFactory());
-  const catalogInput = object(producerFixture.catalogInput);
+  const fixtureTime = new Date();
+  const producerFixture = object(fixtureFactory(fixtureTime.toISOString()));
+  const source = object(producerFixture.catalogInput);
+  // A fixed window for the whole workflow outlasts the Services run budget.
+  const validUntil = new Date(
+    fixtureTime.getTime() + 2 * syntheticEvidenceAgeMs,
+  ).toISOString();
+  const catalogInput: Record<string, unknown> = {
+    ...source,
+    maxEvidenceAgeMs: syntheticEvidenceAgeMs,
+    validUntil,
+    authorizations: objects(source.authorizations).map((authorization) => ({
+      ...authorization,
+      validUntil,
+    })),
+  };
   const catalogStore = createPrivateCompletionCatalogStore({
     stateRoot: privateRoot,
     excludedRoots: [driveMount],
@@ -126,7 +141,7 @@ async function fixture(t: TestContext, ignored = false) {
       stage: "publish",
       catalog: input,
     });
-    assert.equal(generated.kind, "reported");
+    assert.equal(generated.kind, "reported", JSON.stringify(generated));
     if (generated.kind !== "reported")
       throw new Error("Producer refused fixture catalog");
     assert.equal(generated.data.status, "planning-catalog-ready");
@@ -149,7 +164,7 @@ async function fixture(t: TestContext, ignored = false) {
             stage: "validate",
             catalog: JSON.parse(candidate.rawJson.toString("utf8")),
           });
-          assert.equal(validated.kind, "reported");
+          assert.equal(validated.kind, "reported", JSON.stringify(validated));
         },
       ),
     );
@@ -159,6 +174,7 @@ async function fixture(t: TestContext, ignored = false) {
   const call = async (
     name: string,
     arguments_: Record<string, string> = selector,
+    producerTime?: number,
   ) => {
     const request = {
       jsonrpc: "2.0",
@@ -174,13 +190,32 @@ async function fixture(t: TestContext, ignored = false) {
         "--input-type=module",
         "--eval",
         `
+        import childProcess from "node:child_process";
+        import { syncBuiltinESMExports } from "node:module";
         import { createConfiguredOperationsTools, OPERATIONS_SERVER_INFO } from ${JSON.stringify(new URL("../../src/operations/run-operations-server.js", import.meta.url).href)};
         import { createMcpDispatcher } from ${JSON.stringify(new URL("../../src/operations/dispatch-mcp-message.js", import.meta.url).href)};
+        const producerClock = process.argv[3];
+        if (producerClock) {
+          const spawn = childProcess.spawn;
+          childProcess.spawn = (file, args, options) => spawn(
+            file,
+            args[1] === "calendar-register" ? ["--import", producerClock, ...args] : args,
+            options,
+          );
+          syncBuiltinESMExports();
+        }
         const tools = await createConfiguredOperationsTools(process.argv[1]);
         const dispatch = createMcpDispatcher({tools,serverInfo:OPERATIONS_SERVER_INFO});
         process.stdout.write(JSON.stringify(await dispatch(JSON.parse(process.argv[2]))));`,
         configPath,
         JSON.stringify(request),
+        ...(producerTime === undefined
+          ? []
+          : [
+              `data:text/javascript,${encodeURIComponent(
+                `import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: ${producerTime} });`,
+              )}`,
+            ]),
       ],
       {
         env: {
@@ -287,7 +322,11 @@ test("serialized real producer completion retains exact packet, refuses stale/re
     ...selector,
     plan_json: planJson,
   });
-  assert.equal(uncertain.report.outcome, "uncertain");
+  assert.equal(
+    uncertain.report.outcome,
+    "uncertain",
+    JSON.stringify(uncertain.report),
+  );
   assert.equal(uncertain.report.code, "readback-unavailable");
   assert.equal(uncertain.report.taskId, originalId);
   const journalPath = join(
@@ -362,6 +401,33 @@ test("serialized real producer completion retains exact packet, refuses stale/re
     assert.equal(snapshot.operation?.taskId, originalId);
   }
   assert.equal(object(packet.intent).policyDigest, plan.policyVersion);
+});
+
+test("serialized real producer refuses expired original completion evidence before sending", async (t) => {
+  const f = await fixture(t);
+  await f.publish();
+  const { planJson, packet } = await f.prepare();
+  const producerTime = Date.parse(String(packet.validUntil)) + 1;
+  assert.ok(producerTime < Date.parse(String(f.catalogInput.validUntil)));
+  const refused = await f.call(
+    "tasks_apply_plan",
+    { plan_json: planJson },
+    producerTime,
+  );
+  assert.equal(
+    refused.report.outcome,
+    "conflict",
+    JSON.stringify(refused.report),
+  );
+  assert.equal(refused.report.code, "producer-rejected");
+  const provider = await f.provider();
+  assert.equal(mutations(provider).length, 0);
+  assert.equal(
+    objects(object(provider.tasks)["list-one"]).find(
+      (row) => row.id === originalId,
+    )?.status,
+    "needsAction",
+  );
 });
 
 test("rotated authorization cannot resend an uncertain effect; original unresolved operation never resends", async (t) => {

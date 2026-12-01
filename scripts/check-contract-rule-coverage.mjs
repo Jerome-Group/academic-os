@@ -29,7 +29,16 @@ assertSameRules(
   Object.keys(contractRuleEnforcement).sort(),
   normativeRules,
 );
-const testOutput = await runPassingTests(await testFiles("dist/test"));
+const compiledTests = await testFiles("dist/test");
+const selectedTests = process.argv.includes("--rule-evidence-only")
+  ? await ruleEvidenceTests(compiledTests)
+  : compiledTests;
+if (selectedTests.length === 0)
+  throw new Error("No compiled contract rule evidence tests found.");
+console.log(
+  `Running ${selectedTests.length} compiled test files for rule coverage.`,
+);
+const testOutput = await runPassingTests(selectedTests);
 assertCompleteRuleEvidence(readRuleEvidence(testOutput), normativeRules);
 assertSameRules(
   "research enforcement registry",
@@ -63,6 +72,18 @@ async function testFiles(directory) {
     else if (path.endsWith(".test.js")) files.push(path);
   }
   return files.sort();
+}
+
+async function ruleEvidenceTests(files) {
+  const selected = [];
+  for (const file of files)
+    if (
+      /["'][^"']*\/support\/rule-evidence\.js["']/u.test(
+        await readFile(file, "utf8"),
+      )
+    )
+      selected.push(file);
+  return selected;
 }
 
 function uniqueMatches(source, pattern) {

@@ -141,7 +141,10 @@ export async function runChecks(
       await observeProcess({
         action: `npm run ${script}`,
         executable: "npm",
-        arguments: ["run", script],
+        arguments:
+          profile === "coverage"
+            ? ["run", script, "--", "--rule-evidence-only"]
+            : ["run", script],
         cwd: root,
         timeoutMs: Math.max(
           1,

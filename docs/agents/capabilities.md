@@ -17,7 +17,8 @@ policy compliance only. Optional logs belong outside the repository and every ac
 Before pull-request delivery, retain relevant local quality profiles and feature journeys through
 the [project verify skill](../../.agents/skills/verify/SKILL.md). `fast` checks formatting, lint,
 build and generated schema/runtime parity. Verification-selection and rule-coverage changes
-require `coverage`; teaching and template changes require `templates`; formal covered-source
+require `coverage`, which runs the compiled rule-evidence tests and checks formal bindings.
+Teaching and template changes require `templates`; formal covered-source
 changes require the [formal skill](../../.agents/skills/seed-ownership/SKILL.md).
 `full` runs the repository gate and seed ownership proof. Run the publication, Module activity,
 and publication formal profiles when they apply. [ADR-0047](../adr/0047-product-verification-runs-locally.md)

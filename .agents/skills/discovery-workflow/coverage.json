@@ -6,7 +6,7 @@
     "scripts/check-contract-tests.mjs": "e96e68c3128b8315caa187a358f3dbc657327623",
     "src/capabilities/checks.ts": "996c7049d14787bd259bf80dff21e0c664f078b9",
     "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
-    "test/capabilities/workflow-checks.test.ts": "e58706ccfdc1dfe230c70d0288570bb917a7a38d",
+    "test/capabilities/workflow-checks.test.ts": "eaa339b871f724c7e129acd6759c07c7fb261f97",
     "test/support/rule-evidence.ts": "58c4abaaf02dc00ffe34801f504707bf62ae7829"
   }
 }

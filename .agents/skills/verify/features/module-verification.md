@@ -167,6 +167,28 @@ response. A truthful assessment may be qualitative or provisional. A check
 that requires numeric allocation needs the applicable numeric estimates.
 The command checks numeric arithmetic and exact question, rubric, applicability
 and citation bindings.
-A reasoned mathematical response leaves a formal-artifact requirement unmet
-when no ordinary checker proof is available. Evaluation cases and their checker
-receipts belong to the release evaluation.
+A formal-artifact requirement also needs an accepted ordinary checker proof.
+Evaluation checker receipts belong to their frozen evaluation cases.
+
+For an ordinary Lean proof, the installation reads the owner-only
+`module-verification-ordinary-checker-acceptance/` directory. Its fixed
+`anchor.json` has protocol `module-verification-ordinary-checker-custody/1`
+and an exact accepted manifest binding or `null`. The accepted manifest
+selects receipts by run claim and check. The receipt repeats the exact proof,
+request, review response, review context and release. Its checked record binds
+the theorem, artifact, extracted statement, dependency closure and axiom list.
+
+Keep the ordinary source, fixed command outputs, version, binary, distribution
+manifest, imported bytes and inspected theorem under the owner's `files/`
+directory. Check actual process settlement when creating the receipts.
+Keep a separate correspondence context and accepted binding to that same
+request, claim, theorem and source. The supported Codex JSONL observation
+matches required prompt data to retained bytes and checks the native context,
+absence of tool actions and final response. Each explicit theorem hypothesis maps to
+an accepted assumption in the mathematical review. The standard policy
+permits only the declared Lean axioms and refuses placeholders and unsolved
+metavariables.
+
+Readiness verifies retained bytes and fixed custody. The coordinator owns the
+observed checker process, instructions, prompt scope and acceptance of the
+correspondence.

@@ -11,6 +11,7 @@ import { loadVerificationAdmission } from "./compile.js";
 import { FixedEvaluationOwner } from "./evaluation-owner.js";
 import { loadAcceptedEvaluation } from "./evaluation.js";
 import type { VerificationModule } from "./module.js";
+import { loadOrdinaryCheckerCustody } from "./ordinary-checker-custody.js";
 import {
   bytes,
   malformed,
@@ -73,6 +74,7 @@ function reviewPrerequisites(
   module: VerificationModule,
   check: Check,
   response: ReviewPacket,
+  hasCheckedFormalArtifact: boolean,
 ): Prerequisite[] {
   if (check.id !== response.check || check.kind !== response.kind)
     malformed(
@@ -82,7 +84,10 @@ function reviewPrerequisites(
     const remaining: Prerequisite[] = [];
     if (response.review.verdict !== check.requiredVerdict)
       remaining.push({ kind: "incomplete-coverage", checks: [check.id] });
-    if (check.requiredStrength === "checked-formal-artifact")
+    if (
+      check.requiredStrength === "checked-formal-artifact" &&
+      !hasCheckedFormalArtifact
+    )
       remaining.push({
         kind: "unavailable-tool",
         check: check.id,
@@ -162,6 +167,12 @@ export async function inspectRetainedCandidateReadiness(
     malformed("The retained verification scope changed.");
 
   const contexts = await readRetainedReviewContexts(retained);
+  const requiresFormal = kit.plan.checks.some(
+    (check) =>
+      check.kind === "mathematics" &&
+      check.requiredStrength === "checked-formal-artifact",
+  );
+  const formal = requiresFormal ? loadOrdinaryCheckerCustody() : undefined;
   const checks = new Set(kit.plan.checks.map(({ id }) => id));
   const results = new Map<string, CheckResult>();
   for (const result of proof.results) {
@@ -203,9 +214,35 @@ export async function inspectRetainedCandidateReadiness(
         request.kind === "missing-review"
           ? contexts.response(admission.module, check)
           : undefined;
-      if (review)
-        unmet.push(...reviewPrerequisites(admission.module, check, review));
-      else unmet.push(request);
+      if (!review) {
+        unmet.push(request);
+        continue;
+      }
+      const checked =
+        check.kind === "mathematics" &&
+        check.requiredStrength === "checked-formal-artifact" &&
+        review.packet.kind === "mathematics" &&
+        formal?.checked(
+          {
+            check: check.id,
+            claim: report.claim,
+            proof: report.proof,
+            request: review.request,
+            response: review.response,
+            context: review.contextManifest,
+            release: report.runtimeRelease,
+          },
+          review.contextId,
+          review.packet.review,
+        );
+      unmet.push(
+        ...reviewPrerequisites(
+          admission.module,
+          check,
+          review.packet,
+          checked ?? false,
+        ),
+      );
     } else {
       malformed(
         "The retained proof contains an unsupported completion result.",
@@ -263,6 +300,7 @@ export async function inspectRetainedCandidateReadiness(
     "stale-input",
   );
   contexts.requireCurrent();
+  formal?.requireCurrent();
   owner?.requireCurrent();
 
   const [first, ...rest] = unmet;

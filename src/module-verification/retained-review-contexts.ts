@@ -107,7 +107,10 @@ export async function readRetainedReviewContexts(
           review.request,
           response.review.reviewer.subject,
         );
-      return response;
+      const contextId = contexts?.find(report.claim, review.request)?.contextId;
+      return response && contextId
+        ? { packet: response, contextId, ...review }
+        : undefined;
     },
     requireCurrent: () => contexts?.requireCurrent(),
   };

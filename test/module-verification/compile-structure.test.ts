@@ -508,6 +508,24 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     ]);
     rejects(readiness("0".repeat(64)), /proof hash differs/u);
     rejects(readiness(proofSha256, ["--review-contexts"]), /Usage: /u);
+    const checkerCustody = join(
+      installation,
+      "module-verification-ordinary-checker-acceptance",
+    );
+    await mkdir(checkerCustody, { mode: 0o700 });
+    await writeFile(
+      join(checkerCustody, "anchor.json"),
+      encodeCanonicalJson({
+        protocol: "module-verification-evaluation-custody/1",
+        accepted: valueBinding(kit),
+      }),
+      { mode: 0o600 },
+    );
+    const unaffected = readiness();
+    assert.equal(unaffected.status, unmet.status, unaffected.stderr);
+    assert.deepEqual(JSON.parse(unaffected.stdout), readinessReport);
+    verifies();
+    await rm(checkerCustody, { recursive: true });
     rejects(
       inspect(join(excludedRoot, ownerEntry)),
       /outside its fixed owner/u,

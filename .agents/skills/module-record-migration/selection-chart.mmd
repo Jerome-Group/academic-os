@@ -7,27 +7,41 @@ stateDiagram-v2
   s2: Record authority unavailable or contested
   s3: JSON record selector found
   s4: Selector conflicts with configured semester
-  s5: Existing authority reported
-  s6: Observation refused
-  s7: Selected records verified
-  s8: Selected records invalid
-  s9: Authority changed
-  s10: Authority unchanged
-  s11: Selected records returned
+  s5: Canonical head differs from observation
+  s6: Canonical generation read under the observed head
+  s7: Canonical head missing from inventory
+  s8: Existing authority reported
+  s9: Observation refused
+  s10: Selected records verified
+  s11: Selected records invalid
+  s12: Authority changed
+  s13: Authority unchanged
+  s14: Canonical generation returned
+  s15: Selected records returned
   [*] --> s0
   s0 --> s1: inspect the exact authority paths
   s0 --> s2: inspect the exact authority paths
   s0 --> s3: inspect the exact authority paths
   s0 --> s4: inspect the exact authority paths
-  s1 --> s5: report the existing authority
-  s2 --> s6: refuse ambiguous or unreadable authority
-  s3 --> s7: read the selected record paths
-  s3 --> s8: read the selected record paths
-  s4 --> s6: refuse ambiguous or unreadable authority
-  s7 --> s9: observe the authority again
-  s7 --> s10: observe the authority again
-  s8 --> s9: observe the authority again
-  s8 --> s10: observe the authority again
-  s9 --> s6: decide the result
-  s10 --> s11: decide the result
-  s10 --> s6: decide the result
+  s1 --> s5: read the canonical head and generation
+  s1 --> s6: read the canonical head and generation
+  s1 --> s7: read the canonical head and generation
+  s1 --> s8: report the existing authority
+  s2 --> s9: refuse ambiguous or unreadable authority
+  s3 --> s10: read the selected record paths
+  s3 --> s11: read the selected record paths
+  s4 --> s9: refuse ambiguous or unreadable authority
+  s5 --> s12: observe the authority again
+  s5 --> s13: observe the authority again
+  s6 --> s12: observe the authority again
+  s6 --> s13: observe the authority again
+  s7 --> s12: observe the authority again
+  s7 --> s13: observe the authority again
+  s10 --> s12: observe the authority again
+  s10 --> s13: observe the authority again
+  s11 --> s12: observe the authority again
+  s11 --> s13: observe the authority again
+  s12 --> s9: decide the result
+  s13 --> s9: decide the result
+  s13 --> s14: decide the result
+  s13 --> s15: decide the result

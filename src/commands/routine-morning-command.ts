@@ -9,12 +9,10 @@ import {
   resolveStateRoot,
 } from "../config/index.js";
 import { OperationalError } from "../mounted/index.js";
-import { createGhWeeklyRepositoryHistory } from "../routine/gh-weekly-repository-history.js";
 import {
   createCodexModuleSession,
   createCohortPrelude,
   createFileRoutineArtifactStore,
-  createGhMorningIssue,
   createRetainedRoutineRoot,
   MORNING_SESSION_MODEL,
   MORNING_SESSION_REASONING_EFFORT,
@@ -97,9 +95,6 @@ export async function runRoutineMorningCommand(
         exclusiveReports: options.retainArtifacts,
       }),
       run,
-      issue: createGhMorningIssue(routine.ghPath),
-      weeklyStateRoot: stateRoot,
-      weeklyRepositoryHistory: createGhWeeklyRepositoryHistory(routine.ghPath),
       ...(options.modulesOnly
         ? {}
         : {

@@ -24,37 +24,43 @@ import {
   reconcileWeeklyIssue,
 } from "./weekly-review.js";
 
-export async function runMorningRoutine(input: {
-  date: string;
-  cohort: string;
-  modules: readonly ConfiguredModule[];
-  moduleConcurrency?: RoutineConfig["moduleConcurrency"];
-  prelude: MorningPreludePort;
-  session: ModuleSessionPort;
-  artifacts: RoutineArtifactStore;
-  issue: WeeklyDiscussionPort;
-  weeklyStateRoot: string;
-  weeklyRepository?: WeeklyRepositorySummary;
-  repositoryRepair?: () => Promise<RepositoryRepairReport>;
-  weeklyRepositoryHistory?: (
-    weekStart: string,
-  ) => Promise<WeeklyRepositorySummary>;
-  run?: MorningRunEvidence;
-}): Promise<MorningRoutineReport> {
-  const basis = await beginWeeklyObservation({
-    issue: input.issue,
-    stateRoot: input.weeklyStateRoot,
-    date: input.date,
-    cohort: input.cohort,
-    moduleCodes: input.modules.map(({ module }) => module),
-    scope: input.run?.scope ?? "monitoring-cohort",
-  }).then(
-    (observation) => ({ kind: "ready" as const, observation }),
-    (error: unknown) => ({
-      kind: "failed" as const,
-      failure: routineFailure(error, "weekly-basis-failed"),
-    }),
-  );
+export async function runMorningRoutine(
+  input: {
+    date: string;
+    cohort: string;
+    modules: readonly ConfiguredModule[];
+    moduleConcurrency?: RoutineConfig["moduleConcurrency"];
+    prelude: MorningPreludePort;
+    session: ModuleSessionPort;
+    artifacts: RoutineArtifactStore;
+    weeklyRepository?: WeeklyRepositorySummary;
+    repositoryRepair?: () => Promise<RepositoryRepairReport>;
+    weeklyRepositoryHistory?: (
+      weekStart: string,
+    ) => Promise<WeeklyRepositorySummary>;
+    run?: MorningRunEvidence;
+  } & (
+    | { issue: WeeklyDiscussionPort; weeklyStateRoot: string }
+    | { issue?: undefined; weeklyStateRoot?: undefined }
+  ),
+): Promise<MorningRoutineReport> {
+  const basis =
+    input.issue === undefined
+      ? undefined
+      : await beginWeeklyObservation({
+          issue: input.issue,
+          stateRoot: input.weeklyStateRoot,
+          date: input.date,
+          cohort: input.cohort,
+          moduleCodes: input.modules.map(({ module }) => module),
+          scope: input.run?.scope ?? "monitoring-cohort",
+        }).then(
+          (observation) => ({ kind: "ready" as const, observation }),
+          (error: unknown) => ({
+            kind: "failed" as const,
+            failure: routineFailure(error, "weekly-basis-failed"),
+          }),
+        );
   const prelude = [
     await preludeStep("import-status", () => input.prelude.inspectImports()),
     await preludeStep("textbook-shelf-catch-up", () =>
@@ -77,6 +83,7 @@ export async function runMorningRoutine(input: {
       : weeklyRepairSummary(repositoryRepair));
   if (input.run?.scope === "modules-only") repository = undefined;
   if (
+    basis !== undefined &&
     input.run?.scope !== "modules-only" &&
     input.weeklyRepositoryHistory !== undefined
   ) {
@@ -128,68 +135,85 @@ export async function runMorningRoutine(input: {
     ...(repositoryRepair === undefined ? {} : { repositoryRepair }),
   });
   const report = await writtenReport(input.artifacts, input.date, text);
+  const needsOwner =
+    report === null ||
+    morningNeedsOwner(prelude, modules) ||
+    (input.run?.scope !== "modules-only" &&
+      prelude.some(({ outcome }) => outcome === "skipped"));
   const issue: MorningIssueReport =
-    basis.kind === "failed"
-      ? { outcome: "failed", number: null, failure: basis.failure }
-      : await reconcileWeeklyIssue({
-          observation: basis.observation,
-          stateRoot: input.weeklyStateRoot,
-          issue: input.issue,
-          ...(repository === undefined ? {} : { repository }),
-          summary: {
-            targets: modules.length,
-            preludePending: prelude.filter(
-              (step) =>
-                step.parked > 0 ||
-                step.failure !== undefined ||
-                step.outcome === "skipped",
-            ).length,
-            parked: modules.reduce((n, module) => n + module.parked.length, 0),
-            failures: modules.reduce(
-              (n, module) => n + module.failures.length,
-              0,
-            ),
-            verifiedMaintenance: modules.reduce(
-              (n, module) =>
-                n +
-                module.maintenance.filter(
-                  (entry) => entry.status === "maintained",
-                ).length,
-              0,
-            ),
-            checkedMaintenance: modules.reduce(
-              (n, module) =>
-                n +
-                module.maintenance.filter((entry) => entry.status === "checked")
-                  .length,
-              0,
-            ),
-            verifiedControlWrites: modules.reduce(
-              (n, module) => n + module.docWrites.length,
-              0,
-            ),
-            awaitingMaintenance: modules.reduce(
-              (n, module) =>
-                n +
-                module.maintenance.filter(
-                  (entry) =>
-                    entry.status !== "checked" &&
-                    entry.status !== "maintained" &&
-                    entry.status !== "not-applicable",
-                ).length,
-              0,
-            ),
-          },
-          needsOwner:
-            report === null ||
-            morningNeedsOwner(prelude, modules) ||
-            (input.run?.scope !== "modules-only" &&
-              prelude.some(({ outcome }) => outcome === "skipped")),
-        });
+    basis === undefined || input.issue === undefined
+      ? {
+          outcome: "not-needed",
+          number: null,
+          actionable:
+            needsOwner ||
+            (repository?.unresolved ?? 0) > 0 ||
+            (repository?.awaiting ?? 0) > 0,
+        }
+      : basis.kind === "failed"
+        ? { outcome: "failed", number: null, failure: basis.failure }
+        : await reconcileWeeklyIssue({
+            observation: basis.observation,
+            stateRoot: input.weeklyStateRoot,
+            issue: input.issue,
+            ...(repository === undefined ? {} : { repository }),
+            summary: {
+              targets: modules.length,
+              preludePending: prelude.filter(
+                (step) =>
+                  step.parked > 0 ||
+                  step.failure !== undefined ||
+                  step.outcome === "skipped",
+              ).length,
+              parked: modules.reduce(
+                (n, module) => n + module.parked.length,
+                0,
+              ),
+              failures: modules.reduce(
+                (n, module) => n + module.failures.length,
+                0,
+              ),
+              verifiedMaintenance: modules.reduce(
+                (n, module) =>
+                  n +
+                  module.maintenance.filter(
+                    (entry) => entry.status === "maintained",
+                  ).length,
+                0,
+              ),
+              checkedMaintenance: modules.reduce(
+                (n, module) =>
+                  n +
+                  module.maintenance.filter(
+                    (entry) => entry.status === "checked",
+                  ).length,
+                0,
+              ),
+              verifiedControlWrites: modules.reduce(
+                (n, module) => n + module.docWrites.length,
+                0,
+              ),
+              awaitingMaintenance: modules.reduce(
+                (n, module) =>
+                  n +
+                  module.maintenance.filter(
+                    (entry) =>
+                      entry.status !== "checked" &&
+                      entry.status !== "maintained" &&
+                      entry.status !== "not-applicable",
+                  ).length,
+                0,
+              ),
+            },
+            needsOwner,
+          });
   return {
     schemaVersion: 2,
     command: "routine morning",
-    outcome: morningOutcome(issue),
+    outcome:
+      basis === undefined && report === null
+        ? "unreported"
+        : morningOutcome(issue),
     date: input.date,
     prelude,
     modules,
@@ -255,8 +279,7 @@ async function modulePass(
   }
 }
 
-// The mini's copy is the record a quiet morning leaves, so losing it is itself something to raise:
-// the text is already in hand, and the issue carries the morning whether or not the disk took it.
+// The private report is the ordinary morning's retained record.
 async function writtenReport(
   artifacts: RoutineArtifactStore,
   date: string,

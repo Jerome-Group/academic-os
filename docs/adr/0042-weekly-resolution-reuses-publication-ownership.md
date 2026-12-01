@@ -1,5 +1,8 @@
 # Weekly resolution reuses publication ownership
 
+> [ADR-0050](0050-weekly-repair-acts-on-originating-issues.md) retires recurring publication
+> from the ordinary morning command. The protocol below describes historical resolution.
+
 Status: accepted. Issue: #380.
 
 ADR-0038 retains its immutable reviews, Owner text preservation, transfer semantics, and one private

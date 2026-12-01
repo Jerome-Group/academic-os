@@ -3,6 +3,9 @@
 > [ADR-0039](0039-check-fixtures-have-an-isolated-private-root.md) supersedes temporary-root
 > placement inside the code checkout. Its remaining boundaries and weekly review decision stand.
 
+> [ADR-0050](0050-weekly-repair-acts-on-originating-issues.md) retires recurring publication
+> from the ordinary morning command. The protocol below describes historical records.
+
 Status: accepted. Issue: #274.
 
 Daily issues asked the Owner to repeatedly distinguish resolved work from unresolved incidents.

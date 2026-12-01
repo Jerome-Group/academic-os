@@ -1,22 +1,37 @@
-# Weekly maintenance review
+# Scheduled maintenance and repair
 
-Daily execution, weekly attention. The existing morning launcher maintains the configured
-Modules, runs bounded repository repair, records private daily evidence and appends reviews to one public
-review for the Monday-start week in `Asia/Singapore`. Its first successful publication creates
-the issue even on a quiet week. A missed Monday creates it on the next run.
+The morning launcher maintains configured Modules, runs bounded repository repair and retains
+private daily evidence. The weekly model session reads current protected GitHub main, open issues
+and private repair receipts. It fixes eligible issues, retires superseded work with the reason
+recorded, and escalates decisions that require the Owner through a verified Dot destination.
+The ordinary morning CLI leaves historical weekly GitHub review records and journals available for audit.
 
 The CLI capability index owns executable prerequisites, effects, options and verification.
 Discover `routine morning`, `routine repository-repair` and `routine repository-status` there.
-Module-only recovery excludes repository repair and shared-shelf writes. It contributes its exact
-coverage scope within the same weekly issue; it cannot resolve a broader observation.
+Module-only recovery excludes repository repair and shared-shelf writes. Its private report
+identifies the exact scoped run.
 
 Both morning scopes refuse unresolved configured cohort selection before state creation, prelude,
-Module sessions, repository repair, or publication. Correct the semester and Module mappings named
+Module sessions or repository repair. Correct the semester and Module mappings named
 with their reasons in the error before retrying. An explicitly empty active Module list remains
-supported and contributes zero Module targets. Full resolution still requires successful prelude
-and repository evidence.
+supported and contributes zero Module targets. Repository repair conclusions require their own
+fresh evidence.
 
-## Fixed public format
+## Weekly model session
+
+- Start from the actual protected GitHub main and inspect existing open issues and PRs.
+- Reuse the originating issue for bounded fixes. Require independent exact-head review, protected
+  checks, merge readback and applicable combined-main and rollout evidence.
+- Close superseded or irrelevant issues with the current evidence and replacement where applicable.
+- Retain a private record of the exact issue, attempted head, uncertain effects and remaining
+  decision. Deduplicate escalations by issue and concrete decision. Record delivery only after
+  an exact readback from the verified Dot destination.
+- Keep ordinary progress in private receipts. Use a task notification only for a real blocker if
+  the Dot destination is unavailable, and keep that handoff pending.
+
+## Historical weekly publication
+
+The following describes records produced by the historical weekly publisher.
 
 `Weekly maintenance review <Monday date>` has a static introduction and Owner notes. Each immutable
 review comment has these fixed sections:
@@ -146,8 +161,9 @@ authoring and external Task/Calendar writes retain their separate target-specifi
 Use the mapped synthetic lifecycle, controller and CLI tests, full repository checks and independent
 review against the exact head. `rule-coverage:check` runs every compiled test, including privacy,
 before checking normative rule evidence; `capabilities check --profile full` includes it.
-Inspect the rendered weekly review comments and retain complete transfer snapshots outside ordinary report/session
-purge. Post-merge check-only repository execution verifies the deployed entrypoint without a model
+Preserve historical weekly comments and transfer snapshots outside ordinary report/session
+purge. Verify that the current morning entrypoint retains private reports with no weekly GitHub
+publication. Post-merge check-only repository execution verifies the deployed entrypoint without a model
 worker or a live Module maintenance replay. Future scheduled execution remains unobserved until it
 actually fires.
 

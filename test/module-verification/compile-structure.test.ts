@@ -617,6 +617,22 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     assert.ok(unsyncedRun);
     assert.deepEqual(await readdir(unsyncedRun.path), ["claim.json"]);
 
+    const guidance = await readFile(
+      join(exportRoot, ".agents/skills/verify/SKILL.md"),
+      "utf8",
+    );
+    assert.match(
+      guidance,
+      /declared kit check only when that evidence establishes its applicability/u,
+    );
+    assert.match(
+      guidance,
+      /selected level and its place in that order\. Cite the rubric definition\./u,
+    );
+    assert.match(
+      guidance,
+      /proof task without a controlling marking source, give a qualitative\s+verdict and independently derive or refute the claim/u,
+    );
     const runner = join(exportRoot, ".agents/skills/verify/run.mjs");
     const doctor = JSON.parse(
       execFileSync(

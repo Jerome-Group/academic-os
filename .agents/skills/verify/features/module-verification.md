@@ -52,7 +52,9 @@ The structural doctor takes the retained compilation manifest SHA-256 and tests
 the exported kit outside its source checkout. Verify the runner size and SHA-256
 against the independently retained release anchor before invoking Node. Check the compiler returns the same
 kit on a reordered snapshot, and that the doctor agrees on the exact file and plan
-bindings. Keep the compiled claim to kit structure. Executed feature checks,
+bindings. Read the exported assessment and mathematical review instructions
+for source-bound check applicability, ordered qualitative levels and proof
+review without a grading source. Keep the compiled claim to kit structure. Executed feature checks,
 assessment and mathematical judgment, and candidate readiness require separate
 verification.
 

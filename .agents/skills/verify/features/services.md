@@ -18,7 +18,8 @@ The CLI and Operations server read and update target-specific Tasks and Calendar
 - Research-project milestone proposals require explicit evidence status and a verification Task for provisional claims.
 - [Operations request admission](../../operations-dispatch/SKILL.md) checks JSON-RPC argument and
   invocation order. The service also observes the configured listening-address boundary.
-- Scheduler installers preview jobs and replace only their owned LaunchAgents.
+- Scheduler installers preview jobs and replace only their owned LaunchAgents. Use the
+  [replacement check](../../launchd-installation/SKILL.md) after changing unload or recovery.
 - Statecharts cover [Task journal identity and replay](../../tasks-recovery/SKILL.md) and
   [Calendar promotion receipts and mirror readback](../../calendar-promotion/SKILL.md).
 

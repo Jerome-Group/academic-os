@@ -1,0 +1,23 @@
+---
+title: "LaunchAgent replacement"
+---
+stateDiagram-v2
+  s0: Prior job installed
+  s1: Waiting for prior job
+  s2: Label vacant
+  s3: Prior plist preserved
+  s4: Replacement plist installed
+  s5: Prior plist restored, label vacant
+  s6: Prior plist restored, label occupied
+  s7: Replacement registered
+  s8: Prior job registered again
+  [*] --> s0
+  s0 --> s1: request bootout
+  s1 --> s2: confirm old job removed
+  s1 --> s3: stop without replacing
+  s2 --> s4: install the replacement plist
+  s4 --> s5: restore prior plist after failure
+  s4 --> s6: restore prior plist after failure
+  s4 --> s7: register the replacement
+  s5 --> s8: register prior job only if vacant
+  s6 --> s3: register prior job only if vacant

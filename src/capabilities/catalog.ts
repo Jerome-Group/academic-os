@@ -378,6 +378,27 @@ export const cliCapabilities: Capability[] = [
       "Previews exact Context byte spans or validates a typed candidate. With --records, emits a versioned unadmitted record proposal for a complete candidate. The command writes no files.",
   },
   {
+    ...cli("migration check-context-transition", [], [], null, [
+      "test/migration/context-preview-cli.test.ts",
+    ]),
+    invocation:
+      "node dist/src/cli.js migration check-context-transition --config <private-config> --semester <key> --module <code> --candidate <file> --plan <file> --destination-root <private-module-root> --json",
+    implementation: "src/commands/migration-context-transition-command.ts",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "current selected Contract 9 Context proposal",
+      "complete canonical graph in an isolated owner-private mode 0700 root outside the configured Drive",
+      "versioned plan with the expected head, accepted decision digests, and retained original evidence IDs",
+    ],
+    reads: [
+      "exact selected offering, record digests and Context proposal",
+      "destination graph, decision records, historical records and each retained Context byte interval",
+    ],
+    result:
+      "Checks an exact proposed transition and returns its plan digest with unadmitted authority. Performs no publication or writes.",
+  },
+  {
     ...cli(
       "migration stage-textbook",
       ["private immutable staging bytes, intent and receipt"],

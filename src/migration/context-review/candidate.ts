@@ -1,8 +1,9 @@
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
-import { Ajv } from "ajv";
+import { Ajv, type ValidateFunction } from "ajv";
 import { readStrictJson } from "../../controls/strict-json.js";
 import type { ModuleContextReview } from "./generated/module-context-review-1.js";
+import type { ModuleContextTransitionPlan } from "./generated/module-context-transition-plan-1.js";
 import { contextReviewSchemas } from "./generated/schemas.js";
 
 const maximumCandidateBytes = 8 * 1024 * 1024;
@@ -11,14 +12,30 @@ ajv.addSchema(contextReviewSchemas);
 const validate = ajv.compile<ModuleContextReview>({
   $ref: "urn:academic-os:module-context-review:1",
 });
+const validateTransitionPlan = ajv.compile<ModuleContextTransitionPlan>({
+  $ref: "urn:academic-os:module-context-transition-plan:1",
+});
 
 export async function readContextReviewCandidate(path: string) {
+  const read = await readContextDocument(path, validate);
+  if (read.kind !== "read") return read;
+  return { kind: "read" as const, candidate: read.value, bytes: read.bytes };
+}
+
+export function readContextTransitionPlan(path: string) {
+  return readContextDocument(path, validateTransitionPlan);
+}
+
+async function readContextDocument<T>(
+  path: string,
+  validator: ValidateFunction<T>,
+) {
   const bytes = await readCandidateBytes(path).catch(() => undefined);
   if (bytes === undefined) return { kind: "unreadable" as const };
-  const read = readStrictJson(bytes, "Context review candidate");
-  if (read.kind !== "read" || !validate(read.value))
+  const read = readStrictJson(bytes, "Context migration input");
+  if (read.kind !== "read" || !validator(read.value))
     return { kind: "invalid" as const };
-  return { kind: "read" as const, candidate: read.value, bytes };
+  return { kind: "read" as const, value: read.value, bytes };
 }
 
 async function readCandidateBytes(path: string) {

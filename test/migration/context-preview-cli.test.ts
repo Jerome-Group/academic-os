@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
+  chmod,
   lstat,
   mkdir,
   mkdtemp,
@@ -12,12 +13,25 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { digest } from "../../src/controls/canonical-json.js";
+import type { ModuleRecordSelector } from "../../src/controls/generated/module-record-selector-1.js";
 import type { ContextSpan } from "../../src/migration/context-preview-spans.js";
 import type { ModuleContextReview } from "../../src/migration/context-review/generated/module-context-review-1.js";
+import type { ModuleContextTransitionPlan } from "../../src/migration/context-review/generated/module-context-transition-plan-1.js";
+import {
+  generationPath,
+  headPath,
+  moduleCode as canonicalModuleCode,
+} from "../controls/fixtures.js";
+import {
+  controlFor,
+  moduleDataControls,
+  moduleDataFixture,
+  unknown,
+} from "../controls/module-data-fixtures.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const moduleCode = "AB1234";
@@ -27,14 +41,18 @@ const definition = `schema_version: 2\ncontract_version: 9\nmodule:\n  code: ${m
 const hash = (bytes: Uint8Array | string) =>
   createHash("sha256").update(bytes).digest("hex");
 
-async function fixture(t: TestContext, source: string | Uint8Array = template) {
+async function fixture(
+  t: TestContext,
+  source: string | Uint8Array = template,
+  code = moduleCode,
+) {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "context-preview-")),
   );
   t.after(() => rm(root, { recursive: true, force: true }));
   const driveMount = join(root, "Drive");
   const stateRoot = join(root, "State");
-  const moduleRoot = join(driveMount, "Semester", moduleCode);
+  const moduleRoot = join(driveMount, "Semester", code);
   const admin = join(moduleRoot, "00 Module Admin");
   const config = join(root, "config.json");
   const context = join(moduleRoot, "CONTEXT.md");
@@ -42,7 +60,10 @@ async function fixture(t: TestContext, source: string | Uint8Array = template) {
   await mkdir(admin, { recursive: true });
   await mkdir(stateRoot, { mode: 0o700 });
   await writeFile(context, source);
-  await writeFile(join(admin, "10 Module Definition.yaml"), definition);
+  await writeFile(
+    join(admin, "10 Module Definition.yaml"),
+    definition.replace(`code: ${moduleCode}`, `code: ${code}`),
+  );
   await writeFile(
     config,
     JSON.stringify({
@@ -50,7 +71,7 @@ async function fixture(t: TestContext, source: string | Uint8Array = template) {
       stateRoot,
       activeSemester: "Y1S1",
       semesters: {
-        Y1S1: { root: "Semester", status: "active", modules: [moduleCode] },
+        Y1S1: { root: "Semester", status: "active", modules: [code] },
       },
     }),
   );
@@ -60,7 +81,7 @@ async function fixture(t: TestContext, source: string | Uint8Array = template) {
     "--semester",
     "Y1S1",
     "--module",
-    moduleCode,
+    code,
     "--json",
   ];
   const preview = ["migration", "preview-context", ...target];
@@ -344,9 +365,21 @@ for (const changed of ["source", "selector"] as const) {
 
 const literal = "- **Résumé** — Placement cue \u{1F4D6}\r\n";
 
-async function reviewFixture(t: TestContext, unresolved = false) {
-  const source = `${template.replaceAll("\n", "\r\n")}\r\n${literal}${unresolved ? "\r\nUnsupported local convention." : ""}`;
-  const f = await fixture(t, source);
+async function reviewFixture(
+  t: TestContext,
+  unresolved = false,
+  {
+    code = moduleCode,
+    legacyRecords = [],
+  }: {
+    code?: string;
+    legacyRecords?: readonly (readonly [name: string, contents: string])[];
+  } = {},
+) {
+  const source = `${template.replaceAll(moduleCode, code).replaceAll("\n", "\r\n")}\r\n${literal}${unresolved ? "\r\nUnsupported local convention." : ""}`;
+  const f = await fixture(t, source, code);
+  for (const [name, contents] of legacyRecords)
+    await writeFile(join(f.admin, name), contents);
   await f.select();
   const result = await runCli(...f.preview);
   assert.equal(result.exitCode, 0, result.stdout + result.stderr);
@@ -440,6 +473,314 @@ async function snapshotTree(root: string) {
     }),
   );
 }
+
+test("compiled Context transition binds the exact offering, decisions and archived bytes", async (t) => {
+  const f = await reviewFixture(t, false, {
+    code: canonicalModuleCode,
+    legacyRecords: [
+      ["30 Task Register.yaml", "tasks: []\n"],
+      [
+        "40 Source Map.yaml",
+        "units:\n  2:\n    topics: [Two]\n    lectures: []\n    textbook: []\n    tutorials: []\n",
+      ],
+      ["50 Textbook Register.yaml", "extractions: []\n"],
+    ],
+  });
+  const proposed = await runCli(...f.review, "--records");
+  assert.equal(proposed.exitCode, 0, proposed.stdout + proposed.stderr);
+  const proposal: { proposalSha256: string } = JSON.parse(proposed.stdout);
+  const selectorBytes = await readFile(f.selector);
+  const selector: ModuleRecordSelector = JSON.parse(selectorBytes.toString());
+  const context = await readFile(f.context);
+  const [range] = f.candidate.evidence;
+  const [term] = f.candidate.terms;
+  const [decision] = f.candidate.decisions;
+  assert.ok(range && term && decision);
+  const accepted = { ...decision, status: "accepted" as const };
+
+  const destination = join(f.root, "destination", canonicalModuleCode);
+  await mkdir(destination, { recursive: true, mode: 0o700 });
+  const controls = moduleDataControls();
+  const graphEvidence = controlFor(controls, "evidence");
+  const graphTerms = controlFor(controls, "terms");
+  const graphDecisions = controlFor(controls, "decisions");
+  graphTerms.entries.push(term);
+  graphDecisions.entries.push(accepted);
+
+  async function retain(id: string, bytes: Uint8Array) {
+    const sha = hash(bytes);
+    const path = `.academic-os/retained-inputs/${sha}`;
+    graphEvidence.entries.push({
+      id,
+      citation: "Exact synthetic predecessor",
+      locator: {
+        kind: "retained-original",
+        path,
+        byteSha256: sha,
+        byteLength: bytes.byteLength,
+      },
+      checked: unknown(),
+      content: {
+        kind: "known",
+        value: sha,
+        evidence: [{ kind: "evidence", id: "evidence:original" }],
+      },
+    });
+    const absolute = join(destination, path);
+    await mkdir(dirname(absolute), { recursive: true });
+    await writeFile(absolute, bytes);
+    return absolute;
+  }
+  const wholeId = "evidence:original-context";
+  const selectorId = "evidence:original-selector";
+  const originalRecords = {
+    definition: "evidence:original-definition",
+    "source-map": "evidence:original-map",
+    "task-register": "evidence:original-tasks",
+    "textbook-register": "evidence:original-textbooks",
+  };
+  await retain(wholeId, context);
+  await retain(selectorId, selectorBytes);
+  const originalPaths = new Map<string, string>();
+  for (const role of [
+    "definition",
+    "source-map",
+    "task-register",
+    "textbook-register",
+  ] as const) {
+    const sha = selector.records[role];
+    assert.ok(sha);
+    const bytes = await readFile(
+      join(f.moduleRoot, ".academic-os/module-records", role, `${sha}.json`),
+    );
+    assert.equal(hash(bytes), sha);
+    originalPaths.set(role, await retain(originalRecords[role], bytes));
+  }
+  const intervalBytes = context.subarray(range.startByte, range.endByte);
+  const interval = await retain(range.id, intervalBytes);
+
+  async function writeGraph(input = controls) {
+    const files = moduleDataFixture(input);
+    for (const file of files) {
+      const path = join(destination, file.path);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, file.bytes);
+    }
+    const head = files.find(({ path }) => path === headPath);
+    assert.ok(head);
+    return hash(head.bytes);
+  }
+  const plan: ModuleContextTransitionPlan = {
+    schemaVersion: 1,
+    kind: "module-context-transition-plan",
+    proposalSha256: proposal.proposalSha256,
+    destinationHeadSha256: await writeGraph(),
+    originals: {
+      context: wholeId,
+      selector: selectorId,
+      records: originalRecords,
+    },
+    acceptedDecisions: [{ id: accepted.id, sha256: digest(accepted) }],
+  };
+  const planPath = join(f.root, "transition-plan.json");
+  const args = [
+    "migration",
+    "check-context-transition",
+    ...f.review.slice(2),
+    "--plan",
+    planPath,
+    "--destination-root",
+    destination,
+  ];
+  async function check(value: unknown, code?: string) {
+    await writeFile(planPath, JSON.stringify(value));
+    const before = await snapshotTree(f.root);
+    const result = await runCli(...args);
+    assert.deepEqual(await snapshotTree(f.root), before);
+    const report = JSON.parse(result.stdout);
+    if (code === undefined) {
+      assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+      assert.deepEqual(report, {
+        schemaVersion: 1,
+        kind: "module-context-transition-check",
+        outcome: "checked",
+        authority: "unadmitted",
+        planSha256: digest(plan),
+        proposalSha256: plan.proposalSha256,
+        destinationHeadSha256: plan.destinationHeadSha256,
+      });
+    } else {
+      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+      assert.equal(report.outcome, "refused");
+      assert.equal(report.code, code, JSON.stringify(report));
+    }
+    return report;
+  }
+
+  assert.deepEqual(await check(plan), await check(plan));
+  await check({ ...plan, authority: "admitted" }, "transition-plan-invalid");
+  await check(
+    { ...plan, proposalSha256: "1".repeat(64) },
+    "stale-context-proposal",
+  );
+  await check(
+    { ...plan, destinationHeadSha256: "1".repeat(64) },
+    "destination-head-mismatch",
+  );
+  await check({ ...plan, acceptedDecisions: [] }, "decision-plan-mismatch");
+  await check(
+    {
+      ...plan,
+      originals: {
+        ...plan.originals,
+        records: { ...originalRecords, "source-map": null },
+      },
+    },
+    "record-archive-mismatch",
+  );
+
+  const taskArchive = originalPaths.get("task-register");
+  assert.ok(taskArchive);
+  const taskBytes = await readFile(taskArchive);
+  await rm(taskArchive);
+  await check(plan, "record-archive-mismatch");
+  await writeFile(taskArchive, taskBytes);
+  const changed = Buffer.from(intervalBytes);
+  changed.writeUInt8(changed.readUInt8(0) ^ 1, 0);
+  await writeFile(interval, changed);
+  await check(plan, "context-range-mismatch");
+  await rm(interval);
+  await check(plan, "context-range-mismatch");
+  await writeFile(interval, intervalBytes);
+
+  const unrelatedHead = await writeGraph(moduleDataControls());
+  await check(
+    { ...plan, destinationHeadSha256: unrelatedHead },
+    "destination-term-mismatch",
+  );
+  graphDecisions.entries[graphDecisions.entries.length - 1] = {
+    ...accepted,
+    rationale: "Another rationale",
+  };
+  const changedDecisionHead = await writeGraph();
+  await check(
+    { ...plan, destinationHeadSha256: changedDecisionHead },
+    "destination-decision-mismatch",
+  );
+  graphDecisions.entries[graphDecisions.entries.length - 1] = accepted;
+
+  const missingRoleHead = await writeGraph(
+    controls.filter(({ role }) => role !== "glossary"),
+  );
+  const missingRole = await check(
+    { ...plan, destinationHeadSha256: missingRoleHead },
+    "destination-graph",
+  );
+  assert.ok(
+    missingRole.diagnostics.some(
+      ({ code }: { code: string }) => code === "missing-module-data-role",
+    ),
+  );
+  assert.equal(await writeGraph(), plan.destinationHeadSha256);
+  graphTerms.entries.push({
+    ...term,
+    id: "term:unreviewed-replacement",
+    term: "Synthetic replacement",
+    supersedes: [{ kind: "term", id: term.id }],
+  });
+  await check(
+    { ...plan, destinationHeadSha256: await writeGraph() },
+    "unreviewed-supersession",
+  );
+  graphTerms.entries.pop();
+
+  const foreignDecision = {
+    ...decision,
+    scope: {
+      ...decision.scope,
+      subjects: [term.id, "module:foreign-offering"] satisfies [
+        string,
+        ...string[],
+      ],
+    },
+  };
+  await f.put({ ...f.candidate, decisions: [foreignDecision] });
+  const foreignProposal = await runCli(...f.review, "--records");
+  assert.equal(
+    foreignProposal.exitCode,
+    0,
+    foreignProposal.stdout + foreignProposal.stderr,
+  );
+  const foreignAccepted = { ...foreignDecision, status: "accepted" as const };
+  graphDecisions.entries[graphDecisions.entries.length - 1] = foreignAccepted;
+  await check(
+    {
+      ...plan,
+      proposalSha256: JSON.parse(foreignProposal.stdout).proposalSha256,
+      destinationHeadSha256: await writeGraph(),
+      acceptedDecisions: [
+        { id: foreignAccepted.id, sha256: digest(foreignAccepted) },
+      ],
+    },
+    "decision-scope-mismatch",
+  );
+  graphDecisions.entries[graphDecisions.entries.length - 1] = accepted;
+  await f.put(f.candidate);
+  assert.equal(await writeGraph(), plan.destinationHeadSha256);
+
+  await chmod(destination, 0o755);
+  await check(plan, "unsafe-transition-destination");
+  await chmod(destination, 0o700);
+
+  const hook = join(f.root, "replace-observed-context-slice.mjs");
+  await writeFile(
+    hook,
+    `
+    import fs from "node:fs/promises";
+    import { syncBuiltinESMExports } from "node:module";
+    const open = fs.open;
+    let scans = 0;
+    fs.open = async (path, ...args) => {
+      if (path === ${JSON.stringify(join(destination, generationPath))} && ++scans === 2)
+        await fs.writeFile(${JSON.stringify(interval)}, Buffer.from(${JSON.stringify(changed.toString("base64"))}, "base64"));
+      return open(path, ...args);
+    };
+    syncBuiltinESMExports();
+  `,
+  );
+  await writeFile(planPath, JSON.stringify(plan));
+  const beforeReplacement = await snapshotTree(f.root);
+  const replacement = await runCliWithEnvironment(
+    { NODE_OPTIONS: `--import=${pathToFileURL(hook).href}` },
+    ...args,
+  );
+  assert.equal(
+    replacement.exitCode,
+    2,
+    replacement.stdout + replacement.stderr,
+  );
+  assert.equal(
+    JSON.parse(replacement.stdout).code,
+    "destination-input-changed",
+  );
+  assert.deepEqual(await readFile(interval), changed);
+  const untouched = ({ path }: { path: string }) =>
+    path !== relative(f.root, interval);
+  assert.deepEqual(
+    (await snapshotTree(f.root)).filter(untouched),
+    beforeReplacement.filter(untouched),
+  );
+  await writeFile(interval, intervalBytes);
+
+  await writeFile(
+    join(destination, "00 Module Admin/01 Module Records.json"),
+    selectorBytes,
+  );
+  await check(plan, "destination-head-mismatch");
+  await rm(join(destination, "00 Module Admin/01 Module Records.json"));
+  await writeFile(f.context, `${f.source}\r\n`);
+  await check(plan, "stale-preview");
+});
 
 test("compiled Context review validates exact candidate bytes and preserves all inputs", async (t) => {
   for (const unresolved of [false, true]) {

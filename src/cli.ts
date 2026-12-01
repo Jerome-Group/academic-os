@@ -95,6 +95,14 @@ try {
     await runMigrationPreviewContextCommand(arguments_.slice(1), json);
   } else if (
     arguments_[0] === "migration" &&
+    arguments_[1] === "check-context-transition"
+  ) {
+    const { runMigrationContextTransitionCommand } = await import(
+      "./commands/migration-context-transition-command.js"
+    );
+    await runMigrationContextTransitionCommand(arguments_.slice(1), json);
+  } else if (
+    arguments_[0] === "migration" &&
     arguments_[1] === "stage-textbook"
   ) {
     await runMigrationStageTextbookCommand(arguments_.slice(1), json);

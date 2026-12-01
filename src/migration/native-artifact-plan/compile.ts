@@ -112,7 +112,7 @@ export function compileNativeArtifactPlan(
   const retention =
     packet.schemaVersion === 2
       ? planRetainedMembers(
-          Array.from(members.values(), ({ member }) => member),
+          source.members,
           packet.retain,
           destination.occupiedPaths,
         )

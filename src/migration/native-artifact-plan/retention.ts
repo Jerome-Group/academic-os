@@ -10,7 +10,7 @@ import {
   compareNames,
   supportsNamingUnicode,
 } from "../../naming/unicode.js";
-import type { RegularMember, RetainedMember } from "./input.js";
+import type { RegularMember, RetainedMember, SourceMember } from "./input.js";
 
 const reservedPaths = new Set(
   [
@@ -30,6 +30,16 @@ function decodePath(pathHex: string): string | undefined {
   }
 }
 
+function retainedPathKey(path: string): string | undefined {
+  if (!isSafeRelativePath(path) || !supportsNamingUnicode(path))
+    return undefined;
+  const key = collisionKey(path);
+  return isSafeRelativePath(key) &&
+    key.split("/").length === path.split("/").length
+    ? key
+    : undefined;
+}
+
 type RetainedOperation =
   | {
       kind: "archive-control";
@@ -44,18 +54,28 @@ type RetainedOperation =
     };
 
 export function planRetainedMembers(
-  regular: Iterable<RegularMember>,
+  members: readonly SourceMember[],
   retain: readonly RetainedMember[],
   occupiedPaths: readonly OccupiedPath[],
 ) {
   const pending = new Map(retain.map((member) => [member.pathHex, member]));
-  if (pending.size !== retain.length) return undefined;
+  if (
+    pending.size !== retain.length ||
+    occupiedPaths.some(({ path }) => retainedPathKey(path) === undefined)
+  )
+    return undefined;
   const occupied = new Map(occupiedPaths.map((item) => [item.path, item]));
   const operations = new Map<string, RetainedOperation>();
-  for (const source of regular) {
+  for (const source of members) {
+    if (source.pathHex === "") continue;
     const path = decodePath(source.pathHex);
     if (path === undefined) return undefined;
-    const key = collisionKey(path);
+    const key = retainedPathKey(path);
+    if (key === undefined) return undefined;
+    if (source.kind === "directory") {
+      if (reservedPaths.has(key)) return undefined;
+      continue;
+    }
     const reserved =
       reservedPaths.has(key) ||
       key === ".academic-os" ||
@@ -77,8 +97,6 @@ export function planRetainedMembers(
       });
       continue;
     }
-    if (!isSafeRelativePath(path) || !supportsNamingUnicode(path))
-      return undefined;
     if (!addPlannedFile(occupied, path)) return { kind: "collision" as const };
     operations.set(source.pathHex, {
       kind: "copy-retained-regular",

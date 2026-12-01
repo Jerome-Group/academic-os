@@ -24,14 +24,17 @@ Use `reserved-control` for Module controls and the private control namespace. Th
 their archive disposition without a target Module path. Use `unchanged-material` for a
 non-artifact file that should keep its exact relative path. Planned retained files and their
 parent directories participate in naming collisions. Keep source directories, including empty
-ones, in the source observation. The plan preserves their directory evidence.
+ones, in the source observation. The plan preserves their directory evidence. Version 2 requires
+safe UTF-8 member paths with consistent separators after normalization. A fixed control file
+path cannot serve as a directory.
 
 Pass SHA-256 digests of independently retained canonical source and destination objects. Sort
 source members by raw path and occupancy by UTF-8 path before hashing. Canonical JSON sorts
 object keys by UTF-8 bytes and has no trailing LF for hashing. The plan's own digest uses the same
 encoding. Keep the observations, classification evidence and packet private.
 
-The planner projects directories and regular files with UTF-8 names. It takes at most 2,048 source
-members and 2,048 observed destination paths. A digest binds an observation supplied to the compiler.
+The planner projects directories and regular files. Version 1 requires UTF-8 regular basenames.
+Both versions require at least one regular file and take at most 2,048 source members and 2,048
+observed destination paths. A digest binds an observation supplied to the compiler.
 The result carries unadmitted authority. The owner must later link the projection to the native receipt and raw manifest. Use the [native artifact plan skill](../../native-artifact-plan/SKILL.md)
 to drive the compiled CLI fixture and bounded gate model.

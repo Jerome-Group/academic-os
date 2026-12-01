@@ -24,6 +24,7 @@ export type RegularMember = {
   byteLength: number;
   byteSha256: string;
 };
+export type SourceMember = Directory | RegularMember;
 
 export type RetainedMember = {
   pathHex: string;
@@ -38,7 +39,7 @@ type PacketObservations = {
     receiptSha256: string;
     manifestSha256: string;
     preservationPolicySha256: string;
-    members: (Directory | RegularMember)[];
+    members: SourceMember[];
   };
   destination: {
     rootId: string;

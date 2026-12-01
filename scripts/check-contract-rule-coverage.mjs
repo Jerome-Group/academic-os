@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { runPassingTests } from "./check-contract-tests.mjs";
 import { checkFormalBindings } from "./check-formal-bindings.mjs";
 import { researchContractRuleEnforcement } from "../dist/src/conformance/research-rule-enforcement.js";
@@ -29,7 +29,16 @@ assertSameRules(
   Object.keys(contractRuleEnforcement).sort(),
   normativeRules,
 );
-const testOutput = await runPassingTests(await testFiles("dist/test"));
+const compiledTests = await testFiles("dist/test");
+const selectedTests = process.argv.includes("--rule-evidence-only")
+  ? await ruleEvidenceTests(compiledTests)
+  : compiledTests;
+if (selectedTests.length === 0)
+  throw new Error("No compiled contract rule evidence tests found.");
+console.log(
+  `Running ${selectedTests.length} compiled test files for rule coverage.`,
+);
+const testOutput = await runPassingTests(selectedTests);
 assertCompleteRuleEvidence(readRuleEvidence(testOutput), normativeRules);
 assertSameRules(
   "research enforcement registry",
@@ -63,6 +72,24 @@ async function testFiles(directory) {
     else if (path.endsWith(".test.js")) files.push(path);
   }
   return files.sort();
+}
+
+async function ruleEvidenceTests(files) {
+  const recorder = resolve("dist/test/support/rule-evidence.js");
+  const selected = [];
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    const imports = source.matchAll(
+      /\b(?:from\s+|import(?:\s+|\s*\(\s*))(["'])(\.[^"']+)\1/gu,
+    );
+    if (
+      [...imports].some(
+        ([, , specifier]) => resolve(dirname(file), specifier) === recorder,
+      )
+    )
+      selected.push(file);
+  }
+  return selected;
 }
 
 function uniqueMatches(source, pattern) {

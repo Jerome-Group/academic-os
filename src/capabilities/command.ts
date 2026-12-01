@@ -230,14 +230,21 @@ export async function runCapabilitiesCommand(
       ...(operation === "check" ? { profile } : { workflow }),
       checks,
       coveredChecks:
-        profile === "full" || profile === "coverage"
+        profile === "full"
           ? {
               tests: "rule-coverage:check runs every compiled test",
               privacy: "privacy tests are part of that same test run",
               contract:
                 "coverage asserts behavioral rule evidence from that run",
             }
-          : {},
+          : profile === "coverage"
+            ? {
+                tests:
+                  "rule-evidence:check runs compiled tests with rule evidence",
+                contract:
+                  "coverage asserts exact Module and Research rule evidence and formal source bindings",
+              }
+            : {},
       evidenceScope:
         "repository-owned checks and synthetic fixtures; no live recovery or semantic correctness claim",
     };

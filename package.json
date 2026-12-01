@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test --test-concurrency=4 dist/test/**/*.test.js",
     "rule-coverage:check": "npm run build && node scripts/check-contract-rule-coverage.mjs",
+    "rule-evidence:check": "npm run build && node scripts/check-contract-rule-coverage.mjs --rule-evidence-only",
     "templates:check": "node scripts/compile-seed-templates.mjs",
     "privacy:check": "npm run build && node --test --test-concurrency=4 dist/test/privacy/*.test.js",
     "seed-ownership:check": "node .agents/skills/seed-ownership/run.mjs",

@@ -68,9 +68,11 @@ Preflight CLI fixtures check exact roots, declaration ambiguity, aliases, collis
 
 Run `fast` for formatting, lint, build and generated schema/runtime parity. `tests` runs every
 compiled test, while `privacy` runs the publication assertions. Verification-selection and
-rule-coverage changes require `coverage`, including passing behavioral rule evidence. Teaching
-and template changes require `templates`, including the synthetic cheatsheet journey. Covered
-ownership changes require the formal skill and `formal`. `full` runs the repository gate. The
+rule-coverage changes require `coverage`. It runs the compiled tests that import the shared
+`test/support/rule-evidence.ts` recorder and checks the exact Module and Research rule sets and
+formal bindings. `full` keeps the entire compiled test suite through `rule-coverage:check`.
+Teaching and template changes require `templates`, including the synthetic cheatsheet journey.
+Covered ownership changes require the formal skill and `formal`. The
 publication, Module activity, and publication formal profiles have separate commands.
 
 Run [repository publication boundary](../../repository-publication-boundary/SKILL.md) after

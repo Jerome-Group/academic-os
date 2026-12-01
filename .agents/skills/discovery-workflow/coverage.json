@@ -1,8 +1,12 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/checks.ts": "52e35b28288594e2d2f2b7b7c68d14821ef4f2e5",
-    "src/capabilities/command.ts": "77557a60fc470be3a0bce617a20cb3654d626430",
-    "test/capabilities/workflow-checks.test.ts": "b4e61fc32d1b07a611e5030de4a2da950c4e9cd4"
+    "package.json": "e8647b9488e1ff81af162a8175ce1680ed77f058",
+    "scripts/check-contract-rule-coverage.mjs": "1281152766eb73558f69bccf9c62ed915734722d",
+    "scripts/check-contract-tests.mjs": "e96e68c3128b8315caa187a358f3dbc657327623",
+    "src/capabilities/checks.ts": "996c7049d14787bd259bf80dff21e0c664f078b9",
+    "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
+    "test/capabilities/workflow-checks.test.ts": "eaa339b871f724c7e129acd6759c07c7fb261f97",
+    "test/support/rule-evidence.ts": "58c4abaaf02dc00ffe34801f504707bf62ae7829"
   }
 }

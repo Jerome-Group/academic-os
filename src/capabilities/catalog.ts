@@ -1735,7 +1735,9 @@ export function capabilityIndex() {
       tests: [
         "test/capabilities/capabilities.test.ts",
         "test/capabilities/build-provenance.test.ts",
-        ...(["formal", "publication-formal"].includes(profile)
+        ...(["coverage", "full", "formal", "publication-formal"].includes(
+          profile,
+        )
           ? ["test/capabilities/workflow-checks.test.ts"]
           : []),
       ],
@@ -1746,7 +1748,9 @@ export function capabilityIndex() {
           ? "Local bounded source-bound generated control publisher model, compiled fault schedules, exact byte readbacks and eight behavioral mutants with restored controls. Native account/kernel/syscall behavior remains a runtime premise. Local only; no live admission or whole-system proof."
           : profile === "formal"
             ? "Local bounded seed filesystem and cooperating journal-owner models, compiled schedules and mutation controls; expected counterexamples are required. Same-host canonical-state assumptions apply. No guarantee against syscall swaps, uncontrolled writers or distributed ownership."
-            : "Local per-check exit, duration, bounded output count/hash; full includes all compiled tests, privacy checks and seed ownership verification. Hosted Organisation conformance supplies separate policy evidence.",
+            : profile === "coverage"
+              ? "Local exact Module and Research rule evidence from compiled recorder suites plus current formal source bindings."
+              : "Local per-check exit, duration, bounded output count/hash; full includes all compiled tests, privacy checks and seed ownership verification. Hosted Organisation conformance supplies separate policy evidence.",
     });
   return {
     schemaVersion: 1,

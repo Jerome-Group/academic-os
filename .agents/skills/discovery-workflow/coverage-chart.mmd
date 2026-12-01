@@ -1,0 +1,30 @@
+---
+title: "Contract rule evidence selection"
+---
+stateDiagram-v2
+  s0: Coverage requested
+  s1: Full requested
+  s2: Full inventory selected
+  s3: Evidence producers selected
+  s4: A compiled test failed
+  s5: Unexpected evidence recorded
+  s6: Exact evidence recorded
+  s7: Required evidence missing
+  s8: Rule coverage failed
+  s9: Rule coverage passed
+  [*] --> s0
+  [*] --> s1
+  s0 --> s3: select compiled tests
+  s1 --> s2: select compiled tests
+  s2 --> s4: run selected tests
+  s2 --> s5: run selected tests
+  s2 --> s6: run selected tests
+  s2 --> s7: run selected tests
+  s3 --> s4: run selected tests
+  s3 --> s5: run selected tests
+  s3 --> s6: run selected tests
+  s3 --> s7: run selected tests
+  s4 --> s8: check rule evidence
+  s5 --> s8: check rule evidence
+  s6 --> s9: check rule evidence
+  s7 --> s8: check rule evidence

@@ -19,7 +19,7 @@ export const checkProfiles = {
   tests: ["test"],
   privacy: ["privacy:check"],
   templates: ["templates:check"],
-  coverage: ["rule-coverage:check"],
+  coverage: ["rule-evidence:check"],
   formal: ["seed-ownership:check"],
   publication: ["controls-publication:check"],
   "module-activity": ["module-activity:check"],

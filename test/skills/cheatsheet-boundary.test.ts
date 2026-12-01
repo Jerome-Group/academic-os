@@ -21,6 +21,7 @@ const manifestPath = "skills/cheatsheet/agents/openai.yaml";
 const finderPath = "skills/cheatsheet/scripts/find-candidates.zsh";
 const toolPath = "skills/cheatsheet/scripts/cheatsheet-tool.mjs";
 const examplePath = "skills/cheatsheet/references/manifest-example.json";
+const procedurePath = "seed-templates/docs/40 Cheatsheet Procedure.template.md";
 
 describe("the cheatsheet router skill", () => {
   it("is user-invoked and delegates conduct to the pinned procedure", async () => {
@@ -31,15 +32,35 @@ describe("the cheatsheet router skill", () => {
     assert.match(skill, /disable-model-invocation: true/u);
     assert.match(manifest, /allow_implicit_invocation: false/u);
     assert.match(skill, /docs\/40 Cheatsheet Procedure\.md/u);
-    assert.match(skill, /migration read-records/u);
-    assert.match(skill, /module inspect --root <module-root> --json/u);
-    assert.match(skill, /validated-module-data/u);
     assert.doesNotMatch(
       skill,
       /10 Module Definition\.yaml|40 Source Map\.yaml/u,
     );
     assert.match(skill, /create.*revise.*audit.*verify.*package-review/su);
     assert.doesNotMatch(skill, /latexmk|coverage\.csv|body-size floor/u);
+  });
+
+  it("routes creation and revision through scoped preparation and existing-release checks through the manifest", async () => {
+    const [skill, procedure] = await Promise.all([
+      readFile(skillPath, "utf8"),
+      readFile(procedurePath, "utf8"),
+    ]);
+    assert.match(
+      skill,
+      /For create or revise, start at \*\*Resolve assessment context and enumerate sources\*\*\. Use the bundled\s+`prepare` report/u,
+    );
+    assert.match(
+      skill,
+      /For audit, verify or package-review, start with the existing release manifest/u,
+    );
+    assert.doesNotMatch(
+      `${skill}\n${procedure}`,
+      /module (?:inspect|validate)|migration read-records/u,
+    );
+    assert.match(
+      procedure,
+      /## 1\. Resolve assessment context and enumerate sources\s+Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`\.\s+Use its control paths and digests/u,
+    );
   });
 
   it("ships an executable helper runtime and its manifest shape", async () => {

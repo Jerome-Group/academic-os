@@ -19,16 +19,14 @@ State the resolved folder.
 
 Completion: exactly one module folder is selected.
 
-## 2. Load local authority
+## 2. Load local instructions
 
-Read the selected folder's `AGENTS.md` and `docs/40 Cheatsheet Procedure.md`. Identify its control
-authority with `academic-os migration read-records --root <module-root> --json`.
-For `canonical`, run `academic-os module inspect --root <module-root> --json` and require
-`validated-module-data`. Use that generation's Profile, Definition and Source Map.
-For `selected`, read the Module Profile and use the selected immutable Definition and Source Map.
-For `legacy`, use the Module Profile and legacy YAML controls. Resolve invalid selectors, hashes
-or missing authoritative roles before proceeding.
-Follow further pointers only for branches the requested operation reaches.
+Read the selected folder's `AGENTS.md` and `docs/40 Cheatsheet Procedure.md`.
+For create or revise, start at **Resolve assessment context and enumerate sources**. Use the bundled
+`prepare` report to locate the authoritative Profile, Definition and Source Map by exact path and
+digest. Resolve any refusal or unresolved fact that affects the requested work.
+For audit, verify or package-review, start with the existing release manifest and the evidence it
+cites. Run the preparation step when the request needs current assessment facts.
 
 Completion: the requested operation, artifact if supplied, user constraints and applicable local
 instructions are identified.

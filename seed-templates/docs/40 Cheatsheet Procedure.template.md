@@ -13,15 +13,15 @@ steps. It routes the shared Module verifier and the sheet-specific formal skill.
 
 ## 1. Resolve assessment context and enumerate sources
 
-For preparation, run `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`.
+Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`.
+Use its control paths and digests to read the authoritative Profile, Definition and Source Map.
 Use the source inventory alongside the Source Map in declaration order, including tutorial roles
 and missing solutions. Traverse the Module's assessment notices, teaching material, importer
 mirror, tutorials, papers and solutions, learning records and existing sheets. Follow relevant
 links and inspect pertinent unlisted files. Account for unreadable directories and meaningful gaps.
 Read the authoritative Profile assessment and current issued notices to establish offering,
-deadline, examinable units, format and permitted material. Follow the preparation report's
-control paths and hashes. Historical papers supply practice. Verify scope and permission against
-current evidence.
+deadline, examinable units, format and permitted material. Historical papers supply practice.
+Verify scope and permission against current evidence.
 
 Pair annotated lectures, notes, slides and handouts with their ordinary editions by offering,
 unit and content. Use the applicable annotated copy as the reading and coverage authority where
@@ -129,8 +129,8 @@ The release is one matching `<artifact>.tex` and `<artifact>.pdf` pair directly 
 `10 Learning Materials/30 Personal Notes/`. Durable working files live in `support/<artifact-id>/`;
 disposable builds use a fresh `.scratch/cheatsheets/<artifact-id>/<run-id>/`.
 
-Read the Profile, Definition, Source Map, selected sources and existing manifest/coverage. Preserve
-importer originals and Owner attempts byte for byte. Hash every source and record its module-relative
+Read the controls named in the preparation report, selected sources and existing manifest/coverage.
+Preserve importer originals and Owner attempts byte for byte. Hash every source and record its module-relative
 path, stable locator and authority, strongest first: Owner constraint, current issued material,
 official solution, audited module work, registered textbook, historical material, original example
 filling an identified gap. Current scope and issued sources resolve conflicts.

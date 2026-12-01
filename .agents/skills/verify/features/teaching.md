@@ -35,6 +35,8 @@ It preserves typed unknown assessment facts and refuses mismatched control bytes
 and identity-only generations even when retained legacy controls are present.
 Require the same-head readback tests to refuse overwritten or removed selected and bound materialized
 inputs after scanning mapped sources. An unrelated unreadable directory remains an inventory gap.
+The router test checks that create/revise reach this scoped preparation step and existing-release
+checks start from the manifest. See the [canonical readback model](../../module-record-migration/SKILL.md#canonical-cheatsheet-preparation).
 Portable-build fixtures reject host-local inputs and caller search-path dependencies and ignore user latexmk configuration; recorded inputs remain bound to the release and trusted TeX distribution.
 CLI journeys assert gap reporting, human/JSON output, read-only behavior, sibling retention and symlink refusal.
 Source Map assertions preserve accepted legacy paths. The exercise CLI journey selects a cross-unit review block and refuses unknown units, unavailable, linked or empty sources. Its output names `units`, never an invented single governing `unit`.

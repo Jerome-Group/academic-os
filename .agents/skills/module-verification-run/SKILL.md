@@ -29,6 +29,22 @@ private owner before retries. Parent termination can interrupt receipt recording
 Check incomplete owner directories after a reservation failure before a claim
 could be read back.
 
+Read a completed run with the retained-run command documented in the feature
+guide. Supply its original fixed-owner directory and exact claim and proof
+digests. Compare the on-disk evidence with the bound proof and evidence index.
+Refuse foreign, changed, escaped or interrupted evidence and unsettled scratch.
+Evidence files must remain private, singly linked and on the owner volume.
+The verifier checks file identities again after the read. It observes a
+directory over time without claiming an atomic filesystem snapshot.
+The receipt reports recorded teardown without a fresh process observation.
+
+Run pstack statechart on `RetainedRun.tla` with `retained.cfg` and
+`retained-view.mjs`. Compare `retained-chart.mmd`. Each matching bypass must
+violate `VerifiedOwned`, `VerifiedExact` or `VerifiedSettled`. Restore the normal
+configuration and rerun. The model abstracts path equality, content verification
+and settlement. The compiled retained-run journey exercises the actual owner and
+files.
+
 The model covers one admitted or stale packet, one private or excluded parent, and
 one optional child. It abstracts path and byte equality, worker settlement and
 durability. Use compiled fault controls and actual observed files for those claims.

@@ -1,4 +1,4 @@
-import { constants } from "node:fs";
+import { type BigIntStats, constants } from "node:fs";
 import { open } from "node:fs/promises";
 import {
   maximumVerificationBytes,
@@ -6,18 +6,27 @@ import {
   malformed,
 } from "./packets.js";
 
-export async function readVerificationInput(path: string): Promise<Uint8Array> {
+export async function readVerificationInput(
+  path: string,
+  observeFile?: (metadata: BigIntStats) => void,
+): Promise<Uint8Array> {
   if (path === "-") return collect(process.stdin);
   const file = await open(
     path,
     constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
   );
   try {
-    const metadata = await file.stat();
+    const metadata = await file.stat({ bigint: true });
     if (!metadata.isFile())
       malformed("Verification inputs must be ordinary files.");
-    if (metadata.size > maximumVerificationBytes) overflow(metadata.size);
-    return await collect(file.createReadStream({ autoClose: false, start: 0 }));
+    if (metadata.size > maximumVerificationBytes)
+      overflow(Number(metadata.size));
+    observeFile?.(metadata);
+    const raw = await collect(
+      file.createReadStream({ autoClose: false, start: 0 }),
+    );
+    if (observeFile) observeFile(await file.stat({ bigint: true }));
+    return raw;
   } finally {
     await file.close();
   }

@@ -100,6 +100,16 @@ For an interruption after reservation, match the response claim digest to the
 private run. When the receipt binding is present, read and verify
 `interruption.json`. A null receipt leaves confirmation pending.
 
+To inspect completed retained evidence, supply the owned run directory and the
+claim and proof SHA-256 values recorded for that run.
+
+```sh
+node dist/src/module-verification/retained-run-command.js --run-directory "$aos_run_directory" --claim "$aos_claim_sha" --proof "$aos_proof_sha"
+```
+
+The command checks the fixed run owner, exact proof metadata, every indexed
+physical file and recorded teardown. A verified run may contain unmet checks.
+
 The run observes controls, naming, artifact bytes, pure activity preparation and
 an admitted TeX build. Assessment and mathematics return independent review
 requests. Record missing recipe or review prerequisites as unmet.

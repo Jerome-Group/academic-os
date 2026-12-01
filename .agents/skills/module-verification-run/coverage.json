@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "f4a1be4ffced0526b0c707a9ebdf0b84936abf8a",
+    "src/capabilities/catalog.ts": "d8616eb39579e02f27505abc7b7c1cfcc6a01605",
     "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -23,10 +23,12 @@
     "src/module-verification/observe-structural-check.ts": "b8e8057e49277361c97698a50976904ff1ce3f6d",
     "src/module-verification/observe-workflow-check.ts": "7be79f400e002b38b2821e0f4a15d6d8d05d89eb",
     "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
-    "src/module-verification/read-input.ts": "7cde296c88ad23c1acd270c64797c034cfb30ac8",
+    "src/module-verification/read-input.ts": "e5b79321ced59cadcf37b40cd20d373a73de6d5f",
     "src/module-verification/release.ts": "380a8eeec7a9e4ed2cb7d63de601b326d2d0354d",
+    "src/module-verification/retained-run-command.ts": "5d8f94cde78704ee0f3349283de4228918c23252",
+    "src/module-verification/retained-run-proof.ts": "5f9f253ecb187c7a2dfa97419b7637b4b0065f67",
     "src/module-verification/run-admission.ts": "6a8f9349c94eb8203711ddd767b6c55b3506624c",
-    "src/module-verification/run-evidence.ts": "01240f8acf8e1772f21d974c1deca226441f1b69",
+    "src/module-verification/run-evidence.ts": "eb746264d217a8afac69ea43b9b945bf189a7784",
     "src/module-verification/run-tool.ts": "0b2f1ae1debab8f4fe2c4d1bc90a9cec242d541b",
     "src/module-verification/synthetic-activity-procedures.ts": "63cb335276a4bb2f0147a3a29ed11e646d66e44c",
     "src/module-verification/synthetic-fixtures.ts": "775b199be0d082006ce4a4d4561fbf84c7432afb",
@@ -35,6 +37,6 @@
     "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "c81789de2e2c4b65eaf16a787da08686ddc76f12"
+    "test/module-verification/compile-structure.test.ts": "3d591ad4f9a0fd2f161d2c1a19a830a8c30ac38a"
   }
 }

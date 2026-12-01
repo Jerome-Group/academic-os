@@ -11,16 +11,16 @@
     "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
     "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
     "src/module-verification/portable-entry.ts": "436123a05bfb7678798bca811f3b0563791da1e0",
-    "src/module-verification/read-input.ts": "7cde296c88ad23c1acd270c64797c034cfb30ac8",
+    "src/module-verification/read-input.ts": "e5b79321ced59cadcf37b40cd20d373a73de6d5f",
     "src/module-verification/release.ts": "380a8eeec7a9e4ed2cb7d63de601b326d2d0354d",
     "src/module-verification/run-admission.ts": "6a8f9349c94eb8203711ddd767b6c55b3506624c",
-    "src/module-verification/run-evidence.ts": "01240f8acf8e1772f21d974c1deca226441f1b69",
+    "src/module-verification/run-evidence.ts": "eb746264d217a8afac69ea43b9b945bf189a7784",
     "src/module-verification/synthetic-fixtures.ts": "775b199be0d082006ce4a4d4561fbf84c7432afb",
     "src/module-verification/templates/skill.template.md": "b580ab72d7424d989d43433952a21a27cbf5e708",
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "c81789de2e2c4b65eaf16a787da08686ddc76f12",
+    "test/module-verification/compile-structure.test.ts": "3d591ad4f9a0fd2f161d2c1a19a830a8c30ac38a",
     "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4"
   }
 }

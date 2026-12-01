@@ -14,11 +14,17 @@ import {
 } from "./packets.js";
 import { VerificationRunOwner } from "./run-evidence.js";
 
-export async function inspectRetainedRun(input: {
+interface RetainedRunInput {
   directory: string;
   claimSha256: string;
   proofSha256: string;
-}) {
+}
+
+export async function inspectRetainedRun(input: RetainedRunInput) {
+  return (await loadRetainedRunProof(input)).report;
+}
+
+export async function loadRetainedRunProof(input: RetainedRunInput) {
   const owner = await VerificationRunOwner.loadFixed();
   const run = await owner.openRetained(input.directory, input.claimSha256);
   const raw = await run.read("proof.json");
@@ -109,13 +115,18 @@ export async function inspectRetainedRun(input: {
   );
   await run.requireCurrent();
   return {
-    kind: "verified-run-evidence" as const,
-    claim: run.claim,
-    proof: proofBinding,
-    kit: run.kit,
-    inputManifest: run.input,
-    runtimeRelease: run.release,
-    evidenceFiles: files.size,
+    proof,
+    files,
+    requireCurrent: run.requireCurrent,
+    report: {
+      kind: "verified-run-evidence" as const,
+      claim: run.claim,
+      proof: proofBinding,
+      kit: run.kit,
+      inputManifest: run.input,
+      runtimeRelease: run.release,
+      evidenceFiles: files.size,
+    },
   };
 }
 

@@ -1,0 +1,18 @@
+---
+title: "Installed evaluation custody"
+---
+stateDiagram-v2
+  s0: Inspect installed release
+  s1: Read fixed evidence
+  s2: Confirm current release
+  s3: Confirm current selector
+  s4: Return custody status
+  s5: Accepted custody
+  s6: Custody refused
+  [*] --> s0
+  s0 --> s1: observe installed runtime
+  s1 --> s2: bind selector and evidence
+  s2 --> s3: read release again
+  s3 --> s4: read selector again
+  s4 --> s6: report fixed custody
+  s4 --> s5: report fixed custody

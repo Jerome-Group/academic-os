@@ -54,18 +54,23 @@ function readOwnedFile(
   filename: string,
 ): Uint8Array {
   requireDirectory(directory);
+  const path = join(directory.path, filename);
   const file = openSync(
-    join(directory.path, filename),
+    path,
     constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
   );
   try {
     const before = fstatSync(file, { bigint: true });
     if (
       !before.isFile() ||
-      (before.mode & 0o777n) !== 0o600n ||
+      before.dev !== directory.device ||
+      before.nlink !== 1n ||
+      (before.mode & 0o7777n) !== 0o600n ||
       (process.getuid !== undefined && before.uid !== BigInt(process.getuid()))
     )
-      malformed("Evaluation custody requires owned private files.");
+      malformed(
+        "Evaluation custody requires private owner-volume files with one link.",
+      );
     if (before.size > maximumVerificationBytes)
       malformed(
         "An evaluation custody file exceeds the verification byte limit.",
@@ -78,7 +83,14 @@ function readOwnedFile(
       size += count;
     }
     const after = fstatSync(file, { bigint: true });
+    requireDirectory(directory);
+    const named = lstatSync(path, { bigint: true, throwIfNoEntry: false });
     if (
+      !named ||
+      named.dev !== after.dev ||
+      named.ino !== after.ino ||
+      named.ctimeNs !== after.ctimeNs ||
+      after.nlink !== 1n ||
       size !== Number(before.size) ||
       before.size !== after.size ||
       before.mtimeNs !== after.mtimeNs ||
@@ -119,6 +131,8 @@ export class FixedEvaluationOwner implements EvaluationAcceptanceOwner {
       : undefined;
     if (accepted && !files)
       malformed("The evaluation custody evidence directory is absent.");
+    if (files && files.device !== root.device)
+      malformed("Evaluation custody evidence must stay on the owner volume.");
     return new FixedEvaluationOwner(root, files, binding(raw), accepted);
   }
 

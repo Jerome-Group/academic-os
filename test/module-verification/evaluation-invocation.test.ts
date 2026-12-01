@@ -3,11 +3,13 @@ import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   cpSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -717,6 +719,46 @@ test("built evaluation status reads only fixed exact custody for the installed r
     );
     select(acceptedBinding);
     assert.deepEqual(fingerprint(), before);
+    const externalLink = join(installation, "other-link");
+    for (const path of [anchor, selectedFile]) {
+      linkSync(path, externalLink);
+      const linked = read("refused");
+      assert.match(
+        linked.refusal.diagnostics[0],
+        /private owner-volume files with one link/u,
+      );
+      rmSync(externalLink);
+    }
+    assert.deepEqual(read("evaluation-accepted"), accepted);
+    const replacementFile = join(installation, "replacement-manifest");
+    const displaced = join(installation, "displaced-manifest");
+    writeFileSync(replacementFile, readFileSync(selectedFile), { mode: 0o600 });
+    const leafSwap = join(installation, "leaf-swap.mjs");
+    writeFileSync(
+      leafSwap,
+      [
+        'import fs from "node:fs";',
+        'import {syncBuiltinESMExports} from "node:module";',
+        "const original = fs.openSync;",
+        "let replaced = false;",
+        "fs.openSync = function(path, ...args) {",
+        "  const descriptor = original(path, ...args);",
+        `  if (!replaced && path === ${JSON.stringify(selectedFile)}) {`,
+        "    replaced = true;",
+        `    fs.renameSync(path, ${JSON.stringify(displaced)});`,
+        `    fs.renameSync(${JSON.stringify(replacementFile)}, path);`,
+        "  }",
+        "  return descriptor;",
+        "};",
+        "syncBuiltinESMExports();",
+      ].join("\n"),
+    );
+    const replaced = read("refused", [], ["--import", leafSwap]);
+    assert.match(replaced.refusal.diagnostics[0], /custody file changed/u);
+    assert.deepEqual(readFileSync(selectedFile), readFileSync(displaced));
+    renameSync(displaced, selectedFile);
+    assert.deepEqual(fingerprint(), before);
+    assert.deepEqual(read("evaluation-accepted"), accepted);
     chmodSync(selectedFile, 0o644);
     read("refused");
     chmodSync(selectedFile, 0o600);

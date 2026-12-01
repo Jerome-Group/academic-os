@@ -9200,11 +9200,12 @@ var init_canonical_json = __esm({
 });
 
 // src/controls/authority-paths.ts
-var moduleHeadPath;
+var moduleHeadPath, recordSelectorPath;
 var init_authority_paths = __esm({
   "src/controls/authority-paths.ts"() {
     "use strict";
     moduleHeadPath = "00 Module Admin/00 Module.json";
+    recordSelectorPath = "00 Module Admin/01 Module Records.json";
   }
 });
 
@@ -16299,7 +16300,7 @@ function parseCanonical(bytes, path, validate) {
 function refuse(message) {
   return new OperationalError("invalid-target", message);
 }
-var recordSelectorPath, recordAuthorityPaths;
+var recordAuthorityPaths;
 var init_record_selection = __esm({
   "src/controls/record-selection.ts"() {
     "use strict";
@@ -16312,9 +16313,9 @@ var init_record_selection = __esm({
     init_operational_error();
     init_canonical_json();
     init_authority_paths();
+    init_authority_paths();
     init_record_schema_registry();
     init_strict_json();
-    recordSelectorPath = "00 Module Admin/01 Module Records.json";
     recordAuthorityPaths = [recordSelectorPath, moduleHeadPath];
   }
 });

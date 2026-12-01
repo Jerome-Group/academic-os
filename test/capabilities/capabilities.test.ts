@@ -24,6 +24,7 @@ import {
   privateProcessDiagnostics,
 } from "../../src/capabilities/checks.js";
 import { createModuleActivityTools } from "../../src/module-activity/actions.js";
+import { moduleVerificationCompileTool } from "../../src/module-verification/compile-tool.js";
 import { createMcpDispatcher } from "../../src/operations/index.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -291,10 +292,12 @@ it("describes MCP result fields returned by Operations", async () => {
   );
   const actions = index.actions.filter((action) => action.surface === "mcp");
   assert.ok(actions.length > 0);
+  const compiler = moduleVerificationCompileTool();
   const dispatch = createMcpDispatcher({
     serverInfo: { name: "fixture", title: "Fixture", version: "1" },
     tools: [
       ...createModuleActivityTools(),
+      compiler,
       {
         name: "observe",
         title: "Observe",
@@ -320,10 +323,27 @@ it("describes MCP result fields returned by Operations", async () => {
   assert.ok(
     schemaResponse?.result && typeof schemaResponse.result === "object",
   );
+  const compileResponse = await dispatch({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: { name: compiler.name, arguments: {} },
+  });
+  assert.ok(
+    compileResponse?.result && typeof compileResponse.result === "object",
+  );
+  assert.equal(Reflect.get(compileResponse.result, "isError"), true);
+  assert.equal(
+    Reflect.get(compileResponse.result, "structuredContent")?.kind,
+    "refused",
+  );
   for (const action of actions) {
-    const actual: object = action.id.startsWith("module_activity_")
-      ? schemaResponse.result
-      : response.result;
+    const actual: object =
+      action.id === compiler.name
+        ? compileResponse.result
+        : action.id.startsWith("module_activity_")
+          ? schemaResponse.result
+          : response.result;
     const fields = action.result.match(
       /\b(?:structuredContent|content|isError)\b/gu,
     );

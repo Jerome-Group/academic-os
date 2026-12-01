@@ -1132,7 +1132,7 @@ export function capabilityIndex() {
     status: "supported",
     health: "not-observed",
     result:
-      "Returns the same kit or refusal as CLI compilation in both MCP result forms. Registered where the fixture authority is installed.",
+      "structuredContent and JSON text in content carry the same kit or refusal as CLI compilation. isError marks a refusal. Registered where the fixture authority is installed.",
   });
   for (const action of moduleActivityActions) {
     const tool = createModuleActivityTools().find(

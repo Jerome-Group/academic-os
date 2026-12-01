@@ -14,7 +14,7 @@
     "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
     "src/module-verification/evaluation-bytes.ts": "5ee11acea444f0506c48fe825af8cb7a08d58d83",
     "src/module-verification/evaluation-trials.ts": "86e4ba6f1c124d1de3dbefd4b7ef171cd9521c16",
-    "src/module-verification/evaluation.ts": "3cfd38810fb4ff25890d4cea447187c17a328062",
+    "src/module-verification/evaluation.ts": "5dabef52fd9644f360db1d3f8add6dbac8c09025",
     "src/module-verification/execute-latex-check.ts": "7abd72591d3cd12f3ff6b2d9482bde9f500d0ce0",
     "src/module-verification/execute-run.ts": "b4aa1698ef38bf12efb10deb02c6a2e70da3c535",
     "src/module-verification/latex-authority.ts": "f151a0e7d0fa4e02567b4970ecdc3724a8a418a9",

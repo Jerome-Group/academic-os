@@ -399,6 +399,23 @@ export const cliCapabilities: Capability[] = [
       "Checks an exact proposed transition and returns its plan digest with unadmitted authority. Performs no publication or writes.",
   },
   {
+    ...cli("migration plan-native-artifacts", [], [], null, [
+      "test/migration/native-artifact-plan-cli.test.ts",
+    ]),
+    implementation: "src/commands/migration-plan-native-artifacts-command.ts",
+    invocation:
+      "node dist/src/cli.js migration plan-native-artifacts --input <private-json> --source-sha256 <digest> --destination-sha256 <digest> --json",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "complete private version 1 regular-file observation and accepted naming inputs",
+      "independently retained source and destination observation digests",
+    ],
+    reads: ["exact private JSON packet only"],
+    result:
+      "Emits a canonical unadmitted artifact migration plan. Exit 2 refuses incomplete, stale or unresolved inputs. Opens no source or destination root.",
+  },
+  {
     ...cli(
       "migration stage-textbook",
       ["private immutable staging bytes, intent and receipt"],

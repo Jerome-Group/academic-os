@@ -931,7 +931,6 @@ export const cliCapabilities: Capability[] = [
       [
         "mounted maintenance content",
         "private logs/journals",
-        "GitHub weekly anchors, immutable reviews, verified resolution, reopening and state-only retirement",
         "protected repository pull requests and clean primary checkout rollout",
         "ordinary expired artifacts removed unless --retain-artifacts",
       ],
@@ -968,7 +967,7 @@ export const cliCapabilities: Capability[] = [
       "--retain-artifacts":
         "Exclusive private run directory and report; skips ordinary retention purge.",
       "--modules-only":
-        "Refresh active Module task mirrors only; skip shared shelf writes and repository repair; publish only this weekly coverage scope; preserve repository observations.",
+        "Refresh active Module task mirrors only. Write the private scoped report and skip shared shelf writes and repository repair.",
       "--model":
         "gpt-6.1-sol; pair with --reasoning-effort; scoped invocation.",
       "--reasoning-effort":

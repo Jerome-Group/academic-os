@@ -64,9 +64,9 @@ and paired model/effort options from the index. Retention preserves existing art
 settings belong to that invocation. Verify every Module's session and journal before resolving a
 maintenance failure. A refusal or parked decision remains visible even after successful execution.
 
-For daily repository repair or weekly review recovery, read
+For daily repository repair or scheduled issue work, read
 [`weekly-maintenance.md`](weekly-maintenance.md). The same morning launcher runs repository checks,
-dispatches bounded repair only for new eligible failures, and updates one weekly issue. Use the
+dispatches bounded repair only for new eligible failures, and writes a private report. Use the
 mapped check-only and read-only status entrypoints before investigating a checkpoint.
 
 Native cross-unit exercise selection uses `learning exercise --root <module-root> --target <block>

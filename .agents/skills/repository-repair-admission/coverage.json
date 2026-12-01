@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBase": "80708cfcf61e1012af8ef4d6e7a41da879e84f64",
   "sourceHashes": {
-    "src/commands/routine-morning-command.ts": "0a3cdbc753e16481f05fd3a746547bce01ee2b6101bf31e2dc06b320f271df24",
+    "src/commands/routine-morning-command.ts": "41f69e0eb2b3d0e0a4628a0a190227033990c1db644248a04c54063658f40386",
     "src/commands/routine-repository-repair-command.ts": "9c1b8d82acfa9d3d1972c115d5756c38a44089a07094be3dd50261567e1b0d76",
     "src/config/generated/configuration-1.d.ts": "64fcdc033094e7d874051ec48e040877b291895288522c418a950c5741e6a6c3",
     "src/config/generated/schema.ts": "0ee1e835f7c11a121e39ab65cd53bb330c6c545c053aed0a173dd235f9f0be51",
@@ -10,7 +10,7 @@
     "src/routine/repository-repair-adapters.ts": "2e4058fb7a522fea6118180272a912f6e42d45ce9ef109cbe4fd55a2f36b9ca6",
     "src/routine/repository-repair-types.ts": "b46e3e077def293b67669f8bd6e867e6bf398c8a058243edae489209ec3a865c",
     "src/routine/repository-repair.ts": "950446806df6cc23967411f666ccd04888d28e81f33c1c897430e7b17203d4f8",
-    "test/cli/routine-morning-cli.test.ts": "5e23cfd3057a66aeec618c562ce86ceb5ba94f0566a2df335c2cb68eabea363a",
+    "test/cli/routine-morning-cli.test.ts": "50d72796946cda9b17bfb600ba8a7e32c331a1157b7ec72be432932e002309e3",
     "test/config/configuration-boundary.test.ts": "0aeb11ed523194e267f4ed068beba5706b5aab6f2df87cee7d99dfc187067ed2",
     "test/routine/repository-repair-checkout.test.ts": "63e85078631f1a98446b8e32a31bc38643f78afb15f970d5c0f919e4d6f1fb6e"
   }

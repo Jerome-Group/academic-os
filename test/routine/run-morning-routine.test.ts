@@ -142,6 +142,45 @@ const notedPass: ModulePassOutcome = {
 };
 
 describe("one firing of the morning routine", () => {
+  it("uses private report and repair outcomes without a publication port", async () => {
+    const morning = syntheticMorning({});
+    const local = {
+      date,
+      cohort: morning.cohort,
+      modules: [],
+      prelude: morning.prelude,
+      session: morning.session,
+      artifacts: morning.artifacts,
+    };
+    const quiet = await runMorningRoutine(local);
+    assert.equal(quiet.outcome, "quiet");
+    assert.equal(quiet.issue.number, null);
+    const blocked = await runMorningRoutine({
+      ...local,
+      repositoryRepair: async () => ({
+        schemaVersion: 1,
+        outcome: "blocked",
+        code: "repository-repair-unavailable",
+        modelAttestation: "unverified",
+      }),
+    });
+    assert.equal(blocked.outcome, "reported");
+    assert.equal(blocked.issue.actionable, true);
+    assert.ok(blocked.report);
+    const unreported = await runMorningRoutine({
+      ...local,
+      artifacts: {
+        ...local.artifacts,
+        writeReport: async () => {
+          throw new Error("private report failed");
+        },
+      },
+    });
+    assert.equal(unreported.outcome, "unreported");
+    assert.equal(unreported.report, null);
+    assert.equal(unreported.issue.actionable, true);
+  });
+
   it("runs the prelude, then a session per cohort module in sequence, then reports", async () => {
     const morning = syntheticMorning({});
 

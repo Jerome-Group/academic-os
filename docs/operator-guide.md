@@ -77,10 +77,9 @@ credentials. Actual appends need `cc` plus native exclusive rename, atomic excha
 sync support on Darwin or Linux. Preview and no-op runs need no compiler. Apply retains index
 captures on the Shelf and durable run intent in private state.
 
-`routine morning` needs `routine.codexPath` and `routine.ghPath` — absolute paths to the Codex CLI
-it runs each Module pass under and to the `gh` CLI it raises the morning's issue through. Both are
-paths rather than names because a LaunchAgent runs with a minimal `PATH` and would find neither at
-06:00. The Codex CLI ships inside the ChatGPT desktop app, at
+`routine morning` uses `routine.codexPath` for Module passes and `routine.ghPath` for repository
+repair. Both are absolute paths because the LaunchAgent starts with a minimal `PATH`. The
+Codex CLI ships inside the ChatGPT desktop app at
 `/Applications/ChatGPT.app/Contents/Resources/codex`; `~/.local/bin/codex` may still point at a
 standalone `Codex.app` that no longer exists, so name the binary rather than the symlink. It uses the Tasks scheduled-read credential and nothing else of its own; `gh` uses whatever
 login `gh auth status` reports on the mini.
@@ -795,7 +794,7 @@ same-day reruns preserve separate attempt artifacts. The routine never compiles 
 creates a task, and never writes to Google.
 
 When a valid first pass leaves only safely repairable deterministic findings, the controller can
-give it one fresh correction attempt before updating the weekly review. Both attempts preserve separate artifacts. Invalid journals, importer/preflight
+give it one fresh correction attempt before writing the private report. Both attempts preserve separate artifacts. Invalid journals, importer/preflight
 failures, unreadable results and Owner parks suppress this automatic retry. Earlier completed work
 is retained in the final report; only verified resolution removes the earlier audit failures.
 
@@ -847,29 +846,29 @@ observed correspondence, not the truth of every proof the model supplies.
 Nothing outside those two directories is ever purged, and inside them only entries named for a
 calendar day are (ADR-0018).
 
-### The weekly review
+### Scheduled repository repair
 
-The morning updates one `Weekly maintenance review <Monday date>` issue across the repository,
-labelled `ready-for-human` and `decision`. The first publication of each offering week creates it
-even when quiet. Its fixed format retains merged fixes, verified maintenance, unresolved work,
-awaiting verification and Owner notes. The Owner reviews this issue once a week; daily evidence
-remains private. [`docs/agents/weekly-maintenance.md`](agents/weekly-maintenance.md) owns the format,
-scope boundaries, transfer/reconciliation procedure and repository repair gates.
+The morning writes private reports. The weekly model session reviews current protected main,
+resolves eligible originating issues, and escalates genuine Owner decisions through a verified
+Dot destination. Existing weekly issues keep their notes and evidence.
+[`docs/agents/weekly-maintenance.md`](agents/weekly-maintenance.md) describes the workflow
+and historical publication protocol.
 
 The same launcher runs repository checks after Module maintenance. Green checks dispatch no model
 workers. A new eligible failure gets a bounded implementer and independent reviewers; protected
 exact-head checks, fresh base and resolved findings gate automatic merge. Post-merge verification
 and clean primary rollout are separate outcomes. Unsupported or unverified work stays visible in
-the weekly issue. Discover the check-only and read-only status operations through `capabilities index`.
+private checkpoints and the originating issue. Discover the check-only and read-only status
+operations through `capabilities index`.
 
 Module coverage still requires each domain exactly once with nonempty evidence. Quiet means
 `checked`, `maintained` or `not-applicable`, with no parks, failures or awaiting evidence. A narrow
 recovery cannot clear a broader scope. Historical unknown incidents survive rollover; retiring an
 issue after verified transfer records where its work went, not that it was fixed.
 
-A pass's `noted` bucket asks for no decision. Missing execution is not inferred healthy from a quiet
-issue or current imports. Daily private reports, retained checkpoints and the read-only status
-operation distinguish missing evidence. GitHub reconciliation failure produces a nonzero exit.
+A pass's `noted` bucket asks for no decision. Daily private reports, retained checkpoints and the
+read-only status operation distinguish missing evidence. Failure to write the private report
+produces a nonzero exit.
 
 ### Install the 06:00 LaunchAgent (macOS)
 

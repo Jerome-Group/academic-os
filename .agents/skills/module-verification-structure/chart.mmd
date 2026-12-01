@@ -1,0 +1,27 @@
+---
+title: "Synthetic verification kit"
+---
+stateDiagram-v2
+  s0: Compilation requested
+  s1: Caller names its own fixture
+  s2: Snapshot names a changed release
+  s3: Installed fixture and release match
+  s4: Snapshot has competing authorities
+  s5: Request refused
+  s6: Structural kit returned
+  s7: Export has changed
+  s8: Export matches the retained digest
+  s9: Structure confirmed
+  [*] --> s0
+  s0 --> s1: check installed authority
+  s0 --> s2: check installed authority
+  s0 --> s3: check installed authority
+  s0 --> s4: check installed authority
+  s1 --> s5: return compilation result
+  s2 --> s5: return compilation result
+  s3 --> s6: return compilation result
+  s4 --> s5: return compilation result
+  s6 --> s7: read extracted files
+  s6 --> s8: read extracted files
+  s7 --> s5: return structural result
+  s8 --> s9: return structural result

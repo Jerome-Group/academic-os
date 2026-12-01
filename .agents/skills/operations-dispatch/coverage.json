@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
     "src/operations/json-object.ts": "42f0aac35c86e703501ed38530c6245c6c34a1e4",
-    "src/operations/serve-operations.ts": "e7c68d6d2adc7e2e1d932763b6fee68abe411cde",
+    "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
     "src/operations/tool-arguments.ts": "d48764c0d64e7ae0a3c8e4a453dab2a0e7057fbb",
     "src/operations/types.ts": "9cd94b8f9d9ed436950a62713424de2273b646ad",
     "test/naming/naming-mcp.test.ts": "b5ee1c70554035abc1f1896e22eb3f5a31beb88f",

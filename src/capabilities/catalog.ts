@@ -90,7 +90,35 @@ function cli(
   };
 }
 
+const moduleVerificationPrerequisites = [
+  "Node 24",
+  buildPrerequisite,
+  "fixed installed release and independently accepted synthetic snapshot manifest",
+];
+const moduleVerificationTests = [
+  "test/module-verification/compile-structure.test.ts",
+  "test/operations/transport-json.test.ts",
+];
+
 export const cliCapabilities: Capability[] = [
+  {
+    ...cli(
+      "module verification compile",
+      [],
+      [],
+      null,
+      moduleVerificationTests,
+    ),
+    invocation:
+      "node dist/src/cli.js module verification compile --input <snapshot-file|->",
+    implementation: "src/module-verification/compile-command.ts",
+    prerequisites: moduleVerificationPrerequisites,
+    reads: [
+      "supplied synthetic snapshot and fixed installed release and manifest",
+    ],
+    result:
+      "Deterministic structural kit or refusal as JSON. The kit includes a detached doctor and declared checks. Compilation writes no files or readiness records.",
+  },
   {
     ...cli(
       "learning exercise",
@@ -1088,6 +1116,24 @@ export function capabilityIndex() {
       result:
         "MCP content text contains the strict generated result schema; isError marks refusal or recovery. Complete graph and immutable evidence or explicit refusal/recovery. No historical or live target admission.",
     });
+  actions.push({
+    id: "module_verification_compile",
+    surface: "mcp",
+    invocation: "tools/call module_verification_compile",
+    prerequisites: moduleVerificationPrerequisites,
+    reads: [
+      "supplied synthetic snapshot and fixed installed release and manifest",
+    ],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "src/module-verification/compile-tool.ts",
+    tests: moduleVerificationTests,
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Returns the same kit or refusal as CLI compilation in both MCP result forms. Registered where the fixture authority is installed.",
+  });
   for (const action of moduleActivityActions) {
     const tool = createModuleActivityTools().find(
       (tool) => tool.name === action.mcp,

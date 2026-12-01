@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { loadCohortTasksConfig } from "../commands/load-cohort-tasks-config.js";
 import { createPublicationTools } from "../controls-publication/tools.js";
 import { createModuleActivityTools } from "../module-activity/actions.js";
+import { configuredModuleVerificationTools } from "../module-verification/compile-tool.js";
 import { applyConfiguredTaskPlan } from "../tasks/configured-task-executor.js";
 import { createConfiguredCompletionPlanning } from "./configured-completion-planning.js";
 import { configuredTaskTools } from "./configured-task-tools.js";
@@ -90,6 +91,7 @@ export async function createConfiguredOperationsTools(
     createModuleRecordsTool(configPath),
     ...createNamingTools(),
     ...createModuleActivityTools(publicationContext),
+    ...configuredModuleVerificationTools(),
     ...createPublicationTools(publicationContext),
   ];
 }

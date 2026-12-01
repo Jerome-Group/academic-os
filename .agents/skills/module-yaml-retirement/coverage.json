@@ -3,8 +3,8 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "07c8d50a3288898e75f576671b2a1d6b80b25e62",
-    "src/cli.ts": "a04bd14c92c834c0f97a4e94d38a5b0f9e8ca635",
+    "src/capabilities/catalog.ts": "e822d8d7a38afd42f63042b36025300710ed0fcb",
+    "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
     "src/migration/module-yaml-retirement-plan.ts": "7f1208da62eed35bf1c0076c7a3fe8895cabd409",

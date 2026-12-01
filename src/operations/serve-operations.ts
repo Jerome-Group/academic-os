@@ -6,6 +6,7 @@ import {
 } from "node:http";
 
 import type { McpDispatcher } from "./dispatch-mcp-message.js";
+import { parseTransportJson } from "./parse-transport-json.js";
 
 export const OPERATIONS_ENDPOINT_PATH = "/mcp";
 export const OPERATIONS_PORT = 8765;
@@ -109,9 +110,7 @@ async function handle(
   }
   let message: unknown;
   try {
-    message = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(body),
-    );
+    message = parseTransportJson(body);
   } catch {
     return writeJson(response, 400, {
       jsonrpc: "2.0",

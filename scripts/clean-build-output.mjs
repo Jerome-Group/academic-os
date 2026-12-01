@@ -51,6 +51,8 @@ async function inspectArtifacts(directory) {
         path !==
           join(output, "src/controls-publication/runtime-integrity.json") &&
         path !== join(output, "src/module-activity/release.json") &&
+        path !== join(output, "src/module-verification/release/anchor.json") &&
+        path !== join(output, "src/module-verification/release/package.json") &&
         path !==
           join(output, "src/migration/native-inventory/native/scan.native") &&
         path !== join(output, "src/migration/native-inventory/native/scan.c") &&

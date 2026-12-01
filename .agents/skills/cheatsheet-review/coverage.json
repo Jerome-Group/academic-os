@@ -16,13 +16,15 @@
     "src/cheatsheet/manifest.ts": "9eb869bbbecfa040aa8b448f0e8c8bae9c09dbac",
     "src/cheatsheet/pdf-inspection.ts": "4016c0432341db9b7ef7dffbb74cad2ffbae4fa9",
     "src/cheatsheet/portable-release.ts": "bc1b85db74eab9ac76650d0de70660450accc3a2",
-    "src/cheatsheet/prepare.ts": "004f370cf7f1b6cd17884c2c2d8ae55b9c69c2d0",
+    "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cheatsheet/review-package.ts": "50fca43f95339642e5c1601aa9c0427bf9ec81ef",
     "test/cheatsheet/canonical-template.test.ts": "33e7106170e4ad175514dd8c4dc0d3c25e470867",
     "test/cheatsheet/layout-evidence.test.ts": "34e4020d9ef1c0e98c4d35a5c562b163080f6ea2",
     "test/cheatsheet/manifest-json.test.ts": "c8d6a8cb4c70d6bd8fa00d0c1cfd6b2629a70282",
     "test/seed-templates/cheatsheet-procedure.test.ts": "35ff09566ef9029085561b4b073b913a907398cc",
-    "src/cheatsheet/prepare-canonical.ts": "e8fb244f7dd1adf15aae57f676c3eb151f3cfcd2",
-    "test/cheatsheet/prepare.test.ts": "88ed54cee2700431344f5c6947c437cf132610cf"
+    "src/cheatsheet/prepare-canonical.ts": "d908dd18c65f284e5f99c636813f4ed94b3514d1",
+    "test/cheatsheet/prepare.test.ts": "f5d16cb58c7a2099bc278e0f8d347c6c3392f98a",
+    "src/mounted/read-mounted-canonical-generation.ts": "a5023d866caa38a074cfa1415521c8b8728e4039",
+    "test/controls/module-verification-fixtures.ts": "b15757d7e7a9ba545a41f58bb2265ea416b8c939"
   }
 }

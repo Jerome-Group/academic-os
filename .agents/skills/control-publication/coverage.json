@@ -106,7 +106,7 @@
     "src/controls/legacy/read-module-controls.ts": "f58489fa40624e15be21cd5c2e20827ff6f7db2178c1a95c9c12f8b7b1aa1db8",
     "src/controls/module-activity.ts": "4d9cb1dd924457b2ed3a41379289fe50ee90e504dcedcbc1d38bbcc9c1676190",
     "src/controls/module-data-formats.ts": "e522999a04c9aa0775e9d9b3b455c17c00b6c9ab3726bb2086adb37e332d0b6f",
-    "src/controls/read-controls.ts": "9649d76a7cc0c39f9978ee78c0cc7a8b480d809ab4de94651369df6e3da1b9b5",
+    "src/controls/read-controls.ts": "5833c23c7baa6d29b06d084d8f5eee3fc4e0be598a18f336f25520ec7f7fcf50",
     "src/controls/safe-relative-path.ts": "b9e6fd7e5d866dba4e2ed9d05bf3761aa6617ee05e3c15a8e20e2562c99da349",
     "src/controls/schema-registry.ts": "89d7946ef669f47b61a23e8d24677b122b3ed057fbf567c50e00a025d0110426",
     "src/controls/schemas/control-generation-1.schema.json": "822b768600835979770c948fa1143c0e898a1518b3bd78ffef3a64e386f7a818",
@@ -118,10 +118,10 @@
     "src/controls/schemas/module-verification-1.schema.json": "947a5cdf85808cf6ad67fd9c8bc2ca457038a92d5aa439549119cf1f6c98b1f4",
     "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
     "src/controls/types.ts": "859c7526814f01fb3cc0de2c21c9a1895c49a4ffb31c3f62b1794d9bf6e7a5d8",
-    "src/controls/validate-module-facts.ts": "b213f8387b4eff16976b15b46f73752b344b1154a3da9e3d46295675ebadcdde",
-    "src/controls/validate-module-graph.ts": "153ff4a9c4177676f4832f5a7579226ee4f9cfe61d6c9409dd9b492cab54e413",
+    "src/controls/validate-module-facts.ts": "d13e066d7bf7e23748182780986eaa0e326a783ff8274843ce657ebddfbcb1ad",
+    "src/controls/validate-module-graph.ts": "eedfdbe03c2de977a5a11ad5d9e513e745b107f3b24ee03c780c69ce716fee04",
     "src/controls/validate-native-representations.ts": "35b3ead6de3947274b5736087942d89defb7b0936bda68ee76cce10d2816ea7f",
-    "src/controls/verification-facts.ts": "20ce592ea62b10f18344538daed550b6b7fd1a1abdd084acc2d806a35dd1cf08",
+    "src/controls/verification-facts.ts": "6563c965e4a5d7c7e3388a862bb43186c481acf1f0793978ac48d740b32ade35",
     "src/controls/verification-reviews.ts": "db7239290039f1c18dd6217900dd57443acb9ba1b7e436484773746666d924cf",
     "src/curation/append-proved-register-lines.ts": "c4d4651d710584277112c47567b2047deea64f0016d486ae5d7f7e4f37d7d66f",
     "src/curation/curation-register-journal.ts": "01c68e9cfb2f46163731d10e8bd0997b83c4f3cfe96fca837db64bdfe34b0da3",
@@ -1006,5 +1006,34 @@
     "classification": "Adds a separate read-only Context transition command. The publication handlers and action entries retain their existing behavior.",
     "runtimeEvidence": "Current compiled generated CLI, loopback MCP and extracted standalone published and inspected against a synthetic ledger beyond 64 MiB. All 120 pre-existing capability action entries matched the prior index.",
     "proofLimit": "Applicability refresh only. Full native proof keeps its recorded revision."
+  },
+  "canonicalCheatsheetReadbackMaintenance": {
+    "baseRevision": "99ce4d93130c401e527f562db2f02fd02cbf331b",
+    "productRevision": "c887078305f5be96412b3614fbd99bd9694a187b",
+    "coveredChanges": [
+      "src/controls/read-controls.ts",
+      "src/controls/validate-module-graph.ts",
+      "src/controls/validate-module-facts.ts",
+      "src/controls/verification-facts.ts"
+    ],
+    "previousSourceHashes": {
+      "src/controls/read-controls.ts": "9649d76a7cc0c39f9978ee78c0cc7a8b480d809ab4de94651369df6e3da1b9b5",
+      "src/controls/validate-module-graph.ts": "153ff4a9c4177676f4832f5a7579226ee4f9cfe61d6c9409dd9b492cab54e413",
+      "src/controls/validate-module-facts.ts": "b213f8387b4eff16976b15b46f73752b344b1154a3da9e3d46295675ebadcdde",
+      "src/controls/verification-facts.ts": "20ce592ea62b10f18344538daed550b6b7fd1a1abdd084acc2d806a35dd1cf08"
+    },
+    "currentSourceHashes": {
+      "src/controls/read-controls.ts": "5833c23c7baa6d29b06d084d8f5eee3fc4e0be598a18f336f25520ec7f7fcf50",
+      "src/controls/validate-module-graph.ts": "eedfdbe03c2de977a5a11ad5d9e513e745b107f3b24ee03c780c69ce716fee04",
+      "src/controls/validate-module-facts.ts": "d13e066d7bf7e23748182780986eaa0e326a783ff8274843ce657ebddfbcb1ad",
+      "src/controls/verification-facts.ts": "6563c965e4a5d7c7e3388a862bb43186c481acf1f0793978ac48d740b32ade35"
+    },
+    "classification": "An optional input-path observer is used only by mounted canonical cheatsheet preparation. Default shared validation, public schemas, admission, operations and publication state retain their behavior.",
+    "runtimeEvidence": {
+      "scope": "Default readControls, canonical v1/v2 and the compiled Module inspect/validate routes",
+      "casesPassed": 107,
+      "logSha256": "6e431a7154210cb0fb3a71120da2dc7ab2c0f71c647fc24aa348dc3e298160d9"
+    },
+    "proofLimit": "Applicability refresh only. The existing full native proof keeps its recorded revision. No fresh native publication or mutation claim."
   }
 }

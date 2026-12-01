@@ -1597,29 +1597,29 @@
       {
         "path": "src/controls/read-controls.ts",
         "symbol": "candidateVerification",
-        "sha256": "9649d76a7cc0c39f9978ee78c0cc7a8b480d809ab4de94651369df6e3da1b9b5",
-        "gitBlob": "df3b2e023e1531310b0de6a2a59266738a79b3b6",
-        "symbolOccurrences": [255, 272, 278]
+        "sha256": "5833c23c7baa6d29b06d084d8f5eee3fc4e0be598a18f336f25520ec7f7fcf50",
+        "gitBlob": "65bdb412f7930cc1cf0777855eca8c502816a6ff",
+        "symbolOccurrences": [263, 280, 286]
       },
       {
         "path": "src/controls/validate-module-graph.ts",
         "symbol": "canonicalReferenceKinds",
-        "sha256": "153ff4a9c4177676f4832f5a7579226ee4f9cfe61d6c9409dd9b492cab54e413",
-        "gitBlob": "9b2b0efb954115343649f6e4447516d4f88e99b9",
-        "symbolOccurrences": [17, 244]
+        "sha256": "eedfdbe03c2de977a5a11ad5d9e513e745b107f3b24ee03c780c69ce716fee04",
+        "gitBlob": "02a17e958bcc04fc1a3d55a0ccf15cba2e445936",
+        "symbolOccurrences": [17, 246]
       },
       {
         "path": "src/controls/validate-module-facts.ts",
         "symbol": "const accepted",
-        "sha256": "b213f8387b4eff16976b15b46f73752b344b1154a3da9e3d46295675ebadcdde",
-        "gitBlob": "d57c057f858ac3815434ccee26efe2d2bd233bcf",
-        "symbolOccurrences": [59]
+        "sha256": "d13e066d7bf7e23748182780986eaa0e326a783ff8274843ce657ebddfbcb1ad",
+        "gitBlob": "e47534f3b1a93010118a0a1bc8af277613f66a5e",
+        "symbolOccurrences": [62]
       },
       {
         "path": "src/controls/verification-facts.ts",
         "symbol": "validateVerificationFacts",
-        "sha256": "20ce592ea62b10f18344538daed550b6b7fd1a1abdd084acc2d806a35dd1cf08",
-        "gitBlob": "e275378ece32381debe0da2dfac57d4a0797a618",
+        "sha256": "6563c965e4a5d7c7e3388a862bb43186c481acf1f0793978ac48d740b32ade35",
+        "gitBlob": "c232e1e777e7c7e02cc180014901d3c28c198cdf",
         "symbolOccurrences": [10]
       },
       {
@@ -1739,5 +1739,34 @@
       },
       "claim": "Fresh selected synthetic workflows and exact physical readbacks; not fresh complete publication/formal verification."
     }
+  },
+  "canonicalCheatsheetReadbackMaintenance": {
+    "baseRevision": "99ce4d93130c401e527f562db2f02fd02cbf331b",
+    "productRevision": "c887078305f5be96412b3614fbd99bd9694a187b",
+    "coveredChanges": [
+      "src/controls/read-controls.ts",
+      "src/controls/validate-module-graph.ts",
+      "src/controls/validate-module-facts.ts",
+      "src/controls/verification-facts.ts"
+    ],
+    "previousSourceHashes": {
+      "src/controls/read-controls.ts": "9649d76a7cc0c39f9978ee78c0cc7a8b480d809ab4de94651369df6e3da1b9b5",
+      "src/controls/validate-module-graph.ts": "153ff4a9c4177676f4832f5a7579226ee4f9cfe61d6c9409dd9b492cab54e413",
+      "src/controls/validate-module-facts.ts": "b213f8387b4eff16976b15b46f73752b344b1154a3da9e3d46295675ebadcdde",
+      "src/controls/verification-facts.ts": "20ce592ea62b10f18344538daed550b6b7fd1a1abdd084acc2d806a35dd1cf08"
+    },
+    "currentSourceHashes": {
+      "src/controls/read-controls.ts": "5833c23c7baa6d29b06d084d8f5eee3fc4e0be598a18f336f25520ec7f7fcf50",
+      "src/controls/validate-module-graph.ts": "eedfdbe03c2de977a5a11ad5d9e513e745b107f3b24ee03c780c69ce716fee04",
+      "src/controls/validate-module-facts.ts": "d13e066d7bf7e23748182780986eaa0e326a783ff8274843ce657ebddfbcb1ad",
+      "src/controls/verification-facts.ts": "6563c965e4a5d7c7e3388a862bb43186c481acf1f0793978ac48d740b32ade35"
+    },
+    "classification": "An optional input-path observer is used only by mounted canonical cheatsheet preparation. Default shared validation, public schemas, admission, operations and publication state retain their behavior.",
+    "runtimeEvidence": {
+      "scope": "Default readControls, canonical v1/v2 and the compiled Module inspect/validate routes",
+      "casesPassed": 107,
+      "logSha256": "6e431a7154210cb0fb3a71120da2dc7ab2c0f71c647fc24aa348dc3e298160d9"
+    },
+    "proofLimit": "Applicability refresh only. The existing full native proof keeps its recorded revision. No fresh native publication or mutation claim."
   }
 }

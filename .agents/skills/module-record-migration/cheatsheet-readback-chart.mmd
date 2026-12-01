@@ -1,0 +1,15 @@
+---
+title: "Canonical cheatsheet preparation readback"
+---
+stateDiagram-v2
+  s0: Read the selected Module generation
+  s1: Refuse preparation
+  s2: Canonical controls validated
+  s3: Mapped sources scanned
+  s4: Report preparation evidence
+  [*] --> s0
+  s0 --> s1: check the selected paths and bytes
+  s0 --> s2: check the selected paths and bytes
+  s2 --> s3: hash mapped sources and inventory the Module
+  s3 --> s1: confirm all authority inputs
+  s3 --> s4: confirm all authority inputs

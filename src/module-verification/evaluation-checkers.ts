@@ -240,7 +240,7 @@ export function requireCheckerEvidence(input: {
   }
 }
 
-function distributionBinding(
+export function distributionBinding(
   entries: readonly unknown[],
   path: string,
 ): Binding {
@@ -273,7 +273,7 @@ function installedImport(
   return path;
 }
 
-function requireDirectImports(
+export function requireDirectImports(
   raw: Uint8Array,
   workspace: string,
   init: string,
@@ -299,6 +299,20 @@ function requireInspection(
   statement: Binding,
   hypotheses: Binding,
 ): void {
+  const observed = readLeanInspection(bytes, theorem);
+  requireBinding(
+    "checker-statement",
+    statement,
+    valueBinding(observed.statement),
+  );
+  requireBinding(
+    "checker-hypotheses",
+    hypotheses,
+    valueBinding(observed.hypotheses),
+  );
+}
+
+export function readLeanInspection(bytes: Uint8Array, theorem: string) {
   const prefix = "AOS_INSPECTION:";
   const text = utf8.decode(bytes);
   const entries = text
@@ -336,14 +350,10 @@ function requireInspection(
     malformed(
       "The checker inspection disagrees with the frozen theorem or axiom policy.",
     );
-  requireBinding(
-    "checker-statement",
-    statement,
-    valueBinding(observed.statement),
-  );
-  requireBinding(
-    "checker-hypotheses",
-    hypotheses,
-    valueBinding(observed.hypotheses),
-  );
+  return {
+    statement: observed.statement,
+    hypotheses: observed.hypotheses as { name: string; type: string }[],
+    dependencies: observed.dependencies as string[],
+    axioms: observed.axioms as string[],
+  };
 }

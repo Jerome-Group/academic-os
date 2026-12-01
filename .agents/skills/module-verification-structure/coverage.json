@@ -20,7 +20,7 @@
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "ed925dc477ea4d8c13ef8ae573996ec936c290e4",
+    "test/module-verification/compile-structure.test.ts": "7366eb909ec3fbc4c1e6cd8488bd4c2964d154fd",
     "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4"
   }
 }

@@ -75,6 +75,18 @@ Restore the normal configuration and rerun. The model treats each prerequisite
 as a Boolean observation. Use the compiled command to check real byte bindings
 and acceptance custody.
 
+For a mathematical formal-artifact requirement, use the fixed ordinary
+checker custody described in the feature guide. Match the exact run, proof,
+request, reasoned review and release. Retain the source, theorem, imports,
+executables, command outputs and post-exit process-group observations. Require a
+separate accepted claim correspondence with exact theorem hypotheses.
+
+Run pstack statechart on `OrdinaryChecker.tla` with `ordinary-checker.cfg`,
+`ordinary-checker-view.mjs` and `ordinary-checker-chart.mmd`. Each bypass must
+violate its ordinary checker invariant. Restore the normal configuration.
+The model abstracts the exact tuple, checker closure, correspondence and accepted
+hypotheses. Use compiled negative controls to verify actual refusal.
+
 The model covers one admitted or stale packet, one private or excluded parent, and
 one optional child. It abstracts path and byte equality, worker settlement and
 durability. Use compiled fault controls and actual observed files for those claims.

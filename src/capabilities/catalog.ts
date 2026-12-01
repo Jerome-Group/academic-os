@@ -184,6 +184,7 @@ export const cliCapabilities: Capability[] = [
       "owned run claim, proof, input, results, teardown and evidence index",
       "fixed individual review custody when requested",
       "current fixed fixture, release and evaluation for candidate readiness",
+      "fixed ordinary checker custody for a mathematical formal-artifact requirement",
     ],
     writes: [],
     riskFlags: [],

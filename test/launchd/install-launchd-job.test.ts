@@ -63,6 +63,81 @@ describe("LaunchAgent installation", () => {
     assert.equal(await readFile(plan.plistPath, "utf8"), plan.plist);
   });
 
+  it("waits for observed unload before replacing the installed plist", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "previous plist bytes");
+    const waiting = Promise.withResolvers<void>();
+    const vacancy = Promise.withResolvers<boolean>();
+    const launchctl = recordingLaunchctl();
+    const port = {
+      ...launchctl.port,
+      waitForUnload: async (target: string) => {
+        assert.equal(target, plan.serviceTarget);
+        waiting.resolve();
+        return vacancy.promise;
+      },
+    };
+    const installation = installLaunchdJob(plan, port);
+    try {
+      assert.equal(
+        await Promise.race([
+          waiting.promise.then(() => "waiting"),
+          installation.then(() => "installed"),
+        ]),
+        "waiting",
+      );
+      assert.deepEqual(launchctl.calls, [["bootout", plan.serviceTarget]]);
+      assert.equal(
+        await readFile(plan.plistPath, "utf8"),
+        "previous plist bytes",
+      );
+    } finally {
+      vacancy.resolve(true);
+      await installation;
+    }
+    assert.equal(await readFile(plan.plistPath, "utf8"), plan.plist);
+  });
+
+  it("retains the previous plist when unload cannot be confirmed", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "previous plist bytes");
+    const launchctl = recordingLaunchctl();
+    const port = { ...launchctl.port, waitForUnload: async () => false };
+    await assert.rejects(
+      installLaunchdJob(plan, port),
+      /not confirm unload.*plist retained/u,
+    );
+    assert.deepEqual(launchctl.calls, [["bootout", plan.serviceTarget]]);
+    assert.equal(
+      await readFile(plan.plistPath, "utf8"),
+      "previous plist bytes",
+    );
+  });
+
+  it("restores the prior plist without bootstrapping over an unconfirmed replacement", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "previous plist bytes");
+    const launchctl = recordingLaunchctl({ bootstrapStatus: 1 });
+    let observations = 0;
+    const port = {
+      ...launchctl.port,
+      waitForUnload: async () => ++observations === 1,
+    };
+    await assert.rejects(
+      installLaunchdJob(plan, port),
+      /restored.*not confirm unload/u,
+    );
+    assert.equal(observations, 2);
+    assert.deepEqual(
+      launchctl.calls.map(([command]) => command),
+      ["bootout", "bootstrap"],
+    );
+    assert.equal(
+      await readFile(plan.plistPath, "utf8"),
+      "previous plist bytes",
+    );
+  });
+
   it("retains the installed plist when launchctl cannot unload the job", async () => {
     const plan = await planInTemporaryHome();
     await seedInstalledPlist(plan, "the previously installed plist");
@@ -303,6 +378,7 @@ function recordingLaunchctl(
         if (outcome.onBootstrap !== undefined) return outcome.onBootstrap();
         return outcome.bootstrapStatus ?? 0;
       },
+      waitForUnload: async () => true,
     },
   };
 }

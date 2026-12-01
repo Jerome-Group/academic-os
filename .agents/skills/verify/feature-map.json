@@ -48,6 +48,7 @@
       "workflows": ["services"],
       "formalSkills": [
         "calendar-promotion",
+        "launchd-installation",
         "operations-dispatch",
         "tasks-recovery"
       ]

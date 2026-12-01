@@ -9,15 +9,19 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import type { LaunchdJobPlan, LaunchdJobTarget } from "./types.js";
 
 export interface LaunchctlPort {
   bootstrap(domainTarget: string, plistPath: string): number | null;
   bootout(serviceTarget: string): number | null;
+  waitForUnload(serviceTarget: string): Promise<boolean>;
 }
 
 const LAUNCHCTL_PATH = "/bin/launchctl";
+const launchctlServiceNotFound = 113;
+const unloadTimeoutMs = 15_000;
 
 type PreviousInstallation =
   | { kind: "absent" }
@@ -31,6 +35,19 @@ const systemLaunchctl: LaunchctlPort = {
   bootout: (serviceTarget) =>
     spawnSync(LAUNCHCTL_PATH, ["bootout", serviceTarget], { stdio: "ignore" })
       .status,
+  async waitForUnload(serviceTarget) {
+    const deadline = performance.now() + unloadTimeoutMs;
+    while (performance.now() < deadline) {
+      const check = spawnSync(LAUNCHCTL_PATH, ["print", serviceTarget], {
+        stdio: "ignore",
+        timeout: 2_000,
+      });
+      if (check.status === launchctlServiceNotFound) return true;
+      if (check.status !== 0) return false;
+      await delay(100);
+    }
+    return false;
+  },
 };
 
 export async function installLaunchdJob(
@@ -77,6 +94,13 @@ export async function installLaunchdJob(
       }
     }
     try {
+      if (
+        replacementWritten &&
+        !(await launchctl.waitForUnload(plan.serviceTarget))
+      )
+        throw new Error(
+          `launchctl could not confirm unload of ${plan.serviceTarget}.`,
+        );
       if (launchctl.bootstrap(plan.domainTarget, plan.plistPath) !== 0)
         throw new Error(`launchctl could not restore ${plan.label}.`);
     } catch (restoreError) {
@@ -145,6 +169,10 @@ async function unloadLaunchdJob(
       `launchctl could not unload ${target.serviceTarget}; plist retained.`,
     );
   }
+  if (!(await launchctl.waitForUnload(target.serviceTarget)))
+    throw new Error(
+      `launchctl could not confirm unload of ${target.serviceTarget}; plist retained.`,
+    );
 }
 
 async function pathExists(path: string): Promise<boolean> {

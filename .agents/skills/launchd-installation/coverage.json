@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/launchd/external-storage-launchd-runner.ts": "b515da77aefb189aa728eb8c7073548a1b559db2",
+    "src/launchd/install-launchd-job.ts": "a8a81c5daca06a6c9f0cd4b4baa83dec9b7ae1c6",
+    "src/launchd/plan-launchd-job.ts": "27473669a3d8feb4ef68e525d654f3c86c8191aa",
+    "test/launchd/install-launchd-job.test.ts": "4e3dd0a9ed761aca9945023b676c9110548ce93a"
+  }
+}

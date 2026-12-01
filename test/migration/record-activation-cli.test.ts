@@ -216,8 +216,15 @@ for (const change of [
 ])
   test(`compiled activation refuses ${change}`, async (t) => {
     const f = await fixture(t);
+    if (change === "metadata") {
+      await chmod(f.source, 0o644);
+      assert.equal((await lstat(f.source)).mode & 0o777, 0o644);
+    }
     const { report, directory } = await f.stage();
-    if (change === "metadata") await chmod(f.source, 0o600);
+    if (change === "metadata") {
+      await chmod(f.source, 0o600);
+      assert.equal((await lstat(f.source)).mode & 0o777, 0o600);
+    }
     if (change === "bytes")
       await writeFile(f.source, definition + "# changed\n");
     if (change === "presence")
@@ -236,7 +243,16 @@ for (const change of [
     const refused = await runCli(...f.applyArgs(report.planSha256));
     assert.equal(refused.exitCode, 2, refused.stdout);
     if (change !== "competing-selector")
-      await assert.rejects(lstat(f.selector));
+      await assert.rejects(lstat(f.selector), { code: "ENOENT" });
+    if (change === "metadata") {
+      assert.match(
+        refused.stdout,
+        /metadata or authority changed after staging/u,
+      );
+      await assert.rejects(lstat(join(directory, "apply-intent.json")), {
+        code: "ENOENT",
+      });
+    }
     assert.equal(
       await readFile(f.source, "utf8"),
       change === "bytes"

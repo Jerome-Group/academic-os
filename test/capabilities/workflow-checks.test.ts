@@ -336,7 +336,14 @@ it("reports a failing selected CLI journey and a clean retry through the public 
   }
 });
 
+it("keeps the full compiled rule check out of standalone Coverage", () => {
+  const { profiles } = capabilityIndex();
+  assert.deepEqual(profiles.coverage, ["rule-evidence:check"]);
+  assert.ok(profiles.full.includes("rule-coverage:check"));
+});
+
 for (const { profile, script, timeoutMs } of [
+  { profile: "coverage", script: "rule-evidence:check", timeoutMs: 900_000 },
   { profile: "formal", script: "seed-ownership:check", timeoutMs: 900_000 },
   {
     profile: "publication-formal",

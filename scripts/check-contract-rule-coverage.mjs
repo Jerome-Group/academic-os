@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { runPassingTests } from "./check-contract-tests.mjs";
 import { checkFormalBindings } from "./check-formal-bindings.mjs";
 import { researchContractRuleEnforcement } from "../dist/src/conformance/research-rule-enforcement.js";
@@ -75,14 +75,20 @@ async function testFiles(directory) {
 }
 
 async function ruleEvidenceTests(files) {
+  const recorder = resolve("dist/test/support/rule-evidence.js");
   const selected = [];
-  for (const file of files)
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    const imports = source.matchAll(
+      /\b(?:from\s+|import(?:\s+|\s*\(\s*))(["'])(\.[^"']+)\1/gu,
+    );
     if (
-      /["'][^"']*\/support\/rule-evidence\.js["']/u.test(
-        await readFile(file, "utf8"),
+      [...imports].some(
+        ([, , specifier]) => resolve(dirname(file), specifier) === recorder,
       )
     )
       selected.push(file);
+  }
   return selected;
 }
 

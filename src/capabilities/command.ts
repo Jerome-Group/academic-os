@@ -240,7 +240,7 @@ export async function runCapabilitiesCommand(
           : profile === "coverage"
             ? {
                 tests:
-                  "rule-coverage:check runs compiled tests with rule evidence",
+                  "rule-evidence:check runs compiled tests with rule evidence",
                 contract:
                   "coverage asserts exact Module and Research rule evidence and formal source bindings",
               }

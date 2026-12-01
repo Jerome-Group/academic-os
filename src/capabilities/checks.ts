@@ -19,7 +19,7 @@ export const checkProfiles = {
   tests: ["test"],
   privacy: ["privacy:check"],
   templates: ["templates:check"],
-  coverage: ["rule-coverage:check"],
+  coverage: ["rule-evidence:check"],
   formal: ["seed-ownership:check"],
   publication: ["controls-publication:check"],
   "module-activity": ["module-activity:check"],
@@ -141,10 +141,7 @@ export async function runChecks(
       await observeProcess({
         action: `npm run ${script}`,
         executable: "npm",
-        arguments:
-          profile === "coverage"
-            ? ["run", script, "--", "--rule-evidence-only"]
-            : ["run", script],
+        arguments: ["run", script],
         cwd: root,
         timeoutMs: Math.max(
           1,

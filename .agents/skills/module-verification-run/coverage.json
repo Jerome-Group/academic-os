@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "49c36af62531048c424328ce5ff0dc16410f2644",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "be408aae22121888ab424a9424ab7cdfe69146ba",
+    "src/capabilities/catalog.ts": "ff68af1eab7703c54ad6a74d70847ab78ce0658d",
     "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -35,6 +35,6 @@
     "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "eb328ea0ea8a1394719fb611df91aa24bc3b9ab2"
+    "test/module-verification/compile-structure.test.ts": "a7204bb6dba450dd1fecf95af4b75b160c5e43a9"
   }
 }

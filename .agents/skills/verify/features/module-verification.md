@@ -45,11 +45,25 @@ the compiler when its fixed release and fixture authority are installed. The too
 compiles the same snapshot from the `compile` action packet.
 
 The structural doctor takes the retained compilation manifest SHA-256 and tests
-the exported kit outside its source checkout. Check the compiler returns the same
+the exported kit outside its source checkout. Verify the runner size and SHA-256
+against the independently retained release anchor before invoking Node. Check the compiler returns the same
 kit on a reordered snapshot, and that the doctor agrees on the exact file and plan
 bindings. Keep the compiled claim to kit structure. Executed feature checks,
 assessment and mathematical judgment, and candidate readiness require separate
 verification.
+
+To drive the export, place the independently installed `release/`, `fixtures/`
+and `run-retention/` directories beside the extracted `run.mjs`. Keep the
+expected manifest digest and the run evidence owner outside the export. Run
+the detached check from a separate directory using the complete packet.
+
+```sh
+node "$aos_export/.agents/skills/verify/run.mjs" drive --manifest-sha256 "$aos_manifest" --input "$aos_run_packet"
+```
+
+Compare the result kinds, input and kit bindings with the same installed CLI
+packet. The claims are distinct. A changed manifest, stale packet kit or missing
+fixed authority refuses before ownership begins.
 
 ## Owned check execution
 

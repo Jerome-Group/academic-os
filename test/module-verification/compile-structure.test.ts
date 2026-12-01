@@ -404,6 +404,83 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       doctor.plannedChecks,
       kit.plan.checks.map(({ id }) => id),
     );
+
+    const beforeDrive = await readdir(ownerRoot);
+    const stalePacketPath = join(scratch, "stale-portable-run-packet.json");
+    await writeFile(
+      stalePacketPath,
+      encodeCanonicalJson({
+        action: "run",
+        snapshot: packet,
+        kit: staleKit,
+        reviews: [],
+      }),
+      { mode: 0o600, flag: "wx" },
+    );
+    const detachedDrive = (expected: string, input = packetPath) =>
+      spawnSync(
+        node24,
+        [runner, "drive", "--manifest-sha256", expected, "--input", input],
+        {
+          cwd: exportRoot,
+          encoding: "utf8",
+          timeout: 30_000,
+          maxBuffer: 8 * 1024 * 1024,
+        },
+      );
+    const withoutAuthority = detachedDrive(kit.digest.byteSha256);
+    assert.ifError(withoutAuthority.error);
+    assert.equal(withoutAuthority.status, 2);
+    assert.equal(JSON.parse(withoutAuthority.stdout).kind, "refused");
+    assert.deepEqual(await readdir(ownerRoot), beforeDrive);
+
+    const exportedRuntime = dirname(runner);
+    await cp(
+      join(packageDist, "src/module-verification/release"),
+      join(exportedRuntime, "release"),
+      { recursive: true },
+    );
+    await cp(fixtures, join(exportedRuntime, "fixtures"), { recursive: true });
+    await cp(installedOwner, join(exportedRuntime, "run-retention"), {
+      recursive: true,
+    });
+    for (const mismatch of [
+      detachedDrive("0".repeat(64)),
+      detachedDrive(kit.digest.byteSha256, stalePacketPath),
+    ]) {
+      assert.ifError(mismatch.error);
+      assert.equal(mismatch.status, 2);
+      assert.equal(JSON.parse(mismatch.stdout).refusal.kind, "stale-input");
+    }
+    assert.deepEqual(await readdir(ownerRoot), beforeDrive);
+    const detached = detachedDrive(kit.digest.byteSha256);
+    assert.ifError(detached.error);
+    assert.equal(detached.status, actual.status, detached.stdout);
+    const detachedReport: RunResult = JSON.parse(detached.stdout);
+    assert.equal(detachedReport.kind, "recorded");
+    assert.deepEqual(detachedReport.proof.results, runReport.proof.results);
+    assert.deepEqual(detachedReport.proof.kit, kit.digest);
+    assert.deepEqual(
+      detachedReport.proof.inputManifest,
+      runReport.proof.inputManifest,
+    );
+    const created = (await readdir(ownerRoot)).filter(
+      (name) => !beforeDrive.includes(name),
+    );
+    assert.equal(created.length, 1);
+    const portableClaimName = created[0];
+    assert.ok(portableClaimName);
+    const portableClaim = join(ownerRoot, portableClaimName);
+    assert.equal(detachedReport.proof.cleanup.kind, "retained");
+    assert.deepEqual(
+      binding(await readFile(join(portableClaim, "claim.json"))),
+      detachedReport.proof.cleanup.claim,
+    );
+    for (const file of detachedReport.proof.evidenceFiles)
+      assert.deepEqual(
+        await readFile(join(portableClaim, file.path)),
+        bytes(file.content),
+      );
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }

@@ -14,12 +14,18 @@ Require refusal of the substituted context identity, changed launch authority, s
 unexercised kit, missing input bytes and contradictory receipt indexes. Require each evaluated
 kit's canonical manifest to bind the accepted runtime and exact ordered files. Require the
 reference index to preserve each frozen binding's multiplicity, including shared references.
+The fixed checker cases bind the frozen recipe, source and run sequence.
+Read the command transcripts, direct imports, compiled artifact and theorem
+extraction. Verify the valid case's separate correspondence and the negative
+cases' exact diagnostics after replacing their observed scratch path.
 
 Run pstack `/statechart` for [EvaluationInvocation.tla](EvaluationInvocation.tla) with
 `normal.cfg` and `view.mjs`. Compare [chart.mmd](chart.mmd). `circular-reads.cfg` must
 deadlock at the prepared launch. `ignore-context-identity.cfg` must violate
 `VerifiedContextMatchesLaunch`. `ignore-receipt-closure.cfg` must violate
 `VerifiedReceiptHasExactClosure`.
+The outcome-only control in `ignore-checker-evidence.cfg` must violate
+`VerifiedCheckerEvidenceMatchesFreeze`.
 
 In an isolated checkout, bypass each comparison and rebuild. Require the named fixtures to fail.
 
@@ -28,6 +34,7 @@ In an isolated checkout, bypass each comparison and rebuild. Require the named f
 | `context-invocation-identity` | Wrong context identity |
 | `evaluated-kit-files` | Kit file binding and order |
 | `requireExactBindingMultiset` | Unrelated reference and all three contradictory indexes |
+| `requireCheckerEvidence` | Outcome-only report, wrong source, recipe or sequence, retained import/stderr/artifact substitutions, changed diagnostic or statement and substituted correspondence |
 
 Restore the exact source and rerun the compiled workflow.
 Refresh [coverage.json](coverage.json) after the chart, refusal and restored pass agree.
@@ -39,8 +46,10 @@ sequence, reviewer configuration, kit and runtime. `readCompletedInvocation` che
 rederived identity and binds the completed raw bytes. `requireTrialContext` checks that the
 context reports the launch identity, exact response, reads and separate derivation.
 
-The model bounds one frozen launch, two context identities and two receipt-closure outcomes.
+The model bounds one frozen launch, two context identities, two receipt-closure
+outcomes and a bound or outcome-only checker set.
 It abstracts hashing as exact binding equality and treats exercised kits, ordered kit files,
 reference multiplicity, indexes and retained raw inputs as one receipt-closure condition.
-The compiled fixture covers all 24 frozen cases and three synthetic checker records.
-Platform isolation, real reviewer independence and semantic evaluation remain outside this proof.
+The compiled fixture covers all 24 frozen cases and three mechanical checker records.
+Platform isolation, real checker execution, reviewer independence and semantic
+evaluation require their own evidence.

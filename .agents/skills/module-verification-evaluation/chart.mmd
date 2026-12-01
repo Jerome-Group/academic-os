@@ -11,8 +11,10 @@ stateDiagram-v2
   s6: Completed invocation binds the context with a substituted identity
   s7: Context matches the launch
   s8: Evidence closure refused with a substituted identity
-  s9: Evidence closure refused with incomplete receipt evidence
-  s10: Evidence closure verified
+  s9: Trial receipt matches its bindings
+  s10: Evidence closure refused with incomplete receipt evidence
+  s11: Evidence closure refused with unbound checker outcomes
+  s12: Evidence closure verified
   [*] --> s0
   s0 --> s1: derive the launch identity
   s1 --> s2: retain exact tool reads
@@ -24,3 +26,5 @@ stateDiagram-v2
   s6 --> s8: verify context against the launch
   s7 --> s9: verify retained receipt evidence
   s7 --> s10: verify retained receipt evidence
+  s9 --> s11: verify frozen checker evidence
+  s9 --> s12: verify frozen checker evidence

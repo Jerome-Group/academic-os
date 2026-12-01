@@ -17,7 +17,9 @@ node dist/src/cli.js capabilities verify --workflow module-verification --json -
 
 The compiled journey constructs all 24 synthetic trial records from frozen authority, then
 validates their exact bytes through the acceptance loader. It also checks refusal of stale
-or substituted evidence. Require the workflow and its compiled child check to pass.
+or substituted evidence. Verify the three checker records bind the frozen plan,
+raw tool transcripts and separate correspondence. Require the workflow and its
+compiled child check to pass.
 
 ## Evidence
 

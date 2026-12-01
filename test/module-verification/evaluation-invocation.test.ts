@@ -47,10 +47,25 @@ type Change =
   | "score"
   | "criterion"
   | "checker"
-  | "invalid-checker-outcome";
+  | "invalid-checker-outcome"
+  | "checker-label-only"
+  | "checker-source"
+  | "checker-recipe"
+  | "checker-sequence"
+  | "checker-duplicate-sequence"
+  | "checker-transcript"
+  | "checker-diagnostic"
+  | "checker-diagnostic-bytes"
+  | "checker-diagnostic-bom"
+  | "checker-imports"
+  | "checker-import-manifest"
+  | "checker-stderr"
+  | "checker-artifact"
+  | "checker-statement"
+  | "checker-correspondence";
 
 function evaluationFixture(
-  change?: Change | "shared-reference",
+  change?: Change | "shared-reference" | "reordered-checker-execution",
 ): EvaluationAcceptanceOwner {
   const files = new Map<string, Uint8Array>();
   const stash = (raw: Uint8Array): Binding => {
@@ -131,11 +146,85 @@ function evaluationFixture(
     allowedInputs: retained({ caseId: id, files: [allowedFile] }),
   }));
   const reviewer = { model: "synthetic-model", effort: "synthetic-effort" };
+  const checkerTheorem = "fixture_add_comm";
+  const checkerStatement = "∀ (a b : Nat), a + b = b + a";
+  const inspect = (statement: string) =>
+    stash(
+      Buffer.from(
+        "AOS_INSPECTION:" +
+          JSON.stringify({
+            theorem: checkerTheorem,
+            statement,
+            metavariables: false,
+            dependencies: [checkerTheorem, "Nat.add_comm"],
+            hypotheses: [],
+            axioms: [],
+          }) +
+          "\n",
+      ),
+    );
+  const inspection = inspect(checkerStatement);
+  const checkerArtifact = retained({ fixtureOnly: "compiled theorem" });
+  const distributionRoot = "/fixture-lean";
+  const initPath = "lib/lean/Init.olean";
+  const inspectionPath = "lib/lean/Lean.olean";
+  const initImport = distributionRoot + "/" + initPath;
+  const inspectionImport = distributionRoot + "/" + inspectionPath;
+  const initBytes = retained({ fixtureOnly: "Init" });
+  const inspectionBytes = retained({ fixtureOnly: "Lean" });
+  const binary = retained({ fixtureOnly: "lean binary" });
+  const diagnostic = (purpose: string) =>
+    purpose === "corrupt" ? "unexpected end of input" : "unknown module prefix";
+  const recipe = retained({
+    protocol: "module-verification-checker-recipe/1",
+    tool: "lean4/1",
+    binary,
+    importManifest: retained({
+      protocol: "tool-distribution-closure/1",
+      root: distributionRoot,
+      entries: [
+        { kind: "file", path: "bin/lean", ...binary },
+        { kind: "file", path: initPath, ...initBytes },
+        { kind: "file", path: inspectionPath, ...inspectionBytes },
+      ],
+    }),
+    helper: retained({ fixtureOnly: "inspector source" }),
+    initImport: {
+      path: initImport,
+      bytes: change === "checker-import-manifest" ? inspectionBytes : initBytes,
+    },
+    inspectionImport: { path: inspectionImport, bytes: inspectionBytes },
+  });
+  const checkerTrials = ["valid", "corrupt", "missing-import"].map(
+    (purpose) => {
+      const source = retained({ fixtureOnly: "Lean source", purpose });
+      return {
+        purpose,
+        source,
+        theorem: purpose === "valid" ? checkerTheorem : null,
+        artifact: purpose === "valid" ? checkerArtifact : null,
+        diagnostic: purpose === "valid" ? null : retained(diagnostic(purpose)),
+        statement: purpose === "valid" ? retained(checkerStatement) : null,
+        hypotheses: purpose === "valid" ? retained([]) : null,
+        correspondence:
+          purpose === "valid"
+            ? retained({
+                protocol: "module-verification-checker-correspondence/1",
+                accepted: true,
+                source,
+                inspection,
+              })
+            : null,
+      };
+    },
+  );
   const executionPolicy = retained({
     protocol: "module-review-execution-policy/1",
     runtimeRelease,
     reviewerConfigurations: [reviewer, { ...reviewer, effort: "other-effort" }],
     evaluatedKits: kits.map(({ kit }) => kit),
+    checkerRecipe: recipe,
+    checkerTrials,
   });
   const oracleManifest = retained({ executionPolicy, cases });
   const freezeEvent = retained({
@@ -144,6 +233,90 @@ function evaluationFixture(
     oracleManifest,
   });
   const fabricated = retained({ replacement: true });
+  const checkerReports = checkerTrials.map((trial, i) => {
+    const valid = trial.purpose === "valid";
+    const outcome = valid
+      ? "formal-checked"
+      : trial.purpose === "corrupt"
+        ? "failed"
+        : "unmet";
+    if (change === "checker-label-only")
+      return file(`checker-${i}.json`, { outcome });
+    const empty = stash(Buffer.alloc(0));
+    const workspace = "/synthetic-checker/" + trial.purpose;
+    let failureOutput = diagnostic(trial.purpose);
+    if (change === "checker-diagnostic")
+      failureOutput = diagnostic("missing-import");
+    if (change === "checker-diagnostic-bytes")
+      failureOutput += " at a different site";
+    if (change === "checker-diagnostic-bom")
+      failureOutput = "\uFEFF" + failureOutput;
+    const kernel = valid
+      ? empty
+      : change === "checker-transcript"
+        ? valueBinding({ missing: true })
+        : stash(Buffer.from(failureOutput));
+    const observedInspection =
+      change === "checker-statement"
+        ? inspect("∀ (a : Nat), a = a")
+        : inspection;
+    const steps: [string, Binding][] = [["kernel", kernel]];
+    if (valid)
+      steps.push(
+        [
+          "imports",
+          change === "checker-imports"
+            ? empty
+            : stash(
+                Buffer.from(
+                  [
+                    initImport,
+                    workspace + "/Candidate.olean",
+                    inspectionImport,
+                    "",
+                  ].join("\n"),
+                ),
+              ),
+        ],
+        ["inspect", observedInspection],
+      );
+    let sequence = 26 + i;
+    if (change === "checker-sequence" && i === 0) sequence = 1;
+    if (change === "checker-duplicate-sequence") sequence = 26;
+    if (change === "reordered-checker-execution") sequence = 29 - i;
+    return file(`checker-${i}.json`, {
+      protocol: "module-verification-checker-report/1",
+      purpose: trial.purpose,
+      outcome:
+        change === "checker" && i === 0
+          ? "unmet"
+          : change === "invalid-checker-outcome"
+            ? [outcome]
+            : outcome,
+      sequence,
+      freeze: freezeEvent,
+      source:
+        change === "checker-source" && i === 0 ? fabricated : trial.source,
+      recipe: change === "checker-recipe" && i === 0 ? fabricated : recipe,
+      runtime: runtimeRelease,
+      workspace,
+      artifact:
+        change === "checker-artifact" && valid ? fabricated : trial.artifact,
+      correspondence:
+        change === "checker-correspondence" && i === 0
+          ? fabricated
+          : trial.correspondence,
+      commands: steps.map(([step, stdout]) => ({
+        step,
+        exitCode: valid ? 0 : 1,
+        stdout,
+        stderr:
+          change === "checker-stderr" && step === "imports"
+            ? fabricated
+            : empty,
+      })),
+    });
+  });
   const outcomes = cases.map((entry, index) => {
     const fault = index === 1 && annotate ? change : undefined;
     const originalLaunch = {
@@ -284,15 +457,7 @@ function evaluationFixture(
       protocol: "module-verification-evaluation-scores/1",
       trials: outcomes.map((trial) => trial.score),
     }),
-    checkerReports: [
-      change === "checker" ? "unmet" : "formal-checked",
-      "failed",
-      "unmet",
-    ].map((outcome, i) =>
-      file(`checker-${i}.json`, {
-        outcome: change === "invalid-checker-outcome" ? [outcome] : outcome,
-      }),
-    ),
+    checkerReports,
     limitations: ["Synthetic exact-byte mechanical fixture."],
   });
   const accepted = retained({
@@ -348,6 +513,12 @@ test("accepts shared frozen references with exact multiplicity in any receipt or
   assert.ok(loadAcceptedEvaluation(evaluationFixture("shared-reference")));
 });
 
+test("accepts distinct post-freeze checker runs in any execution order", () => {
+  assert.ok(
+    loadAcceptedEvaluation(evaluationFixture("reordered-checker-execution")),
+  );
+});
+
 const substitutions: ReadonlyArray<readonly [Change, RegExp]> = [
   ["accepted-manifest", /owned-evaluation-file/u],
   ["unevaluated-kit", /Frozen evaluated kit sets/u],
@@ -379,8 +550,26 @@ const substitutions: ReadonlyArray<readonly [Change, RegExp]> = [
   ["aggregate-reads", /actual tool reads index/u],
   ["score", /scored-invocation/u],
   ["criterion", /complete frozen case requirements/u],
-  ["checker", /checker reports must preserve/u],
-  ["invalid-checker-outcome", /checker reports must preserve/u],
+  ["checker", /Checker report does not cover/u],
+  ["invalid-checker-outcome", /Checker report does not cover/u],
+  ["checker-label-only", /Checker report does not cover/u],
+  ["checker-source", /checker-source/u],
+  ["checker-recipe", /checker-recipe/u],
+  ["checker-sequence", /Checker report does not cover/u],
+  ["checker-duplicate-sequence", /Checker report does not cover/u],
+  ["checker-transcript", /unretained binding/u],
+  ["checker-diagnostic", /frozen case diagnostic/u],
+  [
+    "checker-diagnostic-bytes",
+    /checker-diagnostic: exact byte binding differs/u,
+  ],
+  ["checker-diagnostic-bom", /checker-diagnostic: exact byte binding differs/u],
+  ["checker-imports", /Checker imports disagree/u],
+  ["checker-import-manifest", /checker-distribution-import/u],
+  ["checker-stderr", /unexpected stderr/u],
+  ["checker-artifact", /checker-artifact/u],
+  ["checker-statement", /checker-statement/u],
+  ["checker-correspondence", /checker-correspondence/u],
 ];
 
 for (const [change, outcome] of substitutions) {

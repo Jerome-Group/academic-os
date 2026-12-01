@@ -19,6 +19,7 @@ import {
   sameBinding,
   valueBinding,
 } from "./evaluation-bytes.js";
+import { requireCheckerEvidence } from "./evaluation-checkers.js";
 import {
   type BoundEvaluationTrial,
   type FrozenEvaluationAuthority,
@@ -323,16 +324,15 @@ export function loadAcceptedEvaluation(
       binding(bytes(file.content)),
     ),
   });
-  const checkerOutcomes = ["formal-checked", "failed", "unmet"];
-  if (
-    !receipt.checkerReports.every((file, index) => {
-      const report = readJson(bytes(file.content), "checker report");
-      return record(report) && report.outcome === checkerOutcomes[index];
-    })
-  )
-    malformed(
-      "Actual checker reports must preserve valid, corrupt and missing-import outcomes in order.",
-    );
+  requireCheckerEvidence({
+    frozen: executionPolicy.checkerTrials,
+    recipe: executionPolicy.checkerRecipe,
+    reports: receipt.checkerReports,
+    runtime: receipt.runtimeRelease,
+    freeze: receipt.freezeEvent,
+    freezeSequence: freeze.sequence,
+    read: readEvidence,
+  });
   const judgment = readJson(
     bytes(manifest.acceptanceJudgment.content),
     "acceptance judgment",

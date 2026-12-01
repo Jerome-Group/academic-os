@@ -1,0 +1,20 @@
+---
+title: "Typed Module Context review"
+---
+stateDiagram-v2
+  s0: Awaiting private candidate
+  s1: Check typed evidence and graph
+  s2: Review refused
+  s3: Observe current Module preview
+  s4: Match every source span
+  s5: Candidate validated
+  s6: Unresolved spans retained
+  [*] --> s0
+  s0 --> s1: read exact candidate bytes
+  s1 --> s2: check candidate schema and graph
+  s1 --> s3: check candidate schema and graph
+  s3 --> s4: compare offering, authority and source
+  s3 --> s2: compare offering, authority and source
+  s4 --> s5: check all span dispositions
+  s4 --> s2: check all span dispositions
+  s4 --> s6: check all span dispositions

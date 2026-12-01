@@ -33,6 +33,25 @@ It reads up to 256 KiB of UTF-8 CONTEXT.md for partitioning. Open the
 when changing the capture or projection. Require complete byte spans, exact legacy or selected
 authority, retained uncertainty and refusal after source or selector replacement.
 
+## Typed Context candidate
+
+Create a private [version 1 candidate](../../../../src/migration/context-review/schemas/module-context-review-1.schema.json)
+from a fresh selected Contract 9 preview. Copy its `target`, `authority` and
+`source` objects. Use `planSha256` as `previewSha256`.
+
+- Keep the preview ranges in order. Carry forward scaffold, whitespace and unresolved kinds.
+  Turn a literal `term-candidate` into a `term` disposition with a stable `termId`, or leave it
+  unresolved.
+- Give each `term` its exact preview wording and meaning. Add an evidence ID bound to that
+  range. Link every term to a proposed decision. Each Term and Decision cites evidence in
+  the same candidate. Keep unsupported material unresolved and preserve the source file.
+- Run the same preview with `--candidate <private-file>`. Read back the candidate SHA-256,
+  preview SHA-256 and unresolved count. `validated` and `needs-review` both describe unadmitted
+  evidence. A refusal exits 2. Keep the preview and candidate private.
+
+Follow the [typed review proof](../../module-record-migration/SKILL.md#typed-context-candidate)
+when changing this boundary.
+
 ## Driving it with the compiled CLI
 
 Follow the parent launch and doctor steps. Run the discovery workflow in an isolated fixture, or

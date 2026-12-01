@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/commands/migration-preview-context-command.ts": "b29a142ad428528cceab1034747e9d634e9758b8",
+    "src/commands/migration-preview-context-command.ts": "32662b17a7a98ed5f503ae40e0ed0bb2c46ee754",
     "src/migration/context-preview-spans.ts": "590bf32544f668bd256f687c537108bd7c420b15",
     "src/migration/preview-module-context.ts": "b339ef83b70adb243dbc020177bfb897c7d37057",
-    "test/migration/context-preview-cli.test.ts": "3a9c26a7751671f0db57cd4db8f4ea1f8caf63fb",
+    "test/migration/context-preview-cli.test.ts": "0eb04743ac90c62d079818adbc7ce32f28378670",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "scripts/generate-control-types.mjs": "492dca71176ab6ac8c87ebcdac7b29e2dcb08feb",
+    "scripts/generate-control-types.mjs": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "a9be700cc45d5c134e7252d0767630f35ea8fd8a",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "13827602ed1f99b41e015d62f72e325f9f688c9d",
-    "src/capabilities/catalog.ts": "8cd09e1361bab621652e0eccd7ab97c8caa0700e",
+    "src/capabilities/catalog.ts": "c3f2f3d493963fe3fd4e8a588c729da45acf7b5a",
     "src/cheatsheet/prepare.ts": "8967242bded9ca9cbf76d3628ae724a4bf785f28",
     "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -107,6 +107,12 @@
     "src/contract/load-module-contract.ts": "57d06cf2a0571d814b7c66b11719ebdf0cf008de",
     "src/migration/complete-learning-workspace.ts": "ab9d129347b5c845d5c6dedfc381dac8438e0dbc",
     "src/migration/learning-workspace-plan.ts": "3bb27c8deb7b6a8d38125a9e65c8953ef06a9773",
-    "test/migration/learning-workspace-cli.test.ts": "717561091a0ef4839f185d38a38b2b536fdbd6a3"
+    "test/migration/learning-workspace-cli.test.ts": "717561091a0ef4839f185d38a38b2b536fdbd6a3",
+    "src/controls/schemas/module-data-1.schema.json": "f2c13a233efa24e3b780e693ca20be6c7229a9be",
+    "src/migration/context-review/candidate.ts": "c954fb8d1cea2d3a6b39c07d09c59b11ac2865f7",
+    "src/migration/context-review/review-module-context.ts": "cf1b406ddaeb4c1a24eaa102a3f529d7f8c21ddd",
+    "src/migration/context-review/schemas/module-context-review-1.schema.json": "457488afa1d2b7ee17f024cd299eeb195bd3de12",
+    "src/migration/context-review/generated/module-context-review-1.d.ts": "6f7a808fe4fb761c03b68b54dbe61bc0df4f601d",
+    "src/migration/context-review/generated/schemas.ts": "cfa7131113d876bf4ba4452ecf7158363fffadb5"
   }
 }

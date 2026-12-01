@@ -138,6 +138,33 @@ The fixture checks lexical projection and metadata/digest comparisons. Later wri
 of meanings and naming decisions, asynchronous provider changes, and migration remain outside
 this preview.
 
+## Typed Context candidate
+
+After building, run the compiled Context fixture with the `compiled Context review`
+test-name pattern. Require repeatable digests, exact UTF-8 spans and unchanged candidate,
+Module and state trees. Check both accepted structure with unresolved material and a
+candidate with every literal term accounted for. Require refusal for same-byte replacement
+during observation, stale selection and source, missing or overlapping dispositions,
+invalid evidence and injected approval.
+
+Copy [ContextReview.tla](ContextReview.tla), `context-review*.cfg` and
+`context-review-view.mjs` into external scratch. Use pstack `statechart` with
+`context-review.cfg` and the pinned TLC. Compare [context-review-chart.mmd](context-review-chart.mmd).
+The ignore-drift, ignore-spans and ignore-approval configurations must violate
+`ReviewRequiresCurrentInputs`, `ReviewCoversEverySpan` and
+`ReviewRequiresProposedDecisions` respectively. In disposable compiled output, bypass each
+corresponding guard and require its fixture to fail. Restore and rerun.
+
+| Step | Compiled behavior |
+| --- | --- |
+| Read and check | `readContextReviewCandidate` bounds and validates the private JSON. `reviewGraph` checks proposed status and typed edges. |
+| Observe and compare | `reviewModuleContext` invokes the unchanged preview read boundary and compares the current offering, authority, source and plan. |
+| Account for each span | `coversPreview` checks each exact range and disposition. The report preserves the unresolved count. |
+
+The model bounds one request and one invalid condition. The CLI fixture provides byte-level
+evidence. Review reports are unadmitted and determine shape and provenance only. Judgment
+of proposed decisions and any subsequent approval, publication or migration require separate work.
+
 ## Selected Task Register refresh
 
 Run the compiled CLI pull and MCP/Task-store integration fixtures.

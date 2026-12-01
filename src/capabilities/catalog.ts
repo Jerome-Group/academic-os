@@ -357,20 +357,21 @@ export const cliCapabilities: Capability[] = [
       "test/migration/context-preview-cli.test.ts",
     ]),
     invocation:
-      "node dist/src/cli.js migration preview-context --config <private-config> --semester <key> --module <code> [--candidate <file>] --json",
+      "node dist/src/cli.js migration preview-context --config <private-config> --semester <key> --module <code> [--candidate <file> [--records]] --json",
     implementation: "src/commands/migration-preview-context-command.ts",
     prerequisites: [
       "Node >=24",
       buildPrerequisite,
       "one exact configured Module with locally readable CONTEXT.md and legacy or selected records",
       "selected Contract 9 authority for --candidate",
+      "a validated candidate with complete coverage for --records",
     ],
     reads: [
       "Module authority, offering and exact Context bytes",
       "exact private candidate bytes when --candidate is provided",
     ],
     result:
-      "Without --candidate, a private byte-span preview. With --candidate, a digest-bound validation of typed terms, proposed decisions and unresolved spans for selected Contract 9. Candidates remain unadmitted; no files are written.",
+      "Previews exact Context byte spans or validates a typed candidate. With --records, emits a versioned unadmitted record proposal for a complete candidate. The command writes no files.",
   },
   {
     ...cli(

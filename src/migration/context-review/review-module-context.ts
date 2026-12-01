@@ -2,15 +2,19 @@ import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../../controls/canonical-json.js";
 import type { RecordRequest } from "../activate-module-records.js";
 import type { ContextSpan } from "../context-preview-spans.js";
-import { previewModuleContext } from "../preview-module-context.js";
+import { observeModuleContext } from "../preview-module-context.js";
 import { readContextReviewCandidate } from "./candidate.js";
 import type { ModuleContextReview } from "./generated/module-context-review-1.js";
 
 type ByteRange = Pick<ContextSpan, "startByte" | "endByte">;
 
-export async function reviewModuleContext(
-  input: RecordRequest & { candidatePath: string },
-) {
+type ReviewInput = RecordRequest & { candidatePath: string };
+
+export async function reviewModuleContext(input: ReviewInput) {
+  return (await observeReviewedContext(input)).report;
+}
+
+export async function observeReviewedContext(input: ReviewInput) {
   const read = await readContextReviewCandidate(input.candidatePath);
   if (read.kind === "unreadable") return refuse("candidate-unreadable");
   if (read.kind === "invalid") return refuse("candidate-schema");
@@ -18,9 +22,12 @@ export async function reviewModuleContext(
   const graph = reviewGraph(candidate);
   if (graph === undefined) return refuse("candidate-graph");
 
-  const preview = await previewModuleContext(input);
-  if (preview.outcome === "refused") return preview;
+  const observed = await observeModuleContext(input);
+  const { report: preview } = observed;
+  const selector = "selector" in observed ? observed.selector : undefined;
+  if (preview.outcome === "refused") return { report: preview };
   if (
+    !selector ||
     preview.authority.kind !== "selected" ||
     preview.target.contractVersion !== 9
   )
@@ -39,18 +46,22 @@ export async function reviewModuleContext(
     ({ kind }) => kind === "unresolved",
   ).length;
   return {
-    schemaVersion: 1,
-    outcome:
-      unresolved === 0 ? ("validated" as const) : ("needs-review" as const),
-    authority: "unadmitted" as const,
-    previewSha256: preview.planSha256,
-    candidateSha256: sha256(bytes),
-    counts: {
-      terms: graph.terms.size,
-      decisions: candidate.decisions.length,
-      spans: candidate.spans.length,
-      unresolved,
+    report: {
+      schemaVersion: 1,
+      outcome:
+        unresolved === 0 ? ("validated" as const) : ("needs-review" as const),
+      authority: "unadmitted" as const,
+      previewSha256: preview.planSha256,
+      candidateSha256: sha256(bytes),
+      counts: {
+        terms: graph.terms.size,
+        decisions: candidate.decisions.length,
+        spans: candidate.spans.length,
+        unresolved,
+      },
     },
+    candidate,
+    selector,
   };
 }
 
@@ -176,5 +187,5 @@ function rangeKey({ startByte, endByte }: ByteRange) {
 }
 
 function refuse(code: string) {
-  return { schemaVersion: 1, outcome: "refused" as const, code };
+  return { report: { schemaVersion: 1, outcome: "refused" as const, code } };
 }

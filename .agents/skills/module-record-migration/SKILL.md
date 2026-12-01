@@ -158,12 +158,28 @@ corresponding guard and require its fixture to fail. Restore and rerun.
 | Step | Compiled behavior |
 | --- | --- |
 | Read and check | `readContextReviewCandidate` bounds and validates the private JSON. `reviewGraph` checks proposed status and typed edges. |
-| Observe and compare | `reviewModuleContext` invokes the unchanged preview read boundary and compares the current offering, authority, source and plan. |
+| Observe and compare | `observeReviewedContext` invokes the preview read boundary and compares the current offering, authority, source and plan. |
 | Account for each span | `coversPreview` checks each exact range and disposition. The report preserves the unresolved count. |
 
 The model bounds one request and one invalid condition. The CLI fixture provides byte-level
 evidence. Review reports are unadmitted and determine shape and provenance only. Judgment
 of proposed decisions and any subsequent approval, publication or migration require separate work.
+
+## Context record proposal
+
+Add `--records` to the compiled typed candidate command. Repeat a complete
+candidate and compare its proposal bytes. Recalculate the canonical digests
+for the proposal and both records. Compare the selected authority and every
+source span with the observed fixture. Keep proposed decision status.
+Snapshot the fixture tree before and after the command. Exercise source and
+selector drift, unresolved spans and caller-supplied approval.
+
+Run pstack statechart on `ContextRecordProposal.tla` with `proposal.cfg`,
+`proposal-view.mjs` and `proposal-chart.mmd`. The matching bypass must break
+`ProposalRequiresCurrentReview`, `ProposalRequiresCompleteCoverage` or
+`ProposalIsUnadmitted`. Restore the normal configuration and rerun.
+The model abstracts the review and proposal authority. Use the compiled
+command for byte bindings and filesystem observations.
 
 ## Selected Task Register refresh
 

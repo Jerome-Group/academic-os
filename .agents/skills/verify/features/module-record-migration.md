@@ -52,6 +52,17 @@ from a fresh selected Contract 9 preview. Copy its `target`, `authority` and
 Follow the [typed review proof](../../module-record-migration/SKILL.md#typed-context-candidate)
 when changing this boundary.
 
+## Context record proposal
+
+Add `--records` to the command with `--candidate <private-file>`. A complete
+current review returns versioned term and decision proposals. The output
+binds the exact current selector, offering, source bytes and every evidence
+range. The proposal and each record have a canonical JSON SHA-256. Keep the
+output private. Unresolved source or invalid and stale input exit 2.
+
+The command leaves the records unadmitted and preserves proposed decision
+status. The output supplies exact input for future admission and publication.
+
 ## Driving it with the compiled CLI
 
 Follow the parent launch and doctor steps. Run the discovery workflow in an isolated fixture, or

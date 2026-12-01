@@ -138,7 +138,7 @@ partition test to fail. Restore the files and rerun.
 | Step | Compiled behavior |
 | --- | --- |
 | Observe and refuse | `previewModuleContext` resolves the exact configured offering, detects competing authorities and validates the selected records or legacy Definition. |
-| Partition | `contextPreviewSpans` splits each source byte into scaffold, whitespace, literal candidate or unresolved text. |
+| Partition | `projectContextPreview` checks captured authority and record bytes, then runs `contextPreviewSpans` over the exact source. |
 | Confirm and return | `previewModuleContext` compares repeat target, authority and source observations before returning the digest-bound plan. |
 
 The chart bounds one invocation, one source or authority replacement and one omitted span.
@@ -166,7 +166,7 @@ corresponding guard and require its fixture to fail. Restore and rerun.
 | Step | Compiled behavior |
 | --- | --- |
 | Read and check | `readContextReviewCandidate` bounds and validates the private JSON. `reviewGraph` checks proposed status and typed edges. |
-| Observe and compare | `observeReviewedContext` invokes the preview read boundary and compares the current offering, authority, source and plan. |
+| Observe and compare | `observeContextReviewInputs` rechecks the mounted source. `bindContextReview` compares the offering, authority, source and plan. |
 | Account for each span | `coversPreview` checks each exact range and disposition. The report preserves the unresolved count. |
 
 The model bounds one request and one invalid condition. The CLI fixture provides byte-level
@@ -187,7 +187,13 @@ Run pstack statechart on `ContextRecordProposal.tla` with `proposal.cfg`,
 `ProposalRequiresCurrentReview`, `ProposalRequiresCompleteCoverage` or
 `ProposalIsUnadmitted`. Restore the normal configuration and rerun.
 The model abstracts the review and proposal authority. Use the compiled
-command for byte bindings and filesystem observations.
+command for byte bindings and filesystem observations. The transition fixture feeds the captured
+controls, offering and candidate bytes to `compileContextRecordProposal`. The CLI calls this
+compiler on its captured bytes after mounted readback. Require matching proposals and prove
+that changed candidate bytes change the exact candidate digest and emitted decision. Refuse a
+different academic year, changed Context or duplicate observations. Missing or invalid selected
+records raise `OperationalError` with `invalid-target`. The compiler returns unadmitted data.
+Its caller owns capture consistency and any host admission.
 
 ## Context transition check
 

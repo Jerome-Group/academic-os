@@ -1,9 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../../controls/canonical-json.js";
 import type { RecordRequest } from "../activate-module-records.js";
+import {
+  type ContextSourceObservation,
+  projectContextPreview,
+} from "../context-preview-projection.js";
 import type { ContextSpan } from "../context-preview-spans.js";
 import { observeModuleContext } from "../preview-module-context.js";
-import { readContextReviewCandidate } from "./candidate.js";
+import {
+  parseContextReviewCandidate,
+  readContextReviewCandidate,
+} from "./candidate.js";
 import type { ModuleContextReview } from "./generated/module-context-review-1.js";
 
 type ByteRange = Pick<ContextSpan, "startByte" | "endByte">;
@@ -11,21 +18,73 @@ type ByteRange = Pick<ContextSpan, "startByte" | "endByte">;
 type ReviewInput = RecordRequest & { candidatePath: string };
 
 export async function reviewModuleContext(input: ReviewInput) {
-  return (await observeReviewedContext(input)).report;
+  const captured = await observeContextReviewInputs(input);
+  return "report" in captured
+    ? captured.report
+    : bindContextReview(captured).report;
 }
 
-export async function observeReviewedContext(input: ReviewInput) {
-  const read = await readContextReviewCandidate(input.candidatePath);
+export interface ContextProposalInput extends ContextSourceObservation {
+  readonly candidateBytes: Uint8Array;
+}
+
+export async function observeContextProposalInputs(input: ReviewInput) {
+  const captured = await observeContextReviewInputs(input);
+  if ("report" in captured) return captured;
+  if (!("observation" in captured.source))
+    return { report: captured.source.report };
+  return {
+    ...captured.source.observation,
+    candidateBytes: captured.review.bytes,
+  };
+}
+
+export function reviewObservedContext(input: ContextProposalInput) {
+  const prepared = prepareContextReview(
+    parseContextReviewCandidate(input.candidateBytes),
+  );
+  if ("report" in prepared) return prepared;
+  return bindContextReview({
+    review: prepared,
+    source: projectContextPreview(input),
+  });
+}
+
+async function observeContextReviewInputs(input: ReviewInput) {
+  const prepared = prepareContextReview(
+    await readContextReviewCandidate(input.candidatePath),
+  );
+  if ("report" in prepared) return prepared;
+  return { review: prepared, source: await observeModuleContext(input) };
+}
+
+function prepareContextReview(
+  read: Awaited<ReturnType<typeof readContextReviewCandidate>>,
+) {
   if (read.kind === "unreadable") return refuse("candidate-unreadable");
   if (read.kind === "invalid") return refuse("candidate-schema");
   const { candidate, bytes } = read;
   const graph = reviewGraph(candidate);
   if (graph === undefined) return refuse("candidate-graph");
+  return { candidate, bytes, graph };
+}
 
-  const observed = await observeModuleContext(input);
-  const { report: preview } = observed;
-  const selector = "selector" in observed ? observed.selector : undefined;
-  if (preview.outcome === "refused") return { report: preview };
+type PreparedReview = Exclude<
+  ReturnType<typeof prepareContextReview>,
+  ReturnType<typeof refuse>
+>;
+
+function bindContextReview({
+  review: { candidate, bytes, graph },
+  source,
+}: {
+  readonly review: PreparedReview;
+  readonly source: ReturnType<typeof projectContextPreview>;
+}) {
+  const { report: preview } = source;
+  const selector = "selector" in source ? source.selector : undefined;
+  if (preview.outcome === "refused")
+    return { kind: "refused" as const, report: preview };
   if (
     !selector ||
     preview.authority.kind !== "selected" ||
@@ -46,6 +105,7 @@ export async function observeReviewedContext(input: ReviewInput) {
     ({ kind }) => kind === "unresolved",
   ).length;
   return {
+    kind: "bound" as const,
     report: {
       schemaVersion: 1,
       outcome:
@@ -187,5 +247,8 @@ function rangeKey({ startByte, endByte }: ByteRange) {
 }
 
 function refuse(code: string) {
-  return { report: { schemaVersion: 1, outcome: "refused" as const, code } };
+  return {
+    kind: "refused" as const,
+    report: { schemaVersion: 1, outcome: "refused" as const, code },
+  };
 }

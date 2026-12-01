@@ -16,22 +16,34 @@ const validateTransitionPlan = ajv.compile<ModuleContextTransitionPlan>({
   $ref: "urn:academic-os:module-context-transition-plan:1",
 });
 
-export async function readContextReviewCandidate(path: string) {
-  const read = await readContextDocument(path, validate);
+export function readContextReviewCandidate(path: string) {
+  return readContextDocument(path, parseContextReviewCandidate);
+}
+
+export function parseContextReviewCandidate(bytes: Uint8Array) {
+  const read = parseContextDocument(bytes, validate);
   if (read.kind !== "read") return read;
-  return { kind: "read" as const, candidate: read.value, bytes: read.bytes };
+  return { kind: "read" as const, candidate: read.value, bytes };
 }
 
 export function readContextTransitionPlan(path: string) {
-  return readContextDocument(path, validateTransitionPlan);
+  return readContextDocument(path, (bytes) =>
+    parseContextDocument(bytes, validateTransitionPlan),
+  );
 }
 
 async function readContextDocument<T>(
   path: string,
-  validator: ValidateFunction<T>,
+  parse: (bytes: Uint8Array) => T,
 ) {
   const bytes = await readCandidateBytes(path).catch(() => undefined);
-  if (bytes === undefined) return { kind: "unreadable" as const };
+  return bytes === undefined ? { kind: "unreadable" as const } : parse(bytes);
+}
+
+function parseContextDocument<T>(
+  bytes: Uint8Array,
+  validator: ValidateFunction<T>,
+) {
   const read = readStrictJson(bytes, "Context migration input");
   if (read.kind !== "read" || !validator(read.value))
     return { kind: "invalid" as const };

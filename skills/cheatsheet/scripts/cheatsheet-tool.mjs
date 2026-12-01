@@ -16210,10 +16210,13 @@ var init_record_schema_registry = __esm({
 function readRecordAuthority(module, files) {
   const head = files.find((file2) => file2.path === moduleHeadPath);
   const selected = files.find((file2) => file2.path === recordSelectorPath);
-  if (selected === void 0)
+  if (selected === void 0) {
+    if (head === void 0) return { kind: "legacy" };
     return {
-      kind: head === void 0 ? "legacy" : "canonical"
+      kind: "canonical",
+      headSha256: head.kind === "file" ? sha2562(head.bytes) : null
     };
+  }
   if (head !== void 0)
     throw refuse("Two incompatible Module control selectors are present.");
   const bytes = readable(selected, recordSelectorPath);
@@ -29098,6 +29101,8 @@ init_is_contained_by();
 
 // src/mounted/read-module-control-view.ts
 init_control_paths();
+init_authority_paths();
+init_canonical_json();
 init_operational_error();
 init_observe_module_controls();
 init_read_mounted_record_selection();

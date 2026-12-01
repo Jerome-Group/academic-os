@@ -1,5 +1,5 @@
 ----------------------------- MODULE RecordSelection -----------------------------
-CONSTANTS IgnoreSelectorChange, IgnoreConfiguredTerm
+CONSTANTS IgnoreSelectorChange, IgnoreConfiguredTerm, IgnoreCanonicalGuard
 VARIABLES phase, authority, bytes, sameSelector
 vars == <<phase, authority, bytes, sameSelector>>
 Init ==
@@ -35,6 +35,20 @@ ReadSelected ==
   /\ phase' = "BytesRead"
   /\ UNCHANGED <<authority, sameSelector>>
 
+ReadCanonical ==
+  /\ phase = "Observed"
+  /\ authority = "canonical"
+  /\ bytes' \in {"exact", "different-head", "missing-head"}
+  /\ phase' = "BytesRead"
+  /\ UNCHANGED <<authority, sameSelector>>
+
+ReadMiddleOnlyHead ==
+  /\ phase = "Observed"
+  /\ authority \in {"legacy", "selected"}
+  /\ bytes' = "middle-only-head"
+  /\ phase' = "BytesRead"
+  /\ UNCHANGED <<authority, sameSelector>>
+
 ConfirmSelector ==
   /\ phase = "BytesRead"
   /\ sameSelector' \in BOOLEAN
@@ -43,15 +57,19 @@ ConfirmSelector ==
 
 Return ==
   /\ phase = "Confirmed"
-  /\ phase' = IF bytes = "exact" /\ (sameSelector \/ IgnoreSelectorChange)
-              THEN "Accepted" ELSE "Refused"
+  /\ phase' = IF authority = "canonical" \/ bytes = "middle-only-head"
+              THEN IF (bytes = "exact" /\ sameSelector) \/ IgnoreCanonicalGuard
+                   THEN "CanonicalReturned" ELSE "Refused"
+              ELSE IF bytes = "exact" /\ (sameSelector \/ IgnoreSelectorChange)
+                   THEN "Accepted" ELSE "Refused"
   /\ UNCHANGED <<authority, bytes, sameSelector>>
 
-Done == phase \in {"Unselected", "Accepted", "Refused"} /\ UNCHANGED vars
-Next == Observe \/ ConcludeUnselected \/ RefuseInvalid \/ ReadSelected \/ ConfirmSelector \/ Return \/ Done
+Done == phase \in {"Unselected", "Accepted", "CanonicalReturned", "Refused"} /\ UNCHANGED vars
+Next == Observe \/ ConcludeUnselected \/ RefuseInvalid \/ ReadSelected \/ ReadCanonical \/ ReadMiddleOnlyHead \/ ConfirmSelector \/ Return \/ Done
 
 SelectedBytesMustMatch == phase # "Accepted" \/ (authority \in {"selected", "wrong-term"} /\ bytes = "exact")
 SelectorMustStayCurrent == phase # "Accepted" \/ sameSelector
 UndamagedFallbackOnly == phase # "Unselected" \/ authority \in {"legacy", "canonical"}
 ConfiguredTermMustMatch == phase # "Accepted" \/ authority # "wrong-term"
+CanonicalHeadMustStayCurrent == phase # "CanonicalReturned" \/ (bytes = "exact" /\ sameSelector)
 =============================================================================

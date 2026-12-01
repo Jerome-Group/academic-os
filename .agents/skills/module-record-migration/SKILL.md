@@ -97,15 +97,23 @@ and `selection-view.mjs`. Reproduce [selection-chart.mmd](selection-chart.mmd).
 copy, remove the final authority reread or configured-term comparison and rebuild. The
 corresponding fixture must fail. Restore the checks and rerun.
 
+Run the canonical head cases in `dist/test/mounted/inspect-mounted-module.test.js`.
+The mounted view must reject a replaced head, an omitted head and a head present only during collection.
+Read a stable replacement generation afterwards. Run `selection-ignore-canonical.cfg`
+and require `CanonicalHeadMustStayCurrent` to fail. Remove only the outer canonical
+comparison in a compiled scratch copy and require all three mounted cases to fail. Restore and rerun.
+
 | Selection step | Product behavior |
 | --- | --- |
 | Observe authorities | `readRecordAuthority` checks both selector paths and diagnoses competing or unreadable records before a fallback is reported. |
 | Bind offering | `readMountedRecordSelection` checks the selector term against the configured target term when supplied. |
 | Read selected hashes | `readSelectedModuleRecords` verifies the canonical envelope bytes, exact requested role, definition identity and relevant validators. |
 | Confirm | `readMountedRecordSelection` rereads both selector paths and returns only under the original selector digest. |
+| Confirm canonical view | `readModuleControlView` compares the initial, read and final head bytes and refuses an omitted canonical head. |
 
-The model abstracts hash equality and individual record verification. It covers one observation
-and one possible selector change. The process fixtures check exact bytes and declaration order.
+The model abstracts hash equality and individual record verification. It covers one observation,
+one selector or head change, and one missing canonical head. The fixtures check actual bytes and
+declaration order.
 Selector publication, Task refresh and installed host compatibility require their own
 compiled and live readback.
 

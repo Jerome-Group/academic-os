@@ -40,6 +40,10 @@
       "workflows": ["discovery"],
       "formalSkills": ["module-record-migration", "module-yaml-retirement"]
     },
+    "module-verification": {
+      "workflows": ["module-verification"],
+      "formalSkills": ["module-verification-evaluation"]
+    },
     "native-inventory": {
       "workflows": ["discovery"],
       "formalSkills": ["native-inventory"]

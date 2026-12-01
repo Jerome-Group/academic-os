@@ -45,6 +45,21 @@ configuration and rerun. The model abstracts path equality, content verification
 and settlement. The compiled retained-run journey exercises the actual owner and
 files.
 
+Inspect accepted contexts with the retained-run command and
+`--review-contexts`. The installation's fixed review custody owns the
+manifest. Require the exact retained request, claim, proof and same release.
+Check the response target and the exact context, permitted reads, separate
+derivation and coordinator judgment bindings.
+
+Run pstack statechart on `ReviewContexts.tla` with `review-contexts.cfg`,
+`review-contexts-view.mjs` and `review-contexts-chart.mmd`. Each bypass must
+violate the corresponding owner, tuple or run invariant. Restore the normal
+configuration. The model abstracts a single context and original request.
+The compiled fixture checks wrong-run and replaced-proof refusal, missing
+fixed custody, conflicting identities, invented reads and judgment refusal.
+The coordinator remains responsible for genuine reviewer context separation
+and the substance of the derivation.
+
 The model covers one admitted or stale packet, one private or excluded parent, and
 one optional child. It abstracts path and byte equality, worker settlement and
 durability. Use compiled fault controls and actual observed files for those claims.

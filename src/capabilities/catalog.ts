@@ -174,7 +174,7 @@ export const cliCapabilities: Capability[] = [
     id: "module verification retained run",
     surface: "script",
     invocation:
-      "node dist/src/module-verification/retained-run-command.js --run-directory <path> --claim <sha256> --proof <sha256>",
+      "node dist/src/module-verification/retained-run-command.js --run-directory <path> --claim <sha256> --proof <sha256> [--review-contexts]",
     prerequisites: [
       "Node >=24",
       buildPrerequisite,
@@ -182,16 +182,20 @@ export const cliCapabilities: Capability[] = [
     ],
     reads: [
       "owned run claim, proof, input, results, teardown and evidence index",
+      "fixed individual review custody when requested",
     ],
     writes: [],
     riskFlags: [],
     preview: null,
     implementation: "src/module-verification/retained-run-command.ts",
-    tests: ["test/module-verification/compile-structure.test.ts"],
+    tests: [
+      "test/module-verification/compile-structure.test.ts",
+      "test/module-verification/individual-review-contexts.test.ts",
+    ],
     status: "supported",
     health: "not-observed",
     result:
-      "Reports exact verified retained run bindings or a refusal. Exit 2 marks a changed, foreign or incomplete run.",
+      "Reports exact retained run bindings or reads fixed individual review contexts when requested. Exit 2 marks a refusal or unmet review contexts.",
   },
   {
     id: "module verification evaluation status",

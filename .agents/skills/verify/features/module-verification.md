@@ -117,6 +117,22 @@ The run observes controls, naming, artifact bytes, pure activity preparation and
 an admitted TeX build. Assessment and mathematics return independent review
 requests. Record missing recipe or review prerequisites as unmet.
 
+## Installed individual review custody
+
+Add `--review-contexts` to the retained-run command to check separately accepted
+review context. The installation reads the private
+`module-verification-individual-review-acceptance/` root. The fixed anchor uses
+protocol `module-verification-individual-review-custody/1` and an `accepted`
+byte binding or `null`. Store the exact manifest and its objects under
+`files/` by lowercase SHA-256. Use the same private owner and volume for all
+custody files.
+
+Match the returned context and response digests to the exact retained request,
+claim and proof. Exit 2 reports missing context or a refusal. An independently
+installed coordinator judgment owns the context and derivation acceptance.
+This action verifies observed byte bindings. Candidate readiness and semantic
+assessment remain separate checks.
+
 ## Installed evaluation custody
 
 Run the status command from the built installation.

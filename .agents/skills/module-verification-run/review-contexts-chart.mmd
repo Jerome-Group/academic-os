@@ -1,0 +1,10 @@
+---
+title: "Retained individual review context"
+---
+stateDiagram-v2
+  s0: Inspect retained review request
+  s1: Review context unavailable or refused
+  s2: Fixed review context verified
+  [*] --> s0
+  s0 --> s1: verify custody, bindings and original run
+  s0 --> s2: verify custody, bindings and original run

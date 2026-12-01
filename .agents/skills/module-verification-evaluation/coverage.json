@@ -7,10 +7,11 @@
     "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
     "src/module-verification/evaluation-bytes.ts": "edfa4316dab30e2db8689421fd2c301173013e2f4aed9ce54523a551c1bb0f39",
     "src/module-verification/evaluation-checkers.ts": "ba502a66efd4f68eac494ec949208f94cf589252d6b610bae9e6bee4612d6d1a",
-    "src/module-verification/evaluation-owner.ts": "a5ec0721b3d1fc720c20227b02469e5ec266e26bdd10c278b155bcabd4319262",
+    "src/module-verification/evaluation-owner.ts": "357fc970882631303eceea47243f40f6ee5cff308a52fb2f7887de1388847655",
     "src/module-verification/evaluation-status-command.ts": "53c715bbdb29798652bbe88736bf8d46889ab2fd7d565c3288e47fcb41559bbc",
     "src/module-verification/evaluation-trials.ts": "54aa8cc6b31b00ce610cf1e55b260b8fcb9cf8f327613ffda54c87661bff6ff3",
     "src/module-verification/evaluation.ts": "724f5a25c61ea4cf6ee57e4ad0e4e0c17ea81c26a19009e8e3aba28469289377",
+    "src/module-verification/fixed-acceptance-files.ts": "a9293d4cb0b7b587f0926023a990a18ebaee8ed35da6b5985e1fdd583347f70d",
     "test/module-verification/evaluation-invocation.test.ts": "e02c91324b1617a54bd5809782aad4f3705b98981e15e5ab9c04c4b5e774aceb",
     "test/module-verification/evaluation-trials.test.ts": "8137fa069fd48470ca05cdb4e3c0b3f17b83f68e8618b700eaf5d9f62ffe7708"
   }

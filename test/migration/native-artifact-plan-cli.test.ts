@@ -29,6 +29,235 @@ function canonical(value: unknown): string {
     .join(",")}}`;
 }
 
+test("archives only exact empty Finder markers with bound membership and evidence", async (t) => {
+  const privateRoot = await mkdtemp(join(tmpdir(), "academic-os-finder-plan-"));
+  t.after(() => rm(privateRoot, { recursive: true, force: true }));
+  const packetPath = join(privateRoot, "packet.json");
+  const sourceRoot = join(privateRoot, "source");
+  const destinationRoot = join(privateRoot, "destination");
+  await mkdir(join(sourceRoot, "notes"), { recursive: true });
+  await mkdir(destinationRoot);
+  await writeFile(join(destinationRoot, "existing.txt"), "destination");
+  const icon = "Icon\r";
+  const directory = (path: string) => ({
+    kind: "directory" as const,
+    pathHex: pathHex(path),
+  });
+  const directories = [directory(""), directory("notes")];
+  const markers = await Promise.all(
+    [icon, `notes/${icon}`].map(async (path) => {
+      await writeFile(join(sourceRoot, path), "");
+      const bytes = await readFile(join(sourceRoot, path));
+      return {
+        kind: "regular" as const,
+        pathHex: pathHex(path),
+        byteLength: bytes.length,
+        byteSha256: hash(bytes),
+      };
+    }),
+  );
+  const [rootMarker, nestedMarker] = markers;
+  assert.ok(rootMarker && nestedMarker);
+
+  const naming = request([]);
+  naming.occupiedPaths = [{ kind: "file", path: "existing.txt" }];
+  const destination = {
+    rootId: hash("destination root"),
+    headSha256: hash("destination head"),
+    occupiedPaths: naming.occupiedPaths,
+  };
+  const evidence = ["observed at the mount", "classified as Finder marker"];
+  function packet(members = [...directories, ...markers]) {
+    const sorted = [...members].sort((left, right) =>
+      Buffer.compare(
+        Buffer.from(left.pathHex, "hex"),
+        Buffer.from(right.pathHex, "hex"),
+      ),
+    );
+    return {
+      schemaVersion: 2,
+      source: {
+        rootId: hash("source root"),
+        admissionSha256: hash("admission"),
+        receiptSha256: hash("receipt"),
+        preservationPolicySha256: hash("policy"),
+        manifestSha256: hash(canonical(sorted)),
+        members: sorted,
+      },
+      destination,
+      naming,
+      retain: markers.map(({ pathHex }) => ({
+        pathHex,
+        reason: "mount-artifact",
+        evidence: [...evidence],
+      })),
+    };
+  }
+  async function compile(
+    input = packet(),
+    sourceSha256 = hash(canonical(input.source)),
+  ) {
+    const bytes = JSON.stringify(input);
+    await writeFile(packetPath, bytes);
+    const result = await runCli(
+      "migration",
+      "plan-native-artifacts",
+      "--input",
+      packetPath,
+      "--source-sha256",
+      sourceSha256,
+      "--destination-sha256",
+      hash(canonical(destination)),
+      "--json",
+    );
+    assert.equal(await readFile(packetPath, "utf8"), bytes);
+    return result;
+  }
+  const initial = packet();
+  const first = await compile(initial);
+  assert.equal(first.exitCode, 0, first.stdout);
+  const result = JSON.parse(first.stdout);
+  assert.equal(result.schemaVersion, 2);
+  assert.equal(result.outcome, "compiled");
+  assert.equal(result.plan.authority, "unadmitted");
+  assert.equal(result.planSha256, hash(canonical(result.plan)));
+  assert.deepEqual(result.plan.source, {
+    observationSha256: hash(canonical(initial.source)),
+    rootId: initial.source.rootId,
+    admissionSha256: initial.source.admissionSha256,
+    receiptSha256: initial.source.receiptSha256,
+    manifestSha256: initial.source.manifestSha256,
+    preservationPolicySha256: initial.source.preservationPolicySha256,
+  });
+  assert.equal(
+    result.plan.destination.observationSha256,
+    hash(canonical(destination)),
+  );
+  assert.deepEqual(result.plan.sourceDirectories, directories);
+  assert.deepEqual(
+    result.plan.operations,
+    markers.map((source) => ({
+      kind: "archive-mount-artifact",
+      source,
+      evidence: [...evidence].sort(),
+    })),
+  );
+  const reordered = packet();
+  reordered.source.members.reverse();
+  reordered.retain.reverse();
+  for (const item of reordered.retain) item.evidence.reverse();
+  assert.equal((await compile()).stdout, first.stdout);
+  assert.equal(
+    (await compile(reordered, hash(canonical(initial.source)))).stdout,
+    first.stdout,
+  );
+
+  async function refuse(
+    input: ReturnType<typeof packet>,
+    code = "invalid-retention",
+  ) {
+    const result = await compile(input);
+    assert.equal(result.exitCode, 2, result.stdout);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      schemaVersion: 1,
+      outcome: "refused",
+      code,
+    });
+  }
+  const missingMember = packet();
+  missingMember.source.members.pop();
+  await refuse(missingMember, "source-manifest-mismatch");
+  const missingDecision = packet();
+  missingDecision.retain.pop();
+  await refuse(missingDecision);
+  const duplicateDecision = packet();
+  duplicateDecision.retain.push(...duplicateDecision.retain);
+  await refuse(duplicateDecision);
+  const missingEvidence = packet();
+  const [firstDecision] = missingEvidence.retain;
+  assert.ok(firstDecision);
+  firstDecision.evidence = [];
+  await refuse(missingEvidence, "invalid-input");
+  const missingParent = packet([directory(""), ...markers]);
+  await refuse(missingParent, "invalid-source-membership");
+  const unsafeParent = "notes／display";
+  const unsafeMarker = {
+    ...nestedMarker,
+    pathHex: pathHex(`${unsafeParent}/${icon}`),
+  };
+  const unsafeTree = packet([
+    directory(""),
+    directory(unsafeParent),
+    rootMarker,
+    unsafeMarker,
+  ]);
+  const [, unsafeDecision] = unsafeTree.retain;
+  assert.ok(unsafeDecision);
+  unsafeDecision.pathHex = unsafeMarker.pathHex;
+  await refuse(unsafeTree);
+
+  const nonemptyRoot = join(privateRoot, "nonempty");
+  const directoryRoot = join(privateRoot, "directory");
+  await mkdir(nonemptyRoot);
+  await mkdir(join(directoryRoot, icon), { recursive: true });
+  await writeFile(join(nonemptyRoot, icon), "x");
+  const nonemptyBytes = await readFile(join(nonemptyRoot, icon));
+  assert.ok((await stat(join(directoryRoot, icon))).isDirectory());
+  for (const wrongMember of [
+    directory(icon),
+    {
+      ...rootMarker,
+      byteLength: nonemptyBytes.length,
+      byteSha256: hash(nonemptyBytes),
+    },
+    { ...rootMarker, byteLength: nonemptyBytes.length },
+    { ...rootMarker, byteSha256: hash("different bytes") },
+    ...["Icon", "icon\r", "Icon\n", "other\r", ".DS_Store"].map((name) => ({
+      ...rootMarker,
+      pathHex: pathHex(name),
+    })),
+  ]) {
+    const input = packet([...directories, nestedMarker, wrongMember]);
+    const [decision] = input.retain;
+    assert.ok(decision);
+    decision.pathHex = wrongMember.pathHex;
+    await refuse(input);
+  }
+  for (const reason of ["unchanged-material", "reserved-control"]) {
+    const input = packet();
+    const [decision] = input.retain;
+    assert.ok(decision);
+    decision.reason = reason;
+    await refuse(input);
+  }
+
+  assert.deepEqual(
+    (await readdir(sourceRoot, { encoding: "buffer" })).sort(Buffer.compare),
+    [Buffer.from(icon), Buffer.from("notes")],
+  );
+  assert.deepEqual(
+    await readdir(join(sourceRoot, "notes"), { encoding: "buffer" }),
+    [Buffer.from(icon)],
+  );
+  for (const { pathHex: raw, byteSha256 } of markers) {
+    assert.equal(
+      hash(
+        await readFile(
+          join(sourceRoot, Buffer.from(raw, "hex").toString("utf8")),
+        ),
+      ),
+      byteSha256,
+    );
+  }
+  assert.deepEqual(await readFile(join(nonemptyRoot, icon)), nonemptyBytes);
+  assert.deepEqual(await readdir(join(directoryRoot, icon)), []);
+  assert.deepEqual(await readdir(destinationRoot), ["existing.txt"]);
+  assert.equal(
+    await readFile(join(destinationRoot, "existing.txt"), "utf8"),
+    "destination",
+  );
+});
+
 test("plans mixed artifact, retained file and reserved-control dispositions", async (t) => {
   const privateRoot = await mkdtemp(join(tmpdir(), "academic-os-retention-"));
   t.after(() => rm(privateRoot, { recursive: true, force: true }));

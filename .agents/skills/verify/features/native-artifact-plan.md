@@ -21,12 +21,17 @@ Use a version 1 or 2 packet with `source`, `destination` and `naming`.
 Version 1 assigns every regular member to naming. Version 2 also requires a `retain` array.
 Each entry names a regular member by its exact `pathHex` and supplies nonempty `evidence` strings.
 Use `reserved-control` for Module controls and the private control namespace. The plan records
-their archive disposition without a target Module path. Use `unchanged-material` for a
+their archive disposition without a target Module path. Use `mount-artifact` for the exact
+Finder basename `Icon\r` with zero data-fork bytes and the SHA-256 of the empty data fork.
+Its `archive-mount-artifact` operation preserves the raw member and evidence without a target
+Module path. The native receipt and manifest bind the separately captured metadata.
+Use `unchanged-material` for a
 non-artifact file that should keep its exact relative path. Planned retained files and their
 parent directories participate in naming collisions. Keep source directories, including empty
 ones, in the source observation. The plan preserves their directory evidence. Version 2 requires
-safe UTF-8 member paths with consistent separators after normalization. Fixed control files and
-governed directories must have their expected kind in both observations.
+safe UTF-8 paths with consistent separators after normalization for all directories and ordinary
+files. The exact Finder archive basename is the sole exception. Fixed control files and governed
+directories must have their expected kind in both observations.
 
 Pass SHA-256 digests of independently retained canonical source and destination objects. Sort
 source members by raw path and occupancy by UTF-8 path before hashing. Canonical JSON sorts

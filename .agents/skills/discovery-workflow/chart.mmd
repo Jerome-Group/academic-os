@@ -1,0 +1,28 @@
+---
+title: "Discovery verification"
+---
+stateDiagram-v2
+  s0: Ready for core fixtures
+  s1: Running core fixtures
+  s2: Budget exhausted after core check
+  s3: Core check failed
+  s4: Core check passed
+  s5: A stage failed
+  s6: Running publication after core failure
+  s7: Running publication after core pass
+  s8: Discovery failed
+  s9: Both stages passed
+  s10: Discovery passed
+  [*] --> s0
+  s0 --> s1: start the next child
+  s1 --> s2: retain the child's outcome
+  s1 --> s3: retain the child's outcome
+  s1 --> s4: retain the child's outcome
+  s2 --> s5: record timeout without starting
+  s3 --> s6: start the next child
+  s4 --> s7: start the next child
+  s5 --> s8: report both stage outcomes
+  s6 --> s5: retain the child's outcome
+  s7 --> s5: retain the child's outcome
+  s7 --> s9: retain the child's outcome
+  s9 --> s10: report both stage outcomes

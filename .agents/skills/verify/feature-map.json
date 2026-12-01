@@ -9,6 +9,7 @@
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",
+        "discovery-workflow",
         "import-receipts",
         "repository-publication-boundary",
         "yaml-format"

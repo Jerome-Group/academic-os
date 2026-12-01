@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "sourceBlobs": {
+    "src/capabilities/checks.ts": "52e35b28288594e2d2f2b7b7c68d14821ef4f2e5",
+    "src/capabilities/command.ts": "77557a60fc470be3a0bce617a20cb3654d626430",
+    "test/capabilities/workflow-checks.test.ts": "b4e61fc32d1b07a611e5030de4a2da950c4e9cd4"
+  }
+}

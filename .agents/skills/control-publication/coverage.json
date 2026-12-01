@@ -190,7 +190,7 @@
     "test/controls-publication/native-policy-boundary.test.ts": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
     "test/controls-publication/native-policy-fixture.ts": "616a1efc2008bf20b9358e54fdec304af6eac17800a6cf3d3867b8eb00984fce",
     "test/controls-publication/native-policy.test.ts": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-    "test/controls-publication/native.test.ts": "269ff30786cb2a5bd8b64aaae652e273ce553149e989df221fad187400790294",
+    "test/controls-publication/native.test.ts": "1f7589a2832d1a9ac1a215f7d4a674cfa32b5f1e1981ea5fea9303210d49fcfb",
     "test/controls-publication/packaged-policy.test.ts": "495fc6363ae843521e82d1f96bf0344b31a07051bdb0b277455000c3ea777317",
     "test/controls-publication/policy-date-fixture.c": "ff6da04491f0810640a55a0ab746fbf8cd2e29d61806e924e82d49feb46f6009",
     "test/controls-publication/policy-roots.test.ts": "c852ce804fd22fafac181bdbc33b952cb4ceea7b3c2fdc8aa5f52e7a8a70cc57",

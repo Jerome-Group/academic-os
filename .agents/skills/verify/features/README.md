@@ -15,6 +15,7 @@ Choose the matching journey for its commands and evidence.
 - [Generated Module activity evidence](module-activity.md)
 - [Synthetic Module verification and frozen evaluation](module-verification.md)
 - [Native inventory](native-inventory.md)
+- [Native artifact migration plan](native-artifact-plan.md)
 - [Module JSON records](module-record-migration.md)
 - [Module and Research-project lifecycle](folder-lifecycle.md)
 - [Tasks, Calendar and Operations](services.md)

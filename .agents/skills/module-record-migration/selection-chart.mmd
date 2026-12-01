@@ -12,12 +12,13 @@ stateDiagram-v2
   s7: Canonical head missing from inventory
   s8: Existing authority reported
   s9: Observation refused
-  s10: Selected records verified
-  s11: Selected records invalid
-  s12: Authority changed
-  s13: Authority unchanged
-  s14: Canonical generation returned
-  s15: Selected records returned
+  s10: Canonical head appeared between observations
+  s11: Selected records verified
+  s12: Selected records invalid
+  s13: Authority changed
+  s14: Authority unchanged
+  s15: Canonical generation returned
+  s16: Selected records returned
   [*] --> s0
   s0 --> s1: inspect the exact authority paths
   s0 --> s2: inspect the exact authority paths
@@ -28,20 +29,24 @@ stateDiagram-v2
   s1 --> s7: read the canonical head and generation
   s1 --> s8: report the existing authority
   s2 --> s9: refuse ambiguous or unreadable authority
-  s3 --> s10: read the selected record paths
+  s1 --> s10: see a canonical head during collection only
   s3 --> s11: read the selected record paths
+  s3 --> s12: read the selected record paths
+  s3 --> s10: see a canonical head during collection only
   s4 --> s9: refuse ambiguous or unreadable authority
-  s5 --> s12: observe the authority again
   s5 --> s13: observe the authority again
-  s6 --> s12: observe the authority again
+  s5 --> s14: observe the authority again
   s6 --> s13: observe the authority again
-  s7 --> s12: observe the authority again
+  s6 --> s14: observe the authority again
   s7 --> s13: observe the authority again
-  s10 --> s12: observe the authority again
+  s7 --> s14: observe the authority again
   s10 --> s13: observe the authority again
-  s11 --> s12: observe the authority again
+  s10 --> s14: observe the authority again
   s11 --> s13: observe the authority again
-  s12 --> s9: decide the result
+  s11 --> s14: observe the authority again
+  s12 --> s13: observe the authority again
+  s12 --> s14: observe the authority again
   s13 --> s9: decide the result
-  s13 --> s14: decide the result
-  s13 --> s15: decide the result
+  s14 --> s9: decide the result
+  s14 --> s15: decide the result
+  s14 --> s16: decide the result

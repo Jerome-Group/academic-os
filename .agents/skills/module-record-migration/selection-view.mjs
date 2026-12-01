@@ -11,10 +11,14 @@ export function state({ phase, authority, bytes, sameSelector }) {
     return "Record authority unavailable or contested";
   }
   if (phase === "BytesRead" && authority === "canonical") {
-    if (bytes === "missing-head") return "Canonical head missing from inventory";
-    if (bytes === "different-head") return "Canonical head differs from observation";
+    if (bytes === "missing-head")
+      return "Canonical head missing from inventory";
+    if (bytes === "different-head")
+      return "Canonical head differs from observation";
     return "Canonical generation read under the observed head";
   }
+  if (phase === "BytesRead" && bytes === "middle-only-head")
+    return "Canonical head appeared between observations";
   if (phase === "BytesRead")
     return bytes === "exact"
       ? "Selected records verified"
@@ -36,6 +40,7 @@ const labels = {
   RefuseInvalid: "refuse ambiguous or unreadable authority",
   ReadSelected: "read the selected record paths",
   ReadCanonical: "read the canonical head and generation",
+  ReadMiddleOnlyHead: "see a canonical head during collection only",
   ConfirmSelector: "observe the authority again",
   Return: "decide the result",
   Done: "read completes",

@@ -42,6 +42,13 @@ ReadCanonical ==
   /\ phase' = "BytesRead"
   /\ UNCHANGED <<authority, sameSelector>>
 
+ReadMiddleOnlyHead ==
+  /\ phase = "Observed"
+  /\ authority \in {"legacy", "selected"}
+  /\ bytes' = "middle-only-head"
+  /\ phase' = "BytesRead"
+  /\ UNCHANGED <<authority, sameSelector>>
+
 ConfirmSelector ==
   /\ phase = "BytesRead"
   /\ sameSelector' \in BOOLEAN
@@ -50,7 +57,7 @@ ConfirmSelector ==
 
 Return ==
   /\ phase = "Confirmed"
-  /\ phase' = IF authority = "canonical"
+  /\ phase' = IF authority = "canonical" \/ bytes = "middle-only-head"
               THEN IF (bytes = "exact" /\ sameSelector) \/ IgnoreCanonicalGuard
                    THEN "CanonicalReturned" ELSE "Refused"
               ELSE IF bytes = "exact" /\ (sameSelector \/ IgnoreSelectorChange)
@@ -58,7 +65,7 @@ Return ==
   /\ UNCHANGED <<authority, bytes, sameSelector>>
 
 Done == phase \in {"Unselected", "Accepted", "CanonicalReturned", "Refused"} /\ UNCHANGED vars
-Next == Observe \/ ConcludeUnselected \/ RefuseInvalid \/ ReadSelected \/ ReadCanonical \/ ConfirmSelector \/ Return \/ Done
+Next == Observe \/ ConcludeUnselected \/ RefuseInvalid \/ ReadSelected \/ ReadCanonical \/ ReadMiddleOnlyHead \/ ConfirmSelector \/ Return \/ Done
 
 SelectedBytesMustMatch == phase # "Accepted" \/ (authority \in {"selected", "wrong-term"} /\ bytes = "exact")
 SelectorMustStayCurrent == phase # "Accepted" \/ sameSelector

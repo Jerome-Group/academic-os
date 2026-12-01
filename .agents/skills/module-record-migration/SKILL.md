@@ -98,10 +98,10 @@ copy, remove the final authority reread or configured-term comparison and rebuil
 corresponding fixture must fail. Restore the checks and rerun.
 
 Run the canonical head cases in `dist/test/mounted/inspect-mounted-module.test.js`.
-The mounted view must reject a replaced head and an inventory that omitted the observed head.
+The mounted view must reject a replaced head, an omitted head and a head present only during collection.
 Read a stable replacement generation afterwards. Run `selection-ignore-canonical.cfg`
 and require `CanonicalHeadMustStayCurrent` to fail. Remove only the outer canonical
-comparison in a compiled scratch copy and require both mounted cases to fail. Restore and rerun.
+comparison in a compiled scratch copy and require all three mounted cases to fail. Restore and rerun.
 
 | Selection step | Product behavior |
 | --- | --- |

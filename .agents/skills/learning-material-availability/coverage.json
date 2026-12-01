@@ -10,7 +10,7 @@
     "test/learning-materials/assess-learning-materials.test.ts": "1ed656f44dbc5fec988d700f99e0cd85383136b2",
     "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
     "test/migration/selected-consumers.test.ts": "13cd537e69e381bb1026cb2081624752912915bf",
-    "src/mounted/read-module-control-view.ts": "fe8d7c200f4914dc1ec5f391ee635fb1aeea1893",
+    "src/mounted/read-module-control-view.ts": "f8b8a0dbd7f5e8f857dd7ba45dacbee233f78f80",
     "src/mounted/read-selected-control.ts": "8bb3ae20f9a69a343df2790b5aa2af2e0177456d",
     "src/conformance/selected-control-authority.ts": "648242bc8e3cbd153723acf9b93d83f86d07c612"
   }

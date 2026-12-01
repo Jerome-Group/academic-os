@@ -9,7 +9,9 @@ Use a version 1 packet with `source`, `destination` and `naming`.
 - `source` contains `rootId`, the SHA-256 fields `admissionSha256`, `receiptSha256`,
   `manifestSha256` and `preservationPolicySha256`, and a complete `members` array.
   A member carries `kind` and raw relative `pathHex`. Use the empty path for the root directory.
-  A `regular` member also carries `byteLength` and `byteSha256`.
+  A `regular` member also carries `byteLength` and `byteSha256`. Set `manifestSha256` to the
+  canonical SHA-256 of the complete `members` array sorted by raw path. The compiler checks it
+  independently of the enclosing source observation digest.
 - `destination` contains a different `rootId`, `headSha256` (null before publication), and
   `occupiedPaths` using the naming request's path and kind shape. Include the directory ancestors of nested paths.
 - `naming` is an existing naming request. Include the same occupancy and one accepted artifact
@@ -23,5 +25,5 @@ encoding. Keep the observations, classification evidence and packet private.
 
 Version 1 projects directories and regular files with UTF-8 basenames. It takes at most 2,048 source
 members and 2,048 occupied destination paths. A digest binds an observation supplied to the compiler.
-The result carries unadmitted authority. Use the [native artifact plan skill](../../native-artifact-plan/SKILL.md)
+The result carries unadmitted authority. The owner must later link the projection to the native receipt and raw manifest. Use the [native artifact plan skill](../../native-artifact-plan/SKILL.md)
 to drive the compiled CLI fixture and bounded gate model.

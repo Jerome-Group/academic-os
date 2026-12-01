@@ -13,7 +13,7 @@ node --test dist/test/migration/native-artifact-plan-cli.test.js
 ```
 
 Require identical output on repeat and reordered observations. Require exit two and no plan
-for stale receipts, stale destination heads, root identity reuse, missing coverage and naming
+for stale receipts, an omitted subtree under the same manifest, stale destination heads, root identity reuse, missing coverage and naming
 collisions. The fixture independently checks source and destination membership and bytes.
 
 Copy the model, configurations and view to external scratch. Use pstack statechart with
@@ -22,7 +22,7 @@ with [chart.mmd](chart.mmd). Require each failure configuration to break its mat
 
 | Check | Product code |
 | --- | --- |
-| Source | `compileNativeArtifactPlan` compares the expected observation digest, which includes the receipt, admission, manifest and preservation-policy digests. |
+| Source | `compileNativeArtifactPlan` compares the expected observation digest, which includes the receipt, admission, manifest and preservation-policy digests, then checks the canonical member list against the manifest digest. |
 | Destination | The compiler checks the expected observation digest and different root ID. It compares the naming occupancy with that observation. |
 | Classification | `regularMembers` checks the parent tree. The compiler binds exactly one reviewed naming artifact per regular member. |
 | Naming | `resolveArtifactNames` resolves the full set and occupied paths. |
@@ -30,4 +30,4 @@ with [chart.mmd](chart.mmd). Require each failure configuration to break its mat
 
 The model checks all 16 combinations of four gate outcomes for one packet. It abstracts schema,
 ordering, file reads, collisions and digest mechanics. The compiled fixture drives those boundaries.
-Neither observation establishes on-disk custody. Host admission, execution and recovery need separate proof.
+Neither observation establishes on-disk custody. The owner must later bind the projected members to the actual native manifest and receipt. Host admission, execution and recovery need separate proof.

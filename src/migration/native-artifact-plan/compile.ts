@@ -87,6 +87,8 @@ export function compileNativeArtifactPlan(
   const sourceSha256 = digest(source);
   const destinationSha256 = digest(destination);
   if (sourceSha256 !== expected.sourceSha256) return refuse("stale-source");
+  if (digest(source.members) !== source.manifestSha256)
+    return refuse("source-manifest-mismatch");
   if (destinationSha256 !== expected.destinationSha256)
     return refuse("stale-destination");
   if (source.rootId === destination.rootId) return refuse("same-root");

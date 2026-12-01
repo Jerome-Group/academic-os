@@ -6,11 +6,11 @@
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/controls/canonical-json.ts": "990e94441e4ffce0c9632de5dcb486546d885bf4",
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
-    "src/migration/native-artifact-plan/compile.ts": "b764d6e2841f4e2fe993ee5bcb9ad10b9674aa23",
+    "src/migration/native-artifact-plan/compile.ts": "d4c9dcc35a83d6da299ee36abc310eb2efa7da1a",
     "src/migration/native-artifact-plan/input.ts": "d0c09a6896346f76dc21ed9b18a5c167c7252040",
     "src/migration/read-migration-packet.ts": "5fc1c4812b5d87b639e9cbb1c9b988ee73bc6a73",
     "src/naming/resolve-artifact-names.ts": "257457a309a9cbb9af585b3930d82c13b82989f0",
     "src/naming/schema-registry.ts": "b8d945aa1ccd05bdf5efaaf34b834968b93b36a6",
-    "test/migration/native-artifact-plan-cli.test.ts": "ddb8cf24861cc94f1d8b26dddeb3d13195ddcf2c"
+    "test/migration/native-artifact-plan-cli.test.ts": "c659e5fec9623974bd812254ce4a9a0a8abfd808"
   }
 }

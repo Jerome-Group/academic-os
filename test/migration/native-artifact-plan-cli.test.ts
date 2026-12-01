@@ -39,6 +39,7 @@ test("compiles exact native observations and leaves both synthetic roots unchang
   const sourceFile = join(sourceRoot, "issued", filename);
   const destinationFile = join(destinationRoot, "other.txt");
   await mkdir(join(sourceRoot, "issued"), { recursive: true });
+  await mkdir(join(sourceRoot, "retained", "empty"), { recursive: true });
   await mkdir(destinationRoot);
   await writeFile(sourceFile, "synthetic source");
   await writeFile(destinationFile, "synthetic destination");
@@ -60,6 +61,16 @@ test("compiles exact native observations and leaves both synthetic roots unchang
     }),
   ]);
   naming.occupiedPaths = [{ kind: "file", path: "other.txt" }];
+  const members = [
+    { kind: "directory", pathHex: "" },
+    { kind: "directory", pathHex: Buffer.from("issued").toString("hex") },
+    member,
+    { kind: "directory", pathHex: Buffer.from("retained").toString("hex") },
+    {
+      kind: "directory",
+      pathHex: Buffer.from("retained/empty").toString("hex"),
+    },
+  ];
   const packet = {
     schemaVersion: 1,
     source: {
@@ -67,12 +78,8 @@ test("compiles exact native observations and leaves both synthetic roots unchang
       admissionSha256: hash("synthetic admission"),
       receiptSha256: hash("synthetic receipt"),
       preservationPolicySha256: hash("synthetic preservation policy"),
-      manifestSha256: hash("synthetic sealed manifest"),
-      members: [
-        { kind: "directory", pathHex: "" },
-        { kind: "directory", pathHex: Buffer.from("issued").toString("hex") },
-        member,
-      ],
+      manifestSha256: hash(canonical(members)),
+      members,
     },
     destination: {
       rootId: await rootId(destinationRoot),
@@ -161,11 +168,20 @@ test("compiles exact native observations and leaves both synthetic roots unchang
   const missing = structuredClone(packet);
   missing.naming.artifacts = [];
   await refused(await compile(missing), "incomplete-classification");
+  const droppedSubtree = structuredClone(packet);
+  droppedSubtree.source.members.splice(3, 2);
+  await refused(
+    await compile(droppedSubtree, hash(canonical(droppedSubtree.source))),
+    "source-manifest-mismatch",
+  );
   const staleClassification = structuredClone(packet);
   staleClassification.source.members[2] = {
     ...member,
     byteSha256: hash("changed member"),
   };
+  staleClassification.source.manifestSha256 = hash(
+    canonical(staleClassification.source.members),
+  );
   await refused(
     await compile(
       staleClassification,
@@ -175,6 +191,7 @@ test("compiles exact native observations and leaves both synthetic roots unchang
   );
   const orphan = structuredClone(packet);
   orphan.source.members.splice(1, 1);
+  orphan.source.manifestSha256 = hash(canonical(orphan.source.members));
   await refused(
     await compile(orphan, hash(canonical(orphan.source))),
     "invalid-source-membership",
@@ -226,7 +243,9 @@ test("compiles exact native observations and leaves both synthetic roots unchang
     "invalid-input",
   );
 
-  assert.deepEqual(await readdir(sourceRoot), ["issued"]);
+  assert.deepEqual((await readdir(sourceRoot)).sort(), ["issued", "retained"]);
+  assert.deepEqual(await readdir(join(sourceRoot, "retained")), ["empty"]);
+  assert.deepEqual(await readdir(join(sourceRoot, "retained", "empty")), []);
   assert.deepEqual(await readdir(join(sourceRoot, "issued")), [filename]);
   assert.deepEqual(await readFile(sourceFile), sourceBytes);
   assert.deepEqual(await readdir(destinationRoot), ["other.txt"]);

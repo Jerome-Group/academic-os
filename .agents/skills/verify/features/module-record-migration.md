@@ -63,6 +63,18 @@ output private. Unresolved source or invalid and stale input exit 2.
 The command leaves the records unadmitted and preserves proposed decision
 status. The output supplies exact input for future admission and publication.
 
+## Context transition check
+
+Run `migration check-context-transition` with the configured source, typed candidate, a
+version 1 plan and the separate owner-private destination root. The plan binds the fresh
+proposal SHA-256 and exact destination head SHA-256. List each exact accepted decision and
+its canonical digest. Identify the graph evidence entries retaining the whole Context,
+selector and selected records. Use null for an absent optional source role. Preserve the
+proposal's evidence IDs for the individual Context byte ranges.
+
+Check the returned digests and unadmitted authority. Preserve both roots. Drive the refusal
+cases and model from the [transition check proof](../../module-record-migration/SKILL.md#context-transition-check).
+
 ## Driving it with the compiled CLI
 
 Follow the parent launch and doctor steps. Run the discovery workflow in an isolated fixture, or

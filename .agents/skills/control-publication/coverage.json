@@ -24,8 +24,8 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "2ab86f389a96adcc6526572dcfee0c62c4a3f354e98768f633eed0f6173d6f41",
-    "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
+    "src/capabilities/catalog.ts": "8bdca3fa302e1734e77c4abe3a89d9ef40e1465ba09b50397f03b4408d93ad5c",
+    "src/cli.ts": "8a4b4940310138fb2244617538b02a28d7ec51dce02b3a5982fce826c331d645",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
     "src/conformance/control-document.ts": "e0c95fec7272f92bc0d54e12f88f1e55c42e82e63e33991584fa59b2bbe7a81f",
@@ -993,6 +993,21 @@
       "src/capabilities/catalog.ts": "50537e1213fac348912b96178f17db6459ab90658664d121657dbd81788feb8d"
     },
     "classification": "Adds a separate Context candidate schema group and preview option. Publication schema generation, actions and runtime retain their behavior.",
+    "proofLimit": "Applicability refresh only. Full native proof keeps its recorded revision."
+  },
+  "contextTransitionCheckMaintenance": {
+    "baseRevision": "d75c139bdc15965fcf183fe0b89cb53b888467f0",
+    "productRevision": "9ed54c459cb69adce5ae0fe5937c1ccfdf3843c2",
+    "coveredChanges": [
+      "src/capabilities/catalog.ts",
+      "src/cli.ts"
+    ],
+    "previousSourceHashes": {
+      "src/capabilities/catalog.ts": "2ab86f389a96adcc6526572dcfee0c62c4a3f354e98768f633eed0f6173d6f41",
+      "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a"
+    },
+    "classification": "Adds a separate read-only Context transition command. The publication handlers and action entries retain their existing behavior.",
+    "runtimeEvidence": "Current compiled generated CLI, loopback MCP and extracted standalone published and inspected against a synthetic ledger beyond 64 MiB. All 120 pre-existing capability action entries matched the prior index.",
     "proofLimit": "Applicability refresh only. Full native proof keeps its recorded revision."
   }
 }

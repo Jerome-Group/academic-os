@@ -7,6 +7,7 @@ import type {
   Observation,
   ReviewPacket,
 } from "../controls/generated/module-verification-1.js";
+import { assessmentProblems } from "../controls/verification-reviews.js";
 import { FixedAcceptanceFiles } from "./fixed-acceptance-files.js";
 import {
   type Binding,
@@ -103,6 +104,8 @@ function verifyReview(files: FixedAcceptanceFiles, accepted: AcceptedReview) {
     );
     requireReviewedObservation(observations, response.review.submission);
     requireReviewedObservation(observations, response.review.question);
+    const problems = assessmentProblems(response.review);
+    if (problems.length) malformed(problems.join(" "));
   }
 
   const contextRaw = files.read(accepted.contextManifest);
@@ -227,6 +230,11 @@ export function readFixedIndividualReviewContexts() {
     accepted: selected,
     find: (claim: Binding, request: Binding) =>
       requests.get(reviewKey(claim, request)),
+    readResponse: (response: Binding) =>
+      parseVerification<ReviewPacket>(
+        record(files.read(response), "individual review response"),
+        "ReviewPacket",
+      ),
     requireCurrent: () => files.requireCurrent(),
   };
 }

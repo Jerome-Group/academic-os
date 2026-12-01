@@ -60,6 +60,21 @@ fixed custody, conflicting identities, invented reads and judgment refusal.
 The coordinator remains responsible for genuine reviewer context separation
 and the substance of the derivation.
 
+Inspect isolated candidate readiness with the retained-run command and
+`--candidate-readiness`. Recompile the exact retained snapshot using the fixed
+fixture and release. Require complete observed results, accepted individual
+context for each review request, and the accepted evaluation for the same kit
+and release. Exercise qualitative and provisional assessments, missing numeric
+allocations and the unavailable ordinary formal check. Refuse invalid estimate
+arithmetic and review citations or rubric decisions outside the exact request.
+
+Run pstack statechart on `CandidateReadiness.tla` with `readiness.cfg`,
+`readiness-view.mjs` and `readiness-chart.mmd`. Each bypass must violate the
+corresponding run, coverage, evaluation, separate review or strength invariant.
+Restore the normal configuration and rerun. The model treats each prerequisite
+as a Boolean observation. Use the compiled command to check real byte bindings
+and acceptance custody.
+
 The model covers one admitted or stale packet, one private or excluded parent, and
 one optional child. It abstracts path and byte equality, worker settlement and
 durability. Use compiled fault controls and actual observed files for those claims.

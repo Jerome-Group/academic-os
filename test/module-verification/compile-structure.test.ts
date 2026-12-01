@@ -457,6 +457,7 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       directory = runRoot,
       claim = claimSha256,
       proof = proofSha256,
+      extra: readonly string[] = [],
     ) =>
       spawnSync(
         node24,
@@ -468,6 +469,7 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
           claim,
           "--proof",
           proof,
+          ...extra,
         ],
         { cwd: installation, encoding: "utf8", timeout: 15_000 },
       );
@@ -493,6 +495,19 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       if (detail) assert.match(JSON.stringify(report.refusal), detail);
     };
     verifies();
+    const readiness = (proof = proofSha256, extra: readonly string[] = []) =>
+      inspect(runRoot, claimSha256, proof, ["--candidate-readiness", ...extra]);
+    const unmet = readiness();
+    assert.ifError(unmet.error);
+    assert.equal(unmet.status, 2, unmet.stderr + unmet.stdout);
+    const readinessReport = JSON.parse(unmet.stdout);
+    assert.equal(readinessReport.kind, "unmet");
+    assert.deepEqual(readinessReport.prerequisites, [
+      ...kit.plan.prerequisites,
+      { kind: "evaluation-missing", policy: kit.plan.evaluationPolicy },
+    ]);
+    rejects(readiness("0".repeat(64)), /proof hash differs/u);
+    rejects(readiness(proofSha256, ["--review-contexts"]), /Usage: /u);
     rejects(
       inspect(join(excludedRoot, ownerEntry)),
       /outside its fixed owner/u,

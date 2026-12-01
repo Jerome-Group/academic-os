@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "636a1c0136b3926dfb349367b704a44c8f4058a9",
+    "src/capabilities/catalog.ts": "e37f5cc3a86572324c30ac511b5f3a3891a7e568",
     "src/cli.ts": "549840ca59a370b15a43a7a821f6ca8fd8a5f1aa",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -18,7 +18,7 @@
     "src/module-verification/execute-latex-check.ts": "7abd72591d3cd12f3ff6b2d9482bde9f500d0ce0",
     "src/module-verification/execute-run.ts": "b4aa1698ef38bf12efb10deb02c6a2e70da3c535",
     "src/module-verification/fixed-acceptance-files.ts": "eb26ef23f59134f8e518c4db2dc9888b84775e0b",
-    "src/module-verification/individual-review-contexts.ts": "d8faadeb932d398e053ce410d9991539e1833e78",
+    "src/module-verification/individual-review-contexts.ts": "f2c892dc71247b99430107395a9d7172b1693ff6",
     "src/module-verification/latex-authority.ts": "f151a0e7d0fa4e02567b4970ecdc3724a8a418a9",
     "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
     "src/module-verification/observe-latex-command.ts": "45c5c4e0da0c8e15cfac45d897729ef917e009b4",
@@ -27,8 +27,10 @@
     "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
     "src/module-verification/read-input.ts": "e5b79321ced59cadcf37b40cd20d373a73de6d5f",
     "src/module-verification/release.ts": "380a8eeec7a9e4ed2cb7d63de601b326d2d0354d",
-    "src/module-verification/retained-review-contexts.ts": "017c76163b9fb95391c44aaf2b3d91f665235505",
-    "src/module-verification/retained-run-command.ts": "2f1a84736fc8218dcd9d4a7bc4a065640fa044fa",
+    "src/module-verification/retained-assessment-contract.ts": "8fe2c1bad346f26ffa83af89997c32205ecdfff3",
+    "src/module-verification/retained-candidate-readiness.ts": "1712be97561f6be17acd1aee9787f5b2ac3c014c",
+    "src/module-verification/retained-review-contexts.ts": "640a8129d08c15120a00ba14f03950f9256a8616",
+    "src/module-verification/retained-run-command.ts": "3925390368e202fcea56dcca99ce91e2922ca8b1",
     "src/module-verification/retained-run-proof.ts": "2cf2d9ace321b6f79b2b584ba73f6fe91ae02651",
     "src/module-verification/run-admission.ts": "6a8f9349c94eb8203711ddd767b6c55b3506624c",
     "src/module-verification/run-evidence.ts": "eb746264d217a8afac69ea43b9b945bf189a7784",
@@ -40,7 +42,7 @@
     "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "d0e98904440ef3e48239136ad0bf285c9d6f2ec2",
-    "test/module-verification/individual-review-contexts.test.ts": "d573da6ba1a4207673c5b432fa6d8800f6b45325"
+    "test/module-verification/compile-structure.test.ts": "ed925dc477ea4d8c13ef8ae573996ec936c290e4",
+    "test/module-verification/individual-review-contexts.test.ts": "46e61f70bc49c0e72a3beffb01474b5b977a8719"
   }
 }

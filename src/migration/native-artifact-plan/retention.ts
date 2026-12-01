@@ -1,12 +1,16 @@
 import { moduleControlPaths } from "../../conformance/control-paths.js";
 import { artifactHomes } from "../../contract/artifact-homes.js";
 import { learningWorkspacePaths } from "../../contract/learning-workspace.js";
-import { universalStructurePaths } from "../../contract/universal-structure.js";
+import {
+  moduleAgentMetadataDirectory,
+  universalStructurePaths,
+} from "../../contract/universal-structure.js";
 import {
   moduleGenerationDirectory,
   moduleHeadPath,
   moduleRecordDirectory,
   recordSelectorPath,
+  retiredModuleYamlDirectory,
 } from "../../controls/authority-paths.js";
 import { isSafeRelativePath } from "../../naming/destinations.js";
 import type { OccupiedPath } from "../../naming/types.js";
@@ -35,6 +39,8 @@ const reservedDirectories = new Set([
       .map(([path]) => path),
     moduleRecordDirectory,
     moduleGenerationDirectory,
+    retiredModuleYamlDirectory,
+    moduleAgentMetadataDirectory,
   ]
     .map(collisionKey)
     .flatMap((path) => [path, ...parentPaths(path)]),

@@ -1,5 +1,7 @@
 import { artifactHomes } from "./artifact-homes.js";
 
+export const moduleAgentMetadataDirectory = ".agents";
+
 export const universalStructurePaths = [
   ["00 Module Admin", "directory"],
   ["00 Module Admin/00 Module Profile.md", "file"],

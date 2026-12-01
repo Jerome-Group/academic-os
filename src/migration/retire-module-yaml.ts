@@ -6,6 +6,7 @@ import {
 } from "./module-yaml-retirement-plan.js";
 import { lstat, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
+import { retiredModuleYamlDirectory } from "../controls/authority-paths.js";
 import { sha256 } from "../controls/canonical-json.js";
 import { selectedRecordReferences } from "../controls/record-selection.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
@@ -181,7 +182,7 @@ export async function retireModuleYaml(
       backupDirectory = join(input.backupRoot, digest);
     const captureRoot = join(
       target.moduleRoot,
-      ".academic-os/retired-yaml",
+      retiredModuleYamlDirectory,
       digest,
     );
     const capturePath = (role: RecordKind) =>

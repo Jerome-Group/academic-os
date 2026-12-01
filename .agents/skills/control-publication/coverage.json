@@ -88,7 +88,7 @@
     "src/controls/activity-packets.ts": "5af1c70741fdd3bdcf24e40a5a2c3a2737e9ea0a98d14f9160ba286411d18d86",
     "src/controls/activity-preparation.ts": "7034235e68dd2a6d68b5669f7e98af73ef65e8c1d5ca9a53d47f031eebe39df7",
     "src/controls/activity-registry.ts": "e6a38f44b4e8dc53559b4374a5f5528baf2a4a39efe6aff16ab9980afc141044",
-    "src/controls/authority-paths.ts": "0f5688ffe24beb1ddfea041e3a712e82bd04c9e9c72e22c59a9f1cf2a3f31bb7",
+    "src/controls/authority-paths.ts": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",
     "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
     "src/controls/detect-control-shape.ts": "b035ce172deecc959ad18607b4f68ebe1931eed4e3698326c260e5d76f1192c8",
     "src/controls/evidence.ts": "3dc255076920aceafe7bec529d60e9513dab189720d4642a8d853426d72c66eb",

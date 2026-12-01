@@ -259,9 +259,14 @@ test("plans mixed artifact, retained file and reserved-control dispositions", as
 
   for (const wrongKind of [
     [{ kind: "file", path: "00 Module Admin" }],
+    [{ kind: "file", path: ".agents" }],
     [
       { kind: "directory", path: ".academic-os" },
       { kind: "file", path: ".academic-os/module-records" },
+    ],
+    [
+      { kind: "directory", path: ".academic-os" },
+      { kind: "file", path: ".academic-os/retired-yaml" },
     ],
     [
       { kind: "directory", path: "docs" },

@@ -4,7 +4,10 @@ import type {
   Inventory,
   InventoryEntryKind,
 } from "./types.js";
-import { universalStructurePaths } from "../contract/universal-structure.js";
+import {
+  moduleAgentMetadataDirectory,
+  universalStructurePaths,
+} from "../contract/universal-structure.js";
 import { requiredPathFindings } from "./required-paths.js";
 import { enforcementForRule } from "./rule-enforcement.js";
 
@@ -52,7 +55,10 @@ export function auditUniversalStructure(
         !expectedRootPaths.has(entry.path) &&
         !declaredContextualRoots.has(entry.path) &&
         entry.path !== "build" &&
-        !(entry.path === ".agents" && entry.kind === "directory") &&
+        !(
+          entry.path === moduleAgentMetadataDirectory &&
+          entry.kind === "directory"
+        ) &&
         !(entry.kind === "directory" && entry.path.startsWith("NTULearn_")),
     )
     .sort((left, right) => left.path.localeCompare(right.path));
@@ -76,7 +82,7 @@ function unexpectedRootFinding({
   path,
   kind,
 }: Inventory["entries"][number]): Finding | undefined {
-  if (path === ".agents") {
+  if (path === moduleAgentMetadataDirectory) {
     return {
       ruleId: "MF-ROOT-002",
       enforcement: enforcementForRule("MF-ROOT-002"),

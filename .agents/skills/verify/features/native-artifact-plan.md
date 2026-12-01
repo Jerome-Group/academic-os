@@ -25,8 +25,8 @@ their archive disposition without a target Module path. Use `unchanged-material`
 non-artifact file that should keep its exact relative path. Planned retained files and their
 parent directories participate in naming collisions. Keep source directories, including empty
 ones, in the source observation. The plan preserves their directory evidence. Version 2 requires
-safe UTF-8 member paths with consistent separators after normalization. A fixed control file
-path cannot serve as a directory.
+safe UTF-8 member paths with consistent separators after normalization. Fixed control files and
+governed directories must have their expected kind in both observations.
 
 Pass SHA-256 digests of independently retained canonical source and destination objects. Sort
 source members by raw path and occupancy by UTF-8 path before hashing. Canonical JSON sorts

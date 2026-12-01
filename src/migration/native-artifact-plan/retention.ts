@@ -1,4 +1,5 @@
 import { moduleControlPaths } from "../../conformance/control-paths.js";
+import { artifactHomes } from "../../contract/artifact-homes.js";
 import {
   moduleHeadPath,
   recordSelectorPath,
@@ -19,6 +20,24 @@ const reservedPaths = new Set(
     recordSelectorPath,
   ].map(collisionKey),
 );
+const reservedDirectories = new Set([
+  ".academic-os",
+  ...Array.from(reservedPaths).flatMap(parentPaths),
+  ...Object.values(artifactHomes)
+    .map(collisionKey)
+    .flatMap((path) => [path, ...parentPaths(path)]),
+]);
+
+function parentPaths(path: string): string[] {
+  const parents: string[] = [];
+  for (
+    let end = path.lastIndexOf("/");
+    end > 0;
+    end = path.lastIndexOf("/", end - 1)
+  )
+    parents.push(path.slice(0, end));
+  return parents;
+}
 
 function decodePath(pathHex: string): string | undefined {
   try {
@@ -61,7 +80,10 @@ export function planRetainedMembers(
   const pending = new Map(retain.map((member) => [member.pathHex, member]));
   if (
     pending.size !== retain.length ||
-    occupiedPaths.some(({ path }) => retainedPathKey(path) === undefined)
+    occupiedPaths.some(({ path, kind }) => {
+      const key = retainedPathKey(path);
+      return key === undefined || !matchesReservedKind(key, kind);
+    })
   )
     return undefined;
   const occupied = new Map(occupiedPaths.map((item) => [item.path, item]));
@@ -71,15 +93,16 @@ export function planRetainedMembers(
     const path = decodePath(source.pathHex);
     if (path === undefined) return undefined;
     const key = retainedPathKey(path);
-    if (key === undefined) return undefined;
-    if (source.kind === "directory") {
-      if (reservedPaths.has(key)) return undefined;
-      continue;
-    }
-    const reserved =
-      reservedPaths.has(key) ||
-      key === ".academic-os" ||
-      key.startsWith(".academic-os/");
+    if (
+      key === undefined ||
+      !matchesReservedKind(
+        key,
+        source.kind === "directory" ? "directory" : "file",
+      )
+    )
+      return undefined;
+    if (source.kind === "directory") continue;
+    const reserved = reservedPaths.has(key) || key.startsWith(".academic-os/");
     const disposition = pending.get(source.pathHex);
     if (disposition === undefined) {
       if (reserved) return undefined;
@@ -114,15 +137,15 @@ export function planRetainedMembers(
       };
 }
 
+function matchesReservedKind(key: string, kind: OccupiedPath["kind"]): boolean {
+  if (reservedDirectories.has(key)) return kind === "directory";
+  if (reservedPaths.has(key)) return kind === "file";
+  return true;
+}
+
 function addPlannedFile(occupied: Map<string, OccupiedPath>, path: string) {
   if (occupied.has(path)) return false;
-  for (
-    let end = path.lastIndexOf("/");
-    end >= 0;
-    end = path.lastIndexOf("/", end - 1)
-  ) {
-    if (end === 0) return false;
-    const parent = path.slice(0, end);
+  for (const parent of parentPaths(path)) {
     const existing = occupied.get(parent);
     if (existing !== undefined && existing.kind !== "directory") return false;
     if (existing === undefined)

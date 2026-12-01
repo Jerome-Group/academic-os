@@ -243,6 +243,29 @@ test("plans mixed artifact, retained file and reserved-control dispositions", as
     bindChangedMembers(fixedSlotDirectory),
   );
 
+  const reservedDirectoryFile = structuredClone(packet);
+  const fixedParent = { ...retainedFile, pathHex: pathHex("docs") };
+  reservedDirectoryFile.source.members.push(fixedParent);
+  reservedDirectoryFile.retain.push({
+    pathHex: fixedParent.pathHex,
+    reason: "unchanged-material",
+    evidence: ["preserve a lookalike"],
+  });
+  await refuse(
+    reservedDirectoryFile,
+    "invalid-retention",
+    bindChangedMembers(reservedDirectoryFile),
+  );
+
+  const malformedDestination = structuredClone(packet);
+  const wrongKind = [{ kind: "file" as const, path: "00 Module Admin" }];
+  malformedDestination.destination.occupiedPaths = wrongKind;
+  malformedDestination.naming.occupiedPaths = wrongKind;
+  await refuse(malformedDestination, "invalid-retention", {
+    source: sourceSha256,
+    destination: hash(canonical(malformedDestination.destination)),
+  });
+
   const undecodableDirectory = structuredClone(packet);
   undecodableDirectory.source.members.push({
     kind: "directory",

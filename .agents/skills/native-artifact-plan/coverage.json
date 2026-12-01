@@ -15,7 +15,7 @@
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
     "src/migration/native-artifact-plan/compile.ts": "8a6de461020d717dba3c638c2124a4999105dbc4",
     "src/migration/native-artifact-plan/input.ts": "8373d286cdda3cf14e0f63a72c1f550ba26133a9",
-    "src/migration/native-artifact-plan/retention.ts": "0e21c5290c21aefd769bff7d0877415b27a8d660",
+    "src/migration/native-artifact-plan/retention.ts": "266550041591e6cb1b70ac595ad6ddac25ddfca9",
     "src/migration/read-migration-packet.ts": "5fc1c4812b5d87b639e9cbb1c9b988ee73bc6a73",
     "src/module-activity/generated/schemas.ts": "e3899999832b92cbdee4f573489d46aca451de46",
     "src/naming/artifact-metadata.ts": "de901b3872c1ed0973d57ac1094336b8f6a3a684",
@@ -30,7 +30,7 @@
     "src/naming/resolve-artifact-names.ts": "257457a309a9cbb9af585b3930d82c13b82989f0",
     "src/naming/schema-registry.ts": "b8d945aa1ccd05bdf5efaaf34b834968b93b36a6",
     "src/naming/unicode.ts": "68148f1b638881329f9a55bb6be0e72c0461ebc1",
-    "test/migration/native-artifact-plan-cli.test.ts": "bd86f4953ef48c9b6ef6d2a033eb4d88acf2536d",
+    "test/migration/native-artifact-plan-cli.test.ts": "267a4dc645f7e5b0201498e58a68f095f932b671",
     "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc"
   },
   "files": {

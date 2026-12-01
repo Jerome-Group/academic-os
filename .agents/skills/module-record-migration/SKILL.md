@@ -109,6 +109,35 @@ and one possible selector change. The process fixtures check exact bytes and dec
 Selector publication, Task refresh and installed host compatibility require their own
 compiled and live readback.
 
+## Module Context conversion preview
+
+Run `node --test dist/test/migration/context-preview-cli.test.js` after building. The
+configured CLI binds one legacy or selected offering to the original CONTEXT.md digest and
+an ordered partition of its UTF-8 bytes. The fixture checks exact offsets across multibyte
+text, CRLF, inline and paragraph terms, and a final line without LF. Confirm duplicate terms
+stay unresolved. Preserve unsupported blocks as unresolved spans, including list syntax,
+Setext headings, link references and blocks that may contain term-like examples. Replace the
+source and selector to test refusal. Check the original Module and private state bytes and paths.
+
+Run pstack `statechart` on [ContextPreview.tla](ContextPreview.tla) with
+`context-preview.cfg` and `context-preview-view.mjs`. Compare
+[context-preview-chart.mmd](context-preview-chart.mmd). The `context-preview-ignore-change.cfg`
+and `context-preview-drop-span.cfg` controls must violate `PreviewRequiresCurrentInputs`
+and `PreviewCoversEveryByte`. In a scratch compiled copy, omit the snapshot comparison and
+require both drift tests to fail. Omit the final span separately and require the exact byte
+partition test to fail. Restore the files and rerun.
+
+| Step | Compiled behavior |
+| --- | --- |
+| Observe and refuse | `previewModuleContext` resolves the exact configured offering, detects competing authorities and validates the selected records or legacy Definition. |
+| Partition | `contextPreviewSpans` splits each source byte into scaffold, whitespace, literal candidate or unresolved text. |
+| Confirm and return | `previewModuleContext` compares repeat target, authority and source observations before returning the digest-bound plan. |
+
+The chart bounds one invocation, one source or authority replacement and one omitted span.
+The fixture checks lexical projection and metadata/digest comparisons. Later writes, approval
+of meanings and naming decisions, asynchronous provider changes, and migration remain outside
+this preview.
+
 ## Selected Task Register refresh
 
 Run the compiled CLI pull and MCP/Task-store integration fixtures.

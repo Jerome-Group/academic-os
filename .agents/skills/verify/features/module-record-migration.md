@@ -26,6 +26,13 @@ The configured Operations action `module_read_records` takes the exact semester 
 returns the same report. A canonical head reported without a record selector can be validated
 through `module validate`.
 
+For one configured Module's organisational terminology, run `migration preview-context
+--config <private-config> --semester <key> --module <code> --json`. Keep this report private.
+It reads up to 256 KiB of UTF-8 CONTEXT.md for partitioning. Open the
+[Context preview proof](../../module-record-migration/SKILL.md#module-context-conversion-preview)
+when changing the capture or projection. Require complete byte spans, exact legacy or selected
+authority, retained uncertainty and refusal after source or selector replacement.
+
 ## Driving it with the compiled CLI
 
 Follow the parent launch and doctor steps. Run the discovery workflow in an isolated fixture, or

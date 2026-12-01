@@ -4,6 +4,7 @@ import type {
   InstalledReleaseAnchor,
   ReleasePacket,
 } from "../controls/generated/module-verification-1.js";
+import { safeRelativePath } from "../controls/safe-relative-path.js";
 import {
   type Binding,
   binding,
@@ -18,7 +19,22 @@ import {
   VerificationFailure,
 } from "./packets.js";
 
+function requireResourcePaths(resources: readonly { path: string }[]) {
+  const paths = resources.map(({ path }) => path);
+  if (paths.some((path) => !safeRelativePath(path)))
+    malformed("Invalid relative release resource path.");
+  if (new Set(paths).size !== paths.length)
+    malformed("Duplicate release resource path.");
+}
+
 export function releaseAnchor(packet: ReleasePacket): InstalledReleaseAnchor {
+  for (const resources of [packet.sources, packet.schemas, packet.templates])
+    requireResourcePaths(resources);
+  for (const recipe of packet.toolRecipes) {
+    if (recipe.kind === "latex-portable/1")
+      requireResourcePaths([recipe.distributionManifest]);
+    if (recipe.kind === "lean4/1") requireResourcePaths(recipe.imports);
+  }
   return {
     protocol: "installed-module-verification-release/1",
     release: valueBinding(packet),
@@ -106,9 +122,6 @@ export class VerificationRelease {
       if (source.identity.gitBlob !== blob)
         malformed(`Source Git blob differs for ${source.path}.`);
     }
-    for (const group of [packet.sources, packet.schemas, packet.templates])
-      if (new Set(group.map((value) => value.path)).size !== group.length)
-        malformed("Duplicate release resource path.");
     const descriptor = readJson(bytes(packet.runtimeDescriptor));
     if (
       !descriptor ||

@@ -72,14 +72,18 @@ function cli(
     ],
     writes,
     riskFlags: [
-      ...(writes.length ? ["writes-state"] : []),
-      ...(writes.some((w) => w.includes("removed")) ? ["retention-purge"] : []),
-      ...(writes.some((w) => w.includes("Google") || w.includes("GitHub"))
-        ? ["external-write", "requires-target-authorization"]
-        : []),
-      ...(writes.some((w) => w.includes("content"))
-        ? ["academic-content", "requires-target-authorization"]
-        : []),
+      ...new Set([
+        ...(writes.length ? ["writes-state"] : []),
+        ...(writes.some((w) => w.includes("removed"))
+          ? ["retention-purge"]
+          : []),
+        ...(writes.some((w) => w.includes("Google") || w.includes("GitHub"))
+          ? ["external-write", "requires-target-authorization"]
+          : []),
+        ...(writes.some((w) => w.includes("content"))
+          ? ["academic-content", "requires-target-authorization"]
+          : []),
+      ]),
     ],
     preview,
     implementation: `src/commands/${operation}-command.ts`,
@@ -961,7 +965,8 @@ export const cliCapabilities: Capability[] = [
       [
         "mounted maintenance content",
         "private logs/journals",
-        "protected repository pull requests and clean primary checkout rollout",
+        "GitHub repair issues and protected pull requests for eligible repository repairs",
+        "clean primary checkout rollout after verified merge",
         "ordinary expired artifacts removed unless --retain-artifacts",
       ],
       [

@@ -55,6 +55,7 @@ export async function readModuleControlView(
     (current.kind === "selected" &&
       selection.kind === "selected" &&
       current.selectorSha256 !== selection.selectorSha256) ||
+    (selection.kind !== "canonical" && observedHead !== undefined) ||
     (current.kind === "canonical" &&
       selection.kind === "canonical" &&
       (current.headSha256 !== selection.headSha256 ||

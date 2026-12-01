@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { unlinkSync, writeFileSync } from "node:fs";
 import {
   chmod,
   mkdir,
   mkdtemp,
+  open,
   rm,
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -150,6 +152,64 @@ describe("inspectMountedModule", () => {
       }),
       /Module record authority changed during observation/u,
     );
+  });
+
+  it("refuses a canonical head present only during the middle observation", async (context) => {
+    const { config, moduleRoot } = await mountedModule();
+    const identity = { moduleCode: config.module };
+    const files = canonicalFixture({
+      head: identity,
+      generation: identity,
+      identity,
+    });
+    for (const file of files)
+      if (file.kind === "file")
+        await writeControl(
+          moduleRoot,
+          file.path,
+          Buffer.from(file.bytes).toString("utf8"),
+        );
+    const { inventory } = await inventoryMountedModule(config);
+    const initial = files.find((file) => file.path === headPath);
+    assert.ok(initial?.kind === "file");
+    const head = join(moduleRoot, headPath);
+    await rm(head);
+    const filesystem = createRequire(import.meta.url)(
+      "node:fs/promises",
+    ) as typeof import("node:fs/promises");
+    const openFile = open;
+    const replacement = context.mock.method(
+      filesystem,
+      "open",
+      async (...args: Parameters<typeof openFile>) => {
+        const handle = await openFile(...args);
+        if (args[0] === head) {
+          const close = handle.close.bind(handle);
+          handle.close = async () => {
+            await close();
+            unlinkSync(head);
+          };
+        }
+        return handle;
+      },
+    );
+    syncBuiltinESMExports();
+    let reads = 0;
+    try {
+      await assert.rejects(
+        readModuleControlView(moduleRoot, {
+          ...inventory,
+          get entries() {
+            if (++reads === 2) writeFileSync(head, initial.bytes);
+            return inventory.entries;
+          },
+        }),
+        /Module record authority changed during observation/u,
+      );
+    } finally {
+      replacement.mock.restore();
+      syncBuiltinESMExports();
+    }
   });
 });
 

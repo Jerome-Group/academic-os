@@ -24,6 +24,10 @@ import {
   moduleDataFixture,
   use,
 } from "../controls/module-data-fixtures.js";
+import {
+  syntheticQuestion,
+  verificationFixture,
+} from "../controls/module-verification-fixtures.js";
 import { recordSelectorPath } from "../../src/controls/authority-paths.js";
 import {
   collidingSourceMaps,
@@ -40,6 +44,141 @@ import {
   validateCoverageCorrespondence,
 } from "../../src/cheatsheet/evidence.js";
 import type { CheatsheetManifest } from "../../src/cheatsheet/types.js";
+
+it("scopes canonical reads and refuses stale generation inputs after scanning sources", async (t) => {
+  const fixture = await mkdtemp(
+    join(tmpdir(), "cheatsheet-canonical-readback-"),
+  );
+  try {
+    const root = join(fixture, moduleCode);
+    const helper = join(fixture, "cheatsheet-tool.mjs");
+    await copyFile(
+      resolve("skills/cheatsheet/scripts/cheatsheet-tool.mjs"),
+      helper,
+    );
+    const source = "20 Tutorials/Questions.pdf";
+    const verification = ".academic-os/legacy/source.md";
+    const unrelatedDirectory = "Unreadable custom folder";
+    const unrelatedControl =
+      ".academic-os/control-generations/retired/profile.json";
+    const manifest = verificationFixture();
+    const files = [
+      ...manifest,
+      { path: source, bytes: syntheticQuestion },
+      { path: verification, bytes: syntheticQuestion },
+      { path: unrelatedControl, bytes: Buffer.from("Retired control.") },
+    ];
+    for (const { path, bytes } of files) {
+      const destination = join(root, path);
+      await mkdir(dirname(destination), { recursive: true });
+      await writeFile(destination, bytes);
+    }
+    await mkdir(join(root, unrelatedDirectory));
+    const preload = join(fixture, "ordinary-change.mjs");
+    await writeFile(
+      preload,
+      `
+      import fs from "node:fs";
+      import fsp from "node:fs/promises";
+      import { syncBuiltinESMExports } from "node:module";
+      const { gap, unused, input, stale, operation } = process.env;
+      function deny(fn, path) {
+        return (first, ...rest) => {
+          if (first === path) throw Object.assign(new Error("unreadable synthetic input"), { code: "EACCES" });
+          return fn(first, ...rest);
+        };
+      }
+      fsp.readdir = deny(fsp.readdir, gap);
+      fsp.opendir = deny(fsp.opendir, gap);
+      fsp.open = (function (open) {
+        return (first, ...rest) => {
+          if (first === unused) process.exit(72);
+          return open(first, ...rest);
+        };
+      })(fsp.open);
+      const createReadStream = fs.createReadStream;
+      fs.createReadStream = (path, ...rest) => {
+        const stream = createReadStream(path, ...rest);
+        if (path === input && stale) stream.once("end", () => {
+          if (operation === "remove") fs.unlinkSync(stale);
+          else fs.appendFileSync(stale, " ");
+        });
+        return stream;
+      };
+      syncBuiltinESMExports();
+    `,
+    );
+    const invoke = (path = "", operation = "") =>
+      spawnSync(
+        process.execPath,
+        [
+          "--import",
+          preload,
+          helper,
+          "prepare",
+          "--module-root",
+          root,
+          "--module-code",
+          moduleCode,
+          "--assessment",
+          "Weekly quiz",
+        ],
+        {
+          cwd: fixture,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            gap: path ? "" : join(root, unrelatedDirectory),
+            input: join(root, source),
+            unused: path ? "" : join(root, unrelatedControl),
+            stale: path ? join(root, path) : "",
+            operation,
+          },
+        },
+      );
+    await t.test(
+      "keeps an unrelated unreadable folder as an inventory gap",
+      () => {
+        const stable = invoke();
+        assert.equal(stable.status, 2, stable.stdout + stable.stderr);
+        const result = JSON.parse(stable.stdout);
+        assert.deepEqual(result.inventory.gaps, [unrelatedDirectory]);
+        assert.equal(
+          result.candidates[0]?.sha256,
+          sha256Bytes(syntheticQuestion),
+        );
+      },
+    );
+    const profile = manifest.find(({ path }) => path.endsWith("/profile.json"));
+    assert.ok(profile);
+    for (const [path, operation] of [
+      [generationPath, "remove"],
+      [profile.path, "change"],
+      [verification, "remove"],
+    ] as const) {
+      await t.test(`refuses same-head ${operation} at ${path}`, async () => {
+        const original = await readFile(join(root, path));
+        try {
+          const stale = invoke(path, operation);
+          assert.equal(stale.status, 1, stale.stdout + stale.stderr);
+          assert.ok(
+            JSON.parse(stale.stdout).error.message.includes(
+              `input changed during preparation at ${path}`,
+            ),
+          );
+        } finally {
+          await writeFile(join(root, path), original);
+        }
+      });
+    }
+    const head = manifest.find(({ path }) => path === headPath);
+    assert.ok(head);
+    assert.deepEqual(await readFile(join(root, headPath)), head.bytes);
+    assert.deepEqual(await readFile(join(root, source)), syntheticQuestion);
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
 
 it("prepares from a complete canonical generation through the isolated shipped helper", async () => {
   const fixture = await mkdtemp(

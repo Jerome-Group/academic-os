@@ -120,21 +120,13 @@ export async function prepareCheatsheet(input: {
     const { moduleControlPaths } = await import(
       "../conformance/control-paths.js"
     );
-    const { candidates, unresolved, ...context } =
+    const { candidates, unresolved, revalidate, ...context } =
       await readCanonicalPreparation(input, selection, requested);
     const observed = await observeSources(input.moduleRoot, candidates, [
       ...context.controls.map(({ path }) => path),
       ...Object.values(moduleControlPaths),
     ]);
-    const current = await readMountedRecordSelection(
-      input.moduleRoot,
-      input.moduleCode,
-    );
-    if (
-      current.kind !== "canonical" ||
-      current.headSha256 !== selection.headSha256
-    )
-      throw new Error("Module record authority changed during observation.");
+    await revalidate();
     const remaining = [...unresolved, ...observed.unresolved];
     return {
       status: remaining.length > 0 ? "needs-choice" : "context-discovered",

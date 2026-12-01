@@ -22,11 +22,13 @@ export function validateModuleFacts({
   supersession,
   controls,
   observations,
+  onVerificationInput,
   problem,
 }: {
   value: SupportedModuleData;
   controls: readonly CanonicalControl[];
   observations: readonly ControlObservation[];
+  onVerificationInput: ((path: string) => void) | undefined;
   path: string;
   artifacts: ReadonlyMap<string, Artifact>;
   decisions: ReadonlyMap<string, Decision>;
@@ -44,6 +46,7 @@ export function validateModuleFacts({
       value,
       controls,
       observations,
+      onVerificationInput,
       problem: (pointer, message) =>
         problem("invalid-verification-binding", path, pointer, message),
     });

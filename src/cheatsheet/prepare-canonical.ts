@@ -4,8 +4,7 @@ import type {
   SourceUse,
 } from "../controls/generated/module-data-1.js";
 import type { ControlRead } from "../controls/types.js";
-import { inventoryDirectory } from "../mounted/inventory-mounted-module.js";
-import { readModuleControlView } from "../mounted/read-module-control-view.js";
+import { readMountedCanonicalGeneration } from "../mounted/read-mounted-canonical-generation.js";
 import type { CheatsheetCandidate } from "./prepare.js";
 
 export async function readCanonicalPreparation(
@@ -13,9 +12,10 @@ export async function readCanonicalPreparation(
   selection: { headSha256: string | null },
   requested: string,
 ) {
-  const { read } = await readModuleControlView(input.moduleRoot, {
+  const { read, revalidate } = await readMountedCanonicalGeneration({
+    root: input.moduleRoot,
     moduleCode: input.moduleCode,
-    entries: await inventoryDirectory(input.moduleRoot),
+    headSha256: selection.headSha256,
   });
   const head = read.evidence.find(({ path }) => path === moduleHeadPath);
   if (read.kind !== "canonical")
@@ -146,6 +146,7 @@ export async function readCanonicalPreparation(
     },
     candidates,
     unresolved,
+    revalidate,
   };
 }
 

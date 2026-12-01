@@ -16379,16 +16379,6 @@ var init_is_contained_by = __esm({
 import { constants } from "node:fs";
 import { lstat as lstat3, open, realpath as realpath2 } from "node:fs/promises";
 import { join as join3 } from "node:path";
-async function observeModuleControls(root, inventory) {
-  const known = new Set(Object.values(moduleControlPaths));
-  const paths = inventory.entries.filter(
-    (entry) => entry.path === moduleHeadPath || known.has(entry.path) || entry.kind !== "directory" && entry.path.startsWith(".academic-os/control-generations/") || /^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(entry.path) || /^70 Learning\/(?:templates\/preferences|MISSION|NOTES|REVISIT|GLOSSARY|RESOURCES)\.md$/u.test(
-      entry.path
-    ) || /^docs\/(?:adr\/)?[^/]+\.md$/u.test(entry.path)
-  ).map((entry) => entry.path);
-  const present = new Set(inventory.entries.map((entry) => entry.path));
-  return observeControlFiles(root, [.../* @__PURE__ */ new Set([...known, ...paths])], present);
-}
 async function observeControlFiles(root, paths, present) {
   const observed = await Promise.all(
     paths.map((path) => observe(root, path, present?.has(path) ?? false))
@@ -16568,119 +16558,362 @@ var init_read_selected_control = __esm({
   }
 });
 
-// src/contract/mount-artifacts.ts
-function isMountArtifact(entry) {
-  if (!entry.isFile) return false;
-  if (entry.name.startsWith(".")) return true;
-  return entry.name === FINDER_ICON_FILENAME && entry.size === 0;
-}
-var FINDER_ICON_FILENAME;
-var init_mount_artifacts = __esm({
-  "src/contract/mount-artifacts.ts"() {
+// src/controls/generated/supported-controls.ts
+var supportedControlSchemas, moduleDataRoles, canonicalReferenceKinds;
+var init_supported_controls = __esm({
+  "src/controls/generated/supported-controls.ts"() {
     "use strict";
-    FINDER_ICON_FILENAME = "Icon\r";
+    supportedControlSchemas = [
+      {
+        role: "definition",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "profile",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "evidence",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "artifacts",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "source-map",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      { role: "terms", schema: "urn:academic-os:module-data:1", schemaVersion: 1 },
+      {
+        role: "decisions",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "preferences",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "learning-records",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "revisit",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "glossary",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "resources",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "textbooks",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "curation",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "provider-mirrors",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "verification",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "learning-workspace",
+        schema: "urn:academic-os:module-data:1",
+        schemaVersion: 1
+      },
+      {
+        role: "verification",
+        schema: "urn:academic-os:module-data:2",
+        schemaVersion: 2
+      },
+      {
+        role: "learning-records",
+        schema: "urn:academic-os:module-data:2",
+        schemaVersion: 2
+      },
+      {
+        role: "module-identity",
+        schema: "urn:academic-os:module-identity:1",
+        schemaVersion: 1
+      }
+    ];
+    moduleDataRoles = [
+      "definition",
+      "profile",
+      "evidence",
+      "artifacts",
+      "source-map",
+      "terms",
+      "decisions",
+      "preferences",
+      "learning-records",
+      "revisit",
+      "glossary",
+      "resources",
+      "textbooks",
+      "curation",
+      "provider-mirrors",
+      "verification",
+      "learning-workspace"
+    ];
+    canonicalReferenceKinds = [
+      "artifact",
+      "assessment",
+      "curation-event",
+      "decision",
+      "evidence",
+      "learning-record",
+      "source",
+      "teaching-week",
+      "term",
+      "topic",
+      "tutorial-block",
+      "unit"
+    ];
   }
 });
 
-// src/mounted/ensure-materialized.ts
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-var executeFile;
-var init_ensure_materialized = __esm({
-  "src/mounted/ensure-materialized.ts"() {
-    "use strict";
-    init_operational_error();
-    executeFile = promisify(execFile);
-  }
-});
-
-// src/mounted/resolve-configured-roots.ts
-var init_resolve_configured_roots = __esm({
-  "src/mounted/resolve-configured-roots.ts"() {
-    "use strict";
-    init_operational_error();
-    init_is_contained_by();
-  }
-});
-
-// src/mounted/resolve-target.ts
-var init_resolve_target = __esm({
-  "src/mounted/resolve-target.ts"() {
-    "use strict";
-    init_is_contained_by();
-    init_operational_error();
-    init_resolve_configured_roots();
-  }
-});
-
-// src/mounted/inventory-mounted-module.ts
-import { lstat as lstat4, readdir as readdir2 } from "node:fs/promises";
-import { join as join4 } from "node:path";
-async function inventoryDirectory(root, relativeRoot = "") {
-  const inventory = [];
-  await inventoryInto(root, relativeRoot, inventory);
-  return inventory;
-}
-async function inventoryInto(root, relativeRoot, inventory) {
-  const directory = relativeRoot === "" ? root : join4(root, relativeRoot);
-  const children = (await readdir2(directory, { withFileTypes: true })).sort(
-    (left, right) => left.name.localeCompare(right.name)
+// src/curation/normalize-curation-event-optionals.ts
+function normalizeCurationEventOptionals(event) {
+  return Object.fromEntries(
+    Object.entries(event).filter(([field, value]) => {
+      if (value !== null) return true;
+      if (field === "checksum" || field === "supersedes") return false;
+      if (field === "destination") return event.decision === "curated";
+      if (field === "derived") return event.decision === "rederived";
+      return true;
+    })
   );
-  for (const child of children) {
-    const relativePath = relativeRoot === "" ? child.name : `${relativeRoot}/${child.name}`;
-    const metadata = await lstat4(join4(root, relativePath));
-    if (isMountArtifact({
-      name: child.name,
-      isFile: metadata.isFile(),
-      size: metadata.size
-    })) {
+}
+var init_normalize_curation_event_optionals = __esm({
+  "src/curation/normalize-curation-event-optionals.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/recorded-checksum.ts
+var init_recorded_checksum = __esm({
+  "src/curation/recorded-checksum.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/unnumbered-source-path.ts
+var init_unnumbered_source_path = __esm({
+  "src/curation/unnumbered-source-path.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/read-curation-register.ts
+function readCurationRegisterEvents(source) {
+  const lines = source.split(/\r?\n/u);
+  if (lines.at(-1) === "") lines.pop();
+  return lines.map((line2, index) => {
+    const event = JSON.parse(line2);
+    if (!isRecord(event)) {
+      throw new TypeError(`Line ${index + 1} is not a JSON object.`);
+    }
+    return normalizeCurationEventOptionals(event);
+  });
+}
+var init_read_curation_register = __esm({
+  "src/curation/read-curation-register.ts"() {
+    "use strict";
+    init_value_shape();
+    init_normalize_curation_event_optionals();
+    init_recorded_checksum();
+    init_unnumbered_source_path();
+  }
+});
+
+// src/controls/legacy/read-module-controls.ts
+function readLegacyModuleControls(input) {
+  const diagnostics = [];
+  const documents = [];
+  const records = [];
+  for (const file2 of input.files) {
+    if (file2.kind === "unreadable") {
+      diagnostics.push(
+        diagnostic(
+          file2.failure === "io" ? "legacy-control-read-failure" : "unreadable-legacy-control",
+          file2.path,
+          file2.reason,
+          "Retain absence and inspect the original control safely; do not infer its contents."
+        )
+      );
       continue;
     }
-    const kind = metadata.isSymbolicLink() ? "symlink" : metadata.isDirectory() ? "directory" : metadata.isFile() ? "file" : "other";
-    inventory.push({
-      path: relativePath,
-      kind,
-      ...kind === "file" ? { size: metadata.size } : {},
-      modifiedAt: metadata.mtime.toISOString(),
-      providerMetadata: {
-        itemId: {
-          availability: "unavailable",
-          reason: "Mounted inventory does not expose a stable provider item ID."
-        },
-        parentIds: {
-          availability: "unavailable",
-          reason: "Mounted inventory exposes parent paths, not provider parent IDs."
-        },
-        checksum: {
-          availability: "unavailable",
-          reason: "Mounted audits do not read academic file contents."
-        },
-        shortcutTarget: kind === "symlink" ? {
-          availability: "unavailable",
-          reason: "Mounted inventory does not follow symbolic links."
-        } : { availability: "not-applicable" },
-        trashed: {
-          availability: "unavailable",
-          reason: "Mounted inventory does not expose Drive trash state."
-        },
-        modifiedAt: {
-          availability: "observed",
-          value: metadata.mtime.toISOString()
-        },
-        size: kind === "file" ? { availability: "observed", value: metadata.size } : { availability: "not-applicable" }
+    let source2;
+    try {
+      source2 = new TextDecoder("utf-8", {
+        fatal: true,
+        ignoreBOM: true
+      }).decode(file2.bytes);
+    } catch {
+      diagnostics.push(
+        diagnostic(
+          "invalid-legacy-utf8",
+          file2.path,
+          "Control is not valid UTF-8.",
+          "Preserve the original bytes and inspect its encoding."
+        )
+      );
+      continue;
+    }
+    const yaml = /\.ya?ml$/u.test(file2.path);
+    const frontmatter = source2.match(
+      /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u
+    )?.[1];
+    const parsed = yaml || frontmatter !== void 0 ? readControlDocument(yaml ? source2 : frontmatter ?? "") : void 0;
+    let value = parsed && "value" in parsed ? parsed.value : void 0;
+    if (file2.path.endsWith(".jsonl")) {
+      try {
+        value = readCurationRegisterEvents(source2);
+      } catch (error) {
+        diagnostics.push(
+          diagnostic(
+            "invalid-legacy-jsonl",
+            file2.path,
+            error instanceof Error ? error.message : String(error),
+            "Preserve the original register bytes and resolve the object-line parse error before interpreting events."
+          )
+        );
       }
+    }
+    if (parsed && "problems" in parsed)
+      diagnostics.push(
+        ...parsed.problems.map(
+          (problem) => diagnostic(
+            "invalid-legacy-yaml",
+            file2.path,
+            problem,
+            "Preserve the original bytes and resolve the legacy parse error before claiming a supported normalized read."
+          )
+        )
+      );
+    documents.push({
+      path: file2.path,
+      source: source2,
+      format: yaml ? "yaml" : file2.path.endsWith(".jsonl") ? "jsonl" : "markdown",
+      value: value ?? null
     });
-    if (kind === "directory") {
-      await inventoryInto(root, relativePath, inventory);
+    if (/^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(file2.path)) {
+      const representation = isRecord(value) ? supersedes(value.supersedes) : { supersedes: [], supersedesRepresentation: "absent" };
+      records.push({
+        path: file2.path,
+        value: value ?? null,
+        target: claim(value, "target"),
+        status: claim(value, "status"),
+        unit: claim(value, "unit"),
+        units: claim(value, "units"),
+        topics: claim(value, "topics"),
+        ...representation
+      });
+      if (representation.supersedesRepresentation === "invalid")
+        diagnostics.push(
+          diagnostic(
+            "invalid-legacy-supersedes",
+            file2.path,
+            "supersedes is neither a string/integer record ID nor an ordered ID list.",
+            "Retain the raw value and resolve it explicitly; do not invent supersession links."
+          )
+        );
     }
   }
+  const definition = documents.find(
+    (document) => document.path === moduleControlPaths.definition
+  )?.value;
+  const source = documents.find(
+    (document) => document.path === moduleControlPaths.sourceMap
+  );
+  const sourceMap = source === void 0 ? void 0 : readSourceMap(source.source);
+  if (sourceMap?.kind === "invalid")
+    diagnostics.push(
+      diagnostic(
+        "invalid-legacy-source-map",
+        moduleControlPaths.sourceMap,
+        sourceMap.finding.evidence,
+        "Use the original Source Map declaration order; resolve unsupported entries before interpreting units."
+      )
+    );
+  return {
+    kind: "legacy",
+    shape: {
+      kind: "legacy",
+      declared: {
+        schemaVersion: isRecord(definition) ? definition.schema_version ?? null : null,
+        contractVersion: isRecord(definition) ? definition.contract_version ?? null : null
+      },
+      procedureFingerprints: input.files.flatMap(
+        (file2) => file2.kind === "file" && /^docs\/[^/]+Procedure\.md$/u.test(file2.path) ? [{ path: file2.path, sha256: byteSha256(file2.bytes) }] : []
+      ),
+      missingControls: Object.values(moduleControlPaths).filter(
+        (path) => !documents.some((document) => document.path === path)
+      ),
+      reader: "legacy-observed/1"
+    },
+    evidence: controlEvidence(input.files),
+    documents,
+    records,
+    diagnostics,
+    sourceMap: sourceMap === void 0 ? { kind: "absent" } : sourceMap.kind === "invalid" ? { kind: "invalid" } : {
+      kind: "read",
+      units: sourceMap.units,
+      exerciseSets: sourceMap.exerciseSets
+    },
+    coverage: "legacy-observation-only"
+  };
 }
-var init_inventory_mounted_module = __esm({
-  "src/mounted/inventory-mounted-module.ts"() {
+function claim(value, key) {
+  return isRecord(value) && Object.hasOwn(value, key) ? { kind: "observed", value: value[key] } : { kind: "unknown" };
+}
+function supersedes(value) {
+  if (value === void 0)
+    return { supersedes: [], supersedesRepresentation: "absent" };
+  if (isLegacyRecordId(value))
+    return { supersedes: [value], supersedesRepresentation: "scalar" };
+  if (Array.isArray(value) && value.every(isLegacyRecordId))
+    return { supersedes: value, supersedesRepresentation: "list" };
+  return { supersedes: [], supersedesRepresentation: "invalid" };
+}
+function isLegacyRecordId(value) {
+  return typeof value === "string" || typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+var init_read_module_controls = __esm({
+  "src/controls/legacy/read-module-controls.ts"() {
     "use strict";
-    init_mount_artifacts();
-    init_ensure_materialized();
-    init_resolve_target();
+    init_read_curation_register();
+    init_control_paths();
+    init_control_document();
+    init_source_map();
+    init_value_shape();
+    init_evidence();
+    init_types();
   }
 });
 
@@ -18120,6 +18353,38 @@ var init_schemas = __esm({
         description: "Module activity generated-control evidence protocol."
       }
     ];
+  }
+});
+
+// src/controls/generated/verification-dependencies.ts
+var verificationDependencies;
+var init_verification_dependencies = __esm({
+  "src/controls/generated/verification-dependencies.ts"() {
+    "use strict";
+    verificationDependencies = {
+      $id: "urn:academic-os:publication-contract:1",
+      definitions: {
+        ByteBinding: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+          },
+          required: ["byteLength", "byteSha256"]
+        },
+        FrozenBytes: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+            bytesBase64: { type: "string", format: "publication-base64" }
+          },
+          required: ["byteLength", "byteSha256", "bytesBase64"]
+        }
+      }
+    };
   }
 });
 
@@ -24724,417 +24989,6 @@ var init_module_data_formats = __esm({
   }
 });
 
-// src/controls/activity-packets.ts
-var import_ajv2, ajv2;
-var init_activity_packets = __esm({
-  "src/controls/activity-packets.ts"() {
-    "use strict";
-    import_ajv2 = __toESM(require_ajv(), 1);
-    init_schemas();
-    init_canonical_json();
-    init_schemas2();
-    init_module_data_formats();
-    init_strict_json();
-    ajv2 = new import_ajv2.Ajv({ strict: true, allErrors: true });
-    ajv2.addFormat("module-calendar-date", moduleCalendarDate);
-    ajv2.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
-    ajv2.addFormat("publication-base64", canonicalBase64);
-    for (const schema of [...controlSchemas, ...activitySchemas])
-      ajv2.addSchema(schema);
-  }
-});
-
-// src/curation/normalize-curation-event-optionals.ts
-function normalizeCurationEventOptionals(event) {
-  return Object.fromEntries(
-    Object.entries(event).filter(([field, value]) => {
-      if (value !== null) return true;
-      if (field === "checksum" || field === "supersedes") return false;
-      if (field === "destination") return event.decision === "curated";
-      if (field === "derived") return event.decision === "rederived";
-      return true;
-    })
-  );
-}
-var init_normalize_curation_event_optionals = __esm({
-  "src/curation/normalize-curation-event-optionals.ts"() {
-    "use strict";
-  }
-});
-
-// src/curation/recorded-checksum.ts
-var init_recorded_checksum = __esm({
-  "src/curation/recorded-checksum.ts"() {
-    "use strict";
-  }
-});
-
-// src/curation/unnumbered-source-path.ts
-var init_unnumbered_source_path = __esm({
-  "src/curation/unnumbered-source-path.ts"() {
-    "use strict";
-  }
-});
-
-// src/curation/read-curation-register.ts
-function readCurationRegisterEvents(source) {
-  const lines = source.split(/\r?\n/u);
-  if (lines.at(-1) === "") lines.pop();
-  return lines.map((line2, index) => {
-    const event = JSON.parse(line2);
-    if (!isRecord(event)) {
-      throw new TypeError(`Line ${index + 1} is not a JSON object.`);
-    }
-    return normalizeCurationEventOptionals(event);
-  });
-}
-var init_read_curation_register = __esm({
-  "src/curation/read-curation-register.ts"() {
-    "use strict";
-    init_value_shape();
-    init_normalize_curation_event_optionals();
-    init_recorded_checksum();
-    init_unnumbered_source_path();
-  }
-});
-
-// src/controls/legacy/read-module-controls.ts
-function readLegacyModuleControls(input) {
-  const diagnostics = [];
-  const documents = [];
-  const records = [];
-  for (const file2 of input.files) {
-    if (file2.kind === "unreadable") {
-      diagnostics.push(
-        diagnostic(
-          file2.failure === "io" ? "legacy-control-read-failure" : "unreadable-legacy-control",
-          file2.path,
-          file2.reason,
-          "Retain absence and inspect the original control safely; do not infer its contents."
-        )
-      );
-      continue;
-    }
-    let source2;
-    try {
-      source2 = new TextDecoder("utf-8", {
-        fatal: true,
-        ignoreBOM: true
-      }).decode(file2.bytes);
-    } catch {
-      diagnostics.push(
-        diagnostic(
-          "invalid-legacy-utf8",
-          file2.path,
-          "Control is not valid UTF-8.",
-          "Preserve the original bytes and inspect its encoding."
-        )
-      );
-      continue;
-    }
-    const yaml = /\.ya?ml$/u.test(file2.path);
-    const frontmatter = source2.match(
-      /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u
-    )?.[1];
-    const parsed = yaml || frontmatter !== void 0 ? readControlDocument(yaml ? source2 : frontmatter ?? "") : void 0;
-    let value = parsed && "value" in parsed ? parsed.value : void 0;
-    if (file2.path.endsWith(".jsonl")) {
-      try {
-        value = readCurationRegisterEvents(source2);
-      } catch (error) {
-        diagnostics.push(
-          diagnostic(
-            "invalid-legacy-jsonl",
-            file2.path,
-            error instanceof Error ? error.message : String(error),
-            "Preserve the original register bytes and resolve the object-line parse error before interpreting events."
-          )
-        );
-      }
-    }
-    if (parsed && "problems" in parsed)
-      diagnostics.push(
-        ...parsed.problems.map(
-          (problem) => diagnostic(
-            "invalid-legacy-yaml",
-            file2.path,
-            problem,
-            "Preserve the original bytes and resolve the legacy parse error before claiming a supported normalized read."
-          )
-        )
-      );
-    documents.push({
-      path: file2.path,
-      source: source2,
-      format: yaml ? "yaml" : file2.path.endsWith(".jsonl") ? "jsonl" : "markdown",
-      value: value ?? null
-    });
-    if (/^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(file2.path)) {
-      const representation = isRecord(value) ? supersedes(value.supersedes) : { supersedes: [], supersedesRepresentation: "absent" };
-      records.push({
-        path: file2.path,
-        value: value ?? null,
-        target: claim(value, "target"),
-        status: claim(value, "status"),
-        unit: claim(value, "unit"),
-        units: claim(value, "units"),
-        topics: claim(value, "topics"),
-        ...representation
-      });
-      if (representation.supersedesRepresentation === "invalid")
-        diagnostics.push(
-          diagnostic(
-            "invalid-legacy-supersedes",
-            file2.path,
-            "supersedes is neither a string/integer record ID nor an ordered ID list.",
-            "Retain the raw value and resolve it explicitly; do not invent supersession links."
-          )
-        );
-    }
-  }
-  const definition = documents.find(
-    (document) => document.path === moduleControlPaths.definition
-  )?.value;
-  const source = documents.find(
-    (document) => document.path === moduleControlPaths.sourceMap
-  );
-  const sourceMap = source === void 0 ? void 0 : readSourceMap(source.source);
-  if (sourceMap?.kind === "invalid")
-    diagnostics.push(
-      diagnostic(
-        "invalid-legacy-source-map",
-        moduleControlPaths.sourceMap,
-        sourceMap.finding.evidence,
-        "Use the original Source Map declaration order; resolve unsupported entries before interpreting units."
-      )
-    );
-  return {
-    kind: "legacy",
-    shape: {
-      kind: "legacy",
-      declared: {
-        schemaVersion: isRecord(definition) ? definition.schema_version ?? null : null,
-        contractVersion: isRecord(definition) ? definition.contract_version ?? null : null
-      },
-      procedureFingerprints: input.files.flatMap(
-        (file2) => file2.kind === "file" && /^docs\/[^/]+Procedure\.md$/u.test(file2.path) ? [{ path: file2.path, sha256: byteSha256(file2.bytes) }] : []
-      ),
-      missingControls: Object.values(moduleControlPaths).filter(
-        (path) => !documents.some((document) => document.path === path)
-      ),
-      reader: "legacy-observed/1"
-    },
-    evidence: controlEvidence(input.files),
-    documents,
-    records,
-    diagnostics,
-    sourceMap: sourceMap === void 0 ? { kind: "absent" } : sourceMap.kind === "invalid" ? { kind: "invalid" } : {
-      kind: "read",
-      units: sourceMap.units,
-      exerciseSets: sourceMap.exerciseSets
-    },
-    coverage: "legacy-observation-only"
-  };
-}
-function claim(value, key) {
-  return isRecord(value) && Object.hasOwn(value, key) ? { kind: "observed", value: value[key] } : { kind: "unknown" };
-}
-function supersedes(value) {
-  if (value === void 0)
-    return { supersedes: [], supersedesRepresentation: "absent" };
-  if (isLegacyRecordId(value))
-    return { supersedes: [value], supersedesRepresentation: "scalar" };
-  if (Array.isArray(value) && value.every(isLegacyRecordId))
-    return { supersedes: value, supersedesRepresentation: "list" };
-  return { supersedes: [], supersedesRepresentation: "invalid" };
-}
-function isLegacyRecordId(value) {
-  return typeof value === "string" || typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-var init_read_module_controls = __esm({
-  "src/controls/legacy/read-module-controls.ts"() {
-    "use strict";
-    init_read_curation_register();
-    init_control_paths();
-    init_control_document();
-    init_source_map();
-    init_value_shape();
-    init_evidence();
-    init_types();
-  }
-});
-
-// src/controls/generated/verification-dependencies.ts
-var verificationDependencies;
-var init_verification_dependencies = __esm({
-  "src/controls/generated/verification-dependencies.ts"() {
-    "use strict";
-    verificationDependencies = {
-      $id: "urn:academic-os:publication-contract:1",
-      definitions: {
-        ByteBinding: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
-            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-          },
-          required: ["byteLength", "byteSha256"]
-        },
-        FrozenBytes: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
-            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-            bytesBase64: { type: "string", format: "publication-base64" }
-          },
-          required: ["byteLength", "byteSha256", "bytesBase64"]
-        }
-      }
-    };
-  }
-});
-
-// src/controls/generated/supported-controls.ts
-var supportedControlSchemas, moduleDataRoles, canonicalReferenceKinds;
-var init_supported_controls = __esm({
-  "src/controls/generated/supported-controls.ts"() {
-    "use strict";
-    supportedControlSchemas = [
-      {
-        role: "definition",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "profile",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "evidence",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "artifacts",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "source-map",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      { role: "terms", schema: "urn:academic-os:module-data:1", schemaVersion: 1 },
-      {
-        role: "decisions",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "preferences",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "learning-records",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "revisit",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "glossary",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "resources",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "textbooks",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "curation",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "provider-mirrors",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "verification",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "learning-workspace",
-        schema: "urn:academic-os:module-data:1",
-        schemaVersion: 1
-      },
-      {
-        role: "verification",
-        schema: "urn:academic-os:module-data:2",
-        schemaVersion: 2
-      },
-      {
-        role: "learning-records",
-        schema: "urn:academic-os:module-data:2",
-        schemaVersion: 2
-      },
-      {
-        role: "module-identity",
-        schema: "urn:academic-os:module-identity:1",
-        schemaVersion: 1
-      }
-    ];
-    moduleDataRoles = [
-      "definition",
-      "profile",
-      "evidence",
-      "artifacts",
-      "source-map",
-      "terms",
-      "decisions",
-      "preferences",
-      "learning-records",
-      "revisit",
-      "glossary",
-      "resources",
-      "textbooks",
-      "curation",
-      "provider-mirrors",
-      "verification",
-      "learning-workspace"
-    ];
-    canonicalReferenceKinds = [
-      "artifact",
-      "assessment",
-      "curation-event",
-      "decision",
-      "evidence",
-      "learning-record",
-      "source",
-      "teaching-week",
-      "term",
-      "topic",
-      "tutorial-block",
-      "unit"
-    ];
-  }
-});
-
 // src/controls/schema-registry.ts
 function supportedControlSchema(role, schema) {
   return supportedControlSchemas.some(
@@ -25145,7 +24999,7 @@ function moduleDataValidator(schema) {
   return [...dataValidators].find(([id]) => id === schema)?.[1];
 }
 function validator(id) {
-  const validate = ajv3.getSchema(id);
+  const validate = ajv2.getSchema(id);
   if (validate === void 0)
     throw new Error(`Missing built-in control schema ${id}.`);
   return validate;
@@ -25161,11 +25015,11 @@ function schemaDiagnostics(validate, path) {
     )
   );
 }
-var import_ajv3, headSchemaId, generationSchemaId, identitySchemaId, moduleDataGenerationSchemaId, moduleDataSchemaId, ajv3, validateHead, validateGeneration, validateIdentity, validateModuleDataGeneration, validateModuleData, dataValidators, validateSupportedModuleData;
+var import_ajv2, headSchemaId, generationSchemaId, identitySchemaId, moduleDataGenerationSchemaId, moduleDataSchemaId, ajv2, validateHead, validateGeneration, validateIdentity, validateModuleDataGeneration, validateModuleData, dataValidators, validateSupportedModuleData;
 var init_schema_registry = __esm({
   "src/controls/schema-registry.ts"() {
     "use strict";
-    import_ajv3 = __toESM(require_ajv(), 1);
+    import_ajv2 = __toESM(require_ajv(), 1);
     init_schemas();
     init_verification_dependencies();
     init_schemas2();
@@ -25179,16 +25033,16 @@ var init_schema_registry = __esm({
     identitySchemaId = "urn:academic-os:module-identity:1";
     moduleDataGenerationSchemaId = "urn:academic-os:control-generation:2";
     moduleDataSchemaId = "urn:academic-os:module-data:1";
-    ajv3 = new import_ajv3.Ajv({ allErrors: true, strict: true, validateFormats: true });
-    ajv3.addFormat("publication-base64", canonicalBase64);
-    ajv3.addFormat("module-calendar-date", moduleCalendarDate);
-    ajv3.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
+    ajv2 = new import_ajv2.Ajv({ allErrors: true, strict: true, validateFormats: true });
+    ajv2.addFormat("publication-base64", canonicalBase64);
+    ajv2.addFormat("module-calendar-date", moduleCalendarDate);
+    ajv2.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
     for (const schema of [
       ...controlSchemas,
       ...activitySchemas,
       verificationDependencies
     ])
-      ajv3.addSchema(schema);
+      ajv2.addSchema(schema);
     validateHead = validator(headSchemaId);
     validateGeneration = validator(generationSchemaId);
     validateIdentity = validator(identitySchemaId);
@@ -25202,7 +25056,7 @@ var init_schema_registry = __esm({
         validator(entry.schema)
       ])
     );
-    validateSupportedModuleData = ajv3.compile({
+    validateSupportedModuleData = ajv2.compile({
       oneOf: [...dataValidators.keys()].map(($ref) => ({ $ref }))
     });
   }
@@ -25518,6 +25372,7 @@ function validateVerificationFacts(input) {
     if (!source || source.locator.kind !== "retained-original" && source.locator.kind !== "module-file")
       return;
     const path = source.locator.path;
+    input.onVerificationInput?.(path);
     const file2 = observations.find((file3) => file3.path === path);
     if (file2?.kind !== "file") return;
     if (file2.bytes.byteLength !== fragment2.original.byteLength || sha2562(file2.bytes) !== fragment2.original.byteSha256 || sha2562(
@@ -25598,6 +25453,7 @@ function validateModuleFacts({
   supersession,
   controls,
   observations,
+  onVerificationInput,
   problem
 }) {
   if (value.schemaVersion === 2)
@@ -25605,6 +25461,7 @@ function validateModuleFacts({
       value,
       controls,
       observations,
+      onVerificationInput,
       problem: (pointer, message) => problem("invalid-verification-binding", path, pointer, message)
     });
   const relative5 = (value2, pointer) => {
@@ -25996,7 +25853,7 @@ var init_validate_module_facts = __esm({
 });
 
 // src/controls/validate-module-graph.ts
-function validateModuleGraph(controls, generationPath, observations = []) {
+function validateModuleGraph(controls, generationPath, observations = [], onVerificationInput) {
   const diagnostics = [];
   const identities = /* @__PURE__ */ new Map();
   const supersession = /* @__PURE__ */ new Map();
@@ -26148,6 +26005,7 @@ function validateModuleGraph(controls, generationPath, observations = []) {
       sourceMap,
       controls,
       observations,
+      onVerificationInput,
       supersession,
       problem
     });
@@ -26214,7 +26072,7 @@ var init_validate_module_graph = __esm({
 });
 
 // src/controls/read-controls.ts
-function readControls(input) {
+function readControls(input, onVerificationInput) {
   const evidence = controlEvidence(input.files);
   const duplicates = input.files.filter(
     (file2, index) => input.files.findIndex((other) => other.path === file2.path) !== index
@@ -26416,7 +26274,12 @@ function readControls(input) {
   if (diagnostics.length) return refuse2();
   if (fullModuleData)
     diagnostics.push(
-      ...validateModuleGraph(controls, generationPath, input.files)
+      ...validateModuleGraph(
+        controls,
+        generationPath,
+        input.files,
+        onVerificationInput
+      )
     );
   if (diagnostics.length) return refuse2();
   const candidateVerification = controls.some(
@@ -26538,492 +26401,121 @@ var init_read_controls = __esm({
   }
 });
 
-// src/controls/detect-control-shape.ts
-var init_detect_control_shape = __esm({
-  "src/controls/detect-control-shape.ts"() {
-    "use strict";
-    init_read_controls();
-  }
-});
-
-// src/controls/activity-closure.ts
-var init_activity_closure = __esm({
-  "src/controls/activity-closure.ts"() {
-    "use strict";
-    init_activity_packets();
-    init_canonical_json();
-    init_read_controls();
-  }
-});
-
-// src/controls/activity-failure.ts
-var init_activity_failure = __esm({
-  "src/controls/activity-failure.ts"() {
-    "use strict";
-  }
-});
-
-// src/controls/activity-registry.ts
-var activityProcedureRegistry, activityRegistryDigest;
-var init_activity_registry = __esm({
-  "src/controls/activity-registry.ts"() {
-    "use strict";
-    init_canonical_json();
-    activityProcedureRegistry = [
-      {
-        bindingId: "retained-teaching-b7c02313d12d84eb",
-        moduleCode: "CC0001",
-        procedureSha256: "b7c02313d12d84eb98106ac08a027d97c3b42d0506e36f3c50b592e23e8d9d8f",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-f51e5b6a849698e9",
-        moduleCode: "MH1100",
-        procedureSha256: "f51e5b6a849698e987d355a17acd1c0d7f108e1ba70c0edb304c8544a58466bb",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-9607e8d9f95507c9",
-        moduleCode: "MH1200",
-        procedureSha256: "9607e8d9f95507c9595ef6a689fb6fc67f057583a756380594d0072a606b391f",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-a9ce79b445e9ddda",
-        moduleCode: "MH1300",
-        procedureSha256: "a9ce79b445e9ddda608cbb1a1bb642c51028ad486790ee0fcf1c247991e41eba",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-acbb6bfa23f3e388",
-        moduleCode: "PH1104",
-        procedureSha256: "acbb6bfa23f3e38861076620b6018b72430743871274b3d5da940f4591518233",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-0214ed5838795627",
-        moduleCode: "PH1198",
-        procedureSha256: "0214ed583879562741b6cffcdcab0b8354ce37b326ccae73d62b39fb8ed062d3",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-c7cb155a6a6b77ba",
-        moduleCode: "PS0001",
-        procedureSha256: "c7cb155a6a6b77ba9a7976cfee331e4476ec5df3164db0e8452515ced6fc1773",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-4b0c33a277d482d0",
-        moduleCode: "CC0003",
-        procedureSha256: "4b0c33a277d482d0d24594dd05acf60d9f6e349e87a62c2fd95ccde1e19002cb",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-ed780c5a74530194",
-        moduleCode: "CC0015",
-        procedureSha256: "ed780c5a745301946687236c9cc9cf13b7067d78cafcfeef50fa0697f8077888",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-f7234b941b6e26c7",
-        moduleCode: "CL0101",
-        procedureSha256: "f7234b941b6e26c7b7459310a39fc6ecf8f70bed92acb971240abdf74b4d4a1e",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-dce461f6afe476ff",
-        moduleCode: "MH1101",
-        procedureSha256: "dce461f6afe476fff8c07cb38f91cc0eb95a2c4766f9b8716966a8717cb7bee1",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-0c925aab4bc650f7",
-        moduleCode: "MH1201",
-        procedureSha256: "0c925aab4bc650f7ef6c53d1feacd5d2b502f61401e741b5c4efe52f937ead1c",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-c257c6609a8dc1e0",
-        moduleCode: "MH2220",
-        procedureSha256: "c257c6609a8dc1e0eccc8d43e995b63cfac36593181e3218993ff108eb335717",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-e76be7fe327087d7",
-        moduleCode: "PH1106",
-        procedureSha256: "e76be7fe327087d7b0f2ce5b83f3637b726be6987be6ece231bf51fb562be80a",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-aafea210b40b6156",
-        moduleCode: "PH1107",
-        procedureSha256: "aafea210b40b6156dd5a942e3183bf52ea6d7434d30888304e20c327c4825a90",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-7a782a2e7c912b24",
-        moduleCode: "PS0002",
-        procedureSha256: "7a782a2e7c912b249336a12ea1df22f8d94ee2b2fbf2db032d08b362816907f5",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-0e978669a40008f7",
-        moduleCode: "CC0006",
-        procedureSha256: "0e978669a40008f7c6e7f9bbf87f93462658397601221891039f15aeaa0bd210",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-9a4e411834d08663",
-        moduleCode: "MH2100",
-        procedureSha256: "9a4e411834d08663e20e502b6bef465a2d9f2bd6353b97f920a5fbe6c7e73e88",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-996cc61c9a433470",
-        moduleCode: "MH2500",
-        procedureSha256: "996cc61c9a4334700b04e364b586a48e9b1b99902142606529f10206e4d9e5a6",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-4642388804a1716a",
-        moduleCode: "MH3210",
-        procedureSha256: "4642388804a1716ab4472087810766331dc8d0d042fd9835286b221a4dee990a",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-9997b035ef02b7e2",
-        moduleCode: "MH3220",
-        procedureSha256: "9997b035ef02b7e27b94bad8e1a43a18c10ec3183e4bdda0c7e34396710155ce",
-        revisionRule: "contiguous-block-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "retained-teaching-4b623aea7738941d",
-        moduleCode: "ML0004",
-        procedureSha256: "4b623aea7738941d48e3662c88909dc7a84fc3b574566d4668f64f08d48da259",
-        revisionRule: "single-topic-revision",
-        sharedId: "retained-teaching-preferences",
-        sharedVersion: "registry-1",
-        sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
-        local: "absent",
-        revisionOutput: "native-note-or-verified-reuse",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "synthetic-retained-revision-1",
-        moduleCode: "ABCD1234A",
-        procedureSha256: "efac3f583add0914d4a1149e5868bc7e46cb8ffbce14b0876bc07af0aaee9a64",
-        revisionRule: "single-topic-revision",
-        sharedId: "synthetic-preferences",
-        sharedVersion: "1",
-        sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
-        local: "absent",
-        revisionOutput: "not-required",
-        scope: "generated-control-evidence-only"
-      },
-      {
-        bindingId: "synthetic-retained-block-revision-1",
-        moduleCode: "ABCD1234A",
-        procedureSha256: "5a89449895056d4f34a75474f33748a8ce3b4d930b434bfdd505118ccef8382c",
-        revisionRule: "contiguous-block-revision",
-        sharedId: "synthetic-preferences",
-        sharedVersion: "1",
-        sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
-        local: "absent",
-        revisionOutput: "not-required",
-        scope: "generated-control-evidence-only"
-      }
-    ];
-    activityRegistryDigest = digest2(activityProcedureRegistry);
-  }
-});
-
-// src/controls/activity-preparation.ts
-var init_activity_preparation = __esm({
-  "src/controls/activity-preparation.ts"() {
-    "use strict";
-    init_activity_closure();
-    init_activity_failure();
-    init_activity_registry();
-    init_canonical_json();
-  }
-});
-
-// src/controls/activity-evidence.ts
-var init_activity_evidence = __esm({
-  "src/controls/activity-evidence.ts"() {
-    "use strict";
-    init_activity_failure();
-    init_activity_packets();
-    init_activity_preparation();
-    init_canonical_json();
-  }
-});
-
-// src/controls/activity-closeout.ts
-var init_activity_closeout = __esm({
-  "src/controls/activity-closeout.ts"() {
-    "use strict";
-    init_activity_closure();
-    init_activity_evidence();
-    init_activity_failure();
-    init_activity_packets();
-    init_activity_preparation();
-    init_canonical_json();
-    init_validate_module_graph();
-  }
-});
-
-// src/controls/module-activity.ts
-var init_module_activity = __esm({
-  "src/controls/module-activity.ts"() {
-    "use strict";
-    init_activity_closeout();
-    init_activity_closure();
-    init_activity_failure();
-    init_activity_packets();
-    init_activity_preparation();
-    init_canonical_json();
-    init_activity_closeout();
-    init_activity_failure();
-    init_activity_preparation();
-    init_activity_registry();
-  }
-});
-
-// src/controls/index.ts
-var init_controls = __esm({
-  "src/controls/index.ts"() {
-    "use strict";
-    init_activity_packets();
-    init_canonical_json();
-    init_detect_control_shape();
-    init_supported_controls();
-    init_module_activity();
-    init_read_controls();
-  }
-});
-
-// src/mounted/read-module-control-view.ts
-async function readModuleControlView(root, inventory, semester) {
-  const existing = (files2) => ({
-    kind: "existing",
-    read: readControls({ moduleCode: inventory.moduleCode, files: files2 })
-  });
-  const admin = inventory.entries.find(
-    ({ path }) => path === "00 Module Admin"
+// src/mounted/read-mounted-canonical-generation.ts
+async function readMountedCanonicalGeneration({
+  root,
+  moduleCode,
+  headSha256
+}) {
+  const authority = await observeControlFiles(root, recordAuthorityPaths);
+  const selected = readRecordAuthority(moduleCode, authority);
+  if (selected.kind !== "canonical" || selected.headSha256 !== headSha256)
+    throw authorityChanged();
+  const files = [...authority];
+  const generationPaths = await observeGenerationFiles(root, moduleCode, files);
+  const verificationPaths = /* @__PURE__ */ new Set();
+  let read = readControls(
+    { moduleCode, files },
+    (path) => verificationPaths.add(path)
   );
-  if (admin !== void 0 && admin.kind !== "directory") {
-    const files2 = await observeModuleControls(root, inventory);
-    return existing(
-      files2.filter(({ path }) => !path.startsWith("00 Module Admin/"))
+  const paths = /* @__PURE__ */ new Set([...recordAuthorityPaths, ...generationPaths]);
+  if (read.kind === "canonical") {
+    const additional = [...verificationPaths].filter(
+      (path) => !paths.has(path)
     );
+    for (const path of additional) {
+      paths.add(path);
+      const [file2] = await observeControlFiles(root, [path]);
+      if (file2?.kind === "unreadable")
+        throw new OperationalError(
+          "invalid-target",
+          `Cannot observe canonical verification input at ${path}: ${file2.reason}`
+        );
+      if (file2) files.push(file2);
+    }
+    if (additional.length > 0) read = readControls({ moduleCode, files });
   }
-  const selection = await readMountedRecordSelection(
-    root,
-    inventory.moduleCode,
-    semester
-  );
-  const files = await observeModuleControls(root, inventory);
-  const current = await readMountedRecordSelection(
-    root,
-    inventory.moduleCode,
-    semester
-  );
-  const observedHead = files.find((file2) => file2.path === moduleHeadPath);
-  if (current.kind !== selection.kind || current.kind === "selected" && selection.kind === "selected" && current.selectorSha256 !== selection.selectorSha256 || selection.kind !== "canonical" && observedHead !== void 0 || current.kind === "canonical" && selection.kind === "canonical" && (current.headSha256 !== selection.headSha256 || !observedHead || (observedHead.kind === "file" ? sha2562(observedHead.bytes) : null) !== selection.headSha256))
-    throw new OperationalError(
-      "invalid-target",
-      "Module record authority changed during observation."
-    );
-  if (selection.kind !== "selected") return existing(files);
-  const excluded = new Set(
-    Object.keys(selectedControlNames).map(
-      (name) => moduleControlPaths[name]
-    )
-  );
-  const controls = {};
-  for (const [name, path] of Object.entries(moduleControlPaths)) {
-    if (excluded.has(path)) continue;
-    const file2 = files.find((file3) => file3.path === path);
-    if (file2?.kind === "file")
-      controls[name] = new TextDecoder("utf-8", {
-        fatal: true
-      }).decode(file2.bytes);
-  }
-  for (const [name, kind] of Object.entries(selectedControlNames)) {
-    if (selection.records.has(kind))
-      controls[name] = selectedControl(
-        selection,
-        kind
-      ).text;
-  }
-  const selectedControls = selectedControlEvidence(selection);
+  const expected = new Map(files.map((file2) => [file2.path, byteDigest(file2)]));
   return {
-    kind: "selected",
-    controls,
-    selectedControls,
-    read: {
-      kind: "selected",
-      shape: {
-        kind: "selected",
-        ...selectedControls
-      },
-      coverage: "selected-record-controls",
-      diagnostics: [],
-      evidence: selection.evidence,
-      selectedControls,
-      records: [...selection.records].map(([kind, value]) => ({ kind, value })),
-      readiness: {
-        mutation: "not-implemented",
-        prompt: "morning-maintenance-only"
+    read,
+    async revalidate() {
+      const current = await observeControlFiles(root, recordAuthorityPaths);
+      const selection = readRecordAuthority(moduleCode, current);
+      if (selection.kind !== "canonical" || selection.headSha256 !== headSha256)
+        throw authorityChanged();
+      for (const path of paths) {
+        if (recordAuthorityPaths.includes(path)) continue;
+        const [file2] = await observeControlFiles(root, [path]);
+        if (byteDigest(file2) !== expected.get(path))
+          throw new OperationalError(
+            "invalid-target",
+            `Canonical Module input changed during preparation at ${path}.`
+          );
       }
+      const after = readRecordAuthority(
+        moduleCode,
+        await observeControlFiles(root, recordAuthorityPaths)
+      );
+      if (after.kind !== "canonical" || after.headSha256 !== headSha256)
+        throw authorityChanged();
     }
   };
 }
-var selectedControlNames;
-var init_read_module_control_view = __esm({
-  "src/mounted/read-module-control-view.ts"() {
+async function observeGenerationFiles(root, moduleCode, files) {
+  const head = files.find(({ path }) => path === moduleHeadPath);
+  if (head?.kind !== "file") return [];
+  const parsed = readStrictJson(head.bytes, head.path);
+  if (parsed.kind !== "read" || !validateHead(parsed.value) || parsed.value.moduleCode !== moduleCode)
+    return [];
+  const { generation } = parsed.value;
+  const prefix = `.academic-os/control-generations/${generation.id}/`;
+  if (generation.file !== `${prefix}generation.json`) return [];
+  const [manifest] = await observeControlFiles(root, [generation.file]);
+  if (!manifest) return [generation.file];
+  files.push(manifest);
+  if (manifest.kind !== "file" || sha2562(manifest.bytes) !== generation.byteSha256)
+    return [generation.file];
+  const body = readStrictJson(manifest.bytes, manifest.path);
+  if (body.kind !== "read") return [generation.file];
+  const value = body.value;
+  const controls = generation.schema === moduleDataGenerationSchemaId && validateModuleDataGeneration(value) ? value.controls : generation.schema === generationSchemaId && validateGeneration(value) ? value.controls : [];
+  if (controls.length > moduleDataRoles.length + 1)
+    throw new OperationalError(
+      "invalid-target",
+      "Canonical generation declares more controls than supported roles."
+    );
+  const paths = [
+    ...new Set(
+      controls.filter(
+        ({ file: file2 }) => safeRelativePath(file2) && file2 !== "generation.json"
+      ).map(({ file: file2 }) => prefix + file2)
+    )
+  ];
+  files.push(...await observeControlFiles(root, paths));
+  return [generation.file, ...paths];
+}
+function byteDigest(file2) {
+  return file2?.kind === "file" ? sha2562(file2.bytes) : file2?.kind;
+}
+function authorityChanged() {
+  return new OperationalError(
+    "invalid-target",
+    "Module record authority changed during observation."
+  );
+}
+var init_read_mounted_canonical_generation = __esm({
+  "src/mounted/read-mounted-canonical-generation.ts"() {
     "use strict";
-    init_control_paths();
-    init_controls();
     init_authority_paths();
     init_canonical_json();
+    init_supported_controls();
+    init_read_controls();
+    init_record_selection();
+    init_safe_relative_path();
+    init_schema_registry();
+    init_strict_json();
     init_operational_error();
     init_observe_module_controls();
-    init_read_mounted_record_selection();
-    init_read_selected_control();
-    selectedControlNames = {
-      definition: "definition",
-      sourceMap: "source-map",
-      taskRegister: "task-register",
-      textbookRegister: "textbook-register"
-    };
   }
 });
 
@@ -27033,9 +26525,10 @@ __export(prepare_canonical_exports, {
   readCanonicalPreparation: () => readCanonicalPreparation
 });
 async function readCanonicalPreparation(input, selection, requested) {
-  const { read } = await readModuleControlView(input.moduleRoot, {
+  const { read, revalidate } = await readMountedCanonicalGeneration({
+    root: input.moduleRoot,
     moduleCode: input.moduleCode,
-    entries: await inventoryDirectory(input.moduleRoot)
+    headSha256: selection.headSha256
   });
   const head = read.evidence.find(({ path }) => path === moduleHeadPath);
   if (read.kind !== "canonical")
@@ -27147,7 +26640,8 @@ async function readCanonicalPreparation(input, selection, requested) {
       knownGaps: profile.gaps
     },
     candidates,
-    unresolved
+    unresolved,
+    revalidate
   };
 }
 function moduleData(read, role) {
@@ -27162,8 +26656,7 @@ var init_prepare_canonical = __esm({
   "src/cheatsheet/prepare-canonical.ts"() {
     "use strict";
     init_authority_paths();
-    init_inventory_mounted_module();
-    init_read_module_control_view();
+    init_read_mounted_canonical_generation();
   }
 });
 
@@ -29598,8 +29091,8 @@ init_control_document();
 init_definition_shape();
 import { createHash as createHash4 } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat as lstat5, opendir, realpath as realpath3 } from "node:fs/promises";
-import { extname, join as join5, posix as posix2 } from "node:path";
+import { lstat as lstat4, opendir, realpath as realpath3 } from "node:fs/promises";
+import { extname, join as join4, posix as posix2 } from "node:path";
 
 // src/conformance/markdown-control-helpers.ts
 function validateHeadingSubsequence(source, expected) {
@@ -29908,9 +29401,9 @@ async function inventorySources(moduleRoot, mapped) {
   const unmappedFiles = [];
   const gaps = [];
   async function visit3(relativePath) {
-    const path = join5(root, relativePath);
+    const path = join4(root, relativePath);
     try {
-      if (!(await lstat5(path)).isDirectory()) {
+      if (!(await lstat4(path)).isDirectory()) {
         gaps.push(relativePath);
         return;
       }
@@ -29943,17 +29436,12 @@ async function prepareCheatsheet(input) {
     if (requested2 === "") throw new Error("An assessment name is required.");
     const { readCanonicalPreparation: readCanonicalPreparation2 } = await Promise.resolve().then(() => (init_prepare_canonical(), prepare_canonical_exports));
     const { moduleControlPaths: moduleControlPaths2 } = await Promise.resolve().then(() => (init_control_paths(), control_paths_exports));
-    const { candidates: candidates2, unresolved: unresolved2, ...context } = await readCanonicalPreparation2(input, selection, requested2);
+    const { candidates: candidates2, unresolved: unresolved2, revalidate, ...context } = await readCanonicalPreparation2(input, selection, requested2);
     const observed2 = await observeSources(input.moduleRoot, candidates2, [
       ...context.controls.map(({ path }) => path),
       ...Object.values(moduleControlPaths2)
     ]);
-    const current = await readMountedRecordSelection2(
-      input.moduleRoot,
-      input.moduleCode
-    );
-    if (current.kind !== "canonical" || current.headSha256 !== selection.headSha256)
-      throw new Error("Module record authority changed during observation.");
+    await revalidate();
     const remaining = [...unresolved2, ...observed2.unresolved];
     return {
       status: remaining.length > 0 ? "needs-choice" : "context-discovered",
@@ -30138,18 +29626,18 @@ function declaredCandidates({
 }
 
 // src/cheatsheet/portable-release.ts
-import { execFile as execFile3 } from "node:child_process";
+import { execFile as execFile2 } from "node:child_process";
 import {
   mkdtemp,
   mkdir,
   readFile as readFile7,
-  readdir as readdir3,
+  readdir as readdir2,
   rm,
   writeFile as writeFile2
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join as join9 } from "node:path";
-import { promisify as promisify3 } from "node:util";
+import { basename, join as join8 } from "node:path";
+import { promisify as promisify2 } from "node:util";
 
 // src/cheatsheet/structure.ts
 var explanationArguments = { Proof: 1, Worked: 4, QuestionPart: 5 };
@@ -30239,17 +29727,17 @@ function assertCheatsheetParagraphStructure(source) {
 
 // src/cheatsheet/retained-build.ts
 import { copyFile, readFile as readFile5, writeFile } from "node:fs/promises";
-import { join as join6 } from "node:path";
+import { join as join5 } from "node:path";
 async function retainCheatsheetBuild(input) {
   const copy = async (from, path) => {
-    await copyFile(from, join6(input.destination, path));
+    await copyFile(from, join5(input.destination, path));
     return {
       path,
-      sha256: sha256Bytes(await readFile5(join6(input.destination, path)))
+      sha256: sha256Bytes(await readFile5(join5(input.destination, path)))
     };
   };
   const save = async (body, path) => {
-    await writeFile(join6(input.destination, path), body, { flag: "wx" });
+    await writeFile(join5(input.destination, path), body, { flag: "wx" });
     return { path, sha256: sha256Bytes(Buffer.from(body, "utf8")) };
   };
   const artifacts = {
@@ -30281,12 +29769,12 @@ async function retainCheatsheetBuild(input) {
 }
 
 // src/cheatsheet/portable-build.ts
-import { execFile as execFile2 } from "node:child_process";
-import { promisify as promisify2 } from "node:util";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 // src/compilation/portable-latex.ts
 import { readFile as readFile6, realpath as realpath4 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute4, join as join7, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
+import { dirname as dirname2, isAbsolute as isAbsolute4, join as join6, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
 async function observePortableLatex(input) {
   const { root, filename } = input;
   const workspace = dirname2(root);
@@ -30294,9 +29782,9 @@ async function observePortableLatex(input) {
     PATH: input.toolPath,
     HOME: workspace,
     TMPDIR: workspace,
-    TEXMFHOME: join7(workspace, "texmf-home"),
-    TEXMFCONFIG: join7(workspace, "texmf-config"),
-    TEXMFVAR: join7(workspace, "texmf-var"),
+    TEXMFHOME: join6(workspace, "texmf-home"),
+    TEXMFCONFIG: join6(workspace, "texmf-config"),
+    TEXMFVAR: join6(workspace, "texmf-var"),
     openin_any: "p",
     openout_any: "p",
     shell_escape: "f"
@@ -30345,14 +29833,14 @@ async function observePortableLatex(input) {
     `./${filename}`
   ]);
   const recorder = await (input.readRecorder ?? readFile6)(
-    join7(root, "aux", filename.replace(/\.tex$/u, ".fls"))
+    join6(root, "aux", filename.replace(/\.tex$/u, ".fls"))
   );
   const recordedPaths = new TextDecoder("utf-8", {
     fatal: true,
     ignoreBOM: true
   }).decode(recorder);
   const buildRoot = await realpath4(root);
-  const source = await realpath4(join7(root, filename));
+  const source = await realpath4(join6(root, filename));
   const inputs = /* @__PURE__ */ new Set();
   for (const line2 of recordedPaths.split(/\r?\n/u)) {
     if (!line2.startsWith("INPUT ")) continue;
@@ -30381,7 +29869,7 @@ function within(directory, path) {
 // src/cheatsheet/toolchain.ts
 import { accessSync, constants as constants2 } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, join as join8 } from "node:path";
+import { delimiter, join as join7 } from "node:path";
 var cheatsheetExecutables = [
   "latexmk",
   "kpsewhich",
@@ -30393,7 +29881,7 @@ var cheatsheetExecutables = [
 ];
 function cheatsheetExecutablePath(env = process.env) {
   if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
-  const dependencies = join8(
+  const dependencies = join7(
     homedir(),
     ".cache/codex-runtimes/codex-primary-runtime/dependencies"
   );
@@ -30402,18 +29890,18 @@ function cheatsheetExecutablePath(env = process.env) {
       [
         ...(env.PATH ?? "").split(delimiter),
         ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
-        join8(dependencies, "bin/override"),
-        join8(dependencies, "bin/fallback"),
-        join8(dependencies, "native/poppler/poppler/bin"),
-        join8(homedir(), "Library/TinyTeX/bin/universal-darwin"),
-        join8(homedir(), ".TinyTeX/bin/universal-darwin")
+        join7(dependencies, "bin/override"),
+        join7(dependencies, "bin/fallback"),
+        join7(dependencies, "native/poppler/poppler/bin"),
+        join7(homedir(), "Library/TinyTeX/bin/universal-darwin"),
+        join7(homedir(), ".TinyTeX/bin/universal-darwin")
       ].filter(Boolean)
     )
   ].join(delimiter);
 }
 function findCheatsheetExecutable(executable, env = process.env) {
   for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
-    const path = join8(directory, executable);
+    const path = join7(directory, executable);
     try {
       accessSync(path, constants2.X_OK);
       return path;
@@ -30432,7 +29920,7 @@ function requireCheatsheetExecutable(executable) {
 }
 
 // src/cheatsheet/portable-build.ts
-var run = promisify2(execFile2);
+var run = promisify(execFile);
 async function compilePortableSource(root, filename) {
   const evidence = await observePortableLatex({
     root,
@@ -30449,7 +29937,7 @@ async function compilePortableSource(root, filename) {
 }
 
 // src/cheatsheet/portable-release.ts
-var run2 = promisify3(execFile3);
+var run2 = promisify2(execFile2);
 async function command(executable, arguments_, cwd) {
   const result = await run2(
     requireCheatsheetExecutable(executable),
@@ -30513,18 +30001,18 @@ function fontsAreEmbedded(pdffonts) {
 }
 async function renderedDigests(root, pdf, prefix) {
   await command("pdftoppm", ["-png", "-r", "180", pdf, prefix], root);
-  const names = (await readdir3(root)).filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")).sort();
+  const names = (await readdir2(root)).filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")).sort();
   return Promise.all(
-    names.map(async (name) => sha256Bytes(await readFile7(join9(root, name))))
+    names.map(async (name) => sha256Bytes(await readFile7(join8(root, name))))
   );
 }
 async function assertRenderedColor(root, pdf, pageCount, layout) {
   await command("pdftoppm", ["-r", "90", pdf, "color-proof"], root);
-  const names = (await readdir3(root)).filter((name) => /^color-proof-\d+\.ppm$/u.test(name)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
+  const names = (await readdir2(root)).filter((name) => /^color-proof-\d+\.ppm$/u.test(name)).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
   if (names.length !== pageCount)
     throw new Error("Incomplete PDF color render.");
   for (const [index, name] of names.entries()) {
-    const raster = await readFile7(join9(root, name));
+    const raster = await readFile7(join8(root, name));
     const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(
       raster.subarray(0, 64).toString("ascii")
     );
@@ -30571,34 +30059,34 @@ async function verifyPortableCheatsheetRelease(input) {
   }
   if (input.evidenceDestination !== void 0)
     await mkdir(input.evidenceDestination);
-  const workspace = await mkdtemp(join9(tmpdir(), "cheatsheet-portable-"));
+  const workspace = await mkdtemp(join8(tmpdir(), "cheatsheet-portable-"));
   try {
-    const buildRoot = join9(workspace, "build");
-    const referenceRoot = join9(workspace, "reference");
-    const renderRoot = join9(workspace, "renders");
+    const buildRoot = join8(workspace, "build");
+    const referenceRoot = join8(workspace, "reference");
+    const renderRoot = join8(workspace, "renders");
     const texName = basename(input.filename);
     if (!texName.endsWith(".tex")) {
       throw new Error("Release filename must end in .tex.");
     }
     const builtPdfName = texName.replace(/\.tex$/u, ".pdf");
     await Promise.all([
-      mkdir(join9(buildRoot, "aux"), { recursive: true }),
+      mkdir(join8(buildRoot, "aux"), { recursive: true }),
       mkdir(referenceRoot),
       mkdir(renderRoot)
     ]);
-    const referencePdf = join9(referenceRoot, "released.pdf");
+    const referencePdf = join8(referenceRoot, "released.pdf");
     await Promise.all([
-      writeFile2(join9(buildRoot, texName), input.source, "utf8"),
+      writeFile2(join8(buildRoot, texName), input.source, "utf8"),
       writeFile2(referencePdf, input.releasedPdf)
     ]);
     const recordedInputs = await compilePortableSource(buildRoot, texName);
     const latexLog = await readFile7(
-      join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+      join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       "utf8"
     );
     if ((input.requiredLabels?.length ?? 0) > 0) {
       const auxiliary = await readFile7(
-        join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+        join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
         "utf8"
       );
       const compiledLabels = new Set(
@@ -30645,7 +30133,7 @@ async function verifyPortableCheatsheetRelease(input) {
           "Isolated build must declare a native size within its layout constraints."
         );
     }
-    const builtPdf = join9(buildRoot, builtPdfName);
+    const builtPdf = join8(buildRoot, builtPdfName);
     const fontXml = await command(
       "pdftohtml",
       [
@@ -30744,16 +30232,16 @@ async function verifyPortableCheatsheetRelease(input) {
       );
     }
     const builtPdfBytes = await readFile7(builtPdf);
-    const renderPaths = async (prefix) => (await readdir3(renderRoot)).filter(
+    const renderPaths = async (prefix) => (await readdir2(renderRoot)).filter(
       (name) => name.startsWith(`${prefix}-`) && name.endsWith(".png")
-    ).sort((a, b) => a.localeCompare(b, void 0, { numeric: true })).map((name) => join9(renderRoot, name));
+    ).sort((a, b) => a.localeCompare(b, void 0, { numeric: true })).map((name) => join8(renderRoot, name));
     const buildEvidence = input.evidenceDestination === void 0 ? void 0 : await retainCheatsheetBuild({
       destination: input.evidenceDestination,
-      source: join9(buildRoot, texName),
+      source: join8(buildRoot, texName),
       pdf: builtPdf,
       releasedPdf: referencePdf,
-      aux: join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
-      log: join9(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+      aux: join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+      log: join8(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       pdfInfo: pdfinfo,
       fontXml,
       fullXml,
@@ -30789,7 +30277,7 @@ async function verifyPortableCheatsheetRelease(input) {
     };
     if (input.evidenceDestination !== void 0)
       await writeFile2(
-        join9(input.evidenceDestination, "verification.json"),
+        join8(input.evidenceDestination, "verification.json"),
         `${JSON.stringify(verification, null, 2)}
 `,
         { flag: "wx" }
@@ -30798,7 +30286,7 @@ async function verifyPortableCheatsheetRelease(input) {
   } catch (error) {
     if (input.evidenceDestination !== void 0)
       await writeFile2(
-        join9(input.evidenceDestination, "failure.json"),
+        join8(input.evidenceDestination, "failure.json"),
         JSON.stringify({
           error: error instanceof Error ? error.message : String(error)
         }),
@@ -30812,16 +30300,16 @@ async function verifyPortableCheatsheetRelease(input) {
 
 // src/cheatsheet/review-package.ts
 import { randomUUID } from "node:crypto";
-import { lstat as lstat7, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname5, join as join12 } from "node:path";
+import { lstat as lstat6, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname5, join as join11 } from "node:path";
 
 // src/cheatsheet/package-publication.ts
-import { mkdir as mkdir3, readFile as readFile9, readdir as readdir5, realpath as realpath5 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname4, join as join11, resolve as resolve4 } from "node:path";
+import { mkdir as mkdir3, readFile as readFile9, readdir as readdir4, realpath as realpath5 } from "node:fs/promises";
+import { basename as basename2, dirname as dirname4, join as join10, resolve as resolve4 } from "node:path";
 
 // src/mounted/seed-target-state.ts
-import { lstat as lstat6, mkdir as mkdir2, readFile as readFile8, readdir as readdir4, writeFile as writeFile3 } from "node:fs/promises";
-import { dirname as dirname3, isAbsolute as isAbsolute5, join as join10, relative as relative4, resolve as resolve3 } from "node:path";
+import { lstat as lstat5, mkdir as mkdir2, readFile as readFile8, readdir as readdir3, writeFile as writeFile3 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute5, join as join9, relative as relative4, resolve as resolve3 } from "node:path";
 
 // src/conformance/contextual-structure.ts
 init_artifact_homes();
@@ -31042,7 +30530,345 @@ init_definition_shape();
 init_source_map();
 init_value_shape();
 init_validate_definition();
-init_controls();
+
+// src/controls/activity-packets.ts
+var import_ajv3 = __toESM(require_ajv(), 1);
+init_schemas();
+init_canonical_json();
+init_schemas2();
+init_module_data_formats();
+init_strict_json();
+var ajv3 = new import_ajv3.Ajv({ strict: true, allErrors: true });
+ajv3.addFormat("module-calendar-date", moduleCalendarDate);
+ajv3.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
+ajv3.addFormat("publication-base64", canonicalBase64);
+for (const schema of [...controlSchemas, ...activitySchemas])
+  ajv3.addSchema(schema);
+
+// src/controls/index.ts
+init_canonical_json();
+
+// src/controls/detect-control-shape.ts
+init_read_controls();
+
+// src/controls/index.ts
+init_supported_controls();
+
+// src/controls/activity-closure.ts
+init_canonical_json();
+init_read_controls();
+
+// src/controls/activity-registry.ts
+init_canonical_json();
+var activityProcedureRegistry = [
+  {
+    bindingId: "retained-teaching-b7c02313d12d84eb",
+    moduleCode: "CC0001",
+    procedureSha256: "b7c02313d12d84eb98106ac08a027d97c3b42d0506e36f3c50b592e23e8d9d8f",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-f51e5b6a849698e9",
+    moduleCode: "MH1100",
+    procedureSha256: "f51e5b6a849698e987d355a17acd1c0d7f108e1ba70c0edb304c8544a58466bb",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-9607e8d9f95507c9",
+    moduleCode: "MH1200",
+    procedureSha256: "9607e8d9f95507c9595ef6a689fb6fc67f057583a756380594d0072a606b391f",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-a9ce79b445e9ddda",
+    moduleCode: "MH1300",
+    procedureSha256: "a9ce79b445e9ddda608cbb1a1bb642c51028ad486790ee0fcf1c247991e41eba",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-acbb6bfa23f3e388",
+    moduleCode: "PH1104",
+    procedureSha256: "acbb6bfa23f3e38861076620b6018b72430743871274b3d5da940f4591518233",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-0214ed5838795627",
+    moduleCode: "PH1198",
+    procedureSha256: "0214ed583879562741b6cffcdcab0b8354ce37b326ccae73d62b39fb8ed062d3",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-c7cb155a6a6b77ba",
+    moduleCode: "PS0001",
+    procedureSha256: "c7cb155a6a6b77ba9a7976cfee331e4476ec5df3164db0e8452515ced6fc1773",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-4b0c33a277d482d0",
+    moduleCode: "CC0003",
+    procedureSha256: "4b0c33a277d482d0d24594dd05acf60d9f6e349e87a62c2fd95ccde1e19002cb",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-ed780c5a74530194",
+    moduleCode: "CC0015",
+    procedureSha256: "ed780c5a745301946687236c9cc9cf13b7067d78cafcfeef50fa0697f8077888",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-f7234b941b6e26c7",
+    moduleCode: "CL0101",
+    procedureSha256: "f7234b941b6e26c7b7459310a39fc6ecf8f70bed92acb971240abdf74b4d4a1e",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-dce461f6afe476ff",
+    moduleCode: "MH1101",
+    procedureSha256: "dce461f6afe476fff8c07cb38f91cc0eb95a2c4766f9b8716966a8717cb7bee1",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-0c925aab4bc650f7",
+    moduleCode: "MH1201",
+    procedureSha256: "0c925aab4bc650f7ef6c53d1feacd5d2b502f61401e741b5c4efe52f937ead1c",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-c257c6609a8dc1e0",
+    moduleCode: "MH2220",
+    procedureSha256: "c257c6609a8dc1e0eccc8d43e995b63cfac36593181e3218993ff108eb335717",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-e76be7fe327087d7",
+    moduleCode: "PH1106",
+    procedureSha256: "e76be7fe327087d7b0f2ce5b83f3637b726be6987be6ece231bf51fb562be80a",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-aafea210b40b6156",
+    moduleCode: "PH1107",
+    procedureSha256: "aafea210b40b6156dd5a942e3183bf52ea6d7434d30888304e20c327c4825a90",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-7a782a2e7c912b24",
+    moduleCode: "PS0002",
+    procedureSha256: "7a782a2e7c912b249336a12ea1df22f8d94ee2b2fbf2db032d08b362816907f5",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-0e978669a40008f7",
+    moduleCode: "CC0006",
+    procedureSha256: "0e978669a40008f7c6e7f9bbf87f93462658397601221891039f15aeaa0bd210",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-9a4e411834d08663",
+    moduleCode: "MH2100",
+    procedureSha256: "9a4e411834d08663e20e502b6bef465a2d9f2bd6353b97f920a5fbe6c7e73e88",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-996cc61c9a433470",
+    moduleCode: "MH2500",
+    procedureSha256: "996cc61c9a4334700b04e364b586a48e9b1b99902142606529f10206e4d9e5a6",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-4642388804a1716a",
+    moduleCode: "MH3210",
+    procedureSha256: "4642388804a1716ab4472087810766331dc8d0d042fd9835286b221a4dee990a",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-9997b035ef02b7e2",
+    moduleCode: "MH3220",
+    procedureSha256: "9997b035ef02b7e27b94bad8e1a43a18c10ec3183e4bdda0c7e34396710155ce",
+    revisionRule: "contiguous-block-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "retained-teaching-4b623aea7738941d",
+    moduleCode: "ML0004",
+    procedureSha256: "4b623aea7738941d48e3662c88909dc7a84fc3b574566d4668f64f08d48da259",
+    revisionRule: "single-topic-revision",
+    sharedId: "retained-teaching-preferences",
+    sharedVersion: "registry-1",
+    sharedSha256: "16ff374b02edb0878a85140abfb4fe716a95a0e08ea25967595f00e6a1d15bd9",
+    local: "absent",
+    revisionOutput: "native-note-or-verified-reuse",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "synthetic-retained-revision-1",
+    moduleCode: "ABCD1234A",
+    procedureSha256: "efac3f583add0914d4a1149e5868bc7e46cb8ffbce14b0876bc07af0aaee9a64",
+    revisionRule: "single-topic-revision",
+    sharedId: "synthetic-preferences",
+    sharedVersion: "1",
+    sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
+    local: "absent",
+    revisionOutput: "not-required",
+    scope: "generated-control-evidence-only"
+  },
+  {
+    bindingId: "synthetic-retained-block-revision-1",
+    moduleCode: "ABCD1234A",
+    procedureSha256: "5a89449895056d4f34a75474f33748a8ce3b4d930b434bfdd505118ccef8382c",
+    revisionRule: "contiguous-block-revision",
+    sharedId: "synthetic-preferences",
+    sharedVersion: "1",
+    sharedSha256: "3af0dd0a837456da9e019a7ee2b61631404e0600535dc0bca815c56065418a9f",
+    local: "absent",
+    revisionOutput: "not-required",
+    scope: "generated-control-evidence-only"
+  }
+];
+var activityRegistryDigest = digest2(activityProcedureRegistry);
+
+// src/controls/activity-preparation.ts
+init_canonical_json();
+
+// src/controls/activity-evidence.ts
+init_canonical_json();
+
+// src/controls/activity-closeout.ts
+init_canonical_json();
+init_validate_module_graph();
+
+// src/controls/module-activity.ts
+init_canonical_json();
+
+// src/controls/index.ts
+init_read_controls();
+
+// src/migration/module-records.ts
 init_record_selection();
 var legacyRecords = [
   ["definition", writtenControlPaths.definition],
@@ -31068,13 +30894,16 @@ var moduleRecordPreviewPaths = [
 var import_ajv4 = __toESM(require_ajv(), 1);
 init_definition_shape();
 init_validate_definition();
-init_controls();
 init_record_selection();
 init_schema_registry();
 
+// src/mounted/ensure-materialized.ts
+init_operational_error();
+import { execFile as execFile3 } from "node:child_process";
+import { promisify as promisify3 } from "node:util";
+var executeFile = promisify3(execFile3);
+
 // src/migration/record-activation-snapshot.ts
-init_controls();
-init_ensure_materialized();
 init_observe_module_controls();
 init_operational_error();
 
@@ -31198,9 +31027,15 @@ function isCanonicalBase64(source) {
   return Buffer.from(source, "base64").toString("base64") === source;
 }
 
+// src/mounted/resolve-target.ts
+init_is_contained_by();
+init_operational_error();
+
+// src/mounted/resolve-configured-roots.ts
+init_operational_error();
+init_is_contained_by();
+
 // src/mounted/seed-target-state.ts
-init_ensure_materialized();
-init_inventory_mounted_module();
 init_operational_error();
 
 // src/mounted/read-module-controls.ts
@@ -31208,8 +31043,16 @@ init_control_paths();
 init_operational_error();
 init_is_contained_by();
 
+// src/mounted/read-module-control-view.ts
+init_control_paths();
+init_authority_paths();
+init_canonical_json();
+init_operational_error();
+init_observe_module_controls();
+init_read_mounted_record_selection();
+init_read_selected_control();
+
 // src/mounted/seed-target-state.ts
-init_read_module_control_view();
 init_read_selected_control();
 async function createSeedOperation(root, operation) {
   const path = containedSeedPath(root, operation.path);
@@ -31222,7 +31065,7 @@ async function createSeedOperation(root, operation) {
 }
 async function optionalLstat(path) {
   try {
-    return await lstat6(path);
+    return await lstat5(path);
   } catch (error) {
     if (isNodeError(error) && error.code === "ENOENT") return void 0;
     throw error;
@@ -31246,7 +31089,7 @@ function isNodeError(error) {
 // src/cheatsheet/package-publication.ts
 async function publishCheatsheetPackage(staging, destination, checkpoint) {
   const requested = resolve4(destination);
-  const root = join11(await realpath5(dirname4(requested)), basename2(requested));
+  const root = join10(await realpath5(dirname4(requested)), basename2(requested));
   await mkdir3(root);
   const identities = /* @__PURE__ */ new Map();
   try {
@@ -31273,7 +31116,7 @@ async function publishCheatsheetPackage(staging, destination, checkpoint) {
   }
 }
 async function copyTree(staging, destination, path, identities) {
-  for (const entry of (await readdir5(join11(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of (await readdir4(join10(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
     const child = path === "" ? entry.name : `${path}/${entry.name}`;
     await verifyDirectories(identities);
     let operation;
@@ -31282,7 +31125,7 @@ async function copyTree(staging, destination, path, identities) {
       operation = {
         kind: "file",
         path: child,
-        contentsBase64: (await readFile9(join11(staging, child))).toString(
+        contentsBase64: (await readFile9(join10(staging, child))).toString(
           "base64"
         )
       };
@@ -31291,7 +31134,7 @@ async function copyTree(staging, destination, path, identities) {
     await verifyDirectories(identities);
     await createSeedOperation(destination, operation);
     if (operation.kind === "directory") {
-      await recordDirectoryIdentity(join11(destination, child), identities);
+      await recordDirectoryIdentity(join10(destination, child), identities);
       await copyTree(staging, destination, child, identities);
     }
     await verifyDirectories(identities);
@@ -31319,7 +31162,7 @@ async function verifyDirectories(identities) {
 
 // src/cheatsheet/review-package.ts
 async function addFile(input) {
-  const destination = join12(input.root, input.path);
+  const destination = join11(input.root, input.path);
   await mkdir4(dirname5(destination), { recursive: true });
   await writeFile4(destination, input.bytes);
   input.checksums.push(
@@ -31331,7 +31174,7 @@ async function verifyChecksums(root, checksums) {
     const separator = line2.indexOf("  ");
     const expected = line2.slice(0, separator);
     const path = line2.slice(separator + 2);
-    if (sha256Bytes(await readFile10(join12(root, path))) !== expected) {
+    if (sha256Bytes(await readFile10(join11(root, path))) !== expected) {
       throw new Error(`Packaged checksum failed for ${path}.`);
     }
   }
@@ -31344,14 +31187,14 @@ async function createCheatsheetReviewPackage(input) {
   });
   assertCheatsheetReleaseReady(evidence);
   try {
-    await lstat7(input.destination);
+    await lstat6(input.destination);
     throw new Error("Review package destination already exists.");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
   const parent = dirname5(input.destination);
   await mkdir4(parent, { recursive: true });
-  const staging = join12(parent, `.cheatsheet-review-${randomUUID()}`);
+  const staging = join11(parent, `.cheatsheet-review-${randomUUID()}`);
   await mkdir4(staging);
   try {
     const checksums = [];
@@ -31459,10 +31302,10 @@ async function createCheatsheetReviewPackage(input) {
     const verification = await verifyPortableCheatsheetRelease({
       requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
       source: decodeCheatsheetText(
-        await readFile10(join12(staging, texName)),
+        await readFile10(join11(staging, texName)),
         texName
       ),
-      releasedPdf: await readFile10(join12(staging, pdfName)),
+      releasedPdf: await readFile10(join11(staging, pdfName)),
       filename: texName,
       constraints: evidence.manifest.constraints,
       requiredLabels: evidence.coverage.flatMap(
@@ -31479,14 +31322,14 @@ async function createCheatsheetReviewPackage(input) {
     });
     checksums.sort();
     await writeFile4(
-      join12(staging, "SHA256SUMS"),
+      join11(staging, "SHA256SUMS"),
       `${checksums.join("\n")}
 `,
       "utf8"
     );
     await verifyChecksums(staging, checksums);
     await writeFile4(
-      join12(staging, "README.md"),
+      join11(staging, "README.md"),
       `# Cheatsheet review package
 
 This exact package passed isolated compilation and release comparison. Recompile its single dependency-free top-level release source from this directory:

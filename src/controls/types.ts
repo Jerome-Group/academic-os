@@ -1,9 +1,9 @@
 import type { SourceMapUnitEntry } from "../conformance/source-map.js";
-import type { ModuleHead } from "./generated/module-head-1.js";
 import type { ControlGeneration } from "./generated/control-generation-1.js";
-import type { ModuleIdentity } from "./generated/module-identity-1.js";
 import type { ModuleDataGeneration } from "./generated/control-generation-2.js";
+import type { ModuleIdentity } from "./generated/module-identity-1.js";
 import type { SupportedModuleData } from "./generated/supported-controls.js";
+import type { CanonicalModuleHead } from "./module-head.js";
 
 export type CanonicalControl =
   | {
@@ -100,7 +100,7 @@ export type ControlRead =
       readonly kind: "canonical";
       readonly shape: {
         readonly kind: "canonical";
-        readonly head: ModuleHead;
+        readonly head: CanonicalModuleHead;
         readonly generation: ControlGeneration | ModuleDataGeneration;
       };
       readonly evidence: readonly ControlEvidence[];

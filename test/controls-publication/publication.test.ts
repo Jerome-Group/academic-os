@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readControls } from "../../src/controls/index.js";
 import {
   decodeBundle,
   generationFiles,
@@ -10,7 +11,10 @@ import {
   freezeBytes,
   thawBytes,
 } from "../../src/controls-publication/codec.js";
-import { readControls } from "../../src/controls/index.js";
+import { PublicationFailure } from "../../src/controls-publication/failure.js";
+import { requireGeneratedPublicationPredecessor } from "../../src/controls-publication/publication-reader.js";
+import { headPath, moduleCode } from "../controls/fixtures.js";
+import { contract9Fixture } from "../controls/module-data-fixtures.js";
 import { publicationFixture } from "./fixtures.js";
 
 describe("publication wire bytes and complete graph", () => {
@@ -46,6 +50,35 @@ describe("publication wire bytes and complete graph", () => {
     assert.deepEqual(
       thawBytes(freezeBytes(fixture.bundleBytes)),
       fixture.bundleBytes,
+    );
+  });
+  it("writes a Contract 8 head and refuses a valid Contract 9 predecessor", () => {
+    const fixture = publicationFixture();
+    const aggregate = moduleAggregate(fixture.identity);
+    const files = generationFiles(
+      decodeBundle(fixture.bundleBytes, aggregate),
+      aggregate,
+      "generated-contract-eight",
+    );
+    const generated = files.find(({ path }) => path === headPath);
+    assert.ok(generated);
+    const head = JSON.parse(Buffer.from(thawBytes(generated.bytes)).toString());
+    assert.equal(head.$schema, "urn:academic-os:module-head:1");
+    assert.equal(head.contractVersion, 8);
+    requireGeneratedPublicationPredecessor(thawBytes(generated.bytes));
+
+    const contract9 = contract9Fixture();
+    const selected = readControls({ moduleCode, files: contract9 });
+    assert.ok(selected.kind === "canonical");
+    assert.equal(selected.shape.head.contractVersion, 9);
+    const predecessor = contract9.find(({ path }) => path === headPath);
+    assert.ok(predecessor);
+    assert.throws(
+      () => requireGeneratedPublicationPredecessor(predecessor.bytes),
+      (error: unknown) =>
+        error instanceof PublicationFailure &&
+        error.result.kind === "refused" &&
+        error.result.code === "unsupported-effect",
     );
   });
   it("preserves supported v2 schemas in generation references and keeps verification unavailable", () => {

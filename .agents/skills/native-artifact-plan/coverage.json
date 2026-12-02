@@ -13,12 +13,12 @@
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
     "src/controls-publication/schema.ts": "8ea68e9cf19ccd55e4ece59edba3c967eb5f1c14",
     "src/controls-publication/schemas/native-source-contract-1.schema.json": "d4fa298dc3362d47c13c4a3f6b5f68b511a1260a",
-    "src/controls/schema-registry.ts": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5",
+    "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/migration/archived-controller-projections.ts": "8ca27e71e5f644da025450eeb23cad99db8ed738",
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "1493bcb133d3db7425012fbf8cbd8ed39a6651ee",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
     "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -31,7 +31,7 @@
     "src/contract/universal-structure.ts": "7cb20b3ba12125c1dfa08bdc3c8e5cf779aff755",
     "src/controls/authority-paths.ts": "bf22d4717f622523601b36ebb5d22383f6943956",
     "src/controls/canonical-json.ts": "990e94441e4ffce0c9632de5dcb486546d885bf4",
-    "src/controls/generated/schemas.ts": "0c11486ec98fdc74c733b7154880be4f1aff974e",
+    "src/controls/generated/schemas.ts": "047bc07ec203bcc9508bbba6ded6cb4b2a65b85e",
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
     "src/migration/native-artifact-plan/compile.ts": "8a6de461020d717dba3c638c2124a4999105dbc4",
     "src/migration/native-artifact-plan/input.ts": "60fc094c11c5ae0187eb185d1679c57f255369c9",
@@ -51,12 +51,33 @@
     "src/naming/schema-registry.ts": "b8d945aa1ccd05bdf5efaaf34b834968b93b36a6",
     "src/naming/unicode.ts": "68148f1b638881329f9a55bb6be0e72c0461ebc1",
     "test/migration/native-artifact-plan-cli.test.ts": "cb56e1b61b961506db2ddca35205335e5dc6bb95",
-    "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc"
+    "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc",
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
   },
   "files": {
     "src/naming/temporal-tokens.ts": {
       "gitBlob": "223a1daac188c863605aee346bbd0ca0e5654947",
       "sha256": "c0912d21a0bf28d993a09638ce91e1fa3fde0817299e686250c936f8b0673588"
+    }
+  },
+  "contract9ReaderApplicability": {
+    "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
+    "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
+    "classification": "The compiled schema catalog adds a reader schema and the command catalog changes reader descriptions. The guarded native planning and review ownership rules retain their prior behavior.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+      "src/controls/generated/schemas.ts": "0c11486ec98fdc74c733b7154880be4f1aff974e",
+      "src/controls/schema-registry.ts": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/controls/generated/schemas.ts": "047bc07ec203bcc9508bbba6ded6cb4b2a65b85e",
+      "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
+      "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+    },
+    "evidenceSha256": {
+      "guarded-core.log": "828f51d8d7a2417b33465e966722693a941afdecfb165bf6cbf77cfc3c7ea7e1",
+      "guarded-controllers.log": "66873f7ceb3714f098485442b8b339439a42c68bdcf3f0237e8dabcd7da1e72f"
     }
   }
 }

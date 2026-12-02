@@ -4,12 +4,10 @@ import {
 } from "../../controls/authority-paths.js";
 import { sha256 } from "../../controls/canonical-json.js";
 import { moduleDataRoles } from "../../controls/generated/supported-controls.js";
+import { readModuleHead } from "../../controls/module-head.js";
 import { readControls } from "../../controls/read-controls.js";
 import { safeRelativePath } from "../../controls/safe-relative-path.js";
-import {
-  validateHead,
-  validateModuleDataGeneration,
-} from "../../controls/schema-registry.js";
+import { validateModuleDataGeneration } from "../../controls/schema-registry.js";
 import { readStrictJson } from "../../controls/strict-json.js";
 import { recordSnapshot } from "../record-activation-snapshot.js";
 
@@ -29,11 +27,11 @@ export async function observeTransitionGraph(
   authority: NonNullable<Awaited<ReturnType<typeof observeTransitionHead>>>,
 ) {
   const headFile = authority.file;
-  const head = readStrictJson(headFile.bytes, moduleHeadPath);
-  if (head.kind !== "read" || !validateHead(head.value)) return undefined;
+  const head = readModuleHead(headFile);
+  if (head.kind !== "read" || head.value.moduleCode !== moduleCode)
+    return undefined;
   const prefix = `.academic-os/control-generations/${head.value.generation.id}/`;
-  const generationPath = prefix + "generation.json";
-  if (head.value.generation.file !== generationPath) return undefined;
+  const generationPath = head.value.generation.file;
   const generationSnapshot = await recordSnapshot(root, [generationPath]);
   const [generationFile] = generationSnapshot.files;
   if (

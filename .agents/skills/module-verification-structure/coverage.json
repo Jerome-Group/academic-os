@@ -8,7 +8,7 @@
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
     "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
     "src/module-verification/execute-run.ts": "b4aa1698ef38bf12efb10deb02c6a2e70da3c535",
-    "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
+    "src/module-verification/module.ts": "129fe31fdc3cb1e60543ef21f88685ec17bab23f",
     "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
     "src/module-verification/portable-entry.ts": "436123a05bfb7678798bca811f3b0563791da1e0",
     "src/module-verification/read-input.ts": "e5b79321ced59cadcf37b40cd20d373a73de6d5f",
@@ -20,7 +20,37 @@
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "7366eb909ec3fbc4c1e6cd8488bd4c2964d154fd",
-    "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4"
+    "test/module-verification/compile-structure.test.ts": "062d061454b362bd82e8bb4305b42b6796f4dd75",
+    "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4",
+    "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+    "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+  },
+  "contract9ReaderApplicability": {
+    "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
+    "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
+    "classification": "Compilation binds the selected head and generation for both supported versions. The exported Contract 9 kit retains its exact files and requires installed authority.",
+    "previousBindings": {
+      "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
+      "test/module-verification/compile-structure.test.ts": "7366eb909ec3fbc4c1e6cd8488bd4c2964d154fd"
+    },
+    "currentBindings": {
+      "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+      "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+      "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
+      "src/module-verification/module.ts": "129fe31fdc3cb1e60543ef21f88685ec17bab23f",
+      "test/module-verification/compile-structure.test.ts": "062d061454b362bd82e8bb4305b42b6796f4dd75"
+    },
+    "evidenceSha256": {
+      "guarded-compiler.log": "3eda9a25fc17b035cefa31e315de41845291fa95d0748b5e2caf3c716e446b78",
+      "independent-physical-readback.json": "7c156aeed12652be2d81abe31984375072b9ef58f1a43cf2121b3b0020b8d813"
+    },
+    "verifiedApplicablePriorEvidence": {
+      "productRevision": "06c185d03e0a3b21ca198c5eba29e843b40c970f",
+      "evidenceSha256": {
+        "module-verification-structure-normal/tlc.log": "357b8bd5465675675c6a59981a61c1d71a03290773e4940a97f0b81fde6a46ae",
+        "module-verification-structure-changed-kit/tlc.log": "51a128f1d686a030c020a3776baf13bc48ae05595d0be7d4d9f3405398e5b4cc"
+      }
+    }
   }
 }

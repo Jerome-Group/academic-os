@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
     "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -20,7 +20,7 @@
     "src/module-verification/fixed-acceptance-files.ts": "eb26ef23f59134f8e518c4db2dc9888b84775e0b",
     "src/module-verification/individual-review-contexts.ts": "f2c892dc71247b99430107395a9d7172b1693ff6",
     "src/module-verification/latex-authority.ts": "f151a0e7d0fa4e02567b4970ecdc3724a8a418a9",
-    "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
+    "src/module-verification/module.ts": "129fe31fdc3cb1e60543ef21f88685ec17bab23f",
     "src/module-verification/observe-latex-command.ts": "45c5c4e0da0c8e15cfac45d897729ef917e009b4",
     "src/module-verification/observe-structural-check.ts": "b8e8057e49277361c97698a50976904ff1ce3f6d",
     "src/module-verification/observe-workflow-check.ts": "7be79f400e002b38b2821e0f4a15d6d8d05d89eb",
@@ -46,7 +46,39 @@
     "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "7366eb909ec3fbc4c1e6cd8488bd4c2964d154fd",
-    "test/module-verification/individual-review-contexts.test.ts": "46e61f70bc49c0e72a3beffb01474b5b977a8719"
+    "test/module-verification/compile-structure.test.ts": "062d061454b362bd82e8bb4305b42b6796f4dd75",
+    "test/module-verification/individual-review-contexts.test.ts": "46e61f70bc49c0e72a3beffb01474b5b977a8719",
+    "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+    "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+  },
+  "contract9ReaderApplicability": {
+    "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
+    "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
+    "classification": "The packaged and detached runners consume the same exact Contract 9 selected generation under the existing synthetic admission, installed release and run-owner boundaries.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+      "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
+      "test/module-verification/compile-structure.test.ts": "7366eb909ec3fbc4c1e6cd8488bd4c2964d154fd"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+      "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+      "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
+      "src/module-verification/module.ts": "129fe31fdc3cb1e60543ef21f88685ec17bab23f",
+      "test/module-verification/compile-structure.test.ts": "062d061454b362bd82e8bb4305b42b6796f4dd75"
+    },
+    "evidenceSha256": {
+      "guarded-compiler.log": "3eda9a25fc17b035cefa31e315de41845291fa95d0748b5e2caf3c716e446b78",
+      "independent-physical-readback.json": "7c156aeed12652be2d81abe31984375072b9ef58f1a43cf2121b3b0020b8d813"
+    },
+    "verifiedApplicablePriorEvidence": {
+      "productRevision": "06c185d03e0a3b21ca198c5eba29e843b40c970f",
+      "evidenceSha256": {
+        "module-verification-run-normal/tlc.log": "6dcb0e9986626edf4a810477845c055ba46c2ea609a6da6db58ebaa9fc2ff1f3",
+        "module-verification-run-ignore-admission/tlc-exact-invariant.log": "9dcdea6269358870692d8ec86eaf0a3e91516cde3faadfdbf560ed188b65b770"
+      }
+    }
   }
 }

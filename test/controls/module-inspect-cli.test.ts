@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   symlink,
@@ -13,6 +13,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import type { ControlObservation } from "../../src/controls/index.js";
+import { readMountedCanonicalGeneration } from "../../src/mounted/read-mounted-canonical-generation.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 import {
   canonicalFixture,
@@ -24,8 +26,8 @@ import {
   moduleCode,
   sha,
 } from "./fixtures.js";
-import type { ControlObservation } from "../../src/controls/index.js";
 import {
+  contract9Fixture,
   controlFor,
   evidence,
   known,
@@ -78,6 +80,107 @@ async function manifest(root: string) {
 }
 
 describe("read-only module inspection through the compiled CLI", () => {
+  it("reads an exact Contract 9 generation with the portable and configured entry points", async () => {
+    const files = contract9Fixture();
+    const target = await fixture(files);
+    const before = await manifest(target.root);
+    for (const args of [
+      ["inspect", "--root", target.moduleRoot],
+      ["validate", "--config", target.config],
+    ]) {
+      const result = await runCli("module", ...args, "--json");
+      assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.kind, "canonical");
+      assert.equal(report.coverage, "validated-module-data");
+      assert.equal(report.shape.head.schemaVersion, 2);
+      assert.equal(report.shape.head.contractVersion, 9);
+      assert.equal(report.shape.generation.schemaVersion, 2);
+      assert.equal(report.controls.length, 18);
+      assert.equal(report.readiness.migration, "not-implemented");
+    }
+    const head = files.find(({ path }) => path === headPath);
+    assert.ok(head);
+    const mounted = await readMountedCanonicalGeneration({
+      root: target.moduleRoot,
+      moduleCode,
+      headSha256: sha(head.bytes),
+    });
+    assert.ok(mounted.read.kind === "canonical");
+    assert.equal(mounted.read.shape.head.contractVersion, 9);
+    await mounted.revalidate();
+    assert.deepEqual(await manifest(target.root), before);
+  });
+
+  it("refuses inconsistent Contract 9 heads and generation bytes", async () => {
+    const identityOnly = canonicalFixture();
+    const generation = identityOnly.find(({ path }) => path === generationPath);
+    assert.ok(generation);
+    const scenarios = [
+      {
+        files: contract9Fixture(moduleDataFixture(), {
+          $schema: { toString: null },
+        }),
+        code: "unsupported-control-schema",
+      },
+      {
+        files: contract9Fixture(
+          moduleDataFixture().map((item) =>
+            item.path === generationPath
+              ? file(generationPath, '{"$schema":{"toString":null}}\n')
+              : item,
+          ),
+        ),
+        code: "unsupported-control-schema",
+      },
+      {
+        files: contract9Fixture(moduleDataFixture(), { contractVersion: 8 }),
+        code: "invalid-control-schema",
+      },
+      {
+        files: contract9Fixture(identityOnly, {
+          generation: {
+            id: "g1",
+            file: generationPath,
+            schema: "urn:academic-os:control-generation:1",
+            byteSha256: sha(generation.bytes),
+          },
+        }),
+        code: "invalid-control-schema",
+      },
+      {
+        files: contract9Fixture(identityOnly),
+        code: "invalid-control-schema",
+      },
+      {
+        files: contract9Fixture().map((item) =>
+          item.path === generationPath ? file(generationPath, "{}\n") : item,
+        ),
+        code: "canonical-hash-mismatch",
+      },
+    ];
+    for (const { files, code } of scenarios) {
+      const target = await fixture([...legacyFixture(), ...files]);
+      const before = await manifest(target.root);
+      const result = await runCli(
+        "module",
+        "validate",
+        "--root",
+        target.moduleRoot,
+        "--json",
+      );
+      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.kind, "unsupported");
+      assert.equal(report.shape.detected, "canonical");
+      assert.ok(
+        report.diagnostics.some((item: { code: string }) => item.code === code),
+        JSON.stringify(report.diagnostics),
+      );
+      assert.deepEqual(await manifest(target.root), before);
+    }
+  });
+
   it("validates a full candidate through the public CLI, exposes all controls and leaves every byte unchanged", async () => {
     const target = await fixture(moduleDataFixture());
     const before = await manifest(target.root);

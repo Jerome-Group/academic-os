@@ -1,6 +1,7 @@
 import { moduleHeadPath } from "../controls/authority-paths.js";
 import { sha256 } from "../controls/canonical-json.js";
 import { moduleDataRoles } from "../controls/generated/supported-controls.js";
+import { readModuleHead } from "../controls/module-head.js";
 import { readControls } from "../controls/read-controls.js";
 import {
   readRecordAuthority,
@@ -11,7 +12,6 @@ import {
   generationSchemaId,
   moduleDataGenerationSchemaId,
   validateGeneration,
-  validateHead,
   validateModuleDataGeneration,
 } from "../controls/schema-registry.js";
 import { readStrictJson } from "../controls/strict-json.js";
@@ -91,16 +91,11 @@ async function observeGenerationFiles(
 ): Promise<string[]> {
   const head = files.find(({ path }) => path === moduleHeadPath);
   if (head?.kind !== "file") return [];
-  const parsed = readStrictJson(head.bytes, head.path);
-  if (
-    parsed.kind !== "read" ||
-    !validateHead(parsed.value) ||
-    parsed.value.moduleCode !== moduleCode
-  )
+  const parsed = readModuleHead(head);
+  if (parsed.kind !== "read" || parsed.value.moduleCode !== moduleCode)
     return [];
   const { generation } = parsed.value;
   const prefix = `.academic-os/control-generations/${generation.id}/`;
-  if (generation.file !== `${prefix}generation.json`) return [];
   const [manifest] = await observeControlFiles(root, [generation.file]);
   if (!manifest) return [generation.file];
   files.push(manifest);

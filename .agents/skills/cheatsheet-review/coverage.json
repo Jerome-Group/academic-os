@@ -24,7 +24,28 @@
     "test/seed-templates/cheatsheet-procedure.test.ts": "35ff09566ef9029085561b4b073b913a907398cc",
     "src/cheatsheet/prepare-canonical.ts": "d908dd18c65f284e5f99c636813f4ed94b3514d1",
     "test/cheatsheet/prepare.test.ts": "f5d16cb58c7a2099bc278e0f8d347c6c3392f98a",
-    "src/mounted/read-mounted-canonical-generation.ts": "a5023d866caa38a074cfa1415521c8b8728e4039",
-    "test/controls/module-verification-fixtures.ts": "b15757d7e7a9ba545a41f58bb2265ea416b8c939"
+    "src/mounted/read-mounted-canonical-generation.ts": "a4a6febce3108020473ca54f83bb8c67d704bae4",
+    "test/controls/module-verification-fixtures.ts": "b15757d7e7a9ba545a41f58bb2265ea416b8c939",
+    "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+    "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+  },
+  "contract9ReaderApplicability": {
+    "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
+    "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
+    "classification": "The mounted parser accepts both exact head schemas. The ordinary canonical helper retains its guarded Contract 8 readback.",
+    "previousBindings": {
+      "src/mounted/read-mounted-canonical-generation.ts": "a5023d866caa38a074cfa1415521c8b8728e4039"
+    },
+    "currentBindings": {
+      "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+      "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+      "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
+      "src/mounted/read-mounted-canonical-generation.ts": "a4a6febce3108020473ca54f83bb8c67d704bae4"
+    },
+    "evidenceSha256": {
+      "guarded-consumers.log": "7530acf851cebbfafcd8958a3fa18a03d09525c2490ea942bb97156a636d4910",
+      "guarded-core.log": "828f51d8d7a2417b33465e966722693a941afdecfb165bf6cbf77cfc3c7ea7e1"
+    }
   }
 }

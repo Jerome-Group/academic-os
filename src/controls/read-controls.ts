@@ -1,38 +1,37 @@
 import { isRecord } from "../conformance/value-shape.js";
-import { byteSha256, controlEvidence } from "./evidence.js";
-import { readLegacyModuleControls } from "./legacy/read-module-controls.js";
-import {
-  generationSchemaId,
-  headSchemaId,
-  identitySchemaId,
-  moduleDataGenerationSchemaId,
-  moduleDataValidator,
-  supportedControlSchema,
-  schemaDiagnostics,
-  validateGeneration,
-  validateHead,
-  validateIdentity,
-  validateModuleDataGeneration,
-} from "./schema-registry.js";
-import type { ControlGeneration } from "./generated/control-generation-1.js";
-import type { ModuleDataGeneration } from "./generated/control-generation-2.js";
-import { validateModuleGraph } from "./validate-module-graph.js";
-import { readStrictJson } from "./strict-json.js";
-import {
-  diagnostic,
-  type ControlDiagnostic,
-  type ControlObservation,
-  type ControlRead,
-  type ControlReadInput,
-} from "./types.js";
-
-import { safeRelativePath } from "./safe-relative-path.js";
-export { safeRelativePath } from "./safe-relative-path.js";
 import {
   moduleGenerationDirectory,
   moduleHeadPath,
 } from "./authority-paths.js";
+import { byteSha256, controlEvidence } from "./evidence.js";
+import type { ControlGeneration } from "./generated/control-generation-1.js";
+import type { ModuleDataGeneration } from "./generated/control-generation-2.js";
+import { readLegacyModuleControls } from "./legacy/read-module-controls.js";
+import { readModuleHead } from "./module-head.js";
+import { safeRelativePath } from "./safe-relative-path.js";
+import {
+  generationSchemaId,
+  identitySchemaId,
+  moduleDataGenerationSchemaId,
+  moduleDataValidator,
+  schemaDiagnostics,
+  supportedControlSchema,
+  validateGeneration,
+  validateIdentity,
+  validateModuleDataGeneration,
+} from "./schema-registry.js";
+import { readStrictJson } from "./strict-json.js";
+import {
+  type ControlDiagnostic,
+  type ControlObservation,
+  type ControlRead,
+  type ControlReadInput,
+  diagnostic,
+} from "./types.js";
+import { validateModuleGraph } from "./validate-module-graph.js";
+
 export { moduleHeadPath } from "./authority-paths.js";
+export { safeRelativePath } from "./safe-relative-path.js";
 
 export function readControls(
   input: ControlReadInput,
@@ -70,12 +69,12 @@ export function readControls(
     diagnostics,
     coverage: "no-supported-read",
   });
-  const headValue = decode(headObservation, headSchemaId, diagnostics);
-  if (!validateHead(headValue)) {
-    diagnostics.push(...schemaDiagnostics(validateHead, moduleHeadPath));
+  const parsedHead = readModuleHead(headObservation);
+  if (parsedHead.kind === "invalid") {
+    diagnostics.push(...parsedHead.diagnostics);
     return refuse();
   }
-  const head = headValue;
+  const head = parsedHead.value;
   if (head.moduleCode !== input.moduleCode)
     diagnostics.push(
       identityConflict(
@@ -84,17 +83,7 @@ export function readControls(
       ),
     );
   const generationRoot = `${moduleGenerationDirectory}/${head.generation.id}`;
-  const generationPath = `${generationRoot}/generation.json`;
-  if (head.generation.file !== generationPath)
-    diagnostics.push(
-      diagnostic(
-        "invalid-generation-path",
-        moduleHeadPath,
-        "Head generation path must select its exact immutable generation.json.",
-        `Use ${generationPath}.`,
-        "/generation/file",
-      ),
-    );
+  const generationPath = head.generation.file;
   const fullModuleData =
     head.generation.schema === moduleDataGenerationSchemaId;
   if (head.generation.schema !== generationSchemaId && !fullModuleData)
@@ -336,9 +325,7 @@ function decode(
     return undefined;
   }
   if (isRecord(parsed.value) && parsed.value.$schema !== expectedSchema)
-    diagnostics.push(
-      unsupportedSchema(file.path, String(parsed.value.$schema)),
-    );
+    diagnostics.push(unsupportedSchema(file.path, parsed.value.$schema));
   return parsed.value;
 }
 
@@ -380,11 +367,13 @@ function identityConflict(path: string, message: string): ControlDiagnostic {
     "Resolve the aggregate and target identity conflict explicitly before reading controls.",
   );
 }
-function unsupportedSchema(path: string, schema: string): ControlDiagnostic {
+function unsupportedSchema(path: string, schema: unknown): ControlDiagnostic {
   return diagnostic(
     "unsupported-control-schema",
     path,
-    `Unsupported referenced schema ${JSON.stringify(schema)}.`,
+    typeof schema === "string"
+      ? `Unsupported referenced schema ${JSON.stringify(schema)}.`
+      : "Referenced schema must be a string.",
     "Use a schema supported by this installed reader or install a reviewed compatible reader; legacy fallback is disabled.",
   );
 }

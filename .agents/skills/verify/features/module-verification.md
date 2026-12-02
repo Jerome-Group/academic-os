@@ -47,6 +47,8 @@ compiled distribution. A manifest supplied in a compiler request cannot grant
 authority. The CLI takes an exact snapshot through `--input`. Operations lists
 the compiler when its fixed release and fixture authority are installed. The tool
 compiles the same snapshot from the `compile` action packet.
+Use synthetic Contract 8 and Contract 9 heads with exact full generations. Check
+that the compiler binds each head separately and retains the exact generation.
 
 The structural doctor takes the retained compilation manifest SHA-256 and tests
 the exported kit outside its source checkout. Verify the runner size and SHA-256

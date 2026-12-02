@@ -1,9 +1,12 @@
+import { moduleHeadPath } from "../controls/authority-paths.js";
+import { readModuleHead } from "../controls/module-head.js";
 import { validateCompleteFiles } from "./bundle.js";
 import {
   type Candidate,
   catalogDirectory,
   revalidateCandidate,
 } from "./candidate.js";
+import { thawBytes } from "./codec.js";
 import { recover, refuse } from "./failure.js";
 import type {
   ExpectedHead,
@@ -172,7 +175,22 @@ export function resolveExpectedHead(
       "stale-head",
       "Expected selector differs from its current owned bytes.",
     );
+  if (current.kind === "selected")
+    requireGeneratedPublicationPredecessor(thawBytes(current.head));
   return current;
+}
+
+export function requireGeneratedPublicationPredecessor(
+  bytes: Uint8Array,
+): void {
+  const head = readModuleHead({ kind: "file", path: moduleHeadPath, bytes });
+  if (head.kind !== "read")
+    refuse("invalid-controls", "Current head is not a supported Module head.");
+  if (head.value.contractVersion !== 8)
+    refuse(
+      "unsupported-effect",
+      "Generated Contract 8 publication cannot replace the current Contract 9 head.",
+    );
 }
 
 export function completedReceipt(

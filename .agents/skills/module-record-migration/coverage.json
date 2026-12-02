@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/commands/migration-preview-context-command.ts": "18856d4662d8f9e42b31c025d4d7f0dc0def77b1",
+    "src/commands/migration-preview-context-command.ts": "4fe606c8a83a1ec266fd0f3bf381f711c2c5a700",
     "src/migration/context-preview-spans.ts": "590bf32544f668bd256f687c537108bd7c420b15",
     "src/migration/preview-module-context.ts": "3ff53825e068adbd5285c1bbb7e8f4a2c5429bbd",
-    "test/migration/context-preview-cli.test.ts": "4e13c1120f5b7d67fe3f697b954073f8d82078ba",
+    "test/migration/context-preview-cli.test.ts": "9a8b239322a043fbf114bbf1173a018034832e94",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
     "scripts/generate-control-types.mjs": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "99277507508463ed402bfd1400304ddc32cdc5a9",
-    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -160,7 +160,14 @@
     ".agents/skills/module-record-migration/definition-preview-chart.mmd": "d6a4cf04fecd655b685266a4b352e9a8851a4cb6",
     "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
     "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
-    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
+    ".agents/skills/module-record-migration/ArchivedContextQualification.tla": "494fb9f4568528cbbb9669a167696ea507b7b8e2",
+    ".agents/skills/module-record-migration/archived-context-chart.mmd": "e4c6e3580c3946ec6a23596a8fa681b5006fb377",
+    ".agents/skills/module-record-migration/archived-context-ignore-definition.cfg": "ff5525cc52242ccc65e1724a8409dd13a3c4c7e5",
+    ".agents/skills/module-record-migration/archived-context-ignore-proposal.cfg": "ab2f1626c2581d75a48d939e1c956fa3fa63f635",
+    ".agents/skills/module-record-migration/archived-context-view.mjs": "a7809c91234ac3c1b6c29d4100f6090ec546d7df",
+    ".agents/skills/module-record-migration/archived-context.cfg": "6c5a56932086989263bbafb3b8e4626704089cd5",
+    "src/migration/context-review/qualify-historical-context.ts": "cf7493bd3ee6beb92c02240e75490f9b558c5ea7"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -245,5 +252,35 @@
     "guardedTargetedLogSha256": "d031c3f7216bfe038cf947678d4034ad9c79d87ac3296e9e16e0d31200db2ccf",
     "guardedSeedResultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
     "proofLimit": "Guarded runtime applicability only. The recorded historical verification identity stays separate."
+  },
+  "archivedContextQualificationApplicability": {
+    "baseRevision": "99ae59eb913510ce05a28ad5d089a91ddd04abc8",
+    "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
+    "classification": "The configured Context lifecycle retains its prior entry points. Archived qualification compares the complete archived Definition to the detached Definition, including the offering, with Contract version normalization. Exact archive custody and independently retained review then bind unadmitted Terms and Decisions with their original statuses.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+      "src/commands/migration-preview-context-command.ts": "18856d4662d8f9e42b31c025d4d7f0dc0def77b1",
+      "test/migration/context-preview-cli.test.ts": "4e13c1120f5b7d67fe3f697b954073f8d82078ba"
+    },
+    "currentBindings": {
+      ".agents/skills/module-record-migration/ArchivedContextQualification.tla": "494fb9f4568528cbbb9669a167696ea507b7b8e2",
+      ".agents/skills/module-record-migration/archived-context-chart.mmd": "e4c6e3580c3946ec6a23596a8fa681b5006fb377",
+      ".agents/skills/module-record-migration/archived-context-ignore-definition.cfg": "ff5525cc52242ccc65e1724a8409dd13a3c4c7e5",
+      ".agents/skills/module-record-migration/archived-context-ignore-proposal.cfg": "ab2f1626c2581d75a48d939e1c956fa3fa63f635",
+      ".agents/skills/module-record-migration/archived-context-view.mjs": "a7809c91234ac3c1b6c29d4100f6090ec546d7df",
+      ".agents/skills/module-record-migration/archived-context.cfg": "6c5a56932086989263bbafb3b8e4626704089cd5",
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+      "src/commands/migration-preview-context-command.ts": "4fe606c8a83a1ec266fd0f3bf381f711c2c5a700",
+      "src/migration/context-review/qualify-historical-context.ts": "cf7493bd3ee6beb92c02240e75490f9b558c5ea7",
+      "test/migration/context-preview-cli.test.ts": "9a8b239322a043fbf114bbf1173a018034832e94"
+    },
+    "evidenceSha256": {
+      "guarded-archive-cli.log": "be3b59512a92197671626013909a65a34c9de6b0e46d05927bd4cf7c2df164db",
+      "configured-context-cli.log": "e479f6c444c55b262539a0a903e03e494e128dde86c7db4f7eec462e947bc0fc",
+      "real-archived-context-cli-receipt.json": "842a39ac9cc45609c3ffd1129a0de0e739606a65d8da320d5d601579bd86bb06",
+      "models/archived-context/tlc.out": "4917c85d6bc0e269cc9f1945f132d37eef33a8e5cb02e1395a3131020a60c2fd",
+      "models/archived-context-ignore-definition/tlc.out": "452b8f08a30c7799f85abae630c315e83320c8882eee54c4f1d8106bc9e7092c",
+      "models/archived-context-ignore-proposal/tlc.out": "3fa1f677f74428be7b72baa97b9320099e92d222f19ad8825107e933977b1e58"
+    }
   }
 }

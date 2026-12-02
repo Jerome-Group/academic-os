@@ -2366,9 +2366,9 @@
       {
         "path": "test/controls-publication/contract9-native-evidence.test.ts",
         "symbol": "publishes one retained Contract 9 Evidence file",
-        "sha256": "bba44c19cff69fa13e68b8f2f3eedb27bc4a9398a5c1756b22c5a1be206bd68f",
-        "gitBlob": "98ac4d7fb66f4b214c161e68b4cba7bf86b8d70f",
-        "symbolOccurrences": [23]
+        "sha256": "60aeb1b23afd465cd15b224810b111bb9ae1d39c49c980ce51410bcf04893465",
+        "gitBlob": "11cdc1c707b2e639bd3a0d8e4db8a5f68326431d",
+        "symbolOccurrences": [22]
       },
       {
         "path": "src/controls-publication/index.ts",

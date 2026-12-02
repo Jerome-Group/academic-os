@@ -1256,15 +1256,16 @@ export const cliCapabilities: Capability[] = [
     ...cli(
       "routine morning",
       [
-        "mounted maintenance content",
-        "private logs/journals",
+        "mounted maintenance content for writable maintenance authorities",
+        "private logs, journals, and generated Contract 9 structural observations",
         "GitHub repair issues and protected pull requests for eligible repository repairs",
         "clean primary checkout rollout after verified merge",
         "ordinary expired artifacts removed unless --retain-artifacts",
       ],
       [
         "fully resolved configured cohort selection; empty active Module lists are supported",
-        "Codex executable; gh; scheduled Google read credentials",
+        "configured Codex and gh paths; scheduled Google read credentials for writable Task Registers",
+        "generated Contract 9 targets require a complete current selection and mounted inventory",
         "bundled rg on the session PATH; supported package metadata or flat installation",
         "canonical docs/agents/safe-drive-testing.md in the repository installation",
         "separately authorized live scope and verified backups",

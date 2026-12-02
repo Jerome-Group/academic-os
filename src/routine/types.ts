@@ -1,4 +1,5 @@
 import type { ConfiguredModule } from "../config/index.js";
+import type { AuditResult } from "../conformance/types.js";
 import type { ImportStatusReport } from "../imports/index.js";
 import type { TaskRefreshReport } from "../tasks/index.js";
 import type { ShelfCatchUpReport } from "../textbooks/index.js";
@@ -80,6 +81,7 @@ export interface DocWrite {
 // wrote unattended, the failures it hit, and what it observed without owing the Owner a decision.
 // A session that dies reports failures and nothing else.
 export interface ModulePassOutcome {
+  canonicalStructuralOutcome?: AuditResult["outcome"];
   maintenance: MaintenanceCoverage;
   curated: CuratedItem[];
   rederived: RederivedItem[];

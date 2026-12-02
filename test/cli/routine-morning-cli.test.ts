@@ -7,13 +7,19 @@ import {
   readdir,
   readFile,
   rm,
+  rmdir,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 
+import { recordSelectorPath } from "../../src/controls/authority-paths.js";
+import { generationPath, moduleCode, sha } from "../controls/fixtures.js";
+import { contract9Fixture } from "../controls/module-data-fixtures.js";
+import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
+import { universalPaths } from "../fixtures/universal-structure.js";
 import { writeWeeklyGhFixture } from "../fixtures/weekly-gh-provider.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -103,6 +109,166 @@ syncBuiltinESMExports();
     assert.equal(await readFile(marker, "utf8"), repositoryCheckout);
     assert.equal(manual.exitCode, 2, manual.stdout);
     assert.equal(JSON.parse(manual.stdout).error.code, "operational-failure");
+  });
+
+  it("observes a generated Module without invoking writers and refuses changed authority", async () => {
+    const root = await mkdtemp(join(tmpdir(), "routine-generated-contract-"));
+    temporaryRoots.push(root);
+    const driveMount = join(root, "Drive");
+    const stateRoot = join(root, "State");
+    const moduleRoot = join(driveMount, "Semester", moduleCode);
+    const codexPath = join(root, "codex");
+    const codexLog = join(root, "codex-was-invoked");
+    await mkdir(stateRoot, { mode: 0o700 });
+    await writeFile(
+      codexPath,
+      `#!${process.execPath}
+require("node:fs").writeFileSync(${JSON.stringify(codexLog)}, "started");
+process.exitCode=1;
+`,
+      { mode: 0o700 },
+    );
+    const { ghPath, providerPath } = await writeWeeklyGhFixture(root);
+    const provider = await readFile(providerPath);
+    for (const [path, kind] of new Map([
+      ...universalPaths,
+      ...learningWorkspacePaths,
+    ])) {
+      if (kind === "directory") {
+        await mkdir(join(moduleRoot, path), { recursive: true });
+      } else if (path !== "CONTEXT.md") {
+        await mkdir(dirname(join(moduleRoot, path)), { recursive: true });
+        await writeFile(join(moduleRoot, path), "Retained synthetic input.\n");
+      }
+    }
+    const files = contract9Fixture();
+    for (const { path, bytes } of files) {
+      await mkdir(dirname(join(moduleRoot, path)), { recursive: true });
+      await writeFile(join(moduleRoot, path), bytes);
+    }
+    const checkedAt = new Date().toISOString();
+    await writeFile(
+      join(moduleRoot, "NTULearn", "Sync status.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        producer: "ntulearn",
+        status: "complete",
+        startedAt: checkedAt,
+        finishedAt: checkedAt,
+        lastSuccessfulAt: checkedAt,
+        counts: {
+          downloaded: 0,
+          skipped: 0,
+          markdown: 0,
+          uncopied: 0,
+          failures: 0,
+        },
+        unread: [],
+      }),
+    );
+    const config = await configFile({
+      driveMount,
+      stateRoot,
+      activeSemester: "Y1S1",
+      semesters: {
+        Y1S1: { root: "Semester", status: "active", modules: [moduleCode] },
+      },
+      routine: { codexPath, ghPath },
+    });
+    const configBytes = await readFile(config);
+    const args = [
+      "routine",
+      "morning",
+      "--config",
+      config,
+      "--retain-artifacts",
+      "--modules-only",
+      "--json",
+    ];
+    const before = await snapshot(driveMount);
+    const first = await runCli(...args);
+    assert.equal(first.exitCode, 0, first.stdout + first.stderr);
+    const pass = JSON.parse(first.stdout);
+    assert.equal(pass.outcome, "quiet");
+    assert.equal(pass.issue.actionable, false);
+    assert.deepEqual(
+      pass.prelude.map(({ outcome }: { outcome: string }) => outcome),
+      ["current", "skipped", "refreshed"],
+    );
+    const [module] = pass.modules;
+    assert.equal(module.canonicalStructuralOutcome, "conformant");
+    assert.deepEqual(module.maintenance, []);
+    assert.deepEqual(module.failures, []);
+    assert.deepEqual(await readdir(module.artifacts), [
+      "canonical-structural-audit.json",
+    ]);
+    const audit = JSON.parse(
+      await readFile(
+        join(module.artifacts, "canonical-structural-audit.json"),
+        "utf8",
+      ),
+    );
+    const [head] = files;
+    assert.ok(head);
+    assert.equal(audit.selectedHeadSha256, sha(head.bytes));
+    assert.equal(audit.coverage, "canonical-structure");
+    assert.equal(audit.access, "read-only");
+    assert.deepEqual(await snapshot(driveMount), before);
+
+    const importReceipt = join(moduleRoot, "NTULearn", "Sync status.json");
+    const importerBytes = await readFile(importReceipt);
+    await rm(importReceipt);
+    const missing = await runCli(...args);
+    assert.equal(missing.exitCode, 0, missing.stdout + missing.stderr);
+    const missingReport = JSON.parse(missing.stdout);
+    assert.equal(missingReport.issue.actionable, true);
+    assert.equal(missingReport.prelude[0].outcome, "attention");
+    assert.equal(
+      missingReport.modules[0].canonicalStructuralOutcome,
+      "conformant",
+    );
+    await writeFile(importReceipt, importerBytes);
+
+    const requiredDirectory = join(
+      moduleRoot,
+      "70 Learning/20 Tutorials/records",
+    );
+    await rmdir(requiredDirectory);
+    const deviation = await runCli(...args);
+    assert.equal(deviation.exitCode, 0, deviation.stdout + deviation.stderr);
+    const deviationReport = JSON.parse(deviation.stdout);
+    assert.equal(deviationReport.prelude[0].outcome, "current");
+    assert.equal(deviationReport.issue.actionable, true);
+    assert.equal(
+      deviationReport.modules[0].canonicalStructuralOutcome,
+      "deviation",
+    );
+    assert.deepEqual(deviationReport.modules[0].failures, []);
+    await mkdir(requiredDirectory);
+
+    const manifest = files.find(({ path }) => path === generationPath);
+    assert.ok(manifest);
+    const manifestPath = join(moduleRoot, generationPath);
+    const selectorPath = join(moduleRoot, recordSelectorPath);
+    await writeFile(manifestPath, "Changed manifest.\n");
+    for (const conflict of [false, true]) {
+      if (conflict) {
+        await writeFile(manifestPath, manifest.bytes);
+        await writeFile(selectorPath, "{}\n");
+      }
+      const damaged = await snapshot(driveMount);
+      const result = await runCli(...args);
+      assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.issue.actionable, true);
+      assert.equal(report.modules[0].canonicalStructuralOutcome, undefined);
+      assert.equal(report.modules[0].failures[0].code, "invalid-target");
+      assert.deepEqual(await readdir(report.modules[0].artifacts), []);
+      assert.deepEqual(await snapshot(driveMount), damaged);
+    }
+    assert.deepEqual(await readFile(config), configBytes);
+    assert.deepEqual(await readFile(providerPath), provider);
+    await assert.rejects(lstat(codexLog), { code: "ENOENT" });
   });
 
   it("states its usage when no config is named", async () => {

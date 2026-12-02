@@ -73,8 +73,14 @@ function renderModulePass(module: ModulePassReport): string[] {
   return [
     `### ${module.module} — ${module.semester}`,
     "",
-    `- Maintenance coverage — ${module.maintenance.length}`,
-    ...module.maintenance.flatMap(renderMaintenance),
+    ...(module.canonicalStructuralOutcome === undefined
+      ? [
+          `- Maintenance coverage — ${module.maintenance.length}`,
+          ...module.maintenance.flatMap(renderMaintenance),
+        ]
+      : [
+          `- Canonical structural observation (read-only) — ${module.canonicalStructuralOutcome}`,
+        ]),
     ...bucket("Curated", module.curated, renderPlacement),
     ...bucket(
       "Rederived",

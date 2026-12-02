@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "5b842a04f01349e716a458723da33bb8627569b3a44a977ba8c1e8abac93fd80",
+      "src/capabilities/catalog.ts": "a4f0f4565511304a23ed5e5edc523a54fb593ac410ee2fb6ff30342b263345f6",
       "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",

@@ -6,13 +6,16 @@ import { moduleControlPaths } from "../conformance/control-paths.js";
 import { planModuleConformance } from "../conformance/index.js";
 import { selectedAuthorityText } from "../conformance/selected-control-authority.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
+import { moduleHeadPath } from "../controls/authority-paths.js";
 import { recordAuthorityPaths } from "../controls/record-selection.js";
 import { assessLearningMaterials } from "../learning-materials/index.js";
 import {
   inspectMountedModule,
   observeModuleImportStatus,
 } from "../mounted/index.js";
+import { readMountedCanonicalGeneration } from "../mounted/read-mounted-canonical-generation.js";
 import { OperationalError } from "../operational-error.js";
+import { createCanonicalStructuralAuditReport } from "../report/index.js";
 import { codexSearchDirectories } from "./codex-search-path.js";
 import { moduleSessionDirectory } from "./file-routine-artifacts.js";
 import { verifyMaintenanceControlAuthority } from "./maintenance-control-authority.js";
@@ -197,13 +200,15 @@ async function runSession(input: {
   const observedAt = (input.clock ?? (() => new Date()))().toISOString();
   const contract = await loadModuleContract();
   const before = await inspectMountedModule(configured, { controls: "any" });
+  if (before.controlRead.kind === "canonical")
+    return observeCanonicalStructure(before, contract, input.artifacts);
   if (
     before.controlRead.kind !== "legacy" &&
     before.controlRead.kind !== "selected"
   )
     throw new OperationalError(
       "invalid-target",
-      "Canonical morning planning is unavailable.",
+      "Module control authority cannot be observed for Morning Maintenance.",
     );
   const beforePlan = planModuleConformance({
     contract,
@@ -485,6 +490,62 @@ async function runSession(input: {
     retryable,
     correction: `The first pass left these safe deterministic findings. Correct only these findings, then repeat the complete Maintenance report: ${findingNames(retryFindings)}.`,
     outcome,
+  };
+}
+
+async function observeCanonicalStructure(
+  before: Awaited<ReturnType<typeof inspectMountedModule>>,
+  contract: Awaited<ReturnType<typeof loadModuleContract>>,
+  artifacts: string,
+): Promise<AttemptResult> {
+  const selectedHead = before.controlRead.evidence.find(
+    ({ path }) => path === moduleHeadPath,
+  );
+  if (!selectedHead)
+    throw new OperationalError(
+      "invalid-target",
+      "Canonical Module head is unavailable.",
+    );
+  const { read, revalidate } = await readMountedCanonicalGeneration({
+    root: before.target.moduleRoot,
+    moduleCode: before.target.module,
+    headSha256: selectedHead.sha256,
+  });
+  const audit = createCanonicalStructuralAuditReport(
+    before.target,
+    read,
+    before.inventory,
+    contract,
+    "target",
+  );
+  if (!audit)
+    throw new OperationalError(
+      "invalid-target",
+      "Canonical structural coverage requires a complete Contract 9 selection and mounted inventory.",
+    );
+
+  await revalidate();
+  await writeJson(join(artifacts, "canonical-structural-audit.json"), {
+    ...audit,
+    selectedHeadSha256: selectedHead.sha256,
+    access: "read-only",
+  });
+  return {
+    artifacts,
+    retryable: false,
+    correction: "",
+    outcome: {
+      canonicalStructuralOutcome: audit.structuralOutcome,
+      maintenance: [],
+      curated: [],
+      rederived: [],
+      superseded: [],
+      withdrawn: [],
+      parked: [],
+      docWrites: [],
+      failures: [],
+      noted: [],
+    },
   };
 }
 

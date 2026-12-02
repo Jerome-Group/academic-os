@@ -113,3 +113,23 @@ child and the prohibited-write observation in `codex-module-session.ts`. Authori
 are reported without claiming the child caused them. The bounded model covers authority
 reconciliation, not atomic snapshots, child obedience, byte-fidelity curation or external APIs.
 A change reverted between observations is outside this detection boundary.
+
+## Generated Contract 9 Maintenance
+
+Run the generated Module case in `dist/test/cli/routine-morning-cli.test.js`. Require a quiet
+read-only structural receipt for the valid fixture and an actionable report for its missing
+import receipt, changed manifest and competing selectors. Confirm the fixture content,
+configuration and provider state stay byte-identical during each observation and the
+coursework child stays uninvoked.
+
+Copy `SelectedMaintenance.tla`, `selected-view.mjs` and the `selected*.cfg` files to external
+scratch. Regenerate [the authority chart](selected-chart.mmd) with `selected.cfg` and compare it
+with the committed copy. The chart omits terminal self-loops. Require
+`selected-ignore-generated-readback.cfg` to violate `CurrentGeneratedReport` and
+`selected-allow-generated-child.cfg` to violate `GeneratedAuthorityIsReadOnly`.
+
+The model bounds one target, one change before dispatch and one possible child result.
+`observeCanonicalStructure` revalidates the selected controls before retaining the report.
+The compiled journey checks the private receipt and the import and Task Register prelude.
+The structural report covers only the rules named in the receipt. It grants no repair,
+coursework evaluation or publication authority.

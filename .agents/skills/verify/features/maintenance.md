@@ -9,6 +9,10 @@ The CLI observes maintenance state, coordinates bounded repository repair and ma
   require the exact declared NTULearn root and current source digest before reusing a historical
   register decision. Missing, changed or competing evidence leaves the source actionable.
 - Morning maintenance preserves Module scope, excludes overlapping runs and keeps journal evidence without a session deadline.
+- Generated Contract 9 targets get a private read-only structural receipt. The compiled morning
+  CLI fixture exercises a valid selection, an unhealthy importer, a changed manifest and competing
+  selectors. It compares the mounted fixture and provider state and checks that no coursework child
+  ran. Follow [the authority check](../../maintenance-curation/SKILL.md#generated-contract-9-maintenance).
 - The [Module scheduling checks](../../morning-scheduling/SKILL.md) exercise the configured slot limit,
   failure isolation, prelude and report order with controlled compiled sessions.
 - The [formal and compiled delivery checks](../../maintenance-curation/SKILL.md) cover one full

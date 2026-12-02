@@ -1,7 +1,10 @@
 import { lstat, realpath } from "node:fs/promises";
 import { join } from "node:path";
 
-import { validateDefinition } from "../conformance/validate-definition.js";
+import {
+  semesterNumber,
+  validateDefinition,
+} from "../conformance/validate-definition.js";
 import {
   actionForImportStatus,
   evaluateImportStatusReceipt,
@@ -9,9 +12,10 @@ import {
 } from "../imports/index.js";
 import { OperationalError } from "../operational-error.js";
 import { isContainedBy } from "./is-contained-by.js";
+import { readMountedCanonicalGeneration } from "./read-mounted-canonical-generation.js";
+import { readMountedRecordSelection } from "./read-mounted-record-selection.js";
 import { readNoFollow, readSafeFile } from "./read-safe-file.js";
 import {
-  readSelectedControls,
   selectedControl,
   selectedControlEvidence,
 } from "./read-selected-control.js";
@@ -35,11 +39,60 @@ export async function observeModuleImportStatus(input: {
   selectedControls?: ReturnType<typeof selectedControlEvidence>;
 }> {
   const target = await resolveTarget(input.config);
-  const selected = await readSelectedControls(
+  const selection = await readMountedRecordSelection(
     target.moduleRoot,
     target.module,
     target.semester,
   );
+  if (selection.kind === "canonical") {
+    const { read, revalidate } = await readMountedCanonicalGeneration({
+      root: target.moduleRoot,
+      moduleCode: target.module,
+      headSha256: selection.headSha256,
+    });
+    const definition =
+      read.kind === "canonical" &&
+      read.coverage === "validated-module-data" &&
+      read.shape.head.contractVersion === 9
+        ? read.controls.find(
+            ({ value }) => "role" in value && value.role === "definition",
+          )?.value
+        : undefined;
+    if (
+      !definition ||
+      !("role" in definition) ||
+      definition.role !== "definition"
+    )
+      throw new OperationalError(
+        "invalid-target",
+        "Importer status requires a validated generated Contract 9 Definition.",
+      );
+    const semester = definition.offering.semester;
+    if (
+      semester.kind === "known" &&
+      semester.value !== semesterNumber(target.semester)
+    )
+      throw new OperationalError(
+        "invalid-target",
+        "Generated Definition conflicts with the configured semester.",
+      );
+    const roots = await Promise.all(
+      definition.importers.map(({ root }) =>
+        observeRoot(
+          target.moduleRoot,
+          root,
+          input.observedAt,
+          input.maxAgeHours,
+        ),
+      ),
+    );
+    await revalidate();
+    return {
+      module: { semester: target.semester, module: target.module },
+      roots,
+    };
+  }
+  const selected = selection.kind === "selected" ? selection : undefined;
   const definition = selected
     ? selectedControl(selected, "definition").text
     : await readSafeFile(
@@ -89,9 +142,13 @@ async function observeRoot(
   observedAt: string,
   maxAgeHours: number,
 ): Promise<ImportRootStatus> {
-  const rootPath = join(moduleRoot, destination);
+  const components = destination.split("/");
+  let rootPath = moduleRoot;
   try {
-    await requireSafeDirectory(moduleRoot, rootPath, destination);
+    for (const component of components) {
+      rootPath = join(rootPath, component);
+      await requireSafeDirectory(moduleRoot, rootPath, destination);
+    }
   } catch (error) {
     return invalidRoot(destination, messageFrom(error));
   }

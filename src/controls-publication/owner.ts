@@ -63,10 +63,7 @@ type OwnerInput<T> = {
   existingOnly?: true;
   requestId?: string;
   family?:
-    | "host-deployment"
-    | "native-policy"
-    | "native-copy"
-    | "named-placement";
+    "host-deployment" | "native-policy" | "native-copy" | "named-placement";
   requestKind?: RequestKind;
   completed?: (store: PublicationStore, releaseDigest: string) => T | undefined;
   prepare?: (
@@ -295,10 +292,7 @@ export interface EnrolledPolicyOwner {
 }
 
 type EnrolledPolicyAction =
-  | "registration"
-  | "registered-deployment"
-  | "source-policy"
-  | "signer";
+  "registration" | "registered-deployment" | "source-policy" | "signer";
 
 export function enrolledPolicyOwner(
   owner: EnrolledPolicyOwner | undefined,
@@ -645,4 +639,77 @@ function runEnrolledAcquisitionOwner<T>(
   } finally {
     if (!store) nativeValue(binding.close(anchor.directory));
   }
+}
+
+export function enrolledNamedPlacementOwner(scope: {
+  binding: PublicationNative;
+  lease: ExternalCatalogLock;
+  enrollment: Record<string, unknown>;
+  releaseDigest: string;
+  requestId: string;
+  exclusionPaths: readonly string[];
+  validateScope(store: PublicationStore): void;
+}): typeof withPublicationOwner {
+  return <T>(input: OwnerInput<T>) =>
+    ownerResult(() => {
+      const { binding, enrollment, lease, releaseDigest, requestId } = scope;
+      if (
+        binding !== nativeValue(loadPublicationNative()) ||
+        !("externalCatalogEnrollment" in binding) ||
+        typeof binding.externalCatalogEnrollment !== "string" ||
+        digest(JSON.parse(binding.externalCatalogEnrollment)) !==
+          digest(enrollment) ||
+        enrollment.runtime !== runtimeDirectory ||
+        enrollment.role !== "named-placement" ||
+        digest(scope.exclusionPaths) !== digest(input.context.exclusionPaths) ||
+        input.bootstrap ||
+        input.prepare ||
+        input.requestKind ||
+        (input.mutate
+          ? input.family !== "named-placement" ||
+            input.requestId !== requestId ||
+            !input.existingOnly
+          : input.family || input.requestId) ||
+        !binding.observeExternalCatalogBootstrap ||
+        !binding.beginExternalCatalogNamedPlacementInterval ||
+        binding.beginExternalCatalogAcquisitionInterval ||
+        binding.beginExternalCatalogGenesisInterval ||
+        binding.beginExternalCatalogPolicyInterval ||
+        binding.advanceExternalCatalogBootstrap
+      )
+        refuse(
+          "unsafe-namespace",
+          "The exact installed named placement scope differs.",
+        );
+      const { anchor } = binding.observeExternalCatalogBootstrap(lease);
+      let store: PublicationStore | undefined;
+      try {
+        const exclusions = nativeValue(
+          binding.observeExclusionRoots({
+            anchor,
+            requiredRepositoryAndSourcePaths: [
+              runtimeDirectory,
+              ...scope.exclusionPaths,
+            ].map((path) => Buffer.from(path)),
+          }),
+        );
+        const interval = input.mutate
+          ? binding.beginExternalCatalogNamedPlacementInterval(
+              lease,
+              anchor,
+              requestId,
+            )
+          : null;
+        store = new PublicationStore(binding, anchor, exclusions, interval);
+        return runHeldStore(
+          input,
+          store,
+          releaseDigest,
+          false,
+          scope.validateScope,
+        ).value;
+      } finally {
+        if (!store) nativeValue(binding.close(anchor.directory));
+      }
+    });
 }

@@ -268,6 +268,18 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     "openAdmittedSourceSync", "beginScanSync", "readScanWindowSync", "closeScanSync",
     "closeSourceSync", "expireReadOwnerSync", "requireExactDirectoryMembers",
   };
+#elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+  constexpr std::string_view allowed[] = {
+    "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow",
+    "openRegularNoFollow", "requireLocation", "observeExclusionRoots",
+    "requirePrivateLocalNonoverlap", "createDirectoryExclusive", "createRegularExclusive",
+    "readBounded", "appendExact", "syncFile", "syncDirectory", "promoteExclusive",
+    "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots",
+    "describeExclusionRoots", "openAdmittedSourceSync", "beginScanSync", "readScanWindowSync",
+    "closeScanSync", "closeSourceSync", "expireReadOwnerSync", "requireExactDirectoryMembers",
+    "observeNamedPlacementFile", "setNamedPlacementTime", "requireNamedPlacementHash",
+    "copyNamedPlacementData", "requireNamedPlacementChildren",
+  };
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   constexpr std::string_view allowed[] = {
     "resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe",
@@ -286,7 +298,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
 #endif
   };
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   const std::string_view method = operations[operation];
   if (std::find(std::begin(allowed), std::end(allowed), method) == std::end(allowed))
     fail("unsupported-host");
@@ -404,6 +416,9 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       auto raw = bytes(env, get(env, input, "locator"));
 #ifdef AOS_PUBLICATION_CATALOG_GENESIS
       if (base64(raw.data(), raw.size()) != AOS_PUBLICATION_CATALOG_GENESIS_DEPLOYMENT_LOCATOR)
+        fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+      if (base64(raw.data(), raw.size()) != AOS_PUBLICATION_CATALOG_NAMED_DEPLOYMENT_LOCATOR)
         fail("unsafe-ancestry");
 #endif
       auto value = readDeploymentFile(anchor(env, get(env, input, "anchor")), std::string(raw.begin(), raw.end()));
@@ -739,13 +754,13 @@ napi_value externalBootstrapOperation(napi_env env, napi_callback_info info) {
   }
 }
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 napi_value externalPolicyInterval(napi_env env, napi_callback_info info) {
   try {
     size_t count = 3;
     napi_value args[3];
     check(napi_get_cb_info(env, info, &count, args, nullptr, nullptr));
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
     if (count != 3) fail("unsafe-ancestry");
 #else
     if (count != 2) fail("unsafe-ancestry");
@@ -754,6 +769,8 @@ napi_value externalPolicyInterval(napi_env env, napi_callback_info info) {
     const auto lease = unwrap<ExternalCatalogLock>(env, args[0], externalCatalogLockTag);
 #if defined(AOS_PUBLICATION_CATALOG_GENESIS)
     return wrap(env, beginExternalCatalogGenesisInterval(lease, anchor(env, args[1]), string(env, args[2])), intervalTag);
+#elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+    return wrap(env, beginExternalCatalogNamedPlacementInterval(lease, anchor(env, args[1]), string(env, args[2])), intervalTag);
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
     return wrap(env, beginExternalCatalogAcquisitionInterval(lease, anchor(env, args[1])), intervalTag);
 #else
@@ -825,6 +842,11 @@ napi_value initialize(napi_env env, napi_value exports) {
   napi_value genesis;
   check(napi_create_function(env, "beginExternalCatalogGenesisInterval", NAPI_AUTO_LENGTH, externalPolicyInterval, nullptr, &genesis));
   put(env, exports, "beginExternalCatalogGenesisInterval", genesis);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  napi_value named;
+  check(napi_create_function(env, "beginExternalCatalogNamedPlacementInterval", NAPI_AUTO_LENGTH, externalPolicyInterval, nullptr, &named));
+  put(env, exports, "beginExternalCatalogNamedPlacementInterval", named);
 #endif
   check(napi_object_freeze(env, exports));
   return exports;

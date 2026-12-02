@@ -136,8 +136,7 @@ export type NativeFailure = {
   readonly operation: string;
 };
 export type NativeResult<T> =
-  | { readonly kind: "ok"; readonly value: T }
-  | NativeFailure;
+  { readonly kind: "ok"; readonly value: T } | NativeFailure;
 
 export type SealedMetadataReplay = {
   readonly attemptId: string;
@@ -216,9 +215,7 @@ export interface PublicationNative {
   }): NativeResult<Omit<SetterObservation, "step" | "mechanismDigest">[]>;
   beginScanSync(input: {
     capability:
-      | SourceReadCapability
-      | PayloadCapability
-      | AdmittedSourceReadCapability;
+      SourceReadCapability | PayloadCapability | AdmittedSourceReadCapability;
   }): NativeResult<ScanCursor>;
   readScanWindowSync(input: {
     cursor: ScanCursor;
@@ -256,6 +253,11 @@ export interface PublicationNative {
     lease: ExternalCatalogLock,
     anchor: ValidatedAccountAnchor,
     releaseDigest: string,
+  ): MutationInterval;
+  beginExternalCatalogNamedPlacementInterval?(
+    lease: ExternalCatalogLock,
+    anchor: ValidatedAccountAnchor,
+    requestId: string,
   ): MutationInterval;
   resolveAccountAnchor(): NativeResult<ValidatedAccountAnchor>;
   component(bytes: Uint8Array): NativeResult<RawName>;

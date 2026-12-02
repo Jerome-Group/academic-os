@@ -51,12 +51,19 @@ std::shared_ptr<Interval> beginExternalCatalogAcquisitionInterval(
     const std::shared_ptr<ExternalCatalogLock>& lease,
     const std::shared_ptr<Anchor>& anchor);
 #endif
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 bool genesisCatalogDirectory(std::string_view name);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
 std::string enrolledGenesisCandidate(const std::string& releaseDigest);
 std::shared_ptr<Interval> beginExternalCatalogGenesisInterval(
     const std::shared_ptr<ExternalCatalogLock>& lease,
     const std::shared_ptr<Anchor>& anchor, const std::string& releaseDigest);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+std::shared_ptr<Interval> beginExternalCatalogNamedPlacementInterval(
+    const std::shared_ptr<ExternalCatalogLock>& lease,
+    const std::shared_ptr<Anchor>& anchor, const std::string& requestId);
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256
 void advanceExternalCatalogBootstrap(const std::shared_ptr<ExternalCatalogLock>& lock,

@@ -22,11 +22,49 @@ const externalCatalogActions = new Map<string, ExternalCatalogRole>([
   ["create-enrolled-generated-candidate", "genesis"],
   ["inspect-enrolled-generated-candidate", "genesis"],
 ]);
+const enclosedNamedActions = {
+  "prepare-enrolled-named-placement": "prepare",
+  "apply-enrolled-named-placement": "apply",
+  "retry-enrolled-named-placement": "retry",
+  "inspect-enrolled-named-placement": "inspect",
+} as const;
 
 export async function runControlsPublicationCommand(
   arguments_: string[],
 ): Promise<void> {
   const operation = arguments_[0];
+  if (operation && Object.hasOwn(enclosedNamedActions, operation)) {
+    const parsed = parseArgs({
+      args: arguments_.slice(1),
+      strict: true,
+      allowPositionals: false,
+      options: { group: { type: "string" }, json: { type: "boolean" } },
+    });
+    const group = parsed.values.group;
+    if (
+      typeof group !== "string" ||
+      !/^[1-6]$/u.test(group) ||
+      arguments_.filter(
+        (value) => value === "--group" || value.startsWith("--group="),
+      ).length !== 1
+    )
+      throw new Error("One enrolled placement group is required.");
+    const { inspectExternalCatalog } = await import("./external-catalog.js");
+    const report = await inspectExternalCatalog(
+      "named-placement",
+      false,
+      "plan",
+      {
+        action:
+          enclosedNamedActions[operation as keyof typeof enclosedNamedActions],
+        groupIndex: Number(group) - 1,
+      },
+    );
+    process.stdout.write(`${JSON.stringify(report)}\n`);
+    if (["refused", "owner-failure", "recovery-required"].includes(report.kind))
+      process.exitCode = 2;
+    return;
+  }
   if (isNamedPlacementCommand(operation))
     return runNamedPlacementCommand(operation, arguments_.slice(1));
   const catalogRole = externalCatalogActions.get(operation ?? "");

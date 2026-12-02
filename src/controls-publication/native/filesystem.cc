@@ -1,7 +1,7 @@
 #include "filesystem.hpp"
 #include "source.hpp"
 #include <CommonCrypto/CommonDigest.h>
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 #include "external-enrollment.hpp"
 #endif
 #include <sys/acl.h>
@@ -303,15 +303,15 @@ void requirePolicyChild(const std::shared_ptr<Interval>& interval,
 }
 }
 #endif
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 namespace {
-bool genesisAttempt(const std::string& name) {
+bool catalogStageAttempt(const std::string& name) {
   return name.size() == 36 && name[8] == '-' && name[13] == '-' &&
     name[18] == '-' && name[23] == '-' &&
     std::count(name.begin(), name.end(), '-') == 4 &&
     name.find_first_not_of("0123456789abcdef-") == std::string::npos;
 }
-std::vector<std::string> genesisRelative(
+std::vector<std::string> catalogRelative(
     const std::shared_ptr<Handle>& handle, const Identity& nameSpace) {
   std::vector<std::string> result;
   for (auto current = handle; current && current->parent; current = current->parent) {
@@ -323,29 +323,88 @@ std::vector<std::string> genesisRelative(
   }
   return {};
 }
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
 bool genesisPath(const std::vector<std::string>& path, const std::string& candidate) {
   if (path.empty() || !genesisCatalogDirectory(path[0])) return false;
   if (path.size() == 1) return true;
-  if (path[0] == "staging" ? !genesisAttempt(path[1]) :
+  if (path[0] == "staging" ? !catalogStageAttempt(path[1]) :
       path[0] != "candidates" || path[1] != candidate) return false;
   if (path.size() == 2) return true;
   if (path[2] == "00 Module Admin") return path.size() == 3;
   return path[2] == ".academic-os" && (path.size() == 3 ||
     (path.size() == 4 && (path[3] == "control-generations" || path[3] == "retained-inputs")));
 }
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+bool namedMemberPath(const EnrolledNamedGroup& group,
+                     std::vector<std::string>::const_iterator first,
+                     std::vector<std::string>::const_iterator last,
+                     bool directory) {
+  const auto depth = static_cast<size_t>(last - first);
+  return std::any_of(group.members.begin(), group.members.end(), [&](const auto& member) {
+    const auto count = member.destination.size() - 1;
+    return (directory ? depth < count : depth == count) &&
+      std::equal(first, last, member.destination.begin() + 1);
+  });
+}
+bool namedStagePath(const std::shared_ptr<Interval>& interval,
+                    const std::vector<std::string>& path, bool directory) {
+  if (path.size() < 2 || path[0] != "staging" || !catalogStageAttempt(path[1]) ||
+      (!interval->namedAttempt.empty() && path[1] != interval->namedAttempt))
+    return false;
+  if (!namedMemberPath(*interval->namedGroup, path.begin() + 2, path.end(), directory))
+    return false;
+  interval->namedAttempt = path[1];
+  return true;
+}
+const EnrolledNamedMember& enrolledNamedLeaf(const std::shared_ptr<Interval>& interval,
+                                             const std::shared_ptr<Handle>& file) {
+  const auto path = catalogRelative(file, interval->policyNamespace);
+  if (!namedStagePath(interval, path, false)) fail("unsafe-ancestry");
+  const auto found = std::find_if(interval->namedGroup->members.begin(),
+      interval->namedGroup->members.end(), [&](const auto& member) {
+        return std::equal(path.begin() + 2, path.end(),
+                          member.destination.begin() + 1, member.destination.end());
+      });
+  if (found == interval->namedGroup->members.end()) fail("unsafe-ancestry");
+  return *found;
+}
+bool namedPromotedPath(const std::shared_ptr<Interval>& interval,
+                       const std::shared_ptr<Handle>& handle) {
+  const auto path = catalogRelative(handle, interval->namedCandidate->object);
+  return !path.empty() && path[0] == interval->namedGroup->top &&
+    namedMemberPath(*interval->namedGroup, path.begin() + 1, path.end(),
+                    handle->object.kind == "directory");
 }
 #endif
-void guardInterval(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle) {
+}
+#endif
+static void guardOwnerTarget(const std::shared_ptr<Interval>& interval,
+                             const std::shared_ptr<Handle>& handle,
+                             [[maybe_unused]] bool syncPromoted) {
   if (!interval || !interval->active) fail("expired");
   if (!descendant(handle, interval->anchor->directory)) fail("unsafe-ancestry");
   guard(handle);
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  checkedExternalCatalogAnchor(interval->policyLease);
+  guard(interval->namedCandidate);
+  guard(interval->namedSource);
+  const auto path = catalogRelative(handle, interval->policyNamespace);
+  if (!(handle->object == interval->anchor->directory->object) &&
+      !(handle->object == interval->policyLedger) &&
+      !(handle->object == interval->policyNamespace) &&
+      !(handle->object == interval->namedCandidate->object) &&
+      !(handle->object.kind == "directory" && path == std::vector<std::string>{"staging"}) &&
+      !(syncPromoted && namedPromotedPath(interval, handle)) &&
+      !namedStagePath(interval, path, handle->object.kind == "directory"))
+    fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_GENESIS)
   checkedExternalCatalogAnchor(interval->policyLease);
   if (!(handle->object == interval->anchor->directory->object) &&
       !(handle->object == interval->policyLedger) &&
       !(handle->object == interval->policyNamespace) &&
       (handle->object.kind != "directory" ||
-       !genesisPath(genesisRelative(handle, interval->policyNamespace), interval->genesisCandidate)))
+       !genesisPath(catalogRelative(handle, interval->policyNamespace), interval->genesisCandidate)))
     fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease) {
@@ -357,6 +416,9 @@ void guardInterval(const std::shared_ptr<Interval>& interval, const std::shared_
   }
 #endif
   recheckExclusions(interval->anchor);
+}
+void guardInterval(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle) {
+  guardOwnerTarget(interval, handle, false);
 }
 static uint64_t openDescriptorCount() {
   DIR* directory = opendir("/dev/fd");
@@ -408,8 +470,12 @@ AcquisitionHeadroom acquisitionHeadroom(const std::shared_ptr<Anchor>& owner,
 }
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory) {
   component(name); guardInterval(interval, parent);
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
-  auto path = genesisRelative(parent, interval->policyNamespace);
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  auto path = catalogRelative(parent, interval->policyNamespace);
+  path.push_back(name);
+  if (!namedStagePath(interval, path, directory)) fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_GENESIS)
+  auto path = catalogRelative(parent, interval->policyNamespace);
   if (!(parent->object == interval->policyNamespace) && path.empty()) fail("unsafe-ancestry");
   path.push_back(name);
   if (!directory || !genesisPath(path, interval->genesisCandidate) ||
@@ -654,12 +720,24 @@ static void requireDonorEpoch(const Observation& observed,
     fail("source-changed");
 }
 
+static void guardNamedDonorEnvelope(const std::shared_ptr<Interval>& interval,
+                                    const NamedPlacementDonor& donor) {
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  checkedExternalCatalogAnchor(interval->policyLease);
+  requireIdentity(guard(donor.envelope).object, guard(interval->namedSource->parent).object);
+  requireIdentity(donor.root.object, guard(interval->namedSource).object);
+  recheckExclusions(interval->anchor);
+#else
+  guardInterval(interval, donor.envelope);
+#endif
+}
+
 template <typename RequireAttributes>
 static void requireNamedPlacementDonor(
     const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& donor,
     const std::vector<std::unique_ptr<Descriptor>>& descriptors, size_t length,
     RequireAttributes requireAttributes) {
-  guardInterval(interval, donor.envelope);
+  guardNamedDonorEnvelope(interval, donor);
   const auto root = inspectFd(descriptors.front()->fd, true, true);
   requireDonorEpoch(root, donor.root, interval->anchor->uid);
   requireDonorLocation(donor.envelope->descriptor.fd, "payload", root);
@@ -690,7 +768,7 @@ static void requireNamedPlacementDonor(
 static std::vector<std::unique_ptr<Descriptor>> openNamedPlacementEndpoints(
     const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
     const std::shared_ptr<Handle>& target, const Identity& expected) {
-  guardInterval(interval, source.envelope);
+  guardNamedDonorEnvelope(interval, source);
   guardInterval(interval, target);
   requireIdentity(target->object, expected);
   const auto sources = source.envelope->parent;
@@ -766,6 +844,13 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
                             const std::shared_ptr<Handle>& target,
                             const Identity& expected, size_t length,
                             const std::string& digest) {
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  const auto& member = enrolledNamedLeaf(interval, target);
+  std::vector<std::string> sourcePath;
+  for (const auto& part : source.path) sourcePath.push_back(part.name);
+  if (sourcePath != member.source || length != member.byteLength || digest != member.digest)
+    fail("unsafe-ancestry");
+#endif
   const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
   copyHeldNamedPlacementData(interval, descriptors.back()->fd, target, length, digest, [&] {
     requireNamedPlacementDonor(interval, source, descriptors, length, [&](int fd) {
@@ -773,6 +858,10 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
         fail("unsupported-representation");
     });
   });
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  interval->namedVerifiedLeaf = target->object;
+  interval->namedVerifiedModified = source.path.back().modifiedNs;
+#endif
 }
 
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
@@ -782,6 +871,11 @@ void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
   requireIdentity(file->object, expected);
   if (!file->writable || !insideNamedPlacementStage(interval, file)) fail("unsafe-ancestry");
   const auto before = observeNamedPlacementFile(file).first;
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  if (!(interval->namedVerifiedLeaf == file->object) ||
+      interval->namedVerifiedModified != signedTime(modified))
+    fail("identity-changed");
+#endif
   if (before.stat.st_mtimespec.tv_sec == modified.tv_sec &&
       before.stat.st_mtimespec.tv_nsec == modified.tv_nsec) return;
   struct attrlist attributes {};
@@ -1058,7 +1152,7 @@ std::vector<uint8_t> readExact(const std::shared_ptr<Handle>& handle, size_t max
 }
 void writeExact(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle, const std::vector<uint8_t>& bytes, const Identity& expected, bool append, size_t expectedLength) {
   guardInterval(interval, handle);
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   if (!(handle->object == interval->policyLedger) || !append) fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease && handle->object == interval->policyLedger && !append) fail("unsafe-ancestry");
@@ -1088,7 +1182,7 @@ void writeExact(const std::shared_ptr<Interval>& interval, const std::shared_ptr
   if (checkedLength(after.stat.st_size) != end) fail("identity-changed");
 }
 void sync(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle) {
-  guardInterval(interval, handle);
+  guardOwnerTarget(interval, handle, true);
   checkpoint(handle->object.kind == "directory" ? "before-directory-sync" : "before-file-sync");
   int result;
   do { result = fsync(handle->descriptor.fd); } while (result < 0 && errno == EINTR);
@@ -1099,11 +1193,19 @@ void sync(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handl
 void promote(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& sourceParent, const std::string& sourceName, const std::shared_ptr<Handle>& destinationParent, const std::string& destinationName, const Identity& expected, bool exclusive) {
   component(sourceName); component(destinationName);
   guardInterval(interval, sourceParent); guardInterval(interval, destinationParent);
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  const bool directory = expected.kind == "directory";
+  if (!exclusive ||
+      catalogRelative(sourceParent, interval->policyNamespace) != std::vector<std::string>{"staging"} ||
+      !(destinationParent->object == interval->namedCandidate->object) ||
+      destinationName != interval->namedGroup->top ||
+      !namedStagePath(interval, {"staging", sourceName}, directory))
+    fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_GENESIS)
   if (!exclusive || expected.kind != "directory" ||
-      genesisRelative(sourceParent, interval->policyNamespace) != std::vector<std::string>{"staging"} ||
-      genesisRelative(destinationParent, interval->policyNamespace) != std::vector<std::string>{"candidates"} ||
-      !genesisAttempt(sourceName) || destinationName != interval->genesisCandidate)
+      catalogRelative(sourceParent, interval->policyNamespace) != std::vector<std::string>{"staging"} ||
+      catalogRelative(destinationParent, interval->policyNamespace) != std::vector<std::string>{"candidates"} ||
+      !catalogStageAttempt(sourceName) || destinationName != interval->genesisCandidate)
     fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   requirePolicyChild(interval, sourceParent, sourceName, false);
@@ -1125,7 +1227,7 @@ void replaceHead(const std::shared_ptr<Interval>& interval, const std::shared_pt
   component(temporaryName); component(headName);
   if (temporaryObject.kind != "regular" || temporaryName == headName) fail("unsafe-ancestry");
   guardInterval(interval, parent);
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease) fail("unsafe-ancestry");
@@ -1155,7 +1257,7 @@ void replaceSelector(const std::shared_ptr<Interval>& interval, const std::share
   component(temporaryName); component(headName); component(historyName);
   if (temporaryName == headName || historyName == headName || historyName == temporaryName || temporaryObject.kind != "regular") fail("unsafe-ancestry");
   guardInterval(interval, parent);
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease &&

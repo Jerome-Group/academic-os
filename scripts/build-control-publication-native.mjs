@@ -13,6 +13,7 @@ import {
   readSync,
   realpathSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -35,6 +36,7 @@ for (let i = 0; i < args.length; i += 2) {
       "--catalog-acquisition-plan-enrollment",
       "--catalog-acquisition-enrollment",
       "--catalog-genesis-enrollment",
+      "--catalog-named-placement-enrollment",
       "--output",
       "--headers",
     ].includes(key) ||
@@ -105,6 +107,23 @@ const flags = [
   "-framework",
   "CoreFoundation",
 ];
+const catalogDefinitions = [];
+
+function catalogStringLiteral(value) {
+  const bytes = Buffer.from(value, "utf8");
+  const literals = [];
+  for (let offset = 0; offset < bytes.length; offset += 1024) {
+    let literal = '"';
+    for (const byte of bytes.subarray(offset, offset + 1024)) {
+      literal +=
+        byte >= 32 && byte < 127 && byte !== 34 && byte !== 63 && byte !== 92
+          ? String.fromCharCode(byte)
+          : "\\" + byte.toString(8).padStart(3, "0");
+    }
+    literals.push(literal + '"');
+  }
+  return literals.join(" ") || '""';
+}
 if (fixture !== undefined) {
   flags.push(`-DAOS_PUBLICATION_FIXTURE_ANCHOR=${JSON.stringify(fixture)}`);
   flags.push(
@@ -120,6 +139,7 @@ const selectedCatalogRoles = [
   ["acquisition-plan", "--catalog-acquisition-plan-enrollment"],
   ["acquisition", "--catalog-acquisition-enrollment"],
   ["genesis", "--catalog-genesis-enrollment"],
+  ["named-placement", "--catalog-named-placement-enrollment"],
 ].filter(([, option]) => options.has(option));
 if (selectedCatalogRoles.length > 1)
   throw new Error("Choose one distinct external catalog role.");
@@ -130,11 +150,16 @@ const acquisitionWriter = catalogRole === "acquisition";
 const acquisitionRole = catalogRole === "acquisition-plan" || acquisitionWriter;
 const genesis = catalogRole === "genesis";
 let generatedReleaseIdentity;
+const namedRole = catalogRole === "named-placement";
+const maximumEnrolledNamedInputBytes = 4 * 1024 * 1024;
+const maximumEnrolledNamedLeafBytes = 1024 * 1024 * 1024;
+const maximumEnrolledNamedGroupBytes = 4 * maximumEnrolledNamedLeafBytes;
+const completedNativePrefix = genesis || namedRole;
 const policy =
   catalogRole === "policy" ||
   catalogRole === "policy-plan" ||
   acquisitionRole ||
-  genesis;
+  completedNativePrefix;
 const policyWriter = catalogRole === "policy";
 const needsLock = bootstrap || catalogRole === "bootstrap-plan" || policy;
 if (catalogEnrollment !== undefined) {
@@ -158,7 +183,7 @@ if (catalogEnrollment !== undefined) {
       stat.nlink !== 1 ||
       stat.uid !== process.getuid() ||
       (stat.mode & 0o7777) !== 0o600 ||
-      stat.size > 8192
+      stat.size > (namedRole ? maximumEnrolledNamedInputBytes : 8192)
     )
       throw new Error(
         "Catalog enrollment input must be an ordinary private file.",
@@ -176,9 +201,8 @@ if (catalogEnrollment !== undefined) {
       )
     )
       throw new Error("Catalog enrollment input changed while reading.");
-    const { readStrictJson } = await import(
-      "../dist/src/controls/strict-json.js"
-    );
+    const { readStrictJson } =
+      await import("../dist/src/controls/strict-json.js");
     const parsed = readStrictJson(bytes, "external catalog enrollment");
     if (parsed.kind !== "read")
       throw new Error("Invalid strict catalog enrollment bytes.");
@@ -198,7 +222,7 @@ if (catalogEnrollment !== undefined) {
       "policyGenerationSha256",
       "policyLedgerSha256",
     );
-  if (genesis)
+  if (completedNativePrefix)
     seals.push(
       "registrationDigest",
       "policyGenerationSha256",
@@ -214,7 +238,7 @@ if (catalogEnrollment !== undefined) {
         seals.length +
         (policy ? 2 : 0) +
         (acquisitionRole ? 2 : 0) +
-        (genesis ? 4 : 0) ||
+        (completedNativePrefix ? 4 : 0) ||
     seals.some(
       (key) =>
         typeof enrollment[key] !== "string" ||
@@ -232,7 +256,7 @@ if (catalogEnrollment !== undefined) {
         enrollment.policyLedgerBytes > 256 * 1024 ||
         !Number.isSafeInteger(enrollment.namespaceInitialLinks) ||
         enrollment.namespaceInitialLinks < 1)) ||
-    (genesis &&
+    (completedNativePrefix &&
       (!Number.isSafeInteger(enrollment.nativeLedgerBytes) ||
         enrollment.nativeLedgerBytes <= enrollment.starterBytes ||
         enrollment.nativeLedgerBytes > 16 * 1024 * 1024 ||
@@ -241,8 +265,9 @@ if (catalogEnrollment !== undefined) {
         enrollment.nativeLedgerEvents > enrollment.nativeLedgerBytes ||
         !Number.isSafeInteger(enrollment.namespaceInitialLinks) ||
         enrollment.namespaceInitialLinks < 1 ||
-        !enrollment.genesis ||
-        typeof enrollment.genesis !== "object")) ||
+        !enrollment[genesis ? "genesis" : "namedPlacement"] ||
+        typeof enrollment[genesis ? "genesis" : "namedPlacement"] !==
+          "object")) ||
     enrollment.version !== 1 ||
     paths.some(
       (key) =>
@@ -425,7 +450,7 @@ if (catalogEnrollment !== undefined) {
       ledger.nlink !== 1n ||
       ledger.size !==
         BigInt(
-          genesis
+          completedNativePrefix
             ? enrollment.nativeLedgerBytes
             : acquisitionRole
               ? enrollment.policyLedgerBytes
@@ -434,7 +459,7 @@ if (catalogEnrollment !== undefined) {
                 : 0,
         ) ||
       (!acquisitionRole &&
-        !genesis &&
+        !completedNativePrefix &&
         readdirSync(join(enrollment.catalog, "academic-os-control-publication"))
           .length)
     )
@@ -449,7 +474,7 @@ if (catalogEnrollment !== undefined) {
       NAMESPACE_BIRTH: namespace.birthtimeNs.toString(),
       ...(policy && {
         POLICY_NAMESPACE_INITIAL_LINKS:
-          acquisitionRole || genesis
+          acquisitionRole || completedNativePrefix
             ? String(enrollment.namespaceInitialLinks)
             : namespace.nlink.toString(),
       }),
@@ -507,23 +532,182 @@ if (catalogEnrollment !== undefined) {
       SQLITE_LIBRARY: sqlite.library,
     });
   }
+  if (completedNativePrefix) {
+    flags.push(
+      `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES=${enrollment.nativeLedgerBytes}`,
+      `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_EVENTS=${enrollment.nativeLedgerEvents}`,
+    );
+    pins.NATIVE_LEDGER = enrollment.nativeLedgerSha256;
+  }
+  if (namedRole) {
+    const { validateHostRegistrationInput } =
+      await import("../dist/src/controls-publication/schema.js");
+    const { locator } =
+      await import("../dist/src/controls-publication/host-deployment-inputs.js");
+    const registration = enrollment.recipe.registration;
+    if (
+      !validateHostRegistrationInput(registration) ||
+      registration.configurations.length !== 1
+    )
+      throw new Error(
+        "Named placement requires the fixed enrolled deployment configuration.",
+      );
+    const [configuration] = registration.configurations;
+    locator(configuration);
+    pins.NAMED_DEPLOYMENT_LOCATOR = configuration;
+    const { collisionKey } = await import("../dist/src/naming/unicode.js");
+    const { isSafeNativePathComponent } =
+      await import("../dist/src/naming/destinations.js");
+    const { destinationCandidateId, sourceCandidateId, groups } =
+      enrollment.namedPlacement;
+    if (
+      !/^candidate-[a-f0-9]{64}$/u.test(destinationCandidateId) ||
+      !/^native-[a-f0-9]{64}$/u.test(sourceCandidateId) ||
+      !Array.isArray(groups) ||
+      groups.length < 1 ||
+      groups.length > 6
+    )
+      throw new Error("Invalid enrolled named placement scope.");
+    const namespace = join(
+      enrollment.catalog,
+      "academic-os-control-publication",
+    );
+    const pinsForDirectory = (path) => {
+      const member = lstatSync(path, { bigint: true });
+      if (
+        realpathSync(path) !== path ||
+        !member.isDirectory() ||
+        member.uid !== catalog.uid ||
+        member.dev !== catalog.dev ||
+        (member.mode & 0o7777n) !== 0o700n
+      )
+        throw new Error(
+          "Named placement requires exact private source and destination roots.",
+        );
+      return member;
+    };
+    const destination = pinsForDirectory(
+      join(namespace, "candidates", destinationCandidateId),
+    );
+    const source = pinsForDirectory(
+      join(namespace, "native-sources", sourceCandidateId, "payload"),
+    );
+    function pinRoleInput(path, directory) {
+      const value = lstatSync(path, { bigint: true });
+      if (
+        realpathSync(path) !== path ||
+        (directory
+          ? !value.isDirectory()
+          : !value.isFile() || value.nlink !== 1n) ||
+        value.uid !== catalog.uid ||
+        value.dev !== catalog.dev ||
+        (value.mode & 0o7777n) !== (directory ? 0o700n : 0o600n)
+      )
+        throw new Error(
+          "Named placement installer inputs must be private same-volume objects.",
+        );
+      return {
+        inode: value.ino.toString(),
+        birthtimeNs: value.birthtimeNs.toString(),
+      };
+    }
+    const recipe = enrollment.namedPlacement;
+    compiled.namedPlacement = {
+      ...recipe,
+      templatePhysical: pinRoleInput(recipe.templatePath, false),
+      templateAcceptancePhysical: pinRoleInput(
+        recipe.templateAcceptancePath,
+        false,
+      ),
+      approvalDirectoryPhysical: pinRoleInput(recipe.approvalDirectory, true),
+    };
+    pins.ENROLLMENT = JSON.stringify(compiled);
+    const uidScope = new Set();
+    const topScope = new Set();
+    function requirePath(path) {
+      if (
+        !Array.isArray(path) ||
+        path.length < 1 ||
+        path.length > 5 ||
+        path.join("/").length > 1024 ||
+        path.some(
+          (part) =>
+            typeof part !== "string" || !isSafeNativePathComponent(part),
+        )
+      )
+        throw new Error("Invalid fixed named placement path.");
+      return `{${path.map(catalogStringLiteral).join(",")}}`;
+    }
+    const compiledGroups = groups.map(({ requestId, members, subtree }) => {
+      if (
+        !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,95}$/u.test(requestId) ||
+        uidScope.has(requestId) ||
+        typeof subtree !== "boolean" ||
+        !Array.isArray(members) ||
+        members.length < 1 ||
+        members.length > 1024
+      )
+        throw new Error("Invalid fixed named placement group.");
+      uidScope.add(requestId);
+      const leaves = new Set();
+      const top = members[0]?.destinationPath?.[0];
+      let groupBytes = 0;
+      const compiled = members.map(
+        ({ destinationPath, sourcePath, byteLength, byteSha256 }) => {
+          const destinationBinding = requirePath(destinationPath);
+          const sourceBinding = requirePath(sourcePath);
+          const folded = collisionKey(destinationPath.join("/"));
+          if (
+            destinationPath[0] !== top ||
+            leaves.has(folded) ||
+            (destinationPath.length === 1 &&
+              (!subtree || members.length !== 1)) ||
+            !Number.isSafeInteger(byteLength) ||
+            byteLength < 0 ||
+            byteLength > maximumEnrolledNamedLeafBytes ||
+            !/^[a-f0-9]{64}$/u.test(byteSha256)
+          )
+            throw new Error(
+              "Named placement group contains an unsupported member.",
+            );
+          groupBytes += byteLength;
+          if (groupBytes > maximumEnrolledNamedGroupBytes)
+            throw new Error("Named placement group exceeds its byte budget.");
+          leaves.add(folded);
+          return `{${destinationBinding},${sourceBinding},${byteLength},${JSON.stringify(byteSha256)}}`;
+        },
+      );
+      const topKey = collisionKey(top);
+      if (topScope.has(topKey))
+        throw new Error("Named placement group roots overlap.");
+      topScope.add(topKey);
+      return `{${catalogStringLiteral(requestId)},${catalogStringLiteral(top)},{${compiled.join(",")}}}`;
+    });
+    flags.push("-DAOS_PUBLICATION_CATALOG_NAMED_PLACEMENT");
+    catalogDefinitions.push(
+      `#define AOS_PUBLICATION_CATALOG_NAMED_GROUPS {${compiledGroups.join(",")}}`,
+    );
+    Object.assign(pins, {
+      NAMED_CANDIDATE: destinationCandidateId,
+      NAMED_CANDIDATE_INODE: destination.ino.toString(),
+      NAMED_CANDIDATE_BIRTH: destination.birthtimeNs.toString(),
+      NAMED_SOURCE: sourceCandidateId,
+      NAMED_SOURCE_INODE: source.ino.toString(),
+      NAMED_SOURCE_BIRTH: source.birthtimeNs.toString(),
+    });
+  }
   if (genesis) {
     const input = enrollment.genesis;
-    const { canonicalBase64, encodePublication } = await import(
-      "../dist/src/controls-publication/codec.js"
-    );
-    const { candidateBinding } = await import(
-      "../dist/src/controls-publication/candidate.js"
-    );
-    const { decodeIdentity } = await import(
-      "../dist/src/controls-publication/bundle.js"
-    );
-    const { validateCreateInput, validateHostRegistrationInput } = await import(
-      "../dist/src/controls-publication/schema.js"
-    );
-    const { locator } = await import(
-      "../dist/src/controls-publication/host-deployment-inputs.js"
-    );
+    const { canonicalBase64, encodePublication } =
+      await import("../dist/src/controls-publication/codec.js");
+    const { candidateBinding } =
+      await import("../dist/src/controls-publication/candidate.js");
+    const { decodeIdentity } =
+      await import("../dist/src/controls-publication/bundle.js");
+    const { validateCreateInput, validateHostRegistrationInput } =
+      await import("../dist/src/controls-publication/schema.js");
+    const { locator } =
+      await import("../dist/src/controls-publication/host-deployment-inputs.js");
     const registration = enrollment.recipe.registration;
     if (
       !validateHostRegistrationInput(registration) ||
@@ -591,13 +775,8 @@ if (catalogEnrollment !== undefined) {
       inode: manifest.ino.toString(),
       birthNs: manifest.birthtimeNs.toString(),
     };
-    flags.push(
-      "-DAOS_PUBLICATION_CATALOG_GENESIS",
-      `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES=${enrollment.nativeLedgerBytes}`,
-      `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_EVENTS=${enrollment.nativeLedgerEvents}`,
-    );
+    flags.push("-DAOS_PUBLICATION_CATALOG_GENESIS");
     Object.assign(pins, {
-      NATIVE_LEDGER: enrollment.nativeLedgerSha256,
       GENESIS_BINDING_PREFIX: pieces[0],
       GENESIS_DEPLOYMENT_LOCATOR: configuration,
       GENESIS_BINDING_SUFFIX: pieces[1],
@@ -608,11 +787,15 @@ if (catalogEnrollment !== undefined) {
   flags.push(
     "-DAOS_PUBLICATION_CATALOG_PROBE",
     `-DAOS_PUBLICATION_CATALOG_UID=${process.getuid()}`,
-    ...Object.entries(pins).map(
-      ([key, value]) =>
-        `-DAOS_PUBLICATION_CATALOG_${key}=${JSON.stringify(value)}`,
-    ),
   );
+  for (const [key, value] of Object.entries(pins)) {
+    const name = `AOS_PUBLICATION_CATALOG_${key}`;
+    if (namedRole && key === "ENROLLMENT") {
+      catalogDefinitions.push(`#define ${name} ${catalogStringLiteral(value)}`);
+    } else {
+      flags.push(`-D${name}=${JSON.stringify(value)}`);
+    }
+  }
 }
 mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
 if (realpathSync(dirname(output)) !== dirname(output))
@@ -627,6 +810,14 @@ try {
 }
 const scanTemporary = mkdtempSync(join(tmpdir(), "academic-os-native-core-"));
 try {
+  if (catalogDefinitions.length > 0) {
+    const catalogHeader = join(scanTemporary, "catalog-enrollment.h");
+    writeFileSync(catalogHeader, catalogDefinitions.join("\n") + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
+    flags.push("-include", catalogHeader);
+  }
   const scanObject = join(scanTemporary, "scan-core.o");
   const scanBuild = spawnSync(
     "xcrun",

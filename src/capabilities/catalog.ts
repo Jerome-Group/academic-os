@@ -425,6 +425,7 @@ export const cliCapabilities: Capability[] = [
     ...cli("controls prepare-named-placement", [], [], null, [
       "test/controls-publication/native-named-placement-preparation.test.ts",
       "test/controls-publication/native-named-placement-source-metadata.test.ts",
+      "test/controls-publication/native-named-placement-paired-writer.test.ts",
     ]),
     invocation:
       "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree [--preserve-paired-source-metadata]] --json",
@@ -449,16 +450,20 @@ export const cliCapabilities: Capability[] = [
       ],
       [],
       "controls prepare-named-placement",
-      ["test/controls-publication/native-named-placement-preparation.test.ts"],
+      [
+        "test/controls-publication/native-named-placement-preparation.test.ts",
+        "test/controls-publication/native-named-placement-paired-writer.test.ts",
+      ],
     ),
     invocation:
-      "node dist/src/cli.js controls apply-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree] --approval <private-json> --json",
+      "node dist/src/cli.js controls apply-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree [--preserve-paired-source-metadata]] --approval <private-json> --json",
     implementation:
       "src/controls-publication/native-named-placement-command.ts",
     prerequisites: [
       buildPrerequisite,
       "exact file or complete subtree preparation and signed approval from the installed host signer",
-      "current same-owner ordinary native source, exact prior settlement prefix and vacant top-level destination",
+      "current same-owner native source, exact prior settlement prefix and vacant top-level destination",
+      "explicit paired selection and exact signed paired binding for metadata-preserving placement",
     ],
     result:
       "Places the exact owned subtree and settles its typed receipt, or reports a scoped refusal or recoverable pending state.",
@@ -471,16 +476,13 @@ export const cliCapabilities: Capability[] = [
         : [],
       [],
       null,
-      operation === "retry"
-        ? [
-            "test/controls-publication/native-named-placement-preparation.test.ts",
-          ]
-        : [
-            "test/controls-publication/native-named-placement-preparation.test.ts",
-            "test/controls-publication/native-named-placement-source-metadata.test.ts",
-          ],
+      [
+        "test/controls-publication/native-named-placement-preparation.test.ts",
+        "test/controls-publication/native-named-placement-source-metadata.test.ts",
+        "test/controls-publication/native-named-placement-paired-writer.test.ts",
+      ],
     ),
-    invocation: `node dist/src/cli.js controls ${operation}-named-placement --request <id>${operation === "inspect" ? " --settlement-sha256 <digest> [--source-metadata]" : ""} --json`,
+    invocation: `node dist/src/cli.js controls ${operation}-named-placement --request <id>${operation === "inspect" ? " --settlement-sha256 <digest> [--source-metadata]" : " [--preserve-paired-source-metadata]"} --json`,
     implementation:
       "src/controls-publication/native-named-placement-command.ts",
     prerequisites: [
@@ -489,7 +491,7 @@ export const cliCapabilities: Capability[] = [
     ],
     result:
       operation === "retry"
-        ? "Resumes only the original named placement or returns its exact settled receipt."
+        ? "Resumes the original named placement or returns its exact settled receipt. A paired request requires explicit paired selection on retry."
         : "Read-only verification of the current claimed files and retained operations for the exact settlement digest. Source metadata inspection reads the signed member's held native manifest without current file data.",
   })),
   {

@@ -6,14 +6,7 @@ import type { PublicationStore } from "../../src/controls-publication/store.js";
 
 const [runtime, approvalPath, action] = process.argv.slice(2);
 assert.ok(runtime && approvalPath);
-assert.ok(
-  action === undefined ||
-    action === "seed" ||
-    action === "mirror" ||
-    action === "observe" ||
-    action === "claim" ||
-    action === "stage",
-);
+assert.ok(action === undefined || action === "seed" || action === "mirror");
 const load = (name: string) => import(pathToFileURL(join(runtime, name)).href);
 const {
   loadPublicationNative,
@@ -106,7 +99,6 @@ async function stagePair() {
   assert.ok(copy);
   const stageRequestId = digest(intent);
   assert.notEqual(stageRequestId, paired.requestId);
-  const createsStage = action === "seed" || action === "claim";
   const {
     catalogDirectory,
     openCandidate,
@@ -177,7 +169,7 @@ async function stagePair() {
       .records()
       .filter((row) => "requestId" in row && row.requestId === stageRequestId);
     const [reserve, claim, fileClaim] = staged;
-    if (createsStage) {
+    if (action === "seed") {
       assert.equal(staged.length, 0);
     } else {
       if (staged.length === 0)
@@ -229,33 +221,6 @@ async function stagePair() {
     };
   }
 
-  if (action === "observe") {
-    const {
-      openNamedPlacementSlot,
-      verifyNamedPlacementSlot,
-    }: typeof import("../../src/controls-publication/native-named-placement-contract.js") =
-      await load("native-named-placement-contract.js");
-    return withPublicationOwner({
-      mutate: false,
-      context: { exclusionPaths: [] },
-      run(store, release) {
-        verify(store, release);
-        const { staging, claim } = inspect(store);
-        assert.ok(claim);
-        const slot = openNamedPlacementSlot(
-          store,
-          staging,
-          claim.attemptId,
-          claim.stage,
-        );
-        const files = verifyNamedPlacementSlot(store, slot, [
-          { member, directories: [], file: claim.stage },
-        ]);
-        return { kind: "observed-fixture-stage", files, effects: [] };
-      },
-    });
-  }
-
   return withPublicationOwner({
     mutate: true,
     existingOnly: true,
@@ -270,7 +235,12 @@ async function stagePair() {
     },
     run(store) {
       const { candidate, source, staging, claim } = inspect(store);
-      if (createsStage) {
+      if (action === "seed") {
+        const bytes = Buffer.from(
+          `Synthetic custody specimen ${binding.destinationTop}`,
+        );
+        assert.equal(bytes.byteLength, member.body.byteLength);
+        assert.equal(sha256(bytes), member.body.byteSha256);
         const seeded = store.stagedRegular({
           requestId: stageRequestId,
           staging,
@@ -279,31 +249,6 @@ async function stagePair() {
           purpose: "named-placement",
         });
         const attemptId = seeded.claim.attemptId;
-        if (action === "claim") {
-          const claimed = store.claimFile(staging, attemptId, {
-            requestId: stageRequestId,
-            attemptId,
-            path: paired.destinationTop,
-            planned: member.body,
-          });
-          nativeEffect(
-            store.native.syncFile({
-              interval: store.mutating(),
-              file: claimed.file,
-            }),
-          );
-          store.syncDirectory(staging);
-          return {
-            kind: "claimed-stage",
-            attemptId,
-            object: claimed.claim.object,
-          };
-        }
-        const bytes = Buffer.from(
-          `Synthetic custody specimen ${binding.destinationTop}`,
-        );
-        assert.equal(bytes.byteLength, member.body.byteLength);
-        assert.equal(sha256(bytes), member.body.byteSha256);
         const staged = store.write(staging, attemptId, {
           requestId: stageRequestId,
           attemptId,
@@ -332,6 +277,8 @@ async function stagePair() {
         return { kind: "seeded-stage", attemptId, object: staged.object };
       }
       assert.ok(claim);
+      const setter = store.native.preserveFixtureNamedPlacementMetadata;
+      assert.ok(setter);
       const file = store.openFile(staging, claim.attemptId, claim.stage);
       const setters = withOwnedNamedPlacementMembers(
         store,
@@ -340,50 +287,31 @@ async function stagePair() {
           sourceReceiptSha256: binding.sourceReceiptSha256,
           manifestSha256: binding.sourceManifestSha256,
         },
-        (openMember) => {
-          const nativeInput = {
-            interval: store.mutating(),
-            source: openMember({
-              ordinal: member.sourceMemberOrdinal,
-              memberSha256: member.sourceMemberSha256,
-              rawPathComponents: placementSourceLocations(
-                copy.operation.source.pathHex,
-                false,
-              ),
-              bytes: member.body,
-            }),
-            file,
-            expectedObject: claim.stage.object,
-            length: member.body.byteLength,
-            sha256: member.body.byteSha256,
-            targetGid: claim.stage.metadata.gid,
-            attributes,
-          };
-          if (action === "stage") {
-            const stage = store.native.stagePairedNamedPlacementFile;
-            assert.ok(stage);
-            const time = signedTime(member.sourceMtimeNs);
-            return nativeEffect(
-              stage({
-                ...nativeInput,
-                seconds: String(time.seconds),
-                nanoseconds: Number(time.nanoseconds),
+        (openMember) =>
+          nativeEffect(
+            setter({
+              interval: store.mutating(),
+              source: openMember({
+                ordinal: member.sourceMemberOrdinal,
+                memberSha256: member.sourceMemberSha256,
+                rawPathComponents: placementSourceLocations(
+                  copy.operation.source.pathHex,
+                  false,
+                ),
+                bytes: member.body,
               }),
-            );
-          }
-          const setter = store.native.preserveFixtureNamedPlacementMetadata;
-          assert.ok(setter);
-          return nativeEffect(
-            setter({ ...nativeInput, modifiedNs: member.sourceMtimeNs }),
-          );
-        },
+              file,
+              expectedObject: claim.stage.object,
+              length: member.body.byteLength,
+              sha256: member.body.byteSha256,
+              modifiedNs: member.sourceMtimeNs,
+              targetGid: claim.stage.metadata.gid,
+              attributes,
+            }),
+          ),
       );
       requireNamedPlacementScaffold(store, candidate);
-      return {
-        kind: action === "stage" ? "prepared-native-stage" : "mirrored-stage",
-        setters,
-        object: claim.stage.object,
-      };
+      return { kind: "mirrored-stage", setters, object: claim.stage.object };
     },
   });
 }

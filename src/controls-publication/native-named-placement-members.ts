@@ -4,6 +4,7 @@ import { collisionKey } from "../naming/unicode.js";
 import { refuse } from "./failure.js";
 import type {
   MemberPath,
+  NamedMetadataSubtreeBinding,
   NamedMetadataSubtreeMember,
   NamedSubtreeMember,
   PlacementBinding,
@@ -27,7 +28,21 @@ export function requireOrdinaryPlacementRuntime(binding: PlacementBinding) {
   if (binding.encoding === metadataSubtreeEncoding)
     refuse(
       "unsupported-effect",
-      "This release reads paired named placement metadata without authorizing placement or output verification.",
+      "Paired named placement requires explicit metadata-preserving selection.",
+    );
+}
+export function requirePairedPlacementProfile(
+  binding: PlacementBinding,
+): asserts binding is NamedMetadataSubtreeBinding {
+  if (
+    binding.encoding !== metadataSubtreeEncoding ||
+    binding.members.filter(
+      ({ sourceMetadata }) => sourceMetadata.kind === "quarantine-and-last-use",
+    ).length !== 1
+  )
+    refuse(
+      "unsupported-effect",
+      "Paired placement requires an exact signed single-pair binding.",
     );
 }
 

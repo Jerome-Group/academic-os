@@ -677,7 +677,7 @@ template <typename RequireDonor>
 static void copyHeldNamedPlacementData(
     const std::shared_ptr<Interval>& interval, int donor,
     const std::shared_ptr<Handle>& target, size_t length, const std::string& digest,
-    RequireDonor requireDonor) {
+    RequireDonor requireDonor, const char* writeCheckpoint = "after-named-placement-stream-write") {
   requireDonor();
   const auto targetBefore = observeNamedPlacementFile(target).first;
   const auto prefix = checkedLength(targetBefore.stat.st_size);
@@ -705,7 +705,7 @@ static void copyHeldNamedPlacementData(
       if (written < 0 && errno == EINTR) continue;
       if (written <= 0) fail("io");
       done += static_cast<size_t>(written);
-      checkpoint("after-named-placement-stream-write");
+      checkpoint(writeCheckpoint);
     }
     offset += count;
   }
@@ -860,7 +860,8 @@ static size_t writeStagedNamedPlacementPair(
   if (observed.stat.st_gid != targetGid) fail("identity-changed");
   const auto initialAttributes = readPairedNamedAttributes(fd);
   if (stageBodyAndTime && initialAttributes.quarantine.empty() && initialAttributes.lastUse.empty()) {
-    copyHeldNamedPlacementData(interval, donorFd, target, length, digest, requireDonor);
+    copyHeldNamedPlacementData(interval, donorFd, target, length, digest, requireDonor,
+                               "after-paired-named-placement-stream-write");
     setNamedPlacementTime(interval, target, expected, *stageBodyAndTime);
     sync(interval, target);
     sync(interval, target->parent);

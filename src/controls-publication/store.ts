@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { digest, encodePublication, equalBytes, sha256 } from "./codec.js";
 import { recover, refuse } from "./failure.js";
+import type { NamedPlacementIntent } from "./generated/native-named-placement-3.js";
 import type {
   DirectoryClaim,
   FileClaim,
@@ -44,6 +45,10 @@ import {
 } from "./native-bridge-replay.js";
 import { requireRecordAdmission } from "./native-policy-history.js";
 import { requireOrdinaryPlacementRuntime } from "./native-named-placement-members.js";
+import {
+  type PairedPlacementAppend,
+  requirePairedNamedPlacementAppend,
+} from "./native-named-placement-source-metadata.js";
 import {
   acquisitionRowWorkspace,
   compactAcquisitionRecord,
@@ -572,6 +577,16 @@ export class PublicationStore {
   preflightRecord(record: MixedRecord): Uint8Array {
     if (record.kind === "native-named-placement-intent")
       requireOrdinaryPlacementRuntime(record.binding);
+    return this.preflightAdmittedRecord(record);
+  }
+  preflightPairedNamedPlacement(
+    intent: NamedPlacementIntent,
+    permit: PairedPlacementAppend,
+  ): Uint8Array {
+    requirePairedNamedPlacementAppend(this, intent, permit);
+    return this.preflightAdmittedRecord(intent);
+  }
+  private preflightAdmittedRecord(record: MixedRecord): Uint8Array {
     requireRecordAdmission(this, record);
     this.requireAppendCapacity(0);
     const sequence = this.nextSequence;
@@ -614,7 +629,18 @@ export class PublicationStore {
     return bytes;
   }
   append(record: MixedRecord): void {
-    const bytes = this.preflightRecord(record);
+    this.appendPreflighted(record, this.preflightRecord(record));
+  }
+  appendPairedNamedPlacement(
+    intent: NamedPlacementIntent,
+    permit: PairedPlacementAppend,
+  ): void {
+    this.appendPreflighted(
+      intent,
+      this.preflightPairedNamedPlacement(intent, permit),
+    );
+  }
+  private appendPreflighted(record: MixedRecord, bytes: Uint8Array) {
     this.preparedAllocation = this.recordReservationAllocation(
       record,
       bytes.byteLength,

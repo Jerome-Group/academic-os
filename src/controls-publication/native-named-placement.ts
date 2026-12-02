@@ -4,7 +4,6 @@ import { digest } from "./codec.js";
 import { PublicationFailure, refuse, recover } from "./failure.js";
 import type {
   NamedPlacementIntent,
-  NamedSubtreeMember,
   NamedSubtreeMemberClaims,
   PlacementBinding,
   NamedPlacementReady,
@@ -16,13 +15,15 @@ import type {
   RegularHandle,
 } from "./native-contract.js";
 import {
+  type NamedPlacementMember,
+  metadataSubtreeEncoding,
   placementSourceLocations,
   isDirectPlacement,
   placementMembers,
   placementTop,
   requireOrdinaryPlacementRuntime,
+  requirePairedPlacementProfile,
   singletonEncoding,
-  subtreeEncoding,
 } from "./native-named-placement-members.js";
 import {
   matchNamedPlacementStageClaims,
@@ -55,7 +56,11 @@ import {
   nativeIntent,
   withOwnedNamedPlacementMembers,
 } from "./native-source-reader.js";
-import { readNamedPlacementSourceMetadata } from "./native-named-placement-source-metadata.js";
+import {
+  allowPairedNamedPlacementAppend,
+  type PairedPlacementAppend,
+  readNamedPlacementSourceMetadata,
+} from "./native-named-placement-source-metadata.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import {
   nativeEffect,
@@ -105,7 +110,8 @@ function readSettledPlacement(
   input: SettlementSelection,
 ) {
   const { intent, claims } = requireRetainedSettlement(store, input);
-  requireOrdinaryPlacementRuntime(intent.binding);
+  if (intent.binding.encoding === metadataSubtreeEncoding)
+    store.withReadHandles(() => readQualifiedPlacementMetadata(store, intent));
   const operations = readNamedPlacementOperations(intent);
   const { candidateId, files } = recheckNamedPlacementSubtree(store, claims);
   const common = {
@@ -264,10 +270,10 @@ function requireCurrentPlacementScaffold(
   const top = collisionKey(placementTop(binding));
   if (
     prior.some((owned) => collisionKey(owned.top) === top) ||
-    (binding.encoding === subtreeEncoding
-      ? digest(prior.map(({ selection }) => selection)) !==
-        binding.priorSettlementsSha256
-      : prior.length !== 0)
+    (binding.encoding === singletonEncoding
+      ? prior.length !== 0
+      : digest(prior.map(({ selection }) => selection)) !==
+        binding.priorSettlementsSha256)
   )
     refuse(
       "evidence-mismatch",
@@ -282,7 +288,7 @@ function stageMember(
     subtree: DirectoryHandle;
     requestId: string;
     attemptId: string;
-    member: NamedSubtreeMember;
+    member: NamedPlacementMember;
     source: NamedPlacementDonor;
     stageLeaf?: string;
   },
@@ -318,42 +324,62 @@ function stageMember(
       );
     directoryDigests.push(digest(claim));
   }
-  const setter = store.native.setNamedPlacementTime;
-  const observe = store.native.observeNamedPlacementFile;
-  const copy = store.native.copyNamedPlacementData;
-  if (!setter || !observe || !copy)
-    refuse(
-      "unsupported-host",
-      "Guarded named placement data and metadata are unavailable.",
-    );
   const { file, claim } = store.claimFile(directory, leaf, {
     requestId,
     attemptId,
     path,
     planned: member.body,
   });
-  nativeEffect(
-    copy({
-      interval: store.mutating(),
-      source,
-      file,
-      expectedObject: claim.object,
-      length: member.body.byteLength,
-      sha256: member.body.byteSha256,
-    }),
-  );
-  const current = nativeValue(observe(file));
-  if (current.modifiedNs !== member.sourceMtimeNs) {
+  const body = {
+    interval: store.mutating(),
+    source,
+    file,
+    expectedObject: claim.object,
+    length: member.body.byteLength,
+    sha256: member.body.byteSha256,
+  };
+  const attributes =
+    "sourceMetadata" in member ? member.sourceMetadata : undefined;
+  if (attributes?.kind === "quarantine-and-last-use") {
+    const stage =
+      store.native.stagePairedNamedPlacementFile ??
+      refuse(
+        "unsupported-host",
+        "Guarded paired placement staging is unavailable.",
+      );
     const modified = signedTime(member.sourceMtimeNs);
     nativeEffect(
-      setter({
-        interval: store.mutating(),
-        file,
-        expectedObject: claim.object,
+      stage({
+        ...body,
         seconds: String(modified.seconds),
         nanoseconds: Number(modified.nanoseconds),
+        targetGid: claim.metadata.gid,
+        attributes,
       }),
     );
+  } else {
+    const setter = store.native.setNamedPlacementTime;
+    const observe = store.native.observeNamedPlacementFile;
+    const copy = store.native.copyNamedPlacementData;
+    if (!setter || !observe || !copy)
+      refuse(
+        "unsupported-host",
+        "Guarded named placement data and metadata are unavailable.",
+      );
+    nativeEffect(copy(body));
+    const current = nativeValue(observe(file));
+    if (current.modifiedNs !== member.sourceMtimeNs) {
+      const modified = signedTime(member.sourceMtimeNs);
+      nativeEffect(
+        setter({
+          interval: body.interval,
+          file,
+          expectedObject: claim.object,
+          seconds: String(modified.seconds),
+          nanoseconds: Number(modified.nanoseconds),
+        }),
+      );
+    }
   }
   nativeEffect(
     store.native.syncFile({ interval: store.mutating(), file }),
@@ -646,7 +672,32 @@ type PlacementRequest =
       preparation: NamedPlacementPreparationInput;
       approval: NamedPlacementIntent;
     }
-  | { kind: "retry"; requestId: string; context: RuntimeContext };
+  | {
+      kind: "retry";
+      requestId: string;
+      context: RuntimeContext;
+      preservePairedSourceMetadata?: true;
+    };
+
+function requirePlacementProfile(binding: PlacementBinding, paired?: true) {
+  if (paired) requirePairedPlacementProfile(binding);
+  else requireOrdinaryPlacementRuntime(binding);
+}
+
+function readQualifiedPlacementMetadata(
+  store: PublicationStore,
+  intent: NamedPlacementIntent,
+) {
+  try {
+    return readNamedPlacementSourceMetadata(store, intent);
+  } catch (error) {
+    if (!(error instanceof NativeSourceFailure)) throw error;
+    refuse(
+      "evidence-mismatch",
+      `Named placement retained metadata qualification failed. ${error.message}`,
+    );
+  }
+}
 
 type WithExecution<T> = T extends { effects: readonly string[] }
   ? Omit<T, "effects"> & { effects: readonly string[]; replayed: boolean }
@@ -662,11 +713,16 @@ function executeNamedPlacement(request: PlacementRequest) {
       : request.requestId;
   const context =
     request.kind === "fresh" ? request.preparation.context : request.context;
+  const paired =
+    request.kind === "fresh"
+      ? request.preparation.preservePairedSourceMetadata
+      : request.preservePairedSourceMetadata;
   let current: ReturnType<typeof currentNamedPlacementInput> | undefined;
   let approved: NamedPlacementIntent | undefined;
+  let pairedAppend: PairedPlacementAppend | undefined;
   function checkRetained(store: PublicationStore) {
     const prior = namedPlacementRecord(store, requestId);
-    if (prior) requireOrdinaryPlacementRuntime(prior.intent.binding);
+    if (prior) requirePlacementProfile(prior.intent.binding, paired);
     if (
       prior &&
       request.kind === "fresh" &&
@@ -737,13 +793,40 @@ function executeNamedPlacement(request: PlacementRequest) {
       if (
         !store.native.copyNamedPlacementData ||
         !store.native.requireNamedPlacementHash ||
-        !store.native.requireNamedPlacementChildren
+        !store.native.requireNamedPlacementChildren ||
+        !store.native.observeNamedPlacementFile ||
+        !store.native.setNamedPlacementTime ||
+        (paired &&
+          (!store.native.stagePairedNamedPlacementFile ||
+            !store.native.observePairedNamedPlacementFile))
       )
         refuse(
           "unsupported-host",
           "Guarded named placement streaming is unavailable.",
         );
-      const members = placementMembers(approved.binding);
+      const intent = approved;
+      if (paired)
+        store.withReadHandles(() => {
+          if (prior) {
+            readQualifiedPlacementMetadata(store, intent);
+            return;
+          }
+          try {
+            pairedAppend = allowPairedNamedPlacementAppend(
+              store,
+              release,
+              intent,
+              context.exclusionPaths,
+            );
+          } catch (error) {
+            if (!(error instanceof NativeSourceFailure)) throw error;
+            refuse(
+              "evidence-mismatch",
+              `Paired placement source qualification failed. ${error.message}`,
+            );
+          }
+        });
+      const members = placementMembers(intent.binding);
       const size = members.reduce(
         (bytes, member) => bytes + member.body.byteLength,
         0,
@@ -751,7 +834,12 @@ function executeNamedPlacement(request: PlacementRequest) {
       const requiredLedgerBytes =
         128 * 1024 +
         members.length * 8192 +
-        (prior ? 0 : store.preflightRecord(approved).byteLength + 1);
+        (prior
+          ? 0
+          : (pairedAppend
+              ? store.preflightPairedNamedPlacement(intent, pairedAppend)
+              : store.preflightRecord(intent)
+            ).byteLength + 1);
       store.requireAppendCapacity(requiredLedgerBytes, 24 + members.length * 4);
       store.withReadHandles(() => {
         const candidate = openCandidate(store, input.target.candidateId);
@@ -784,7 +872,11 @@ function executeNamedPlacement(request: PlacementRequest) {
           requestId,
         );
       const prior = checkRetained(store);
-      if (!prior) store.append(approved);
+      if (!prior) {
+        if (pairedAppend)
+          store.appendPairedNamedPlacement(approved, pairedAppend);
+        else store.append(approved);
+      }
       const ready =
         prior?.ready ?? stageNamedPlacement(store, approved, current);
       return {
@@ -810,7 +902,10 @@ export function applyNamedPlacement(
       "An exact named placement approval is required.",
     );
   try {
-    requireOrdinaryPlacementRuntime(approval.binding);
+    requirePlacementProfile(
+      approval.binding,
+      input.preservePairedSourceMetadata,
+    );
   } catch (error) {
     if (!(error instanceof PublicationFailure)) throw error;
     return Promise.resolve(error.result);
@@ -830,11 +925,13 @@ export function applyNamedPlacement(
 export function retryNamedPlacement(
   requestId: string,
   context: RuntimeContext,
+  preservePairedSourceMetadata?: true,
 ) {
   return executeNamedPlacement({
     kind: "retry",
     requestId,
     context: { exclusionPaths: [...context.exclusionPaths] },
+    ...(preservePairedSourceMetadata ? { preservePairedSourceMetadata } : {}),
   });
 }
 
@@ -861,18 +958,10 @@ export function inspectNamedPlacementSourceMetadata(
     context: { exclusionPaths: [...context.exclusionPaths] },
     run(store) {
       const { intent } = requireRetainedSettlement(store, request);
-      try {
-        return {
-          ...readNamedPlacementSourceMetadata(store, intent),
-          settlementSha256: request.expectedSettlementSha256,
-        };
-      } catch (error) {
-        if (!(error instanceof NativeSourceFailure)) throw error;
-        refuse(
-          "evidence-mismatch",
-          `Named placement retained metadata qualification failed. ${error.message}`,
-        );
-      }
+      return {
+        ...readQualifiedPlacementMetadata(store, intent),
+        settlementSha256: request.expectedSettlementSha256,
+      };
     },
   });
 }

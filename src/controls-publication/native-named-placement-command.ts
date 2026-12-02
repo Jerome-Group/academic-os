@@ -26,8 +26,16 @@ const commands = {
     ...preparation,
     "preserve-paired-source-metadata",
   ],
-  "apply-named-placement": [...preparation, "approval"],
-  "retry-named-placement": ["json", "request"],
+  "apply-named-placement": [
+    ...preparation,
+    "approval",
+    "preserve-paired-source-metadata",
+  ],
+  "retry-named-placement": [
+    "json",
+    "request",
+    "preserve-paired-source-metadata",
+  ],
   "inspect-named-placement": [
     "json",
     "request",
@@ -80,8 +88,17 @@ export async function runNamedPlacementCommand(
     throw new Error("Named placement requires a canonical request identifier.");
   const report = await (async () => {
     const emptyContext = { exclusionPaths: [] };
+    const preservePairedSourceMetadata = values[
+      "preserve-paired-source-metadata"
+    ]
+      ? (true as const)
+      : undefined;
     if (command === "retry-named-placement")
-      return retryNamedPlacement(requestId, emptyContext);
+      return retryNamedPlacement(
+        requestId,
+        emptyContext,
+        preservePairedSourceMetadata,
+      );
     if (command === "inspect-named-placement") {
       const expectedSettlementSha256 = required(
         values["settlement-sha256"],
@@ -133,9 +150,7 @@ export async function runNamedPlacementCommand(
         "template-acceptance-sha256",
       ),
       subtree: values.subtree === true,
-      ...(values["preserve-paired-source-metadata"]
-        ? { preservePairedSourceMetadata: true as const }
-        : {}),
+      ...(preservePairedSourceMetadata ? { preservePairedSourceMetadata } : {}),
       operationOrdinal: Number(ordinal),
       operationSha256: required(values["operation-sha256"], "operation-sha256"),
       context: { exclusionPaths: paths.map((path) => dirname(resolve(path))) },

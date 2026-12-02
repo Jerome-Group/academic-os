@@ -35,6 +35,11 @@ The configured Operations action `module_read_records` takes the exact semester 
 returns the same report. A canonical head reported without a record selector can be validated
 through `module validate`.
 
+A complete mounted Contract 9 selection supports structural `audit` for a configured target
+and in the active cohort. Read the overall `partial` result and the separate structural outcome
+and rule coverage. The exit status is 2 while domain conformance and historical comparison
+remain unavailable. Follow the [guarded audit proof](../../module-record-migration/SKILL.md#canonical-context-conformance).
+
 For one configured Module's organisational terminology, run `migration preview-context
 --config <private-config> --semester <key> --module <code> --json`. Keep this report private.
 It reads up to 256 KiB of UTF-8 CONTEXT.md for partitioning. Open the

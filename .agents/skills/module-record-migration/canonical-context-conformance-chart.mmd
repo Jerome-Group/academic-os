@@ -5,6 +5,8 @@ stateDiagram-v2
   s0: Controls observed
   s1: Existing Context applicability
   s2: Selected Terms and Decisions reported
+  s3: Mounted structure reported with partial coverage
   [*] --> s0
   s0 --> s1: Keep existing behavior
   s0 --> s2: Report scoped Context conformance
+  s0 --> s3: Report mounted path findings

@@ -13,7 +13,10 @@ import {
   readMountedAuditHistory,
   resolveConfiguredSemesterRoots,
 } from "../mounted/index.js";
-import { createJsonAuditReport } from "../report/index.js";
+import {
+  createCanonicalStructuralAuditReport,
+  createJsonAuditReport,
+} from "../report/index.js";
 import { evaluateResearchProjectAudit } from "./evaluate-research-project-audit.js";
 import { planCohortAudit } from "./plan-cohort-audit.js";
 import type { CohortAuditReport } from "./types.js";
@@ -46,6 +49,19 @@ export async function runCohortAudit(
       const mounted = await inspectMountedModule(targetConfig, {
         controls: "any",
       });
+      if (mounted.controlRead.kind === "canonical") {
+        const canonical = createCanonicalStructuralAuditReport(
+          mounted.target,
+          mounted.controlRead,
+          mounted.inventory,
+          contract,
+          "monitoring",
+        );
+        if (canonical) {
+          modules.push(canonical);
+          continue;
+        }
+      }
       if (
         mounted.controlRead.kind !== "legacy" &&
         mounted.controlRead.kind !== "selected"
@@ -215,5 +231,6 @@ function aggregateOutcome(
     return "operational-failure";
   }
   if (outcomes.includes("requires-decision")) return "requires-decision";
+  if (outcomes.includes("partial")) return "partial";
   return outcomes.includes("deviation") ? "deviation" : "conformant";
 }

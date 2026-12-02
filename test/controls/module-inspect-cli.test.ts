@@ -149,7 +149,9 @@ describe("read-only module inspection through the compiled CLI", () => {
     const audit = await runCli("audit", "--config", target.config, "--json");
     assert.equal(audit.exitCode, 2, audit.stdout + audit.stderr);
     const auditReport = JSON.parse(audit.stdout);
-    assert.equal(auditReport.outcome, "unsupported-controls");
+    assert.equal(auditReport.outcome, "partial");
+    assert.equal(auditReport.coverage, "canonical-structure");
+    assert.equal(auditReport.structuralOutcome, "deviation");
     assert.deepEqual(auditReport.contextConformance, contextConformance);
     const head = files.find(({ path }) => path === headPath);
     assert.ok(head);

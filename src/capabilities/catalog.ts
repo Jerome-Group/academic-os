@@ -843,18 +843,23 @@ export const cliCapabilities: Capability[] = [
         "Private config; academic config also requires --semester and --module",
     },
   },
-  cli(
-    "audit",
-    ["private audit observation history"],
-    ["Drive API inventory additionally requires read credentials"],
-    null,
-    [
-      "test/cli/audit-cli.test.ts",
-      "test/cli/cohort-audit-cli.test.ts",
-      "test/cli/research-project-cli.test.ts",
-      "test/controls/module-inspect-cli.test.ts",
-    ],
-  ),
+  {
+    ...cli(
+      "audit",
+      ["private audit observation history for full audit paths"],
+      ["Drive API inventory additionally requires read credentials"],
+      null,
+      [
+        "test/cli/audit-cli.test.ts",
+        "test/cli/cohort-audit-cli.test.ts",
+        "test/cli/research-project-cli.test.ts",
+        "test/controls/module-inspect-cli.test.ts",
+        "test/controls-publication/contract9-generated-genesis.test.ts",
+      ],
+    ),
+    result:
+      "Mounted target and cohort audits report complete selected Contract 9 graphs with partial coverage, scoped physical path findings and exit 2. The structural result leaves history, repair planning and nonstructural domain checks unavailable. Legacy and selected four-record audit behavior is unchanged.",
+  },
   cli(
     "seed",
     [

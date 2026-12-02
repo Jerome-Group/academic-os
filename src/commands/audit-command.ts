@@ -29,9 +29,11 @@ import {
   readMountedAuditHistory,
 } from "../mounted/index.js";
 import {
+  createCanonicalStructuralAuditReport,
   createJsonAuditReport,
   exitCodeForOutcome,
   renderHumanAuditReport,
+  renderHumanCanonicalStructuralAuditReport,
   renderHumanCohortReport,
   renderHumanResearchProjectAuditReport,
 } from "../report/index.js";
@@ -107,6 +109,30 @@ async function runTargetAudit(
   json: boolean,
 ): Promise<void> {
   const mounted = await inspectMountedModule(config, { controls: "any" });
+  const mode = parsed.migration ? "migration" : "target";
+  if (
+    mounted.controlRead.kind === "canonical" &&
+    mounted.controlRead.shape.head.contractVersion === 9 &&
+    mounted.controlRead.coverage === "validated-module-data" &&
+    parsed.inventory === "mounted"
+  ) {
+    const report = createCanonicalStructuralAuditReport(
+      mounted.target,
+      mounted.controlRead,
+      mounted.inventory,
+      await loadModuleContract(),
+      mode,
+    );
+    if (report) {
+      process.stdout.write(
+        json
+          ? `${JSON.stringify(report, null, 2)}\n`
+          : `${renderHumanCanonicalStructuralAuditReport(report)}\n`,
+      );
+      process.exitCode = exitCodeForOutcome(report.outcome);
+      return;
+    }
+  }
   if (
     mounted.controlRead.kind !== "legacy" &&
     mounted.controlRead.kind !== "selected"
@@ -121,7 +147,7 @@ async function runTargetAudit(
       diagnostics: read.diagnostics,
       ...(contextConformance ? { contextConformance } : {}),
       remediation:
-        "Run academic-os module inspect for supported read-only controls. Full canonical audit, migration and mutation coverage are unavailable.",
+        "Run academic-os module inspect for supported read-only controls. Canonical structural audit requires a complete Contract 9 selection and mounted inventory.",
     };
     process.stdout.write(
       json
@@ -160,7 +186,6 @@ async function runTargetAudit(
     comparison: result.comparison,
     historyDiagnostics: history.diagnostics,
   });
-  const mode = parsed.migration ? "migration" : "target";
   process.stdout.write(
     json
       ? `${JSON.stringify({ ...createJsonAuditReport(target, result, recorded, mode), controlShape: mounted.controlRead.shape, controlReadCoverage: mounted.controlRead.coverage }, null, 2)}\n`

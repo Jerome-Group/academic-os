@@ -439,16 +439,26 @@ Selected reads do not establish live provider freshness or a transactional multi
 Run `node --test dist/test/controls/module-inspect-cli.test.js`. Require the configured
 and portable readers to name the selected Terms and Decisions and report the two Context
 findings only for a complete native Contract 9 graph. Compare the exact synthetic tree
-before and after both missing and retained Markdown cases. The scoped target audit keeps
-its overall unsupported outcome. Legacy and four-record version claims keep the requirement.
+before and after both missing and retained Markdown cases. Legacy, four-record and native
+Contract 8 keep the Markdown requirement.
+
+Run `node --test dist/test/controls-publication/contract9-generated-genesis.test.js`.
+Use the guarded published graph in a configured synthetic mount. Require explicit target and
+active-cohort audits to report partial coverage with a separate structural outcome. A missing
+required physical path must appear as a real deviation. Compare selected bytes, retained YAML
+and private history before and after. An unsupported inventory source or incomplete graph must
+not qualify for structural audit.
 
 Run [CanonicalContextConformance.tla](CanonicalContextConformance.tla) with
 `canonical-context-conformance.cfg` and [its view](canonical-context-conformance-view.mjs)
 on the pinned TLC. Compare [the chart](canonical-context-conformance-chart.mmd).
 `canonical-context-trust-version.cfg` must reach `ContextRequiresValidatedSelection`.
 `canonical-context-equate-audit.cfg` must reach `ScopedContextDoesNotGrantFullAudit`.
-The model covers six authority outcomes and three read commands. The compiled cases exercise
-the mounted reads, unchanged files, hash and role failures, and unchanged full-audit status.
+`canonical-context-ignore-inventory.cfg` must reach `StructuralAuditRequiresMountedCoverage`.
+`canonical-context-record-partial-history.cfg` must reach `PartialAuditDoesNotRecordHistory`.
+The model covers six authority outcomes, five read entry points and two inventory states.
+The compiled cases exercise mounted selection, unchanged files, hash and role failures,
+physical deviations and no history record for partial audit.
 
 ## Selected Definition, Source Map and Textbook updates
 

@@ -16,7 +16,10 @@ import {
   verifyRepairProjection,
 } from "./inspect-repair-continuation.js";
 import { RepairPlanError, repairDriveInventoryDigest } from "./plan-repair.js";
-import type { RepairRecoveryDrive } from "./recover-repair.js";
+import {
+  MAX_REPAIR_RECOVERY_ANCESTORS,
+  type RepairRecoveryDrive,
+} from "./recover-repair.js";
 import {
   isRepairControlAuthorityDirectory,
   requireLegacyRepairAuthority,
@@ -49,6 +52,17 @@ export interface RepairDriveHttpRequester {
   request(request: RepairDriveHttpRequest): Promise<{ data: unknown }>;
 }
 
+interface RecoveryDestination {
+  moduleRootId: string;
+  anchorToParent: readonly string[];
+}
+
+interface RecoveryFolder {
+  id: string;
+  parentIds: string[];
+  driveId: string | undefined;
+}
+
 export interface GoogleDriveRepairClient
   extends Omit<
       RepairExecutionDrive,
@@ -56,6 +70,11 @@ export interface GoogleDriveRepairClient
     >,
     RepairRecoveryDrive {
   requireLegacyAuthority(rootId: string): Promise<void>;
+  requireRecoveryDestination(input: RecoveryDestination): Promise<void>;
+  relocateItem(
+    input: RepairRelocateInput,
+    beforeSend?: () => Promise<void>,
+  ): Promise<RepairOperationResult>;
   verifyContinuation(
     plan: RepairPlan,
     events: RepairJournalEvent[],
@@ -85,6 +104,40 @@ export function createGoogleDriveRepairClient(
         params: { fields: fileFields, supportsAllDrives: true },
       }),
     );
+  const getRecoveryFolder = async (id: string): Promise<RecoveryFolder> => {
+    const item = asRecord(
+      await requestData(requester, {
+        url: `${driveFilesUrl}/${encodeURIComponent(id)}`,
+        method: "GET",
+        params: {
+          fields: "id,mimeType,parents,trashed,driveId",
+          supportsAllDrives: true,
+        },
+      }),
+    );
+    if (
+      typeof item.id !== "string" ||
+      item.id.trim() === "" ||
+      item.mimeType !== folderMimeType ||
+      item.trashed === true ||
+      (item.parents !== undefined &&
+        !(
+          Array.isArray(item.parents) &&
+          item.parents.every(
+            (parent) => typeof parent === "string" && parent.trim() !== "",
+          )
+        ))
+    ) {
+      throw new RepairPlanError(
+        "Drive recovery destination ancestry is unavailable.",
+      );
+    }
+    return {
+      id: item.id,
+      parentIds: item.parents ?? [],
+      driveId: typeof item.driveId === "string" ? item.driveId : undefined,
+    };
+  };
   const readBytes = async (item: RepairInventoryItem) => {
     const exportMimeType = exportMimeTypeFor(item.mimeType);
     const data = await requestData(requester, {
@@ -129,6 +182,8 @@ export function createGoogleDriveRepairClient(
         entries.map(({ name }) => `${directory.name}/${name}`),
       );
     },
+    requireRecoveryDestination: async (input) =>
+      await requireRecoveryDestination(input, getRecoveryFolder),
     createFolder: async (input) =>
       normalizeWriteResult(
         await requestData(requester, {
@@ -241,7 +296,8 @@ export function createGoogleDriveRepairClient(
           : { md5Checksum: created.md5Checksum }),
       };
     },
-    relocateItem: async (input) => {
+    relocateItem: async (input, beforeSend) => {
+      if (beforeSend !== undefined) await beforeSend();
       const current = await getItem(input.sourceId);
       verifyRelocationPreconditions(current, input);
       const moved = normalizeItem(
@@ -297,6 +353,58 @@ export function createGoogleDriveRepairClient(
           ];
     },
   };
+}
+
+async function requireRecoveryDestination(
+  { moduleRootId, anchorToParent }: RecoveryDestination,
+  getFolder: (id: string) => Promise<RecoveryFolder>,
+): Promise<void> {
+  const refuse = () =>
+    new RepairPlanError(
+      "Drive recovery destination is not at its recorded location outside the Module.",
+    );
+  const [anchor] = anchorToParent;
+  const seen = new Set<string>();
+  if (
+    anchor === undefined ||
+    anchorToParent.length > MAX_REPAIR_RECOVERY_ANCESTORS ||
+    new Set(anchorToParent).size !== anchorToParent.length ||
+    anchorToParent.includes(moduleRootId)
+  )
+    throw refuse();
+
+  const observe = async (id: string): Promise<RecoveryFolder> => {
+    if (
+      id === moduleRootId ||
+      seen.has(id) ||
+      seen.size >= MAX_REPAIR_RECOVERY_ANCESTORS
+    )
+      throw refuse();
+    seen.add(id);
+    const folder = await getFolder(id);
+    if (folder.id !== id || folder.parentIds.length > 1) throw refuse();
+    return folder;
+  };
+
+  let current = await observe(anchor);
+  while (current.parentIds.length !== 0) {
+    const [parent] = current.parentIds;
+    if (parent === undefined) throw refuse();
+    current = await observe(parent);
+  }
+  if (
+    current.driveId !== current.id &&
+    (await getFolder("root")).id !== current.id
+  ) {
+    throw refuse();
+  }
+
+  let expectedParent = anchor;
+  for (const id of anchorToParent.slice(1)) {
+    const folder = await observe(id);
+    if (folder.parentIds[0] !== expectedParent) throw refuse();
+    expectedParent = id;
+  }
 }
 
 async function inventoryRepairTree(

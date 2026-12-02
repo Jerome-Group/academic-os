@@ -7,15 +7,16 @@ import { test } from "node:test";
 
 import {
   createRepairPlan,
+  type RepairRecoveryDrive,
   recoverRepairPlan,
   repairApprovalDigest,
-  type RepairRecoveryDrive,
 } from "../../src/repair/index.js";
 import { repairPlanDraft } from "./fixtures.js";
 
 test("verifies Drive copies and a protected byte snapshot before repair", async () => {
   const root = await mkdtemp(join(tmpdir(), "academic-os-repair-"));
   const calls: string[] = [];
+  const ancestry: Array<readonly string[]> = [];
   const drive: RepairRecoveryDrive = {
     findByOperation: async () => [],
     createFolder: async ({ name, parentId, sourceId }) => {
@@ -58,6 +59,9 @@ test("verifies Drive copies and a protected byte snapshot before repair", async 
     plan: createRepairPlan(draft),
     drive,
     driveRecoveryRootId: "recovery-root-id",
+    beforeDriveWrite: async (path) => {
+      ancestry.push(path);
+    },
     snapshotRoot: root,
     sourceDevice: "source-device",
     snapshotDevice: "separate-device",
@@ -73,6 +77,15 @@ test("verifies Drive copies and a protected byte snapshot before repair", async 
     "folder:legacy-materials-id:backup-module-id:001 Source Material",
     "file:source-id:backup-legacy-materials-id:ZZ9999 Source A.pdf",
     "folder:retirement:11111111-1111-4111-8111-111111111111:backup-change-set:11111111-1111-4111-8111-111111111111:Retired Originals",
+  ]);
+  const anchor = "recovery-root-id";
+  const changeSet = "backup-change-set:11111111-1111-4111-8111-111111111111";
+  assert.deepEqual(ancestry, [
+    [anchor],
+    [anchor, changeSet],
+    [anchor, changeSet, "backup-module-id"],
+    [anchor, changeSet, "backup-module-id", "backup-legacy-materials-id"],
+    [anchor, changeSet],
   ]);
   assert.equal(recovery.drive.verified, true);
   assert.equal(recovery.bytes.verified, true);
@@ -117,6 +130,7 @@ test("blocks recovery when the byte snapshot is not on separate storage", async 
       plan: createRepairPlan(repairPlanDraft()),
       drive,
       driveRecoveryRootId: "recovery-root-id",
+      beforeDriveWrite: async () => {},
       snapshotRoot: root,
       sourceDevice: "same-device",
       snapshotDevice: "same-device",
@@ -160,10 +174,14 @@ test("repairs partially protected recovery snapshots idempotently", async () => 
     },
     readBytes: async (item) => ({ bytes: Buffer.from(`bytes:${item.id}`) }),
   };
+  let beforeWrites = 0;
   const input = {
     plan,
     drive,
     driveRecoveryRootId: "recovery-root-id",
+    beforeDriveWrite: async () => {
+      beforeWrites += 1;
+    },
     snapshotRoot: root,
     sourceDevice: "source-device",
     snapshotDevice: "separate-device",
@@ -190,7 +208,9 @@ test("repairs partially protected recovery snapshots idempotently", async () => 
     await chmod(nested, 0o755);
   }
 
+  const firstWrites = beforeWrites;
   const resumed = await recoverRepairPlan(input);
+  assert.equal(beforeWrites, firstWrites);
   assert.deepEqual(resumed, first);
 
   assert.equal((await stat(first.bytes.path)).mode & 0o222, 0);

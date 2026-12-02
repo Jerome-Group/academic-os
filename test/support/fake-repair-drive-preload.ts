@@ -12,6 +12,28 @@ const prototype = GoogleAuth.prototype as unknown as {
 };
 
 const recoveryAuthorityName = process.env.AOS_REPAIR_AUTHORITY_AFTER_LOOKUP;
+const recoveryParentMoves = process.env.AOS_REPAIR_MOVE_BACKUP_PARENT === "1";
+const changeSet = "11111111-1111-4111-8111-111111111111";
+let backupParentMoved = false;
+
+function folder(id: string, name: string, parents: string[]) {
+  return {
+    id,
+    name,
+    parents,
+    mimeType: "application/vnd.google-apps.folder",
+    modifiedTime: "2026-08-12T11:00:00.000Z",
+    version: "1",
+    capabilities: {},
+  };
+}
+
+function backupMaterials() {
+  return backupParentMoved
+    ? folder("backup-materials", "00 Module Admin", ["module-id"])
+    : folder("backup-materials", "001 Source Material", ["backup-module"]);
+}
+
 let authorityPublished = false;
 prototype.request = async ({ url, method, params }) => {
   if (process.env.AOS_REPAIR_RECOVERY_TRACE) {
@@ -40,6 +62,42 @@ prototype.request = async ({ url, method, params }) => {
     };
   }
   const query = String(params?.q ?? "");
+  if (recoveryParentMoves) {
+    if (url?.endsWith("/root") || url?.endsWith("/my-drive-root"))
+      return { data: folder("my-drive-root", "My Drive", []) };
+    if (url?.endsWith("/recovery-root"))
+      return { data: folder("recovery-root", "Recovery", ["my-drive-root"]) };
+    if (url?.endsWith("/recovery-change-set"))
+      return {
+        data: folder("recovery-change-set", changeSet, ["recovery-root"]),
+      };
+    if (url?.endsWith("/backup-module"))
+      return {
+        data: folder("backup-module", "ZZ9999", ["recovery-change-set"]),
+      };
+    if (url?.endsWith("/backup-materials")) return { data: backupMaterials() };
+
+    if (query.includes("create-recovery-change-set"))
+      return {
+        data: {
+          files: [folder("recovery-change-set", changeSet, ["recovery-root"])],
+        },
+      };
+    if (query.includes("value='recovery:module-id'"))
+      return {
+        data: {
+          files: [folder("backup-module", "ZZ9999", ["recovery-change-set"])],
+        },
+      };
+    if (query.includes("value='recovery:legacy-materials-id'"))
+      return { data: { files: [backupMaterials()] } };
+    if (query.includes("value='recovery:source-id'")) {
+      backupParentMoved = true;
+      return { data: { files: [] } };
+    }
+    if (query.includes("'backup-materials' in parents") && backupParentMoved)
+      return { data: { files: [] } };
+  }
   if (
     query.includes("academicOsOperation") &&
     recoveryAuthorityName !== undefined
@@ -68,6 +126,7 @@ prototype.request = async ({ url, method, params }) => {
     return {
       data: {
         files: [
+          ...(backupParentMoved ? [backupMaterials()] : []),
           ...(authorityPublished
             ? [
                 {
@@ -104,7 +163,9 @@ prototype.request = async ({ url, method, params }) => {
         files: [
           {
             id: "source-id",
-            name: "ZZ9999 Source A.pdf",
+            name: recoveryParentMoves
+              ? "01 Module Records.json"
+              : "ZZ9999 Source A.pdf",
             mimeType: "application/pdf",
             parents: ["legacy-materials-id"],
             modifiedTime: "2025-08-14T08:00:00.000Z",

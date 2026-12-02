@@ -27,6 +27,109 @@ import { universalPaths } from "../fixtures/universal-structure.js";
 import { memoryRepairJournal } from "../support/memory-repair-journal.js";
 import { repairPlanDraft } from "./fixtures.js";
 
+test("binds recovery folder ancestry and rechecks a retirement destination before PATCH", async () => {
+  const folder = "application/vnd.google-apps.folder";
+  const requests: RepairDriveHttpRequest[] = [];
+  const items = new Map<
+    string,
+    { id: string; mimeType: string; parents?: string[]; driveId?: string }
+  >([
+    ["root", { id: "my-drive", mimeType: folder }],
+    ["my-drive", { id: "my-drive", mimeType: folder }],
+    ["anchor", { id: "anchor", mimeType: folder, parents: ["my-drive"] }],
+    ["change-set", { id: "change-set", mimeType: folder, parents: ["anchor"] }],
+    [
+      "retirement",
+      { id: "retirement", mimeType: folder, parents: ["change-set"] },
+    ],
+  ]);
+  const liveSource = repairPlanDraft().inventory.items.find(
+    ({ id }) => id === "source-id",
+  );
+  assert.ok(liveSource);
+  const drive = createGoogleDriveRepairClient({
+    async request(request) {
+      requests.push(request);
+      assert.equal(request.method, "GET");
+      const id = request.url.split("/").at(-1);
+      if (id === "source-id")
+        return { data: { ...liveSource, parents: liveSource.parentIds } };
+      const item = items.get(id ?? "");
+      assert.ok(item, id ?? "Missing synthetic folder ID.");
+      return { data: item };
+    },
+  });
+  const destination = {
+    moduleRootId: "module-id",
+    anchorToParent: ["anchor", "change-set", "retirement"],
+  };
+  await drive.requireRecoveryDestination(destination);
+  assert.ok(requests.at(-1)?.url.endsWith("/retirement"));
+
+  items.set("shared-drive", {
+    id: "shared-drive",
+    mimeType: folder,
+    driveId: "shared-drive",
+  });
+  items.set("anchor", {
+    id: "anchor",
+    mimeType: folder,
+    parents: ["shared-drive"],
+  });
+  await drive.requireRecoveryDestination(destination);
+
+  for (const parents of [["anchor"], ["module-id"], ["change-set", "other"]]) {
+    items.set("retirement", { id: "retirement", mimeType: folder, parents });
+    await assert.rejects(
+      drive.requireRecoveryDestination(destination),
+      /recovery destination is not at its recorded location/u,
+    );
+  }
+  items.set("anchor", {
+    id: "anchor",
+    mimeType: folder,
+    parents: ["module-id"],
+  });
+  await assert.rejects(
+    drive.requireRecoveryDestination(destination),
+    /outside the Module/u,
+  );
+  items.set("anchor", {
+    id: "anchor",
+    mimeType: folder,
+    parents: ["my-drive"],
+  });
+  items.set("retirement", {
+    id: "retirement",
+    mimeType: "application/pdf",
+    parents: ["change-set"],
+  });
+  await assert.rejects(
+    drive.requireRecoveryDestination(destination),
+    /ancestry is unavailable/u,
+  );
+
+  requests.length = 0;
+  await assert.rejects(
+    drive.relocateItem(
+      {
+        operationId: "retire-source",
+        sourceId: liveSource.id,
+        parentId: "retirement",
+        name: "retired-source",
+        changeSetId: "change-set",
+        expectedParentIds: liveSource.parentIds,
+        expectedModifiedTime: liveSource.modifiedTime,
+        expectedVersion: liveSource.version,
+      },
+      () => drive.requireRecoveryDestination(destination),
+    ),
+    /ancestry is unavailable/u,
+  );
+  assert.ok(requests.at(-1)?.url.endsWith("/retirement"));
+  assert.ok(requests.every(({ url }) => !url.endsWith("/source-id")));
+});
+
 test("approved repair plans require legacy authority and cannot publish a selector", () => {
   for (const paths of [
     [recordSelectorPath],

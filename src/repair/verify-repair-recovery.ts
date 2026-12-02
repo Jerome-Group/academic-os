@@ -6,8 +6,8 @@ import { isDeepStrictEqual, promisify } from "node:util";
 
 import { checksumFile } from "../checksum-file.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
-import type { RepairRecovery } from "./recover-repair.js";
 import { RepairPlanError } from "./plan-repair.js";
+import type { RepairRecovery } from "./recover-repair.js";
 import type { CompleteRepairInventory } from "./types.js";
 
 const executeFile = promisify(execFile);
@@ -27,26 +27,6 @@ export async function verifyRepairRecovery(
     recovery.drive.changeSetId !== recovery.bytes.changeSetId
   ) {
     throw new RepairPlanError("Repair recovery manifests disagree.");
-  }
-  const inventory = await drive.inventory(recovery.drive.recoveryRootId);
-  const items = new Map(inventory.items.map((item) => [item.id, item]));
-  for (const expected of recovery.drive.items) {
-    const actual = items.get(expected.backupId);
-    if (
-      actual === undefined ||
-      actual.name !== expected.name ||
-      actual.mimeType !== expected.mimeType ||
-      !actual.parentIds.includes(expected.backupParentId) ||
-      (expected.checksum !== "unavailable" &&
-        actual.md5Checksum !== expected.checksum)
-    ) {
-      throw new RepairPlanError(
-        `Drive recovery copy no longer verifies: ${expected.backupId}.`,
-      );
-    }
-  }
-  if (!items.has(recovery.drive.retirementRootId)) {
-    throw new RepairPlanError("Drive retirement root no longer verifies.");
   }
   for (const expected of recovery.bytes.items) {
     const fingerprint = await snapshotChecksum(
@@ -107,6 +87,32 @@ export async function verifyRepairRecovery(
     throw new RepairPlanError("Stored byte recovery manifest changed.");
   }
   await verifyProtectionRecursively(recovery.bytes.path);
+  const inventory = await drive.inventory(recovery.drive.recoveryRootId);
+  const items = new Map(inventory.items.map((item) => [item.id, item]));
+  for (const expected of recovery.drive.items) {
+    const actual = items.get(expected.backupId);
+    if (
+      actual === undefined ||
+      actual.name !== expected.name ||
+      actual.mimeType !== expected.mimeType ||
+      actual.parentIds.length !== 1 ||
+      actual.parentIds[0] !== expected.backupParentId ||
+      (expected.checksum !== "unavailable" &&
+        actual.md5Checksum !== expected.checksum)
+    ) {
+      throw new RepairPlanError(
+        `Drive recovery copy no longer verifies: ${expected.backupId}.`,
+      );
+    }
+  }
+  const retirement = items.get(recovery.drive.retirementRootId);
+  if (
+    retirement?.mimeType !== "application/vnd.google-apps.folder" ||
+    retirement.parentIds.length !== 1 ||
+    retirement.parentIds[0] !== recovery.drive.recoveryRootId
+  ) {
+    throw new RepairPlanError("Drive retirement root no longer verifies.");
+  }
 }
 
 async function snapshotChecksum(root: string, relativePath: string) {

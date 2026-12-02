@@ -119,6 +119,18 @@ export async function runRepairCommand(
     await requireMountedRoot();
     return { ...observed, localArtifacts };
   };
+  const verifyRecoveryDestination = async (anchorToParent: readonly string[]) =>
+    await driveClient.requireRecoveryDestination({
+      moduleRootId: plan.module.rootId,
+      anchorToParent,
+    });
+  const requireRecoveryWriteAuthority = async (path: readonly string[]) => {
+    await requireMountedRoot();
+    await driveClient.requireLegacyAuthority(plan.module.rootId);
+    await requireMountedLegacyRepairAuthority(moduleRoot);
+    await verifyRecoveryDestination(path);
+    await requireMountedRoot();
+  };
   const drive = {
     ...driveClient,
     inventory,
@@ -130,41 +142,42 @@ export async function runRepairCommand(
           await inventory(plan.module.rootId, relocation.sourceId),
         );
       }
-      return await driveClient.relocateItem(relocation);
-    },
-  };
-  const requireRecoveryWriteAuthority = async () => {
-    await requireMountedRoot();
-    await driveClient.requireLegacyAuthority(plan.module.rootId);
-    await requireMountedLegacyRepairAuthority(moduleRoot);
-    await requireMountedRoot();
-  };
-  const recoveryDrive = {
-    ...driveClient,
-    createFolder: async (
-      write: Parameters<typeof driveClient.createFolder>[0],
-    ) => {
-      await requireRecoveryWriteAuthority();
-      return await driveClient.createFolder(write);
-    },
-    copyFile: async (write: Parameters<typeof driveClient.copyFile>[0]) => {
-      await requireRecoveryWriteAuthority();
-      return await driveClient.copyFile(write);
+      const changeSetRootId = relocation.recoveryChangeSetRootId;
+      return await driveClient.relocateItem(
+        relocation,
+        changeSetRootId === undefined
+          ? undefined
+          : async () =>
+              await requireRecoveryWriteAuthority([
+                repair.driveRecoveryRootId,
+                changeSetRootId,
+                relocation.parentId,
+              ]),
+      );
     },
   };
   const recovery = {
     recover: async (approved: RepairPlan) =>
       await recoverRepairPlan({
         plan: approved,
-        drive: recoveryDrive,
+        drive: driveClient,
         driveRecoveryRootId: repair.driveRecoveryRootId,
+        beforeDriveWrite: requireRecoveryWriteAuthority,
         snapshotRoot,
         sourceDevice: String(sourceStorage.dev),
         snapshotDevice: String(snapshotStorage.dev),
         readLocalArtifact,
       }),
-    verify: async (evidence: Awaited<ReturnType<typeof recoverRepairPlan>>) =>
-      await verifyRepairRecovery(evidence, drive),
+    verify: async (evidence: Awaited<ReturnType<typeof recoverRepairPlan>>) => {
+      const retirementPath = [
+        repair.driveRecoveryRootId,
+        evidence.drive.recoveryRootId,
+        evidence.drive.retirementRootId,
+      ];
+      await verifyRecoveryDestination(retirementPath);
+      await verifyRepairRecovery(evidence, drive);
+      await verifyRecoveryDestination(retirementPath);
+    },
   };
   const report = await executeRepairPlan({
     plan,
@@ -373,6 +386,7 @@ function requireRepairConfig(
   if (
     repair === undefined ||
     repair.driveRecoveryRootId.trim() === "" ||
+    repair.driveRecoveryRootId === plan.module.rootId ||
     !isAbsolute(repair.snapshotRoot) ||
     configuredId !== plan.module.rootId
   ) {

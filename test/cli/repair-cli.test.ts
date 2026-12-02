@@ -22,6 +22,7 @@ import { withModuleRecordOwner } from "../../src/mounted/module-record-owner.js"
 import {
   createFileRepairJournalStore,
   createRepairPlan,
+  repairApprovalDigest,
 } from "../../src/repair/index.js";
 import { repairPlanDraft } from "../repair/fixtures.js";
 import {
@@ -426,6 +427,85 @@ for (const authorityPath of [recordSelectorPath, moduleHeadPath]) {
     );
   });
 }
+
+test("compiled repair refuses a reused backup parent moved into live Module Admin before copy", {
+  skip:
+    recoverySnapshotTemp === undefined
+      ? "Set ACADEMIC_OS_REPAIR_FIXTURE_SNAPSHOT_TMPDIR to private temporary storage on a separate volume."
+      : false,
+}, async (t) => {
+  assert.ok(recoverySnapshotTemp);
+  const fixture = await repairCliFixture(recoverySnapshotTemp);
+  t.after(() => rm(fixture.root, { recursive: true }));
+  t.after(() => rm(fixture.snapshotRoot, { recursive: true }));
+  assert.notEqual(
+    (await stat(fixture.moduleRoot)).dev,
+    (await stat(fixture.snapshotRoot)).dev,
+  );
+  const draft = repairPlanDraft();
+  const original = draft.inventory.items.find(({ id }) => id === "source-id");
+  assert.ok(original);
+  original.name = "01 Module Records.json";
+  const sourcePath = join(
+    fixture.moduleRoot,
+    "001 Source Material",
+    original.name,
+  );
+  await rename(fixture.sourcePath, sourcePath);
+  draft.approval.approvedPlanDigest = repairApprovalDigest(draft);
+  const plan = createRepairPlan(draft);
+  await writeFile(fixture.planPath, JSON.stringify(plan));
+  const trace = join(fixture.root, "recovery-requests.jsonl");
+  const result = await runCliWithEnvironment(
+    {
+      ...fixture.environment,
+      AOS_REPAIR_MOVE_BACKUP_PARENT: "1",
+      AOS_REPAIR_RECOVERY_TRACE: trace,
+    },
+    "repair",
+    "--config",
+    fixture.configPath,
+    "--plan",
+    fixture.planPath,
+    "--apply",
+    "--json",
+  );
+  assert.equal(result.exitCode, 1, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.outcome, "blocked");
+  assert.match(
+    report.evidence.join(" "),
+    /recovery destination is not at its recorded location outside the Module/u,
+  );
+  const requests = (await readFile(trace, "utf8"))
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const lookup = requests.findIndex(({ query }) =>
+    query?.includes("value='recovery:source-id'"),
+  );
+  assert.notEqual(lookup, -1);
+  const afterLookup = requests.slice(lookup + 1);
+  assert.ok(
+    afterLookup.some(({ query }) =>
+      query?.includes("'backup-materials' in parents"),
+    ),
+  );
+  assert.ok(afterLookup.some(({ url }) => url?.endsWith("/backup-materials")));
+  assert.deepEqual(
+    requests.filter(({ method }) => method !== "GET"),
+    [],
+  );
+  const events = await createFileRepairJournalStore(fixture.stateRoot).inspect(
+    plan.changeSetId,
+  );
+  assert.deepEqual(
+    events.map(({ type }) => type),
+    ["started", "failure", "outcome"],
+  );
+  assert.deepEqual(await readdir(fixture.snapshotRoot), []);
+  assert.equal(await readFile(sourcePath, "utf8"), "Drive-backed placeholder");
+});
 
 async function repairCliFixture(snapshotTempRoot?: string) {
   const root = await mkdtemp(join(tmpdir(), "academic-os-repair-cli-"));

@@ -27,7 +27,13 @@ const sha256 = createHash("sha256").update(binary).digest("hex");
 const drive = {
   inventory: async () => {
     const inventory = repairPlanDraft().inventory;
-    inventory.items.push({ ...inventory.items[0]!, id: "retirement" });
+    const [root] = inventory.items;
+    assert.ok(root);
+    inventory.items.push({
+      ...root,
+      id: "retirement",
+      parentIds: ["recovery"],
+    });
     return inventory;
   },
 };

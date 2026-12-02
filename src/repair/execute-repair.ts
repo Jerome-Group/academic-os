@@ -50,6 +50,7 @@ export interface RepairRelocateInput extends RepairDriveOperationInput {
   expectedParentIds: string[];
   expectedModifiedTime: string;
   expectedVersion: string;
+  recoveryChangeSetRootId?: string;
 }
 
 export interface RepairExecutionDrive {
@@ -815,6 +816,9 @@ async function executeOperation(
     expectedParentIds: source.parentIds,
     expectedModifiedTime: source.modifiedTime,
     expectedVersion: source.version,
+    ...(operation.kind === "retire-item"
+      ? { recoveryChangeSetRootId: recovery.drive.recoveryRootId }
+      : {}),
   });
 }
 

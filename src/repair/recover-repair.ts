@@ -1,25 +1,25 @@
-import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmod,
   mkdir,
-  readFile,
   readdir,
+  readFile,
   stat,
   writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
-
-import { RepairPlanError, verifyRepairPlan } from "./plan-repair.js";
 import type {
   RepairDriveOperationInput,
   RepairOperationResult,
 } from "./execute-repair.js";
+import { RepairPlanError, verifyRepairPlan } from "./plan-repair.js";
 import type { RepairInventoryItem, RepairPlan } from "./types.js";
 
 const folderMimeType = "application/vnd.google-apps.folder";
 const executeFile = promisify(execFile);
+export const MAX_REPAIR_RECOVERY_ANCESTORS = 128;
 
 export interface RepairRecoveryDrive {
   createFolder(
@@ -83,6 +83,7 @@ export interface RecoverRepairPlanInput {
   plan: RepairPlan;
   drive: RepairRecoveryDrive;
   driveRecoveryRootId: string;
+  beforeDriveWrite: (anchorToParent: readonly string[]) => Promise<void>;
   snapshotRoot: string;
   sourceDevice: string;
   snapshotDevice: string;
@@ -111,6 +112,59 @@ async function createDriveRecovery(
   input: RecoverRepairPlanInput,
   paths: Map<string, string>,
 ): Promise<DriveRecoveryManifest> {
+  const folders = new Map<string, string>();
+  const usedIds = new Set([
+    input.driveRecoveryRootId,
+    ...input.plan.inventory.items.map(({ id }) => id),
+  ]);
+  const beforeWrite = async (parentId: string) => {
+    const ancestry = [parentId];
+    let parent = parentId;
+    while (parent !== input.driveRecoveryRootId) {
+      const expected = folders.get(parent);
+      if (
+        expected === undefined ||
+        ancestry.length >= MAX_REPAIR_RECOVERY_ANCESTORS
+      )
+        throw new RepairPlanError(
+          "Drive recovery destination ancestry is unavailable.",
+        );
+      ancestry.push(expected);
+      parent = expected;
+    }
+    await input.beforeDriveWrite(ancestry.reverse());
+  };
+  const verifyResult = (
+    result: RepairOperationResult,
+    expected: { operationId: string; parentId: string; name: string },
+    mimeType: string,
+    checksum?: string,
+  ) => {
+    if (
+      result.itemId.trim() === "" ||
+      usedIds.has(result.itemId) ||
+      result.parentId !== expected.parentId ||
+      result.name !== expected.name ||
+      result.mimeType !== mimeType ||
+      (checksum !== undefined && result.md5Checksum !== checksum)
+    ) {
+      throw new RepairPlanError(
+        `Drive recovery result does not match ${expected.operationId}.`,
+      );
+    }
+    usedIds.add(result.itemId);
+    if (mimeType === folderMimeType)
+      folders.set(result.itemId, expected.parentId);
+  };
+  const createFolder = async (write: RepairDriveOperationInput) => {
+    await beforeWrite(write.parentId);
+    return await input.drive.createFolder(write);
+  };
+  const copyFile = async (write: RepairDriveOperationInput) => {
+    await beforeWrite(write.parentId);
+    return await input.drive.copyFile(write);
+  };
+
   const changeSetWrite = {
     operationId: "create-recovery-change-set",
     sourceId: `change-set:${input.plan.changeSetId}`,
@@ -127,10 +181,8 @@ async function createDriveRecovery(
     throw new RepairPlanError("Drive recovery change-set root is ambiguous.");
   }
   const changeSet =
-    existingChangeSet[0] ?? (await input.drive.createFolder(changeSetWrite));
-  if (changeSet.mimeType !== folderMimeType) {
-    throw new RepairPlanError("Drive recovery change-set root is invalid.");
-  }
+    existingChangeSet[0] ?? (await createFolder(changeSetWrite));
+  verifyResult(changeSet, changeSetWrite, folderMimeType);
   const backupIds = new Map<string, string>();
   const manifestItems: DriveRecoveryManifestItem[] = [];
   const items = [...input.plan.inventory.items].sort(
@@ -160,9 +212,9 @@ async function createDriveRecovery(
     const backup =
       existing[0] ??
       (item.mimeType === folderMimeType
-        ? await input.drive.createFolder(write)
-        : await input.drive.copyFile(write));
-    verifyDriveBackup(item, backup);
+        ? await createFolder(write)
+        : await copyFile(write));
+    verifyResult(backup, write, item.mimeType, item.md5Checksum);
     backupIds.set(item.id, backup.itemId);
     manifestItems.push({
       sourceId: item.id,
@@ -190,13 +242,8 @@ async function createDriveRecovery(
     throw new RepairPlanError("Drive retirement folder is ambiguous.");
   }
   const retirement =
-    existingRetirement[0] ?? (await input.drive.createFolder(retirementWrite));
-  if (
-    retirement.mimeType !== folderMimeType ||
-    retirement.itemId.trim() === ""
-  ) {
-    throw new RepairPlanError("Drive retirement folder verification failed.");
-  }
+    existingRetirement[0] ?? (await createFolder(retirementWrite));
+  verifyResult(retirement, retirementWrite, folderMimeType);
   return {
     changeSetId: input.plan.changeSetId,
     planDigest: input.plan.planDigest,
@@ -356,23 +403,6 @@ function requiredBackupParent(
     );
   }
   return parents[0] as string;
-}
-
-function verifyDriveBackup(
-  source: RepairInventoryItem,
-  backup: RepairOperationResult,
-): void {
-  if (
-    backup.itemId.trim() === "" ||
-    backup.name !== source.name ||
-    backup.mimeType !== source.mimeType ||
-    (source.md5Checksum !== undefined &&
-      backup.md5Checksum !== source.md5Checksum)
-  ) {
-    throw new RepairPlanError(
-      `Drive recovery verification failed for item ${source.id}.`,
-    );
-  }
 }
 
 function requiredPath(paths: Map<string, string>, id: string): string {

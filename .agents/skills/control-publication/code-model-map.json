@@ -2462,9 +2462,9 @@
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
         "symbol": "const published = await publishNamed(\"named-generation\", namedBundle);",
-        "sha256": "4ae27ba9ee7c107e50bab8160e858709f05a9f3e9e0b38f9d306b3bebe1fb555",
+        "sha256": "f1eaffc37f436dc61fa04960c84d4178e8a6a7968f88337dc41291d26d92fbbd",
         "gitBlob": "0cd987210d973163ec44a70c80f84cd9dbdc02fa",
-        "symbolOccurrences": [502]
+        "symbolOccurrences": [561]
       }
     ]
   }

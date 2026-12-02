@@ -12,7 +12,7 @@
     "src/routine/repository-repair-protected-merge.ts": "d55aab761aa6068ad0b9f6f68777dde228421fd85cacbdac986d9c816a88b0ac",
     "src/routine/repository-repair-types.ts": "08aea6399a0092355f21bb4378fb7a0befbbc6fcecf44426f3dbd215d0d1ee3a",
     "src/routine/repository-repair.ts": "ec33ffbe587bcaa627e3656e561c101add0eff337b13caefdb03767f68f9bdd3",
-    "test/cli/routine-morning-cli.test.ts": "50d72796946cda9b17bfb600ba8a7e32c331a1157b7ec72be432932e002309e3",
+    "test/cli/routine-morning-cli.test.ts": "62ffec1e1e4e1c294536d8d90e0f7e68c561a6bc78eb91f6798fc31cac40df06",
     "test/config/configuration-boundary.test.ts": "0aeb11ed523194e267f4ed068beba5706b5aab6f2df87cee7d99dfc187067ed2",
     "test/routine/repository-repair-checkout.test.ts": "7b865c0e0814cfe3950034d137368b33aaf59a428767cba62613f5a879e2044a",
     "test/routine/repository-repair-conclusion.test.ts": "22865a23b18f45fec9d4c91db0cfacae03f55fac5cae93a73d2ade1762afe5fd",

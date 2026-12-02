@@ -4,7 +4,13 @@ import {
   resolveStateRoot,
   resolveTasksConfig,
 } from "../config/index.js";
+import {
+  readRecordAuthority,
+  recordAuthorityPaths,
+} from "../controls/record-selection.js";
 import { runImportStatus } from "../imports/index.js";
+import { type LocalConfig, resolveTarget } from "../mounted/index.js";
+import { observeControlFiles } from "../mounted/observe-module-controls.js";
 import {
   activeTaskRegisterTargets,
   configuredTaskTarget,
@@ -79,40 +85,74 @@ export function createCohortPrelude(
       };
     },
     pullTaskRegisters: async () => {
-      const reports = await refreshTaskTargets({
-        targets:
-          options.modulesOnly === true
-            ? planCohortAudit(config).selection.included.map((module) => {
-                const target = configuredTaskTarget(config, module);
-                return {
-                  identity: {
-                    kind: "module" as const,
-                    key: `${module.semester}/${module.module}`,
-                    title: module.module,
-                  },
-                  registerStore: target.registerStore,
-                };
-              })
-            : activeTaskRegisterTargets(config),
-        reader:
-          options.taskReader ??
-          createGoogleTaskRefreshReader(
-            resolveTasksConfig(config).credentials.scheduledRead,
-          ),
-      });
+      const cohort = planCohortAudit(config);
+      const readOnly = new Set<string>();
+      for (const target of cohort.targets) {
+        if (await hasReadOnlyTaskRegister(target))
+          readOnly.add(`${target.semester}/${target.module}`);
+      }
+      const targets = (
+        options.modulesOnly === true
+          ? cohort.selection.included.map((module) => {
+              const target = configuredTaskTarget(config, module);
+              return {
+                identity: {
+                  kind: "module" as const,
+                  key: `${module.semester}/${module.module}`,
+                  title: module.module,
+                },
+                registerStore: target.registerStore,
+              };
+            })
+          : activeTaskRegisterTargets(config)
+      ).filter(
+        ({ identity }) =>
+          identity.kind !== "module" || !readOnly.has(identity.key),
+      );
+      const reports =
+        targets.length === 0
+          ? []
+          : await refreshTaskTargets({
+              targets,
+              reader:
+                options.taskReader ??
+                createGoogleTaskRefreshReader(
+                  resolveTasksConfig(config).credentials.scheduledRead,
+                ),
+            });
       const failed = reports.filter((target) => target.failure !== undefined);
       return {
         step: "task-register-pull",
         outcome: pullOutcome(reports),
         parked: 0,
-        detail: reports.map(
-          (target) =>
-            `${targetLabel(target)}: ${target.freshness}; ${target.changes.added} added, ${target.changes.updated} updated, ${target.changes.cancelled} newly cancelled`,
-        ),
+        detail: [
+          ...reports.map(
+            (target) =>
+              `${targetLabel(target)}: ${target.freshness}; ${target.changes.added} added, ${target.changes.updated} updated, ${target.changes.cancelled} newly cancelled`,
+          ),
+          ...[...readOnly].map(
+            (target) =>
+              `${target}: generated Task Register is read-only in this routine`,
+          ),
+        ],
         ...pullFailure(failed),
       } satisfies PreludeStepReport;
     },
   };
+}
+
+async function hasReadOnlyTaskRegister(config: LocalConfig): Promise<boolean> {
+  try {
+    const target = await resolveTarget(config);
+    const authority = readRecordAuthority(
+      target.module,
+      await observeControlFiles(target.moduleRoot, recordAuthorityPaths),
+    );
+    return authority.kind === "canonical" && authority.headSha256 !== null;
+  } catch {
+    // The regular refresh reports unresolved or competing authority for this target.
+    return false;
+  }
 }
 
 // A target only reads stale when its own pull threw, so it always carries the reason: the prelude

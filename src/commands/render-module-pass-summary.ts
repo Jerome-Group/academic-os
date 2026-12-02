@@ -22,11 +22,14 @@ export function renderModulePassSummary(module: ModulePassReport): string {
     ["failures", module.failures.length],
     ["noted", module.noted.length],
   ];
-  const maintenance = `${module.maintenance.length} maintenance${
-    statusCounts.length === 0
-      ? ""
-      : ` (${statusCounts.map(([status, count]) => `${count} ${status}`).join(", ")})`
-  }`;
+  const maintenance =
+    module.canonicalStructuralOutcome !== undefined
+      ? `canonical structure ${module.canonicalStructuralOutcome} (read-only)`
+      : `${module.maintenance.length} maintenance${
+          statusCounts.length === 0
+            ? ""
+            : ` (${statusCounts.map(([status, count]) => `${count} ${status}`).join(", ")})`
+        }`;
   return `${module.module} (${module.semester}): ${maintenance}, ${counts
     .map(([name, count]) => `${count} ${name}`)
     .join(", ")}`;

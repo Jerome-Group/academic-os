@@ -345,7 +345,9 @@ function morningNeedsOwner(
     prelude.some((step) => step.parked > 0 || step.failure !== undefined) ||
     modules.some(
       (module) =>
-        !isQuietMaintenanceCoverage(module.maintenance) ||
+        (module.canonicalStructuralOutcome === undefined
+          ? !isQuietMaintenanceCoverage(module.maintenance)
+          : module.canonicalStructuralOutcome !== "conformant") ||
         module.parked.length > 0 ||
         module.failures.length > 0,
     )

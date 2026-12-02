@@ -1651,6 +1651,30 @@ export function capabilityIndex() {
         "Prepares, streams, resumes, or reads back the exact enrolled source and destination group under the ordinary owner.",
     });
   }
+  for (const action of [
+    "inspect-enrolled-contract9-generation",
+    "publish-enrolled-contract9-generation",
+  ] as const) {
+    const mutates = action.startsWith("publish-");
+    actions.push({
+      id: `controls ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/publication.mjs ${action}`,
+      prerequisites: [
+        "separate installed publication role with a fixed Contract 9 V4 bundle",
+        "registered catalog, admitted candidate and exact settlement prefix",
+      ],
+      reads: ["pinned generation bundle, selected head and owned ledger"],
+      writes: mutates ? ["initial private Contract 9 generation and receipt"] : [],
+      riskFlags: mutates ? ["writes-private-generated-controls"] : [],
+      preview: mutates ? "controls inspect-enrolled-contract9-generation" : null,
+      implementation: "src/controls-publication/enrolled-generated-publication.ts",
+      tests: ["test/controls-publication/contract9-generated-genesis.test.ts"],
+      status: "supported",
+      health: "not-observed",
+      result: "Publishes or inspects the fixed initial generation using the ordinary publication owner.",
+    });
+  }
   actions.push({
     id: "controls publication standalone",
     surface: "script",

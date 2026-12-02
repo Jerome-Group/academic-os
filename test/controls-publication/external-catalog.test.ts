@@ -151,6 +151,21 @@ it("refuses ambiguous or out-of-range named placement selection", () => {
   }
 });
 
+it("requires an installed role for fixed Contract 9 publication", () => {
+  for (const action of [
+    "inspect-enrolled-contract9-generation",
+    "publish-enrolled-contract9-generation",
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      ["dist/src/cli.js", "controls", action, "--json"],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stdout, /operational-failure/u);
+  }
+});
+
 it("refuses either enrolled root inside or around the build checkout", {
   skip: process.platform !== "darwin",
 }, (t) => {

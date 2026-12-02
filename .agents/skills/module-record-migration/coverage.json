@@ -11,7 +11,7 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "0bdcc24702660bcdf1b1be263464094705fed9ca",
-    "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0",
+    "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -389,5 +389,17 @@
       "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0"
     },
     "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
+  },
+  "enrolledInitialContract9Applicability": {
+    "baseRevision": "dc0ea3e2c3b2398b7e030461ad50b838d6de088d",
+    "reviewedRuntimeRevision": "0d9f83acaa2073fa66d42e495ce930304d4c1a33",
+    "classification": "The fixed enrolled role shares the initial Contract 9 owner and reconciles only its exact prefix and selected generation. Guarded installed proof checks its binding, paired and ordinary custody, and cold replay.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9"
+    },
+    "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
   }
 }

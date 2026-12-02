@@ -1,8 +1,9 @@
-import { GoogleAuth } from "google-auth-library";
 import { appendFile } from "node:fs/promises";
+import { GoogleAuth } from "google-auth-library";
 
 interface RequestOptions {
   url?: string;
+  method?: string;
   params?: Record<string, unknown>;
 }
 
@@ -10,7 +11,15 @@ const prototype = GoogleAuth.prototype as unknown as {
   request(options: RequestOptions): Promise<{ data: unknown }>;
 };
 
-prototype.request = async ({ url, params }) => {
+const recoveryAuthorityName = process.env.AOS_REPAIR_AUTHORITY_AFTER_LOOKUP;
+let authorityPublished = false;
+prototype.request = async ({ url, method, params }) => {
+  if (process.env.AOS_REPAIR_RECOVERY_TRACE) {
+    await appendFile(
+      process.env.AOS_REPAIR_RECOVERY_TRACE,
+      `${JSON.stringify({ method, query: params?.q, url })}\n`,
+    );
+  }
   if (process.env.AOS_REPAIR_REQUEST_TRACE)
     await appendFile(process.env.AOS_REPAIR_REQUEST_TRACE, `${url}\n`);
   if (url?.endsWith("/module-id")) {
@@ -31,10 +40,47 @@ prototype.request = async ({ url, params }) => {
     };
   }
   const query = String(params?.q ?? "");
+  if (
+    query.includes("academicOsOperation") &&
+    recoveryAuthorityName !== undefined
+  ) {
+    authorityPublished = true;
+    return { data: { files: [] } };
+  }
+  if (query.includes("'authority-admin-id' in parents") && authorityPublished) {
+    return {
+      data: {
+        files: [
+          {
+            id: "authority-id",
+            name: recoveryAuthorityName,
+            mimeType: "application/json",
+            parents: ["authority-admin-id"],
+            modifiedTime: "2026-08-12T11:00:00.000Z",
+            version: "1",
+            capabilities: {},
+          },
+        ],
+      },
+    };
+  }
   if (query.includes("'module-id' in parents")) {
     return {
       data: {
         files: [
+          ...(authorityPublished
+            ? [
+                {
+                  id: "authority-admin-id",
+                  name: "00 Module Admin",
+                  mimeType: "application/vnd.google-apps.folder",
+                  parents: ["module-id"],
+                  modifiedTime: "2026-08-12T11:00:00.000Z",
+                  version: "1",
+                  capabilities: {},
+                },
+              ]
+            : []),
           {
             id: "legacy-materials-id",
             name: "001 Source Material",

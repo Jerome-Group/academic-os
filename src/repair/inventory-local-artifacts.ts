@@ -5,12 +5,36 @@ import { checksumFile } from "../checksum-file.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 
 import {
+  isRepairControlAuthorityDirectory,
   isRepairControlAuthorityName,
   isRepairControlAuthorityPath,
+  requireLegacyRepairAuthorityPaths,
 } from "./repair-control-authority.js";
 import { repairInventoryPaths } from "./repair-inventory-paths.js";
 import { RepairPlanError } from "./repair-plan-error.js";
 import type { CompleteRepairInventory, LocalRepairArtifact } from "./types.js";
+
+export async function requireMountedLegacyRepairAuthority(
+  moduleRoot: string,
+): Promise<void> {
+  await ensureMaterialized(moduleRoot);
+  const entries = await readdir(moduleRoot);
+  const admin = entries.filter(isRepairControlAuthorityDirectory);
+  const [name] = admin;
+  if (name === undefined) return;
+  const path = join(moduleRoot, name);
+  const metadata = await lstat(path);
+  if (admin.length !== 1 || (!metadata.isDirectory() && !metadata.isFile())) {
+    throw new RepairPlanError(
+      "Mounted Module Admin location is ambiguous or unsafe.",
+    );
+  }
+  if (!metadata.isDirectory()) return;
+  const children = await readdir(path);
+  requireLegacyRepairAuthorityPaths(
+    children.map((child) => `${name}/${child}`),
+  );
+}
 
 export async function inventoryLocalRepairArtifacts(
   moduleRoot: string,

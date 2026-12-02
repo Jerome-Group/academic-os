@@ -6,17 +6,17 @@ import { fileURLToPath } from "node:url";
 import {
   createFileRepairJournalStore,
   createRepairPlan,
-  repairApprovalDigest,
   executeRepairPlan,
   type RepairExecutionDrive,
   type RepairMutationJournal,
+  repairApprovalDigest,
 } from "../../src/repair/index.js";
-import { repairPlanDraft } from "./fixtures.js";
 import {
   journalFixture,
   journalProcess,
   optionalBytes,
 } from "../support/journal-process.js";
+import { repairPlanDraft, withObservedRepairFolders } from "./fixtures.js";
 
 const preload = fileURLToPath(
   new URL(
@@ -95,7 +95,7 @@ test("repair apply owns its whole provider operation and completed repeat", asyn
     mode: "apply" as const,
     resume: false,
     journal,
-    drive,
+    drive: withObservedRepairFolders(drive),
     recovery: {
       recover: async () => {
         calls.push("recover");

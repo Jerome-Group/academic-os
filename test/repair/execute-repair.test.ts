@@ -16,7 +16,11 @@ import {
   repairDecisionDigest,
 } from "../../src/repair/index.js";
 import { memoryRepairJournal } from "../support/memory-repair-journal.js";
-import { repairPlanDraft } from "./fixtures.js";
+import {
+  observedRepairFolder,
+  repairPlanDraft,
+  withObservedRepairFolders,
+} from "./fixtures.js";
 
 test("previews without effects, then settles ID-bound apply under freshly observed authority", async (t) => {
   const plan = createRepairPlan(repairPlanDraft());
@@ -79,19 +83,23 @@ test("previews without effects, then settles ID-bound apply under freshly observ
     inventory: async () => current,
     createFolder: async ({ operationId, parentId, name }) => {
       calls.push(`create:${operationId}:${parentId}:${name}`);
-      if (
-        operationId === "create-admin" &&
-        inventoryAfterFirstOperation !== undefined
-      )
-        current = inventoryAfterFirstOperation;
       const itemId =
         operationId === "create-admin" ? "new-admin-id" : "new-learning-id";
-      return {
+      const folder = {
         itemId,
         parentId,
         name,
         mimeType: "application/vnd.google-apps.folder",
       };
+      current =
+        operationId === "create-admin" &&
+        inventoryAfterFirstOperation !== undefined
+          ? inventoryAfterFirstOperation
+          : {
+              ...current,
+              items: [...current.items, observedRepairFolder(folder)],
+            };
+      return folder;
     },
     createFile: async ({ operationId, parentId, name }) => {
       calls.push(`file:${operationId}:${parentId}:${name}`);
@@ -246,6 +254,103 @@ test("previews without effects, then settles ID-bound apply under freshly observ
   );
 });
 
+for (const parentState of ["renamed", "outside"] as const) {
+  test(`refuses an approved selector create when its journal-resolved parent moved ${parentState}`, async () => {
+    const draft = repairPlanDraft();
+    const [admin, materials, move] = draft.operations;
+    assert.ok(admin && materials && move);
+    draft.operations = [
+      materials,
+      {
+        operationId: "create-selector-name",
+        kind: "create-file",
+        parent: { kind: "planned", operationId: "create-materials" },
+        name: "01 Module Records.json",
+        mimeType: "application/json",
+        contents: "{}",
+      },
+      admin,
+      move,
+    ];
+    draft.approval.approvedPlanDigest = repairApprovalDigest(draft);
+    const plan = createRepairPlan(draft);
+    const events: RepairJournalEvent[] = [];
+    const calls: string[] = [];
+    let observed = plan.inventory;
+    const report = await executeRepairPlan({
+      plan,
+      mode: "apply",
+      resume: false,
+      journal: memoryRepairJournal(events),
+      recovery: {
+        recover: async () => ({
+          drive: {
+            changeSetId: plan.changeSetId,
+            planDigest: plan.planDigest,
+            recoveryRootId: "recovery-root",
+            retirementRootId: "retired-root",
+            items: [],
+            verified: true,
+          },
+          bytes: {
+            changeSetId: plan.changeSetId,
+            planDigest: plan.planDigest,
+            path: "/synthetic/snapshot",
+            items: [],
+            localArtifacts: [],
+            protection: "read-only-and-user-immutable",
+            verified: true,
+          },
+        }),
+        verify: async () => {},
+      },
+      drive: {
+        inventory: async () => observed,
+        createFolder: async ({ operationId, name, parentId }) => {
+          calls.push(operationId);
+          const result = {
+            itemId: "created-parent",
+            name,
+            parentId,
+            mimeType: "application/vnd.google-apps.folder",
+          };
+          if (parentState === "renamed") {
+            observed = {
+              ...observed,
+              items: [
+                ...observed.items,
+                observedRepairFolder({ ...result, name: "00 Module Admin" }),
+              ],
+            };
+          }
+          return result;
+        },
+        createFile: async () =>
+          assert.fail("Authority destination must refuse before create."),
+        relocateItem: async () =>
+          assert.fail("Later operation must not start."),
+        verifyContinuation: async () =>
+          assert.fail("Fresh repair does not resume."),
+        verifyPostcondition: async () => assert.fail("Refusal cannot settle."),
+      },
+    });
+    assert.equal(report.outcome, "partially-completed");
+    assert.match(
+      report.evidence.join(" "),
+      parentState === "renamed"
+        ? /would publish Module control authority at 00 Module Admin\/01 Module Records\.json/u
+        : /destination parent is absent from fresh inventory: created-parent/u,
+    );
+    assert.deepEqual(calls, ["create-materials"]);
+    assert.deepEqual(
+      events.flatMap((event) =>
+        event.type === "operation-started" ? [event.operation.operationId] : [],
+      ),
+      ["create-materials"],
+    );
+  });
+}
+
 test("accepts only an equivalent regenerated Finder icon after completion", async () => {
   const emptySha256 =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -318,7 +423,7 @@ test("accepts only an equivalent regenerated Finder icon after completion", asyn
     plan,
     mode: "apply" as const,
     resume: false,
-    drive,
+    drive: withObservedRepairFolders(drive),
     recovery: {
       recover: async () => recoveryResult,
       verify: async () => undefined,
@@ -470,7 +575,7 @@ test("retires an approved local-only artifact only after verified recovery", asy
     plan,
     mode: "apply",
     resume: false,
-    drive: {
+    drive: withObservedRepairFolders({
       inventory: async () =>
         retired ? { ...plan.inventory, localArtifacts: [] } : plan.inventory,
       createFolder: async ({ operationId, parentId, name }) => ({
@@ -493,7 +598,7 @@ test("retires an approved local-only artifact only after verified recovery", asy
       }),
       verifyContinuation: async () => ({ blockers: [], recovered: [] }),
       verifyPostcondition: async () => [],
-    },
+    }),
     recovery: {
       recover: async () => recoveryResult,
       verify: async () => {

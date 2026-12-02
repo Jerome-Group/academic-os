@@ -17,7 +17,11 @@ import {
 } from "./inspect-repair-continuation.js";
 import { RepairPlanError, repairDriveInventoryDigest } from "./plan-repair.js";
 import type { RepairRecoveryDrive } from "./recover-repair.js";
-import { requireLegacyRepairAuthority } from "./repair-control-authority.js";
+import {
+  isRepairControlAuthorityDirectory,
+  requireLegacyRepairAuthority,
+  requireLegacyRepairAuthorityPaths,
+} from "./repair-control-authority.js";
 import type {
   CompleteRepairInventory,
   RepairInventoryItem,
@@ -51,6 +55,7 @@ export interface GoogleDriveRepairClient
       "verifyContinuation" | "verifyPostcondition"
     >,
     RepairRecoveryDrive {
+  requireLegacyAuthority(rootId: string): Promise<void>;
   verifyContinuation(
     plan: RepairPlan,
     events: RepairJournalEvent[],
@@ -102,6 +107,28 @@ export function createGoogleDriveRepairClient(
   return {
     inventory: async (rootId) =>
       await inventoryRepairTree(rootId, requester, getItem),
+    requireLegacyAuthority: async (rootId) => {
+      const root = await getItem(rootId);
+      if (root.id !== rootId || root.mimeType !== folderMimeType) {
+        throw new RepairPlanError(
+          "Repair authority root is not the expected folder.",
+        );
+      }
+      const children = await listRepairChildren(rootId, requester);
+      const admin = children.filter(({ name }) =>
+        isRepairControlAuthorityDirectory(name),
+      );
+      const [directory] = admin;
+      if (directory === undefined) return;
+      if (admin.length !== 1 || !directory.parentIds.includes(rootId)) {
+        throw new RepairPlanError("Drive Module Admin location is ambiguous.");
+      }
+      if (directory.mimeType !== folderMimeType) return;
+      const entries = await listRepairChildren(directory.id, requester);
+      requireLegacyRepairAuthorityPaths(
+        entries.map(({ name }) => `${directory.name}/${name}`),
+      );
+    },
     createFolder: async (input) =>
       normalizeWriteResult(
         await requestData(requester, {
@@ -286,44 +313,10 @@ async function inventoryRepairTree(
   for (let index = 0; index < folders.length; index += 1) {
     const folder = folders[index];
     if (folder === undefined) continue;
-    const pageTokens = new Set<string>();
-    let pageToken: string | undefined;
-    do {
-      const data = asRecord(
-        await requestData(requester, {
-          url: driveFilesUrl,
-          method: "GET",
-          params: {
-            q: `'${escapeQuery(folder.id)}' in parents`,
-            pageSize: 1000,
-            ...(pageToken === undefined ? {} : { pageToken }),
-            spaces: "drive",
-            supportsAllDrives: true,
-            includeItemsFromAllDrives: true,
-            fields: `nextPageToken,incompleteSearch,files(${fileFields})`,
-          },
-        }),
-      );
-      if (data.incompleteSearch === true || !Array.isArray(data.files)) {
-        throw new RepairPlanError("Drive returned a partial repair inventory.");
-      }
-      for (const value of data.files) {
-        const item = normalizeItem(value);
-        if (asRecord(value).trashed === true) continue;
-        items.push(item);
-        if (item.mimeType === folderMimeType) folders.push(item);
-      }
-      pageToken =
-        typeof data.nextPageToken === "string" ? data.nextPageToken : undefined;
-      if (pageToken !== undefined) {
-        if (pageTokens.has(pageToken)) {
-          throw new RepairPlanError(
-            "Drive repeated a repair inventory page token.",
-          );
-        }
-        pageTokens.add(pageToken);
-      }
-    } while (pageToken !== undefined);
+    for (const child of await listRepairChildren(folder.id, requester)) {
+      items.push(child);
+      if (child.mimeType === folderMimeType) folders.push(child);
+    }
   }
   rejectDuplicateIdsAndNames(items);
   return {
@@ -333,6 +326,42 @@ async function inventoryRepairTree(
     items,
     localArtifacts: [],
   };
+}
+
+async function listRepairChildren(
+  parentId: string,
+  requester: RepairDriveHttpRequester,
+): Promise<RepairInventoryItem[]> {
+  const children: RepairInventoryItem[] = [];
+  const pageTokens = new Set<string>();
+  let pageToken: string | undefined;
+  do {
+    const data = asRecord(
+      await requestData(requester, {
+        url: driveFilesUrl,
+        method: "GET",
+        params: {
+          q: `'${escapeQuery(parentId)}' in parents`,
+          pageSize: 1000,
+          ...(pageToken === undefined ? {} : { pageToken }),
+          spaces: "drive",
+          supportsAllDrives: true,
+          includeItemsFromAllDrives: true,
+          fields: `nextPageToken,incompleteSearch,files(${fileFields})`,
+        },
+      }),
+    );
+    if (data.incompleteSearch === true || !Array.isArray(data.files)) {
+      throw new RepairPlanError("Drive returned a partial repair inventory.");
+    }
+    for (const value of data.files) {
+      const item = normalizeItem(value);
+      if (asRecord(value).trashed === true) continue;
+      children.push(item);
+    }
+    pageToken = checkedNextPageToken(data.nextPageToken, pageTokens);
+  } while (pageToken !== undefined);
+  return children;
 }
 
 function normalizeItem(value: unknown): RepairInventoryItem {

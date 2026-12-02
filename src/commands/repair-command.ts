@@ -29,6 +29,7 @@ import {
   verifyRepairPlan,
   verifyRepairRecovery,
 } from "../repair/index.js";
+import { requireMountedLegacyRepairAuthority } from "../repair/inventory-local-artifacts.js";
 import {
   repairAuthorityCarrierIds,
   requireLegacyRepairAuthority,
@@ -132,11 +133,30 @@ export async function runRepairCommand(
       return await driveClient.relocateItem(relocation);
     },
   };
+  const requireRecoveryWriteAuthority = async () => {
+    await requireMountedRoot();
+    await driveClient.requireLegacyAuthority(plan.module.rootId);
+    await requireMountedLegacyRepairAuthority(moduleRoot);
+    await requireMountedRoot();
+  };
+  const recoveryDrive = {
+    ...driveClient,
+    createFolder: async (
+      write: Parameters<typeof driveClient.createFolder>[0],
+    ) => {
+      await requireRecoveryWriteAuthority();
+      return await driveClient.createFolder(write);
+    },
+    copyFile: async (write: Parameters<typeof driveClient.copyFile>[0]) => {
+      await requireRecoveryWriteAuthority();
+      return await driveClient.copyFile(write);
+    },
+  };
   const recovery = {
     recover: async (approved: RepairPlan) =>
       await recoverRepairPlan({
         plan: approved,
-        drive,
+        drive: recoveryDrive,
         driveRecoveryRootId: repair.driveRecoveryRootId,
         snapshotRoot,
         sourceDevice: String(sourceStorage.dev),

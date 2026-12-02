@@ -17,11 +17,18 @@ const authorityNames = new Set(
     foldedPath(path.slice(path.lastIndexOf("/") + 1)),
   ),
 );
-const authorityHome = moduleHeadPath.slice(0, moduleHeadPath.lastIndexOf("/"));
+const repairControlAuthorityDirectory = moduleHeadPath.slice(
+  0,
+  moduleHeadPath.lastIndexOf("/"),
+);
 const folderMimeType = "application/vnd.google-apps.folder";
 
 export function isRepairControlAuthorityPath(path: string): boolean {
   return foldedAuthorityPaths.has(foldedPath(path));
+}
+
+export function isRepairControlAuthorityDirectory(name: string): boolean {
+  return foldedPath(name) === foldedPath(repairControlAuthorityDirectory);
 }
 
 export function isRepairControlAuthorityName(name: string): boolean {
@@ -41,7 +48,7 @@ export function repairAuthorityCarrierIds(
     operation.kind === "relocate-item" &&
     operation.destination.parent.kind === "existing" &&
     operation.destination.parent.id === inventory.rootId &&
-    foldedPath(operation.destination.name) === foldedPath(authorityHome) &&
+    isRepairControlAuthorityDirectory(operation.destination.name) &&
     directories.has(operation.sourceId)
       ? [operation.sourceId]
       : [],
@@ -52,19 +59,24 @@ export function requireLegacyRepairAuthority(
   inventory: CompleteRepairInventory,
 ): Map<string, string> {
   const paths = repairInventoryPaths(inventory);
+  requireLegacyRepairAuthorityPaths([
+    ...paths.values(),
+    ...inventory.localArtifacts.map(({ relativePath }) => relativePath),
+  ]);
+  return paths;
+}
+
+export function requireLegacyRepairAuthorityPaths(
+  paths: Iterable<string>,
+): void {
   const occupiedPaths = new Set(
-    [
-      ...paths.values(),
-      ...inventory.localArtifacts.map(({ relativePath }) => relativePath),
-    ]
-      .filter(isRepairControlAuthorityPath)
-      .map(foldedPath),
+    [...paths].filter(isRepairControlAuthorityPath).map(foldedPath),
   );
   const occupied = authorityPaths.filter((path) =>
     occupiedPaths.has(foldedPath(path)),
   );
   const [first, second] = occupied;
-  if (first === undefined) return paths;
+  if (first === undefined) return;
   if (second !== undefined) {
     throw new RepairPlanError(
       `Competing Module control authority at ${first} and ${second}; direct repair coverage is unavailable.`,
@@ -113,11 +125,11 @@ export function forbidRepairAuthorityPublication(
     const publishesAuthority =
       authorityNames.has(foldedPath(location.name)) &&
       parent !== undefined &&
-      foldedPath(parent.name) === foldedPath(authorityHome) &&
+      isRepairControlAuthorityDirectory(parent.name) &&
       locationKey(parent.parent) === root;
     const carriesAuthority =
       parentKey === root &&
-      foldedPath(location.name) === foldedPath(authorityHome) &&
+      isRepairControlAuthorityDirectory(location.name) &&
       [...locations.values()].some(
         (child) =>
           locationKey(child.parent) === key &&

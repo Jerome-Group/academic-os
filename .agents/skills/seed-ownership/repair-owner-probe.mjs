@@ -10,7 +10,9 @@ await mkdir(destination, { recursive: true });
 const load = (path) => import(pathToFileURL(join(product, "dist", path)).href);
 const { createFileRepairJournalStore, createRepairPlan, executeRepairPlan } =
   await load("src/repair/index.js");
-const { repairPlanDraft } = await load("test/repair/fixtures.js");
+const { repairPlanDraft, withObservedRepairFolders } = await load(
+  "test/repair/fixtures.js",
+);
 const plan = createRepairPlan(repairPlanDraft());
 const journal = createFileRepairJournalStore(destination);
 const entered = Promise.withResolvers();
@@ -77,7 +79,7 @@ const input = {
   mode: "apply",
   resume: false,
   journal,
-  drive,
+  drive: withObservedRepairFolders(drive),
   recovery: {
     recover: async () => {
       calls.push("recover");

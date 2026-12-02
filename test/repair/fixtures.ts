@@ -1,7 +1,10 @@
 import {
+  type RepairExecutionDrive,
+  type RepairInventoryItem,
+  type RepairOperationResult,
+  type RepairPlanDraft,
   repairApprovalDigest,
   repairDecisionDigest,
-  type RepairPlanDraft,
 } from "../../src/repair/index.js";
 
 export function repairPlanDraft(): RepairPlanDraft {
@@ -107,6 +110,45 @@ export function repairPlanDraft(): RepairPlanDraft {
       approvedAt: "2026-08-12T12:05:00.000Z",
       decisionDigest: repairDecisionDigest(decisions),
       approvedPlanDigest: repairApprovalDigest(payload),
+    },
+  };
+}
+
+export function observedRepairFolder(
+  result: RepairOperationResult,
+): RepairInventoryItem {
+  return {
+    id: result.itemId,
+    name: result.name,
+    mimeType: result.mimeType,
+    parentIds: [result.parentId],
+    modifiedTime: "2026-08-12T12:15:00.000Z",
+    version: "1",
+    capabilities: { canAddChildren: true, canListChildren: true },
+  };
+}
+
+export function withObservedRepairFolders(
+  drive: RepairExecutionDrive,
+): RepairExecutionDrive {
+  const folders = new Map<string, RepairInventoryItem>();
+  return {
+    ...drive,
+    inventory: async (rootId) => {
+      const inventory = await drive.inventory(rootId);
+      const observed = new Set(inventory.items.map(({ id }) => id));
+      return {
+        ...inventory,
+        items: [
+          ...inventory.items,
+          ...[...folders.values()].filter(({ id }) => !observed.has(id)),
+        ],
+      };
+    },
+    createFolder: async (input) => {
+      const result = await drive.createFolder(input);
+      folders.set(result.itemId, observedRepairFolder(result));
+      return result;
     },
   };
 }

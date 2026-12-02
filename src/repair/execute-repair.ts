@@ -6,7 +6,11 @@ import {
   verifyRepairPlan,
 } from "./plan-repair.js";
 import type { RepairRecovery } from "./recover-repair.js";
-import { requireLegacyRepairAuthority } from "./repair-control-authority.js";
+import {
+  isRepairControlAuthorityDirectory,
+  isRepairControlAuthorityPath,
+  requireLegacyRepairAuthority,
+} from "./repair-control-authority.js";
 import { repairInventoryPaths } from "./repair-inventory-paths.js";
 import { RepairPlanError } from "./repair-plan-error.js";
 import type {
@@ -388,8 +392,9 @@ async function continueRepairPlan(
   }
 
   const recovery = requiredRecovery(events);
+  let afterRecovery: CompleteRepairInventory | undefined;
   try {
-    const afterRecovery = await input.drive.inventory(input.plan.module.rootId);
+    afterRecovery = await input.drive.inventory(input.plan.module.rootId);
     requireLegacyRepairAuthority(afterRecovery);
     if (repairInventoryDigest(afterRecovery) !== inventoryDigest) {
       throw new RepairPlanError(
@@ -402,9 +407,11 @@ async function continueRepairPlan(
   for (const operation of input.plan.operations) {
     if (completed.has(operation.operationId)) continue;
     try {
-      requireLegacyRepairAuthority(
-        await input.drive.inventory(input.plan.module.rootId),
-      );
+      const inventory =
+        afterRecovery ??
+        (await input.drive.inventory(input.plan.module.rootId));
+      afterRecovery = undefined;
+      requireSafeRepairDestination(operation, events, inventory);
     } catch (error) {
       return await fail(input, events, "verification", error);
     }
@@ -689,6 +696,65 @@ function plannedFolderPaths(
     );
   }
   return new Set(paths.values());
+}
+
+function requireSafeRepairDestination(
+  operation: RepairOperation,
+  events: RepairJournalEvent[],
+  inventory: CompleteRepairInventory,
+): void {
+  const paths = requireLegacyRepairAuthority(inventory);
+  if (
+    operation.kind === "retire-item" ||
+    operation.kind === "retire-local-artifact"
+  )
+    return;
+  const destination =
+    operation.kind === "relocate-item" ? operation.destination : operation;
+  const parentId = resolveParent(destination.parent, events);
+  const parentPath = paths.get(parentId);
+  const parent = inventory.items.find(({ id }) => id === parentId);
+  if (parentPath === undefined || parent === undefined) {
+    throw new RepairPlanError(
+      `Repair destination parent is absent from fresh inventory: ${parentId}.`,
+    );
+  }
+  if (parent.mimeType !== "application/vnd.google-apps.folder") {
+    throw new RepairPlanError(
+      `Repair destination parent is not a folder: ${parentId}.`,
+    );
+  }
+  const path =
+    parentPath === "" ? destination.name : `${parentPath}/${destination.name}`;
+  if (isRepairControlAuthorityPath(path)) {
+    throw new RepairPlanError(
+      `Repair operation ${operation.operationId} would publish Module control authority at ${path}.`,
+    );
+  }
+  if (
+    operation.kind === "relocate-item" &&
+    parentPath === "" &&
+    isRepairControlAuthorityDirectory(destination.name)
+  ) {
+    const sourcePath = paths.get(operation.sourceId);
+    if (sourcePath === undefined) {
+      throw new RepairPlanError(
+        `Module Admin relocation source is absent from fresh inventory: ${operation.sourceId}.`,
+      );
+    }
+    const carriesAuthority = [...paths.values()].some(
+      (child) =>
+        child.startsWith(`${sourcePath}/`) &&
+        isRepairControlAuthorityPath(
+          `${path}/${child.slice(sourcePath.length + 1)}`,
+        ),
+    );
+    if (carriesAuthority) {
+      throw new RepairPlanError(
+        `Repair operation ${operation.operationId} would publish Module control authority from ${sourcePath}.`,
+      );
+    }
+  }
 }
 
 async function executeOperation(

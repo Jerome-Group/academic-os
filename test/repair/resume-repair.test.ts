@@ -4,12 +4,11 @@ import { test } from "node:test";
 import {
   createRepairPlan,
   executeRepairPlan,
-  type RepairExecutionDrive,
   type RepairExecutionRecovery,
   type RepairJournalEvent,
 } from "../../src/repair/index.js";
-import { repairPlanDraft } from "./fixtures.js";
 import { memoryRepairJournal } from "../support/memory-repair-journal.js";
+import { repairPlanDraft, withObservedRepairFolders } from "./fixtures.js";
 
 test("reconciles an externally completed operation before explicit resume", async () => {
   const plan = createRepairPlan(repairPlanDraft());
@@ -40,12 +39,14 @@ test("reconciles an externally completed operation before explicit resume", asyn
   };
   let firstMove = true;
   let createdId = "";
-  const drive: RepairExecutionDrive = {
+  const drive = withObservedRepairFolders({
     inventory: async () => plan.inventory,
-    createFolder: async ({ parentId, name }) => {
-      createdId = "new-learning-id";
+    createFolder: async ({ operationId, parentId, name }) => {
+      const itemId =
+        operationId === "create-admin" ? "new-admin-id" : "new-learning-id";
+      if (operationId === "create-materials") createdId = itemId;
       return {
-        itemId: createdId,
+        itemId,
         parentId,
         name,
         mimeType: "application/vnd.google-apps.folder",
@@ -79,7 +80,7 @@ test("reconciles an externally completed operation before explicit resume", asyn
       ],
     }),
     verifyPostcondition: async () => [],
-  };
+  });
 
   const interrupted = await executeRepairPlan({
     plan,
@@ -166,7 +167,7 @@ test("requires explicit resume to finish interrupted recovery", async () => {
       recoveryVerifications += 1;
     },
   };
-  const drive: RepairExecutionDrive = {
+  const drive = withObservedRepairFolders({
     inventory: async () => plan.inventory,
     createFolder: async ({ operationId, parentId, name }) => ({
       itemId: operationId,
@@ -188,7 +189,7 @@ test("requires explicit resume to finish interrupted recovery", async () => {
     }),
     verifyContinuation: async () => ({ blockers: [], recovered: [] }),
     verifyPostcondition: async () => [],
-  };
+  });
 
   const interrupted = await executeRepairPlan({
     plan,
@@ -252,7 +253,7 @@ for (const phase of ["final-recovery", "postcondition"] as const) {
         verified: true as const,
       },
     };
-    const drive: RepairExecutionDrive = {
+    const drive = withObservedRepairFolders({
       inventory: async () => plan.inventory,
       createFolder: async ({ operationId, parentId, name }) => ({
         itemId: operationId,
@@ -279,7 +280,7 @@ for (const phase of ["final-recovery", "postcondition"] as const) {
           ? ["synthetic conformance interruption"]
           : [];
       },
-    };
+    });
     const recovery: RepairExecutionRecovery = {
       recover: async () => recoveryResult,
       verify: async () => {
@@ -412,7 +413,7 @@ test("reconciles unlink completed before local retirement journal publication", 
       verified: true as const,
     },
   };
-  const drive: RepairExecutionDrive = {
+  const drive = withObservedRepairFolders({
     inventory: async () => ({
       ...plan.inventory,
       localArtifacts: artifactExists ? [artifact] : [],
@@ -437,7 +438,7 @@ test("reconciles unlink completed before local retirement journal publication", 
     }),
     verifyContinuation: async () => ({ blockers: [], recovered: [] }),
     verifyPostcondition: async () => [],
-  };
+  });
   const journal = memoryRepairJournal(events, async (event) => {
     if (
       interruptPublication &&
@@ -578,7 +579,7 @@ test("reconciles local artifacts carried by a retired parent and ignores generat
   const input = {
     plan,
     mode: "apply" as const,
-    drive: {
+    drive: withObservedRepairFolders({
       inventory: async () => ({
         ...plan.inventory,
         localArtifacts: parentRetired
@@ -611,7 +612,7 @@ test("reconciles local artifacts carried by a retired parent and ignores generat
       },
       verifyContinuation: async () => ({ blockers: [], recovered: [] }),
       verifyPostcondition: async () => [],
-    } satisfies RepairExecutionDrive,
+    }),
     recovery: {
       recover: async () => recoveryResult,
       verify: async () => undefined,

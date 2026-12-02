@@ -24,10 +24,10 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "4201707baeefd5771aeba6dad2823bda45fec11b320f2dbc8550120a143d689f",
+    "src/capabilities/catalog.ts": "17d7e0a3dce79b4ad4e5390c8447767a62652007fa50b519dc080cf7b3c4b64b",
     "src/cli.ts": "e45728cb50fb4f3930f443803031ce37ae8d76eca9ccbaf305d155fba14c43f5",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
-    "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
+    "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
     "src/conformance/control-document.ts": "e0c95fec7272f92bc0d54e12f88f1e55c42e82e63e33991584fa59b2bbe7a81f",
     "src/conformance/control-finding.ts": "1f782d2344d7331615aca1f1f9d13c866b47f29775932b311b5b291c5ba83592",
     "src/conformance/control-paths.ts": "6a77bc0eec2186c405e343e8b584320c88afedcf6daf86e99f472ab52653ee43",
@@ -173,7 +173,7 @@
     "src/operations/task-tools.ts": "4ceda5dc994c2cd2bcddb8fefa449bd20f53feb582150f5eb7fdc88c08efc7de",
     "src/operations/tool-arguments.ts": "d74473d2927c6c80e0e66eeecb4178c205a22699e9e999d260617fbc003f33b9",
     "src/operations/types.ts": "60b4684e2d0f9a0e9b205bff6083932b27aeee81321e17230b71e4535567707f",
-    "src/repair/execute-repair.ts": "cb2e6c2994c8bfb3be7063d2e59c5747cb7034b2273eefdd5034bdd9dc60984b",
+    "src/repair/execute-repair.ts": "c9faf3c0085fdf6e217a2f445b121be1ff73cc3a5b1e021827d01df4518eb820",
     "src/repair/index.ts": "1a2bbe5b0697f9524d3221a914f977e0d06aebd0c641af1fe3c157521a3265aa",
     "src/repair/repair-journal.ts": "f3952080ee6e52ea3f7dc21d9b02915fb49ead456048d50a554b06b8efd7ee90",
     "test/cli/curation-register-ownership-cli.test.ts": "fb7334d3888f5a5987c4bf38f2b6ed69e6babdfc8d2c8dec00bac0efbf6b54f3",
@@ -1054,5 +1054,25 @@
       "resultSha256": "efc03c538dbdf4ba3a91bc81a64b1463990a5fb30e1c1c7ff4417c3942750030"
     },
     "proofLimit": "Applicability refresh only. The full native verification result keeps its recorded revision."
+  },
+  "directRepairCatalogMaintenance": {
+    "baseRevision": "e2967f83e23ce5d0de5c2a2d3229afce9f8aa97f",
+    "productRevision": "020b750a29a58ce0c8fe372b6334cc1fc94f359e",
+    "sourceEquivalentEvidenceRevision": "42367131f75abcc0a5ffd4b61de438840a730e23",
+    "previousCatalogSha256": "4201707baeefd5771aeba6dad2823bda45fec11b320f2dbc8550120a143d689f",
+    "catalogSha256": "17d7e0a3dce79b4ad4e5390c8447767a62652007fa50b519dc080cf7b3c4b64b",
+    "repairCapabilitySha256": "af074b82e506e77b8b7980e90b10d2c0184121e12acd1fa7e88577238b6bb80e",
+    "scope": "Compiled capability discovery records the legacy authority prerequisite and direct repair test mappings. Publication entries retain their prior bytes."
+  },
+  "directRepairAuthorityMaintenance": {
+    "baseRevision": "e2967f83e23ce5d0de5c2a2d3229afce9f8aa97f",
+    "productRevision": "7fd17e1414945977bfe22f3043d42b0d18f4c05f",
+    "previousSourceHashes": {
+      "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
+      "src/repair/execute-repair.ts": "cb2e6c2994c8bfb3be7063d2e59c5747cb7034b2273eefdd5034bdd9dc60984b"
+    },
+    "seedApplicability": ".agents/skills/seed-ownership/coverage.json#directRepairAuthorityMaintenance",
+    "scope": "Direct repair continues to use the shared journal owner. The publication owner, native writer, ledger, models and source map retain their prior bytes.",
+    "proofLimit": "Applicability of the repair callers only. The full publication proof retains its recorded sync revision."
   }
 }

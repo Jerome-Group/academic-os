@@ -748,11 +748,14 @@ export const cliCapabilities: Capability[] = [
     ],
     [
       "approved ID-bound plan; complete inventory; independent byte and Drive recoveries",
+      "legacy Module control authority observed in Drive and on the mount",
       "local same-host private state with reliable SQLite filesystem locking",
     ],
     "omit --apply",
     [
       "test/cli/repair-cli.test.ts",
+      "test/repair/google-drive-repair-client.test.ts",
+      "test/repair/inventory-local-artifacts.test.ts",
       "test/repair/resume-repair.test.ts",
       "test/repair/repair-journal-ownership.test.ts",
     ],

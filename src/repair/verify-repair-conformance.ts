@@ -1,11 +1,12 @@
+import { moduleControlPaths } from "../conformance/control-paths.js";
 import {
   auditModule,
   type Inventory,
   type InventoryEntry,
   type ModuleControls,
 } from "../conformance/index.js";
-import { moduleControlPaths } from "../conformance/control-paths.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
+import { requireLegacyRepairAuthority } from "./repair-control-authority.js";
 import type {
   CompleteRepairInventory,
   RepairInventoryItem,
@@ -19,7 +20,7 @@ export async function verifyRepairConformance(
   inventory: CompleteRepairInventory,
   readBytes: (item: RepairInventoryItem) => Promise<{ bytes: Uint8Array }>,
 ): Promise<string[]> {
-  const paths = inventoryPaths(inventory);
+  const paths = requireLegacyRepairAuthority(inventory);
   const controls: ModuleControls = {};
   for (const [field, path] of Object.entries(moduleControlPaths)) {
     const item = inventory.items.find(
@@ -100,31 +101,4 @@ function conformanceInventory(
       excludedTrashedItems: 0,
     },
   };
-}
-
-function inventoryPaths(
-  inventory: CompleteRepairInventory,
-): Map<string, string> {
-  const items = new Map(inventory.items.map((item) => [item.id, item]));
-  const paths = new Map<string, string>([[inventory.rootId, ""]]);
-  const visiting = new Set<string>();
-  const resolve = (id: string): string => {
-    const cached = paths.get(id);
-    if (cached !== undefined) return cached;
-    const item = items.get(id);
-    if (item === undefined || visiting.has(id))
-      throw new TypeError("Repair inventory is disconnected.");
-    visiting.add(id);
-    const parents = item.parentIds.filter((parentId) => items.has(parentId));
-    if (parents.length !== 1)
-      throw new TypeError("Repair inventory lacks one unambiguous parent.");
-    const parent = parents[0] as string;
-    const parentPath = resolve(parent);
-    const path = parentPath === "" ? item.name : `${parentPath}/${item.name}`;
-    visiting.delete(id);
-    paths.set(id, path);
-    return path;
-  };
-  for (const item of items.values()) resolve(item.id);
-  return paths;
 }

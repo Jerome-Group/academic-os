@@ -1259,7 +1259,9 @@ session:
 
 Repair accepts a private, versioned plan whose digest binds the approved decisions, complete Drive
 inventory, item IDs, capabilities, preconditions, ordered destinations and curation events. Keep
-plans outside git. Preview re-inventories Drive and changes nothing:
+plans outside git. Direct repair covers legacy Module controls. A selected-record selector or
+generated Module head blocks repair, including when its path holds a malformed entry. Use
+`module inspect` to inspect the active controls. Preview re-inventories Drive and changes nothing:
 
 ```sh
 node dist/src/cli.js repair --config academic-os.config.json \
@@ -1268,8 +1270,12 @@ node dist/src/cli.js repair --config academic-os.config.json \
 
 Apply only after reviewing that exact plan. Before the first live operation, repair recursively
 creates and verifies an ID-mapped Drive copy and a SHA-256 byte snapshot on the configured separate
-volume. The byte snapshot is made read-only and user-immutable on macOS. This is strong operational
-protection, not regulatory WORM: an administrator can remove the immutable flag.
+volume. Before each new Drive recovery write, repair checks legacy authority, the mounted
+Module root and the destination's exact folder ancestry under the configured recovery root.
+Recovery and retirement destinations must stay outside the live Module. Before sending a
+target write into the Module, repair checks its resolved
+destination against fresh Drive inventory. The byte snapshot is made read-only and user-immutable
+on macOS. An administrator can remove the immutable flag.
 
 ```sh
 node dist/src/cli.js repair --config academic-os.config.json \

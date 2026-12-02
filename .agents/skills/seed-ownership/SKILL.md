@@ -66,6 +66,7 @@ Set `TLC_OLD_JAR` to an existing 1.7.4 artifact to include its real pre-model re
 [The coverage record](coverage.md) maps actions to source and states the model bounds and environment assumptions.
 [The machine record](coverage.json) names the last checked source revision and binds every covered file to its SHA-256.
 [Curation coverage](curation-coverage.md) maps its distinct append order, identity key, bounds, and exclusions.
+[Direct repair authority](repair-authority/coverage.md) checks saved-plan identity, observed authority, and final settlement in a separate bounded model.
 The ordinary run compares exact source bytes, so a squash merge does not require the original product commit object.
 Read every TLA+ result with pstack `statechart`, including its shortest paths and real-code replay.
 The [seed publication chart](chart.mmd) shows durable claim, staging, publication, readback and cleanup.
@@ -102,3 +103,6 @@ The normal command rejects covered-source drift and uncommitted changes.
 During maintenance, `--candidate-revision <full-product-HEAD>` runs a clean candidate and captures `sourceHashes` without changing the record.
 After that full run passes and its source mapping agrees, advance the revision and copy those exact hashes into the record. Commit the verification, then run the ordinary command from the clean checkout.
 Each schedule batch runs in a fresh Node process so restored builds cannot reuse mutated imports.
+
+For #718's two repair caller bindings, follow [parent ownership applicability](repair-authority/coverage.md#parent-ownership-applicability).
+Record the scoped result separately and retain the full gate and its proof revision.

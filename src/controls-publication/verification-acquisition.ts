@@ -9,7 +9,7 @@ import { collisionKey } from "../naming/unicode.js";
 import { openCandidate } from "./candidate.js";
 import { digest, encodePublication, sha256, thawBytes } from "./codec.js";
 import { recover, refuse } from "./failure.js";
-import { readSettledNamedPlacement } from "./native-named-placement.js";
+import { readSettledPlacementMembers } from "./native-named-placement.js";
 import { nativeIntent, readVerifiedAdmission } from "./native-source-reader.js";
 import { PlanningAllocation } from "./native-source-framing.js";
 import { withPublicationOwner } from "./owner.js";
@@ -238,17 +238,21 @@ function qualifyGenerated(
   // The selected generation also binds its separate, owner-verified terminal files.
   for (const { requestId, settlementSha256 } of plan.namedArtifactPlacements ??
     []) {
-    const placed = readSettledNamedPlacement(store, {
+    const settled = readSettledPlacementMembers(store, {
       requestId,
       expectedSettlementSha256: settlementSha256,
     });
-    const path = placed.file.path.join("/");
-    if (placed.candidateId !== input.handle || files.has(path))
-      refuse(
-        "evidence-mismatch",
-        "A selected named placement is foreign or duplicates a publication file.",
-      );
-    files.set(path, placed.file.body);
+    if (settled.candidateId !== input.handle)
+      refuse("evidence-mismatch", "A selected named placement is foreign.");
+    for (const { file } of settled.members) {
+      const path = file.path.join("/");
+      if (files.has(path))
+        refuse(
+          "evidence-mismatch",
+          "A selected named placement duplicates a publication file.",
+        );
+      files.set(path, file.body);
+    }
   }
   for (const [path, expected] of input.files) {
     const observed = files.get(path);

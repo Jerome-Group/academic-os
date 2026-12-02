@@ -3,17 +3,30 @@
   "$id": "urn:academic-os:native-named-placement:3",
   "title": "NativeNamedPlacementRecord",
   "oneOf": [
-    { "$ref": "#/definitions/NamedPlacementIntent" },
-    { "$ref": "#/definitions/NamedPlacementReady" },
-    { "$ref": "#/definitions/NamedPlacementSettled" }
+    {
+      "$ref": "#/definitions/NamedPlacementIntent"
+    },
+    {
+      "$ref": "#/definitions/NamedPlacementReady"
+    },
+    {
+      "$ref": "#/definitions/NamedPlacementSettled"
+    }
   ],
   "definitions": {
-    "Digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
     "RequestId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
     },
-    "Ordinal": { "type": "integer", "minimum": 0, "maximum": 999999 },
+    "Ordinal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999
+    },
     "OrdinaryComponent": {
       "type": "string",
       "maxLength": 128,
@@ -24,9 +37,15 @@
       "minItems": 3,
       "maxItems": 3,
       "items": [
-        { "$ref": "#/definitions/OrdinaryComponent" },
-        { "$ref": "#/definitions/OrdinaryComponent" },
-        { "$ref": "#/definitions/OrdinaryComponent" }
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        },
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        },
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        }
       ],
       "additionalItems": false
     },
@@ -34,8 +53,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "byteLength": { "type": "integer", "minimum": 1, "maximum": 1048576 },
-        "byteSha256": { "$ref": "#/definitions/Digest" }
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "byteSha256": {
+          "$ref": "#/definitions/Digest"
+        }
       },
       "required": ["byteLength", "byteSha256"]
     },
@@ -43,8 +68,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "byteLength": { "type": "integer", "minimum": 1, "maximum": 8388608 },
-        "byteSha256": { "$ref": "#/definitions/Digest" }
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608
+        },
+        "byteSha256": {
+          "$ref": "#/definitions/Digest"
+        }
       },
       "required": ["byteLength", "byteSha256"]
     },
@@ -52,8 +83,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "byteLength": { "type": "integer", "minimum": 1, "maximum": 8388608 },
-        "byteSha256": { "$ref": "#/definitions/Digest" },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608
+        },
+        "byteSha256": {
+          "$ref": "#/definitions/Digest"
+        },
         "bytesBase64": {
           "type": "string",
           "maxLength": 11184812,
@@ -66,13 +103,27 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "hostSha256": { "$ref": "#/definitions/Digest" },
-        "ledgerClaimSha256": { "$ref": "#/definitions/Digest" },
-        "namespaceClaimSha256": { "$ref": "#/definitions/Digest" },
-        "registrationSha256": { "$ref": "#/definitions/Digest" },
-        "preservationPolicySha256": { "$ref": "#/definitions/Digest" },
-        "approvalKeySha256": { "$ref": "#/definitions/Digest" },
-        "writerReleaseSha256": { "$ref": "#/definitions/Digest" }
+        "hostSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "ledgerClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "namespaceClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "registrationSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "preservationPolicySha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "approvalKeySha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "writerReleaseSha256": {
+          "$ref": "#/definitions/Digest"
+        }
       },
       "required": [
         "hostSha256",
@@ -91,30 +142,62 @@
         "encoding": {
           "const": "academic-os-named-artifact-placement-approval/1"
         },
-        "requestId": { "$ref": "#/definitions/RequestId" },
-        "authority": { "$ref": "#/definitions/NamedPlacementAuthority" },
-        "templateAcceptanceSha256": { "$ref": "#/definitions/Digest" },
-        "packet": { "$ref": "#/definitions/PacketBytes" },
-        "planSha256": { "$ref": "#/definitions/Digest" },
-        "operationOrdinal": { "$ref": "#/definitions/Ordinal" },
-        "operationSha256": { "$ref": "#/definitions/Digest" },
-        "sourceAdmissionSha256": { "$ref": "#/definitions/Digest" },
-        "sourceReceiptSha256": { "$ref": "#/definitions/Digest" },
-        "sourceManifestSha256": { "$ref": "#/definitions/Digest" },
-        "sourceMemberOrdinal": { "$ref": "#/definitions/Ordinal" },
-        "sourceMemberSha256": { "$ref": "#/definitions/Digest" },
+        "requestId": {
+          "$ref": "#/definitions/RequestId"
+        },
+        "authority": {
+          "$ref": "#/definitions/NamedPlacementAuthority"
+        },
+        "templateAcceptanceSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "packet": {
+          "$ref": "#/definitions/PacketBytes"
+        },
+        "planSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "operationOrdinal": {
+          "$ref": "#/definitions/Ordinal"
+        },
+        "operationSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceAdmissionSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceReceiptSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceManifestSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceMemberOrdinal": {
+          "$ref": "#/definitions/Ordinal"
+        },
+        "sourceMemberSha256": {
+          "$ref": "#/definitions/Digest"
+        },
         "sourceMtimeNs": {
           "type": "string",
           "maxLength": 30,
           "pattern": "^(0|-?[1-9][0-9]*)$"
         },
-        "destinationAdmissionSha256": { "$ref": "#/definitions/Digest" },
-        "destinationRootClaimSha256": { "$ref": "#/definitions/Digest" },
-        "destinationPath": { "$ref": "#/definitions/MemberPath" },
+        "destinationAdmissionSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationRootClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationPath": {
+          "$ref": "#/definitions/MemberPath"
+        },
         "destinationExpectation": {
           "const": "unselected-top-level-slot-absent"
         },
-        "body": { "$ref": "#/definitions/MemberBytes" }
+        "body": {
+          "$ref": "#/definitions/MemberBytes"
+        }
       },
       "required": [
         "encoding",
@@ -142,10 +225,18 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "schemaVersion": { "const": 3 },
-        "kind": { "const": "native-named-placement-intent" },
-        "binding": { "$ref": "#/definitions/NamedPlacementBinding" },
-        "packet": { "$ref": "#/definitions/FrozenPacket" },
+        "schemaVersion": {
+          "const": 3
+        },
+        "kind": {
+          "const": "native-named-placement-intent"
+        },
+        "binding": {
+          "$ref": "#/definitions/PlacementBinding"
+        },
+        "packet": {
+          "$ref": "#/definitions/FrozenPacket"
+        },
         "signatureBase64": {
           "type": "string",
           "pattern": "^[A-Za-z0-9+/]{85}[AQgw]==$",
@@ -160,17 +251,195 @@
         "signatureBase64"
       ]
     },
-    "NamedPlacementReady": {
+    "NamedPlacementSettled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "schemaVersion": { "const": 3 },
-        "kind": { "const": "native-named-placement-ready" },
-        "intentSha256": { "$ref": "#/definitions/Digest" },
-        "stageReservationSha256": { "$ref": "#/definitions/Digest" },
-        "stageClaimSha256": { "$ref": "#/definitions/Digest" },
-        "directoryClaimSha256": { "$ref": "#/definitions/Digest" },
-        "fileClaimSha256": { "$ref": "#/definitions/Digest" }
+        "schemaVersion": {
+          "const": 3
+        },
+        "kind": {
+          "const": "native-named-placement-settled"
+        },
+        "readySha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "promotionIntentSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "promotionObservedSha256": {
+          "$ref": "#/definitions/Digest"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "readySha256",
+        "promotionIntentSha256",
+        "promotionObservedSha256"
+      ]
+    },
+    "SubtreeMemberBytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608
+        },
+        "byteSha256": {
+          "$ref": "#/definitions/Digest"
+        }
+      },
+      "required": ["byteLength", "byteSha256"]
+    },
+    "NamedSubtreeMember": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationOrdinal": {
+          "$ref": "#/definitions/Ordinal"
+        },
+        "operationSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceMemberOrdinal": {
+          "$ref": "#/definitions/Ordinal"
+        },
+        "sourceMemberSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceMtimeNs": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^(0|-?[1-9][0-9]*)$"
+        },
+        "destinationPath": {
+          "$ref": "#/definitions/SubtreeMemberPath"
+        },
+        "body": {
+          "$ref": "#/definitions/SubtreeMemberBytes"
+        }
+      },
+      "required": [
+        "operationOrdinal",
+        "operationSha256",
+        "sourceMemberOrdinal",
+        "sourceMemberSha256",
+        "sourceMtimeNs",
+        "destinationPath",
+        "body"
+      ]
+    },
+    "NamedSubtreeBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "const": "academic-os-named-artifact-placement-approval/2"
+        },
+        "requestId": {
+          "$ref": "#/definitions/RequestId"
+        },
+        "authority": {
+          "$ref": "#/definitions/NamedPlacementAuthority"
+        },
+        "templateAcceptanceSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "packet": {
+          "$ref": "#/definitions/PacketBytes"
+        },
+        "planSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceAdmissionSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceReceiptSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceManifestSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationAdmissionSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationRootClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationExpectation": {
+          "const": "unselected-top-level-slot-absent"
+        },
+        "destinationTop": {
+          "$ref": "#/definitions/OrdinaryComponent"
+        },
+        "priorSettlementsSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/definitions/NamedSubtreeMember"
+          }
+        }
+      },
+      "required": [
+        "encoding",
+        "requestId",
+        "authority",
+        "templateAcceptanceSha256",
+        "packet",
+        "planSha256",
+        "sourceAdmissionSha256",
+        "sourceReceiptSha256",
+        "sourceManifestSha256",
+        "destinationAdmissionSha256",
+        "destinationRootClaimSha256",
+        "destinationExpectation",
+        "destinationTop",
+        "priorSettlementsSha256",
+        "members"
+      ]
+    },
+    "PlacementBinding": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/NamedPlacementBinding"
+        },
+        {
+          "$ref": "#/definitions/NamedSubtreeBinding"
+        }
+      ]
+    },
+    "SingleNamedPlacementReady": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 3
+        },
+        "kind": {
+          "const": "native-named-placement-ready"
+        },
+        "intentSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "stageReservationSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "stageClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "directoryClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "fileClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        }
       },
       "required": [
         "schemaVersion",
@@ -182,22 +451,97 @@
         "fileClaimSha256"
       ]
     },
-    "NamedPlacementSettled": {
+    "NamedSubtreeReady": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "schemaVersion": { "const": 3 },
-        "kind": { "const": "native-named-placement-settled" },
-        "readySha256": { "$ref": "#/definitions/Digest" },
-        "promotionIntentSha256": { "$ref": "#/definitions/Digest" },
-        "promotionObservedSha256": { "$ref": "#/definitions/Digest" }
+        "schemaVersion": {
+          "const": 3
+        },
+        "kind": {
+          "const": "native-named-placement-ready"
+        },
+        "intentSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "stageReservationSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "stageClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/definitions/NamedSubtreeMemberClaims"
+          }
+        }
       },
       "required": [
         "schemaVersion",
         "kind",
-        "readySha256",
-        "promotionIntentSha256",
-        "promotionObservedSha256"
+        "intentSha256",
+        "stageReservationSha256",
+        "stageClaimSha256",
+        "members"
+      ]
+    },
+    "NamedPlacementReady": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/SingleNamedPlacementReady"
+        },
+        {
+          "$ref": "#/definitions/NamedSubtreeReady"
+        }
+      ]
+    },
+    "NamedSubtreeMemberClaims": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "directoryClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "fileClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "descendantDirectoryClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        }
+      },
+      "required": ["directoryClaimSha256", "fileClaimSha256"]
+    },
+    "NestedMemberPath": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": [
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        },
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        },
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        },
+        {
+          "$ref": "#/definitions/OrdinaryComponent"
+        }
+      ],
+      "additionalItems": false
+    },
+    "SubtreeMemberPath": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/MemberPath"
+        },
+        {
+          "$ref": "#/definitions/NestedMemberPath"
+        }
       ]
     }
   }

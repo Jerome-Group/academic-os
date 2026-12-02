@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import type { Contract9NamedArtifactBundle } from "../../src/controls-publication/generated/publication-contract-1.js";
 import type {
   CompileResult,
   InstalledReleaseAnchor,
@@ -26,7 +27,6 @@ import {
   thawBytes,
 } from "../../src/controls-publication/codec.js";
 import type { ApprovalBinding } from "../../src/controls-publication/generated/native-artifact-plan-acceptance-3.js";
-import type { Contract9NamedArtifactBundle } from "../../src/controls-publication/generated/publication-contract-1.js";
 import {
   parseBytes,
   validateAcquisitionResult,
@@ -47,9 +47,9 @@ import { artifact, request } from "../naming/fixtures.js";
 import { fixture, raw } from "./native-policy-fixture.js";
 import { publicationFixture } from "./fixtures.js";
 
-test("prepares, authorizes and recovers one owned named subtree across both promotion barriers", {
+test("prepares, authorizes and recovers successive named placements across both promotion barriers", {
   skip: process.platform !== "darwin",
-  timeout: 240_000,
+  timeout: 600_000,
 }, async (t) => {
   const f = await fixture("named-placement-preparation");
   t.diagnostic(`Retained named placement preparation fixture ${f.root}`);
@@ -78,23 +78,41 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     ],
   });
   assert.equal(installed.status, 0, JSON.stringify(installed.value));
-  const directories = [
-    "",
-    "issued",
-    "issued/originals",
-    "notes",
-    "notes/retained",
-  ];
-  for (const name of directories.slice(1))
-    await mkdir(join(f.source, name), { mode: 0o700 });
   const filename = "Synthetic_Source_1.pdf";
   const second = "Synthetic_Source_2.pdf";
+  const third = "Synthetic_Source_3.pdf";
+  const deepBytes = 55_305_035;
+  const deepLargest = 7_728_056;
+  const average = Math.floor((deepBytes - deepLargest) / 23);
+  const remainder = deepBytes - deepLargest - average * 23;
+  const deepBodies = Array.from(
+    { length: 24 },
+    (_, index) =>
+      [
+        index < 22
+          ? `archive/raw/material/Source_${index + 4}.pdf`
+          : `90 Resources/Reference Packs/Retained/Source_${index + 4}.pdf`,
+        index === 0 ? deepLargest : average + (index <= remainder ? 1 : 0),
+        index + 8,
+      ] as const,
+  );
   const sourceBodies = [
-    [`issued/originals/${filename}`, Buffer.alloc(683_249, 5)],
-    [`notes/retained/${second}`, Buffer.alloc(57, 6)],
+    [`issued/originals/${filename}`, 683_249, 5],
+    [`notes/retained/${second}`, 346_171, 6],
+    [`notes/retained/${third}`, 1_169_050, 7],
+    ...deepBodies,
   ] as const;
+  const directories = new Set([""]);
+  for (const [name] of sourceBodies) {
+    const path = name.split("/");
+    for (let depth = 1; depth < path.length; depth++)
+      directories.add(path.slice(0, depth).join("/"));
+  }
+  for (const name of [...directories].slice(1))
+    await mkdir(join(f.source, name), { mode: 0o700 });
   const files = [];
-  for (const [name, bytes] of sourceBodies) {
+  for (const [name, size, fill] of sourceBodies) {
+    const bytes = Buffer.alloc(size, fill);
     await writeFile(join(f.source, name), bytes, { mode: 0o600 });
     files.push({
       kind: "regular" as const,
@@ -103,15 +121,16 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
       byteSha256: sha256(bytes),
     });
   }
-  const [one, two] = files;
-  assert.ok(one && two);
+  const [one, two, three, ...deep] = files;
+  assert.ok(one && two && three);
   const named = one;
   const other = two;
-  const members: SourceMember[] = directories.map((name) => ({
+  const thirdMember = three;
+  const members: SourceMember[] = [...directories].map((name) => ({
     kind: "directory",
     pathHex: Buffer.from(name).toString("hex"),
   }));
-  members.push(one, two);
+  members.push(...files);
   members.sort((a, b) => compareNames(a.pathHex, b.pathHex));
 
   const copy = f.command([
@@ -146,7 +165,7 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   const destinationCandidateId = candidate.candidate.candidateId;
   const { identity } = publicationFixture();
 
-  async function inputs(sharedTop: boolean) {
+  async function inputs(profile: "singleton" | "shared" | "subtree" | "deep") {
     const source = {
       rootId: original,
       admissionSha256: original,
@@ -166,49 +185,88 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     const first = artifact({
       source: { ...artifact().source, id: `source:${digest(named)}` },
     });
-    assert.equal(first.sequence.kind, "source");
+    const sequence = first.sequence;
+    assert.equal(sequence.kind, "source");
+    const sharedTop = profile === "shared";
+    const secondArtifact = artifact({
+      id: "artifact:two",
+      source: {
+        ...first.source,
+        filename: second,
+        id: `source:${digest(other)}`,
+      },
+      sequence: { ...sequence, token: "2" },
+      destination: sharedTop
+        ? first.destination
+        : {
+            ...first.destination,
+            category: "tutorial",
+            directory: "20 Tutorials/Workshop 2",
+          },
+    });
+    const thirdArtifact = artifact({
+      id: "artifact:three",
+      source: {
+        ...first.source,
+        filename: third,
+        id: `source:${digest(thirdMember)}`,
+      },
+      sequence: { ...sequence, token: "3" },
+      destination: {
+        ...secondArtifact.destination,
+        directory: "20 Tutorials/Workshop 3",
+      },
+    });
+    const deepArtifacts = deep.slice(0, 22).map((member, index) =>
+      artifact({
+        id: `artifact:deep-${index}`,
+        source: {
+          ...first.source,
+          filename: `Source_${index + 4}.pdf`,
+          id: `source:${digest(member)}`,
+        },
+        sequence: { ...sequence, token: String(index + 4) },
+        destination: {
+          ...first.destination,
+          category: "resource",
+          directory: "90 Resources/Reference Packs/Issued",
+        },
+      }),
+    );
     const naming = {
       ...request(
         sharedTop
-          ? [
-              first,
-              artifact({
-                id: "artifact:two",
-                source: {
-                  ...first.source,
-                  filename: second,
-                  id: `source:${digest(other)}`,
-                },
-                sequence: { ...first.sequence, token: "2" },
-              }),
-            ]
-          : [first],
+          ? [first, secondArtifact]
+          : [first, secondArtifact, thirdArtifact, ...deepArtifacts],
       ),
       module: identity,
       targetContractVersion: 8,
     };
+    const checkedRetention = sharedTop
+      ? [thirdMember, ...deep]
+      : deep.slice(22);
     const template = encodePublication({
       schemaVersion: 2,
       source,
       destination,
       naming,
-      retain: sharedTop
-        ? []
-        : [
-            {
-              pathHex: other.pathHex,
-              reason: "unchanged-material",
-              evidence: ["retain synthetic notes"],
-            },
-          ],
+      retain: checkedRetention.map((member) => ({
+        pathHex: member.pathHex,
+        reason: "unchanged-material",
+        evidence: ["retain exact synthetic material"],
+      })),
     });
     const compiled = compileNativeArtifactPlan(template, {
       sourceSha256: digest(source),
       destinationSha256: digest(destination),
     });
     assert.equal(compiled.outcome, "compiled", JSON.stringify(compiled));
+    const selected =
+      profile === "deep" ? deep[0] : profile === "subtree" ? other : named;
+    assert.ok(selected);
     const operationOrdinal = compiled.plan.operations.findIndex(
-      (op) => op.kind === "copy-regular" && op.source.pathHex === named.pathHex,
+      (op) =>
+        op.kind === "copy-regular" && op.source.pathHex === selected.pathHex,
     );
     const operation = compiled.plan.operations[operationOrdinal];
     assert.ok(operation?.kind === "copy-regular");
@@ -218,7 +276,10 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
       requestId: "synthetic-template",
       releaseDigest: original,
       catalog: { hostSha256: original, ledgerClaimSha256: original },
-      packet: { byteLength: template.byteLength, byteSha256: sha256(template) },
+      packet: {
+        byteLength: template.byteLength,
+        byteSha256: sha256(template),
+      },
       planVersion: 2,
       planSha256: compiled.planSha256,
       module: { id: identity.module, code: identity.moduleCode },
@@ -243,12 +304,8 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
       approvalBinding,
       approvalBindingSha256: digest(approvalBinding),
     });
-    const packetPath = join(f.root, "inputs", `packet-${sharedTop}.json`);
-    const acceptancePath = join(
-      f.root,
-      "inputs",
-      `acceptance-${sharedTop}.json`,
-    );
+    const packetPath = join(f.root, "inputs", `packet-${profile}.json`);
+    const acceptancePath = join(f.root, "inputs", `acceptance-${profile}.json`);
     await writeFile(packetPath, template, { mode: 0o600 });
     await writeFile(acceptancePath, acceptance, { mode: 0o600 });
     return {
@@ -258,17 +315,26 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
       operationOrdinal,
       operation,
       planSha: compiled.planSha256,
+      plannedOperations: compiled.plan.operations,
     };
   }
-  const solo = await inputs(false);
-  const group = await inputs(true);
+  const solo = await inputs("singleton");
+  const group = await inputs("shared");
+  const subtree = await inputs("subtree");
+  const lastSubtree = await inputs("deep");
+  assert.equal(solo.templateSha, subtree.templateSha);
+  assert.equal(solo.templateSha, lastSubtree.templateSha);
   const catalog = join(f.anchor, "academic-os-control-publication");
   const root = join(catalog, "candidates", destinationCandidateId);
   const originalEntries = await readdir(root);
   const ledger = await readFile(f.ledger);
-  const operands = (chosen: typeof solo, pin = chosen.templateSha) => [
+  const operands = (
+    chosen: typeof solo,
+    pin = chosen.templateSha,
+    requestId = "one-named-placement",
+  ) => [
     "--request",
-    "one-named-placement",
+    requestId,
     "--candidate",
     destinationCandidateId,
     "--source-candidate",
@@ -453,10 +519,375 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   });
   assert.deepEqual(await readFile(f.ledger), finalLedger);
 
+  const groupRequest = "two-member-subtree";
+  const groupArgs = [
+    ...operands(subtree, subtree.templateSha, groupRequest),
+    "--subtree",
+  ];
+  const groupPrepared = f.command([
+    host,
+    "prepare-named-placement",
+    ...groupArgs,
+  ]);
+  assert.equal(
+    groupPrepared.status,
+    0,
+    groupPrepared.stdout + groupPrepared.stderr,
+  );
+  const groupPreview = JSON.parse(groupPrepared.stdout);
+  assert.equal(groupPreview.kind, "named-subtree-preflighted");
+  assert.equal(groupPreview.authority, "unadmitted");
+  assert.deepEqual(groupPreview.effects, []);
+  assert.equal(
+    groupPreview.binding.priorSettlementsSha256,
+    digest([
+      {
+        requestId: "one-named-placement",
+        settlementSha256: settlement.settlementSha256,
+      },
+    ]),
+  );
+  assert.equal(groupPreview.binding.destinationTop, "20 Tutorials");
+  assert.deepEqual(
+    groupPreview.binding.members.map(
+      (member: { body: { byteLength: number } }) => member.body.byteLength,
+    ),
+    [1_169_050, 346_171],
+  );
+  assert.equal(groupPreview.binding.planSha256, result.binding.planSha256);
+  assert.deepEqual(
+    groupPreview.binding.members.map(
+      (member: { operationOrdinal: number; operationSha256: string }) => ({
+        ordinal: member.operationOrdinal,
+        sha256: member.operationSha256,
+      }),
+    ),
+    subtree.plannedOperations.flatMap((operation, ordinal) =>
+      operation.kind === "copy-regular" &&
+      operation.destinationPath.startsWith("20 Tutorials/")
+        ? [{ ordinal, sha256: digest(operation) }]
+        : [],
+    ),
+  );
+  const groupApproval = join(f.root, "inputs", "group-approval.json");
+  async function saveGroupPermit(
+    binding: unknown,
+    path = groupApproval,
+    packet: unknown = groupPreview.packet,
+  ) {
+    await writeFile(
+      path,
+      encodePublication({
+        schemaVersion: 3,
+        kind: "native-named-placement-intent",
+        binding,
+        packet,
+        signatureBase64: sign(
+          null,
+          encodePublication(binding),
+          privateKey,
+        ).toString("base64"),
+      }),
+      { mode: 0o600 },
+    );
+  }
+  const applyGroup = () =>
+    f.command([
+      host,
+      "apply-named-placement",
+      ...groupArgs,
+      "--approval",
+      groupApproval,
+    ]);
+  await saveGroupPermit({
+    ...groupPreview.binding,
+    members: groupPreview.binding.members.slice(0, 1),
+  });
+  const incomplete = applyGroup();
+  assert.equal(incomplete.status, 2, incomplete.stdout + incomplete.stderr);
+  assert.equal(JSON.parse(incomplete.stdout).code, "evidence-mismatch");
+  assert.deepEqual(await readFile(f.ledger), finalLedger);
+  const groupTop = join(root, groupPreview.binding.destinationTop);
+  await assert.rejects(lstat(groupTop), { code: "ENOENT" });
+
+  await saveGroupPermit(groupPreview.binding);
+  const groupRetry = () =>
+    f.command([extracted, "retry-named-placement", "--request", groupRequest]);
+  await writeFile(
+    f.checkpoint,
+    JSON.stringify({ edge: "before-exclusive-promote", action: "kill" }),
+    { mode: 0o600 },
+  );
+  const groupBefore = applyGroup();
+  assert.equal(
+    groupBefore.signal,
+    "SIGKILL",
+    groupBefore.stdout + groupBefore.stderr,
+  );
+  await assert.rejects(lstat(groupTop), { code: "ENOENT" });
+  const groupClaim = (await f.records()).find(
+    (row) => row.kind === "stage-claimed" && row.requestId === groupRequest,
+  );
+  if (groupClaim?.kind !== "stage-claimed")
+    assert.fail("Missing group stage claim.");
+  const priorGroupLedger = await readFile(f.ledger);
+  assert.deepEqual(
+    priorGroupLedger.subarray(0, finalLedger.length),
+    finalLedger,
+  );
+  const groupStage = join(catalog, "staging", groupClaim.attemptId);
+  const stagedInodes: bigint[] = [];
+  for (const {
+    destinationPath: [, middle, leaf],
+  } of groupPreview.binding.members)
+    stagedInodes.push(
+      (await lstat(join(groupStage, middle, leaf), { bigint: true })).ino,
+    );
+  await writeFile(
+    f.checkpoint,
+    JSON.stringify({ edge: "after-exclusive-promote", action: "kill" }),
+    { mode: 0o600 },
+  );
+  const groupMoved = groupRetry();
+  assert.equal(
+    groupMoved.signal,
+    "SIGKILL",
+    groupMoved.stdout + groupMoved.stderr,
+  );
+  await unlink(f.checkpoint);
+  await assert.rejects(lstat(groupStage), { code: "ENOENT" });
+  assert.deepEqual(await readFile(f.ledger), priorGroupLedger);
+  const groupCompleted = groupRetry();
+  assert.equal(
+    groupCompleted.status,
+    0,
+    groupCompleted.stdout + groupCompleted.stderr,
+  );
+  const groupSettlement = JSON.parse(groupCompleted.stdout);
+  assert.equal(groupSettlement.kind, "settled-named-subtree");
+  assert.deepEqual(groupSettlement.effects, [
+    "named-placement-completion-recorded",
+  ]);
+  for (const [index, { file }] of groupSettlement.members.entries()) {
+    const path = join(root, ...file.path);
+    const stat = await lstat(path, { bigint: true });
+    assert.equal(stat.ino, stagedInodes[index]);
+    assert.equal(
+      stat.mtimeNs.toString(),
+      groupPreview.binding.members[index].sourceMtimeNs,
+    );
+    assert.equal(sha256(await readFile(path)), file.body.byteSha256);
+  }
+  const settledGroupLedger = await readFile(f.ledger);
+  const groupRead = f.command([
+    extracted,
+    "inspect-named-placement",
+    "--request",
+    groupRequest,
+    "--settlement-sha256",
+    groupSettlement.settlementSha256,
+  ]);
+  assert.equal(groupRead.status, 0, groupRead.stdout + groupRead.stderr);
+  const {
+    effects: _groupEffects,
+    replayed: _groupReplayed,
+    ...groupBound
+  } = groupSettlement;
+  assert.deepEqual(JSON.parse(groupRead.stdout), {
+    ...groupBound,
+    effects: [],
+  });
+  const groupCold = groupRetry();
+  assert.equal(groupCold.status, 0, groupCold.stdout + groupCold.stderr);
+  assert.deepEqual(JSON.parse(groupCold.stdout), {
+    ...groupBound,
+    effects: [],
+    replayed: true,
+  });
+  const oldRead = f.command([
+    extracted,
+    "inspect-named-placement",
+    "--request",
+    "one-named-placement",
+    "--settlement-sha256",
+    settlement.settlementSha256,
+  ]);
+  assert.equal(oldRead.status, 0, oldRead.stdout + oldRead.stderr);
+  assert.deepEqual(JSON.parse(oldRead.stdout), { ...bound, effects: [] });
+  assert.deepEqual(await readFile(f.ledger), settledGroupLedger);
+  assert.equal((await lstat(finalFile, { bigint: true })).ino, stagedStat.ino);
+  const deepRequest = "twenty-four-member-subtree";
+  const deepArgs = [
+    ...operands(lastSubtree, lastSubtree.templateSha, deepRequest),
+    "--subtree",
+  ];
+  const preparedDeep = f.command([
+    host,
+    "prepare-named-placement",
+    ...deepArgs,
+  ]);
+  assert.equal(
+    preparedDeep.status,
+    0,
+    preparedDeep.stdout + preparedDeep.stderr,
+  );
+  const deepPreview = JSON.parse(preparedDeep.stdout);
+  const expectedDeep = lastSubtree.plannedOperations.flatMap(
+    (operation, ordinal) =>
+      (operation.kind === "copy-regular" ||
+        operation.kind === "copy-retained-regular") &&
+      operation.destinationPath.startsWith("90 Resources/")
+        ? [{ ordinal, sha256: digest(operation) }]
+        : [],
+  );
+  assert.equal(deepPreview.kind, "named-subtree-preflighted");
+  assert.equal(expectedDeep.length, 24);
+  assert.deepEqual(
+    deepPreview.binding.members.map(
+      (member: { operationOrdinal: number; operationSha256: string }) => ({
+        ordinal: member.operationOrdinal,
+        sha256: member.operationSha256,
+      }),
+    ),
+    expectedDeep,
+  );
+  assert.equal(
+    deepPreview.binding.priorSettlementsSha256,
+    digest([
+      {
+        requestId: "one-named-placement",
+        settlementSha256: settlement.settlementSha256,
+      },
+      {
+        requestId: groupRequest,
+        settlementSha256: groupSettlement.settlementSha256,
+      },
+    ]),
+  );
+  assert.deepEqual(await readFile(f.ledger), settledGroupLedger);
+  const deepTop = join(root, "90 Resources");
+  await assert.rejects(lstat(deepTop), { code: "ENOENT" });
+
+  const deepApproval = join(f.root, "inputs", "deep-approval.json");
+  await saveGroupPermit(deepPreview.binding, deepApproval, deepPreview.packet);
+  const deepApply = f.command([
+    host,
+    "apply-named-placement",
+    ...deepArgs,
+    "--approval",
+    deepApproval,
+  ]);
+  assert.equal(deepApply.status, 0, deepApply.stdout + deepApply.stderr);
+  const deepSettlement = JSON.parse(deepApply.stdout);
+  assert.equal(deepSettlement.kind, "settled-named-subtree");
+  assert.deepEqual(deepSettlement.effects, [
+    "named-subtree-promoted",
+    "named-placement-completion-recorded",
+  ]);
+  assert.equal(deepSettlement.members.length, 24);
+  assert.equal(
+    deepSettlement.members.filter(
+      ({ operation }: { operation: { kind: string } }) =>
+        operation.kind === "copy-retained-regular",
+    ).length,
+    2,
+  );
+  const deepClaim = (await f.records()).find(
+    (row) => row.kind === "stage-claimed" && row.requestId === deepRequest,
+  );
+  if (deepClaim?.kind !== "stage-claimed")
+    assert.fail("Missing deep stage claim.");
+  assert.equal(
+    String((await lstat(deepTop, { bigint: true })).ino),
+    deepClaim.stage.object.inode,
+  );
+  await assert.rejects(lstat(join(catalog, "staging", deepClaim.attemptId)), {
+    code: "ENOENT",
+  });
+  for (const [
+    index,
+    { operation, operationSha256, file },
+  ] of deepSettlement.members.entries()) {
+    const stat = await lstat(join(root, ...file.path), { bigint: true });
+    assert.equal(file.path.length, 4);
+    assert.equal(operationSha256, expectedDeep[index]?.sha256);
+    assert.equal(digest(operation), operationSha256);
+    assert.equal(String(stat.ino), file.claim.object.inode);
+    assert.equal(stat.size.toString(), String(file.body.byteLength));
+    assert.equal(
+      stat.mtimeNs.toString(),
+      deepPreview.binding.members[index].sourceMtimeNs,
+    );
+    assert.equal(
+      sha256(await readFile(join(root, ...file.path))),
+      file.body.byteSha256,
+    );
+  }
+  assert.equal(
+    deepSettlement.members.reduce(
+      (sum: number, { file }: { file: { body: { byteLength: number } } }) =>
+        sum + file.body.byteLength,
+      0,
+    ),
+    deepBytes,
+  );
+  assert.equal(
+    Math.max(
+      ...deepSettlement.members.map(
+        ({ file }: { file: { body: { byteLength: number } } }) =>
+          file.body.byteLength,
+      ),
+    ),
+    deepLargest,
+  );
+  const deepLedger = await readFile(f.ledger);
+  assert.deepEqual(
+    deepLedger.subarray(0, settledGroupLedger.length),
+    settledGroupLedger,
+  );
+  const deepRead = f.command([
+    extracted,
+    "inspect-named-placement",
+    "--request",
+    deepRequest,
+    "--settlement-sha256",
+    deepSettlement.settlementSha256,
+  ]);
+  assert.equal(deepRead.status, 0, deepRead.stdout + deepRead.stderr);
+  const {
+    effects: _deepEffects,
+    replayed: _deepReplayed,
+    ...deepBound
+  } = deepSettlement;
+  assert.deepEqual(JSON.parse(deepRead.stdout), {
+    ...deepBound,
+    effects: [],
+  });
+  const deepRetry = f.command([
+    extracted,
+    "retry-named-placement",
+    "--request",
+    deepRequest,
+  ]);
+  assert.equal(deepRetry.status, 0, deepRetry.stdout + deepRetry.stderr);
+  assert.deepEqual(JSON.parse(deepRetry.stdout), {
+    ...deepBound,
+    effects: [],
+    replayed: true,
+  });
+  assert.deepEqual(await readFile(f.ledger), deepLedger);
+
+  const deepArtifactOperation = lastSubtree.plannedOperations.findLast(
+    (operation) =>
+      operation.kind === "copy-regular" &&
+      operation.destinationPath.startsWith("90 Resources/") &&
+      operation.source.byteLength < 4_000_000,
+  );
+  assert.ok(deepArtifactOperation?.kind === "copy-regular");
   const { bundle } = publicationFixture("Synthetic private controls", 2);
-  const namedEvidence = {
+  const artifactEvidence = {
     kind: "evidence",
-    id: `evidence:named-placement:${digest(solo.operation)}`,
+    id: `evidence:named-placement:${digest(deepArtifactOperation)}`,
   } as const;
   const anchor = parseVerification<InstalledReleaseAnchor>(
     JSON.parse(
@@ -490,9 +921,9 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
               id: "verification-check:named-bytes",
               artifact: {
                 kind: "artifact",
-                id: solo.operation.classification.id,
+                id: deepArtifactOperation.classification.id,
               },
-              requiredSources: [namedEvidence],
+              requiredSources: [artifactEvidence],
             },
           ],
         }),
@@ -501,13 +932,21 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   });
   const namedBundle = {
     ...bundle,
+    controls,
     $schema: "urn:academic-os:publication-bundle:4",
     schemaVersion: 4,
-    controls,
     namedArtifactPlacements: [
       {
         requestId: "one-named-placement",
         settlementSha256: settlement.settlementSha256,
+      },
+      {
+        requestId: groupRequest,
+        settlementSha256: groupSettlement.settlementSha256,
+      },
+      {
+        requestId: deepRequest,
+        settlementSha256: deepSettlement.settlementSha256,
       },
     ],
   } satisfies Contract9NamedArtifactBundle;
@@ -545,6 +984,7 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     ...namedBundle,
     namedArtifactPlacements: [
       { requestId: "one-named-placement", settlementSha256: original },
+      ...namedBundle.namedArtifactPlacements.slice(1),
     ],
   });
   assert.equal(
@@ -556,7 +996,20 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     JSON.parse(mismatchedPublication.stdout).code,
     "evidence-mismatch",
   );
-  assert.deepEqual(await readFile(f.ledger), finalLedger);
+  const incompletePublication = await publishNamed("named-generation-omitted", {
+    ...namedBundle,
+    namedArtifactPlacements: namedBundle.namedArtifactPlacements.slice(0, 2),
+  });
+  assert.equal(
+    incompletePublication.status,
+    2,
+    incompletePublication.stdout + incompletePublication.stderr,
+  );
+  assert.equal(
+    JSON.parse(incompletePublication.stdout).code,
+    "evidence-mismatch",
+  );
+  assert.deepEqual(await readFile(f.ledger), deepLedger);
 
   const published = await publishNamed("named-generation", namedBundle);
   assert.equal(published.status, 0, published.stdout + published.stderr);
@@ -598,9 +1051,23 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   assert.ok(placed && "role" in placed && placed.role === "artifacts");
   assert.equal(placed.sources[0]?.id, solo.operation.classification.source.id);
   assert.equal(placed.artifacts[0]?.path, solo.operation.destinationPath);
-  assert.ok(
-    current.files.every(({ path }) => path !== solo.operation.destinationPath),
+  assert.equal(placed.artifacts.length, 25);
+  assert.equal(placed.sources.length, 25);
+  const evidence = selected.controls.find(
+    ({ role }) => role === "evidence",
+  )?.value;
+  assert.ok(evidence && "role" in evidence && evidence.role === "evidence");
+  const namedEvidence = evidence.entries.filter(
+    ({ locator }) => locator.kind === "module-file",
   );
+  assert.equal(namedEvidence.length, 27);
+  const placedPaths = new Set(
+    namedEvidence.flatMap(({ locator }) =>
+      locator.kind === "module-file" ? [locator.path] : [],
+    ),
+  );
+  assert.equal(placedPaths.size, 27);
+  assert.ok(current.files.every(({ path }) => !placedPaths.has(path)));
   const replayed = await publishNamed(
     "named-generation",
     namedBundle,
@@ -622,11 +1089,13 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   const preferences = namedBundle.dependencies.find(
     ({ kind }) => kind === "shared-preferences",
   );
-  const placedArtifact = placed.artifacts[0];
+  const placedArtifact = placed.artifacts.find(
+    ({ id }) => id === deepArtifactOperation.classification.id,
+  );
   assert.ok(generation && preferences && placedArtifact);
   const observation = logicalFile(
     placedArtifact.path,
-    await readFile(finalFile),
+    await readFile(join(root, placedArtifact.path)),
   );
   const packet = parseVerification<SnapshotPacket>(
     {
@@ -656,7 +1125,7 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
           },
         },
         {
-          reference: namedEvidence,
+          reference: artifactEvidence,
           role: "source",
           file: observation,
           origin: {
@@ -712,7 +1181,7 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     );
   }
   await t.test(
-    "compiles the exact current selected owner and named Artifact closure",
+    "compiles an Artifact and Evidence from a selected multi-member subtree",
     { skip: verificationNode === undefined },
     async () => {
       const compilation = await compileSelected(packet, 0);
@@ -763,7 +1232,10 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
         "byteSha256",
       ]);
       const duplicate = await compileSelected(
-        { ...packet, observations: [artifactObservation, artifactObservation] },
+        {
+          ...packet,
+          observations: [artifactObservation, artifactObservation],
+        },
         2,
       );
       assert.equal(duplicate.kind, "refused");
@@ -816,7 +1288,16 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     },
   );
 
-  await writeFile(finalFile, Buffer.alloc(683_249, 9));
+  const retainedMember = deepSettlement.members.find(
+    ({ operation }: { operation: { kind: string } }) =>
+      operation.kind === "copy-retained-regular",
+  );
+  assert.ok(retainedMember);
+  const retainedFile = join(root, ...retainedMember.file.path);
+  const replacement = Buffer.from(await readFile(retainedFile));
+  assert.ok(replacement.length > 0);
+  replacement[0] = (replacement[0] ?? 0) ^ 0xff;
+  await writeFile(retainedFile, replacement);
   const changed = inspect();
   assert.equal(changed.status, 2, changed.stdout + changed.stderr);
   assert.equal(JSON.parse(changed.stdout).code, "evidence-mismatch");
@@ -827,6 +1308,11 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
     assert.match(staleCompilation.refusal.diagnostics[0], /evidence-mismatch/u);
   }
   assert.deepEqual(await readFile(f.ledger), selectedLedger);
-  for (const [sourcePath, originalBytes] of sourceBodies)
-    assert.deepEqual(await readFile(join(f.source, sourcePath)), originalBytes);
+  for (const original of files) {
+    const sourcePath = Buffer.from(original.pathHex, "hex").toString("utf8");
+    assert.equal(
+      sha256(await readFile(join(f.source, sourcePath))),
+      original.byteSha256,
+    );
+  }
 });

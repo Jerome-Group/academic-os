@@ -18,6 +18,7 @@ const preparation = [
   "template-acceptance-sha256",
   "operation",
   "operation-sha256",
+  "subtree",
 ];
 const commands = {
   "prepare-named-placement": preparation,
@@ -56,6 +57,7 @@ export async function runNamedPlacementCommand(
       "template-acceptance-sha256": { type: "string" },
       operation: { type: "string" },
       "operation-sha256": { type: "string" },
+      subtree: { type: "boolean" },
       approval: { type: "string" },
       "settlement-sha256": { type: "string" },
     },
@@ -119,6 +121,7 @@ export async function runNamedPlacementCommand(
         values["template-acceptance-sha256"],
         "template-acceptance-sha256",
       ),
+      subtree: values.subtree === true,
       operationOrdinal: Number(ordinal),
       operationSha256: required(values["operation-sha256"], "operation-sha256"),
       context: { exclusionPaths: paths.map((path) => dirname(resolve(path))) },

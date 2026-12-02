@@ -40,7 +40,7 @@ const {
 const {
   matchNamedPlacementRetainedClaims,
   readNamedPlacementRecord,
-  recheckNamedPlacementFile,
+  recheckNamedPlacementSubtree,
   verifyNamedPlacementApproval,
 }: typeof import("../../src/controls-publication/native-named-placement-contract.js") =
   await load("native-named-placement-contract.js");
@@ -123,6 +123,7 @@ function readback(
 
   const reservation = store.recordByDigest(ready.stageReservationSha256);
   const stage = store.recordByDigest(ready.stageClaimSha256);
+  assert.ok("directoryClaimSha256" in ready);
   const directory = store.recordByDigest(ready.directoryClaimSha256);
   const file = store.recordByDigest(ready.fileClaimSha256);
   const promotion = store.recordByDigest(settled.promotionIntentSha256);
@@ -152,8 +153,12 @@ function readback(
     intent: { index: 0, row: intent },
     reservation: { index: known(reservation), row: reservation },
     stage: { index: known(stage), row: stage },
-    directory: { index: known(directory), row: directory },
-    file: { index: known(file), row: file },
+    members: [
+      {
+        directories: [{ index: known(directory), row: directory }],
+        file: { index: known(file), row: file },
+      },
+    ],
     ready: { index: known(file) + 1, row: ready },
     promotion: { index: known(promotion), row: promotion },
     observed: { index: known(observed), row: observed },
@@ -170,7 +175,15 @@ function readback(
   );
   const matched = matchNamedPlacementRetainedClaims(retained);
   assert.equal(matched.kind, "matched-named-placement-history");
-  return recheckNamedPlacementFile(store, matched);
+  const readback = recheckNamedPlacementSubtree(store, matched);
+  const [fileReadback] = readback.files;
+  assert.ok(fileReadback);
+  return {
+    kind: "named-placement-file-readback",
+    candidateId: readback.candidateId,
+    ...fileReadback,
+    effects: [],
+  };
 }
 
 if (action === "prepare-fixture") {

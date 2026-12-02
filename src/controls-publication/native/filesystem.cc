@@ -337,7 +337,7 @@ bool sameSnapshot(const Observation& a, const Observation& b) {
 void requireExactDirectoryMembers(
     const std::shared_ptr<Handle>& parent,
     const std::vector<std::shared_ptr<Handle>>& members) {
-  constexpr size_t maximumMembers = 3;
+  constexpr size_t maximumMembers = maximumExactDirectoryMembers;
   if (members.size() > maximumMembers) fail("capacity-exhausted");
   const auto before = guard(parent);
   if (before.object.kind != "directory") fail("unsafe-ancestry");
@@ -408,14 +408,19 @@ void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                           const Identity& expected, const struct timespec& modified) {
   guardInterval(interval, file);
   requireIdentity(file->object, expected);
-  const auto directory = file->parent;
-  const auto subtree = directory ? directory->parent : nullptr;
-  const auto staging = subtree ? subtree->parent : nullptr;
-  const auto nameSpace = staging ? staging->parent : nullptr;
-  if (!file->writable || !staging || staging->name != "staging" ||
-      !nameSpace || nameSpace->name != "academic-os-control-publication" ||
-      nameSpace->parent != interval->anchor->directory)
-    fail("unsafe-ancestry");
+  auto stage = file->parent ? file->parent->parent : nullptr;
+  bool ownedStage = false;
+  for (size_t depth = 3; depth <= 4 && stage; ++depth, stage = stage->parent) {
+    const auto staging = stage->parent;
+    const auto nameSpace = staging ? staging->parent : nullptr;
+    if (staging && staging->name == "staging" && nameSpace &&
+        nameSpace->name == "academic-os-control-publication" &&
+        nameSpace->parent == interval->anchor->directory) {
+      ownedStage = true;
+      break;
+    }
+  }
+  if (!file->writable || !ownedStage) fail("unsafe-ancestry");
   const auto before = observeNamedPlacementFile(file).first;
   if (before.stat.st_mtimespec.tv_sec == modified.tv_sec &&
       before.stat.st_mtimespec.tv_nsec == modified.tv_nsec) return;

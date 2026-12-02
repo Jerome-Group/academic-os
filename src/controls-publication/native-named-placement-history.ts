@@ -1,4 +1,5 @@
 import { createPublicKey } from "node:crypto";
+import { collisionKey } from "../naming/unicode.js";
 import { digest } from "./codec.js";
 import { recover } from "./failure.js";
 import type {
@@ -10,9 +11,13 @@ import {
   matchNamedPlacementRetainedClaims,
   matchNamedPlacementStageClaims,
   type NamedPlacementStageClaims,
-  readNamedPlacementOperation,
+  readNamedPlacementOperations,
   verifyNamedPlacementApproval,
 } from "./native-named-placement-contract.js";
+import {
+  placementTop,
+  singletonEncoding,
+} from "./native-named-placement-members.js";
 import type { MixedRecord } from "./schema.js";
 import type { PublicationStore } from "./store.js";
 
@@ -41,6 +46,7 @@ function record<Kind extends MixedRecord["kind"]>(
 export function retainedNamedPlacementStage(
   store: PublicationStore,
   ready: NamedPlacementReady,
+  readyIndex = store.recordPosition(ready),
 ): NamedPlacementStageClaims {
   const intent = record(
     store,
@@ -70,11 +76,25 @@ export function retainedNamedPlacementStage(
     corrupt("Named placement has no preceding staging claim.");
   return {
     intent,
-    ready: { row: ready, index: store.recordPosition(ready) },
+    ready: { row: ready, index: readyIndex },
     reservation: record(store, ready.stageReservationSha256, "stage-reserved"),
     stage: record(store, ready.stageClaimSha256, "stage-claimed"),
-    directory: record(store, ready.directoryClaimSha256, "directory-claimed"),
-    file: record(store, ready.fileClaimSha256, "file-claimed"),
+    members: ("members" in ready ? ready.members : [ready]).map((member) => ({
+      directories: [
+        record(store, member.directoryClaimSha256, "directory-claimed"),
+        ...("descendantDirectoryClaimSha256" in member &&
+        member.descendantDirectoryClaimSha256
+          ? [
+              record(
+                store,
+                member.descendantDirectoryClaimSha256,
+                "directory-claimed",
+              ),
+            ]
+          : []),
+      ],
+      file: record(store, member.fileClaimSha256, "file-claimed"),
+    })),
     destinationRoot: target.row.root,
     stagingRoot: staging.directory,
   };
@@ -114,6 +134,10 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
   const destinations = new Set<string>();
   const staged = new Set<string>();
   const completed = new Set<string>();
+  const candidateSettlements = new Map<
+    string,
+    { requestId: string; settlementSha256: string }[]
+  >();
   for (const row of store.mixedRecords()) {
     if (row.kind === "namespace-claimed") {
       namespaceDigest = digest(row.namespace);
@@ -143,7 +167,9 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
         "generated-candidate-admitted",
       );
       const index = store.recordPosition(row);
-      const slot = `${binding.destinationAdmissionSha256}:${binding.destinationPath[0]}`;
+      const slot = `${binding.destinationAdmissionSha256}:${collisionKey(placementTop(binding))}`;
+      const prior =
+        candidateSettlements.get(binding.destinationAdmissionSha256) ?? [];
       if (
         !selectedRegistration?.pin ||
         authority.registrationSha256 !== selectedRegistration.digest ||
@@ -154,6 +180,10 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
         target.index >= index ||
         source.row.receipt.sha256 !== binding.sourceReceiptSha256 ||
         digest(target.row.root) !== binding.destinationRootClaimSha256 ||
+        prior.length >= 32 ||
+        (binding.encoding === singletonEncoding
+          ? prior.length !== 0
+          : digest(prior) !== binding.priorSettlementsSha256) ||
         destinations.has(slot)
       )
         corrupt(
@@ -173,7 +203,7 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
       )
         corrupt("Named placement intent lacks its installed signature.");
       try {
-        readNamedPlacementOperation(row);
+        readNamedPlacementOperations(row);
       } catch {
         corrupt(
           "Named placement intent has different retained operation bytes.",
@@ -191,10 +221,49 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
     } else if (row.kind === "native-named-placement-settled") {
       if (completed.has(row.readySha256))
         corrupt("Named placement readiness was settled twice.");
-      retainedNamedPlacementSettlement(store, row);
+      const { intent } = retainedNamedPlacementSettlement(store, row);
+      const id = intent.binding.destinationAdmissionSha256;
+      const prior = candidateSettlements.get(id) ?? [];
+      prior.push({
+        requestId: intent.binding.requestId,
+        settlementSha256: digest(row),
+      });
+      candidateSettlements.set(id, prior);
       completed.add(row.readySha256);
     }
   }
+}
+
+export function retainedNamedPlacementRoots(
+  store: PublicationStore,
+  admissionSha256: string,
+) {
+  return store.mixedRecords().flatMap((settled) => {
+    if (settled.kind !== "native-named-placement-settled") return [];
+    const ready = record(
+      store,
+      settled.readySha256,
+      "native-named-placement-ready",
+    );
+    const intent = record(
+      store,
+      ready.row.intentSha256,
+      "native-named-placement-intent",
+    );
+    if (intent.row.binding.destinationAdmissionSha256 !== admissionSha256)
+      return [];
+    const { claims } = retainedNamedPlacementSettlement(store, settled);
+    return [
+      {
+        top: claims.top,
+        claim: claims.root,
+        selection: {
+          requestId: intent.row.binding.requestId,
+          settlementSha256: digest(settled),
+        },
+      },
+    ];
+  });
 }
 
 export function namedPlacementRecord(

@@ -30,7 +30,7 @@ import { parseBytes, validateBundle } from "./schema.js";
 
 export type QualifiedPublicationInputs = {
   retainedEvidence?: FrozenBytes;
-  namedArtifacts?: NamedArtifactControls;
+  namedArtifacts?: NamedArtifactControls & { settlementCount: number };
 };
 
 export function moduleAggregate(identity: ModuleIdentity): ModuleAggregate {
@@ -323,10 +323,10 @@ export function generationFiles(
 
 export function qualifiedControlBytes(
   bundle: PublicationBundle,
-  named: NamedArtifactControls | undefined,
+  named: QualifiedPublicationInputs["namedArtifacts"],
 ): PublicationBundle["controls"] {
   if (bundle.schemaVersion !== 4) return bundle.controls;
-  if (!named || named.sources.length !== bundle.namedArtifactPlacements.length)
+  if (!named || named.settlementCount !== bundle.namedArtifactPlacements.length)
     refuse(
       "evidence-mismatch",
       "Named artifacts require exact current placement claims from the publication owner.",

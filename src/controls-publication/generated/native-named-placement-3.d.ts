@@ -4,6 +4,7 @@ export type NativeNamedPlacementRecord =
   | NamedPlacementIntent
   | NamedPlacementReady
   | NamedPlacementSettled;
+export type PlacementBinding = NamedPlacementBinding | NamedSubtreeBinding;
 export type RequestId = string;
 export type Digest = string;
 export type Ordinal = number;
@@ -17,11 +18,23 @@ export type MemberPath = [
   OrdinaryComponent,
 ];
 export type OrdinaryComponent = string;
+export type SubtreeMemberPath = MemberPath | NestedMemberPath;
+/**
+ * @minItems 4
+ * @maxItems 4
+ */
+export type NestedMemberPath = [
+  OrdinaryComponent,
+  OrdinaryComponent,
+  OrdinaryComponent,
+  OrdinaryComponent,
+];
+export type NamedPlacementReady = SingleNamedPlacementReady | NamedSubtreeReady;
 
 export interface NamedPlacementIntent {
   schemaVersion: 3;
   kind: "native-named-placement-intent";
-  binding: NamedPlacementBinding;
+  binding: PlacementBinding;
   packet: FrozenPacket;
   signatureBase64: string;
 }
@@ -63,12 +76,46 @@ export interface MemberBytes {
   byteLength: number;
   byteSha256: Digest;
 }
+export interface NamedSubtreeBinding {
+  encoding: "academic-os-named-artifact-placement-approval/2";
+  requestId: RequestId;
+  authority: NamedPlacementAuthority;
+  templateAcceptanceSha256: Digest;
+  packet: PacketBytes;
+  planSha256: Digest;
+  sourceAdmissionSha256: Digest;
+  sourceReceiptSha256: Digest;
+  sourceManifestSha256: Digest;
+  destinationAdmissionSha256: Digest;
+  destinationRootClaimSha256: Digest;
+  destinationExpectation: "unselected-top-level-slot-absent";
+  destinationTop: OrdinaryComponent;
+  priorSettlementsSha256: Digest;
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  members: [NamedSubtreeMember, ...NamedSubtreeMember[]];
+}
+export interface NamedSubtreeMember {
+  operationOrdinal: Ordinal;
+  operationSha256: Digest;
+  sourceMemberOrdinal: Ordinal;
+  sourceMemberSha256: Digest;
+  sourceMtimeNs: string;
+  destinationPath: SubtreeMemberPath;
+  body: SubtreeMemberBytes;
+}
+export interface SubtreeMemberBytes {
+  byteLength: number;
+  byteSha256: Digest;
+}
 export interface FrozenPacket {
   byteLength: number;
   byteSha256: Digest;
   bytesBase64: string;
 }
-export interface NamedPlacementReady {
+export interface SingleNamedPlacementReady {
   schemaVersion: 3;
   kind: "native-named-placement-ready";
   intentSha256: Digest;
@@ -76,6 +123,23 @@ export interface NamedPlacementReady {
   stageClaimSha256: Digest;
   directoryClaimSha256: Digest;
   fileClaimSha256: Digest;
+}
+export interface NamedSubtreeReady {
+  schemaVersion: 3;
+  kind: "native-named-placement-ready";
+  intentSha256: Digest;
+  stageReservationSha256: Digest;
+  stageClaimSha256: Digest;
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  members: [NamedSubtreeMemberClaims, ...NamedSubtreeMemberClaims[]];
+}
+export interface NamedSubtreeMemberClaims {
+  directoryClaimSha256: Digest;
+  fileClaimSha256: Digest;
+  descendantDirectoryClaimSha256?: Digest;
 }
 export interface NamedPlacementSettled {
   schemaVersion: 3;

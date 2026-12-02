@@ -132,10 +132,13 @@ ordinal and operation digest. Preparation reports an unadmitted packet and
 the current owner binding. Submit the frozen packet and the signature from
 the installed signer with `apply-named-placement`. Use
 `retry-named-placement` for the same retained request and use
-`inspect-named-placement` with its exact settlement digest. The current
-writer supports one ordinary file under one vacant top-level subtree.
-The fixture stops before and after promotion, then checks exact signed
-membership, the same final inode, current bytes, and one settlement.
+`inspect-named-placement` with its exact settlement digest. Add `--subtree`
+to prepare and apply a complete group under a vacant top-level path.
+The signed packet binds the prior settled groups and every operation in
+the new group. This scope supports up to 32 regular members, four path
+components, 8 MiB per file and 64 MiB in a group.
+The fixture stops before and after promotion, then checks signed membership,
+the same final inodes, current bytes and exact settlements across three groups.
 
 Send a complete `urn:academic-os:publication-bundle:4` selection to
 `publish-generation --expect-absent`. List every settled named request
@@ -143,7 +146,8 @@ and its settlement digest. Start with empty Artifact and Source arrays.
 The held owner supplies their records and the corresponding module-file
 Evidence from its current physical claims. Known accepted content yields
 a typed Artifact. Unknown content stays visible through its Source and
-Evidence. A candidate with named settlements requires bundle version 4.
+Evidence. Retained-only operations supply Evidence at their verified
+preserved paths. A candidate with named settlements requires bundle version 4.
 
 Verify the full selected graph and cold replay through the extracted reader.
 Refuse an altered settlement or changed placed file, with the selector and

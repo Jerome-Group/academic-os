@@ -419,19 +419,19 @@ export const cliCapabilities: Capability[] = [
       "test/controls-publication/native-named-placement-preparation.test.ts",
     ]),
     invocation:
-      "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> --json",
+      "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree] --json",
     implementation: "src/controls-publication/command.ts",
     prerequisites: [
       buildPrerequisite,
       "installed named placement signer and native source policy in a private publication catalog",
-      "same-owner admitted native copy, vacant generated candidate and exact historical plan template",
+      "same-owner admitted native copy, isolated generated candidate with a vacant name, and exact historical plan template",
     ],
     reads: [
       "bounded historical packet and exact acceptance template",
       "current native source receipt and sealed representation, signer and policy, and private destination claims",
     ],
     result:
-      "Unadmitted signer-bound descriptor and rebound packet for an ordinary depth-three singleton placement, or exact refusal.",
+      "Unadmitted signer-bound descriptor and rebound packet for a depth-three file or the complete bounded subtree containing that operation.",
   },
   {
     ...cli(
@@ -444,13 +444,13 @@ export const cliCapabilities: Capability[] = [
       ["test/controls-publication/native-named-placement-preparation.test.ts"],
     ),
     invocation:
-      "node dist/src/cli.js controls apply-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> --approval <private-json> --json",
+      "node dist/src/cli.js controls apply-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree] --approval <private-json> --json",
     implementation:
       "src/controls-publication/native-named-placement-command.ts",
     prerequisites: [
       buildPrerequisite,
-      "exact singleton preparation and signed approval from the installed host signer",
-      "current same-owner ordinary native source and vacant isolated generated candidate",
+      "exact file or complete subtree preparation and signed approval from the installed host signer",
+      "current same-owner ordinary native source, exact prior settlement prefix and vacant top-level destination",
     ],
     result:
       "Places the exact owned subtree and settles its typed receipt, or reports a scoped refusal or recoverable pending state.",
@@ -475,7 +475,7 @@ export const cliCapabilities: Capability[] = [
     result:
       operation === "retry"
         ? "Resumes only the original named placement or returns its exact settled receipt."
-        : "Read-only current claimed file and retained operation verification for the exact settlement digest.",
+        : "Read-only verification of the current claimed files and retained operations for the exact settlement digest.",
   })),
   {
     ...cli("module validate", [], [], null, [

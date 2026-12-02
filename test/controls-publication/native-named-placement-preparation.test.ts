@@ -561,4 +561,6 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   assert.equal(changed.status, 2, changed.stdout + changed.stderr);
   assert.equal(JSON.parse(changed.stdout).code, "evidence-mismatch");
   assert.deepEqual(await readFile(f.ledger), selectedLedger);
+  for (const [sourcePath, originalBytes] of sourceBodies)
+    assert.deepEqual(await readFile(join(f.source, sourcePath)), originalBytes);
 });

@@ -23,6 +23,8 @@ It builds the product, then uses separately compiled native fixtures with fixed 
 It never invokes the production account resolver or supplies an arbitrary publication root.
 Every run retains a fresh evidence directory outside the repository.
 Use `--evidence-parent /absolute/private/directory` after `--` to choose its parent.
+For Java launch changes, run `node --test .agents/skills/control-publication/java-launch.test.mjs`
+from a clean checkout to check command arguments with `TMPDIR` unset.
 
 Read the printed `results.json`, every model log, fixture `result.json`, `commands.json`, fault marker and mutation record at its original path.
 Require all required boundaries to have outcome `passed`, eight mapped public mutation failures and eight restored passes.

@@ -38,6 +38,7 @@ const adapters = new Map([
       "src/controls-publication/bundle",
       "src/controls-publication/candidate",
       "src/controls-publication/codec",
+      "src/controls-publication/host-deployment-inputs",
       "src/controls-publication/schema",
     ],
   ],

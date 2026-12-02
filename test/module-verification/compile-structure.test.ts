@@ -23,10 +23,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { it } from "node:test";
 import { encodeCanonicalJson } from "../../src/controls/canonical-json.js";
+import type { SupportedModuleData } from "../../src/controls/index.js";
 import type {
   CompileResult,
   InstalledReleaseAnchor,
   ReleasePacket,
+  RunProof,
   RunResult,
   SnapshotPacket,
 } from "../../src/controls/generated/module-verification-1.js";
@@ -39,7 +41,7 @@ import {
 } from "../../src/module-verification/packets.js";
 import { fixtureContent } from "../../src/module-verification/synthetic-fixtures.js";
 import { generationPath, headPath } from "../controls/fixtures.js";
-import { contract9Fixture } from "../controls/module-data-fixtures.js";
+import { contract9Fixture, known } from "../controls/module-data-fixtures.js";
 import {
   verificationControls,
   verificationFixture,
@@ -845,9 +847,167 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     const largeOwner = join(scratch, "large-retained-runs");
     await mkdir(largeOwner, { mode: 0o700 });
     await installOwner(largeOwner);
+    const largePreferences = logicalFile(
+      preferences.path,
+      "x".repeat(3_100_000),
+    );
+    const largeArtifactBytes = binding(Buffer.alloc(9 * 1024 * 1024));
+    const largeArtifactId = "artifact:naming-only-large";
+    const largeNamingCheck = "verification-check:large-artifact-name";
+    const largeControls = controls.map<SupportedModuleData>((control) => {
+      if (control.role === "preferences") {
+        return {
+          ...control,
+          sharedBundle: {
+            ...control.sharedBundle,
+            byteSha256: largePreferences.content.byteSha256,
+          },
+        };
+      }
+      if (control.role === "artifacts") {
+        const artifact = control.artifacts.find(
+          ({ id }) => id === "artifact:questions",
+        );
+        assert.ok(artifact);
+        const path = "20 Tutorials/Large fixture.pdf";
+        const [entry] = artifact.representation.entries;
+        return {
+          ...control,
+          artifacts: [
+            ...control.artifacts,
+            {
+              ...artifact,
+              id: largeArtifactId,
+              path,
+              representation: {
+                ...artifact.representation,
+                entries: [
+                  {
+                    ...entry,
+                    pathBytesBase64: Buffer.from(path).toString("base64"),
+                    data: known(largeArtifactBytes.byteSha256),
+                  },
+                ] satisfies typeof artifact.representation.entries,
+              },
+            },
+          ],
+        };
+      }
+      if (control.role === "verification" && control.schemaVersion === 2) {
+        const [first, ...remaining] = control.checks;
+        return {
+          ...control,
+          checks: [
+            first,
+            ...remaining,
+            {
+              kind: "naming",
+              id: largeNamingCheck,
+              artifacts: [{ kind: "artifact", id: largeArtifactId }],
+            },
+          ],
+        };
+      }
+      return control;
+    });
+    const largeDraft = parseVerification<SnapshotPacket>(
+      {
+        ...contract9Draft,
+        selectedFiles: contract9Fixture(
+          verificationFixture(largeControls).filter(
+            ({ path }) => !path.endsWith("/legacy/source.md"),
+          ),
+        ).map(({ path, bytes }) => logicalFile(path, bytes)),
+        procedurePreferences: [largePreferences],
+      },
+      "SnapshotPacket",
+    );
+    const largeManifest = fixtureContent(largeDraft);
+    const largeBinding = valueBinding(largeManifest);
+    await writeFile(
+      join(fixtures, `${largeBinding.byteSha256}.json`),
+      encodeCanonicalJson(largeManifest),
+      { flag: "wx" },
+    );
+    await writeFile(
+      join(fixtures, "accepted-manifests.json"),
+      encodeCanonicalJson([bound, contract9Binding, largeBinding]),
+    );
+    const largePacket: SnapshotPacket = {
+      ...largeDraft,
+      admission: { kind: "isolated-synthetic/1", fixtureManifest: largeBinding },
+    };
+    const largeCompiled: CompileResult = JSON.parse(compile(largePacket));
+    assert.ok(largeCompiled.kind === "compiled");
+    assert.ok(
+      largeCompiled.kit.plan.prerequisites.every(
+        ({ check }) => check !== largeNamingCheck,
+      ),
+    );
+    assert.ok(
+      largeCompiled.kit.plan.prerequisites.some(
+        (entry) =>
+          entry.kind === "missing-subject" &&
+          entry.reference.id === "artifact:questions",
+      ),
+    );
+    assert.ok(
+      largeCompiled.kit.plan.prerequisites.every(
+        (entry) => entry.kind !== "missing-subject" ||
+          entry.reference.id !== largeArtifactId,
+      ),
+    );
+    const largeInput = JSON.stringify({
+      action: "run",
+      snapshot: largePacket,
+      kit: largeCompiled.kit,
+      reviews: [],
+    });
+    assert.ok(Buffer.byteLength(largeInput) < 8 * 1024 * 1024);
+    const largeRun = spawnSync(
+      node24,
+      [join(packageDist, "src/cli.js"), "module", "verification", "run", "--input", "-"],
+      { input: largeInput, cwd: installation, encoding: "utf8", timeout: 45_000 },
+    );
+    assert.ifError(largeRun.error);
+    assert.equal(largeRun.status, 2, largeRun.stderr);
+    const largeResult: RunResult = JSON.parse(largeRun.stdout);
+    assert.ok(largeResult.kind === "retained-locally", JSON.stringify(largeResult));
+    const [largeName] = await readdir(largeOwner);
+    assert.ok(largeName);
+    const largeDirectory = join(largeOwner, largeName);
+    const retainedInput = await stat(join(largeDirectory, "input.json"));
+    assert.ok(retainedInput.size + largeResult.proof.byteLength > 8 * 1024 * 1024);
+    const largeProof = parseVerification<RunProof>(
+      JSON.parse(await readFile(join(largeDirectory, "proof.json"), "utf8")),
+      "RunProof",
+    );
+    assert.ok(
+      largeProof.results.some(
+        (result) =>
+          result.kind === "failed" &&
+          result.check === largeNamingCheck &&
+          result.reason === "owner-finding",
+      ),
+    );
+    assert.deepEqual(
+      binding(await readFile(join(largeDirectory, "result-receipt.json"))),
+      largeResult.receipt,
+    );
+    const cold = inspect(largeDirectory, largeResult.runHandle, largeResult.proof.byteSha256);
+    assert.equal(cold.status, 0, cold.stdout + cold.stderr);
+    assert.equal(JSON.parse(cold.stdout).kind, "verified-run-evidence");
+    assert.equal(
+      inspect(largeDirectory, largeResult.runHandle, largeResult.proof.byteSha256).stdout,
+      cold.stdout,
+    );
+
+    const budgetOwner = join(scratch, "retention-budget-boundary");
+    await mkdir(budgetOwner, { mode: 0o700 });
+    await installOwner(budgetOwner);
     execFileSync(
       node24,
-      ["--input-type=module", "--eval", driveOwnedEvidenceBudget, largeOwner],
+      ["--input-type=module", "--eval", driveOwnedEvidenceBudget, budgetOwner],
       { cwd: installation, timeout: 60_000 },
     );
   } finally {

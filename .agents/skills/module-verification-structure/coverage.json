@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
-    "src/controls/module-verification.ts": "2884c43a97cb4a698494740161aacaa849df0e7f",
+    "src/controls/module-verification.ts": "60f867434069162fe7191110d5ace9787d992c8e",
     "src/module-verification/compile-command.ts": "4c8b38ee1224282262d616d4dbefcf171f2f88c3",
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
     "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
@@ -14,13 +14,13 @@
     "src/module-verification/read-input.ts": "e5b79321ced59cadcf37b40cd20d373a73de6d5f",
     "src/module-verification/release.ts": "380a8eeec7a9e4ed2cb7d63de601b326d2d0354d",
     "src/module-verification/run-admission.ts": "d09d43893cd5ad75234963274cc2850ebecb4b8f",
-    "src/module-verification/run-evidence.ts": "8b44018a25770805ff7278c817288da1996e5a1d",
+    "src/module-verification/run-evidence.ts": "4fb156e1e9e6c3e1055c58f339e27555613cc663",
     "src/module-verification/synthetic-fixtures.ts": "27d2346e36dd00e28cfa29322cdc5484604f3acb",
     "src/module-verification/templates/skill.template.md": "14455eafccbc560d87df926fa2e6d560276b7512",
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "3eef6c4cebbd7e39c526a63ec781a4d0d44dbf32",
+    "test/module-verification/compile-structure.test.ts": "337837808444b5e7e643cb77dce76d27c875e6dd",
     "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4",
     "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
     "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
@@ -275,5 +275,22 @@
       "src/controls-publication/native-named-placement-members.ts": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb"
     },
     "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
+  },
+  "namingAndPrivateEvidenceBudgetApplicability": {
+    "baseRevision": "27ef52f60626899aafae77069d9b6ef1250443aa",
+    "classification": "Naming-only checks use selected typed paths. The ordinary retained run exercises separate wire, individual-file, aggregate, and interruption-reserve bounds. Ownership and settlement transitions are unchanged.",
+    "previousBindings": {
+      "src/controls/module-verification.ts": "2884c43a97cb4a698494740161aacaa849df0e7f",
+      "src/module-verification/run-evidence.ts": "8b44018a25770805ff7278c817288da1996e5a1d",
+      "test/module-verification/compile-structure.test.ts": "3eef6c4cebbd7e39c526a63ec781a4d0d44dbf32"
+    },
+    "currentBindings": {
+      "src/controls/module-verification.ts": "60f867434069162fe7191110d5ace9787d992c8e",
+      "src/module-verification/run-evidence.ts": "4fb156e1e9e6c3e1055c58f339e27555613cc663",
+      "test/module-verification/compile-structure.test.ts": "337837808444b5e7e643cb77dce76d27c875e6dd"
+    },
+    "evidenceSha256": {
+      "large-naming-dedicated-check.log": "d1f7e3016af2d23aaaf90d63a0a829b8440746204303b53db2c3e47d59ea7e5a"
+    }
   }
 }

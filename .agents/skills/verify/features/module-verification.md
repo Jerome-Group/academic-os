@@ -153,6 +153,12 @@ The run observes controls, naming, artifact bytes, pure activity preparation and
 an admitted TeX build. Assessment and mathematics return independent review
 requests. Record missing recipe or review prerequisites as unmet.
 
+For a naming-only subject, inspect the selected artifact path and naming result.
+Include exact body observations for checks that read file contents. For a large
+owned run, verify the retained receipt and its files through the inspection
+command. The 8 MiB packet and individual-file limit and the 32 MiB private
+evidence limit apply independently. The latter includes the interruption reserve.
+
 ## Host run from a held acquisition
 
 Use Node 24 and the normal host `module verification run` command. Supply

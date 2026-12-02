@@ -609,6 +609,7 @@ export function deriveNamedPlacementPreparation(
 
 export async function prepareNamedPlacement(
   input: NamedPlacementPreparationInput,
+  owner: typeof withPublicationOwner = withPublicationOwner,
 ) {
   requireInputBytes(input.template);
   requireInputBytes(input.templateAcceptance);
@@ -618,7 +619,7 @@ export async function prepareNamedPlacement(
     templateAcceptance: new Uint8Array(input.templateAcceptance),
     context: { exclusionPaths: [...input.context.exclusionPaths] },
   };
-  return withPublicationOwner({
+  return owner({
     mutate: false,
     context: request.context,
     run(store, release) {

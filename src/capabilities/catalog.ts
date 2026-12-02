@@ -210,6 +210,7 @@ export const cliCapabilities: Capability[] = [
     ...cli("module verification compile", [], [], null, [
       ...moduleVerificationTests,
       "test/controls-publication/verification-acquisition.test.ts",
+      "test/controls-publication/native-named-placement-preparation.test.ts",
     ]),
     invocation:
       "node dist/src/cli.js module verification compile --input <snapshot-file|->",
@@ -217,10 +218,10 @@ export const cliCapabilities: Capability[] = [
     usage: [verificationCliUsage.compile],
     prerequisites: [
       "Node 24 and fixed installed Verification release",
-      "independently accepted synthetic snapshot manifest, or an existing locally held native acquisition with its exact receipt and destination manifest",
+      "independently accepted synthetic snapshot manifest, exact held native acquisition, or current settled generated publication with receipt and generation manifest",
     ],
     reads: [
-      "fixed synthetic Contract 8 or 9 snapshot, or exact supplied Contract 9 bytes checked through the native acquisition owner",
+      "fixed synthetic Contract 8 or 9 snapshot, or exact supplied Contract 9 bytes checked through native acquisition or selected publication",
     ],
     result:
       "Deterministic structural kit or refusal as JSON. Acquisition compilation binds direct supplied bytes and excludes local collector and accepted judgment claims. Compilation writes no files or readiness records.",

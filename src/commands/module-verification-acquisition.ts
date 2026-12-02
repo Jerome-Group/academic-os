@@ -101,6 +101,7 @@ export async function compileAcquiredVerificationSnapshot(
     const subject = valueBinding(packet);
     const files = acquiredFiles(packet);
     const qualified = await qualifyVerificationAcquisition({
+      owner: admission.owner,
       handle: admission.handle,
       receipt: admission.receipt,
       manifest: admission.manifest,

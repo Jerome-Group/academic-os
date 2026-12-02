@@ -46,7 +46,18 @@ export function requireBinding(
   kind: "binding-mismatch" | "stale-input" = "binding-mismatch",
 ): void {
   if (!sameBinding(expected, observed))
-    throw new VerificationFailure({ kind, subject, expected, observed });
+    throw new VerificationFailure({
+      kind,
+      subject,
+      expected: {
+        byteLength: expected.byteLength,
+        byteSha256: expected.byteSha256,
+      },
+      observed: {
+        byteLength: observed.byteLength,
+        byteSha256: observed.byteSha256,
+      },
+    });
 }
 export function bytes(value: FrozenBytes): Uint8Array {
   if (!canonicalBase64(value.bytesBase64)) malformed("Noncanonical base64.");

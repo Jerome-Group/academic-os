@@ -1,5 +1,5 @@
 ---------------------------- MODULE StructuralKit ----------------------------
-CONSTANTS PermitCallerFixture, PermitStaleAcquisition, IgnoreKitChange, IgnoreDriveAuthority
+CONSTANTS PermitCallerFixture, PermitStaleAcquisition, PermitUnsettledPublication, IgnoreKitChange, IgnoreDriveAuthority
 VARIABLES phase, entry, fixture, acquired, authority, release, kit, runKit, driveAuthority
 vars == <<phase, entry, fixture, acquired, authority, release, kit, runKit, driveAuthority>>
 
@@ -15,13 +15,16 @@ Init == /\ phase = "Requested"
 
 ObserveInputs == /\ phase = "Requested"
                  /\ phase' = "Observed"
-                 /\ entry' \in {"synthetic", "acquired"}
+                 /\ entry' \in {"synthetic", "acquired", "publication"}
                  /\ IF entry' = "synthetic"
                        THEN /\ fixture' \in {"installed", "caller-only"}
                             /\ acquired' = "unused"
                        ELSE /\ fixture' = "unused"
-                            /\ acquired' \in {"matched", "unowned", "changed-receipt",
-                                                "changed-manifest", "changed-member", "unsupported-scope"}
+                            /\ acquired' \in IF entry' = "acquired"
+                                 THEN {"matched", "unowned", "changed-receipt",
+                                       "changed-manifest", "changed-member", "unsupported-scope"}
+                                 ELSE {"settled-current", "unsettled", "changed-receipt",
+                                       "changed-manifest", "changed-placement"}
                  /\ authority' \in {"generated", "mixed"}
                  /\ release' \in {"matching", "changed"}
                  /\ UNCHANGED <<kit, runKit, driveAuthority>>
@@ -29,7 +32,9 @@ ObserveInputs == /\ phase = "Requested"
 Compile == /\ phase = "Observed"
            /\ phase' = IF (IF entry = "synthetic"
                                 THEN fixture = "installed" \/ PermitCallerFixture
-                                ELSE acquired = "matched" \/ PermitStaleAcquisition)
+                                ELSE IF entry = "acquired"
+                                     THEN acquired = "matched" \/ PermitStaleAcquisition
+                                     ELSE acquired = "settled-current" \/ PermitUnsettledPublication)
                             /\ authority = "generated" /\ release = "matching"
                        THEN "Compiled" ELSE "Refused"
            /\ UNCHANGED <<entry, fixture, acquired, authority, release, kit, runKit, driveAuthority>>
@@ -68,6 +73,9 @@ KitRequiresInstalledFixture ==
 KitRequiresExactAcquisition ==
   HasKit /\ entry = "acquired" =>
     acquired = "matched" /\ authority = "generated" /\ release = "matching"
+PublicationKitRequiresSettledSelection ==
+  HasKit /\ entry = "publication" =>
+    acquired = "settled-current" /\ authority = "generated" /\ release = "matching"
 HealthyRequiresMatchingKit ==
   phase \in {"Healthy", "DriveObserved", "Executed"} => kit = "matching"
 DriveRequiresInstalledAuthority ==

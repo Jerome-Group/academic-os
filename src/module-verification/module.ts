@@ -240,16 +240,22 @@ export class VerificationModule {
   }
   private validateClosure(): void {
     const paths = new Map<string, Binding>();
-    const groups: LogicalFile[][] = [
-      this.packet.selectedFiles,
-      this.packet.procedurePreferences,
-      this.packet.observations.map((value) => value.file),
-      this.packet.acceptedDecisions.map((value) => value.judgment),
+    const groups: { files: LogicalFile[]; uniquePaths: boolean }[] = [
+      { files: this.packet.selectedFiles, uniquePaths: true },
+      { files: this.packet.procedurePreferences, uniquePaths: true },
+      {
+        files: this.packet.observations.map(({ file }) => file),
+        uniquePaths: false,
+      },
+      {
+        files: this.packet.acceptedDecisions.map(({ judgment }) => judgment),
+        uniquePaths: true,
+      },
     ];
-    for (const group of groups) {
+    for (const { files, uniquePaths } of groups) {
       const seen = new Set<string>();
-      for (const file of group) {
-        if (!safePath(file.path) || seen.has(file.path))
+      for (const file of files) {
+        if (!safePath(file.path) || (uniquePaths && seen.has(file.path)))
           malformed(`Unsafe or duplicate logical path ${file.path}.`);
         seen.add(file.path);
         const previous = paths.get(file.path);

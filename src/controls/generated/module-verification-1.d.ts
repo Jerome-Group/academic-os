@@ -790,7 +790,7 @@ export interface SnapshotPacket {
       }
     | {
         kind: "acquisition-handle/1";
-        owner: "module-acquisition";
+        owner: "module-acquisition" | "controls-publication";
         handle: string;
         receipt: PublicationContract_1_ByteBinding;
         manifest: PublicationContract_1_ByteBinding;

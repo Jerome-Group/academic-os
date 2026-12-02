@@ -1427,7 +1427,7 @@
                   "const": "acquisition-handle/1"
                 },
                 "owner": {
-                  "const": "module-acquisition"
+                  "enum": ["module-acquisition", "controls-publication"]
                 },
                 "handle": {
                   "type": "string",

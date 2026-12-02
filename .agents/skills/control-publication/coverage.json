@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "09b349a86a75964480bc7a934f28555f8638e7cc7adb8c03db45ae53f8c61f9f",
+      ".agents/skills/control-publication/code-model-map.json": "c7a5da9792243012f067238eb5f159eb5e9870e9845b0a41d3666121730ad57f",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -1351,7 +1351,7 @@
       "src/controls-publication/native-acquisition-headroom.ts": "a4bec506b2e16d0a3219dbba55e289f1e5c6278913c7086e97d5b1b6293c7cd6",
       "src/controls-publication/native-blob-history.ts": "a28b2fb0055c5120873bffbd8c89c4408ae6c2e970bff49199bd95eaa519a3ab",
       "src/controls-publication/native-bridge-replay.ts": "af75be29dff9f90e5984e1ef8f1c2b40d3b7b7a1bcb8eb6e673ab59e4a13c1d9",
-      "src/controls-publication/native-contract.ts": "96050f7d5b6bf085a4886cdd946cb2b4b38b9d1df1d4c363c5389370b6cdf590",
+      "src/controls-publication/native-contract.ts": "403ad1115bc9344a3b7804a550ab57111935e7be37e9ffa1ccb9d6044b772a99",
       "src/controls-publication/native-operation-plan.ts": "fe31c633f4c8da956e0e493802c9ff2fd81ea8ce420b36f2f7be08b1cd842216",
       "src/controls-publication/native-policy-history.ts": "a3385eee26d5be9c7bd1c7f0037ea3c790d1bd7dd27e7b30ff732339315b9539",
       "src/controls-publication/native-policy-persistence.ts": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
@@ -1366,10 +1366,10 @@
       "src/controls-publication/native-source-reader.ts": "9bcc59d28870819e0b212ca7501857887ddca8284eb9e7d35e8fa8ce31e1f466",
       "src/controls-publication/native-source-scope.ts": "5cc20316d52898e0fc1ee74595324daee48af10075e374a212fdcfdcf74a0745",
       "src/controls-publication/native-source.ts": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
-      "src/controls-publication/native/binding.cc": "a14c08b2b8a7c99490fc12ed926f1854c0c5ef370c9ff3cf026b1de61d0e0b12",
+      "src/controls-publication/native/binding.cc": "7a4df4d22295227da5ede78117c6f24e7224987860f711e062cbaab6a9ec009d",
       "src/controls-publication/native/exclusions.cc": "4ccf644b0fa90148c7aa07d170d42bdc484354954dc1969cf8780ed1e531737c",
-      "src/controls-publication/native/filesystem.cc": "197b4b65861d4c22b7cb1a885815070c14a375b470f8471c133cf8d941e05ff1",
-      "src/controls-publication/native/filesystem.hpp": "ad467bb0dceb44faf0a927fbbc7dfd6d5effeb78fa633474ba8fdbcd1d0e2700",
+      "src/controls-publication/native/filesystem.cc": "a17b63f5bd7a68a62aa742688be387bc20376851d9e62e95b6bee2a67ed6fbb3",
+      "src/controls-publication/native/filesystem.hpp": "99eb7a771f70b6b49cf0bb77dbb2e107a23980decf0fcf591084b03a2e461db4",
       "src/controls-publication/native/index.ts": "6db695765176baaa51c1918e8242146f5e6180a09011c16e79882b83ce63197b",
       "src/controls-publication/native/payload.cc": "e92d14211abd9c9cb1a840517b044dd7ef9782071cc506750531c62ccab37509",
       "src/controls-publication/native/source.cc": "6bd8aa21b02de91ba8eec3db4f2d32715c5d9a3938fb7b9e784f6dd8ed8e18ed",
@@ -1568,8 +1568,8 @@
       "src/controls-publication/native-named-placement-members.ts": "1086875d51c52423d58395235152f2c87ce08fc34bfe886be3c43f9f24463bb9",
       "src/controls-publication/verification-acquisition.ts": "758cd70b034ad802f991bb39f2bc986d2134f915edc30985c8f12ab0ccc567fa",
       "src/controls-publication/native-named-placement-source-metadata.ts": "b37fb5fecd9c8d7c3c62e58aeb2a50081f59c8af8ca631bb7158bbc119423f75",
-      "test/controls-publication/native-named-placement-source-metadata.test.ts": "d45fc37af16ae73b5ba1d6b6c73279e7c78a2af11c7eb6843a0f90f220021905",
-      "test/controls-publication/native-named-placement-signed-metadata-probe.ts": "3ff190415bd2b5925c136058d246f3636a8f2d4921d3102facf3bff30ce3a570",
+      "test/controls-publication/native-named-placement-source-metadata.test.ts": "e4b5532c6c7522d46ea6b5f29f39d2ce58ebce649c4d371a0dde6fbf17ab7264",
+      "test/controls-publication/native-named-placement-signed-metadata-probe.ts": "07162194397b35ddf9c540046900ed35ec84da83775b71978f5256f0ae35f89e",
       ".agents/skills/control-publication/ExternalCatalogBootstrap.tla": "b987d40dad6774682053eb09b240a60376cc41e1e3e33107f07ed8f5cea7cb22",
       ".agents/skills/control-publication/ExternalCatalogPreflight.tla": "631fc6e6a4bc389329aea7c4c65b2243fec22c75f1f79ebb3200089318912c6b",
       ".agents/skills/control-publication/external-catalog-bootstrap-chart.mmd": "1c4ce170e9af91bb93fe33638341300e3578c472496685c94dcc4ff2d388800d",
@@ -1803,5 +1803,31 @@
       }
     },
     "scope": "External standalone preflight and two-row bootstrap add separate bounded cases. Ordinary and fixture owners retain their established resolution and mutation paths."
+  },
+  "namedPairedFixtureStageApplicability": {
+    "baseRevision": "eca7dae6c10afadca0f76b54ea086bd673d23407",
+    "productRevision": "f55322cf84d26526b35d6419bcfabc6c1a8db6d2",
+    "scope": "Guarded fixed-anchor fixture setter for an exact signed pair on one already claimed staged regular file. The fixture checks interruption after the first value, same-inode cold completion, zero-setter replay and two adjacent signed request refusals. Production exposes no fixture setter. Earlier source-bound publication proofs retain their recorded scope.",
+    "previousBindings": {
+      ".agents/skills/control-publication/code-model-map.json": "09b349a86a75964480bc7a934f28555f8638e7cc7adb8c03db45ae53f8c61f9f",
+      "src/controls-publication/native-contract.ts": "96050f7d5b6bf085a4886cdd946cb2b4b38b9d1df1d4c363c5389370b6cdf590",
+      "src/controls-publication/native/binding.cc": "a14c08b2b8a7c99490fc12ed926f1854c0c5ef370c9ff3cf026b1de61d0e0b12",
+      "src/controls-publication/native/filesystem.cc": "197b4b65861d4c22b7cb1a885815070c14a375b470f8471c133cf8d941e05ff1",
+      "src/controls-publication/native/filesystem.hpp": "ad467bb0dceb44faf0a927fbbc7dfd6d5effeb78fa633474ba8fdbcd1d0e2700",
+      "test/controls-publication/native-named-placement-signed-metadata-probe.ts": "3ff190415bd2b5925c136058d246f3636a8f2d4921d3102facf3bff30ce3a570",
+      "test/controls-publication/native-named-placement-source-metadata.test.ts": "d45fc37af16ae73b5ba1d6b6c73279e7c78a2af11c7eb6843a0f90f220021905"
+    },
+    "currentBindings": {
+      ".agents/skills/control-publication/code-model-map.json": "c7a5da9792243012f067238eb5f159eb5e9870e9845b0a41d3666121730ad57f",
+      "src/controls-publication/native-contract.ts": "403ad1115bc9344a3b7804a550ab57111935e7be37e9ffa1ccb9d6044b772a99",
+      "src/controls-publication/native/binding.cc": "7a4df4d22295227da5ede78117c6f24e7224987860f711e062cbaab6a9ec009d",
+      "src/controls-publication/native/filesystem.cc": "a17b63f5bd7a68a62aa742688be387bc20376851d9e62e95b6bee2a67ed6fbb3",
+      "src/controls-publication/native/filesystem.hpp": "99eb7a771f70b6b49cf0bb77dbb2e107a23980decf0fcf591084b03a2e461db4",
+      "test/controls-publication/native-named-placement-signed-metadata-probe.ts": "07162194397b35ddf9c540046900ed35ec84da83775b71978f5256f0ae35f89e",
+      "test/controls-publication/native-named-placement-source-metadata.test.ts": "e4b5532c6c7522d46ea6b5f29f39d2ce58ebce649c4d371a0dde6fbf17ab7264"
+    },
+    "guardedFixtureSha256": "3d64eb92420f8d4c62dda495a75a07dd15cfd0ac5c9cc3b1757e9305d48730cf",
+    "independentReadbackSha256": "9ba60fa69ff19fc9e2af36fb148f80053b1939c448c2c96e25ada5d0abf66ea7",
+    "decoderCompatibilitySha256": "dff242f45e249a8af441803d162fd19c9cd7b6193ed74b935e97e39a43ee6a79"
   }
 }

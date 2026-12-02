@@ -1265,7 +1265,7 @@
     }
   },
   "guardedRun": {
-    "productRevision": "b50583c131a283cc526f4ed129e0967ef9fd4a09",
+    "productRevision": "a511970c36740d066e5c10bee3aa81efa643d081",
     "scope": "Current guarded publication, native copy admission and deterministic recovery",
     "sourceHashes": {
       ".agents/skills/control-publication/ControlPublication.tla": "b2cef468000c7ff6c372f307aca2463d24c0c117e84d9ad7dd79abf57901b4cd",
@@ -1280,11 +1280,11 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "885d6278f59c011b07f2b2835aaba0a9079268c4d79c4ddfc932529ab748c185",
+      ".agents/skills/control-publication/code-model-map.json": "227ca4c4d451fcaebc6d77b1af527d0e2751108477c14e3966b5c9cc08fb7fa4",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "e2134fb58a5755ae8695a0c3dd60d8387e92727f79a113509c09c1914ad20401",
-      ".agents/skills/control-publication/generated-contract9-genesis-view.mjs": "562278009654fef7fabe54dad406b1d21fda7a0531e343c1dc183e9cf7eb5bb8",
+      ".agents/skills/control-publication/generated-contract9-genesis-view.mjs": "9fcdcb573c6781ba8f779a388a5a6a5ac553a77de1b35fa2cd18cc2129970b86",
       ".agents/skills/control-publication/generated-contract9-genesis.cfg": "eb498ac68204a597781a32594e1f7855e2886aacdea096a331240268921029dd",
       ".agents/skills/control-publication/generated-contract9-ignore-genesis.cfg": "33e6b92de8f924ed57f0316050cc6bb53887806e532d2161d5e8e9c14b7d7e46",
       ".agents/skills/control-publication/generated-contract9-wrong-head.cfg": "4fa44c272465a79ea093d2d9e96d70deb13e2d26e8caace9daa0019070d75fcb",
@@ -1535,7 +1535,7 @@
       "test/migration/native-inventory-cli.test.ts": "0baddff2eb18aa6af89b6049130bad8c7a70de8cde70f3e9168a951f3d3ef0f9",
       "test/migration/native-scan-core-fixture.cc": "25762434d023f008eb2c8652c24df5403a14487d4bb826bdbe565b614faba3e7",
       "test/module-activity/fixtures.ts": "bba9bc187f89a4d857f5e0a5826bfaefd800df978979f8aef99b24d202552018",
-      "test/module-activity/journey.test.ts": "99fbcf866c3b5b8c78574363fbcb4cc0092a40edb547451d7ac852bf977e391c",
+      "test/module-activity/journey.test.ts": "72db3ccf7d7c3b5767ac71ac7f7afc69c7d759c182545bec9bc029bc4b28db4b",
       "test/module-activity/journey.ts": "cea8ed9bbb7eb56c88be5ab8af8e5825dc6c49a670b3a204f16281d4b980bc0c",
       "test/module-activity/module-activity.test.ts": "a1ab510ca3b3732716c7029e884706163fd0eaa14b3f9d5a0b07275c67b36abe",
       "test/module-activity/transport-compatibility.test.ts": "ec5cb6fd08be54914f23408c36f13b6c6fbb4b2f8b361a6a6ba789ba621e82df",

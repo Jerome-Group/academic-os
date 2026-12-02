@@ -4,7 +4,7 @@
   "planningRevision": "c13d4b1af465ee7efa4cea380d77af83f6150c62",
   "status": "Historical formal proof and candidate property navigation.",
   "candidatePropertyNavigation": {
-    "productRevision": "b50583c131a283cc526f4ed129e0967ef9fd4a09",
+    "productRevision": "a511970c36740d066e5c10bee3aa81efa643d081",
     "scope": "Property and driver navigation. Historical proof and mutation bindings retain their recorded revisions.",
     "capacityModel": "NativeCopyAdmission.CapacityRefusalPreservesDurableWork",
     "recoveryModel": "NativeCopyAdmission.SourceMismatchDoesNotStage"

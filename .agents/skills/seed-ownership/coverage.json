@@ -109,9 +109,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "fa8205d0466d9f9bac2daa46818d975a05fd1a2d",
+    "productRevision": "69a27d81ce9c35847da672c9f2f60d9cb99582fe",
     "scope": "Current exact guarded Seed, journal, repair and Curation proof",
-    "resultsSha256": "befe2b0f5021f8c123ae4ac6f081d31e31ab0d87528d7009e981f4a3ce47fad0",
+    "resultsSha256": "bb55eab626dabfad8ae3e1a028f6bb2a5bcdbd3cc28ee02a1edba8e32f718be1",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,
@@ -254,7 +254,7 @@
       "test/support/held-log-writes.ts": "6b2d18cecf5bff89e74aaf88ab93d69eefa62c2066b40fddc9b77ddf720231d5",
       "test/support/journal-owner-child.ts": "597262dbdf2484cb44675f0789896354167ac67f4e0d9b08f7043485ca8b9179",
       "test/support/journal-seed-fixture.ts": "3740459fee7ce610d1c4f4a7a6218a19308afe318463cc384430fa33b9296ba4",
-      "test/support/maintenance-process-fixture.ts": "470343b518b2e0893b402107868349a64519630d72d410fa0f652ebe91c7fd6a",
+      "test/support/maintenance-process-fixture.ts": "a06a7e48185f665460bd82e30b1d603d610b97951e48da7a4cf9082442c44854",
       "test/support/memory-repair-journal.ts": "5175fb79ae486b230bebf07f683447fc045f5554dc178f64e0126e60d325e5c1",
       "test/support/repository-fixtures.ts": "4a6b16a56448b90160e976c1114d3d0806c52f0657e8f3e2ba069dcc066c7e0a",
       "test/support/repository-repair-hosted-state.ts": "a324c6295e675f3ebe38c97b1ad923cd6f1512586fc8355b866cdaa47f8ca952",

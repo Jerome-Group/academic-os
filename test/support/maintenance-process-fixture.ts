@@ -45,6 +45,13 @@ export async function maintenanceProcessFixture(
   await mkdir(badLog);
   if (input.logFault === "open") await writeFile(log, "original log\n");
   const executable = join(root, "fake-codex.mjs");
+  const descendantCode = `
+const {writeFileSync} = require('node:fs');
+writeFileSync(${JSON.stringify(pidFiles[1])}, String(process.pid));
+process.on('SIGTERM', () => {});
+process.stdout.write('descendant ready\\n', () => process.send?.('stdout-written'));
+setTimeout(() => process.exit(0), 3000);
+`;
   await writeFile(
     executable,
     `#!${process.execPath}
@@ -58,14 +65,24 @@ if (${JSON.stringify(input.runner)} === 'check-budget') {
   setTimeout(()=>process.stdout.write(JSON.stringify({checks:[]})),510);
 } else {
 const behavior = ${JSON.stringify(input.behavior)};
+const waitForDescendantOutput = behavior === 'descendant' && ${input.logFault === "write"};
 if (behavior === 'success' || behavior === 'volume') {
   const result = process.argv[process.argv.indexOf('--output-last-message')+1];
   if (process.argv.includes('--output-last-message')) writeFileSync(result,${JSON.stringify(JSON.stringify({ maintenance: syntheticMaintenanceCoverage(), curated: [], rederived: [], superseded: [], withdrawn: [], parked: [], docWrites: [], failures: [], noted: [] }))});
 }
 if (behavior === 'ignore-term' || behavior === 'descendant') process.on('SIGTERM', () => {});
 if (behavior === 'descendant') {
-  const child = spawn(process.execPath, ['-e', ${JSON.stringify(`const fs=require('node:fs');fs.writeFileSync(${JSON.stringify(pidFiles[1])},String(process.pid));process.on('SIGTERM',()=>{});process.stdout.write('descendant ready\\n');setTimeout(()=>process.exit(0),3000);`)}], {stdio:['ignore','inherit','inherit']});
-  child.unref();
+  const stdio = ['ignore', 'inherit', 'inherit'];
+  if (waitForDescendantOutput) stdio.push('ipc');
+  const child = spawn(process.execPath, ['-e', ${JSON.stringify(descendantCode)}], {stdio});
+  if (waitForDescendantOutput) {
+    child.once('message', (message) => {
+      if (message === 'stdout-written') process.exit(0);
+    });
+    child.once('exit', () => process.exit(1));
+  } else {
+    child.unref();
+  }
 }
 if (behavior !== 'descendant') {
   process.stdout.write('diagnostic stdout\\n');
@@ -81,7 +98,8 @@ if (behavior === 'volume') {
 if (behavior === 'normal') process.exitCode = 7;
 if (behavior === 'ignore-term' || behavior === 'descendant') {
   setTimeout(() => writeFileSync(${JSON.stringify(marker)}, 'effect'), 600);
-  setTimeout(() => process.exit(0), behavior === 'descendant' ? 100 : 3000);
+  if (!waitForDescendantOutput)
+    setTimeout(() => process.exit(0), behavior === 'descendant' ? 100 : 3000);
 }
 }
 `,

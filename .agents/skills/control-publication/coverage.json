@@ -65,7 +65,7 @@
     "src/controls-publication/native/filesystem.cc": "50fd248e0046eea7b929cc943c595785d4e27f7d6245b3be62bee7b624bb76f3",
     "src/controls-publication/native/filesystem.hpp": "e098f67cbc7fec2c0d937a76d298d91d990524d702d72dd9a8c1b6cdeb4cf1fb",
     "src/controls-publication/native/index.ts": "991b0d09056796fa6379ca03ba93ec5c80e0734f798f1866ffd7382d894fc64f",
-    "src/controls-publication/owner.ts": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
+    "src/controls-publication/owner.ts": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51",
     "src/controls-publication/publication-plan.ts": "7f96e4f073c4ac5c981939729537a795f89faa8d0b973a477d0527881b6543d0",
     "src/controls-publication/publication-reader.ts": "70ac727d4512b00b8e1b613589479b9db75e6241dc80242d3f27bf9c1a02cebb",
     "src/controls-publication/publication-settlement.ts": "68448c796eee1a78d4cc48288b5868d9806eef584d16ecf8fc702d67b5ea49c8",
@@ -131,7 +131,7 @@
     "src/curation/read-curation-register.ts": "23c086f9274d912b2a793b1443bc17c4e9f86df2f6d97026b47081cd6f174d12",
     "src/curation/recorded-checksum.ts": "da8739e0292a02bf8eaa4a567ecd238c4296a9098edb21069b38df07e4e4a2cc",
     "src/curation/unnumbered-source-path.ts": "5ddfa83f9fc82bfe7e95c1f035655b97b78f027327bb5ca807877afbeeda04dd",
-    "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
+    "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
     "src/migration/native-inventory/index.ts": "123a8563683658d0023fed693bfb0d295eedb27eaabc1bf375e073e4df0f54c8",
     "src/migration/native-inventory/native/helper-binding.d.ts": "a46bad62e1f3fdf38c7a4fbfefa7baa071b122ed8aa55c43f8205792b9cbafc5",
     "src/migration/native-inventory/native/scan-core.c": "c42eae03b3f8144467b468f82283de65507b6b125c175ce45d55562808e1dca2",
@@ -189,7 +189,7 @@
     "test/controls-publication/native-policy-admission.test.ts": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
     "test/controls-publication/native-policy-boundary.test.ts": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
     "test/controls-publication/native-policy-fixture.ts": "616a1efc2008bf20b9358e54fdec304af6eac17800a6cf3d3867b8eb00984fce",
-    "test/controls-publication/native-policy.test.ts": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
+    "test/controls-publication/native-policy.test.ts": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
     "test/controls-publication/native.test.ts": "1f7589a2832d1a9ac1a215f7d4a674cfa32b5f1e1981ea5fea9303210d49fcfb",
     "test/controls-publication/packaged-policy.test.ts": "495fc6363ae843521e82d1f96bf0344b31a07051bdb0b277455000c3ea777317",
     "test/controls-publication/policy-date-fixture.c": "ff6da04491f0810640a55a0ab746fbf8cd2e29d61806e924e82d49feb46f6009",
@@ -1144,5 +1144,27 @@
       "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0",
       "publication-release.json": "0d19940cfb7fa4d6ae1f8a45dd0816dd25e39599589ed5a22513db4d51e4551d"
     }
+  },
+  "existingPublicationGateApplicability": {
+    "baseRevision": "8bb32a9a7dded922124beec985997f3614e161e9",
+    "productRevision": "7b9a16213203ca4348b48ede1d9e3bd367ee3f37",
+    "scope": "Existing publication readers use the permanent gate without initialization or mode normalization. Guarded exact tests cover normal generated and policy reads, unsuitable or absent gates and live ordinary fixture contention. Default journal writers retain their existing mode.",
+    "previousBindings": {
+      "sourceHashes": {
+        "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
+        "test/controls-publication/native-policy.test.ts": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
+        "src/controls-publication/owner.ts": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7"
+      }
+    },
+    "currentBindings": {
+      "sourceHashes": {
+        "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
+        "test/controls-publication/native-policy.test.ts": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+        "src/controls-publication/owner.ts": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51"
+      }
+    },
+    "guardedTargetedLogSha256": "d031c3f7216bfe038cf947678d4034ad9c79d87ac3296e9e16e0d31200db2ccf",
+    "guardedSeedResultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
+    "proofLimit": "Guarded runtime applicability only. The recorded historical verification identity stays separate."
   }
 }

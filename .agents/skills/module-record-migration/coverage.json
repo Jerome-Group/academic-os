@@ -54,7 +54,7 @@
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
     "src/imports/report.ts": "e97cd66e2df14d7f487bd6b17a696d7f6840affc",
     "src/imports/run-import-status.ts": "58f2e34a7c6d0ba941c3a8ce488418f3ba0c8ab2",
-    "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748",
+    "src/journal-mutation-owner.ts": "64477873cea3e2636ee2aa946f0bb61e2a010c3a",
     "src/migration/activate-module-records.ts": "be364ed28d1b5a679d3af2a58d213074a456b52e",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
     "src/migration/record-activation-plan.ts": "dbc32eecd36b31412d8836042fb3c23c8563022e",
@@ -227,5 +227,23 @@
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
       "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0"
     }
+  },
+  "existingPublicationGateApplicability": {
+    "baseRevision": "8bb32a9a7dded922124beec985997f3614e161e9",
+    "productRevision": "7b9a16213203ca4348b48ede1d9e3bd367ee3f37",
+    "scope": "Default journal-owner option, with ordinary compiled workflow compatibility. Existing historical proof retains its original identity.",
+    "previousBindings": {
+      "sourceBlobs": {
+        "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748"
+      }
+    },
+    "currentBindings": {
+      "sourceBlobs": {
+        "src/journal-mutation-owner.ts": "64477873cea3e2636ee2aa946f0bb61e2a010c3a"
+      }
+    },
+    "guardedTargetedLogSha256": "d031c3f7216bfe038cf947678d4034ad9c79d87ac3296e9e16e0d31200db2ccf",
+    "guardedSeedResultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
+    "proofLimit": "Guarded runtime applicability only. The recorded historical verification identity stays separate."
   }
 }

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
   chmod,
+  lstat,
   mkdir,
+  readdir,
   readFile,
   rename,
   stat,
@@ -19,9 +21,157 @@ import {
   encodePublication,
   sha256,
 } from "../../src/controls-publication/codec.js";
+import { withJournalMutationOwner } from "../../src/journal-mutation-owner.js";
+import { publicationFixture } from "./fixtures.js";
 import { fixture, raw, repository } from "./native-policy-fixture.js";
 
 const base = "b81c7635a8122f11cd2e174842b036e8584ecbb3";
+
+it("inspects generated controls and retries settled policy through an unchanged existing gate", {
+  skip: process.platform !== "darwin",
+  timeout: 180000,
+}, async (context) => {
+  const f = await fixture("existing-read-gate");
+  context.diagnostic(`Retained existing read gate fixture ${f.root}`);
+  const gateDirectory = join(f.anchor, "journal-ownership");
+  function controls(...args: string[]) {
+    const result = f.command([join(f.host, "publication.mjs"), ...args]);
+    const value: unknown = JSON.parse(result.stdout);
+    assert.ok(isRecord(value));
+    return { status: result.status, value };
+  }
+  function inspect(candidateId: string) {
+    return controls("inspect-candidate", "--candidate", candidateId);
+  }
+  function create() {
+    return controls(
+      "create-generated-candidate",
+      "--request",
+      "owned-candidate",
+      "--identity",
+      f.identityPath,
+    );
+  }
+  const missing = inspect(`candidate-${"0".repeat(64)}`);
+  assert.equal(missing.status, 2);
+  assert.equal(missing.value.code, "unknown-candidate");
+  await assert.rejects(lstat(gateDirectory), { code: "ENOENT" });
+
+  const request = await f.request();
+  const installed = await f.run("install-native-source-policy", request);
+  assert.equal(installed.status, 0, JSON.stringify(installed.value));
+  const created = create();
+  assert.equal(created.status, 0, JSON.stringify(created.value));
+  assert.ok(isRecord(created.value.candidate));
+  const { candidateId } = created.value.candidate;
+  assert.ok(typeof candidateId === "string");
+  const bundle = join(f.root, "inputs/bundle.json");
+  await writeFile(bundle, publicationFixture().bundleBytes);
+  const published = controls(
+    "publish-generation",
+    "--request",
+    "owned-publication",
+    "--candidate",
+    candidateId,
+    "--bundle",
+    bundle,
+    "--expect-absent",
+  );
+  assert.equal(published.status, 0, JSON.stringify(published.value));
+
+  const entries = await readdir(gateDirectory);
+  assert.equal(entries.length, 1);
+  const gateName = entries[0];
+  assert.ok(gateName && gateName.endsWith(".sqlite"));
+  const gatePath = join(gateDirectory, gateName);
+  async function metadata(path: string) {
+    const {
+      dev,
+      ino,
+      nlink,
+      uid,
+      gid,
+      mode,
+      size,
+      birthtimeNs,
+      mtimeNs,
+      ctimeNs,
+    } = await lstat(path, { bigint: true });
+    return {
+      dev,
+      ino,
+      nlink,
+      uid,
+      gid,
+      mode,
+      size,
+      birthtimeNs,
+      mtimeNs,
+      ctimeNs,
+    };
+  }
+  async function snapshot() {
+    return {
+      gate: await metadata(gatePath),
+      directory: await metadata(gateDirectory),
+      entries: await readdir(gateDirectory),
+      ledger: await readFile(f.ledger),
+    };
+  }
+
+  const before = await snapshot();
+  assert.equal(before.gate.mode & 0o777n, 0o600n);
+  assert.equal(before.gate.size, 0n);
+  const inspected = inspect(candidateId);
+  assert.equal(inspected.status, 0, JSON.stringify(inspected.value));
+  assert.equal(inspected.value.kind, "inspected");
+  assert.deepEqual(inspect(candidateId).value, inspected.value);
+  const retried = await f.run("retry-native-source-policy", request.requestId);
+  assert.equal(retried.status, 0, JSON.stringify(retried.value));
+  assert.deepEqual(retried.value, installed.value);
+  assert.deepEqual(await snapshot(), before);
+
+  const held = await withJournalMutationOwner(
+    { stateRoot: f.anchor, journalPath: f.ledger },
+    async () => {
+      const heldGate = await snapshot();
+      const reader = inspect(candidateId);
+      assert.equal(reader.status, 2);
+      assert.equal(reader.value.code, "busy");
+      const policy = await f.run(
+        "retry-native-source-policy",
+        request.requestId,
+      );
+      assert.equal(policy.status, 2);
+      assert.equal(policy.value.code, "busy");
+      assert.deepEqual(await snapshot(), heldGate);
+    },
+  );
+  assert.equal(held.kind, "owned");
+
+  await chmod(gatePath, 0o640);
+  const unsuitable = await snapshot();
+  const refused = inspect(candidateId);
+  assert.equal(refused.status, 2);
+  assert.equal(refused.value.code, "unsafe-namespace");
+  const refusedPolicy = await f.run(
+    "retry-native-source-policy",
+    request.requestId,
+  );
+  assert.equal(refusedPolicy.status, 2);
+  assert.equal(refusedPolicy.value.code, "unsafe-namespace");
+  assert.deepEqual(await snapshot(), unsuitable);
+
+  assert.equal(create().status, 0);
+  assert.equal((await metadata(gatePath)).mode & 0o777n, 0o600n);
+  await unlink(gatePath);
+  const absent = inspect(candidateId);
+  assert.equal(absent.status, 2);
+  assert.equal(absent.value.code, "unknown-candidate");
+  await assert.rejects(lstat(gatePath), { code: "ENOENT" });
+  assert.deepEqual(await readdir(gateDirectory), []);
+  assert.deepEqual(await readFile(f.ledger), before.ledger);
+});
 
 it("installs, updates and retries exact policy receipts through host and extracted deployment entrypoints", {
   skip: process.platform !== "darwin",

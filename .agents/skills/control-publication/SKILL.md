@@ -44,6 +44,11 @@ Read runtime process-group evidence at the individual fixture boundary.
 `model-only`, `failed` and `bug` are incomplete outcomes and exit nonzero.
 A `bug` result preserves a current-code counterexample. Never relabel it a passed gate.
 
+Run `npm run control-publication:check -- --model-only` for current source navigation and
+the bounded models. This route checks the Seed applicability files against the active guarded
+map. The receipt records the archived Seed and publication revisions separately, with archived
+publication navigation pending. A complete publication result still requires its historical binding.
+
 Read every TLA+ result with pstack `/statechart`.
 Explain the shortest failing path in the product's words and compare it to the retained compiled schedule.
 Explain the successful state flow even when a separate property fails.

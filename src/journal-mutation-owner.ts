@@ -10,13 +10,14 @@ import {
   sep,
 } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 
 export type JournalMutationResult<T> =
   | { kind: "owned"; value: T }
   | { kind: "refused"; reason: "busy" | "unavailable"; evidence: string };
 
 export async function withJournalMutationOwner<T>(
-  input: { stateRoot: string; journalPath: string },
+  input: { stateRoot: string; journalPath: string; existingOnly?: boolean },
   run: (canonicalJournalPath: string) => Promise<T>,
 ): Promise<JournalMutationResult<T>> {
   let database: DatabaseSync;
@@ -39,9 +40,10 @@ export async function withJournalMutationOwner<T>(
     journalPath = join(stateRoot, journalRelative);
     await requireCanonicalAncestry(stateRoot, journalPath);
     const directory = join(stateRoot, "journal-ownership");
-    await mkdir(directory, { mode: 0o700 }).catch((error: unknown) => {
-      if (!hasCode(error, "EEXIST")) throw error;
-    });
+    if (!input.existingOnly)
+      await mkdir(directory, { mode: 0o700 }).catch((error: unknown) => {
+        if (!hasCode(error, "EEXIST")) throw error;
+      });
     const parent = await lstat(directory);
     if (
       !parent.isDirectory() ||
@@ -58,12 +60,15 @@ export async function withJournalMutationOwner<T>(
         .update(join(dirname(journalPath), basename(journalPath).toLowerCase()))
         .digest("hex")}.sqlite`,
     );
-    await requireSidecar(sidecar);
+    await requireSidecar(sidecar, input.existingOnly);
+    const location = input.existingOnly
+      ? `${pathToFileURL(sidecar).href}?mode=rw`
+      : sidecar;
     // Ordinary descriptor closes can cancel SQLite's POSIX locks in this process.
-    database = new DatabaseSync(sidecar, { timeout: 0 });
+    database = new DatabaseSync(location, { timeout: 0 });
     try {
-      await requireSidecar(sidecar);
-      await chmod(sidecar, 0o600);
+      await requireSidecar(sidecar, input.existingOnly);
+      if (!input.existingOnly) await chmod(sidecar, 0o600);
     } catch (error) {
       database.close();
       throw error;
@@ -76,6 +81,8 @@ export async function withJournalMutationOwner<T>(
     };
   }
   try {
+    // The lock-only transaction keeps its rollback journal in memory.
+    if (input.existingOnly) database.exec("PRAGMA journal_mode = MEMORY");
     database.exec("BEGIN IMMEDIATE");
   } catch (error) {
     database.close();
@@ -134,7 +141,10 @@ async function requireCanonicalAncestry(
   }
 }
 
-async function requireSidecar(path: string): Promise<void> {
+async function requireSidecar(
+  path: string,
+  existingOnly = false,
+): Promise<void> {
   try {
     const metadata = await lstat(path);
     if (
@@ -143,13 +153,15 @@ async function requireSidecar(path: string): Promise<void> {
       metadata.nlink !== 1 ||
       metadata.size !== 0 ||
       (metadata.mode & 0o7000) !== 0 ||
-      ![0o600, 0o640, 0o644].includes(metadata.mode & 0o777)
+      !(existingOnly ? [0o600] : [0o600, 0o640, 0o644]).includes(
+        metadata.mode & 0o777,
+      )
     )
       throw new Error(
         "Journal ownership sidecar is not an ordinary empty private file.",
       );
   } catch (error) {
-    if (!hasCode(error, "ENOENT")) throw error;
+    if (existingOnly || !hasCode(error, "ENOENT")) throw error;
   }
 }
 

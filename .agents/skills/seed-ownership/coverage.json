@@ -109,9 +109,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "productRevision": "7b9a16213203ca4348b48ede1d9e3bd367ee3f37",
     "scope": "guarded current ownership and bounded model sensitivity",
-    "resultsSha256": "679cc26c3e305328f0462d6d4f5213791ddfc890dd464a4181ba95fdb7a6e54e",
+    "resultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,
@@ -127,7 +127,7 @@
       "src/mounted/seed-operation-journal.ts": "3186e68ed9703189e767f55e5f6a9e8d0ccf15bed5adc615cc57ef04bd503106",
       "src/mounted/seed-target-state.ts": "da054df2cd7441b7f700b4aefad36028f1acda3ff07edc257304b465e16141b3",
       "src/mounted/seed-ownership.ts": "9228e89919dc7d0dc0b6159c089497f9f177f9aa36d45611d2832545470687f2",
-      "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
+      "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
       "src/repair/execute-repair.ts": "c9faf3c0085fdf6e217a2f445b121be1ff73cc3a5b1e021827d01df4518eb820",
       "src/repair/repair-journal.ts": "f3952080ee6e52ea3f7dc21d9b02915fb49ead456048d50a554b06b8efd7ee90",
       "src/repair/index.ts": "1a2bbe5b0697f9524d3221a914f977e0d06aebd0c641af1fe3c157521a3265aa",

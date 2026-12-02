@@ -1265,8 +1265,8 @@
     }
   },
   "guardedRun": {
-    "productRevision": "a511970c36740d066e5c10bee3aa81efa643d081",
-    "scope": "Current guarded publication, native copy admission and deterministic recovery",
+    "productRevision": "8c0a8c15a28d4dec92cb84b3e9fcc74c92e275a7",
+    "scope": "Current AST-equivalent publication sources. Earlier guarded runtime proof remains historical and is referenced by formattingApplicability.predecessorGuardedRun; current ordinary focused and Full checks are separate.",
     "sourceHashes": {
       ".agents/skills/control-publication/ControlPublication.tla": "b2cef468000c7ff6c372f307aca2463d24c0c117e84d9ad7dd79abf57901b4cd",
       ".agents/skills/control-publication/GeneratedContract9Genesis.tla": "6b4d7ceff9f86cbed425ffb1d9156e6eaa393f70332cce4cebd7f0ecdc11f4ed",
@@ -1307,7 +1307,7 @@
       ".agents/skills/control-publication/view.mjs": "97f34cec1749b5a134cf1ced753e0705dc461e182b4f283fe386774f74d6e774",
       "package.json": "d59f92e978848c9aad2c77175a4f02fa399d7b526e11861bc2e1b3c6eca071f2",
       "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
-      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
+      "scripts/build-control-publication-native.mjs": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-standalone.mjs": "33a973e8cce40c2e20dce6e0757cfb35524cce0184a900dbd46bc840ceb76ea4",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "34bc0dc07339ed6cff3a6f5fa91a79c871c88d57c7900321a009dfb66260b2c4",
+      "src/capabilities/catalog.ts": "d2eee4864483a106705e755a4b2e7deaa1d1a93dadcf1009a3bde3030e8dcdda",
       "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1351,7 +1351,7 @@
       "src/controls-publication/native-acquisition-headroom.ts": "a4bec506b2e16d0a3219dbba55e289f1e5c6278913c7086e97d5b1b6293c7cd6",
       "src/controls-publication/native-blob-history.ts": "a28b2fb0055c5120873bffbd8c89c4408ae6c2e970bff49199bd95eaa519a3ab",
       "src/controls-publication/native-bridge-replay.ts": "af75be29dff9f90e5984e1ef8f1c2b40d3b7b7a1bcb8eb6e673ab59e4a13c1d9",
-      "src/controls-publication/native-contract.ts": "7d12a426260fa3d9109949d0b74570cc235459ffecd3b05bc49b9f1b4a3987a4",
+      "src/controls-publication/native-contract.ts": "fea480c039ec0c033fcb328931a78f1d37bd608cc8cd4857359a116b3dac8cd2",
       "src/controls-publication/native-operation-plan.ts": "fe31c633f4c8da956e0e493802c9ff2fd81ea8ce420b36f2f7be08b1cd842216",
       "src/controls-publication/native-policy-history.ts": "a3385eee26d5be9c7bd1c7f0037ea3c790d1bd7dd27e7b30ff732339315b9539",
       "src/controls-publication/native-policy-persistence.ts": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
@@ -1374,7 +1374,7 @@
       "src/controls-publication/native/payload.cc": "e92d14211abd9c9cb1a840517b044dd7ef9782071cc506750531c62ccab37509",
       "src/controls-publication/native/source.cc": "6bd8aa21b02de91ba8eec3db4f2d32715c5d9a3938fb7b9e784f6dd8ed8e18ed",
       "src/controls-publication/native/source.hpp": "9162b3a4d98d8992a8e0ace6090be7753374b3a768715c74342341d1eee9c950",
-      "src/controls-publication/owner.ts": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
+      "src/controls-publication/owner.ts": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
       "src/controls-publication/publication-plan.ts": "99c678a10503e09ff3e3fbde97bea851bf136fd8ed921641108e39d8606510bd",
       "src/controls-publication/publication-reader.ts": "b62c411856779b5ad7f4ae3ae2c5cd3ffd67f6e64603676ac2ee12bcae98f3da",
       "src/controls-publication/publication-settlement.ts": "68448c796eee1a78d4cc48288b5868d9806eef584d16ecf8fc702d67b5ea49c8",
@@ -1383,7 +1383,7 @@
       "src/controls-publication/replay-allocation.ts": "c815404703c68a185242131c252831a77f4da96c78270b7319bae47a68fabd01",
       "src/controls-publication/runtime-consistency.ts": "b2fd0d53c9960753b2e063b76e531bdd3e10b6796e64c49eda663afb20858729",
       "src/controls-publication/runtime-dependencies.ts": "0cfcd4cd3af1e30d57a2bb92d3453c1767e4f9ebb150d6c4543178056474e22a",
-      "src/controls-publication/schema.ts": "881e9748113e3ee951fb3bcfa2db7c91ad1e317100e01cde26a53c3ebb3c984d",
+      "src/controls-publication/schema.ts": "eb80e0b6b690ae4baede80a5073f80d0f7f02d360a2d493dea2f8218ed6a1ca7",
       "src/controls-publication/schemas/native-artifact-plan-acceptance-3.schema.json": "7023df3c45260d030c42b4a9b58a330145491d232487bccd9ec143ac1e2f95ab",
       "src/controls-publication/schemas/native-source-contract-1.schema.json": "10c909a0f287663357bdac2251ce7d13615b6408b088cbc4deb5250a1bca0583",
       "src/controls-publication/schemas/publication-contract-1.schema.json": "e392f36e2a8c443f492905a9fc255efd02fd9da770f402d215ea3c7c179569ff",
@@ -1565,7 +1565,7 @@
       "test/controls-publication/native-named-placement-preparation.test.ts": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
       "test/controls-publication/native-named-placement-probe.ts": "6b314ae0d72e8b8265d36dcc213cd000dfb8c8d3427c64898183cfce69d011d3",
       "test/controls-publication/native-named-placement-signer.test.ts": "2a3da3c5a470b26a8233d7062740d5b99ebd45bc0063720baba064c347d0e797",
-      "src/controls-publication/native-named-placement-members.ts": "f44c2073dcca1d12f1e1060886a040c6cefceee0d1cd24969662add91804264b",
+      "src/controls-publication/native-named-placement-members.ts": "018e236f8dfb1bc3219845d87f002a9ae74b502cc446a92cdcd5fb9fdf05df76",
       "src/controls-publication/verification-acquisition.ts": "e7ce8f43c6adfec9c28c1109a8ddad54b1ea20f32b55b8413b660c2ca84a4c3d",
       "src/controls-publication/native-named-placement-source-metadata.ts": "7c6f4ccc4d4924dd25999f449e9996ce4e4aa70aef2fcabca91266576087bf17",
       "test/controls-publication/native-named-placement-source-metadata.test.ts": "e4b5532c6c7522d46ea6b5f29f39d2ce58ebce649c4d371a0dde6fbf17ab7264",
@@ -1579,12 +1579,12 @@
       ".agents/skills/control-publication/external-catalog-preflight-ignore-identity.cfg": "7d1077e10a0be5c9f510478b33c88a70ef23e2bd43e175444817b16c5c626b80",
       ".agents/skills/control-publication/external-catalog-preflight.cfg": "06878ca5a216460acc0e18a8f0c804d6a74e942058af47d6bf2ef18199a51912",
       "src/controls-publication/external-catalog-bootstrap.ts": "0d7f89304c07bf366baad2e3ea0efad62d3aefac8d695fda4a71818e55c6dc68",
-      "src/controls-publication/external-catalog.ts": "3735cafa16282cc6ef07cd0c001609cca0ca3ad46981dd62b96be9ca2d2649e1",
+      "src/controls-publication/external-catalog.ts": "adb13321e55099f8422dcdaba45c8a7e41b8b25c0748f63d0c4e1dee788fbcd7",
       "src/controls-publication/native/catalog-lock.cc": "0b1ed43057d3315560691f013b10c4ace373a1ee78986ca1314eae2730441b15",
       "src/controls-publication/native/external-enrollment.cc": "ee0c9da8a715cdfec9ccf9290fe28902cede33da4a1872ce92abb149eff88eb6",
       "src/controls-publication/native/external-enrollment.hpp": "ec7c9035e3df728df3b42baa8c33e2bbc461d1ebc0b7a26ae8ff82406f853535",
       "src/launchd/external-storage-policy.ts": "ca0963a7fbd9699ee8284c5fe8527ac2aa844a6dfeee03c8d995309c256b0fd7",
-      "test/controls-publication/external-catalog.test.ts": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4",
+      "test/controls-publication/external-catalog.test.ts": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120",
       ".agents/skills/control-publication/ExternalCatalogSourceAdmission.tla": "a62d0c0451800de0e8ee50615fff78aecb5ec82dbf7223b324d052d7431c0975",
       ".agents/skills/control-publication/external-catalog-source-admission-chart.mmd": "66d00f7f73562817dc202812162ac5cec8c7839f6d10d6ca165a148e88da1f4f",
       ".agents/skills/control-publication/external-catalog-source-admission-ignore-captured-scope.cfg": "38a82d5e95121d76974d62169a73ac7255586048e20e9bd01179326f284faa1d",
@@ -2130,6 +2130,58 @@
       ".agents/skills/control-publication/code-model-map.json": "a97361a4c87b6cc58401e5a1d8ebfa28f6d6976d967041dd528b917f83c77de5",
       "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
       "src/controls-publication/enrolled-named-placement.ts": "84842bd318271b8e5dfbc3409dc9839c6bc2093102c0170bb34c4c4a0c449550"
+    }
+  },
+  "formattingApplicability": {
+    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
+    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST kinds, semantic scalar properties and flags, plus exact comments/directives. Models and state transitions are unchanged. Historical proof remains historical; no new publication-formal execution is claimed.",
+    "bindings": {
+      "src/capabilities/catalog.ts": {
+        "before": "34bc0dc07339ed6cff3a6f5fa91a79c871c88d57c7900321a009dfb66260b2c4",
+        "after": "d2eee4864483a106705e755a4b2e7deaa1d1a93dadcf1009a3bde3030e8dcdda",
+        "algorithm": "sha256"
+      },
+      "test/controls-publication/external-catalog.test.ts": {
+        "before": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4",
+        "after": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120",
+        "algorithm": "sha256"
+      },
+      "src/controls-publication/external-catalog.ts": {
+        "before": "3735cafa16282cc6ef07cd0c001609cca0ca3ad46981dd62b96be9ca2d2649e1",
+        "after": "adb13321e55099f8422dcdaba45c8a7e41b8b25c0748f63d0c4e1dee788fbcd7",
+        "algorithm": "sha256"
+      },
+      "scripts/build-control-publication-native.mjs": {
+        "before": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
+        "after": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
+        "algorithm": "sha256"
+      },
+      "src/controls-publication/native-contract.ts": {
+        "before": "7d12a426260fa3d9109949d0b74570cc235459ffecd3b05bc49b9f1b4a3987a4",
+        "after": "fea480c039ec0c033fcb328931a78f1d37bd608cc8cd4857359a116b3dac8cd2",
+        "algorithm": "sha256"
+      },
+      "src/controls-publication/native-named-placement-members.ts": {
+        "before": "f44c2073dcca1d12f1e1060886a040c6cefceee0d1cd24969662add91804264b",
+        "after": "018e236f8dfb1bc3219845d87f002a9ae74b502cc446a92cdcd5fb9fdf05df76",
+        "algorithm": "sha256"
+      },
+      "src/controls-publication/owner.ts": {
+        "before": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
+        "after": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+        "algorithm": "sha256"
+      },
+      "src/controls-publication/schema.ts": {
+        "before": "881e9748113e3ee951fb3bcfa2db7c91ad1e317100e01cde26a53c3ebb3c984d",
+        "after": "eb80e0b6b690ae4baede80a5073f80d0f7f02d360a2d493dea2f8218ed6a1ca7",
+        "algorithm": "sha256"
+      }
+    },
+    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b",
+    "predecessorGuardedRun": {
+      "productRevision": "a511970c36740d066e5c10bee3aa81efa643d081",
+      "coverageGitBlob": "1b6cbce6fdd724297e6f0211e3fc0ebe3acd62df",
+      "guardedRunSha256": "e7e90cbe65502e8c4dd94fbd4e016ecaf7186021a5ea7730fdde1309639bcf70"
     }
   }
 }

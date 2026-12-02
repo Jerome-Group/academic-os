@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+    "src/capabilities/catalog.ts": "ee4c35f9673d47ffaa8e97614d25028aadf1dcb0",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -348,5 +348,17 @@
     },
     "privateFormalReplaySha256": "ad6982bf724bc63ba1aac29ddfbe88ba56750785ecce3a2ba627daac7538476c",
     "privateCompiledEvidenceSha256": "2a350e953e50ae4a905280a53048e48df08eb01b7b2a71ee4c2c6076e5f7a4bd"
+  },
+  "formattingApplicability": {
+    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
+    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
+    "bindings": {
+      "src/capabilities/catalog.ts": {
+        "before": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+        "after": "ee4c35f9673d47ffaa8e97614d25028aadf1dcb0",
+        "algorithm": "gitBlob"
+      }
+    },
+    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b"
   }
 }

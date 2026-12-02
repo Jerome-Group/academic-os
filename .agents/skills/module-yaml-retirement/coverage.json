@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
-    "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+    "src/capabilities/catalog.ts": "ee4c35f9673d47ffaa8e97614d25028aadf1dcb0",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -173,5 +173,17 @@
       "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446"
     },
     "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
+  },
+  "formattingApplicability": {
+    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
+    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
+    "bindings": {
+      "src/capabilities/catalog.ts": {
+        "before": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+        "after": "ee4c35f9673d47ffaa8e97614d25028aadf1dcb0",
+        "algorithm": "gitBlob"
+      }
+    },
+    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b"
   }
 }

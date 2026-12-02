@@ -11,14 +11,14 @@
     "src/controls-publication/index.ts": "1b0522ee120b9579149c88d9d9ed7020bb8123e5",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "72d5d1efac87ae437c84d9cad769dd540c2c2ee6",
-    "src/controls-publication/schema.ts": "263add260ae067016b38f7a0316939f13a412620",
+    "src/controls-publication/schema.ts": "f52788d20010c3b7ea50e0ef0ffcdf605fd376be",
     "src/controls-publication/schemas/native-source-contract-1.schema.json": "f39c0996ad5c601ef60317e081d89e4310792a17",
     "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/migration/archived-controller-projections.ts": "8ca27e71e5f644da025450eeb23cad99db8ed738",
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+    "src/capabilities/catalog.ts": "ee4c35f9673d47ffaa8e97614d25028aadf1dcb0",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -286,5 +286,22 @@
       "src/controls-publication/runtime-consistency.ts": "72d5d1efac87ae437c84d9cad769dd540c2c2ee6"
     },
     "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
+  },
+  "formattingApplicability": {
+    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
+    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
+    "bindings": {
+      "src/capabilities/catalog.ts": {
+        "before": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+        "after": "ee4c35f9673d47ffaa8e97614d25028aadf1dcb0",
+        "algorithm": "gitBlob"
+      },
+      "src/controls-publication/schema.ts": {
+        "before": "263add260ae067016b38f7a0316939f13a412620",
+        "after": "f52788d20010c3b7ea50e0ef0ffcdf605fd376be",
+        "algorithm": "gitBlob"
+      }
+    },
+    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b"
   }
 }

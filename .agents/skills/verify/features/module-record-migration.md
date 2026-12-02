@@ -17,6 +17,12 @@ before a migration. The preview prints paths and checksums and leaves the record
 
 Use `migration records --root <module-root> --json` against an ordinary Module directory.
 Select the Module code as the root basename.
+For a canonical Definition preview, add `--canonical-definition --source-sha256 <sha256>`
+and `--identity <module-identity-json>`. Use the exact archived legacy Definition digest.
+Check the proposed Definition, retained-original locator, citation links and unresolved
+citations, including older importer-interior paths kept as text. The report asserts the archived
+declarations. It leaves qualified evidence, complete graph validation and publication to the later
+admission steps. Keep the report private.
 For a private Textbook Register stage, look up `migration stage-textbook` with
 `capabilities index --action "migration stage-textbook" --json`. Use an existing mode 0700
 directory outside the Module and repository. Allow the stage to retain its original YAML

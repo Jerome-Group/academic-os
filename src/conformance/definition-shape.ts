@@ -50,13 +50,32 @@ export function validateDefinitionShape(
   value: Record<string, unknown>,
   identity: ValidatedDefinition | undefined,
 ): string[] {
+  return validateDefinitionFields(
+    value,
+    identity,
+    declaredImporterRoots(value.sources),
+  );
+}
+
+export function validateArchivedDefinitionShape(
+  value: Record<string, unknown>,
+  identity: ValidatedDefinition,
+): string[] {
+  return validateDefinitionFields(value, identity, undefined);
+}
+
+function validateDefinitionFields(
+  value: Record<string, unknown>,
+  identity: ValidatedDefinition | undefined,
+  currentCitationRoots: readonly string[] | undefined,
+): string[] {
   return [
     ...validateDeclaredFields(value),
     ...validatePortableValues(value),
     ...validateIdentityAndOffering(value, identity),
     ...validateStructure(value.structure),
     ...validateSources(value.sources),
-    ...validateEvidence(value.evidence, declaredImporterRoots(value.sources)),
+    ...validateEvidence(value.evidence, currentCitationRoots),
     ...validateExceptions(value.exceptions),
   ];
 }
@@ -448,7 +467,10 @@ function citationRepair(source: string): string {
     : `the file name ${name}`;
 }
 
-function validateEvidence(value: unknown, roots: readonly string[]): string[] {
+function validateEvidence(
+  value: unknown,
+  currentCitationRoots: readonly string[] | undefined,
+): string[] {
   if (!isRecord(value)) return ["evidence must be a mapping."];
   const problems: string[] = [];
   for (const [name, item] of Object.entries(value)) {
@@ -463,7 +485,10 @@ function validateEvidence(value: unknown, roots: readonly string[]): string[] {
       );
       continue;
     }
-    if (citesImporterInterior(item.source, roots)) {
+    if (
+      currentCitationRoots &&
+      citesImporterInterior(item.source, currentCitationRoots)
+    ) {
       problems.push(
         `evidence.${name}.source walks into the importer's interior; cite ${citationRepair(item.source)}.`,
       );

@@ -1,0 +1,21 @@
+---
+title: "Canonical Definition preview"
+---
+stateDiagram-v2
+  s0: Awaiting legacy inputs
+  s1: Inputs cannot produce a Definition
+  s2: Exact legacy Definition and identity
+  s3: Preview refused
+  s4: Canonical Definition projected
+  s5: An input changed
+  s6: Closing observations match
+  s7: Unadmitted preview returned
+  [*] --> s0
+  s0 --> s1: observe Definition, identity and competing paths
+  s0 --> s2: observe Definition, identity and competing paths
+  s1 --> s3: refuse invalid inputs
+  s2 --> s4: validate and project
+  s4 --> s5: reread inputs
+  s4 --> s6: reread inputs
+  s5 --> s3: refuse changed inputs
+  s6 --> s7: return Definition and proposed evidence

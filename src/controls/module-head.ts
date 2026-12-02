@@ -54,7 +54,9 @@ export function readModuleHead(file: ControlObservation): ModuleHeadRead {
       diagnostic(
         "unsupported-control-schema",
         file.path,
-        `Unsupported referenced schema ${JSON.stringify(String(schema))}.`,
+        typeof schema === "string"
+          ? `Unsupported referenced schema ${JSON.stringify(schema)}.`
+          : "Module head schema must be a string.",
         "Use a supported Module head or install a reviewed compatible reader.",
       ),
     );

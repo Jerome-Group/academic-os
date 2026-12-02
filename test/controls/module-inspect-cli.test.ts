@@ -118,6 +118,22 @@ describe("read-only module inspection through the compiled CLI", () => {
     assert.ok(generation);
     const scenarios = [
       {
+        files: contract9Fixture(moduleDataFixture(), {
+          $schema: { toString: null },
+        }),
+        code: "unsupported-control-schema",
+      },
+      {
+        files: contract9Fixture(
+          moduleDataFixture().map((item) =>
+            item.path === generationPath
+              ? file(generationPath, '{"$schema":{"toString":null}}\n')
+              : item,
+          ),
+        ),
+        code: "unsupported-control-schema",
+      },
+      {
         files: contract9Fixture(moduleDataFixture(), { contractVersion: 8 }),
         code: "invalid-control-schema",
       },

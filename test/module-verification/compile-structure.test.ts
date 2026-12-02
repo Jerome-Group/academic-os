@@ -38,6 +38,8 @@ import {
   valueBinding,
 } from "../../src/module-verification/packets.js";
 import { fixtureContent } from "../../src/module-verification/synthetic-fixtures.js";
+import { generationPath, headPath } from "../controls/fixtures.js";
+import { contract9Fixture } from "../controls/module-data-fixtures.js";
 import {
   verificationControls,
   verificationFixture,
@@ -282,15 +284,39 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       ...draft,
       admission: { kind: "isolated-synthetic/1", fixtureManifest: bound },
     };
+    const contract9 = contract9Fixture(selected);
+    const contract9Draft = parseVerification<SnapshotPacket>(
+      {
+        ...draft,
+        selectedFiles: contract9.map(({ path, bytes }) =>
+          logicalFile(path, bytes),
+        ),
+      },
+      "SnapshotPacket",
+    );
+    const contract9Manifest = fixtureContent(contract9Draft);
+    const contract9Binding = valueBinding(contract9Manifest);
+    const contract9Packet: SnapshotPacket = {
+      ...contract9Draft,
+      admission: {
+        kind: "isolated-synthetic/1",
+        fixtureManifest: contract9Binding,
+      },
+    };
     await mkdir(fixtures, { mode: 0o700 });
     await writeFile(
       join(fixtures, "accepted-manifests.json"),
-      encodeCanonicalJson([bound]),
+      encodeCanonicalJson([bound, contract9Binding]),
       { flag: "wx" },
     );
     await writeFile(
       join(fixtures, bound.byteSha256 + ".json"),
       encodeCanonicalJson(manifest),
+      { flag: "wx" },
+    );
+    await writeFile(
+      join(fixtures, `${contract9Binding.byteSha256}.json`),
+      encodeCanonicalJson(contract9Manifest),
       { flag: "wx" },
     );
     const command = [
@@ -316,6 +342,28 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     assert.equal(result.kind, "compiled");
     if (result.kind !== "compiled") throw new Error("Fixture kit is missing.");
     const kit = result.kit;
+    const compiledContract9: CompileResult = JSON.parse(
+      compile(contract9Packet),
+    );
+    if (compiledContract9.kind !== "compiled")
+      assert.fail(JSON.stringify(compiledContract9));
+    const contract9Head = contract9.find(({ path }) => path === headPath);
+    const contract9Generation = contract9.find(
+      ({ path }) => path === generationPath,
+    );
+    assert.ok(contract9Head && contract9Generation);
+    assert.deepEqual(
+      compiledContract9.kit.plan.selectedHead,
+      binding(contract9Head.bytes),
+    );
+    assert.deepEqual(
+      compiledContract9.kit.plan.selectedGeneration,
+      binding(contract9Generation.bytes),
+    );
+    assert.notDeepEqual(
+      compiledContract9.kit.plan.selectedHead,
+      kit.plan.selectedHead,
+    );
     assert.ok(
       kit.plan.prerequisites.some(({ kind }) => kind === "missing-subject"),
     );

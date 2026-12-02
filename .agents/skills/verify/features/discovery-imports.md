@@ -23,6 +23,9 @@ An agent discovers supported actions and reads importer lifecycle, counts and fr
 
 Use CLI `module inspect --root <physical-module-root>` or `module inspect --config <private-config>` with an explicit configured target.
 Use `module validate --root <candidate-module-root> --json` for a separate full data candidate. Legacy and identity-only candidates refuse validation while remaining inspectable.
+Canonical readers accept Contract 8 and Contract 9 heads. Contract 9 requires the
+exact full schema 2 generation and its 18 controls. Check the selected bytes and
+require refusal for an inconsistent head or a changed generation.
 Use CLI `config validate --config <configuration-file>` for a read-only schema check.
 Use CLI `naming plan --input <private-json> --json` for naming proposals. The discovery workflow also
 drives configured Operations through local HTTP with the official MCP SDK.

@@ -81,6 +81,9 @@ its canonical digest. Identify the graph evidence entries retaining the whole Co
 selector and selected records. Use null for an absent optional source role. Preserve the
 proposal's evidence IDs for the individual Context byte ranges.
 
+The destination accepts a complete Contract 8 or 9 generation under its matching head.
+Use a Contract 9 destination to check the shared strict head reader and exact byte binding.
+
 Check the returned digests and unadmitted authority. Preserve both roots. Drive the refusal
 cases and model from the [transition check proof](../../module-record-migration/SKILL.md#context-transition-check).
 

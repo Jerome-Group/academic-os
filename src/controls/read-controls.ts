@@ -325,9 +325,7 @@ function decode(
     return undefined;
   }
   if (isRecord(parsed.value) && parsed.value.$schema !== expectedSchema)
-    diagnostics.push(
-      unsupportedSchema(file.path, String(parsed.value.$schema)),
-    );
+    diagnostics.push(unsupportedSchema(file.path, parsed.value.$schema));
   return parsed.value;
 }
 
@@ -369,11 +367,13 @@ function identityConflict(path: string, message: string): ControlDiagnostic {
     "Resolve the aggregate and target identity conflict explicitly before reading controls.",
   );
 }
-function unsupportedSchema(path: string, schema: string): ControlDiagnostic {
+function unsupportedSchema(path: string, schema: unknown): ControlDiagnostic {
   return diagnostic(
     "unsupported-control-schema",
     path,
-    `Unsupported referenced schema ${JSON.stringify(schema)}.`,
+    typeof schema === "string"
+      ? `Unsupported referenced schema ${JSON.stringify(schema)}.`
+      : "Referenced schema must be a string.",
     "Use a schema supported by this installed reader or install a reviewed compatible reader; legacy fallback is disabled.",
   );
 }

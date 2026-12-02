@@ -150,7 +150,7 @@ export const cliCapabilities: Capability[] = [
     usage: [verificationCliUsage.compile],
     prerequisites: moduleVerificationPrerequisites,
     reads: [
-      "supplied synthetic snapshot and fixed installed release and manifest",
+      "supplied synthetic Contract 8 or 9 snapshot and fixed installed release and manifest",
     ],
     result:
       "Deterministic structural kit or refusal as JSON. The kit includes a detached doctor and declared checks. Compilation writes no files or readiness records.",
@@ -333,7 +333,7 @@ export const cliCapabilities: Capability[] = [
     prerequisites: [
       "Node >=24",
       "npm ci && npm run build",
-      "complete isolated candidate module-data generation2",
+      "complete isolated candidate with a Contract 8 or 9 head and module-data generation schema 2",
     ],
     reads: [
       "safe candidate control bytes; selected byte hashes; closed module graph",
@@ -717,7 +717,9 @@ export const cliCapabilities: Capability[] = [
       buildPrerequisite,
       "physical module root or explicit configured target",
     ],
-    reads: ["safe mounted control bytes; immutable canonical references"],
+    reads: [
+      "safe mounted controls, including Contract 8 and 9 heads and immutable canonical references",
+    ],
     result:
       "Detected legacy or canonical shape, exact selected byte hashes, typed data and explicit unsupported capabilities; identity-only reads remain partial; refusal exits 2; no writes.",
     options: {

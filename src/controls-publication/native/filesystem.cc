@@ -767,8 +767,24 @@ static void requireNamedPlacementDonor(
 
 static std::vector<std::unique_ptr<Descriptor>> openNamedPlacementEndpoints(
     const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
-    const std::shared_ptr<Handle>& target, const Identity& expected) {
+    const std::shared_ptr<Handle>& target, const Identity& expected,
+    [[maybe_unused]] size_t length, [[maybe_unused]] const std::string& digest,
+    [[maybe_unused]] const PairedNamedPlacementAttributes* paired = nullptr) {
   guardNamedDonorEnvelope(interval, source);
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  const auto& member = enrolledNamedLeaf(interval, target);
+  std::vector<std::string> path;
+  for (const auto& part : source.path) path.push_back(part.name);
+  if (path != member.source || length != member.byteLength || digest != member.digest ||
+      (paired != nullptr) != member.paired.has_value())
+    fail("unsafe-ancestry");
+  if (paired &&
+      (paired->quarantine.byteLength != member.paired->quarantine.byteLength ||
+       paired->quarantine.sha256 != member.paired->quarantine.sha256 ||
+       paired->lastUse.byteLength != member.paired->lastUse.byteLength ||
+       paired->lastUse.sha256 != member.paired->lastUse.sha256))
+    fail("unsafe-ancestry");
+#endif
   guardInterval(interval, target);
   requireIdentity(target->object, expected);
   const auto sources = source.envelope->parent;
@@ -844,14 +860,7 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
                             const std::shared_ptr<Handle>& target,
                             const Identity& expected, size_t length,
                             const std::string& digest) {
-#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
-  const auto& member = enrolledNamedLeaf(interval, target);
-  std::vector<std::string> sourcePath;
-  for (const auto& part : source.path) sourcePath.push_back(part.name);
-  if (sourcePath != member.source || length != member.byteLength || digest != member.digest)
-    fail("unsafe-ancestry");
-#endif
-  const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
+  const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected, length, digest);
   copyHeldNamedPlacementData(interval, descriptors.back()->fd, target, length, digest, [&] {
     requireNamedPlacementDonor(interval, source, descriptors, length, [&](int fd) {
       if (namedPlacementProvenance(fd) != source.ambientProvenance)
@@ -976,7 +985,9 @@ static size_t writeStagedNamedPlacementPair(
     const PairedNamedPlacementValue& quarantine, const PairedNamedPlacementValue& lastUse,
     const struct timespec* stageBodyAndTime) {
   requirePairedNamedBounds(quarantine, lastUse);
-  const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
+  const PairedNamedPlacementAttributes pair{quarantine, lastUse};
+  const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected,
+                                                        length, digest, &pair);
   if ((!stageBodyAndTime && !insideNamedPlacementStage(interval, target, 1)) ||
       source.path.back().modifiedNs != modifiedNs) fail("unsafe-ancestry");
   guardInterval(interval, target->parent);
@@ -1003,6 +1014,10 @@ static size_t writeStagedNamedPlacementPair(
   if (stageBodyAndTime && initialAttributes.quarantine.empty() && initialAttributes.lastUse.empty()) {
     copyHeldNamedPlacementData(interval, donorFd, target, length, digest, requireDonor,
                                "after-paired-named-placement-stream-write");
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+    interval->namedVerifiedLeaf = target->object;
+    interval->namedVerifiedModified = source.path.back().modifiedNs;
+#endif
     setNamedPlacementTime(interval, target, expected, *stageBodyAndTime);
     sync(interval, target);
     sync(interval, target->parent);

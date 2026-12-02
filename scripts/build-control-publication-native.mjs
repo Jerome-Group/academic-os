@@ -638,6 +638,40 @@ if (catalogEnrollment !== undefined) {
         throw new Error("Invalid fixed named placement path.");
       return `{${path.map(catalogStringLiteral).join(",")}}`;
     }
+    function requirePairedValue(value) {
+      if (
+        !value ||
+        typeof value !== "object" ||
+        Object.keys(value).length !== 3 ||
+        value.kind !== "quarantine-and-last-use" ||
+        !value.quarantine ||
+        typeof value.quarantine !== "object" ||
+        Object.keys(value.quarantine).length !== 2 ||
+        !Number.isSafeInteger(value.quarantine.byteLength) ||
+        value.quarantine.byteLength < 1 ||
+        value.quarantine.byteLength > 4096 ||
+        typeof value.quarantine.sha256 !== "string" ||
+        !/^[a-f0-9]{64}$/u.test(value.quarantine.sha256) ||
+        !value.lastUse ||
+        typeof value.lastUse !== "object" ||
+        Object.keys(value.lastUse).length !== 2 ||
+        value.lastUse.byteLength !== 16 ||
+        typeof value.lastUse.sha256 !== "string" ||
+        !/^[a-f0-9]{64}$/u.test(value.lastUse.sha256)
+      )
+        throw new Error("Invalid fixed paired source metadata.");
+      return (
+        "PairedNamedPlacementAttributes{" +
+        "{" +
+        value.quarantine.byteLength +
+        "," +
+        JSON.stringify(value.quarantine.sha256) +
+        "}," +
+        "{16," +
+        JSON.stringify(value.lastUse.sha256) +
+        "}}"
+      );
+    }
     const compiledGroups = groups.map(({ requestId, members, subtree }) => {
       if (
         !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,95}$/u.test(requestId) ||
@@ -652,8 +686,15 @@ if (catalogEnrollment !== undefined) {
       const leaves = new Set();
       const top = members[0]?.destinationPath?.[0];
       let groupBytes = 0;
+      let pairedCount = 0;
       const compiled = members.map(
-        ({ destinationPath, sourcePath, byteLength, byteSha256 }) => {
+        ({
+          destinationPath,
+          sourcePath,
+          byteLength,
+          byteSha256,
+          pairedMetadata,
+        }) => {
           const destinationBinding = requirePath(destinationPath);
           const sourceBinding = requirePath(sourcePath);
           const folded = collisionKey(destinationPath.join("/"));
@@ -674,7 +715,15 @@ if (catalogEnrollment !== undefined) {
           if (groupBytes > maximumEnrolledNamedGroupBytes)
             throw new Error("Named placement group exceeds its byte budget.");
           leaves.add(folded);
-          return `{${destinationBinding},${sourceBinding},${byteLength},${JSON.stringify(byteSha256)}}`;
+          if (pairedMetadata !== undefined && (!subtree || ++pairedCount !== 1))
+            throw new Error(
+              "Named placement requires a single paired subtree member.",
+            );
+          const paired =
+            pairedMetadata === undefined
+              ? "std::nullopt"
+              : requirePairedValue(pairedMetadata);
+          return `{${destinationBinding},${sourceBinding},${byteLength},${JSON.stringify(byteSha256)},${paired}}`;
         },
       );
       const topKey = collisionKey(top);

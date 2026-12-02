@@ -4,8 +4,11 @@ import { dirname, join } from "node:path";
 import { isRecord } from "../conformance/value-shape.js";
 import { isSafeNativePathComponent } from "../naming/destinations.js";
 import { digest, sha256 } from "./codec.js";
-import { refuse } from "./failure.js";
-import type { PlacementBinding } from "./generated/native-named-placement-3.js";
+import { PublicationFailure, refuse } from "./failure.js";
+import type {
+  NamedPairedSourceMetadata,
+  PlacementBinding,
+} from "./generated/native-named-placement-3.js";
 import type {
   ExternalCatalogLock,
   PublicationNative,
@@ -17,6 +20,7 @@ import {
 } from "./native-named-placement.js";
 import { readNamedPlacementRecord } from "./native-named-placement-contract.js";
 import {
+  metadataSubtreeEncoding,
   placementMembers,
   singletonEncoding,
 } from "./native-named-placement-members.js";
@@ -112,6 +116,39 @@ export async function readRoleInput(
   }
 }
 
+function installedPairedValue(
+  value: unknown,
+): NamedPairedSourceMetadata | undefined {
+  if (value === undefined) return;
+  if (
+    !isRecord(value) ||
+    Object.keys(value).length !== 3 ||
+    value.kind !== "quarantine-and-last-use" ||
+    !isRecord(value.quarantine) ||
+    Object.keys(value.quarantine).length !== 2 ||
+    typeof value.quarantine.byteLength !== "number" ||
+    !Number.isSafeInteger(value.quarantine.byteLength) ||
+    value.quarantine.byteLength < 1 ||
+    value.quarantine.byteLength > 4096 ||
+    typeof value.quarantine.sha256 !== "string" ||
+    !sha.test(value.quarantine.sha256) ||
+    !isRecord(value.lastUse) ||
+    Object.keys(value.lastUse).length !== 2 ||
+    value.lastUse.byteLength !== 16 ||
+    typeof value.lastUse.sha256 !== "string" ||
+    !sha.test(value.lastUse.sha256)
+  )
+    throw new Error("invalid-enrollment");
+  return {
+    kind: "quarantine-and-last-use",
+    quarantine: {
+      byteLength: value.quarantine.byteLength,
+      sha256: value.quarantine.sha256,
+    },
+    lastUse: { byteLength: 16, sha256: value.lastUse.sha256 },
+  };
+}
+
 function requireEnrollment(enrollment: Record<string, unknown>) {
   const recipe = enrollment.namedPlacement;
   if (
@@ -205,10 +242,17 @@ function requireEnrollment(enrollment: Record<string, unknown>) {
           },
           operationOrdinal: member.ordinal,
           operationSha256: member.operationSha256,
+          pairedMetadata: installedPairedValue(member.pairedMetadata) ?? null,
         },
       };
     });
+    const pairedCount = members.filter(
+      ({ binding }) => binding.pairedMetadata !== null,
+    ).length;
+    if (pairedCount > 1 || (pairedCount !== 0 && !group.subtree))
+      throw new Error("invalid-enrollment");
     return {
+      paired: pairedCount === 1,
       requestId: group.requestId,
       operationOrdinal: group.selectedOperationOrdinal,
       operationSha256: group.selectedOperationSha256,
@@ -247,6 +291,7 @@ function checkBinding(
   if (
     binding.requestId !== group.requestId ||
     (binding.encoding !== singletonEncoding) !== group.subtree ||
+    (binding.encoding === metadataSubtreeEncoding) !== group.paired ||
     binding.sourceAdmissionSha256 !== fixed.sourceAdmissionSha256 ||
     binding.sourceReceiptSha256 !== fixed.sourceReceiptSha256 ||
     binding.destinationAdmissionSha256 !== fixed.destinationAdmissionSha256 ||
@@ -260,6 +305,11 @@ function checkBinding(
         body: item.body,
         operationOrdinal: item.operationOrdinal,
         operationSha256: item.operationSha256,
+        pairedMetadata:
+          "sourceMetadata" in item &&
+          item.sourceMetadata.kind === "quarantine-and-last-use"
+            ? item.sourceMetadata
+            : null,
       })),
     ) !== digest(group.members)
   )
@@ -410,7 +460,12 @@ export async function runEnrolledNamedPlacement(input: {
     );
   }
   if (action === "retry")
-    return retryNamedPlacement(group.requestId, context, undefined, owner);
+    return retryNamedPlacement(
+      group.requestId,
+      context,
+      group.paired ? true : undefined,
+      owner,
+    );
   const [template, templateAcceptance] = await Promise.all([
     readRoleInput(fixed.templatePath, fixed.templatePhysical),
     readRoleInput(
@@ -435,6 +490,7 @@ export async function runEnrolledNamedPlacement(input: {
     operationOrdinal: group.operationOrdinal,
     operationSha256: group.operationSha256,
     expectedSourcePathsHex: group.sourcePathsHex,
+    ...(group.paired ? { preservePairedSourceMetadata: true as const } : {}),
     subtree: group.subtree,
     context,
   };
@@ -454,6 +510,11 @@ export async function runEnrolledNamedPlacement(input: {
   const approval = readNamedPlacementRecord(approvalBytes);
   if (approval.kind !== "native-named-placement-intent")
     throw new Error("invalid-enrollment");
-  checkBinding(approval.binding, group, fixed, releaseDigest);
+  try {
+    checkBinding(approval.binding, group, fixed, releaseDigest);
+  } catch (error) {
+    if (!(error instanceof PublicationFailure)) throw error;
+    return error.result;
+  }
   return applyNamedPlacement({ ...request, approvalBytes }, owner);
 }

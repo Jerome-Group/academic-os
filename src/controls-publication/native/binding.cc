@@ -280,6 +280,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     "acquisitionHeadroomSync",
     "observeNamedPlacementFile", "setNamedPlacementTime", "requireNamedPlacementHash",
     "copyNamedPlacementData", "requireNamedPlacementChildren",
+    "observePairedNamedPlacementFile", "stagePairedNamedPlacementFile",
   };
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   constexpr std::string_view allowed[] = {

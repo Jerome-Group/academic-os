@@ -142,6 +142,7 @@ it("refuses ambiguous or out-of-range named placement selection", () => {
         "controls",
         "prepare-enrolled-named-placement",
         ...args,
+        "--json",
       ],
       { encoding: "utf8", timeout: 30_000 },
     );

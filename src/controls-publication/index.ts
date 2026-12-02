@@ -127,22 +127,30 @@ export function createPublicationService(
       });
     },
     async publish(input: PublishInput): Promise<PublishResult> {
+      let request: PublishInput;
       let nativeDraft:
         | { bundle: Contract9NativeEvidenceBundle; aggregate: ModuleAggregate }
         | undefined;
       let ownedEvidence: FrozenBytes | undefined;
       try {
-        requireInputBytes(input.bundleBytes);
+        const bundleBytes = input.bundleBytes;
+        requireInputBytes(bundleBytes);
+        request = {
+          candidateId: input.candidateId,
+          requestId: input.requestId,
+          expectedHead: { ...input.expectedHead },
+          bundleBytes: new Uint8Array(bundleBytes),
+        };
         if (
           !validatePublishInput({
-            candidateId: input.candidateId,
-            requestId: input.requestId,
-            expectedHead: input.expectedHead,
-            inputBytesBase64: freezeBytes(input.bundleBytes).bytesBase64,
+            candidateId: request.candidateId,
+            requestId: request.requestId,
+            expectedHead: request.expectedHead,
+            inputBytesBase64: freezeBytes(request.bundleBytes).bytesBase64,
           })
         )
           return invalid(new Error("Invalid publish input."));
-        const raw = parseBytes(input.bundleBytes, validateBundle);
+        const raw = parseBytes(request.bundleBytes, validateBundle);
         const identity = raw.controls.find(
           (control) => control.role === "module-identity",
         );
@@ -151,8 +159,8 @@ export function createPublicationService(
         const aggregate = moduleAggregate(
           decodeIdentity(Buffer.from(identity.bytes.bytesBase64, "base64")),
         );
-        const bundle = decodeBundle(input.bundleBytes, aggregate);
-        requireGeneratedBundleExpectedHead(bundle, input.expectedHead);
+        const bundle = decodeBundle(request.bundleBytes, aggregate);
+        requireGeneratedBundleExpectedHead(bundle, request.expectedHead);
         if (bundle.schemaVersion === 3) nativeDraft = { bundle, aggregate };
         else generationFiles(bundle, aggregate, "validation-only");
       } catch (error) {
@@ -162,11 +170,14 @@ export function createPublicationService(
       }
       return withPublicationOwner<PublishResult>({
         mutate: true,
-        requestId: input.requestId,
+        requestId: request.requestId,
         requestKind: "publication-plan",
         context,
         validateBeforeSync(store, releaseDigest) {
-          if (!nativeDraft || retainedPlan(store, { ...input, releaseDigest }))
+          if (
+            !nativeDraft ||
+            retainedPlan(store, { ...request, releaseDigest })
+          )
             return;
           const { bundle, aggregate } = nativeDraft;
           ownedEvidence = freezeBytes(
@@ -191,13 +202,13 @@ export function createPublicationService(
               .some(
                 (record) =>
                   record.kind === "settled" &&
-                  record.requestId === input.requestId,
+                  record.requestId === request.requestId,
               )
           )
             return undefined;
-          const candidate = openCandidate(store, input.candidateId);
+          const candidate = openCandidate(store, request.candidateId);
           const plan = freezePlan(store, candidate, {
-            ...input,
+            ...request,
             releaseDigest,
           });
           const receipt = completedReceipt(store, plan);
@@ -217,13 +228,13 @@ export function createPublicationService(
         run: (store, releaseDigest) => {
           reconcilePending(store, releaseDigest);
           recoverPendingCreates(store, releaseDigest);
-          const candidate = openCandidate(store, input.candidateId);
+          const candidate = openCandidate(store, request.candidateId);
           let plan: PublicationPlan;
           try {
             plan = freezePlan(
               store,
               candidate,
-              { ...input, releaseDigest },
+              { ...request, releaseDigest },
               ownedEvidence,
             );
           } catch (error) {

@@ -22,7 +22,10 @@ const preparation = [
   "subtree",
 ];
 const commands = {
-  "prepare-named-placement": preparation,
+  "prepare-named-placement": [
+    ...preparation,
+    "preserve-paired-source-metadata",
+  ],
   "apply-named-placement": [...preparation, "approval"],
   "retry-named-placement": ["json", "request"],
   "inspect-named-placement": [
@@ -67,6 +70,7 @@ export async function runNamedPlacementCommand(
       approval: { type: "string" },
       "settlement-sha256": { type: "string" },
       "source-metadata": { type: "boolean" },
+      "preserve-paired-source-metadata": { type: "boolean" },
     },
   });
   if (Object.keys(values).some((key) => !commands[command].includes(key)))
@@ -129,6 +133,9 @@ export async function runNamedPlacementCommand(
         "template-acceptance-sha256",
       ),
       subtree: values.subtree === true,
+      ...(values["preserve-paired-source-metadata"]
+        ? { preservePairedSourceMetadata: true as const }
+        : {}),
       operationOrdinal: Number(ordinal),
       operationSha256: required(values["operation-sha256"], "operation-sha256"),
       context: { exclusionPaths: paths.map((path) => dirname(resolve(path))) },

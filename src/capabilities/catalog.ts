@@ -427,7 +427,7 @@ export const cliCapabilities: Capability[] = [
       "test/controls-publication/native-named-placement-source-metadata.test.ts",
     ]),
     invocation:
-      "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree] --json",
+      "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree [--preserve-paired-source-metadata]] --json",
     implementation: "src/controls-publication/command.ts",
     prerequisites: [
       buildPrerequisite,
@@ -439,7 +439,7 @@ export const cliCapabilities: Capability[] = [
       "current native source receipt and sealed representation, signer and policy, and private destination claims",
     ],
     result:
-      "Unadmitted signer-bound descriptor and rebound packet for a depth-three file or the complete bounded subtree containing that operation. Reports the held quarantine and last-use pair when placement requires a metadata-preserving writer.",
+      "Unadmitted signer-bound descriptor and rebound packet for a depth-three file or its complete bounded subtree. Explicit paired preparation requires one sealed quarantine and last-use member and binds all ordinary siblings.",
   },
   {
     ...cli(

@@ -61,20 +61,34 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   const pairPath = "Quarantine specimen.pdf";
   const partialPath = "Partial profile specimen.pdf";
   const extraPath = "Extra metadata specimen.pdf";
-  const paths = [ordinaryPath, pairPath, partialPath, extraPath];
+  const mixedRoot = "paired-group";
+  const mixedPairPath = `${mixedRoot}/paired.pdf`;
+  const mixedOrdinaryPath = `${mixedRoot}/ordinary.pdf`;
+  const paths = [
+    ordinaryPath,
+    pairPath,
+    partialPath,
+    extraPath,
+    mixedPairPath,
+    mixedOrdinaryPath,
+  ];
   const quarantine = Buffer.from("0081;00000000;;");
   const lastUse = Buffer.alloc(16, 3);
   const directory = (name: string) => ({
     kind: "directory" as const,
     pathHex: Buffer.from(name).toString("hex"),
   });
-  const members: SourceMember[] = ["", "issued", "issued/originals"].map(
-    directory,
-  );
+  const members: SourceMember[] = [
+    "",
+    "issued",
+    "issued/originals",
+    mixedRoot,
+  ].map(directory);
   await mkdir(dirname(join(f.source, ordinaryPath)), {
     recursive: true,
     mode: 0o700,
   });
+  await mkdir(join(f.source, mixedRoot), { mode: 0o700 });
   for (const name of paths) {
     const body = Buffer.from(`Synthetic custody specimen ${name}`);
     await writeFile(join(f.source, name), body, { mode: 0o600 });
@@ -98,9 +112,9 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
     );
     assert.equal(result.status, 0, result.stderr);
   };
-  for (const name of [pairPath, partialPath, extraPath])
+  for (const name of [pairPath, partialPath, extraPath, mixedPairPath])
     setAttribute(name, "com.apple.quarantine", quarantine);
-  for (const name of [pairPath, extraPath])
+  for (const name of [pairPath, extraPath, mixedPairPath])
     setAttribute(name, "com.apple.lastuseddate#PS", lastUse);
   setAttribute(extraPath, "org.academic-os.synthetic", Buffer.from("extra"));
   members.sort((a, b) => compareNames(a.pathHex, b.pathHex));
@@ -276,13 +290,61 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   const prepare = f.command([host, "prepare-named-placement", ...ordinaryArgs]);
   assert.equal(prepare.status, 0, prepare.stdout + prepare.stderr);
   const preview = JSON.parse(prepare.stdout);
+  const pairedPrepare = (args: string[]) =>
+    f.command([
+      host,
+      "prepare-named-placement",
+      ...args,
+      "--preserve-paired-source-metadata",
+    ]);
+  const pairedPrepared = pairedPrepare(operands(pairPath, "paired-donor"));
+  assert.equal(
+    pairedPrepared.status,
+    0,
+    pairedPrepared.stdout + pairedPrepared.stderr,
+  );
+  const pairedPreview = JSON.parse(pairedPrepared.stdout);
+  assert.equal(pairedPreview.kind, "named-subtree-preflighted");
+  assert.equal(pairedPreview.authority, "unadmitted");
+  assert.deepEqual(pairedPreview.effects, []);
+  assert.deepEqual(pairedPreview.packet, preview.packet);
+  assert.equal(pairedPreview.bindingSha256, digest(pairedPreview.binding));
+  const mixed = pairedPrepare(operands(mixedPairPath, "mixed-donor"));
+  assert.equal(mixed.status, 0, mixed.stdout + mixed.stderr);
+  const mixedPreview = JSON.parse(mixed.stdout);
+  assert.equal(mixedPreview.authority, "unadmitted");
+  assert.deepEqual(mixedPreview.effects, []);
+  const mixedBinding: NamedMetadataSubtreeBinding = mixedPreview.binding;
+  assert.equal(
+    mixedBinding.encoding,
+    "academic-os-named-artifact-placement-approval/3",
+  );
+  assert.equal(mixedBinding.members.length, 2);
+  assert.equal(
+    mixedBinding.members.find(
+      (member) => member.destinationPath.join("/") === mixedPairPath,
+    )?.sourceMetadata.kind,
+    "quarantine-and-last-use",
+  );
+  assert.equal(
+    mixedBinding.members.find(
+      (member) => member.destinationPath.join("/") === mixedOrdinaryPath,
+    )?.sourceMetadata.kind,
+    "ordinary",
+  );
+  const lacksPair = pairedPrepare(ordinaryArgs);
+  assert.equal(lacksPair.status, 2, lacksPair.stdout + lacksPair.stderr);
+  assert.equal(JSON.parse(lacksPair.stdout).code, "unsupported-effect");
+  assert.deepEqual(await readFile(f.ledger), initial);
+  assert.deepEqual(await readdir(target), scaffold);
   const pairOrdinal = Number(held.operationOrdinal);
   const pairOperation = compiled.plan.operations[pairOrdinal];
   assert.equal(pairOperation?.kind, "copy-retained-regular");
   const [top] = held.destinationPath;
   assert.equal(top, pairPath);
   const profile = held.metadata;
-  const pairedBinding = {
+  const pairedBinding: NamedMetadataSubtreeBinding = pairedPreview.binding;
+  assert.deepEqual(pairedBinding, {
     ...preview.binding,
     encoding: "academic-os-named-artifact-placement-approval/3",
     requestId: "paired-donor",
@@ -309,7 +371,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
         },
       },
     ],
-  } satisfies NamedMetadataSubtreeBinding;
+  } satisfies NamedMetadataSubtreeBinding);
   const signedPairedPacket = (binding: NamedMetadataSubtreeBinding) => ({
     schemaVersion: 3,
     kind: "native-named-placement-intent",
@@ -357,13 +419,15 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   assert.equal(qualified.currentData, "not-read");
   assert.deepEqual(qualified.effects, []);
   assert.deepEqual(qualified.members[0].metadata, held.metadata);
+  const exactPairedMetadata = pairedBinding.members[0].sourceMetadata;
+  assert.equal(exactPairedMetadata.kind, "quarantine-and-last-use");
   const wrongProfile = {
     ...pairedBinding,
     members: [
       {
         ...pairedBinding.members[0],
         sourceMetadata: {
-          ...pairedBinding.members[0].sourceMetadata,
+          ...exactPairedMetadata,
           quarantine: { byteLength: quarantine.length, sha256: "0".repeat(64) },
         },
       },

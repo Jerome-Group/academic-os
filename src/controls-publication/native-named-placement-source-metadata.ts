@@ -52,7 +52,7 @@ export function namedPlacementSourceMetadata(entry: ManifestEntry) {
   } as const;
 }
 
-function signedMetadata(
+export function signedMetadata(
   metadata: Exclude<
     ReturnType<typeof namedPlacementSourceMetadata>,
     { kind: "unsupported" }

@@ -109,9 +109,16 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "8c0a8c15a28d4dec92cb84b3e9fcc74c92e275a7",
-    "outcome": "pending-current-full-profile",
-    "scope": "Current AST-equivalent formatting source bindings; current guarded runtime result pending the ordinary Full profile. Earlier guarded proof remains referenced by formattingApplicability.predecessorGuardedRun.",
+    "productRevision": "81631fd8448d3f86a6d5d9d2ca9a44d8a3bb7b20",
+    "scope": "Current exact guarded Seed, journal, repair and Curation proof. These guarded source bytes also match the current maintenance candidate; the distinct complete Full result retains its compiled-stage failures.",
+    "resultsSha256": "81c74920410a8b7757c18e0579f74d1eb4934014d44af570ea95060ca8d1333c",
+    "positiveModels": 6,
+    "expectedModelCounterexamples": 13,
+    "filesystemSchedules": 34,
+    "protocolPrerequisites": 4,
+    "journalTests": 32,
+    "curationSchedules": 10,
+    "competingRepairProviderCalls": 0,
     "sourceHashes": {
       "src/mounted/seed-mounted-module.ts": "4f2261bc7281f4ba1c8f93c37124dc05d7ddc73064ddd57e0fffff3db808beff",
       "src/mounted/seed-mounted-research-project.ts": "b5aee6dd3f0dd469301420182362db9d7ed939bfa05190c66b126283febb18f5",
@@ -393,6 +400,14 @@
       "resultsSha256": "bb55eab626dabfad8ae3e1a028f6bb2a5bcdbd3cc28ee02a1edba8e32f718be1",
       "coverageGitBlob": "06b5ee322cbaf506dbfe1b0eb189fd2506487a2b",
       "guardedRunSha256": "5c2aa17ee4c77ede3fd9fa8b3a6ee378328d38f5ecf7f191f5df5ebfefa16620"
+    },
+    "currentOrdinaryFull": {
+      "outcome": "failed",
+      "privateResultSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
+      "failedStage": "rule-coverage:check",
+      "guardedStage": "passed",
+      "guardedSourceCount": 162,
+      "guardedSourceBytesEqualCurrentCandidate": true
     }
   }
 }

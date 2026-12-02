@@ -1265,8 +1265,8 @@
     }
   },
   "guardedRun": {
-    "productRevision": "1b92b189ece176d589811a359acadfeafedae393",
-    "scope": "Current publication sources with AST-equivalent formatting and explicit capability usage metadata. Native publication state transitions are unchanged. Earlier guarded runtime proof remains historical; current ordinary checks are separate.",
+    "productRevision": "f9f5ec936ad0e0cad9ba74c7aab8c843c6ad1a27",
+    "scope": "Current publication sources with AST-equivalent formatting, explicit capability usage metadata and a bounded integration-parent budget. Native publication behavior is unchanged. Earlier guarded runtime proof remains historical; current ordinary checks are separate.",
     "sourceHashes": {
       ".agents/skills/control-publication/ControlPublication.tla": "b2cef468000c7ff6c372f307aca2463d24c0c117e84d9ad7dd79abf57901b4cd",
       ".agents/skills/control-publication/GeneratedContract9Genesis.tla": "6b4d7ceff9f86cbed425ffb1d9156e6eaa393f70332cce4cebd7f0ecdc11f4ed",
@@ -1562,7 +1562,7 @@
       "src/controls-publication/schemas/native-named-placement-3.schema.json": "52cb6c54682a3885496c5794513ee47b8fcaa148c9f00cf52ba010e077d09be2",
       "test/controls-publication/named-artifact-controls.test.ts": "9886683ceb2036caaa8cb6c713749f7fb53321a92c7e1ff6dcbaf4b3ba6a7e38",
       "test/controls-publication/native-named-placement-contract.test.ts": "130cc6e2edc4919b0c0497b399d37910e5731b904b1ae6f08a112454249e4816",
-      "test/controls-publication/native-named-placement-preparation.test.ts": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
+      "test/controls-publication/native-named-placement-preparation.test.ts": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
       "test/controls-publication/native-named-placement-probe.ts": "6b314ae0d72e8b8265d36dcc213cd000dfb8c8d3427c64898183cfce69d011d3",
       "test/controls-publication/native-named-placement-signer.test.ts": "2a3da3c5a470b26a8233d7062740d5b99ebd45bc0063720baba064c347d0e797",
       "src/controls-publication/native-named-placement-members.ts": "018e236f8dfb1bc3219845d87f002a9ae74b502cc446a92cdcd5fb9fdf05df76",
@@ -2201,5 +2201,19 @@
       "byteLength": 2276580,
       "byteSha256": "d963a2d5ee0058ae46b2c6f13929dd187c94b0f52b374dbc7001f4f1d75dd24c"
     }
+  },
+  "namedPlacementIntegrationBudgetApplicability": {
+    "productRevision": "f9f5ec936ad0e0cad9ba74c7aab8c843c6ad1a27",
+    "classification": "Only the sequential guarded integration parent budget changes from 600 to 900 seconds. Assertions, individual process deadlines, skip conditions and the 45-minute Full compiled-stage bound are unchanged. Native publication state transitions and runtime release bytes are unchanged. The complete ordinary focused integration result is pending.",
+    "bindings": {
+      "test/controls-publication/native-named-placement-preparation.test.ts": {
+        "before": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
+        "after": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
+        "algorithm": "sha256"
+      }
+    },
+    "originalFullOutcome": "failed",
+    "privateOriginalFullSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
+    "currentFocusedOutcome": "pending"
   }
 }

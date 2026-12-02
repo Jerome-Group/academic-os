@@ -38,7 +38,7 @@
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
     "src/controls-publication/native-named-placement.ts": "a3c71c21dae39969365816d888918f8ac4fa946a",
     "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
-    "test/controls-publication/native-named-placement-preparation.test.ts": "a4222622894f6b1e56bfbde97165e19ed54bd0a9",
+    "test/controls-publication/native-named-placement-preparation.test.ts": "c6353e4968b90b53185a63bfe855ccae95296c6b",
     "src/controls-publication/native-named-placement-members.ts": "97a7172e7bfcce5083fb9c342887707e7e76ca8f",
     "src/commands/module-verification-enrolled-entry.ts": "40287889f0e039f7907b929ead43bf73173221d6",
     "src/commands/module-verification-qualified-admission.ts": "328e93ada2f39365a0423834f4274657f1f13c96",
@@ -371,5 +371,19 @@
       }
     },
     "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b"
+  },
+  "namedPlacementIntegrationBudgetApplicability": {
+    "productRevision": "f9f5ec936ad0e0cad9ba74c7aab8c843c6ad1a27",
+    "classification": "Only the sequential guarded integration parent budget changes from 600 to 900 seconds. Assertions, individual process deadlines, skip conditions and the 45-minute Full compiled-stage bound are unchanged. Native publication state transitions and runtime release bytes are unchanged. The complete ordinary focused integration result is pending.",
+    "bindings": {
+      "test/controls-publication/native-named-placement-preparation.test.ts": {
+        "before": "a4222622894f6b1e56bfbde97165e19ed54bd0a9",
+        "after": "c6353e4968b90b53185a63bfe855ccae95296c6b",
+        "algorithm": "gitBlob"
+      }
+    },
+    "originalFullOutcome": "failed",
+    "privateOriginalFullSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
+    "currentFocusedOutcome": "pending"
   }
 }

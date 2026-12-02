@@ -1,4 +1,7 @@
 #include "filesystem.hpp"
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+#include "external-enrollment.hpp"
+#endif
 #include <CoreFoundation/CoreFoundation.h>
 #include <sys/mount.h>
 #include <sys/attr.h>
@@ -380,6 +383,14 @@ DeploymentFile readDeploymentFile(const std::shared_ptr<Anchor>& anchor, const s
 std::vector<std::pair<PathSnapshot, PathSnapshot>> observePolicySlots(const std::shared_ptr<Anchor>& anchor, const std::vector<std::pair<std::string, std::string>>& slots) {
   guard(anchor->directory);
   if (slots.empty() || slots.size() > 64 || !anchor->exclusions) fail("unsafe-ancestry");
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+  const auto lease = anchor->acquisitionLease.lock();
+  if (!lease || slots.size() != 1 ||
+      slots[0].first != AOS_PUBLICATION_CATALOG_ACQUISITION_ENCLOSURE ||
+      slots[0].second != AOS_PUBLICATION_CATALOG_ACQUISITION_SNAPSHOT)
+    fail("unsafe-ancestry");
+  checkedExternalCatalogAnchor(lease);
+#endif
   std::vector<std::pair<PathSnapshot, PathSnapshot>> result;
   std::vector<PathSnapshot> retained;
   for (const auto& slot : slots) {
@@ -416,6 +427,11 @@ std::shared_ptr<Exclusions> observeExclusions(const std::shared_ptr<Anchor>& anc
   return result;
 }
 int openPolicySource(const std::shared_ptr<Anchor>& anchor, size_t index) {
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+  const auto lease = anchor->acquisitionLease.lock();
+  if (!lease || index != 1) fail("unsafe-ancestry");
+  checkedExternalCatalogAnchor(lease);
+#endif
   guard(anchor->directory); recheckExclusions(anchor);
   if (index >= anchor->policyRoots.size() || index % 2 != 1) fail("unsafe-ancestry");
   const auto& retained = anchor->policyRoots[index];

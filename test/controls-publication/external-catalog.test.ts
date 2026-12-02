@@ -59,6 +59,27 @@ it("refuses planning and bootstrap in an ordinary release", {
   }
 });
 
+it("refuses enrolled native-source actions in an ordinary release", {
+  skip: process.platform !== "darwin",
+}, () => {
+  for (const action of [
+    "plan-enrolled-native-source",
+    "acquire-enrolled-native-source",
+    "inspect-enrolled-native-source",
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      ["dist/src/cli.js", "controls", action],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      kind: "refused",
+      code: "no-external-catalog-enrollment",
+    });
+  }
+});
+
 it("refuses either enrolled root inside or around the build checkout", {
   skip: process.platform !== "darwin",
 }, (t) => {

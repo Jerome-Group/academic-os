@@ -92,7 +92,12 @@ import {
   payloadClaimId,
   sourceRowDigest,
 } from "./native-source-scope.js";
-import { type RuntimeContext, withPublicationOwner } from "./owner.js";
+import {
+  type EnrolledAcquisitionOwner,
+  enrolledAcquisitionOwner,
+  type RuntimeContext,
+  withPublicationOwner,
+} from "./owner.js";
 import {
   validateAcquisitionInspectResult,
   validateAcquisitionResult,
@@ -209,6 +214,11 @@ function prepare(
   releaseDigest: string,
   request: CreateInput | RetryInput,
   context: RuntimeContext,
+  enrolled?: {
+    registrationDigest: string;
+    policyGenerationSha256: string;
+    sourceRepresentationSeal?: string;
+  },
 ): Prepared | AcquisitionResult {
   const retained = nativeIntent(store, { requestId: request.requestId }),
     allocation = new PlanningAllocation();
@@ -239,6 +249,15 @@ function prepare(
       );
     throw error;
   }
+  if (
+    enrolled &&
+    (installed.registration.sha256 !== enrolled.registrationDigest ||
+      installed.generation.sha256 !== enrolled.policyGenerationSha256)
+  )
+    refuseNative(
+      "source-not-eligible",
+      "Selected enrolled source policy differs.",
+    );
   const source = sourceValue(
     store.native.bindSourceSync({
       owner: store.anchor,
@@ -256,6 +275,14 @@ function prepare(
         retained?.sourceAccessTimesBase64,
       ),
     root = manifest.entries[0];
+  if (
+    enrolled?.sourceRepresentationSeal &&
+    enrolled.sourceRepresentationSeal !== sourceRepresentationSeal(manifest)
+  )
+    refuseNative(
+      "source-not-eligible",
+      "The enrolled native source representation differs.",
+    );
   if (
     retained &&
     !historical &&
@@ -368,15 +395,55 @@ function prepare(
     allocation,
   };
 }
+function sourceRepresentationSeal(manifest: Manifest): string {
+  const representation = createHash("sha256");
+  for (const entry of manifest.entries)
+    representation
+      .update(encodePublication({ ...entry, atimeNs: "0" }))
+      .update("\n");
+  return representation.digest("hex");
+}
+
+export function previewNativeSource(
+  store: PublicationStore,
+  releaseDigest: string,
+  request: CreateInput,
+  enrolled: { registrationDigest: string; policyGenerationSha256: string },
+) {
+  if (!validateNativeCreateInput(request)) return invalid();
+  return domain(() => {
+    const planned = prepare(
+      store,
+      releaseDigest,
+      request,
+      { exclusionPaths: [] },
+      enrolled,
+    );
+    if (!("intent" in planned)) return planned;
+    return {
+      kind: "enrolled-native-source-planned" as const,
+      source: planned.intent.source,
+      entries: planned.manifest.entries.length,
+      sourceRepresentationSeal: sourceRepresentationSeal(planned.manifest),
+      reservation: planned.intent.reservation,
+      releaseSha256: releaseDigest,
+    };
+  });
+}
+
 export function createNativeSourceService(
   context: RuntimeContext = { exclusionPaths: [] },
+  enrolled?: EnrolledAcquisitionOwner,
 ): NativeSourceService {
+  const owner = enrolled
+    ? enrolledAcquisitionOwner(enrolled)
+    : withPublicationOwner;
   async function acquire(
     request: CreateInput | RetryInput,
   ): Promise<AcquisitionResult> {
     let prepared: Prepared | undefined,
       resultBeforeSync: AcquisitionResult | undefined;
-    const result = await withPublicationOwner<AcquisitionResult>({
+    const result = await owner<AcquisitionResult>({
       mutate: true,
       family: "native-copy",
       requestId: request.requestId,
@@ -408,7 +475,7 @@ export function createNativeSourceService(
       },
       validateBeforeSync(store, releaseDigest) {
         const value = domain(() =>
-          prepare(store, releaseDigest, request, context),
+          prepare(store, releaseDigest, request, context, enrolled),
         );
         if ("intent" in value) prepared = value;
         else {
@@ -420,7 +487,8 @@ export function createNativeSourceService(
         return domain(() => {
           if (resultBeforeSync) return resultBeforeSync;
           const value =
-            prepared ?? prepare(store, releaseDigest, request, context);
+            prepared ??
+            prepare(store, releaseDigest, request, context, enrolled);
           if (!("intent" in value)) return value;
           return writeAcquisition(store, value);
         });
@@ -446,8 +514,11 @@ export function createNativeSourceService(
     },
     async inspect(input) {
       if (!validateNativeInspectInput(input)) return invalid();
-      const result = await withPublicationOwner<AcquisitionInspectResult>({
+      const result = await owner<AcquisitionInspectResult>({
         mutate: false,
+        ...(enrolled && input.kind === "request"
+          ? { requestId: input.requestId }
+          : {}),
         context,
         run: (store) =>
           inspectNative(

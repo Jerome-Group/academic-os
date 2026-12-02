@@ -1,6 +1,9 @@
 #include "filesystem.hpp"
 #include "source.hpp"
 #include <CommonCrypto/CommonDigest.h>
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+#include "external-enrollment.hpp"
+#endif
 #include <sys/acl.h>
 #include <sys/attr.h>
 #include <sys/mount.h>
@@ -262,10 +265,57 @@ std::shared_ptr<Handle> openChild(const std::shared_ptr<Handle>& parent, const s
   guard(handle);
   return handle;
 }
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+namespace {
+bool policyNamespaceObject(const std::shared_ptr<Interval>& interval,
+                           const std::shared_ptr<Handle>& handle) {
+  if (handle->object == interval->policyNamespace) return true;
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+  return enrolledAcquisitionDescendant(handle);
+#else
+  auto parent = handle->parent;
+  if (!parent) return false;
+  if (parent->object == interval->policyNamespace)
+    return handle->object.kind == "directory" ? policyDirectory(handle->name) : policyFile(handle->name);
+  return parent->parent && parent->parent->object == interval->policyNamespace &&
+    policyDirectory(parent->name) && handle->object.kind == "regular";
+#endif
+}
+void requirePolicyChild(const std::shared_ptr<Interval>& interval,
+                        const std::shared_ptr<Handle>& parent,
+                        const std::string& name, bool directory) {
+  if (!interval->policyLease) return;
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+  if (parent->object == interval->policyNamespace) {
+    if (!directory || name != "native-sources") fail("unsafe-ancestry");
+  } else if (!enrolledAcquisitionDescendant(parent)) {
+    fail("unsafe-ancestry");
+  }
+#else
+  if (parent->object == interval->policyNamespace) {
+    const auto temporary = std::string_view(name).compare(0, 9, "selector-") == 0;
+    if (directory ? !policyDirectory(name) : !temporary) fail("unsafe-ancestry");
+  } else if (directory || !parent->parent ||
+      !(parent->parent->object == interval->policyNamespace) || !policyDirectory(parent->name)) {
+    fail("unsafe-ancestry");
+  }
+#endif
+}
+}
+#endif
 void guardInterval(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle) {
   if (!interval || !interval->active) fail("expired");
   if (!descendant(handle, interval->anchor->directory)) fail("unsafe-ancestry");
   guard(handle);
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  if (interval->policyLease) {
+    checkedExternalCatalogAnchor(interval->policyLease);
+    if (!(handle->object == interval->anchor->directory->object) &&
+        !(handle->object == interval->policyLedger) &&
+        !policyNamespaceObject(interval, handle))
+      fail("unsafe-ancestry");
+  }
+#endif
   recheckExclusions(interval->anchor);
 }
 static uint64_t openDescriptorCount() {
@@ -317,7 +367,11 @@ AcquisitionHeadroom acquisitionHeadroom(const std::shared_ptr<Anchor>& owner,
   return AcquisitionHeadroom::available;
 }
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory) {
-  component(name); guardInterval(interval, parent); rejectSidecarDirectory(parent, name);
+  component(name); guardInterval(interval, parent);
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  requirePolicyChild(interval, parent, name, directory);
+#endif
+  rejectSidecarDirectory(parent, name);
   if (directory) {
     checkpoint("before-create-directory");
     syscallResult(mkdirat(parent->descriptor.fd, name.c_str(), 0700));
@@ -887,6 +941,9 @@ std::vector<uint8_t> readExact(const std::shared_ptr<Handle>& handle, size_t max
 }
 void writeExact(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle, const std::vector<uint8_t>& bytes, const Identity& expected, bool append, size_t expectedLength) {
   guardInterval(interval, handle);
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  if (interval->policyLease && handle->object == interval->policyLedger && !append) fail("unsafe-ancestry");
+#endif
   requireIdentity(handle->object, expected);
   if (!handle->writable || handle->object.kind != "regular" || bytes.size() > maximumBytes) fail("unsafe-ancestry");
   auto before = guard(handle);
@@ -923,6 +980,10 @@ void sync(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handl
 void promote(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& sourceParent, const std::string& sourceName, const std::shared_ptr<Handle>& destinationParent, const std::string& destinationName, const Identity& expected, bool exclusive) {
   component(sourceName); component(destinationName);
   guardInterval(interval, sourceParent); guardInterval(interval, destinationParent);
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  requirePolicyChild(interval, sourceParent, sourceName, false);
+  requirePolicyChild(interval, destinationParent, destinationName, false);
+#endif
   rejectSidecarDirectory(sourceParent, sourceName); rejectSidecarDirectory(destinationParent, destinationName);
   auto source = openChild(sourceParent, sourceName, expected.kind == "directory", false);
   requireIdentity(source->object, expected);
@@ -939,6 +1000,9 @@ void replaceHead(const std::shared_ptr<Interval>& interval, const std::shared_pt
   component(temporaryName); component(headName);
   if (temporaryObject.kind != "regular" || temporaryName == headName) fail("unsafe-ancestry");
   guardInterval(interval, parent);
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  if (interval->policyLease) fail("unsafe-ancestry");
+#endif
   rejectSidecarDirectory(parent, temporaryName); rejectSidecarDirectory(parent, headName);
   auto temporary = openChild(parent, temporaryName, false, false);
   requireIdentity(temporary->object, temporaryObject);
@@ -964,6 +1028,13 @@ void replaceSelector(const std::shared_ptr<Interval>& interval, const std::share
   component(temporaryName); component(headName); component(historyName);
   if (temporaryName == headName || historyName == headName || historyName == temporaryName || temporaryObject.kind != "regular") fail("unsafe-ancestry");
   guardInterval(interval, parent);
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  if (interval->policyLease &&
+      (!(parent->object == interval->policyNamespace) || oldObject ||
+       (headName != "host-deployment.json" && headName != "native-source-policy.json") ||
+       std::string_view(temporaryName).compare(0, 9, "selector-") != 0))
+    fail("unsafe-ancestry");
+#endif
   rejectSidecarDirectory(parent, temporaryName); rejectSidecarDirectory(parent, headName); rejectSidecarDirectory(parent, historyName);
   struct stat selected;
   bool exists = fstatat(parent->descriptor.fd, headName.c_str(), &selected, AT_SYMLINK_NOFOLLOW) == 0;

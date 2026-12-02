@@ -10,6 +10,16 @@
 #include <string_view>
 
 namespace publication {
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+bool policyDirectory(std::string_view name) {
+  return name == "host-deployments" || name == "native-source-policy" ||
+    name == "native-policy-receipts" || name == "native-policy-staging";
+}
+bool policyFile(std::string_view name) {
+  return name == "host-deployment.json" || name == "native-source-policy.json" ||
+    name.compare(0, 9, "selector-") == 0;
+}
+#endif
 namespace {
 void requireEnrolledFilesystem(const std::shared_ptr<Handle>& handle) {
   const auto observed = guard(handle);
@@ -35,6 +45,12 @@ void requireCatalogEntries(const std::shared_ptr<Handle>& handle,
   while (const auto* entry = readdir(directory)) {
     const std::string_view name(entry->d_name);
     if (name == "." || name == "..") continue;
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+    if (expected.size() == 0 && (policyDirectory(name) || policyFile(name))) continue;
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+    if (expected.size() == 0 && name == "native-sources") continue;
+#endif
+#endif
     auto found = std::find(missing.begin(), missing.end(), name);
     if (found == missing.end()) fail("unsafe-ancestry");
     missing.erase(found);
@@ -118,11 +134,14 @@ ExternalBootstrapLayout enrolledBootstrapLayout(
     fail("identity-changed");
   requireCatalogEntries(nameSpace);
   const ExternalBootstrapLayout layout = {ledger, nameSpace};
-#ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256
+#ifdef AOS_PUBLICATION_CATALOG_STARTER_METADATA_SHA256
   if (bootstrapMetadataSeal(layout) != AOS_PUBLICATION_CATALOG_STARTER_METADATA_SHA256)
     fail("identity-changed");
 #else
   if (guard(ledger).stat.st_size != 0) fail("unsafe-ancestry");
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_POLICY
+  requireExternalCatalogPolicyPrefix(layout.ledger);
 #endif
   return layout;
 }
@@ -132,7 +151,45 @@ std::shared_ptr<Anchor> observeExternalBootstrapAnchor(
   const auto fresh = enrolledCatalog();
   requireIdentity(fresh->directory->object, held->directory->object);
   requireGateLayout(fresh);
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+  fresh->acquisitionLease = lock;
+#endif
   return fresh;
+}
+#endif
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+std::shared_ptr<Interval>
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+beginExternalCatalogAcquisitionInterval(
+#else
+beginExternalCatalogPolicyInterval(
+#endif
+    const std::shared_ptr<ExternalCatalogLock>& lease,
+    const std::shared_ptr<Anchor>& anchor) {
+  const auto fresh = observeExternalBootstrapAnchor(lease);
+  if (fresh->path != anchor->path || fresh->uid != anchor->uid ||
+      fresh->accountUuid != anchor->accountUuid || fresh->hostUuid != anchor->hostUuid)
+    fail("identity-changed");
+  requireIdentity(guard(fresh->directory).object, guard(anchor->directory).object);
+  const auto layout = enrolledBootstrapLayout(fresh, false);
+  const auto interval = std::make_shared<Interval>();
+  interval->anchor = anchor;
+  interval->policyLease = lease;
+  interval->policyLedger = layout.ledger->object;
+  interval->policyNamespace = layout.nameSpace->object;
+  return interval;
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+bool enrolledAcquisitionDescendant(const std::shared_ptr<Handle>& handle) {
+  for (auto child = handle; child && child->parent; child = child->parent) {
+    const auto& parent = child->parent->object;
+    if (parent.inode == AOS_PUBLICATION_CATALOG_NAMESPACE_INODE &&
+        parent.birth == AOS_PUBLICATION_CATALOG_NAMESPACE_BIRTH &&
+        parent.volume == AOS_PUBLICATION_CATALOG_VOLUME)
+      return child->name == "native-sources";
+  }
+  return false;
 }
 #endif
 #ifndef AOS_PUBLICATION_CATALOG_LOCK

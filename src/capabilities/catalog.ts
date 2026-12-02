@@ -1520,6 +1520,71 @@ export function capabilityIndex() {
         : "Settles the fixed two-row prefix and rereads it using ordinary publication replay.",
     });
   }
+  for (const action of [
+    "plan-enrolled-source-policy",
+    "install-enrolled-source-policy",
+  ] as const) {
+    const planning = action === "plan-enrolled-source-policy";
+    actions.push({
+      id: `host deployment ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/host-deployment.mjs ${action}`,
+      prerequisites: [
+        "exact external catalog bootstrap and attested existing SQLite gate",
+        "sealed single source-slot recipe and registered Ed25519 approval signer",
+        ...(planning ? [] : ["matching fixed policy observation seals"]),
+      ],
+      reads: [
+        "registered private configuration, exclusion and source ancestry",
+        "owned catalog starter prefix",
+      ],
+      writes: planning
+        ? []
+        : ["fresh ordinary deployment registration and native source policy"],
+      riskFlags: planning ? [] : ["writes-private-source-read-permission"],
+      preview: planning ? null : "host deployment plan-enrolled-source-policy",
+      implementation: "src/controls-publication/enrolled-source-policy.ts",
+      tests: [
+        "test/controls-publication/native-named-placement-signer.test.ts",
+      ],
+      status: "supported",
+      health: "not-observed",
+      result: planning
+        ? "Measures the exact admitted Bootstrap scope, deployment inputs and one native source slot."
+        : "Settles the installed registration, native policy and signer readback under the attested owner.",
+    });
+  }
+  for (const action of [
+    "plan-enrolled-native-source",
+    "acquire-enrolled-native-source",
+    "inspect-enrolled-native-source",
+  ] as const) {
+    const mutates = action === "acquire-enrolled-native-source";
+    actions.push({
+      id: `controls ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/publication.mjs ${action}`,
+      prerequisites: [
+        "separate installed native acquisition role",
+        "fixed private source slot, active registration and exact held policy ledger",
+        ...(mutates ? ["matching read-only native representation seal"] : []),
+      ],
+      reads: [
+        "attested owner, prior ledger and exact native source representation",
+      ],
+      writes: mutates
+        ? ["one ordinary native acquisition under the pinned catalog"]
+        : [],
+      riskFlags: mutates ? ["writes-private-native-source-copy"] : [],
+      preview: mutates ? "controls plan-enrolled-native-source" : null,
+      implementation: "src/controls-publication/enrolled-native-plan.ts",
+      tests: ["test/controls-publication/native-source.test.ts"],
+      status: "supported",
+      health: "not-observed",
+      result:
+        "Uses the ordinary bounded native source service with an installer-fixed request.",
+    });
+  }
   actions.push({
     id: "controls publication standalone",
     surface: "script",

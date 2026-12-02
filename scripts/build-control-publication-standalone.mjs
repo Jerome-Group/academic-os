@@ -18,6 +18,10 @@ const catalogOptions = new Set([
   "--catalog-probe-enrollment",
   "--catalog-bootstrap-plan-enrollment",
   "--catalog-bootstrap-enrollment",
+  "--catalog-policy-plan-enrollment",
+  "--catalog-policy-enrollment",
+  "--catalog-acquisition-plan-enrollment",
+  "--catalog-acquisition-enrollment",
 ]);
 if (
   !output ||
@@ -99,7 +103,12 @@ if (enrollment !== undefined) {
       ? typeof native.probeExternalCatalog !== "function"
       : typeof native.observeExternalCatalogBootstrap !== "function" ||
         (typeof native.advanceExternalCatalogBootstrap === "function") !==
-          (option === "--catalog-bootstrap-enrollment"))
+          (option === "--catalog-bootstrap-enrollment") ||
+        (typeof native.beginExternalCatalogPolicyInterval === "function") !==
+          (option === "--catalog-policy-enrollment") ||
+        (typeof native.beginExternalCatalogAcquisitionInterval ===
+          "function") !==
+          (option === "--catalog-acquisition-enrollment"))
   )
     throw new Error(
       "External catalog native bindings differ from the installer role.",

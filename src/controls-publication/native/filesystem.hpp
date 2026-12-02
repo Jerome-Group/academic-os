@@ -60,6 +60,9 @@ struct Exclusions {
   std::string cloudChildren;
   size_t traversalDescriptors = 0;
 };
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+class ExternalCatalogLock;
+#endif
 struct Anchor {
   std::shared_ptr<Handle> directory;
   std::string path, home, syncHome, accountUuid, hostUuid;
@@ -67,10 +70,20 @@ struct Anchor {
   std::shared_ptr<Exclusions> exclusions;
   std::vector<PathSnapshot> policyRoots;
   std::vector<DeploymentFile> deploymentFiles;
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+  std::weak_ptr<ExternalCatalogLock> acquisitionLease;
+#endif
 };
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+class ExternalCatalogLock;
+#endif
 struct Interval {
   std::shared_ptr<Anchor> anchor;
   bool active = true;
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+  std::shared_ptr<ExternalCatalogLock> policyLease;
+  Identity policyLedger, policyNamespace;
+#endif
 };
 struct LedgerReadSnapshot {
   std::shared_ptr<Handle> file;

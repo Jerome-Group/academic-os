@@ -113,7 +113,7 @@ fresh complete publication run. Preserve the earlier full-run identity and repor
 
 ## Native host policy
 
-Read `code-model-map.json` for the source-bound properties and reductions. Require 33 Publication and native TLC cases plus the three generated Contract 9 cases. The combined set has nine positive configurations and 27 expected counterexamples. Read the native public-contract, repeated-history and unique-pressure results, planner accounting, physical output readbacks and produced and extracted package evidence.
+Read `code-model-map.json` for the source-bound properties and reductions. Require every registered Publication, native admission, generated Contract 9 and external catalog TLC case to meet its declared outcome. Read the native public-contract, repeated-history and unique-pressure results, planner accounting, physical output readbacks and produced and extracted package evidence.
 
 Native fixtures use the OS temporary directory. Set `TMPDIR`, `TMP` and `TEMP` to the same existing private directory on a supported local filesystem before building or running. Model outputs, logs and checker state may use a separate evidence parent. Never relax private-ancestry guards to accommodate an evidence volume. The runner retains fixture paths separately from model/log paths. Inspect SQLite sidecars through metadata only.
 

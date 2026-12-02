@@ -88,6 +88,52 @@ records and scanning work; streaming grants neither bounded lifetime memory nor 
 space. Unbounded repeated deaths can exhaust representable counters or disk and retain recovery
 uncertainty. This profile supplies no publisher formal theorem or independent product verdict.
 
+## External catalog preflight
+
+Build the ordinary release. In a separate installer-owned APFS directory, package with
+`npm run controls-publication:standalone -- <empty-installation> --catalog-probe-enrollment <private-file>`.
+Keep the empty catalog and installation outside and disjoint from the build checkout. Keep the
+private enrollment file outside all three roots. The input uses `version: 1` and canonical paths in
+`runtime`, `catalog`, `mount`, `backingMount` and `image`. Bind lowercase UUIDs in `host`,
+`account`, `volume` and `backingVolume`. The installer seals the observed object identities
+in the addon and the standalone release.
+
+Run `node <installation>/publication.mjs inspect-external-catalog` twice. Require the same release
+digest and an empty catalog after both. Exercise the ordinary release, caller arguments,
+wrong account or backing, relocated runtime, changed bound artifact and equally empty catalog
+replacement. Restore the owned fixture and repeat. The probe supplies a read-only observation
+without opening a gate, ledger, source or mutation interval.
+
+The [bounded model](../../control-publication/ExternalCatalogPreflight.tla) covers one replacement
+before the native observation. The [statechart](../../control-publication/external-catalog-preflight-chart.mmd)
+shows the normal path. Run the adjacent normal and ignore-identity configurations against the
+pinned TLC release. The latter must fail `OnlyPinnedCatalogObserved`. Process-local guards,
+OS account and attached-device observations remain runtime premises.
+
+## External catalog bootstrap
+
+After the exact empty probe passes, the trusted installer provisions an empty 0600 ledger, an
+empty 0700 namespace and the standard zero-byte SQLite sidecar under the distinct 0700 catalog.
+Keep their device, inode and birth evidence. Build a separate
+`--catalog-bootstrap-plan-enrollment` package from the same enrollment. Run
+`publication.mjs plan-external-catalog-bootstrap` twice. Require matching starter and native
+metadata digests and zero ledger bytes.
+
+Bind `starterSha256` and `metadataSha256` in a distinct
+`--catalog-bootstrap-enrollment` package. Run `publication.mjs bootstrap-external-catalog`.
+Use its standalone process with one enrolled catalog.
+Require the ordinary replay to read exactly the reserved and claimed namespace rows on the
+original ledger and namespace. Exercise two-way contention with the ordinary SQLite owner.
+On an owned synthetic catalog, interrupt after the first row is durable and retry the same
+installed command. Verify byte-identical replay, exact torn-prefix recovery, and zero effects
+on replacement or unexpected bytes. The bootstrap role settles only its pinned starter.
+
+The [bounded bootstrap model](../../control-publication/ExternalCatalogBootstrap.tla) and
+[chart](../../control-publication/external-catalog-bootstrap-chart.mmd) cover one pinned
+catalog, a competing owner and interrupted claim. The ignore-pin case must fail
+`NoReplacementEffects`. The model separates source-level ordering from native lock, storage and
+durability premises.
+
 ## Initial generated Contract 9 publication
 
 Supply a complete `urn:academic-os:publication-bundle:2` bundle with

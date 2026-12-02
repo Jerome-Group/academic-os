@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Release
+    state "Validate installed release and backing" as Release
+    state "Check pinned catalog and exclusions" as Catalog
+    state "Equal-empty replacement in place" as Replacement
+    state "Refused without catalog effects" as Refused
+    state "Pinned empty catalog observed" as Observed
+    Release --> Refused : release or backing differs
+    Release --> Catalog : release and backing match
+    Catalog --> Replacement : catalog changes during preflight
+    Catalog --> Observed : catalog identity matches
+    Replacement --> Refused : catalog identity differs

@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Empty
+    state "Pinned empty ledger" as Empty
+    state "Durable namespace reservation" as Reserved
+    state "Torn namespace claim prefix" as Torn
+    state "Canonical two-row ledger" as Claimed
+    Empty --> Reserved : attested SQLite owner appends reservation
+    Reserved --> Torn : process stops during claim
+    Reserved --> Claimed : attested owner appends claim and replays
+    Torn --> Claimed : cold retry appends exact missing bytes
+    Claimed --> Claimed : same bytes on replay

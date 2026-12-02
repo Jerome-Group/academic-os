@@ -190,6 +190,20 @@ export const generatedContract9Cases = [
     failure: "OlderBundlesRespectNamedPlacements",
   },
 ];
+export const externalCatalogCases = [
+  { name: "external-catalog-preflight", module: "ExternalCatalogPreflight" },
+  {
+    name: "external-catalog-preflight-ignore-identity",
+    module: "ExternalCatalogPreflight",
+    failure: "OnlyPinnedCatalogObserved",
+  },
+  { name: "external-catalog-bootstrap", module: "ExternalCatalogBootstrap" },
+  {
+    name: "external-catalog-bootstrap-ignore-pin",
+    module: "ExternalCatalogBootstrap",
+    failure: "NoReplacementEffects",
+  },
+];
 
 export async function runPublicationModelCases({
   directory,

@@ -2299,9 +2299,9 @@
       {
         "path": "test/controls-publication/contract9-generated-genesis.test.ts",
         "symbol": "publishes and cold-replays an initial Contract 9 generation",
-        "sha256": "53383f36be95cba6d14ce90e2eedf43c553e3c4189e1f1993cb4613a41aa6309",
-        "gitBlob": "549a55d1f0846226f4189d90fa6032aac566e366",
-        "symbolOccurrences": [22]
+        "sha256": "73a357073e9e3d1dcc87450de0ab8fe92d7f87e194d8a9083e7c5872b63ec05e",
+        "gitBlob": "9f37ffa92a54659ca5036b4ba6c9f15e37697689",
+        "symbolOccurrences": [23]
       }
     ]
   },
@@ -2318,15 +2318,15 @@
       {
         "path": "src/commands/audit-command.ts",
         "symbol": "canonicalContextConformance(read)",
-        "sha256": "bba9701b7f84c46376621dfe7875cc1c9e3ff1640d9479b9ffdacd3b1a073c1b",
-        "gitBlob": "283b79191f560b8533d97253dfbd86f4d13437c4",
-        "symbolOccurrences": [116]
+        "sha256": "bd87fb2d6132a3569e9cb00e2379a946fe6bedb04265807e2c4afc1a616b9139",
+        "gitBlob": "fc3ac8d7878b306d73460d9e94a9db2a56157210",
+        "symbolOccurrences": [142]
       },
       {
         "path": "test/controls/module-inspect-cli.test.ts",
         "symbol": "recognizes canonical Context from the exact Contract 9 generation",
-        "sha256": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5",
-        "gitBlob": "1658c2e91fc9408c50b4b8df976578837131e76d",
+        "sha256": "90a902a19e9e213e24d2eb2f42e3fc80260a0a209ec17220c67a2b46f5d0678a",
+        "gitBlob": "c12bffaba88de840b0739635137d8148f210de74",
         "symbolOccurrences": [88]
       }
     ]
@@ -2376,6 +2376,40 @@
         "sha256": "daa41c9008af2827232fa13e8eb9061a85ba79ba0de707525c14c3b6086204f5",
         "gitBlob": "4a40e3ee499e333adaea927ec2b777748ba1b2b6",
         "symbolOccurrences": [142]
+      }
+    ]
+  },
+  "canonicalStructuralAuditApplicability": {
+    "productRevision": "2a99c02e47904a7b9591124e25e63b4590ac1456",
+    "scope": "Configured target and active cohort audit of a complete mounted Contract 9 generation. Physical path findings are scoped; no partial observation, repair plan, host admission, or full conformance authority.",
+    "source": [
+      {
+        "path": "src/conformance/audit-canonical-structure.ts",
+        "symbol": "export function auditCanonicalStructure",
+        "sha256": "f870779ac87c875e23ccf90642b9e55b796b334639eef1207c77125d30b05aca",
+        "gitBlob": "80a6073a2b86a7a091536f5e50ebb2a9146e2b97",
+        "symbolOccurrences": [27]
+      },
+      {
+        "path": "src/commands/audit-command.ts",
+        "symbol": "const report = createCanonicalStructuralAuditReport",
+        "sha256": "bd87fb2d6132a3569e9cb00e2379a946fe6bedb04265807e2c4afc1a616b9139",
+        "gitBlob": "fc3ac8d7878b306d73460d9e94a9db2a56157210",
+        "symbolOccurrences": [119]
+      },
+      {
+        "path": "src/cohort/run-cohort-audit.ts",
+        "symbol": "const canonical = createCanonicalStructuralAuditReport",
+        "sha256": "83d9560a2a847691be11924acc9de5ce9a75a9f2f6692d48ae67b8e06173a42d",
+        "gitBlob": "b0d035db113e6e10e863fbe5e9a3bbe19ac215e5",
+        "symbolOccurrences": [53]
+      },
+      {
+        "path": "test/controls-publication/contract9-structural-audit.ts",
+        "symbol": "export async function checkGeneratedContract9Audit",
+        "sha256": "9684d54b9b92572e1a5782c62431987d8b9e9434f0318e41c878e58f2f3838f1",
+        "gitBlob": "56eff03d322b2f08bfb2a59bf303ba1cc94c01b8",
+        "symbolOccurrences": [10]
       }
     ]
   }

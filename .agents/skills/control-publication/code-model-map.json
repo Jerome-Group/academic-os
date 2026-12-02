@@ -934,9 +934,9 @@
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "requireOwnedDestination",
-          "symbolOccurrences": [761, 765],
-          "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
-          "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0"
+          "symbolOccurrences": [781, 954],
+          "sha256": "a2f9e0e33aad75942fb1e765232ed8a4230d897d98e1b6d8a225a352f1a0ccfd",
+          "gitBlob": "826d73b47ef3bb232478bb4631d9762a6adcf363"
         },
         {
           "path": "src/controls-publication/native-source.ts",
@@ -948,9 +948,9 @@
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "requireSealedRelation",
-          "symbolOccurrences": [650, 754],
-          "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
-          "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0"
+          "symbolOccurrences": [653, 774],
+          "sha256": "a2f9e0e33aad75942fb1e765232ed8a4230d897d98e1b6d8a225a352f1a0ccfd",
+          "gitBlob": "826d73b47ef3bb232478bb4631d9762a6adcf363"
         },
         {
           "path": "src/controls-publication/native-preservation.ts",
@@ -1026,9 +1026,9 @@
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "requireOwnedDestination",
-          "symbolOccurrences": [761, 765],
-          "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
-          "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0"
+          "symbolOccurrences": [781, 954],
+          "sha256": "a2f9e0e33aad75942fb1e765232ed8a4230d897d98e1b6d8a225a352f1a0ccfd",
+          "gitBlob": "826d73b47ef3bb232478bb4631d9762a6adcf363"
         },
         {
           "path": "src/controls-publication/native/payload.cc",
@@ -1211,9 +1211,9 @@
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "sealedPartCheck",
-          "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
-          "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0",
-          "symbolOccurrences": [362, 449, 543]
+          "sha256": "a2f9e0e33aad75942fb1e765232ed8a4230d897d98e1b6d8a225a352f1a0ccfd",
+          "gitBlob": "826d73b47ef3bb232478bb4631d9762a6adcf363",
+          "symbolOccurrences": [365, 452, 546]
         },
         {
           "path": "src/controls-publication/native-source-capacity.ts",
@@ -2003,16 +2003,16 @@
       {
         "path": "src/controls-publication/bundle.ts",
         "symbol": "decodeData",
-        "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
-        "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
-        "symbolOccurrences": [66, 195, 258]
+        "sha256": "a8095658d4ccf33d80252b96d463c67e0fdc7f81c558109a0804fda69dbae605",
+        "gitBlob": "5a3079b7d19fb013f1507a796d7d0dd100150296",
+        "symbolOccurrences": [67, 230, 310]
       },
       {
         "path": "src/controls-publication/publication-plan.ts",
         "symbol": "validateControlTransition",
-        "sha256": "eaebb55928799ae7c4ca10cc2616d679beb9739305d7b2e749a8a336433ddd1f",
-        "gitBlob": "fa2df364b1ddd794154c879b31007799b9afd346",
-        "symbolOccurrences": [1, 90]
+        "sha256": "e415246b9b473d521a2df3643a2555a85219acb7b8c0c5409029f926a25bbe8b",
+        "gitBlob": "5af19ef52dc20d8ad876cdd39b5929b989b301cb",
+        "symbolOccurrences": [1, 111]
       },
       {
         "path": "src/controls/generated/supported-controls.ts",
@@ -2278,23 +2278,23 @@
       {
         "path": "src/controls-publication/bundle.ts",
         "symbol": "function requireGeneratedBundleExpectedHead",
-        "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
-        "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
-        "symbolOccurrences": [166]
+        "sha256": "a8095658d4ccf33d80252b96d463c67e0fdc7f81c558109a0804fda69dbae605",
+        "gitBlob": "5a3079b7d19fb013f1507a796d7d0dd100150296",
+        "symbolOccurrences": [200]
       },
       {
         "path": "src/controls-publication/bundle.ts",
         "symbol": "const head: CanonicalModuleHead",
-        "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
-        "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
-        "symbolOccurrences": [211]
+        "sha256": "a8095658d4ccf33d80252b96d463c67e0fdc7f81c558109a0804fda69dbae605",
+        "gitBlob": "5a3079b7d19fb013f1507a796d7d0dd100150296",
+        "symbolOccurrences": [246]
       },
       {
         "path": "src/controls-publication/publication-plan.ts",
         "symbol": "store.preflightRecord(plan)",
-        "sha256": "eaebb55928799ae7c4ca10cc2616d679beb9739305d7b2e749a8a336433ddd1f",
-        "gitBlob": "fa2df364b1ddd794154c879b31007799b9afd346",
-        "symbolOccurrences": [127]
+        "sha256": "e415246b9b473d521a2df3643a2555a85219acb7b8c0c5409029f926a25bbe8b",
+        "gitBlob": "5af19ef52dc20d8ad876cdd39b5929b989b301cb",
+        "symbolOccurrences": [154]
       },
       {
         "path": "test/controls-publication/contract9-generated-genesis.test.ts",
@@ -2328,6 +2328,54 @@
         "sha256": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5",
         "gitBlob": "1658c2e91fc9408c50b4b8df976578837131e76d",
         "symbolOccurrences": [88]
+      }
+    ]
+  },
+  "ownedNativeRetainedEvidenceApplicability": {
+    "productRevision": "0ce9f781de1c5611e0d9ca19a31e4cc066451a9d",
+    "scope": "Initial Contract 9 retained-original Evidence using one exact private-profile native member under the same catalog. Fresh publication validates the complete graph before reconciliation. Exact retained retries reuse frozen bytes.",
+    "source": [
+      {
+        "path": "src/controls-publication/native-source-reader.ts",
+        "symbol": "export function readOwnedRetainedEvidence",
+        "sha256": "a2f9e0e33aad75942fb1e765232ed8a4230d897d98e1b6d8a225a352f1a0ccfd",
+        "gitBlob": "826d73b47ef3bb232478bb4631d9762a6adcf363",
+        "symbolOccurrences": [785]
+      },
+      {
+        "path": "src/controls-publication/index.ts",
+        "symbol": "validateBeforeSync(store, releaseDigest)",
+        "sha256": "daa41c9008af2827232fa13e8eb9061a85ba79ba0de707525c14c3b6086204f5",
+        "gitBlob": "4a40e3ee499e333adaea927ec2b777748ba1b2b6",
+        "symbolOccurrences": [176]
+      },
+      {
+        "path": "src/controls-publication/publication-plan.ts",
+        "symbol": "export function retainedPlan",
+        "sha256": "e415246b9b473d521a2df3643a2555a85219acb7b8c0c5409029f926a25bbe8b",
+        "gitBlob": "5af19ef52dc20d8ad876cdd39b5929b989b301cb",
+        "symbolOccurrences": [67]
+      },
+      {
+        "path": "src/controls-publication/publication-reader.ts",
+        "symbol": "export function readPlanFiles",
+        "sha256": "70ac727d4512b00b8e1b613589479b9db75e6241dc80242d3f27bf9c1a02cebb",
+        "gitBlob": "f8f3036fb5e02471d4f46ecb696777f091d3e28e",
+        "symbolOccurrences": [49]
+      },
+      {
+        "path": "test/controls-publication/contract9-native-evidence.test.ts",
+        "symbol": "publishes one retained Contract 9 Evidence file",
+        "sha256": "60aeb1b23afd465cd15b224810b111bb9ae1d39c49c980ce51410bcf04893465",
+        "gitBlob": "11cdc1c707b2e639bd3a0d8e4db8a5f68326431d",
+        "symbolOccurrences": [22]
+      },
+      {
+        "path": "src/controls-publication/index.ts",
+        "symbol": "bundleBytes: new Uint8Array(bundleBytes)",
+        "sha256": "daa41c9008af2827232fa13e8eb9061a85ba79ba0de707525c14c3b6086204f5",
+        "gitBlob": "4a40e3ee499e333adaea927ec2b777748ba1b2b6",
+        "symbolOccurrences": [142]
       }
     ]
   }

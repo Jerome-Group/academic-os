@@ -68,7 +68,8 @@ export type DependencyBytes =
  */
 export type PublicationBundle =
   | Contract8PublicationBundle
-  | Contract9InitialPublicationBundle;
+  | Contract9InitialPublicationBundle
+  | Contract9NativeEvidenceBundle;
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema
  * via the `definition` "CreateResult".
@@ -554,6 +555,37 @@ export interface Contract9InitialPublicationBundle {
    * @maxItems 0
    */
   nativeArtifactEffects: never[];
+}
+/**
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "Contract9NativeEvidenceBundle".
+ */
+export interface Contract9NativeEvidenceBundle {
+  $schema: "urn:academic-os:publication-bundle:3";
+  schemaVersion: 3;
+  controls: ControlBytes[];
+  dependencies: DependencyBytes[];
+  /**
+   * @maxItems 0
+   */
+  nativeArtifactEffects: never[];
+  nativeRetainedEvidence: NativeRetainedEvidence;
+}
+/**
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "NativeRetainedEvidence".
+ */
+export interface NativeRetainedEvidence {
+  sourceCandidateId: string;
+  sourceReceiptSha256: string;
+  ordinal: number;
+  /**
+   * @minItems 1
+   * @maxItems 256
+   */
+  rawPathComponents: [string, ...string[]];
+  evidenceId: string;
+  bytes: ByteBinding;
 }
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema

@@ -357,6 +357,8 @@ export const cliCapabilities: Capability[] = [
         ...(operation === "publish-generation"
           ? [
               "complete version 1 Contract 8 bundle or version 2 initial Contract 9 bundle with --expect-absent",
+              "version 3 initial Contract 9 with --expect-absent binds one exact retained Evidence member from a native source admitted by the same owner",
+              "version 3 native member uses an owner-private 0700 directory chain and a one-link 0600 regular file",
             ]
           : []),
       ],
@@ -380,6 +382,7 @@ export const cliCapabilities: Capability[] = [
       tests: [
         "test/controls-publication/publication.test.ts",
         "test/controls-publication/contract9-generated-genesis.test.ts",
+        "test/controls-publication/contract9-native-evidence.test.ts",
         "test/controls-publication/bootstrap-request.test.ts",
         "test/controls-publication/capacity.test.ts",
         "test/controls-publication/replay-capacity.test.ts",

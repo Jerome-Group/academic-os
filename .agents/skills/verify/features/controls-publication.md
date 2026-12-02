@@ -99,6 +99,26 @@ process and require the original receipt and unchanged ledger bytes.
 
 Use the compiled initial-generation fixture to exercise a selected expectation,
 occupied candidate, rebound request and a version-1 Contract 8 successor and
-replay. The two bundle versions admit generated controls and exact supplied
-retained dependencies. Native Source, Artifact and module-file Evidence
-admission require their own owned custody.
+replay. Both bundle versions admit generated controls and exact supplied retained dependencies.
+
+## Owned native retained Evidence
+
+Send a complete `urn:academic-os:publication-bundle:3` bundle to
+`publish-generation --expect-absent`. Reference one retained-original
+Evidence entry by ID and bind its native candidate, owner receipt digest,
+sealed member ordinal, raw path components, byte length and SHA-256.
+The owner resolves that member from its own checked native acquisition.
+Use a sealed directory chain owned by the effective UID with mode 0700 and
+a regular member owned by that UID with mode 0600 and one link.
+The existing native read also checks private ACLs, local storage and identity.
+The owned copy of the file goes under the candidate's immutable hash path.
+Named Artifact and Source admission and original-path placement have separate ownership requirements.
+
+Run the guarded `contract9-native-evidence` fixture. Check refusal for a wrong
+receipt, ordinal or path, an unsupported file profile and supplied bytes at
+the bound hash path. Check an incomplete graph leaves an unrelated pending
+intent and both heads unchanged. Check that the source stays intact and the
+acquired copy's later change prevents a new publication with an Evidence
+mismatch. Repeat the exact retained request to settle the pending generation
+from its frozen bytes. Read the previously selected Evidence through the
+pinned package invocation and verify cold retry and ledger invariance.

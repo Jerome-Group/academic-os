@@ -174,6 +174,11 @@ export const generatedContract9Cases = [
     module: "GeneratedContract9Genesis",
     failure: "Contract9RequiresOwnedEvidence",
   },
+  {
+    name: "generated-contract9-reconcile-before-qualification",
+    module: "GeneratedContract9Genesis",
+    failure: "QualificationBeforeEarlierSettlement",
+  },
 ];
 
 export async function runPublicationModelCases({

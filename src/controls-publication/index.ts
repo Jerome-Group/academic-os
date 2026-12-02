@@ -16,17 +16,22 @@ import {
 import { freezeBytes, thawBytes } from "./codec.js";
 import { PublicationFailure, recover } from "./failure.js";
 import type {
+  Contract9NativeEvidenceBundle,
   CreateResult,
   CreateWireInput,
+  FrozenBytes,
   InspectResult,
   InspectWireInput,
+  ModuleAggregate,
   PublicationPlan,
   PublishResult,
   PublishWireInput,
   Readiness,
 } from "./generated/publication-contract-1.js";
 import { requireInputBytes } from "./limits.js";
+import { readOwnedRetainedEvidence } from "./native-source-reader.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
+import { retainedPlan } from "./publication-plan.js";
 import {
   completedReceipt,
   currentHead,
@@ -122,6 +127,10 @@ export function createPublicationService(
       });
     },
     async publish(input: PublishInput): Promise<PublishResult> {
+      let nativeDraft:
+        | { bundle: Contract9NativeEvidenceBundle; aggregate: ModuleAggregate }
+        | undefined;
+      let ownedEvidence: FrozenBytes | undefined;
       try {
         requireInputBytes(input.bundleBytes);
         if (
@@ -144,8 +153,8 @@ export function createPublicationService(
         );
         const bundle = decodeBundle(input.bundleBytes, aggregate);
         requireGeneratedBundleExpectedHead(bundle, input.expectedHead);
-        if (bundle.schemaVersion !== 3)
-          generationFiles(bundle, aggregate, "validation-only");
+        if (bundle.schemaVersion === 3) nativeDraft = { bundle, aggregate };
+        else generationFiles(bundle, aggregate, "validation-only");
       } catch (error) {
         return error instanceof PublicationFailure
           ? error.result
@@ -156,6 +165,25 @@ export function createPublicationService(
         requestId: input.requestId,
         requestKind: "publication-plan",
         context,
+        validateBeforeSync(store, releaseDigest) {
+          if (!nativeDraft || retainedPlan(store, { ...input, releaseDigest }))
+            return;
+          const { bundle, aggregate } = nativeDraft;
+          ownedEvidence = freezeBytes(
+            readOwnedRetainedEvidence(store, bundle.nativeRetainedEvidence),
+          );
+          try {
+            generationFiles(
+              bundle,
+              aggregate,
+              "validation-only",
+              ownedEvidence,
+            );
+          } catch (error) {
+            if (error instanceof PublicationFailure) throw error;
+            throw new PublicationFailure(invalid(error));
+          }
+        },
         completed(store, releaseDigest) {
           if (
             !store
@@ -192,7 +220,12 @@ export function createPublicationService(
           const candidate = openCandidate(store, input.candidateId);
           let plan: PublicationPlan;
           try {
-            plan = freezePlan(store, candidate, { ...input, releaseDigest });
+            plan = freezePlan(
+              store,
+              candidate,
+              { ...input, releaseDigest },
+              ownedEvidence,
+            );
           } catch (error) {
             if (error instanceof PublicationFailure) throw error;
             return invalid(error);

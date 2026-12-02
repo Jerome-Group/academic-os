@@ -9,38 +9,42 @@ import { digest, freezeBytes, thawBytes } from "./codec.js";
 import { refuse } from "./failure.js";
 import type {
   ExpectedHead,
+  FrozenBytes,
   PublicationPlan,
 } from "./generated/publication-contract-1.js";
 import { reservePublicationCompletion } from "./generated-completion.js";
-import { readOwnedRetainedEvidence } from "./native-source-reader.js";
 import { resolveExpectedHead } from "./publication-reader.js";
 import type { PublicationStore } from "./store.js";
 
-export function freezePlan(
-  store: PublicationStore,
-  candidate: Candidate,
-  input: {
-    candidateId: string;
-    requestId: string;
-    expectedHead: ExpectedHead;
-    bundleBytes: Uint8Array;
-    releaseDigest: string;
-  },
-): PublicationPlan {
-  const binding = {
+type PlanInput = {
+  candidateId: string;
+  requestId: string;
+  expectedHead: ExpectedHead;
+  bundleBytes: Uint8Array;
+  releaseDigest: string;
+};
+
+function publicationBinding(input: PlanInput): PublicationPlan["binding"] {
+  return {
     candidateId: input.candidateId,
     requestId: input.requestId,
     expectedHead: input.expectedHead,
     inputBytes: freezeBytes(input.bundleBytes),
     releaseDigest: input.releaseDigest,
-    effect: "private-generated-controls/1" as const,
+    effect: "private-generated-controls/1",
   };
+}
+
+function priorPlan(
+  store: PublicationStore,
+  binding: PublicationPlan["binding"],
+): PublicationPlan | undefined {
   const prior = store
     .records()
     .find(
       (record): record is PublicationPlan =>
         record.kind === "publication-plan" &&
-        record.binding.requestId === input.requestId,
+        record.binding.requestId === binding.requestId,
     );
   if (
     store
@@ -48,18 +52,34 @@ export function freezePlan(
       .some(
         (record) =>
           record.kind === "candidate-reserved" &&
-          record.binding.requestId === input.requestId,
+          record.binding.requestId === binding.requestId,
       )
   )
     refuse(
       "request-conflict",
       "Request identity belongs to candidate creation.",
     );
-  if (prior) {
-    if (digest(prior.binding) !== digest(binding))
-      refuse("request-conflict", "Publication request identity was rebound.");
-    return prior;
-  }
+  if (prior && digest(prior.binding) !== digest(binding))
+    refuse("request-conflict", "Publication request identity was rebound.");
+  return prior;
+}
+
+export function retainedPlan(
+  store: PublicationStore,
+  input: PlanInput,
+): PublicationPlan | undefined {
+  return priorPlan(store, publicationBinding(input));
+}
+
+export function freezePlan(
+  store: PublicationStore,
+  candidate: Candidate,
+  input: PlanInput,
+  ownedEvidence?: FrozenBytes,
+): PublicationPlan {
+  const binding = publicationBinding(input);
+  const prior = priorPlan(store, binding);
+  if (prior) return prior;
   const bundle = decodeBundle(input.bundleBytes, candidate.admission.aggregate);
   requireGeneratedBundleExpectedHead(bundle, input.expectedHead);
   const previousHead = resolveExpectedHead(
@@ -80,12 +100,6 @@ export function freezePlan(
       : undefined;
   if (previousHead.kind === "selected" && !previous)
     refuse("unowned-output", "Owned predecessor has no retained plan.");
-  const ownedEvidence =
-    bundle.schemaVersion === 3
-      ? freezeBytes(
-          readOwnedRetainedEvidence(store, bundle.nativeRetainedEvidence),
-        )
-      : undefined;
   const observations = (files: PublicationPlan["files"]) => ({
     moduleCode: candidate.admission.aggregate.moduleCode,
     files: files.map((file) => ({

@@ -303,6 +303,7 @@ try {
     "generated-contract9-ignore-genesis.cfg",
     "generated-contract9-wrong-head.cfg",
     "generated-contract9-ignore-native-evidence.cfg",
+    "generated-contract9-reconcile-before-qualification.cfg",
     "generated-contract9-genesis-chart.mmd",
     "generated-contract9-genesis-view.mjs",
     "native-receipt-chart.cfg",

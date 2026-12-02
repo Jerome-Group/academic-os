@@ -358,6 +358,7 @@ export const cliCapabilities: Capability[] = [
           ? [
               "complete version 1 Contract 8 bundle or version 2 initial Contract 9 bundle with --expect-absent",
               "version 3 initial Contract 9 with --expect-absent binds one exact retained Evidence member from a native source admitted by the same owner",
+              "version 3 native member uses an owner-private 0700 directory chain and a one-link 0600 regular file",
             ]
           : []),
       ],

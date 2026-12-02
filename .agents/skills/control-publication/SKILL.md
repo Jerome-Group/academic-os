@@ -128,9 +128,11 @@ for refusals. Read the Contract 8 successor and original replay in the same owne
 Run [GeneratedContract9Genesis.tla](GeneratedContract9Genesis.tla) with
 `generated-contract9-genesis.cfg` and `generated-contract9-genesis-view.mjs`.
 Compare [generated-contract9-genesis-chart.mmd](generated-contract9-genesis-chart.mmd).
-The omission controls exercise a selected predecessor, the wrong head schema and
-publication without a matching owned native Evidence member. The model checks one
-decision with three observed and expected head states and three evidence states.
+The omission controls exercise a selected predecessor, the wrong head schema,
+publication without matching owned native Evidence, and reconciliation before
+native qualification. The model checks a fresh decision with three observed
+and expected head states, three Evidence states and complete or incomplete v3
+controls. It represents earlier pending work as one settlement.
 The guarded fixtures check actual staging, settlement and cold replay.
 Follow the [retained Evidence fixture](../verify/features/controls-publication.md#owned-native-retained-evidence)
 to verify receipt custody, sealed raw membership and source preservation.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { moduleHeadPath } from "../../src/controls/authority-paths.js";
@@ -37,9 +37,14 @@ test(
     assert.ok(dependency?.kind === "retained-original");
     const sourceBody = Buffer.from(thawBytes(dependency.bytes));
     const leaf = "member.bin";
+    const nonprivateLeaf = "other.bin";
     const sourceFile = join(f.source, "retained", leaf);
     await mkdir(join(f.source, "retained"), { mode: 0o700 });
     await writeFile(sourceFile, sourceBody, { mode: 0o600 });
+    await writeFile(join(f.source, "retained", nonprivateLeaf), sourceBody, {
+      mode: 0o600,
+    });
+    await chmod(join(f.source, "retained", nonprivateLeaf), 0o640);
     const installed = await f.run(
       "install-native-source-policy",
       await f.request(),
@@ -79,6 +84,7 @@ test(
     }
     const candidate = create("retained-generated-candidate");
     const fresh = create("fresh-generated-candidate");
+    const pending = create("pending-generated-candidate");
     const reference: Contract9NativeEvidenceBundle["nativeRetainedEvidence"] = {
       sourceCandidateId: admitted.candidateId,
       sourceReceiptSha256: admitted.receipt.sha256,
@@ -99,7 +105,7 @@ test(
       ),
       nativeRetainedEvidence: reference,
     } satisfies Contract9NativeEvidenceBundle;
-    async function publish(input: {
+    async function publishCommand(input: {
       entry?: string;
       target?: string;
       request: string;
@@ -107,7 +113,7 @@ test(
     }) {
       const path = join(f.root, "inputs", `${input.request}.json`);
       await writeFile(path, encodePublication(input.proposal), { mode: 0o600 });
-      const command = f.command([
+      return f.command([
         input.entry ?? host,
         "publish-generation",
         "--candidate",
@@ -118,6 +124,9 @@ test(
         path,
         "--expect-absent",
       ]);
+    }
+    async function publish(input: Parameters<typeof publishCommand>[0]) {
+      const command = await publishCommand(input);
       return {
         status: command.status,
         result: parseBytes(Buffer.from(command.stdout), validatePublishResult),
@@ -134,7 +143,7 @@ test(
             sourceCandidateId: `native-${"1".repeat(64)}`,
           },
         },
-        "evidence-mismatch",
+        "unknown-candidate",
       ],
       [
         "borrowed-receipt",
@@ -162,6 +171,18 @@ test(
           },
         },
         "evidence-mismatch",
+      ],
+      [
+        "unsupported-native-file-profile",
+        {
+          ...canonical,
+          nativeRetainedEvidence: {
+            ...reference,
+            ordinal: 3,
+            rawPathComponents: [raw("retained"), raw(nonprivateLeaf)],
+          },
+        },
+        "unsupported-effect",
       ],
       [
         "supplied-native-dependency",
@@ -206,7 +227,64 @@ test(
       thawBytes(plan.binding.inputBytes),
       encodePublication(canonical),
     );
-    const settled = await readFile(f.ledger);
+    const pendingRequest = {
+      target: pending,
+      request: "pending-evidence-genesis",
+      proposal: canonical,
+    };
+    await writeFile(
+      f.checkpoint,
+      JSON.stringify({
+        edge: "before-head-rename",
+        kind: "publication-intent",
+        action: "kill",
+      }),
+    );
+    const interrupted = await publishCommand(pendingRequest);
+    assert.equal(
+      interrupted.signal,
+      "SIGKILL",
+      interrupted.stdout + interrupted.stderr,
+    );
+    await unlink(f.checkpoint);
+    const pendingLedger = await readFile(f.ledger);
+    const heldIntent = (await f.records()).find(
+      (row) =>
+        row.kind === "publication-intent" &&
+        row.requestId === pendingRequest.request,
+    );
+    assert.ok(heldIntent?.kind === "publication-intent");
+    const pendingHead = join(catalog, "candidates", pending, moduleHeadPath);
+    const freshHead = join(catalog, "candidates", fresh, moduleHeadPath);
+    await assert.rejects(readFile(pendingHead), { code: "ENOENT" });
+    const incomplete = await publish({
+      target: fresh,
+      request: "incomplete-native-evidence",
+      proposal: {
+        ...canonical,
+        controls: canonical.controls.filter(({ role }) => role !== "resources"),
+      },
+    });
+    assert.equal(incomplete.status, 2);
+    if (incomplete.result.kind !== "refused")
+      assert.fail(JSON.stringify(incomplete));
+    assert.equal(incomplete.result.code, "invalid-controls");
+    assert.deepEqual(await readFile(f.ledger), pendingLedger);
+    await assert.rejects(readFile(pendingHead), { code: "ENOENT" });
+    await assert.rejects(readFile(freshHead), { code: "ENOENT" });
+
+    const rebound = await publish({
+      ...pendingRequest,
+      proposal: {
+        ...canonical,
+        nativeRetainedEvidence: { ...reference, ordinal: 3 },
+      },
+    });
+    assert.equal(rebound.status, 2);
+    if (rebound.result.kind !== "refused") assert.fail(JSON.stringify(rebound));
+    assert.equal(rebound.result.code, "request-conflict");
+    assert.deepEqual(await readFile(f.ledger), pendingLedger);
+    await assert.rejects(readFile(pendingHead), { code: "ENOENT" });
 
     const admittedFile = join(
       catalog,
@@ -226,9 +304,26 @@ test(
       proposal: canonical,
     });
     assert.equal(stale.status, 2);
-    assert.equal(stale.result.kind, "refused");
-    assert.deepEqual(await readFile(f.ledger), settled);
+    if (stale.result.kind !== "refused") assert.fail(JSON.stringify(stale));
+    assert.equal(stale.result.code, "evidence-mismatch");
+    assert.match(
+      stale.result.evidence.join(" "),
+      /^Owned native Evidence source changed\./u,
+    );
+    assert.deepEqual(await readFile(f.ledger), pendingLedger);
     assert.deepEqual(await readFile(sourceFile), sourceBody);
+    await assert.rejects(readFile(pendingHead), { code: "ENOENT" });
+    const settledRetry = await publish({ ...pendingRequest, entry: extracted });
+    assert.equal(settledRetry.status, 0, JSON.stringify(settledRetry));
+    if (settledRetry.result.kind !== "published")
+      assert.fail(JSON.stringify(settledRetry));
+    assert.equal(settledRetry.result.replayed, true);
+    assert.deepEqual(settledRetry.result.receipt, heldIntent.receipt);
+    assert.deepEqual(
+      await readFile(pendingHead),
+      Buffer.from(thawBytes(heldIntent.receipt.selectedHead.head)),
+    );
+    const settled = await readFile(f.ledger);
     const retry = await publish({
       entry: extracted,
       request: "native-evidence-genesis",

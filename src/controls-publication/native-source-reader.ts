@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ValidateFunction } from "ajv";
 import { digest, encodePublication, equalBytes, sha256 } from "./codec.js";
-import { PublicationFailure } from "./failure.js";
+import { PublicationFailure, refuse } from "./failure.js";
 import type {
   AcquisitionInspectResult,
   Admitted,
@@ -17,6 +17,8 @@ import type {
   StrictClaim,
   Success,
 } from "./generated/native-source-contract-1.js";
+import type { NativeRetainedEvidence } from "./generated/publication-contract-1.js";
+import { requireFileBytes } from "./limits.js";
 import type {
   DirectoryHandle,
   RegularHandle,
@@ -709,6 +711,15 @@ export function ownedAdmission(
   intent: NativeIntent,
   allocation = new PlanningAllocation(),
 ): Admitted | undefined {
+  return readVerifiedAdmission(store, intent, allocation)?.admission;
+}
+
+function readVerifiedAdmission(
+  store: PublicationStore,
+  intent: NativeIntent,
+  allocation: PlanningAllocation,
+  expectedReceiptSha256?: string,
+) {
   const admission = store
     .mixedRecords()
     .findKind(
@@ -716,6 +727,14 @@ export function ownedAdmission(
       (row) => row.scope.intentDigest === intent.scope.intentDigest,
     );
   if (!admission) return undefined;
+  if (
+    expectedReceiptSha256 !== undefined &&
+    admission.receipt.sha256 !== expectedReceiptSha256
+  )
+    refuse(
+      "evidence-mismatch",
+      "Native source receipt differs from the retained evidence reference.",
+    );
   const body = parseBytes(
     readNativeOwned(store, admission.receipt),
     validateNativeReceipt,
@@ -759,7 +778,110 @@ export function ownedAdmission(
     ),
   );
   requireOwnedDestination(store, envelope.handle, destination, allocation);
-  return admission;
+  return { admission, envelope: envelope.handle, destination };
+}
+
+export function readOwnedRetainedEvidence(
+  store: PublicationStore,
+  reference: NativeRetainedEvidence,
+): Uint8Array {
+  requireFileBytes(reference.bytes.byteLength);
+  return store.withReadHandles(() => {
+    store.guard();
+    const intent = nativeIntent(store, {
+      candidateId: reference.sourceCandidateId,
+    });
+    const source =
+      intent &&
+      readVerifiedAdmission(
+        store,
+        intent,
+        new PlanningAllocation(),
+        reference.sourceReceiptSha256,
+      );
+    if (!source)
+      refuse(
+        "evidence-mismatch",
+        "Native source is not admitted by this owner.",
+      );
+    const { destination, envelope } = source;
+    const entry = destination.entries[reference.ordinal];
+    const path = destination.paths[reference.ordinal];
+    if (
+      !entry ||
+      entry.object.kind !== "regular" ||
+      !path ||
+      digest(path) !== digest(reference.rawPathComponents) ||
+      entry.data.byteLength !== String(reference.bytes.byteLength) ||
+      entry.data.sha256 !== reference.bytes.byteSha256
+    )
+      refuse(
+        "evidence-mismatch",
+        "Retained evidence differs from the sealed native member.",
+      );
+    const root = destination.entries[0];
+    if (!root || root.object.kind !== "directory")
+      refuse("evidence-mismatch", "Sealed native source root is absent.");
+    let parent = store.openDirectory(envelope, "payload");
+    if (!sameObject(store.observation(parent).object, root.object))
+      refuse(
+        "evidence-mismatch",
+        "Current native source root differs from its sealed identity.",
+      );
+
+    const ancestors: ManifestEntry[] = [];
+    let parentOrdinal = entry.parentOrdinal;
+    while (parentOrdinal !== 0) {
+      const ancestor =
+        parentOrdinal === null ? undefined : destination.entries[parentOrdinal];
+      if (
+        !ancestor ||
+        ancestor.object.kind !== "directory" ||
+        !ancestor.rawNameBase64
+      )
+        refuse(
+          "evidence-mismatch",
+          "Sealed native member ancestry is incomplete.",
+        );
+      ancestors.push(ancestor);
+      parentOrdinal = ancestor.parentOrdinal;
+    }
+    for (const ancestor of ancestors.reverse()) {
+      const name = nativeValue(
+        store.native.component(
+          Buffer.from(ancestor.rawNameBase64 ?? "", "base64"),
+        ),
+      );
+      const directory = store.keep(
+        nativeValue(store.native.openDirectoryNoFollow(parent, name)),
+      );
+      if (!sameObject(store.observation(directory).object, ancestor.object))
+        refuse(
+          "evidence-mismatch",
+          "Current native member ancestor differs from the sealed identity.",
+        );
+      parent = directory;
+    }
+    const leaf = nativeValue(
+      store.native.component(Buffer.from(entry.rawNameBase64 ?? "", "base64")),
+    );
+    const file = store.keep(
+      nativeValue(store.native.openRegularNoFollow(parent, leaf, "read")),
+    );
+    if (!sameObject(store.observation(file).object, entry.object))
+      refuse(
+        "evidence-mismatch",
+        "Current native member differs from the sealed identity.",
+      );
+    const bytes = store.read(file, reference.bytes.byteLength);
+    if (sha256(bytes) !== reference.bytes.byteSha256)
+      refuse(
+        "evidence-mismatch",
+        "Current native member bytes differ from the seal.",
+      );
+    store.guard();
+    return bytes;
+  });
 }
 
 export function requireOwnedDestination(

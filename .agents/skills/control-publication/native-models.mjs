@@ -169,6 +169,11 @@ export const generatedContract9Cases = [
     module: "GeneratedContract9Genesis",
     failure: "SelectorMatchesBundle",
   },
+  {
+    name: "generated-contract9-ignore-native-evidence",
+    module: "GeneratedContract9Genesis",
+    failure: "Contract9RequiresOwnedEvidence",
+  },
 ];
 
 export async function runPublicationModelCases({

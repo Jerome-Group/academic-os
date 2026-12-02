@@ -32,7 +32,7 @@ Require each runtime boundary to pass with the ownership guards active. Check th
 Require the numeric/event checks, stable snapshots, expiry, bootstrap, CLI/MCP/extracted standalone journey and immutable byte readbacks.
 The older compatibility consumer is built from a published main ancestor available in a clean clone.
 The oversized registration fixture uses short path components and enough retained identities to cross the encoded limit.
-Require all eleven compiled publication suite receipts. Each suite runs serially with its own
+Require all twelve compiled publication suite receipts. Each suite runs serially with its own
 subprocess bound and retained stdout/stderr.
 The native-source suite has a 25-minute aggregate bound. Its individual copy and recovery
 fixtures retain their own shorter deadlines.
@@ -128,9 +128,12 @@ for refusals. Read the Contract 8 successor and original replay in the same owne
 Run [GeneratedContract9Genesis.tla](GeneratedContract9Genesis.tla) with
 `generated-contract9-genesis.cfg` and `generated-contract9-genesis-view.mjs`.
 Compare [generated-contract9-genesis-chart.mmd](generated-contract9-genesis-chart.mmd).
-The omission controls exercise a selected predecessor and the wrong head schema.
-This model checks one decision with three observed and expected head states.
-The guarded fixture checks actual staging, settlement and cold replay.
+The omission controls exercise a selected predecessor, the wrong head schema and
+publication without a matching owned native Evidence member. The model checks one
+decision with three observed and expected head states and three evidence states.
+The guarded fixtures check actual staging, settlement and cold replay.
+Follow the [retained Evidence fixture](../verify/features/controls-publication.md#owned-native-retained-evidence)
+to verify receipt custody, sealed raw membership and source preservation.
 
 ## Native copy
 

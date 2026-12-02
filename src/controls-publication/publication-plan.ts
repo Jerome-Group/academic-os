@@ -12,6 +12,7 @@ import type {
   PublicationPlan,
 } from "./generated/publication-contract-1.js";
 import { reservePublicationCompletion } from "./generated-completion.js";
+import { readOwnedRetainedEvidence } from "./native-source-reader.js";
 import { resolveExpectedHead } from "./publication-reader.js";
 import type { PublicationStore } from "./store.js";
 
@@ -79,6 +80,12 @@ export function freezePlan(
       : undefined;
   if (previousHead.kind === "selected" && !previous)
     refuse("unowned-output", "Owned predecessor has no retained plan.");
+  const ownedEvidence =
+    bundle.schemaVersion === 3
+      ? freezeBytes(
+          readOwnedRetainedEvidence(store, bundle.nativeRetainedEvidence),
+        )
+      : undefined;
   const observations = (files: PublicationPlan["files"]) => ({
     moduleCode: candidate.admission.aggregate.moduleCode,
     files: files.map((file) => ({
@@ -94,6 +101,7 @@ export function freezePlan(
         bundle,
         candidate.admission.aggregate,
         "transition-validation-only",
+        ownedEvidence,
       ),
     ),
     request: {
@@ -121,7 +129,12 @@ export function freezePlan(
     root: candidate.admission.root.object,
     previousHead,
     generationId,
-    files: generationFiles(bundle, candidate.admission.aggregate, generationId),
+    files: generationFiles(
+      bundle,
+      candidate.admission.aggregate,
+      generationId,
+      ownedEvidence,
+    ),
     nativeArtifactEffects: [],
   };
   store.preflightRecord(plan);

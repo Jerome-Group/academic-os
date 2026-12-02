@@ -144,7 +144,8 @@ export function createPublicationService(
         );
         const bundle = decodeBundle(input.bundleBytes, aggregate);
         requireGeneratedBundleExpectedHead(bundle, input.expectedHead);
-        generationFiles(bundle, aggregate, "validation-only");
+        if (bundle.schemaVersion !== 3)
+          generationFiles(bundle, aggregate, "validation-only");
       } catch (error) {
         return error instanceof PublicationFailure
           ? error.result

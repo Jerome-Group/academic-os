@@ -19,6 +19,7 @@ import { digest, encodePublication, freezeBytes, thawBytes } from "./codec.js";
 import { refuse } from "./failure.js";
 import type {
   ExpectedHead,
+  FrozenBytes,
   ModuleAggregate,
   PlannedFile,
   PublicationBundle,
@@ -93,6 +94,12 @@ export function decodeBundle(
     string,
     PublicationBundle["dependencies"][number]
   >();
+  const nativeEvidence =
+    bundle.schemaVersion === 3 ? bundle.nativeRetainedEvidence : undefined;
+  const nativePath = nativeEvidence
+    ? `.academic-os/retained-inputs/${nativeEvidence.bytes.byteSha256}`
+    : undefined;
+  if (nativeEvidence) requireFileBytes(nativeEvidence.bytes.byteLength);
   for (const dependency of bundle.dependencies) {
     requireFileBytes(dependency.bytes.byteLength);
     const raw = thawBytes(dependency.bytes);
@@ -109,11 +116,34 @@ export function decodeBundle(
     dependencies.set(dependency.path, dependency);
     if (raw.byteLength !== dependency.bytes.byteLength)
       throw new Error("Dependency length mismatch.");
+    if (
+      dependency.path === nativePath ||
+      (dependency.kind === "retained-original" &&
+        dependency.evidenceId === nativeEvidence?.evidenceId)
+    )
+      throw new Error("Native retained evidence has a supplied dependency.");
   }
   const used = new Set<PublicationBundle["dependencies"][number]>();
+  let foundNativeEvidence = false;
   for (const control of values) {
     if (control.role === "evidence")
       for (const entry of control.entries) {
+        if (nativeEvidence && entry.id === nativeEvidence.evidenceId) {
+          if (
+            foundNativeEvidence ||
+            entry.locator.kind !== "retained-original" ||
+            entry.locator.path !== nativePath ||
+            entry.locator.byteLength !== nativeEvidence.bytes.byteLength ||
+            entry.locator.byteSha256 !== nativeEvidence.bytes.byteSha256 ||
+            (entry.content.kind === "known" &&
+              entry.content.value !== nativeEvidence.bytes.byteSha256)
+          )
+            throw new Error(
+              "Native retained evidence differs from its locator.",
+            );
+          foundNativeEvidence = true;
+          continue;
+        }
         if (entry.locator.kind === "module-file")
           throw new Error("Module-file evidence is not admitted.");
         if (entry.locator.kind !== "retained-original") {
@@ -160,6 +190,10 @@ export function decodeBundle(
   }
   if (used.size !== bundle.dependencies.length)
     throw new Error("Unreferenced or duplicate dependency binding.");
+  if (nativeEvidence && !foundNativeEvidence)
+    throw new Error(
+      "Native retained evidence has no canonical Evidence entry.",
+    );
   return bundle;
 }
 
@@ -167,7 +201,7 @@ export function requireGeneratedBundleExpectedHead(
   bundle: PublicationBundle,
   expected: ExpectedHead,
 ): void {
-  if (bundle.schemaVersion === 2 && expected.kind !== "absent")
+  if (bundle.schemaVersion !== 1 && expected.kind !== "absent")
     refuse(
       "unsupported-effect",
       "Initial Contract 9 publication requires an absent expected head.",
@@ -178,6 +212,7 @@ export function generationFiles(
   bundle: PublicationBundle,
   aggregate: ModuleAggregate,
   generationId: string,
+  ownedEvidence?: FrozenBytes,
 ): PlannedFile[] {
   const root = `.academic-os/control-generations/${generationId}`;
   const generation: ModuleDataGeneration = {
@@ -209,7 +244,7 @@ export function generationFiles(
     },
   } as const;
   const head: CanonicalModuleHead =
-    bundle.schemaVersion === 2
+    bundle.schemaVersion !== 1
       ? {
           ...selection,
           $schema: contract9HeadSchemaId,
@@ -250,6 +285,23 @@ export function generationFiles(
       }),
     ),
   ];
+  if (bundle.schemaVersion === 3) {
+    const expected = bundle.nativeRetainedEvidence.bytes;
+    if (
+      !ownedEvidence ||
+      ownedEvidence.byteLength !== expected.byteLength ||
+      ownedEvidence.byteSha256 !== expected.byteSha256
+    )
+      refuse(
+        "evidence-mismatch",
+        "Native retained evidence requires exact owner-qualified bytes.",
+      );
+    files.push({
+      kind: "retained-input",
+      path: `.academic-os/retained-inputs/${expected.byteSha256}`,
+      bytes: ownedEvidence,
+    });
+  }
   for (const file of files) requireFileBytes(file.bytes.byteLength);
   validateCompleteFiles(files, aggregate);
   return files;

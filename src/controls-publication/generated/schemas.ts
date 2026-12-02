@@ -2624,6 +2624,7 @@ export const publicationSchemas = [
         oneOf: [
           { $ref: "#/definitions/Contract8PublicationBundle" },
           { $ref: "#/definitions/Contract9InitialPublicationBundle" },
+          { $ref: "#/definitions/Contract9NativeEvidenceBundle" },
         ],
       },
       Contract8PublicationBundle: {
@@ -2672,6 +2673,70 @@ export const publicationSchemas = [
           "controls",
           "dependencies",
           "nativeArtifactEffects",
+        ],
+      },
+      NativeRetainedEvidence: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          sourceCandidateId: {
+            type: "string",
+            pattern: "^native-[a-f0-9]{64}$",
+          },
+          sourceReceiptSha256: {
+            $ref: "urn:academic-os:native-source-contract:1#/definitions/Digest",
+          },
+          ordinal: { type: "integer", minimum: 1, maximum: 999999 },
+          rawPathComponents: {
+            type: "array",
+            minItems: 1,
+            maxItems: 256,
+            items: {
+              type: "string",
+              maxLength: 340,
+              format: "publication-raw-name",
+            },
+          },
+          evidenceId: {
+            $ref: "urn:academic-os:module-data:1#/definitions/evidence/properties/id",
+          },
+          bytes: { $ref: "#/definitions/ByteBinding" },
+        },
+        required: [
+          "sourceCandidateId",
+          "sourceReceiptSha256",
+          "ordinal",
+          "rawPathComponents",
+          "evidenceId",
+          "bytes",
+        ],
+      },
+      Contract9NativeEvidenceBundle: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          $schema: { const: "urn:academic-os:publication-bundle:3" },
+          schemaVersion: { const: 3 },
+          controls: {
+            type: "array",
+            items: { $ref: "#/definitions/ControlBytes" },
+          },
+          dependencies: {
+            type: "array",
+            items: { $ref: "#/definitions/DependencyBytes" },
+          },
+          nativeArtifactEffects: { type: "array", maxItems: 0, items: false },
+          nativeRetainedEvidence: {
+            $ref: "#/definitions/NativeRetainedEvidence",
+          },
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "controls",
+          "dependencies",
+          "nativeArtifactEffects",
+          "nativeRetainedEvidence",
         ],
       },
       SelectedHead: {

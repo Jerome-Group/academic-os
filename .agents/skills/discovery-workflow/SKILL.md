@@ -68,8 +68,9 @@ check the real inventory and evidence, including the marker parser and rule regi
 Run the compiled "gives every Full stage its own deadline" case. Require a real
 fixture timeout for rule coverage, the complete ordered check list after that
 timeout, full seed and cheatsheet windows, and an ordinary successful retry.
-The repair adapter's outer timeout adds its termination allowance to the sum
-of all full-profile stage budgets.
+Read back the retained report for both outcomes. The repair adapter starts Full only
+when its separately bounded bootstrap build passes. The Full process gets the sum
+of all full-profile stage budgets plus its settlement allowance.
 
 Run [FullStageDeadlines.tla](FullStageDeadlines.tla) with `full-deadlines.cfg`.
 Compare [full-deadlines-chart.mmd](full-deadlines-chart.mmd). With

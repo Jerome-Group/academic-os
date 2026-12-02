@@ -432,6 +432,7 @@ globalThis.clearTimeout = (timer) => {
     );
     for (const ruleTimesOut of [true, false]) {
       await writeFile(timers, "");
+      const log = join(fixture, ruleTimesOut ? "timeout.json" : "retry.json");
       const environment: NodeJS.ProcessEnv = {
         ...process.env,
         AOS_TEST_FULL_RULE_TIMEOUT: ruleTimesOut ? "1" : "",
@@ -449,7 +450,7 @@ globalThis.clearTimeout = (timer) => {
           "full",
           "--json",
           "--log",
-          join(fixture, ruleTimesOut ? "timeout.json" : "retry.json"),
+          log,
         ],
         {
           cwd: installation,
@@ -465,6 +466,10 @@ globalThis.clearTimeout = (timer) => {
       );
       const report = JSON.parse(result.stdout);
       assert.equal(report.outcome, ruleTimesOut ? "failed" : "passed");
+      const retained = JSON.parse(await readFile(log, "utf8"), (key, value) =>
+        key === "privateDiagnostics" ? undefined : value,
+      );
+      assert.deepEqual(retained, report);
       assert.deepEqual(
         report.checks.map(
           ({ action, outcome }: { action: string; outcome: string }) => [

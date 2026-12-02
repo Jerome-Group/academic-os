@@ -6,7 +6,7 @@
     "scripts/check-contract-tests.mjs": "e96e68c3128b8315caa187a358f3dbc657327623",
     "src/capabilities/checks.ts": "a77fd62ecf23c3d8a24863560eb42bbd1a763a03",
     "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
-    "test/capabilities/workflow-checks.test.ts": "1144bb25d656e6ec19fd1c14696b50c38cf07f0c",
+    "test/capabilities/workflow-checks.test.ts": "c7d6583f30ee88a50bbe22a6e17c68d665b13795",
     "test/support/rule-evidence.ts": "58c4abaaf02dc00ffe34801f504707bf62ae7829",
     ".agents/skills/discovery-workflow/FullStageDeadlines.tla": "ffe264827124e684db6a157b87b68d20960c4983",
     ".agents/skills/discovery-workflow/full-deadlines.cfg": "89d63339524c2574911b23ae3f15da33f8e1feff",

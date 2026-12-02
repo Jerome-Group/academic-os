@@ -44,7 +44,8 @@ import {
 
 const sha = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
-const checks = ["check"];
+const BOOTSTRAP_BUILD_TIMEOUT_MS = 480_000;
+const FULL_CHECK_SETTLEMENT_MS = 60_000;
 
 export function renderRepositoryRepairPullRequest(issue: number): string {
   return `Fix the reproduced repository verification failure with a meaningful synthetic regression.\n\nCloses #${issue}\n\nValidation: sandboxed exact-head local checks and two independent read-only reviews. Protected remote checks, postmerge verification and rollout remain separate gates.\n\n**#${issue} — Scheduled repository verification repair: 2 of 2 criteria delivered, nothing beyond the brief.**\n\nAssisted-by: GPT-6.1 Sol (medium)\nCo-authored-by: OpenAI Codex <noreply@openai.com>\n`;
@@ -94,24 +95,54 @@ export function createRepositoryRepairPorts(input: {
       candidate.fixtureRoot,
     );
     await mkdir(evidence, { mode: 0o700 });
-    const actions = [];
-    let diagnosticsComplete = true;
-    for (const action of checks) {
-      const r = await runRepositoryProcess({
+    const run = (command: string[], log: string, timeoutMs?: number) =>
+      runRepositoryProcess({
         executable: input.codexPath,
         args: repositorySandboxArguments(
           candidate.root,
-          ["npm", "run", action],
+          command,
           temporaryRoot,
         ),
         cwd: candidate.root,
         temporaryRoot,
         fixtureUnixTransport: true,
-        log: join(evidence, `${action.replace(":", "-")}.log`),
-        timeoutMs: FULL_CHECK_PROFILE_TIMEOUT_MS + 60_000,
+        log: join(evidence, log),
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
       });
+    const bootstrap = await run(
+      ["npm", "run", "build"],
+      "bootstrap.log",
+      BOOTSTRAP_BUILD_TIMEOUT_MS,
+    );
+    const actions: RepositoryCheckEvidence["actions"] = [
+      {
+        action: "bootstrap build",
+        exitCode: bootstrap.code,
+        outputSha256: bootstrap.digest,
+        outputTruncated: bootstrap.outputTruncated,
+        failureSignature: repositoryDiagnosticSignature(
+          bootstrap.code === 0 ? "" : bootstrap.output,
+          candidate.root,
+          temporaryRoot,
+        ),
+      },
+    ];
+    if (bootstrap.code === 0) {
+      const r = await run(
+        [
+          "node",
+          "dist/src/cli.js",
+          "capabilities",
+          "check",
+          "--profile",
+          "full",
+          "--json",
+        ],
+        "check.log",
+        FULL_CHECK_PROFILE_TIMEOUT_MS + FULL_CHECK_SETTLEMENT_MS,
+      );
       const diagnostics: string[] = [];
-      if (r.outputTruncated) diagnosticsComplete = false;
+      let diagnosticsComplete = !r.outputTruncated;
       if (r.code !== 0) {
         let failed: string[] = [];
         try {
@@ -135,21 +166,10 @@ export function createRepositoryRepairPorts(input: {
           diagnostics.push(r.output);
         }
         for (const failedAction of failed.slice(0, 3)) {
-          const diagnostic = await runRepositoryProcess({
-            executable: input.codexPath,
-            args: repositorySandboxArguments(
-              candidate.root,
-              ["npm", "run", failedAction],
-              temporaryRoot,
-            ),
-            cwd: candidate.root,
-            temporaryRoot,
-            fixtureUnixTransport: true,
-            log: join(
-              evidence,
-              `diagnostic-${failedAction.replace(":", "-")}.log`,
-            ),
-          });
+          const diagnostic = await run(
+            ["npm", "run", failedAction],
+            `diagnostic-${failedAction.replace(":", "-")}.log`,
+          );
           if (diagnostic.outputTruncated) diagnosticsComplete = false;
           diagnostics.push(
             `${failedAction} exit=${diagnostic.code}\n${diagnostic.output}`,
@@ -162,7 +182,7 @@ export function createRepositoryRepairPorts(input: {
         if (diagnostics.length === 0) diagnostics.push(r.output);
       }
       actions.push({
-        action,
+        action: "check",
         exitCode: r.code,
         outputSha256: r.digest,
         outputTruncated: !diagnosticsComplete,
@@ -175,11 +195,12 @@ export function createRepositoryRepairPorts(input: {
     }
     return {
       passed: actions.every((a) => a.exitCode === 0),
-      diagnosticsComplete,
+      diagnosticsComplete: actions.every((a) => !a.outputTruncated),
       digest: sha(JSON.stringify(actions)),
       actions,
     };
   }
+
   const session = (
     candidate: RepositoryCandidate,
     evidence: string,

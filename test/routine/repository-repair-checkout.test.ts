@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import {
+  checkProfiles,
+  FULL_CHECK_PROFILE_TIMEOUT_MS,
+} from "../../src/capabilities/checks.js";
 import { runRepositoryRepair } from "../../src/routine/repository-repair.js";
 import {
   createRepositoryRepairPorts,
@@ -81,6 +93,221 @@ async function fixture() {
     close: () => rm(root, { recursive: true, force: true }),
   };
 }
+
+test("scheduled adapter bounds bootstrap separately and retains Full evidence", async (t) => {
+  const f = await fixture();
+  const codexPath = join(f.root, "fixture-codex");
+  const control = join(f.root, "control");
+  const visits = join(f.root, "sandbox-visits.jsonl");
+  const fullCommand = [
+    "node",
+    "dist/src/cli.js",
+    "capabilities",
+    "check",
+    "--profile",
+    "full",
+    "--json",
+  ];
+  try {
+    await symlink(resolve("node_modules"), join(f.root, "node_modules"));
+    await writeFile(join(f.primary, ".gitignore"), "node_modules/\ndist/\n");
+    await writeFile(
+      join(f.primary, "package.json"),
+      JSON.stringify({
+        name: "synthetic-repair",
+        version: "1.0.0",
+        type: "module",
+        scripts: {
+          ...Object.fromEntries(
+            checkProfiles.full.map((action) => [action, "node -e ''"]),
+          ),
+          build: "node bootstrap.mjs",
+        },
+      }),
+    );
+    await writeFile(
+      join(f.primary, "bootstrap.mjs"),
+      `import { cpSync, existsSync } from "node:fs";
+if (process.env.FIXTURE_BOOTSTRAP_MODE === "failure") {
+  console.error("controlled bootstrap failure");
+  process.exit(7);
+}
+if (!existsSync("dist/src/cli.js")) cpSync(${JSON.stringify(resolve("dist/src"))}, "dist/src", { recursive: true });
+console.log("fixture bootstrap completed");
+`,
+    );
+    await mkdir(join(f.primary, "scripts"));
+    await writeFile(
+      join(f.primary, "scripts/synthetic-cheatsheet-journey.mjs"),
+      "console.log('fixture journey completed');\n",
+    );
+    await writeFile(
+      codexPath,
+      `#!${process.execPath}
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
+const args = process.argv.slice(2);
+assert.equal(args[0], "sandbox");
+assert.equal(args[3], "--include-managed-config");
+assert.equal(args[5], process.cwd());
+assert.match(args[7], /network = { enabled = false }/);
+assert.equal(args[8], "--allow-unix-socket");
+assert.equal(args[9], process.env.TMPDIR);
+assert.equal(args[10], "--");
+assert.equal(process.env.ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT, "unix");
+const command = args.slice(11);
+const mode = readFileSync(${JSON.stringify(control)}, "utf8");
+const build = command[0] === "npm";
+assert.deepEqual(command, build ? ["npm", "run", "build"] : ${JSON.stringify(fullCommand)});
+appendFileSync(${JSON.stringify(visits)}, JSON.stringify({ command, pid: process.pid }) + "\\n");
+if (build && mode === "timeout") {
+  console.log("controlled bootstrap timeout");
+  setInterval(() => {}, 10_000);
+} else {
+  const run = spawnSync(command[0], command.slice(1), {
+    env: { ...process.env, FIXTURE_BOOTSTRAP_MODE: mode },
+    stdio: "inherit",
+  });
+  process.exitCode = run.status ?? 1;
+}
+`,
+      { mode: 0o700 },
+    );
+    const ports = createRepositoryRepairPorts({ ...f.input, codexPath });
+    const candidate = await ports.createCandidate({
+      base: await f.commit(),
+      directory: join(f.root, "candidate"),
+      branch: "codex/fixture-bootstrap-check",
+    });
+    const deadlines: number[] = [];
+    const schedule = globalThis.setTimeout;
+    const now = performance.now.bind(performance);
+    const cancel = globalThis.clearTimeout;
+    let elapsed = 0;
+    let bootstrapTimer: NodeJS.Timeout | undefined;
+    let expedite = false;
+    t.mock.method(performance, "now", () => now() + elapsed);
+    t.mock.method(
+      globalThis,
+      "setTimeout",
+      (...[callback, delay, ...args]: Parameters<typeof setTimeout>) => {
+        if (delay === undefined || delay < 100_000)
+          return schedule(callback, delay, ...args);
+        deadlines.push(Math.round(delay / 1_000) * 1_000);
+        if (delay > 480_000) return schedule(callback, delay, ...args);
+        bootstrapTimer = schedule(callback, expedite ? 1_200 : delay, ...args);
+        return bootstrapTimer;
+      },
+    );
+    t.mock.method(
+      globalThis,
+      "clearTimeout",
+      (...[timer]: Parameters<typeof clearTimeout>) => {
+        if (bootstrapTimer !== undefined && timer === bootstrapTimer) {
+          elapsed += 480_000;
+          bootstrapTimer = undefined;
+        }
+        cancel(timer);
+      },
+    );
+    for (const { mode, exitCode } of [
+      { mode: "failure", exitCode: 7 },
+      { mode: "timeout", exitCode: null },
+      { mode: "retry", exitCode: 0 },
+    ]) {
+      const evidence = join(f.root, mode);
+      const checkLog = join(evidence, "check.log");
+      await writeFile(control, mode);
+      expedite = mode === "timeout";
+      const receipt = await ports.checks(candidate, evidence);
+      const expected =
+        exitCode === 0
+          ? [
+              ["bootstrap build", 0],
+              ["check", 0],
+            ]
+          : [["bootstrap build", exitCode]];
+      assert.equal(receipt.passed, exitCode === 0);
+      assert.equal(receipt.diagnosticsComplete, true);
+      assert.deepEqual(
+        receipt.actions.map(({ action, exitCode }) => [action, exitCode]),
+        expected,
+      );
+      const bootstrapLog = await readFile(join(evidence, "bootstrap.log"));
+      assert.match(
+        bootstrapLog.toString(),
+        new RegExp(
+          exitCode === 0
+            ? "fixture bootstrap completed"
+            : `controlled bootstrap ${mode}`,
+        ),
+      );
+      assert.equal(
+        receipt.actions[0]?.outputSha256,
+        createHash("sha256").update(bootstrapLog).digest("hex"),
+      );
+      if (exitCode === 0) {
+        const output = await readFile(checkLog);
+        const full = JSON.parse(output.toString());
+        assert.equal(full.profile, "full");
+        assert.equal(full.outcome, "passed");
+        assert.deepEqual(
+          full.checks.map(
+            ({ action, outcome }: { action: string; outcome: string }) => [
+              action,
+              outcome,
+            ],
+          ),
+          [
+            ...checkProfiles.full.map((action) => [
+              `npm run ${action}`,
+              "passed",
+            ]),
+            ["synthetic cheatsheet journey", "passed"],
+          ],
+        );
+        assert.equal(
+          receipt.actions[1]?.outputSha256,
+          createHash("sha256").update(output).digest("hex"),
+        );
+      } else {
+        await assert.rejects(lstat(checkLog), { code: "ENOENT" });
+      }
+    }
+    t.mock.restoreAll();
+    assert.deepEqual(deadlines, [
+      480_000,
+      480_000,
+      480_000,
+      FULL_CHECK_PROFILE_TIMEOUT_MS + 60_000,
+    ]);
+    const invocations = (await readFile(visits, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(
+      invocations.map(({ command }) => command),
+      [
+        ["npm", "run", "build"],
+        ["npm", "run", "build"],
+        ["npm", "run", "build"],
+        fullCommand,
+      ],
+    );
+    for (const { pid } of invocations)
+      assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+    assert.equal(await ports.releaseCandidate?.(candidate), true);
+    await assert.rejects(lstat(candidate.root), { code: "ENOENT" });
+    assert.match(
+      await readFile(join(f.root, "retry", "check.log"), "utf8"),
+      /"outcome": "passed"/u,
+    );
+  } finally {
+    t.mock.restoreAll();
+    await f.close();
+  }
+});
 
 test("production snapshot admits exact clean detached baseline and main, refuses dirty, stale and mutable non-main", async () => {
   const f = await fixture();

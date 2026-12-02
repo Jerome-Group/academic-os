@@ -736,6 +736,10 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     );
     assert.match(
       guidance,
+      /Label every qualitative rubric judgment and numeric estimate \*\*Unofficial\s+assessment\*\* in the same response as the judgment or estimate\./u,
+    );
+    assert.match(
+      guidance,
       /selected level and its place in that order\. Cite the rubric definition\./u,
     );
     assert.match(
@@ -935,7 +939,10 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     );
     const largePacket: SnapshotPacket = {
       ...largeDraft,
-      admission: { kind: "isolated-synthetic/1", fixtureManifest: largeBinding },
+      admission: {
+        kind: "isolated-synthetic/1",
+        fixtureManifest: largeBinding,
+      },
     };
     const largeCompiled: CompileResult = JSON.parse(compile(largePacket));
     assert.ok(largeCompiled.kind === "compiled");
@@ -953,7 +960,8 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     );
     assert.ok(
       largeCompiled.kit.plan.prerequisites.every(
-        (entry) => entry.kind !== "missing-subject" ||
+        (entry) =>
+          entry.kind !== "missing-subject" ||
           entry.reference.id !== largeArtifactId,
       ),
     );
@@ -966,18 +974,35 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
     assert.ok(Buffer.byteLength(largeInput) < 8 * 1024 * 1024);
     const largeRun = spawnSync(
       node24,
-      [join(packageDist, "src/cli.js"), "module", "verification", "run", "--input", "-"],
-      { input: largeInput, cwd: installation, encoding: "utf8", timeout: 45_000 },
+      [
+        join(packageDist, "src/cli.js"),
+        "module",
+        "verification",
+        "run",
+        "--input",
+        "-",
+      ],
+      {
+        input: largeInput,
+        cwd: installation,
+        encoding: "utf8",
+        timeout: 45_000,
+      },
     );
     assert.ifError(largeRun.error);
     assert.equal(largeRun.status, 2, largeRun.stderr);
     const largeResult: RunResult = JSON.parse(largeRun.stdout);
-    assert.ok(largeResult.kind === "retained-locally", JSON.stringify(largeResult));
+    assert.ok(
+      largeResult.kind === "retained-locally",
+      JSON.stringify(largeResult),
+    );
     const [largeName] = await readdir(largeOwner);
     assert.ok(largeName);
     const largeDirectory = join(largeOwner, largeName);
     const retainedInput = await stat(join(largeDirectory, "input.json"));
-    assert.ok(retainedInput.size + largeResult.proof.byteLength > 8 * 1024 * 1024);
+    assert.ok(
+      retainedInput.size + largeResult.proof.byteLength > 8 * 1024 * 1024,
+    );
     const largeProof = parseVerification<RunProof>(
       JSON.parse(await readFile(join(largeDirectory, "proof.json"), "utf8")),
       "RunProof",
@@ -994,11 +1019,19 @@ it("compiles the exact selected synthetic generation and runs the extracted stru
       binding(await readFile(join(largeDirectory, "result-receipt.json"))),
       largeResult.receipt,
     );
-    const cold = inspect(largeDirectory, largeResult.runHandle, largeResult.proof.byteSha256);
+    const cold = inspect(
+      largeDirectory,
+      largeResult.runHandle,
+      largeResult.proof.byteSha256,
+    );
     assert.equal(cold.status, 0, cold.stdout + cold.stderr);
     assert.equal(JSON.parse(cold.stdout).kind, "verified-run-evidence");
     assert.equal(
-      inspect(largeDirectory, largeResult.runHandle, largeResult.proof.byteSha256).stdout,
+      inspect(
+        largeDirectory,
+        largeResult.runHandle,
+        largeResult.proof.byteSha256,
+      ).stdout,
       cold.stdout,
     );
 

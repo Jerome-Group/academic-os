@@ -19,6 +19,7 @@ import {
   moduleCode,
 } from "../controls/fixtures.js";
 import {
+  contract9Fixture,
   known,
   moduleDataControls,
   moduleDataFixture,
@@ -180,7 +181,7 @@ it("scopes canonical reads and refuses stale generation inputs after scanning so
   }
 });
 
-it("prepares from a complete canonical generation through the isolated shipped helper", async () => {
+it("prepares from a complete generated Contract 9 selection through the isolated shipped helper", async () => {
   const fixture = await mkdtemp(
     join(tmpdir(), "cheatsheet-canonical-preparation-"),
   );
@@ -189,16 +190,18 @@ it("prepares from a complete canonical generation through the isolated shipped h
     const helper = join(fixture, "cheatsheet-tool.mjs");
     const shipped = resolve("skills/cheatsheet/scripts/cheatsheet-tool.mjs");
     await copyFile(shipped, helper);
-    const files = moduleDataFixture(
-      moduleDataControls().map((control) =>
-        control.role === "source-map"
-          ? {
-              ...control,
-              units: control.units.map((unit) =>
-                unit.id === "unit:2" ? { ...unit, lectures: [use()] } : unit,
-              ),
-            }
-          : control,
+    const files = contract9Fixture(
+      moduleDataFixture(
+        moduleDataControls().map((control) =>
+          control.role === "source-map"
+            ? {
+                ...control,
+                units: control.units.map((unit) =>
+                  unit.id === "unit:2" ? { ...unit, lectures: [use()] } : unit,
+                ),
+              }
+            : control,
+        ),
       ),
     );
     const sourcePath = "20 Tutorials/Questions.pdf";
@@ -260,7 +263,7 @@ it("prepares from a complete canonical generation through the isolated shipped h
       generationSha256: expectedControls.find(
         ({ path }) => path === generationPath,
       )?.sha256,
-      contractVersion: 8,
+      contractVersion: 9,
     });
     assert.equal(api.assessments[0]?.timing.kind, "unknown");
     assert.equal(api.context.scope[0]?.claim, "Synthetic subject scope");
@@ -330,19 +333,21 @@ it("prepares from a complete canonical generation through the isolated shipped h
       assert.deepEqual(await readFile(join(root, path)), stale);
     assert.deepEqual(await readFile(helper), await readFile(shipped));
 
-    const complete = moduleDataFixture(
-      moduleDataControls().map((control) =>
-        control.role === "profile"
-          ? {
-              ...control,
-              assessments: control.assessments.map((assessment) => ({
-                ...assessment,
-                weight: known("10%"),
-                timing: known("Week 6"),
-                coverage: known("Synthetic unit"),
-              })),
-            }
-          : control,
+    const complete = contract9Fixture(
+      moduleDataFixture(
+        moduleDataControls().map((control) =>
+          control.role === "profile"
+            ? {
+                ...control,
+                assessments: control.assessments.map((assessment) => ({
+                  ...assessment,
+                  weight: known("10%"),
+                  timing: known("Week 6"),
+                  coverage: known("Synthetic unit"),
+                })),
+              }
+            : control,
+        ),
       ),
     );
     for (const { path, bytes } of complete)

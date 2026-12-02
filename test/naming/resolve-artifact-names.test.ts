@@ -83,11 +83,21 @@ describe("complete-set artifact naming", () => {
         targetContractVersion: 7,
         reason: "target-contract-version",
       });
-    input.targetContractVersion = 8;
-    const future = resolveArtifactNames(input);
-    assert.notEqual(future.outcome, "refused");
-    if (future.outcome !== "refused")
-      assert.equal(future.admission.reason, "activation-pending");
+    const knownPaths = entries(legacy);
+    for (const targetContractVersion of [8, 9]) {
+      input.targetContractVersion = targetContractVersion;
+      const plan = resolveArtifactNames(input);
+      assert.equal(plan.outcome, "resolved");
+      assert.deepEqual(plan.admission, {
+        kind: "not-admitted",
+        requiredContractVersion: 8,
+        targetContractVersion,
+        reason: "activation-pending",
+      });
+      assert.deepEqual(plan.entries, knownPaths);
+    }
+    input.targetContractVersion = 10;
+    assert.equal(resolveArtifactNames(input).outcome, "refused");
   });
 
   it("retains opaque legacy identities without applying a new identity algorithm", () => {

@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "4959b379bc9b713478f9582ea7a24dda43e441ba2701b6d37c024269f1c304e4",
+      ".agents/skills/control-publication/code-model-map.json": "edbbb5eff30b805b4f083b183db7f0f1bf219607e66b100684be5aa367a0276b",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "5ab3b67ac74f37a5b200e50fb5dffab7412f1ac46e61f487a0b258beedfbfeb1",
@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "1d611c418fdd2c112b7df541df1049dd356fe6526b4ff5294be6e5542c62b2ed",
+      "src/capabilities/catalog.ts": "23b4ff8abe92cd5012d49515a198af9f662a79a12cef154374241716b20a5c57",
       "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1546,9 +1546,9 @@
       ".agents/skills/control-publication/generated-contract9-reconcile-before-qualification.cfg": "358e966ee70e28bc78282eae4b04127d5d2d518f6dad6550160ceed00b48da1e",
       "test/controls-publication/contract9-native-evidence.test.ts": "60aeb1b23afd465cd15b224810b111bb9ae1d39c49c980ce51410bcf04893465",
       "src/conformance/audit-canonical-structure.ts": "f870779ac87c875e23ccf90642b9e55b796b334639eef1207c77125d30b05aca",
-      "src/cohort/run-cohort-audit.ts": "83d9560a2a847691be11924acc9de5ce9a75a9f2f6692d48ae67b8e06173a42d",
+      "src/cohort/run-cohort-audit.ts": "6b4063e237cb87eb787e78d96939fe5654a474b2efd4948cef92520332a79c3e",
       "src/report/audit-report.ts": "289c696bd0a810be65e3adc65e6d2132025590827f96c7b5de0b389821a0cfc7",
-      "test/controls-publication/contract9-structural-audit.ts": "9684d54b9b92572e1a5782c62431987d8b9e9434f0318e41c878e58f2f3838f1"
+      "test/controls-publication/contract9-structural-audit.ts": "a7f37660a2ff14f27d5ae95a998d4b44f7ce5584ea21fedc4c1fe53fc3661251"
     }
   },
   "ownedNativeRetainedEvidenceApplicability": {
@@ -1558,7 +1558,7 @@
     "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
   },
   "canonicalStructuralAuditApplicability": {
-    "productRevision": "2a99c02e47904a7b9591124e25e63b4590ac1456",
+    "productRevision": "c77502c5d5acdf23b3f0a8af5ce8b6afa302881a",
     "scope": "Configured target and active cohort audit of a complete mounted Contract 9 generation. Physical path findings are scoped; no partial observation, repair plan, host admission, or full conformance authority.",
     "fixture": "test/controls-publication/contract9-generated-genesis.test.ts"
   }

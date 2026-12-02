@@ -11,11 +11,11 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "99277507508463ed402bfd1400304ddc32cdc5a9",
-    "src/capabilities/catalog.ts": "b76828235a1c832710da2d9d2b0caa7e6d00d576",
+    "src/capabilities/catalog.ts": "84255a5a35b57557f1fc088b7124d1de64c50ceb",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
-    "src/cohort/run-cohort-audit.ts": "b0d035db113e6e10e863fbe5e9a3bbe19ac215e5",
+    "src/cohort/run-cohort-audit.ts": "3c2c1890fdacf358490e51268800319301c8b1db",
     "src/commands/audit-command.ts": "fc3ac8d7878b306d73460d9e94a9db2a56157210",
     "src/commands/learning-exercise-command.ts": "fdfc413057831b5d4f4dcc8a3a4180c1292382a8",
     "src/commands/migration-activate-records-command.ts": "3bd7d623fb9a554995d0846f9c625a26746ea832",
@@ -180,7 +180,7 @@
     "src/conformance/audit-canonical-structure.ts": "80a6073a2b86a7a091536f5e50ebb2a9146e2b97",
     "src/cohort/types.ts": "594a2e7556f6c32564ad748fed7321dc78ec519d",
     "src/report/cohort-audit-report.ts": "a02b29071065848536b986afd5f9c2458ab55fe5",
-    "test/controls-publication/contract9-structural-audit.ts": "56eff03d322b2f08bfb2a59bf303ba1cc94c01b8",
+    "test/controls-publication/contract9-structural-audit.ts": "39a736309bb8627fff054550cd52a99fed547494",
     ".agents/skills/module-record-migration/canonical-context-ignore-inventory.cfg": "1c3dd435211a14a245cb7e9316f94bbe1aed8705",
     ".agents/skills/module-record-migration/canonical-context-record-partial-history.cfg": "d7318405c05c197f369ea8f9c6bb3ad9975a326b"
   },
@@ -350,7 +350,7 @@
     }
   },
   "canonicalStructuralAuditApplicability": {
-    "productRevision": "2a99c02e47904a7b9591124e25e63b4590ac1456",
+    "productRevision": "c77502c5d5acdf23b3f0a8af5ce8b6afa302881a",
     "scope": "Configured target and active cohort audit of a complete mounted Contract 9 generation. Physical path findings are scoped; no partial observation, repair plan, host admission, or full conformance authority.",
     "fixture": "test/controls-publication/contract9-generated-genesis.test.ts",
     "model": ".agents/skills/module-record-migration/CanonicalContextConformance.tla"

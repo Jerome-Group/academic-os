@@ -2380,7 +2380,7 @@
     ]
   },
   "canonicalStructuralAuditApplicability": {
-    "productRevision": "2a99c02e47904a7b9591124e25e63b4590ac1456",
+    "productRevision": "c77502c5d5acdf23b3f0a8af5ce8b6afa302881a",
     "scope": "Configured target and active cohort audit of a complete mounted Contract 9 generation. Physical path findings are scoped; no partial observation, repair plan, host admission, or full conformance authority.",
     "source": [
       {
@@ -2400,15 +2400,15 @@
       {
         "path": "src/cohort/run-cohort-audit.ts",
         "symbol": "const canonical = createCanonicalStructuralAuditReport",
-        "sha256": "83d9560a2a847691be11924acc9de5ce9a75a9f2f6692d48ae67b8e06173a42d",
-        "gitBlob": "b0d035db113e6e10e863fbe5e9a3bbe19ac215e5",
+        "sha256": "6b4063e237cb87eb787e78d96939fe5654a474b2efd4948cef92520332a79c3e",
+        "gitBlob": "3c2c1890fdacf358490e51268800319301c8b1db",
         "symbolOccurrences": [53]
       },
       {
         "path": "test/controls-publication/contract9-structural-audit.ts",
         "symbol": "export async function checkGeneratedContract9Audit",
-        "sha256": "9684d54b9b92572e1a5782c62431987d8b9e9434f0318e41c878e58f2f3838f1",
-        "gitBlob": "56eff03d322b2f08bfb2a59bf303ba1cc94c01b8",
+        "sha256": "a7f37660a2ff14f27d5ae95a998d4b44f7ce5584ea21fedc4c1fe53fc3661251",
+        "gitBlob": "39a736309bb8627fff054550cd52a99fed547494",
         "symbolOccurrences": [10]
       }
     ]

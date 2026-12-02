@@ -8,7 +8,7 @@
     "src/controls/module-activity.ts": "004a610e013698dc6cbec2663ff0164b11664e49",
     "src/module-activity/index.ts": "64fb2c7dd24e40ad4a860075677ecaf4734a62aa",
     "src/module-activity/schema.ts": "762e14aa15a9ce5b3087868191d8ce6f928a0531",
-    "test/module-activity/journey.test.ts": "b6cd1e065e0e25d29e9e784346acd931a0e67fb9",
+    "test/module-activity/journey.test.ts": "f617d743e19bdcbce2f2ca8b71d6978c759f79f8",
     "test/module-activity/journey.ts": "82aa90e4afab2f58420c07902b35bdd39fc72f1c",
     "test/module-activity/module-activity.test.ts": "b6a715449ec99ca225ca69e6afa4a8ec59770241",
     "test/module-activity/transport-compatibility.test.ts": "1aa5f3e46f29468dd9d7a5cbede225d96f68b9ac",

@@ -832,20 +832,21 @@ const driveVerificationHttp = `
   import { VerificationRunOwner } from "./dist/src/module-verification/run-evidence.js";
   import { createMcpDispatcher } from "./dist/src/operations/dispatch-mcp-message.js";
   import { startOperationsServer } from "./dist/src/operations/serve-operations.js";
+  import { startOperationsHttpFixture } from ${JSON.stringify(new URL("../support/repository-fixtures.js", import.meta.url).href)};
   const [, file, owner] = process.argv;
   const packet = JSON.parse(await readFile(file, "utf8"));
   const tools = configuredModuleVerificationTools();
-  const server = await startOperationsServer({
+  const server = await startOperationsHttpFixture({
     hosts: ["127.0.0.1"],
     port: 0,
     dispatch: createMcpDispatcher({
       tools,
       serverInfo: { name: "verification-fixture", title: "Verification fixture", version: "1" },
     }),
-  });
+  }, startOperationsServer);
   try {
     const request = async (method, params) => {
-      const response = await fetch(server.urls[0], {
+      const response = await server.fetch(server.urls[0], {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),

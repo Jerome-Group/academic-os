@@ -10,7 +10,9 @@ export const state = (value) => phases[value.phase];
 export function step(action, _, to) {
   if (action === "Observe") return "Observe exact expected and owned heads";
   if (action === "Settle")
-    return to.phase === "written" ? "Select complete generation" : "Refuse request";
+    return to.phase === "written"
+      ? "Select complete generation"
+      : "Refuse request";
   if (action === "Done") return null;
   throw new Error(`Unknown publication action: ${action}`);
 }

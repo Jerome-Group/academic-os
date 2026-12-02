@@ -19,9 +19,39 @@ import {
   validateCreateResult,
   validateMixedEvent,
 } from "../../src/controls-publication/schema.js";
+import { subtreeOperations } from "../../src/controls-publication/native-named-placement-members.js";
+import { artifact } from "../naming/fixtures.js";
 import { fixture } from "./native-policy-fixture.js";
 
 const sha = sha256(Buffer.from("synthetic binding"));
+
+test("closed subtree operations enforce member and data budgets", () => {
+  const files = Array.from({ length: 33 }, (_, index) => ({
+    kind: "copy-regular" as const,
+    source: {
+      kind: "regular" as const,
+      pathHex: Buffer.from(`copied/folder/artifact-${index}.pdf`).toString(
+        "hex",
+      ),
+      byteLength: 1024,
+      byteSha256: sha,
+    },
+    classification: artifact(),
+    destinationPath: `Coursework/Tutorials/File ${index}.pdf`,
+  }));
+  const largest = files.slice(0, 32);
+  assert.deepEqual(
+    subtreeOperations(largest, "Coursework").map(({ ordinal }) => ordinal),
+    largest.map((_, index) => index),
+  );
+  assert.throws(() => subtreeOperations(files, "Coursework"));
+  const heavy = files.slice(0, 9).map((operation) => ({
+    ...operation,
+    source: { ...operation.source, byteLength: 8 * 1024 * 1024 },
+  }));
+  assert.equal(subtreeOperations(heavy.slice(0, 8), "Coursework").length, 8);
+  assert.throws(() => subtreeOperations(heavy, "Coursework"));
+});
 
 test("named placement requires an exact closed signed approval", () => {
   const key = generateKeyPairSync("ed25519");

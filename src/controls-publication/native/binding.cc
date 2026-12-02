@@ -421,7 +421,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       const auto entries = get(env, input, "members");
       uint32_t count;
       check(napi_get_array_length(env, entries, &count));
-      if (count > 3) fail("capacity-exhausted");
+      if (count > maximumExactDirectoryMembers) fail("capacity-exhausted");
       std::vector<std::shared_ptr<Handle>> members;
       for (uint32_t index = 0; index < count; ++index) {
         napi_value entry;

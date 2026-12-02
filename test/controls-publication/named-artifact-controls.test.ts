@@ -21,10 +21,17 @@ import {
 import { artifact } from "../naming/fixtures.js";
 import { publicationFixture } from "./fixtures.js";
 
+type ClassifiedPlacement = SettledArtifactPlacement & {
+  operation: Extract<
+    SettledArtifactPlacement["operation"],
+    { kind: "copy-regular" }
+  >;
+};
+
 function placement(
   suffix: string,
-  content: SettledArtifactPlacement["operation"]["classification"]["traits"]["content"],
-): SettledArtifactPlacement {
+  content: ClassifiedPlacement["operation"]["classification"]["traits"]["content"],
+): ClassifiedPlacement {
   const leaf = `named-${suffix}.pdf`;
   const body = {
     byteLength: suffix.length,
@@ -85,7 +92,22 @@ test("projects only owner-verified named inputs into a fully selected Contract 9
   const aggregate = moduleAggregate(identity);
   const known = placement("known", "questions-and-solutions");
   const unknown = placement("unknown", "unknown");
-  const claims = [known, unknown];
+  const retainedSource = placement("retained", "unknown");
+  const { destinationPath, source } = retainedSource.operation;
+  const retainedOperation = {
+    kind: "copy-retained-regular" as const,
+    destinationPath,
+    source,
+  };
+  const retained = {
+    ...retainedSource,
+    operation: retainedOperation,
+    binding: {
+      ...retainedSource.binding,
+      operationSha256: digest(retainedOperation),
+    },
+  };
+  const claims = [known, unknown, retained];
   const named = projectSettledNamedArtifacts("candidate-fixture", claims);
   const draft = {
     ...bundle,
@@ -105,7 +127,7 @@ test("projects only owner-verified named inputs into a fully selected Contract 9
   const decoded = decodeBundle(encodePublication(draft), aggregate);
   assert.throws(() => generationFiles(decoded, aggregate, "fixture-named"));
   const generated = generationFiles(decoded, aggregate, "fixture-named", {
-    namedArtifacts: named,
+    namedArtifacts: { ...named, settlementCount: 2 },
   });
   const selected = readControls({
     moduleCode: identity.moduleCode,
@@ -139,7 +161,12 @@ test("projects only owner-verified named inputs into a fully selected Contract 9
   assert.ok(evidenceControl?.role === "evidence");
   const evidence = evidenceControl.value;
   assert.equal(evidence.role, "evidence");
-  assert.deepEqual(evidence.entries.slice(-2), named.entries);
+  assert.deepEqual(evidence.entries.slice(-3), named.entries);
+  assert.equal(named.entries[2]?.locator.kind, "module-file");
+  assert.match(
+    named.entries[2]?.citation ?? "",
+    /path retained by its accepted plan/u,
+  );
   assert.match(
     named.entries[1]?.citation ?? "",
     /classification remains unknown/u,

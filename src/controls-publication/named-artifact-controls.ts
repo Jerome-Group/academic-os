@@ -21,11 +21,12 @@ export type SettledArtifactPlacement = {
     sourceMemberOrdinal: number;
   };
   operation: {
-    kind: "copy-regular";
-    classification: NamingArtifact;
     destinationPath: string;
     source: { byteLength: number; byteSha256: string };
-  };
+  } & (
+    | { kind: "copy-regular"; classification: NamingArtifact }
+    | { kind: "copy-retained-regular" }
+  );
   file: {
     path: readonly string[];
     claim: PhysicalClaim;
@@ -52,7 +53,7 @@ export function projectSettledNamedArtifacts(
   const sourceIds = new Set<string>();
   for (const placement of placements) {
     const { operation, file, binding } = placement;
-    const { classification, destinationPath } = operation;
+    const { destinationPath } = operation;
     if (
       placement.candidateId !== candidateId ||
       digest(operation) !== binding.operationSha256 ||
@@ -62,17 +63,13 @@ export function projectSettledNamedArtifacts(
         Buffer.from(file.path.at(-1) ?? "").toString("base64") ||
       file.body.byteLength !== operation.source.byteLength ||
       file.body.byteSha256 !== operation.source.byteSha256 ||
-      paths.has(destinationPath) ||
-      sourceIds.has(classification.source.id) ||
-      artifactIds.has(classification.id)
+      paths.has(destinationPath)
     )
       refuse(
         "evidence-mismatch",
         "Named placement does not bind a unique current file for this candidate.",
       );
     paths.add(destinationPath);
-    sourceIds.add(classification.source.id);
-    artifactIds.add(classification.id);
 
     const id = `evidence:named-placement:${binding.operationSha256}`;
     const evidence: EvidenceReferences = [{ kind: "evidence", id }];
@@ -86,16 +83,34 @@ export function projectSettledNamedArtifacts(
       reason,
       evidence: [],
     });
-    const content = artifactContent(classification.traits.content);
+    const content =
+      operation.kind === "copy-regular"
+        ? artifactContent(operation.classification.traits.content)
+        : undefined;
     entries.push({
       id,
-      citation: content
-        ? "Current file verified against its accepted named placement."
-        : "Current file verified against its accepted named placement. Content classification remains unknown.",
+      citation:
+        operation.kind === "copy-retained-regular"
+          ? "Current file verified at the path retained by its accepted plan."
+          : content
+            ? "Current file verified against its accepted named placement."
+            : "Current file verified against its accepted named placement. Content classification remains unknown.",
       locator: { kind: "module-file", path: destinationPath },
       checked: unknown("The exact placement record has no observation date."),
       content: known(file.body.byteSha256),
     });
+    if (operation.kind === "copy-retained-regular") continue;
+    const { classification } = operation;
+    if (
+      sourceIds.has(classification.source.id) ||
+      artifactIds.has(classification.id)
+    )
+      refuse(
+        "evidence-mismatch",
+        "Named placement classification identities must be unique.",
+      );
+    sourceIds.add(classification.source.id);
+    artifactIds.add(classification.id);
     const legacy = classification.source.legacyIdentity;
     sources.push({
       id: classification.source.id,

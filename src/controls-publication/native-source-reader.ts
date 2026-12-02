@@ -830,6 +830,19 @@ function readSealedRetainedMember(
   store: PublicationStore,
   reference: Omit<NativeRetainedEvidence, "evidenceId">,
 ): Uint8Array {
+  const source = requireRetainedMemberAdmission(store, reference);
+  return readSealedMember(store, source, reference);
+}
+
+type RetainedMemberReference = Omit<NativeRetainedEvidence, "evidenceId">;
+
+function requireRetainedMemberAdmission(
+  store: PublicationStore,
+  reference: Pick<
+    RetainedMemberReference,
+    "sourceCandidateId" | "sourceReceiptSha256"
+  >,
+) {
   store.guard();
   const intent = nativeIntent(store, {
     candidateId: reference.sourceCandidateId,
@@ -844,6 +857,61 @@ function readSealedRetainedMember(
     );
   if (!source)
     refuse("unknown-candidate", "Native source is not admitted by this owner.");
+  return source;
+}
+
+export function withOwnedNamedPlacementMembers<T>(
+  store: PublicationStore,
+  reference: Pick<
+    RetainedMemberReference,
+    "sourceCandidateId" | "sourceReceiptSha256"
+  > & {
+    manifestSha256: string;
+  },
+  run: (
+    read: (
+      member: Omit<
+        RetainedMemberReference,
+        "sourceCandidateId" | "sourceReceiptSha256"
+      > & {
+        memberSha256: string;
+      },
+    ) => Uint8Array,
+  ) => T,
+): T {
+  return store.withReadHandles(() => {
+    const source = requireRetainedMemberAdmission(store, reference);
+    if (source.destination.planned.sha256 !== reference.manifestSha256)
+      refuse(
+        "evidence-mismatch",
+        "Owned named placement source manifest differs.",
+      );
+    return run((member) =>
+      store.withReadHandles(() => {
+        requireFileBytes(member.bytes.byteLength);
+        if (
+          digest(source.destination.entries[member.ordinal] ?? null) !==
+          member.memberSha256
+        )
+          refuse(
+            "evidence-mismatch",
+            "Owned named placement source member differs.",
+          );
+        return readSealedMember(store, source, member, true);
+      }),
+    );
+  });
+}
+
+function readSealedMember(
+  store: PublicationStore,
+  source: ReturnType<typeof requireRetainedMemberAdmission>,
+  reference: Omit<
+    RetainedMemberReference,
+    "sourceCandidateId" | "sourceReceiptSha256"
+  >,
+  verifyPlacementMetadata = false,
+): Uint8Array {
   const { destination, envelope } = source;
   const entry = destination.entries[reference.ordinal];
   const path = destination.paths[reference.ordinal];
@@ -954,6 +1022,27 @@ function readSealedRetainedMember(
       "source-changed",
       "Current native member bytes differ from the seal.",
     );
+  if (verifyPlacementMetadata) {
+    const observe = store.native.observeNamedPlacementFile;
+    if (!observe)
+      refuse(
+        "unsupported-host",
+        "Named source member metadata is unavailable.",
+      );
+    const observed = retainedMemberValue(observe(file));
+    const { metadata } = retainedMemberValue(store.native.observe(file));
+    if (
+      observed.modifiedNs !== entry.mtimeNs ||
+      observed.ambientProvenance !==
+        (entry.attributes.length ? "observed" : "absent") ||
+      String(metadata.uid) !== entry.uid ||
+      String(metadata.gid) !== entry.gid
+    )
+      refuseNative(
+        "source-changed",
+        "Current named source member metadata differs from the seal.",
+      );
+  }
   store.guard();
   return bytes;
 }

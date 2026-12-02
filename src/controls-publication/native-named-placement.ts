@@ -1,21 +1,34 @@
+import { collisionKey } from "../naming/unicode.js";
 import { catalogDirectory, openCandidate } from "./candidate.js";
 import { digest, equalBytes, sha256 } from "./codec.js";
 import { refuse, recover } from "./failure.js";
 import type {
   NamedPlacementIntent,
+  NamedSubtreeMember,
+  PlacementBinding,
   NamedPlacementReady,
   NamedPlacementSettled,
 } from "./generated/native-named-placement-3.js";
+import type { PhysicalClaim } from "./generated/publication-contract-1.js";
 import type { DirectoryHandle } from "./native-contract.js";
 import {
+  ordinaryPlacementPath,
+  placementMembers,
+  placementTop,
+  singletonEncoding,
+  subtreeEncoding,
+} from "./native-named-placement-members.js";
+import {
   matchNamedPlacementStageClaims,
-  readNamedPlacementOperation,
+  readNamedPlacementOperations,
   readNamedPlacementRecord,
-  recheckNamedPlacementFile,
+  recheckNamedPlacementSubtree,
+  verifyNamedPlacementSubtree,
   verifyNamedPlacementApproval,
 } from "./native-named-placement-contract.js";
 import {
   namedPlacementRecord,
+  retainedNamedPlacementRoots,
   retainedNamedPlacementSettlement,
   retainedNamedPlacementStage,
 } from "./native-named-placement-history.js";
@@ -32,7 +45,7 @@ import {
 } from "./native-source-policy.js";
 import {
   nativeIntent,
-  readOwnedNativeMemberBytes,
+  withOwnedNamedPlacementMembers,
 } from "./native-source-reader.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import {
@@ -52,31 +65,21 @@ export function namedPlacementSelectionsForCandidate(
       "generated-candidate-admitted",
       (row) => row.candidateId === candidateId,
     );
-  if (!admission) return [];
-  const admissionSha256 = digest(admission);
-  return store.mixedRecords().flatMap((row) => {
-    if (row.kind !== "native-named-placement-settled") return [];
-    const ready = store.recordByDigest(row.readySha256);
-    const intent =
-      ready?.kind === "native-named-placement-ready"
-        ? store.recordByDigest(ready.intentSha256)
-        : undefined;
-    if (intent?.kind !== "native-named-placement-intent")
-      recover(
-        "journal-recovery-required",
-        "Named placement settlement lacks its intent.",
-      );
-    if (intent.binding.destinationAdmissionSha256 !== admissionSha256)
-      return [];
-    return [
-      { requestId: intent.binding.requestId, settlementSha256: digest(row) },
-    ];
-  });
+  return admission
+    ? retainedNamedPlacementRoots(store, digest(admission)).map(
+        ({ selection }) => selection,
+      )
+    : [];
 }
 
-export function readSettledNamedPlacement(
+type SettlementSelection = {
+  requestId: string;
+  expectedSettlementSha256: string;
+};
+
+function readSettledPlacement(
   store: PublicationStore,
-  input: { requestId: string; expectedSettlementSha256: string },
+  input: SettlementSelection,
 ) {
   const retained = namedPlacementRecord(store, input.requestId);
   const settlement = retained?.settled;
@@ -89,21 +92,94 @@ export function readSettledNamedPlacement(
     store,
     settlement,
   );
-  const operation = readNamedPlacementOperation(intent);
-  const current = recheckNamedPlacementFile(store, claims);
-  return {
-    kind: "settled-named-placement",
-    candidateId: current.candidateId,
+  const operations = readNamedPlacementOperations(intent);
+  const { candidateId, files } = recheckNamedPlacementSubtree(store, claims);
+  const common = {
+    candidateId,
     settlementSha256: input.expectedSettlementSha256,
-    binding: intent.binding,
-    operation,
-    file: {
-      path: intent.binding.destinationPath,
-      claim: current.file,
-      body: current.body,
-      ...current.native,
-    },
     effects: [],
+  } as const;
+  const binding = intent.binding;
+  if (binding.encoding === singletonEncoding) {
+    const operation = operations[0]?.operation;
+    const file = files[0];
+    if (operation?.kind !== "copy-regular" || !file || file.path.length !== 3)
+      refuse("evidence-mismatch", "Named placement member is absent.");
+    return {
+      kind: "settled-named-placement",
+      ...common,
+      binding,
+      operation,
+      file: { ...file, path: file.path },
+    } as const;
+  }
+  const members = operations.map(({ operation, member }, index) => {
+    const file = files[index];
+    if (!file) refuse("evidence-mismatch", "Named subtree member is absent.");
+    return { operationSha256: member.operationSha256, operation, file };
+  });
+  return {
+    kind: "settled-named-subtree",
+    ...common,
+    binding,
+    members,
+  } as const;
+}
+
+export function readSettledNamedPlacement(
+  store: PublicationStore,
+  input: SettlementSelection,
+) {
+  const result = readSettledPlacement(store, input);
+  if (result.kind !== "settled-named-placement")
+    refuse(
+      "unsupported-effect",
+      "Named subtree requires its complete typed reader.",
+    );
+  return result;
+}
+
+export function readSettledNamedSubtree(
+  store: PublicationStore,
+  input: SettlementSelection,
+) {
+  const result = readSettledPlacement(store, input);
+  if (result.kind !== "settled-named-subtree")
+    refuse(
+      "unsupported-effect",
+      "Single named placement requires its typed reader.",
+    );
+  return result;
+}
+
+export function readSettledPlacementMembers(
+  store: PublicationStore,
+  input: SettlementSelection,
+) {
+  const settled = readSettledPlacement(store, input);
+  const binding = settled.binding;
+  const operations =
+    settled.kind === "settled-named-placement"
+      ? [{ operation: settled.operation, file: settled.file }]
+      : settled.members;
+  const members = placementMembers(binding).map((member, index) => {
+    const current = operations[index];
+    if (!current)
+      refuse("evidence-mismatch", "Settled placement operation is absent.");
+    return {
+      ...current,
+      operationOrdinal: member.operationOrdinal,
+      operationSha256: member.operationSha256,
+      sourceReceiptSha256: binding.sourceReceiptSha256,
+      sourceMemberOrdinal: member.sourceMemberOrdinal,
+    };
+  });
+  return {
+    kind: settled.kind,
+    requestId: binding.requestId,
+    candidateId: settled.candidateId,
+    settlementSha256: settled.settlementSha256,
+    members,
   } as const;
 }
 
@@ -161,35 +237,155 @@ function currentNamedPlacementInput(
     installed.exclusionsDigest !== sourceIntent.source.exclusionsDigest
   )
     refuse("evidence-mismatch", "Named placement source policy changed.");
-  return { source, target, operation: readNamedPlacementOperation(intent) };
+  return { source, target, operations: readNamedPlacementOperations(intent) };
 }
 
-function requireStageFile(
+function requireCurrentPlacementScaffold(
   store: PublicationStore,
-  parent: DirectoryHandle,
-  name: string,
-  claim: import("./generated/publication-contract-1.js").PhysicalClaim,
-  intent: NamedPlacementIntent,
+  candidate: ReturnType<typeof openCandidate>,
+  binding: PlacementBinding,
+  active?: DirectoryHandle,
 ) {
-  const file = store.openFile(parent, name, claim, "read");
-  const observeMetadata = store.native.observeNamedPlacementFile;
-  if (!observeMetadata)
+  const prior = requireNamedPlacementScaffold(store, candidate, active);
+  const top = collisionKey(placementTop(binding));
+  if (
+    prior.some((owned) => collisionKey(owned.top) === top) ||
+    (binding.encoding === subtreeEncoding
+      ? digest(prior.map(({ selection }) => selection)) !==
+        binding.priorSettlementsSha256
+      : prior.length !== 0)
+  )
+    refuse(
+      "evidence-mismatch",
+      "Named placement prior settlement prefix differs.",
+    );
+  return prior.length;
+}
+
+function stageMember(
+  store: PublicationStore,
+  input: {
+    subtree: DirectoryHandle;
+    requestId: string;
+    attemptId: string;
+    member: NamedSubtreeMember;
+    bytes: Uint8Array;
+  },
+) {
+  const { subtree, requestId, attemptId, member, bytes } = input;
+  const [, middle, third, fourth] = member.destinationPath;
+  const leaf = fourth ?? third;
+  const path = member.destinationPath.join("/");
+  let directory = subtree;
+  const directoryDigests = [];
+  for (const name of fourth ? [middle, third] : [middle]) {
+    directory = store.directory(directory, name, requestId, attemptId);
+    const object = store.observation(directory).object;
+    const claim = store
+      .mixedRecords()
+      .findKind(
+        "directory-claimed",
+        (row) =>
+          row.requestId === requestId &&
+          row.attemptId === attemptId &&
+          sameObject(row.directory.object, object),
+      );
+    if (!claim)
+      recover(
+        "uncertain-claim",
+        "Named placement stage lacks a directory claim.",
+        requestId,
+      );
+    directoryDigests.push(digest(claim));
+  }
+  const location = store.location(directory, leaf);
+  const setter = store.native.setNamedPlacementTime;
+  const observe = store.native.observeNamedPlacementFile;
+  if (!setter || !observe)
     refuse(
       "unsupported-host",
-      "Named placement file observation is unavailable.",
+      "Guarded named placement metadata is unavailable.",
     );
-  const current = nativeValue(observeMetadata(file));
-  const { body, sourceMtimeNs } = intent.binding;
-  if (
-    current.modifiedNs !== sourceMtimeNs ||
-    digest(store.observation(file).metadata) !== digest(claim.metadata) ||
-    sha256(store.read(file, body.byteLength)) !== body.byteSha256
-  )
+  const retained = store
+    .mixedRecords()
+    .findKind(
+      "file-claimed",
+      (row) =>
+        row.requestId === requestId &&
+        row.attemptId === attemptId &&
+        row.path === path &&
+        digest(row.file.location) === digest(location),
+    );
+  let completeClaim: PhysicalClaim | undefined;
+  if (retained) {
+    const prior = store.openFile(directory, leaf, retained.file, "read");
+    const prefix = store.read(prior);
+    if (
+      digest(retained.planned) !== digest(member.body) ||
+      prefix.byteLength > bytes.byteLength ||
+      !equalBytes(prefix, bytes.subarray(0, prefix.byteLength))
+    )
+      recover(
+        "uncertain-publication",
+        "Named placement retained file prefix differs.",
+        requestId,
+      );
+    if (prefix.byteLength === bytes.byteLength) completeClaim = retained.file;
+  }
+  const claim =
+    completeClaim ??
+    store.write(directory, leaf, {
+      requestId,
+      attemptId,
+      path,
+      bytes,
+    });
+  const file = store.openFile(directory, leaf, claim, "read-write");
+  const current = nativeValue(observe(file));
+  if (current.modifiedNs !== member.sourceMtimeNs) {
+    const modified = signedTime(member.sourceMtimeNs);
+    nativeEffect(
+      setter({
+        interval: store.mutating(),
+        file,
+        expectedObject: claim.object,
+        seconds: String(modified.seconds),
+        nanoseconds: Number(modified.nanoseconds),
+      }),
+    );
+  }
+  nativeEffect(
+    store.native.syncFile({ interval: store.mutating(), file }),
+    "durability-unavailable",
+  );
+  store.syncDirectory(directory);
+  const retainedFile =
+    retained ??
+    store
+      .mixedRecords()
+      .findKind(
+        "file-claimed",
+        (row) =>
+          row.requestId === requestId &&
+          row.attemptId === attemptId &&
+          row.path === path &&
+          sameObject(row.file.object, claim.object),
+      );
+  const [directoryClaimSha256, descendantDirectoryClaimSha256] =
+    directoryDigests;
+  if (!directoryClaimSha256 || !retainedFile)
     recover(
-      "uncertain-publication",
-      "Named placement staged file differs from the frozen plan.",
+      "uncertain-claim",
+      "Named placement stage lacks physical claims.",
+      requestId,
     );
-  return file;
+  return {
+    directoryClaimSha256,
+    ...(descendantDirectoryClaimSha256
+      ? { descendantDirectoryClaimSha256 }
+      : {}),
+    fileClaimSha256: digest(retainedFile),
+  };
 }
 
 function stageNamedPlacement(
@@ -197,24 +393,16 @@ function stageNamedPlacement(
   intent: NamedPlacementIntent,
   inputs: ReturnType<typeof currentNamedPlacementInput>,
 ): NamedPlacementReady {
-  const requestId = intent.binding.requestId;
+  const binding = intent.binding;
+  const { requestId } = binding;
   const candidate = openCandidate(store, inputs.target.candidateId);
-  requireNamedPlacementScaffold(store, candidate);
-  const setter = store.native.setNamedPlacementTime;
-  const requireMembers = store.native.requireExactDirectoryMembers;
-  if (!setter || !requireMembers || !store.native.observeNamedPlacementFile)
-    refuse(
-      "unsupported-host",
-      "The guarded named placement profile is unavailable.",
-    );
-  const [top, middle, leaf] = intent.binding.destinationPath;
+  requireCurrentPlacementScaffold(store, candidate, binding);
   const staging = catalogDirectory(store, "staging");
   const prior = store
     .records()
     .filter((row) => row.kind === "stage-reserved")
     .filter(
-      ({ purpose, requestId: id }) =>
-        purpose === "named-placement" && id === requestId,
+      (row) => row.purpose === "named-placement" && row.requestId === requestId,
     );
   if (
     prior.length >= 3 &&
@@ -232,131 +420,86 @@ function stageNamedPlacement(
       "Named placement stage attempts are exhausted.",
       requestId,
     );
-  store.requireAppendCapacity(128 * 1024, 24);
-  const raw = Buffer.from(inputs.operation.source.pathHex, "hex").toString(
-    "latin1",
-  );
-  const [first, second, third, excess] = raw.split("/");
-  if (!first || !second || !third || excess !== undefined)
-    recover(
-      "journal-recovery-required",
-      "Named placement source path is outside its scope.",
-      requestId,
-    );
-  const bytes = readOwnedNativeMemberBytes(store, {
-    sourceCandidateId: inputs.source.scope.candidateId,
-    sourceReceiptSha256: intent.binding.sourceReceiptSha256,
-    ordinal: intent.binding.sourceMemberOrdinal,
-    rawPathComponents: [
-      Buffer.from(first, "latin1").toString("base64"),
-      Buffer.from(second, "latin1").toString("base64"),
-      Buffer.from(third, "latin1").toString("base64"),
-    ],
-    bytes: intent.binding.body,
-  });
-  const subtree = store.stage({
-    requestId,
-    staging,
-    purpose: "named-placement",
-    finalParent: candidate.root,
-    finalName: top,
-  });
-  const attemptId = subtree.claim.attemptId;
-  const directory = store.directory(
-    subtree.handle,
-    middle,
-    requestId,
-    attemptId,
-  );
-  const retainedFile = store
-    .mixedRecords()
-    .findKind(
-      "file-claimed",
-      (row) => row.requestId === requestId && row.attemptId === attemptId,
-    );
-  let completeClaim:
-    | import("./generated/publication-contract-1.js").PhysicalClaim
-    | undefined;
-  if (retainedFile) {
-    const priorFile = store.openFile(
-      directory,
-      leaf,
-      retainedFile.file,
-      "read",
-    );
-    const prefix = store.read(priorFile);
-    if (
-      digest(retainedFile.planned) !== digest(intent.binding.body) ||
-      prefix.byteLength > bytes.byteLength ||
-      !equalBytes(prefix, bytes.subarray(0, prefix.byteLength))
-    )
-      recover(
-        "uncertain-publication",
-        "Named placement retained file prefix differs.",
+  return withOwnedNamedPlacementMembers(
+    store,
+    {
+      sourceCandidateId: inputs.source.scope.candidateId,
+      sourceReceiptSha256: binding.sourceReceiptSha256,
+      manifestSha256: binding.sourceManifestSha256,
+    },
+    (read) => {
+      const subtree = store.stage({
         requestId,
+        staging,
+        purpose: "named-placement",
+        finalParent: candidate.root,
+        finalName: placementTop(binding),
+      });
+      const attemptId = subtree.claim.attemptId;
+      const rows = inputs.operations.map(({ member, operation }) =>
+        store.withReadHandles(() => {
+          const [first, ...remaining] = ordinaryPlacementPath(
+            Buffer.from(operation.source.pathHex, "hex")
+              .toString("latin1")
+              .split("/"),
+          );
+          const bytes = read({
+            ordinal: member.sourceMemberOrdinal,
+            memberSha256: member.sourceMemberSha256,
+            rawPathComponents: [
+              Buffer.from(first).toString("base64"),
+              ...remaining.map((name) => Buffer.from(name).toString("base64")),
+            ],
+            bytes: member.body,
+          });
+          return stageMember(store, {
+            subtree: subtree.handle,
+            requestId,
+            attemptId,
+            member,
+            bytes,
+          });
+        }),
       );
-    if (prefix.byteLength === bytes.byteLength)
-      completeClaim = retainedFile.file;
-  }
-  const claim =
-    completeClaim ??
-    store.write(directory, leaf, {
-      requestId,
-      attemptId,
-      path: intent.binding.destinationPath.join("/"),
-      bytes,
-    });
-  const file = store.openFile(directory, leaf, claim, "read-write");
-  const modified = signedTime(intent.binding.sourceMtimeNs);
-  nativeEffect(
-    setter({
-      interval: store.mutating(),
-      file,
-      expectedObject: claim.object,
-      seconds: String(modified.seconds),
-      nanoseconds: Number(modified.nanoseconds),
-    }),
+      const [first, ...rest] = rows;
+      if (!first)
+        recover(
+          "uncertain-claim",
+          "Named placement has no retained members.",
+          requestId,
+        );
+      const common = {
+        schemaVersion: 3,
+        kind: "native-named-placement-ready",
+        intentSha256: digest(intent),
+        stageReservationSha256: digest(subtree.reservation),
+        stageClaimSha256: digest(subtree.claim),
+      } as const;
+      const ready: NamedPlacementReady =
+        binding.encoding === singletonEncoding
+          ? {
+              ...common,
+              directoryClaimSha256: first.directoryClaimSha256,
+              fileClaimSha256: first.fileClaimSha256,
+            }
+          : { ...common, members: [first, ...rest] };
+      const verified = matchNamedPlacementStageClaims(
+        retainedNamedPlacementStage(store, ready, store.mixedRecords().length),
+      );
+      if (verified.kind === "refused")
+        recover(
+          "uncertain-claim",
+          "Named placement stage histories differ.",
+          requestId,
+        );
+      verifyNamedPlacementSubtree(store, subtree.handle, verified.members);
+      store.syncDirectory(subtree.handle);
+      store.syncDirectory(staging);
+      requireCurrentPlacementScaffold(store, candidate, binding);
+      store.append(ready);
+      return ready;
+    },
   );
-  nativeEffect(
-    store.native.syncFile({ interval: store.mutating(), file }),
-    "durability-unavailable",
-  );
-  store.syncDirectory(directory);
-  store.syncDirectory(subtree.handle);
-  store.syncDirectory(staging);
-  requireStageFile(store, directory, leaf, claim, intent);
-  nativeValue(requireMembers({ parent: directory, members: [file] }));
-  nativeValue(requireMembers({ parent: subtree.handle, members: [directory] }));
-  requireNamedPlacementScaffold(store, candidate);
-  const directoryClaim = store
-    .mixedRecords()
-    .findKind(
-      "directory-claimed",
-      (row) => row.requestId === requestId && row.attemptId === attemptId,
-    );
-  const fileClaim = store
-    .mixedRecords()
-    .findKind(
-      "file-claimed",
-      (row) => row.requestId === requestId && row.attemptId === attemptId,
-    );
-  if (!directoryClaim || !fileClaim)
-    recover(
-      "uncertain-claim",
-      "Named placement stage lacks physical claims.",
-      requestId,
-    );
-  const ready = {
-    schemaVersion: 3,
-    kind: "native-named-placement-ready",
-    intentSha256: digest(intent),
-    stageReservationSha256: digest(subtree.reservation),
-    stageClaimSha256: digest(subtree.claim),
-    directoryClaimSha256: digest(directoryClaim),
-    fileClaimSha256: digest(fileClaim),
-  } satisfies NamedPlacementReady;
-  store.append(ready);
-  return ready;
 }
 
 function settleNamedPlacement(
@@ -375,15 +518,9 @@ function settleNamedPlacement(
       "Named placement stage claim changed.",
       requestId,
     );
-  const [top, middle, leaf] = stage.path;
+  const { top } = stage;
   const candidate = openCandidate(store, candidateId);
   const staging = catalogDirectory(store, "staging");
-  const requireMembers = store.native.requireExactDirectoryMembers;
-  if (!requireMembers)
-    refuse(
-      "unsupported-host",
-      "The guarded named placement profile is unavailable.",
-    );
   const priorPromotion = store
     .mixedRecords()
     .findKind(
@@ -405,15 +542,12 @@ function settleNamedPlacement(
     )
       refuse("unowned-output", "The final named placement cannot be adopted.");
     subtree = store.openDirectory(candidate.root, top, stage.root);
-    requireNamedPlacementScaffold(store, candidate, subtree);
+    requireCurrentPlacementScaffold(store, candidate, intent.binding, subtree);
   } else {
-    requireNamedPlacementScaffold(store, candidate);
+    requireCurrentPlacementScaffold(store, candidate, intent.binding);
     subtree = store.openDirectory(staging, stage.stageName, stage.stage);
   }
-  const directory = store.openDirectory(subtree, middle, stage.directory);
-  const file = requireStageFile(store, directory, leaf, stage.file, intent);
-  nativeValue(requireMembers({ parent: subtree, members: [directory] }));
-  nativeValue(requireMembers({ parent: directory, members: [file] }));
+  verifyNamedPlacementSubtree(store, subtree, stage.members);
   store.promote({
     requestId,
     attemptId: stage.stageName,
@@ -423,16 +557,11 @@ function settleNamedPlacement(
     destinationParent: candidate.root,
     destinationName: top,
   });
-  nativeEffect(
-    store.native.syncFile({ interval: store.mutating(), file }),
-    "durability-unavailable",
-  );
-  store.syncDirectory(directory);
+  verifyNamedPlacementSubtree(store, subtree, stage.members, true);
   store.syncDirectory(subtree);
   store.syncDirectory(staging);
   store.syncDirectory(candidate.root);
-  requireNamedPlacementScaffold(store, candidate, subtree);
-  requireStageFile(store, directory, leaf, stage.file, intent);
+  requireCurrentPlacementScaffold(store, candidate, intent.binding, subtree);
   const promotion = store
     .mixedRecords()
     .findKind(
@@ -460,7 +589,7 @@ function settleNamedPlacement(
   } satisfies NamedPlacementSettled;
   store.append(settled);
   return {
-    ...readSettledNamedPlacement(store, {
+    ...readSettledPlacement(store, {
       requestId,
       expectedSettlementSha256: digest(settled),
     }),
@@ -479,10 +608,12 @@ type PlacementRequest =
     }
   | { kind: "retry"; requestId: string; context: RuntimeContext };
 
-type PlacementExecution = Omit<
-  ReturnType<typeof readSettledNamedPlacement>,
-  "effects"
-> & { effects: readonly string[]; replayed: boolean };
+type WithExecution<T> = T extends { effects: readonly string[] }
+  ? Omit<T, "effects"> & { effects: readonly string[]; replayed: boolean }
+  : never;
+type PlacementExecution = WithExecution<
+  ReturnType<typeof readSettledPlacement>
+>;
 
 function executeNamedPlacement(request: PlacementRequest) {
   const requestId =
@@ -516,7 +647,7 @@ function executeNamedPlacement(request: PlacementRequest) {
       const prior = checkRetained(store);
       if (prior?.settled)
         return {
-          ...readSettledNamedPlacement(store, {
+          ...readSettledPlacement(store, {
             requestId,
             expectedSettlementSha256: digest(prior.settled),
           }),
@@ -562,11 +693,16 @@ function executeNamedPlacement(request: PlacementRequest) {
         context,
       );
       current = input;
-      const size = approved.binding.body.byteLength;
+      const members = placementMembers(approved.binding);
+      const size = members.reduce(
+        (bytes, member) => bytes + member.body.byteLength,
+        0,
+      );
       const requiredLedgerBytes =
         128 * 1024 +
+        members.length * 4096 +
         (prior ? 0 : store.preflightRecord(approved).byteLength + 1);
-      store.requireAppendCapacity(requiredLedgerBytes, 24);
+      store.requireAppendCapacity(requiredLedgerBytes, 24 + members.length * 3);
       store.withReadHandles(() => {
         const candidate = openCandidate(store, input.target.candidateId);
         const headroom = nativeValue(
@@ -574,7 +710,12 @@ function executeNamedPlacement(request: PlacementRequest) {
             owner: store.anchor,
             destination: candidate.root,
             ledger: store.ledger,
-            additionalDescriptors: 48,
+            additionalDescriptors: Math.max(
+              48,
+              members.length + 28,
+              retainedNamedPlacementRoots(store, digest(input.target)).length +
+                28,
+            ),
             destinationBytes: BigInt(size),
             ledgerBytes: BigInt(requiredLedgerBytes),
           }),
@@ -650,7 +791,7 @@ export function inspectNamedPlacement(
     mutate: false,
     context: { exclusionPaths: [...context.exclusionPaths] },
     run(store) {
-      return readSettledNamedPlacement(store, input);
+      return readSettledPlacement(store, input);
     },
   });
 }

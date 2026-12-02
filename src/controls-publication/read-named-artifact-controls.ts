@@ -3,7 +3,7 @@ import type { NamedArtifactPlacementSelection } from "./generated/publication-co
 import { projectSettledNamedArtifacts } from "./named-artifact-controls.js";
 import {
   namedPlacementSelectionsForCandidate,
-  readSettledNamedPlacement,
+  readSettledPlacementMembers,
 } from "./native-named-placement.js";
 import type { PublicationStore } from "./store.js";
 
@@ -40,11 +40,28 @@ export function readNamedArtifactControls(
       "evidence-mismatch",
       "Publication requires the exact set of named placement settlements for this candidate.",
     );
-  const placements = selections.map(({ requestId, settlementSha256 }) =>
-    readSettledNamedPlacement(store, {
+  const placements = selections.flatMap(({ requestId, settlementSha256 }) => {
+    const settled = readSettledPlacementMembers(store, {
       requestId,
       expectedSettlementSha256: settlementSha256,
-    }),
-  );
-  return projectSettledNamedArtifacts(candidateId, placements);
+    });
+    return settled.members.map(
+      ({
+        operation,
+        file,
+        operationSha256,
+        sourceReceiptSha256,
+        sourceMemberOrdinal,
+      }) => ({
+        candidateId: settled.candidateId,
+        operation,
+        file,
+        binding: { operationSha256, sourceReceiptSha256, sourceMemberOrdinal },
+      }),
+    );
+  });
+  return {
+    ...projectSettledNamedArtifacts(candidateId, placements),
+    settlementCount: selections.length,
+  };
 }

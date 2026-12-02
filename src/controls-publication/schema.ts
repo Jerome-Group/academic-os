@@ -49,6 +49,7 @@ import type { NativeArtifactPlanAccepted } from "./generated/native-artifact-pla
 import type {
   NamedPlacementBinding,
   NativeNamedPlacementRecord,
+  PlacementBinding,
 } from "./generated/native-named-placement-3.js";
 import { publicationSchemas } from "./generated/schemas.js";
 
@@ -204,6 +205,9 @@ export const validateNamedPlacementBinding =
   requiredValidator<NamedPlacementBinding>(
     "urn:academic-os:native-named-placement:3#/definitions/NamedPlacementBinding",
   );
+export const validatePlacementBinding = requiredValidator<PlacementBinding>(
+  "urn:academic-os:native-named-placement:3#/definitions/PlacementBinding",
+);
 export const validatePolicySelector = requiredValidator<PolicySelector>(
   `${nativeSchemaId}#/definitions/PolicySelector`,
 );

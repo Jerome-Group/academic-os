@@ -96,6 +96,7 @@ void component(const std::string& value);
 Identity physicalIdentityFd(int fd);
 Observation inspectFd(int fd, bool privateEntry, bool directory);
 Observation guard(const std::shared_ptr<Handle>& handle);
+inline constexpr size_t maximumExactDirectoryMembers = 34;
 void requireExactDirectoryMembers(const std::shared_ptr<Handle>& parent,
                                   const std::vector<std::shared_ptr<Handle>>& members);
 std::pair<Observation, bool> observeNamedPlacementFile(const std::shared_ptr<Handle>& file);

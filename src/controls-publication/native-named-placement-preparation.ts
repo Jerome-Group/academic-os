@@ -14,19 +14,29 @@ import {
 } from "./codec.js";
 import { refuse, recover } from "./failure.js";
 import type {
-  MemberPath,
-  NamedPlacementBinding,
+  NamedSubtreeMember,
+  PlacementBinding,
 } from "./generated/native-named-placement-3.js";
 import type {
   Identity,
   ManifestEntry,
 } from "./generated/native-source-contract-1.js";
-import { requireInputBytes } from "./limits.js";
+import { maximumFileBytes, requireInputBytes } from "./limits.js";
+import {
+  type CopyOperation,
+  depthThree,
+  isPhysicalCopy,
+  ordinaryPlacementPath,
+  singletonEncoding,
+  subtreeEncoding,
+  subtreeOperations,
+} from "./native-named-placement-members.js";
+import { retainedNamedPlacementRoots } from "./native-named-placement-history.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import {
   parseBytes,
   validateHistoricalArtifactPlanAcceptance,
-  validateNamedPlacementBinding,
+  validatePlacementBinding,
 } from "./schema.js";
 import {
   readInstalledNamedPlacementSigner,
@@ -40,8 +50,6 @@ import {
 import { nativeValue, type PublicationStore, sameObject } from "./store.js";
 
 const sha = /^[a-f0-9]{64}$/u;
-const ordinary = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,126}[A-Za-z0-9_-])?$/u;
-const maxBody = 1024 * 1024;
 const provenance = Buffer.from("com.apple.provenance").toString("base64");
 const emptySha = sha256(new Uint8Array());
 const occupancy = [
@@ -50,22 +58,6 @@ const occupancy = [
   ".academic-os/retained-inputs",
   "00 Module Admin",
 ].map((path) => ({ kind: "directory" as const, path }));
-
-function depthThree(parts: string[]): MemberPath {
-  const [first, second, third, excess] = parts;
-  if (
-    !first ||
-    !second ||
-    !third ||
-    excess !== undefined ||
-    !parts.every((name) => ordinary.test(name))
-  )
-    refuse(
-      "unsupported-effect",
-      "Named placement requires three ordinary path components.",
-    );
-  return [first, second, third];
-}
 
 function physicalRootId({ volumeUuid, inode, birthtimeNs }: Identity) {
   return digest({
@@ -79,7 +71,7 @@ function physicalRootId({ volumeUuid, inode, birthtimeNs }: Identity) {
 export function requireNamedPlacementScaffold(
   store: PublicationStore,
   candidate: Candidate,
-  top?: Candidate["root"],
+  activeTop?: Candidate["root"],
 ) {
   const check = store.native.requireExactDirectoryMembers;
   if (!check)
@@ -101,15 +93,27 @@ export function requireNamedPlacementScaffold(
       "Named placement destination already has publication work.",
     );
   const { root, admin, internal, generations, retained } = candidate;
-  nativeValue(
-    check({
-      parent: root,
-      members: top ? [internal, admin, top] : [internal, admin],
-    }),
-  );
-  nativeValue(check({ parent: internal, members: [generations, retained] }));
-  for (const parent of [admin, generations, retained])
-    nativeValue(check({ parent, members: [] }));
+  const prior = retainedNamedPlacementRoots(store, digest(candidate.admission));
+  if (prior.length + (activeTop ? 1 : 0) > 32)
+    refuse(
+      "unsupported-effect",
+      "Named placement exceeds the candidate's bounded top-level inventory.",
+    );
+  store.withReadHandles(() => {
+    const owned = prior.map(({ top, claim }) =>
+      store.openDirectory(root, top, claim),
+    );
+    nativeValue(
+      check({
+        parent: root,
+        members: [internal, admin, ...owned, ...(activeTop ? [activeTop] : [])],
+      }),
+    );
+    nativeValue(check({ parent: internal, members: [generations, retained] }));
+    for (const parent of [admin, generations, retained])
+      nativeValue(check({ parent, members: [] }));
+  });
+  return prior;
 }
 
 export type NamedPlacementPreparationInput = {
@@ -119,6 +123,7 @@ export type NamedPlacementPreparationInput = {
   template: Uint8Array;
   templateAcceptance: Uint8Array;
   templateAcceptanceSha256: string;
+  subtree?: boolean;
   operationOrdinal: number;
   operationSha256: string;
   context: RuntimeContext;
@@ -180,18 +185,20 @@ export function checkNamedPlacementTemplate(
     );
   const operation = plan.plan.operations[input.operationOrdinal];
   if (
-    operation?.kind !== "copy-regular" ||
+    !operation ||
+    !isPhysicalCopy(operation) ||
+    (!input.subtree && operation.kind !== "copy-regular") ||
     digest(operation) !== input.operationSha256
   )
     refuse(
       "evidence-mismatch",
       "The selected named operation differs from the accepted template.",
     );
-  return {
-    packet,
-    operation,
-    acceptanceSha256: input.templateAcceptanceSha256,
-  };
+  const [top] = (input.subtree ? ordinaryPlacementPath : depthThree)(
+    operation.destinationPath.split("/"),
+  );
+  const selected = subtreeOperations(plan.plan.operations, top);
+  return { packet, selected, acceptanceSha256: input.templateAcceptanceSha256 };
 }
 
 type CheckedTemplate = ReturnType<typeof checkNamedPlacementTemplate>;
@@ -229,6 +236,63 @@ function projectMembers(entries: ManifestEntry[], paths: string[][]) {
   return indexed;
 }
 
+function requirePreparedMember(input: {
+  member: ManifestEntry | undefined;
+  operation: CopyOperation;
+  subtree: boolean;
+  manifest: { entries: ManifestEntry[]; paths: string[][] };
+  writerUid: number;
+  targetGid: number;
+}) {
+  const { member, operation, subtree, manifest, writerUid, targetGid } = input;
+  const maximumBytes = subtree ? maximumFileBytes : 1024 * 1024;
+  if (
+    !member ||
+    member.object.kind !== "regular" ||
+    member.mode !== 0o600 ||
+    member.uid !== String(writerUid) ||
+    member.gid !== String(targetGid) ||
+    member.linkCount !== "1" ||
+    member.flags !== 0 ||
+    member.acl.byteLength !== "0" ||
+    member.acl.sha256 !== emptySha ||
+    member.attributes.length > 1 ||
+    member.attributes.some(
+      ({ rawNameBase64 }) => rawNameBase64 !== provenance,
+    ) ||
+    operation.source.byteLength < 1 ||
+    operation.source.byteLength > maximumBytes
+  )
+    refuse(
+      "unsupported-effect",
+      "Named placement source file falls outside the ordinary preserved profile.",
+    );
+  const rawSource = manifest.paths[member.ordinal];
+  if (!rawSource)
+    refuse("evidence-mismatch", "Named placement source path is absent.");
+  const validatePath = subtree ? ordinaryPlacementPath : depthThree;
+  validatePath(
+    rawSource.map((name) => Buffer.from(name, "base64").toString("utf8")),
+  );
+  let parent = member.parentOrdinal;
+  while (parent !== null) {
+    const entry: ManifestEntry | undefined = manifest.entries[parent];
+    if (
+      !entry ||
+      entry.object.kind !== "directory" ||
+      entry.mode !== 0o700 ||
+      entry.uid !== member.uid
+    )
+      refuse(
+        "unsupported-effect",
+        "Named placement source ancestry is outside the owner-private profile.",
+      );
+    parent = entry.parentOrdinal;
+  }
+
+  return member;
+}
+
 export function deriveNamedPlacementPreparation(
   store: PublicationStore,
   release: string,
@@ -237,8 +301,13 @@ export function deriveNamedPlacementPreparation(
 ) {
   return store.withReadHandles(() => {
     const candidate = openCandidate(store, input.destinationCandidateId);
-    requireNamedPlacementScaffold(store, candidate);
-    const { packet, operation } = checked;
+    const prior = requireNamedPlacementScaffold(store, candidate);
+    if (prior.length >= 32 || (!input.subtree && prior.length !== 0))
+      refuse(
+        "unsupported-effect",
+        "Further named placement requires the signed subtree profile.",
+      );
+    const { packet } = checked;
     const id = candidate.admission.aggregate;
     if (
       packet.naming.module.module !== id.module ||
@@ -319,49 +388,6 @@ export function deriveNamedPlacementPreparation(
         "evidence-mismatch",
         "Named placement source does not match the historical template.",
       );
-    const member = indexed.get(operation.source.pathHex)?.entry;
-    if (
-      !member ||
-      member.object.kind !== "regular" ||
-      member.mode !== 0o600 ||
-      member.uid !== String(store.anchor.host.writerUid) ||
-      member.gid !== String(candidate.admission.root.metadata.gid) ||
-      member.linkCount !== "1" ||
-      member.flags !== 0 ||
-      member.acl.byteLength !== "0" ||
-      member.acl.sha256 !== emptySha ||
-      member.attributes.length > 1 ||
-      member.attributes.some(
-        ({ rawNameBase64 }) => rawNameBase64 !== provenance,
-      ) ||
-      operation.source.byteLength < 1 ||
-      operation.source.byteLength > maxBody
-    )
-      refuse(
-        "unsupported-effect",
-        "Named placement source file falls outside the ordinary preserved profile.",
-      );
-    const rawSource = manifest.paths[member.ordinal];
-    if (!rawSource)
-      refuse("evidence-mismatch", "Named placement source path is absent.");
-    depthThree(
-      rawSource.map((name) => Buffer.from(name, "base64").toString("utf8")),
-    );
-    let parent = member.parentOrdinal;
-    while (parent !== null) {
-      const entry: ManifestEntry | undefined = manifest.entries[parent];
-      if (
-        !entry ||
-        entry.object.kind !== "directory" ||
-        entry.mode !== 0o700 ||
-        entry.uid !== member.uid
-      )
-        refuse(
-          "unsupported-effect",
-          "Named placement source ancestry is outside the owner-private profile.",
-        );
-      parent = entry.parentOrdinal;
-    }
 
     const source = {
       rootId: digest({
@@ -395,31 +421,71 @@ export function deriveNamedPlacementPreparation(
         : undefined;
     if (
       plan.outcome !== "compiled" ||
-      rebound?.kind !== "copy-regular" ||
+      !rebound ||
+      !isPhysicalCopy(rebound) ||
+      (!input.subtree && rebound.kind !== "copy-regular") ||
       digest(rebound) !== input.operationSha256
     )
       refuse(
         "evidence-mismatch",
         "Named placement operation changes under the owned rebind.",
       );
-    const destinationPath = depthThree(rebound.destinationPath.split("/"));
-    const topKey = collisionKey(destinationPath[0]);
+    const [destinationTop] = (
+      input.subtree ? ordinaryPlacementPath : depthThree
+    )(rebound.destinationPath.split("/"));
     if (
-      plan.plan.operations.some(
-        (planned, ordinal) =>
-          ordinal !== input.operationOrdinal &&
-          "destinationPath" in planned &&
-          collisionKey(planned.destinationPath.split("/")[0] ?? "") === topKey,
-      )
+      collisionKey(destinationTop) === collisionKey("00 Module Admin") ||
+      prior.some(
+        ({ top }) => collisionKey(top) === collisionKey(destinationTop),
+      ) ||
+      nativeValue(
+        store.native.observeAt(candidate.root, store.name(destinationTop)),
+      ).kind !== "absent"
     )
+      refuse("unowned-output", "Named placement destination top is occupied.");
+    const planned = subtreeOperations(plan.plan.operations, destinationTop);
+    if (digest(planned) !== digest(checked.selected))
+      refuse(
+        "evidence-mismatch",
+        "A named subtree operation changes under the owned rebind.",
+      );
+    if (!input.subtree && planned.length !== 1)
       refuse(
         "unsupported-effect",
         "Named placement top requires an ordered subtree group.",
       );
+    const createMember = ({
+      ordinal,
+      operation,
+      path,
+    }: (typeof planned)[number]) => {
+      const member = requirePreparedMember({
+        member: indexed.get(operation.source.pathHex)?.entry,
+        operation,
+        subtree: input.subtree === true,
+        manifest,
+        writerUid: store.anchor.host.writerUid,
+        targetGid: candidate.admission.root.metadata.gid,
+      });
+      return {
+        operationOrdinal: ordinal,
+        operationSha256: digest(operation),
+        sourceMemberOrdinal: member.ordinal,
+        sourceMemberSha256: digest(member),
+        sourceMtimeNs: member.mtimeNs,
+        destinationPath: path,
+        body: {
+          byteLength: operation.source.byteLength,
+          byteSha256: operation.source.byteSha256,
+        },
+      } satisfies NamedSubtreeMember;
+    };
+    const [first, ...rest] = planned.map(createMember);
+    if (!first)
+      refuse("unsupported-effect", "Named placement has no ordinary members.");
     requireNamedPlacementScaffold(store, candidate);
     store.guard();
-    const binding = {
-      encoding: "academic-os-named-artifact-placement-approval/1",
+    const common = {
       requestId: input.requestId,
       authority: {
         hostSha256: digest(store.anchor.host),
@@ -433,29 +499,35 @@ export function deriveNamedPlacementPreparation(
       templateAcceptanceSha256: checked.acceptanceSha256,
       packet: { byteLength: bytes.byteLength, byteSha256: sha256(bytes) },
       planSha256: plan.planSha256,
-      operationOrdinal: input.operationOrdinal,
-      operationSha256: input.operationSha256,
       sourceAdmissionSha256: source.admissionSha256,
       sourceReceiptSha256: source.receiptSha256,
       sourceManifestSha256: manifest.planned.sha256,
-      sourceMemberOrdinal: member.ordinal,
-      sourceMemberSha256: digest(member),
-      sourceMtimeNs: member.mtimeNs,
       destinationAdmissionSha256: digest(candidate.admission),
       destinationRootClaimSha256: digest(candidate.admission.root),
-      destinationPath,
-      destinationExpectation: "unselected-top-level-slot-absent",
-      body: {
-        byteLength: rebound.source.byteLength,
-        byteSha256: rebound.source.byteSha256,
-      },
-    } satisfies NamedPlacementBinding;
-    if (!validateNamedPlacementBinding(binding))
+      destinationExpectation: "unselected-top-level-slot-absent" as const,
+    };
+    const binding: PlacementBinding = input.subtree
+      ? {
+          ...common,
+          encoding: subtreeEncoding,
+          destinationTop,
+          priorSettlementsSha256: digest(
+            prior.map(({ selection }) => selection),
+          ),
+          members: [first, ...rest],
+        }
+      : {
+          ...common,
+          ...first,
+          encoding: singletonEncoding,
+          destinationPath: depthThree(first.destinationPath),
+        };
+    if (!validatePlacementBinding(binding))
       refuse(
         "invalid-controls",
         "Named placement binding exceeds its closed profile.",
       );
-    return { binding, packet: freezeBytes(bytes), member };
+    return { binding, packet: freezeBytes(bytes) };
   });
 }
 
@@ -476,19 +548,23 @@ export async function prepareNamedPlacement(
     run(store, release) {
       const checked = checkNamedPlacementTemplate(request);
       try {
-        const { binding, packet, member } = deriveNamedPlacementPreparation(
+        const { binding, packet } = deriveNamedPlacementPreparation(
           store,
           release,
           request,
           checked,
         );
         return {
-          kind: "named-placement-preflighted" as const,
+          ...(binding.encoding === singletonEncoding
+            ? {
+                kind: "named-placement-preflighted" as const,
+                retainedMtimeNs: binding.sourceMtimeNs,
+              }
+            : { kind: "named-subtree-preflighted" as const }),
           authority: "unadmitted" as const,
           bindingSha256: digest(binding),
           binding,
           packet,
-          retainedMtimeNs: member.mtimeNs,
           effects: [],
         };
       } catch (error) {

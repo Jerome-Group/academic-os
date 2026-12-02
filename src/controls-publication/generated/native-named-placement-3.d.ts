@@ -22,6 +22,7 @@ export interface NamedPlacementIntent {
   schemaVersion: 3;
   kind: "native-named-placement-intent";
   binding: NamedPlacementBinding;
+  packet: FrozenPacket;
   signatureBase64: string;
 }
 export interface NamedPlacementBinding {
@@ -61,6 +62,11 @@ export interface PacketBytes {
 export interface MemberBytes {
   byteLength: number;
   byteSha256: Digest;
+}
+export interface FrozenPacket {
+  byteLength: number;
+  byteSha256: Digest;
+  bytesBase64: string;
 }
 export interface NamedPlacementReady {
   schemaVersion: 3;

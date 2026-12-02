@@ -58,8 +58,13 @@ async function existingGate(anchorPath: string): Promise<boolean> {
 type OwnerInput<T> = {
   mutate: boolean;
   bootstrap?: true;
+  existingOnly?: true;
   requestId?: string;
-  family?: "host-deployment" | "native-policy" | "native-copy";
+  family?:
+    | "host-deployment"
+    | "native-policy"
+    | "native-copy"
+    | "named-placement";
   requestKind?: RequestKind;
   completed?: (store: PublicationStore, releaseDigest: string) => T | undefined;
   prepare?: (
@@ -157,7 +162,7 @@ async function runPublicationOwner<T>(input: OwnerInput<T>): Promise<T> {
       {
         stateRoot: observed.canonicalAnchorPath,
         journalPath: join(observed.canonicalAnchorPath, ledgerName),
-        existingOnly: !input.mutate,
+        existingOnly: input.existingOnly ?? !input.mutate,
       },
       async () => {
         if (input.prepare)
@@ -190,7 +195,9 @@ async function runPublicationOwner<T>(input: OwnerInput<T>): Promise<T> {
                       ? "native-source-policy-install-intent"
                       : input.family === "native-copy"
                         ? "native-copy-intent"
-                        : undefined);
+                        : input.family === "named-placement"
+                          ? "native-named-placement-intent"
+                          : undefined);
                 if (kind && input.requestId)
                   requireRequestOwnership(loaded, input.requestId, kind);
                 const value = synchronous(

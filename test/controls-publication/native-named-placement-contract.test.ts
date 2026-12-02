@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   encodePublication,
+  freezeBytes,
   sha256,
 } from "../../src/controls-publication/codec.js";
 import type { NamedPlacementIntent } from "../../src/controls-publication/generated/native-named-placement-3.js";
@@ -24,6 +25,7 @@ const sha = sha256(Buffer.from("synthetic binding"));
 
 test("named placement requires an exact closed signed approval", () => {
   const key = generateKeyPairSync("ed25519");
+  const packet = freezeBytes(Buffer.from("synthetic binding"));
   const binding = {
     encoding: "academic-os-named-artifact-placement-approval/1",
     requestId: "named-placement",
@@ -39,7 +41,7 @@ test("named placement requires an exact closed signed approval", () => {
       writerReleaseSha256: sha,
     },
     templateAcceptanceSha256: sha,
-    packet: { byteLength: 32, byteSha256: sha },
+    packet: { byteLength: packet.byteLength, byteSha256: packet.byteSha256 },
     planSha256: sha,
     operationOrdinal: 48,
     operationSha256: sha,
@@ -59,6 +61,7 @@ test("named placement requires an exact closed signed approval", () => {
     schemaVersion: 3,
     kind: "native-named-placement-intent",
     binding,
+    packet,
     signatureBase64: sign(
       null,
       encodePublication(binding),
@@ -126,7 +129,7 @@ test("named placement requires an exact closed signed approval", () => {
       previousEventByteSha256: null,
       record: intent,
     }),
-    false,
+    true,
   );
 });
 

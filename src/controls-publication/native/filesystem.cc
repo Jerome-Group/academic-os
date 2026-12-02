@@ -2,6 +2,7 @@
 #include <sys/acl.h>
 #include <sys/attr.h>
 #include <sys/mount.h>
+#include <sys/xattr.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <membership.h>
@@ -379,6 +380,55 @@ void requireExactDirectoryMembers(
       before.stat.st_gid != after.stat.st_gid ||
       before.stat.st_mode != after.stat.st_mode ||
       before.stat.st_flags != after.stat.st_flags) fail("identity-changed");
+}
+std::pair<Observation, bool> observeNamedPlacementFile(
+    const std::shared_ptr<Handle>& file) {
+  const auto before = guard(file);
+  if (before.object.kind != "regular" || (before.stat.st_mode & 07777) != 0600 ||
+      before.stat.st_nlink != 1 || before.stat.st_flags || !before.acl.empty())
+    fail("unsupported-representation");
+  std::array<char, 256> names{};
+  const auto count = flistxattr(file->descriptor.fd, names.data(),
+                             names.size(), XATTR_SHOWCOMPRESSION);
+  constexpr char provenance[] = "com.apple.provenance";
+  if (count != 0 && (count != static_cast<ssize_t>(sizeof provenance) ||
+                     std::memcmp(names.data(), provenance, sizeof provenance)))
+    fail("unsupported-representation");
+  const auto after = guard(file);
+  if (!sameSnapshot(before, after) || before.acl != after.acl ||
+      before.stat.st_nlink != after.stat.st_nlink ||
+      before.stat.st_uid != after.stat.st_uid || before.stat.st_gid != after.stat.st_gid ||
+      before.stat.st_mode != after.stat.st_mode ||
+      before.stat.st_flags != after.stat.st_flags) fail("identity-changed");
+  return {after, count != 0};
+}
+
+void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
+                          const std::shared_ptr<Handle>& file,
+                          const Identity& expected, const struct timespec& modified) {
+  guardInterval(interval, file);
+  requireIdentity(file->object, expected);
+  const auto directory = file->parent;
+  const auto subtree = directory ? directory->parent : nullptr;
+  const auto staging = subtree ? subtree->parent : nullptr;
+  const auto nameSpace = staging ? staging->parent : nullptr;
+  if (!file->writable || !staging || staging->name != "staging" ||
+      !nameSpace || nameSpace->name != "academic-os-control-publication" ||
+      nameSpace->parent != interval->anchor->directory)
+    fail("unsafe-ancestry");
+  const auto before = observeNamedPlacementFile(file).first;
+  if (before.stat.st_mtimespec.tv_sec == modified.tv_sec &&
+      before.stat.st_mtimespec.tv_nsec == modified.tv_nsec) return;
+  struct attrlist attributes {};
+  attributes.bitmapcount = ATTR_BIT_MAP_COUNT;
+  attributes.commonattr = ATTR_CMN_CRTIME | ATTR_CMN_MODTIME;
+  struct timespec values[] = {before.stat.st_birthtimespec, modified};
+  guardInterval(interval, file);
+  syscallResult(fsetattrlist(file->descriptor.fd, &attributes, values, sizeof values, 0));
+  const auto after = observeNamedPlacementFile(file).first;
+  if (after.stat.st_mtimespec.tv_sec != modified.tv_sec ||
+      after.stat.st_mtimespec.tv_nsec != modified.tv_nsec)
+    fail("identity-changed");
 }
 std::shared_ptr<LedgerReadSnapshot> startLedgerRead(const std::shared_ptr<Handle>& file) {
   auto initial = guard(file);

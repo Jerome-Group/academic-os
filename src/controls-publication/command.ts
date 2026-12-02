@@ -1,17 +1,21 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { readMigrationPacketBytes } from "../migration/read-migration-packet.js";
 import {
   createPublicationService,
   createNativeSourceService,
 } from "./index.js";
-import { prepareNamedPlacement } from "./native-named-placement-preparation.js";
+import {
+  isNamedPlacementCommand,
+  runNamedPlacementCommand,
+} from "./native-named-placement-command.js";
 
 export async function runControlsPublicationCommand(
   arguments_: string[],
 ): Promise<void> {
   const operation = arguments_[0];
+  if (isNamedPlacementCommand(operation))
+    return runNamedPlacementCommand(operation, arguments_.slice(1));
   const { values } = parseArgs({
     args: arguments_.slice(1),
     strict: true,
@@ -26,12 +30,6 @@ export async function runControlsPublicationCommand(
       "expect-absent": { type: "boolean" },
       "expected-head": { type: "string" },
       "source-key": { type: "string" },
-      "source-candidate": { type: "string" },
-      packet: { type: "string" },
-      "template-acceptance": { type: "string" },
-      "template-acceptance-sha256": { type: "string" },
-      operation: { type: "string" },
-      "operation-sha256": { type: "string" },
     },
   });
   const permitted =
@@ -54,19 +52,7 @@ export async function runControlsPublicationCommand(
               ? ["json", "request"]
               : operation === "inspect-native-source"
                 ? ["json", "request", "candidate"]
-                : operation === "prepare-named-placement"
-                  ? [
-                      "json",
-                      "request",
-                      "candidate",
-                      "source-candidate",
-                      "packet",
-                      "template-acceptance",
-                      "template-acceptance-sha256",
-                      "operation",
-                      "operation-sha256",
-                    ]
-                  : [];
+                : [];
   if (
     !permitted.length ||
     Object.keys(values).some((key) => !permitted.includes(key))
@@ -75,60 +61,6 @@ export async function runControlsPublicationCommand(
   function required(value: string | undefined, name: string): string {
     if (!value) throw new Error(`Missing --${name}.`);
     return value;
-  }
-  if (operation === "prepare-named-placement") {
-    const packetPath = required(values.packet, "packet");
-    const acceptancePath = required(
-      values["template-acceptance"],
-      "template-acceptance",
-    );
-    const ordinal = required(values.operation, "operation");
-    if (!/^(?:0|[1-9][0-9]{0,5})$/u.test(ordinal))
-      throw new Error(
-        "Named placement requires a canonical operation ordinal.",
-      );
-    const [template, templateAcceptance] = await Promise.all(
-      [packetPath, acceptancePath].map((path) =>
-        readMigrationPacketBytes(path).catch(() => undefined),
-      ),
-    );
-    const report =
-      template && templateAcceptance
-        ? await prepareNamedPlacement({
-            requestId: required(values.request, "request"),
-            destinationCandidateId: required(values.candidate, "candidate"),
-            sourceCandidateId: required(
-              values["source-candidate"],
-              "source-candidate",
-            ),
-            template,
-            templateAcceptance,
-            templateAcceptanceSha256: required(
-              values["template-acceptance-sha256"],
-              "template-acceptance-sha256",
-            ),
-            operationOrdinal: Number(ordinal),
-            operationSha256: required(
-              values["operation-sha256"],
-              "operation-sha256",
-            ),
-            context: {
-              exclusionPaths: [
-                dirname(resolve(packetPath)),
-                dirname(resolve(acceptancePath)),
-              ],
-            },
-          })
-        : {
-            kind: "refused",
-            code: "invalid-controls",
-            evidence: ["Named placement inputs are unavailable."],
-            effects: [],
-          };
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-    if (report.kind === "refused" || report.kind === "recovery-required")
-      process.exitCode = 2;
-    return;
   }
   if (
     [

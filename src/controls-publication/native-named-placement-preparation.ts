@@ -76,7 +76,11 @@ function physicalRootId({ volumeUuid, inode, birthtimeNs }: Identity) {
   });
 }
 
-function guardedGenesis(store: PublicationStore, candidate: Candidate) {
+export function requireNamedPlacementScaffold(
+  store: PublicationStore,
+  candidate: Candidate,
+  top?: Candidate["root"],
+) {
   const check = store.native.requireExactDirectoryMembers;
   if (!check)
     refuse(
@@ -97,13 +101,18 @@ function guardedGenesis(store: PublicationStore, candidate: Candidate) {
       "Named placement destination already has publication work.",
     );
   const { root, admin, internal, generations, retained } = candidate;
-  nativeValue(check({ parent: root, members: [internal, admin] }));
+  nativeValue(
+    check({
+      parent: root,
+      members: top ? [internal, admin, top] : [internal, admin],
+    }),
+  );
   nativeValue(check({ parent: internal, members: [generations, retained] }));
   for (const parent of [admin, generations, retained])
     nativeValue(check({ parent, members: [] }));
 }
 
-type NamedPlacementPreparationInput = {
+export type NamedPlacementPreparationInput = {
   requestId: string;
   sourceCandidateId: string;
   destinationCandidateId: string;
@@ -228,7 +237,7 @@ export function deriveNamedPlacementPreparation(
 ) {
   return store.withReadHandles(() => {
     const candidate = openCandidate(store, input.destinationCandidateId);
-    guardedGenesis(store, candidate);
+    requireNamedPlacementScaffold(store, candidate);
     const { packet, operation } = checked;
     const id = candidate.admission.aggregate;
     if (
@@ -407,7 +416,7 @@ export function deriveNamedPlacementPreparation(
         "unsupported-effect",
         "Named placement top requires an ordered subtree group.",
       );
-    guardedGenesis(store, candidate);
+    requireNamedPlacementScaffold(store, candidate);
     store.guard();
     const binding = {
       encoding: "academic-os-named-artifact-placement-approval/1",

@@ -176,6 +176,20 @@ export const publicationSchemas = [
         },
         required: ["byteLength", "byteSha256"],
       },
+      FrozenPacket: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          byteLength: { type: "integer", minimum: 1, maximum: 8388608 },
+          byteSha256: { $ref: "#/definitions/Digest" },
+          bytesBase64: {
+            type: "string",
+            maxLength: 11184812,
+            format: "publication-base64",
+          },
+        },
+        required: ["byteLength", "byteSha256", "bytesBase64"],
+      },
       NamedPlacementAuthority: {
         type: "object",
         additionalProperties: false,
@@ -257,13 +271,20 @@ export const publicationSchemas = [
           schemaVersion: { const: 3 },
           kind: { const: "native-named-placement-intent" },
           binding: { $ref: "#/definitions/NamedPlacementBinding" },
+          packet: { $ref: "#/definitions/FrozenPacket" },
           signatureBase64: {
             type: "string",
             pattern: "^[A-Za-z0-9+/]{85}[AQgw]==$",
             format: "publication-base64",
           },
         },
-        required: ["schemaVersion", "kind", "binding", "signatureBase64"],
+        required: [
+          "schemaVersion",
+          "kind",
+          "binding",
+          "packet",
+          "signatureBase64",
+        ],
       },
       NamedPlacementReady: {
         type: "object",

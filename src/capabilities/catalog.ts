@@ -430,6 +430,50 @@ export const cliCapabilities: Capability[] = [
       "Unadmitted signer-bound descriptor and rebound packet for an ordinary depth-three singleton placement, or exact refusal.",
   },
   {
+    ...cli(
+      "controls apply-named-placement",
+      [
+        "owner-private stage, one exclusive generated-candidate subtree, and exact ledger settlement",
+      ],
+      [],
+      "controls prepare-named-placement",
+      ["test/controls-publication/native-named-placement-preparation.test.ts"],
+    ),
+    invocation:
+      "node dist/src/cli.js controls apply-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> --approval <private-json> --json",
+    implementation:
+      "src/controls-publication/native-named-placement-command.ts",
+    prerequisites: [
+      buildPrerequisite,
+      "exact singleton preparation and signed approval from the installed host signer",
+      "current same-owner ordinary native source and vacant isolated generated candidate",
+    ],
+    result:
+      "Places the exact owned subtree and settles its typed receipt, or reports a scoped refusal or recoverable pending state.",
+  },
+  ...(["retry", "inspect"] as const).map((operation) => ({
+    ...cli(
+      `controls ${operation}-named-placement`,
+      operation === "retry"
+        ? ["original authorized pending stage or settlement"]
+        : [],
+      [],
+      null,
+      ["test/controls-publication/native-named-placement-preparation.test.ts"],
+    ),
+    invocation: `node dist/src/cli.js controls ${operation}-named-placement --request <id>${operation === "inspect" ? " --settlement-sha256 <digest>" : ""} --json`,
+    implementation:
+      "src/controls-publication/native-named-placement-command.ts",
+    prerequisites: [
+      buildPrerequisite,
+      "same owner and exact retained named placement request",
+    ],
+    result:
+      operation === "retry"
+        ? "Resumes only the original named placement or returns its exact settled receipt."
+        : "Read-only current claimed file and retained operation verification for the exact settlement digest.",
+  })),
+  {
     ...cli("module validate", [], [], null, [
       "test/controls/module-data.test.ts",
       "test/controls/module-verification.test.ts",

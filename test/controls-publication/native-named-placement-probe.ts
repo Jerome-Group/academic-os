@@ -33,6 +33,7 @@ const {
 const {
   digest,
   encodePublication,
+  freezeBytes,
   sha256,
 }: typeof import("../../src/controls-publication/codec.js") =
   await load("codec.js");
@@ -52,6 +53,7 @@ const path = [
 const bytes = Buffer.alloc(346_171, 7);
 const requestId = "named-placement";
 const synthetic = sha256(Buffer.from("synthetic prerequisite"));
+const packet = freezeBytes(Buffer.from("synthetic packet"));
 const context = { exclusionPaths: [] };
 
 function binding(
@@ -73,7 +75,7 @@ function binding(
       writerReleaseSha256: release,
     },
     templateAcceptanceSha256: synthetic,
-    packet: { byteLength: 32, byteSha256: synthetic },
+    packet: { byteLength: packet.byteLength, byteSha256: packet.byteSha256 },
     planSha256: synthetic,
     operationOrdinal: 48,
     operationSha256: synthetic,
@@ -183,6 +185,7 @@ if (action === "prepare-fixture") {
         schemaVersion: 3,
         kind: "native-named-placement-intent",
         binding: approved,
+        packet,
         signatureBase64: sign(
           null,
           encodePublication(approved),
@@ -218,12 +221,27 @@ if (action === "prepare-fixture") {
         requestId,
         attemptId,
       );
-      store.write(directory, path[2], {
+      const leafClaim = store.write(directory, path[2], {
         requestId,
         attemptId,
         path: path.join("/"),
         bytes,
       });
+      const setter = store.native.setNamedPlacementTime;
+      assert.ok(setter);
+      const leaf = store.openFile(directory, path[2], leafClaim, "read-write");
+      nativeValue(
+        setter({
+          interval: store.mutating(),
+          file: leaf,
+          expectedObject: leafClaim.object,
+          seconds: "0",
+          nanoseconds: 0,
+        }),
+      );
+      nativeValue(
+        store.native.syncFile({ interval: store.mutating(), file: leaf }),
+      );
       const directoryRow = store
         .mixedRecords()
         .findKind(

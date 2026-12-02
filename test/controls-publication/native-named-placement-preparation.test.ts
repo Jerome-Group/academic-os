@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { generateKeyPairSync, sign } from "node:crypto";
+import {
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
@@ -23,7 +30,7 @@ import { artifact, request } from "../naming/fixtures.js";
 import { fixture, raw } from "./native-policy-fixture.js";
 import { publicationFixture } from "./fixtures.js";
 
-test("prepares an owner-bound ordinary named placement and refuses a shared top", {
+test("prepares, authorizes and recovers one owned named subtree across both promotion barriers", {
   skip: process.platform !== "darwin",
   timeout: 180_000,
 }, async (t) => {
@@ -32,7 +39,7 @@ test("prepares an owner-bound ordinary named placement and refuses a shared top"
   const host = join(f.host, "publication.mjs");
   const extracted = join(f.extracted, "publication.mjs");
   const original = sha256(Buffer.from("synthetic historical template"));
-  const { publicKey } = generateKeyPairSync("ed25519");
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const key = publicKey.export({ type: "spki", format: "der" });
   const registration = await f.run("register", {
     ...f.registrationInput,
@@ -242,6 +249,24 @@ test("prepares an owner-bound ordinary named placement and refuses a shared top"
   const root = join(catalog, "candidates", destinationCandidateId);
   const originalEntries = await readdir(root);
   const ledger = await readFile(f.ledger);
+  const operands = (chosen: typeof solo, pin = chosen.templateSha) => [
+    "--request",
+    "one-named-placement",
+    "--candidate",
+    destinationCandidateId,
+    "--source-candidate",
+    sourceCandidateId,
+    "--packet",
+    chosen.packetPath,
+    "--template-acceptance",
+    chosen.acceptancePath,
+    "--template-acceptance-sha256",
+    pin,
+    "--operation",
+    String(chosen.operationOrdinal),
+    "--operation-sha256",
+    digest(chosen.operation),
+  ];
   function prepare(
     entry: string,
     chosen: typeof solo,
@@ -250,22 +275,7 @@ test("prepares an owner-bound ordinary named placement and refuses a shared top"
     return f.command([
       entry,
       "prepare-named-placement",
-      "--request",
-      "one-named-placement",
-      "--candidate",
-      destinationCandidateId,
-      "--source-candidate",
-      sourceCandidateId,
-      "--packet",
-      chosen.packetPath,
-      "--template-acceptance",
-      chosen.acceptancePath,
-      "--template-acceptance-sha256",
-      pin,
-      "--operation",
-      String(chosen.operationOrdinal),
-      "--operation-sha256",
-      digest(chosen.operation),
+      ...operands(chosen, pin),
     ]);
   }
   const prepared = prepare(host, solo);
@@ -301,4 +311,128 @@ test("prepares an owner-bound ordinary named placement and refuses a shared top"
   assert.equal(JSON.parse(shared.stdout).code, "unsupported-effect");
   assert.deepEqual(await readFile(f.ledger), ledger);
   assert.deepEqual(await readdir(root), originalEntries);
+
+  const approvalPath = join(f.root, "inputs", "named-approval.json");
+  function permit(key: typeof privateKey) {
+    return encodePublication({
+      schemaVersion: 3,
+      kind: "native-named-placement-intent",
+      binding: result.binding,
+      packet: result.packet,
+      signatureBase64: sign(
+        null,
+        encodePublication(result.binding),
+        key,
+      ).toString("base64"),
+    });
+  }
+  function apply() {
+    return f.command([
+      host,
+      "apply-named-placement",
+      ...operands(solo),
+      "--approval",
+      approvalPath,
+    ]);
+  }
+  await writeFile(
+    approvalPath,
+    permit(generateKeyPairSync("ed25519").privateKey),
+    { mode: 0o600 },
+  );
+  const bad = apply();
+  assert.equal(bad.status, 2, bad.stdout + bad.stderr);
+  assert.equal(JSON.parse(bad.stdout).code, "evidence-mismatch");
+  assert.deepEqual(await readFile(f.ledger), ledger);
+  const exactApproval = permit(privateKey);
+  await writeFile(approvalPath, exactApproval, { mode: 0o600 });
+  await writeFile(
+    f.checkpoint,
+    JSON.stringify({ edge: "before-exclusive-promote", action: "kill" }),
+    { mode: 0o600 },
+  );
+  const beforeMove = apply();
+  assert.equal(
+    beforeMove.signal,
+    "SIGKILL",
+    beforeMove.stdout + beforeMove.stderr,
+  );
+  assert.deepEqual(await readdir(root), originalEntries);
+  const retained = await f.records();
+  const reservation = retained.find(
+    (row) => row.kind === "stage-claimed" && row.purpose === "named-placement",
+  );
+  if (reservation?.kind !== "stage-claimed")
+    assert.fail("Missing stage claim.");
+  const ready = retained.find(
+    (row) => row.kind === "native-named-placement-ready",
+  );
+  if (ready?.kind !== "native-named-placement-ready")
+    assert.fail("Missing ready record.");
+  assert.equal(ready.intentSha256, sha256(exactApproval));
+  const [top, middle, leaf] = result.binding.destinationPath;
+  const oldStage = join(catalog, "staging", reservation.attemptId);
+  const stagedFile = join(oldStage, middle, leaf);
+  const stagedStat = await lstat(stagedFile, { bigint: true });
+  const beforeRetry = await readFile(f.ledger);
+  const competing = f.command([
+    host,
+    "create-generated-candidate",
+    "--request",
+    "different-candidate",
+    "--identity",
+    f.identityPath,
+  ]);
+  assert.equal(competing.status, 2, competing.stdout + competing.stderr);
+  assert.equal(JSON.parse(competing.stdout).kind, "recovery-required");
+  assert.deepEqual(await readFile(f.ledger), beforeRetry);
+
+  await writeFile(
+    f.checkpoint,
+    JSON.stringify({ edge: "after-exclusive-promote", action: "kill" }),
+    { mode: 0o600 },
+  );
+  const retry = () =>
+    f.command([
+      extracted,
+      "retry-named-placement",
+      "--request",
+      "one-named-placement",
+    ]);
+  const moved = retry();
+  assert.equal(moved.signal, "SIGKILL", moved.stdout + moved.stderr);
+  await unlink(f.checkpoint);
+  await assert.rejects(lstat(oldStage), { code: "ENOENT" });
+  const finalFile = join(root, top, middle, leaf);
+  assert.equal((await lstat(finalFile, { bigint: true })).ino, stagedStat.ino);
+  assert.deepEqual(await readFile(f.ledger), beforeRetry);
+  const completed = retry();
+  assert.equal(completed.status, 0, completed.stdout + completed.stderr);
+  const settlement = JSON.parse(completed.stdout);
+  assert.equal(settlement.kind, "settled-named-placement");
+  assert.deepEqual(settlement.operation, solo.operation);
+  assert.deepEqual(settlement.effects, ["named-placement-completion-recorded"]);
+  assert.equal(settlement.file.claim.object.inode, String(stagedStat.ino));
+  assert.equal(settlement.file.modifiedNs, result.binding.sourceMtimeNs);
+  assert.equal(sha256(await readFile(finalFile)), one.byteSha256);
+  const finalLedger = await readFile(f.ledger);
+  const read = f.command([
+    extracted,
+    "inspect-named-placement",
+    "--request",
+    "one-named-placement",
+    "--settlement-sha256",
+    settlement.settlementSha256,
+  ]);
+  assert.equal(read.status, 0, read.stdout + read.stderr);
+  const { effects: _effects, replayed: _replayed, ...bound } = settlement;
+  assert.deepEqual(JSON.parse(read.stdout), { ...bound, effects: [] });
+  const cold = retry();
+  assert.equal(cold.status, 0, cold.stdout + cold.stderr);
+  assert.deepEqual(JSON.parse(cold.stdout), {
+    ...bound,
+    effects: [],
+    replayed: true,
+  });
+  assert.deepEqual(await readFile(f.ledger), finalLedger);
 });

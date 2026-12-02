@@ -1,7 +1,15 @@
 import { type KeyObject, verify } from "node:crypto";
+import { compileNativeArtifactPlan } from "../migration/native-artifact-plan/compile.js";
+import { parseArtifactPlanPacket } from "../migration/native-artifact-plan/input.js";
 import { collisionKey } from "../naming/unicode.js";
 import { catalogDirectory, openCandidate } from "./candidate.js";
-import { digest, encodePublication, equalBytes, sha256 } from "./codec.js";
+import {
+  digest,
+  encodePublication,
+  equalBytes,
+  sha256,
+  thawBytes,
+} from "./codec.js";
 import { refuse } from "./failure.js";
 import type {
   NamedPlacementBinding,
@@ -19,7 +27,7 @@ import type {
   StageClaim,
   StageReservation,
 } from "./generated/publication-contract-1.js";
-import { maximumInputBytes } from "./limits.js";
+import { maximumEventBytes, maximumInputBytes } from "./limits.js";
 import { parseBytes, validateNativeNamedPlacementRecord } from "./schema.js";
 import {
   nativeValue,
@@ -28,10 +36,8 @@ import {
   sameObject,
 } from "./store.js";
 
-const maximumRecordBytes = 8 * 1024;
-
 export function readNamedPlacementRecord(bytes: Uint8Array) {
-  if (bytes.byteLength > maximumRecordBytes)
+  if (bytes.byteLength > maximumEventBytes)
     throw new Error("Named placement record exceeds its encoded bound.");
   const record = parseBytes(bytes, validateNativeNamedPlacementRecord);
   if (!equalBytes(bytes, encodePublication(record)))
@@ -51,10 +57,17 @@ export function verifyNamedPlacementApproval(input: {
     installedApprovalKey.asymmetricKeyType !== "ed25519" ||
     expected.packet.byteLength < 1 ||
     expected.packet.byteLength > maximumInputBytes ||
+    intent.packet.byteLength !== expected.packet.byteLength ||
+    intent.packet.byteSha256 !== expected.packet.byteSha256 ||
     collisionKey(expected.destinationPath[0]) ===
       collisionKey("00 Module Admin")
   )
     return false;
+  try {
+    thawBytes(intent.packet);
+  } catch {
+    return false;
+  }
   const binding = encodePublication(intent.binding);
   return (
     equalBytes(binding, encodePublication(expected)) &&
@@ -67,6 +80,48 @@ export function verifyNamedPlacementApproval(input: {
       Buffer.from(intent.signatureBase64, "base64"),
     )
   );
+}
+
+export function readNamedPlacementOperation(intent: NamedPlacementIntent) {
+  const bytes = thawBytes(intent.packet);
+  const packet = parseArtifactPlanPacket(bytes);
+  const binding = intent.binding;
+  if (
+    packet?.schemaVersion !== 2 ||
+    binding.packet.byteLength !== bytes.byteLength ||
+    binding.packet.byteSha256 !== intent.packet.byteSha256 ||
+    packet.source.admissionSha256 !== binding.sourceAdmissionSha256 ||
+    packet.source.receiptSha256 !== binding.sourceReceiptSha256 ||
+    packet.source.preservationPolicySha256 !==
+      binding.authority.preservationPolicySha256 ||
+    packet.destination.headSha256 !== null
+  )
+    refuse(
+      "evidence-mismatch",
+      "Retained named placement packet differs from its binding.",
+    );
+  const plan = compileNativeArtifactPlan(bytes, {
+    sourceSha256: digest(packet.source),
+    destinationSha256: digest(packet.destination),
+  });
+  const operation =
+    plan.outcome === "compiled"
+      ? plan.plan.operations[binding.operationOrdinal]
+      : undefined;
+  if (
+    plan.outcome !== "compiled" ||
+    plan.planSha256 !== binding.planSha256 ||
+    operation?.kind !== "copy-regular" ||
+    digest(operation) !== binding.operationSha256 ||
+    operation.destinationPath !== binding.destinationPath.join("/") ||
+    operation.source.byteLength !== binding.body.byteLength ||
+    operation.source.byteSha256 !== binding.body.byteSha256
+  )
+    refuse(
+      "evidence-mismatch",
+      "Retained named placement operation differs from its binding.",
+    );
+  return operation;
 }
 
 type Retained<Row> = Readonly<{ index: number; row: Row }>;
@@ -87,19 +142,24 @@ function location(parent: PhysicalClaim, name: string): Location {
   };
 }
 
-export function matchNamedPlacementRetainedClaims(input: {
+export type NamedPlacementStageClaims = {
   intent: Retained<NamedPlacementIntent>;
   reservation: Retained<StageReservation>;
   stage: Retained<StageClaim>;
   directory: Retained<DirectoryClaim>;
   file: Retained<FileClaim>;
   ready: Retained<NamedPlacementReady>;
-  promotion: Retained<PromotionIntent>;
-  observed: Retained<PromotionObserved>;
-  settled: Retained<NamedPlacementSettled>;
   destinationRoot: PhysicalClaim;
   stagingRoot: PhysicalClaim;
-}) {
+};
+
+function mismatch() {
+  return { kind: "refused", code: "named-placement-history-mismatch" } as const;
+}
+
+export function matchNamedPlacementStageClaims(
+  input: NamedPlacementStageClaims,
+) {
   const {
     intent,
     reservation,
@@ -107,9 +167,6 @@ export function matchNamedPlacementRetainedClaims(input: {
     directory,
     file,
     ready,
-    promotion,
-    observed,
-    settled,
     destinationRoot,
     stagingRoot,
   } = input;
@@ -119,21 +176,11 @@ export function matchNamedPlacementRetainedClaims(input: {
   const final = location(destinationRoot, top);
   const original = stage.row.stage;
   if (
-    !ordered([
-      intent,
-      reservation,
-      stage,
-      directory,
-      file,
-      ready,
-      promotion,
-      observed,
-      settled,
-    ]) ||
+    !ordered([intent, reservation, stage, directory, file, ready]) ||
     requestId !== binding.requestId ||
     reservation.row.purpose !== "named-placement" ||
     stage.row.purpose !== reservation.row.purpose ||
-    [stage, directory, file, promotion, observed].some(
+    [stage, directory, file].some(
       ({ row }) => row.requestId !== requestId || row.attemptId !== attemptId,
     ) ||
     ready.row.intentSha256 !== digest(intent.row) ||
@@ -141,9 +188,6 @@ export function matchNamedPlacementRetainedClaims(input: {
     ready.row.stageClaimSha256 !== digest(stage.row) ||
     ready.row.directoryClaimSha256 !== digest(directory.row) ||
     ready.row.fileClaimSha256 !== digest(file.row) ||
-    settled.row.readySha256 !== digest(ready.row) ||
-    settled.row.promotionIntentSha256 !== digest(promotion.row) ||
-    settled.row.promotionObservedSha256 !== digest(observed.row) ||
     destinationRoot.object.kind !== "directory" ||
     stagingRoot.object.kind !== "directory" ||
     digest(destinationRoot) !== binding.destinationRootClaimSha256 ||
@@ -173,30 +217,54 @@ export function matchNamedPlacementRetainedClaims(input: {
       location(directory.row.directory, leaf),
     ) ||
     file.row.path !== binding.destinationPath.join("/") ||
-    digest(file.row.planned) !== digest(binding.body) ||
-    digest(promotion.row.source) !== digest(original) ||
-    !sameLocation(promotion.row.destination, final) ||
-    !sameObject(observed.row.object, original.object) ||
-    !sameLocation(observed.row.from, original.location) ||
-    !sameLocation(observed.row.to, final)
+    digest(file.row.planned) !== digest(binding.body)
   )
-    return {
-      kind: "refused",
-      code: "named-placement-history-mismatch",
-    } as const;
+    return mismatch();
 
   return {
-    kind: "matched-named-placement-history",
+    kind: "matched-named-placement-stage",
     destinationAdmissionSha256: binding.destinationAdmissionSha256,
     destinationRoot,
     stagingRoot,
     path: binding.destinationPath,
+    sourceMtimeNs: binding.sourceMtimeNs,
     stageName: attemptId,
+    stage: original,
     root: { ...original, location: final },
     directory: directory.row.directory,
     file: file.row.file,
     planned: file.row.planned,
   } as const;
+}
+
+export function matchNamedPlacementRetainedClaims(
+  input: NamedPlacementStageClaims & {
+    promotion: Retained<PromotionIntent>;
+    observed: Retained<PromotionObserved>;
+    settled: Retained<NamedPlacementSettled>;
+  },
+) {
+  const stage = matchNamedPlacementStageClaims(input);
+  if (stage.kind === "refused") return stage;
+  const { reservation, ready, promotion, observed, settled } = input;
+  if (
+    !ordered([ready, promotion, observed, settled]) ||
+    [promotion, observed].some(
+      ({ row }) =>
+        row.requestId !== reservation.row.requestId ||
+        row.attemptId !== stage.stageName,
+    ) ||
+    settled.row.readySha256 !== digest(ready.row) ||
+    settled.row.promotionIntentSha256 !== digest(promotion.row) ||
+    settled.row.promotionObservedSha256 !== digest(observed.row) ||
+    digest(promotion.row.source) !== digest(stage.stage) ||
+    !sameLocation(promotion.row.destination, stage.root.location) ||
+    !sameObject(observed.row.object, stage.stage.object) ||
+    !sameLocation(observed.row.from, stage.stage.location) ||
+    !sameLocation(observed.row.to, stage.root.location)
+  )
+    return mismatch();
+  return { ...stage, kind: "matched-named-placement-history" } as const;
 }
 
 export function recheckNamedPlacementFile(
@@ -230,9 +298,21 @@ export function recheckNamedPlacementFile(
     const directory = store.openDirectory(root, middle, history.directory);
     const file = store.openFile(directory, leaf, history.file, "read");
     const bytes = store.read(file, history.planned.byteLength);
+    const exact = store.native.requireExactDirectoryMembers;
+    const observeMetadata = store.native.observeNamedPlacementFile;
+    if (!exact || !observeMetadata)
+      refuse(
+        "unsupported-host",
+        "Named placement physical readback is unavailable.",
+      );
+    nativeValue(exact({ parent: root, members: [directory] }));
+    nativeValue(exact({ parent: directory, members: [file] }));
+    const native = nativeValue(observeMetadata(file));
     if (
       sha256(bytes) !== history.planned.byteSha256 ||
-      digest(store.observation(file).metadata) !== digest(history.file.metadata)
+      digest(store.observation(file).metadata) !==
+        digest(history.file.metadata) ||
+      native.modifiedNs !== history.sourceMtimeNs
     )
       refuse(
         "evidence-mismatch",
@@ -245,6 +325,7 @@ export function recheckNamedPlacementFile(
       file: history.file,
       body: history.planned,
       metadata: "current-core-claim",
+      native,
       effects: [],
     } as const;
   });

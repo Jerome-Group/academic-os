@@ -98,6 +98,10 @@ Observation inspectFd(int fd, bool privateEntry, bool directory);
 Observation guard(const std::shared_ptr<Handle>& handle);
 void requireExactDirectoryMembers(const std::shared_ptr<Handle>& parent,
                                   const std::vector<std::shared_ptr<Handle>>& members);
+std::pair<Observation, bool> observeNamedPlacementFile(const std::shared_ptr<Handle>& file);
+void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
+                           const std::shared_ptr<Handle>& file,
+                           const Identity& expected, const struct timespec& modified);
 std::shared_ptr<Anchor> resolveAnchor();
 std::shared_ptr<Handle> openChild(const std::shared_ptr<Handle>& parent, const std::string& name, bool directory, bool writable);
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory);

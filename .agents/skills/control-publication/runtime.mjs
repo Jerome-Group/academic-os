@@ -1,11 +1,5 @@
 import assert from "node:assert/strict";
-import {
-  lstat,
-  readFile,
-  readdir,
-  rename,
-  writeFile,
-} from "node:fs/promises";
+import { lstat, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";

@@ -13,27 +13,21 @@
     {
       "id": "P1",
       "name": "OnePermanentOwner",
-      "issues": [
-        465
-      ],
+      "issues": [465],
       "kind": "temporal safety plus runtime premise",
       "statement": "Every generated create/publication, host registration and policy effect requires the same account gate. Expiry and drain precede its release. A stopped synchronous installer admits no contender.",
       "source": [
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "withPublicationOwner",
-          "symbolOccurrences": [
-            94
-          ],
+          "symbolOccurrences": [94],
           "sha256": "86cbf8f987546864bde4382a96f94187cc7e716d830e35991aa56c0f06b684b3",
           "gitBlob": "b427ee5b6f8cb564e8fa5fac25f8d2327ca63d7b"
         },
         {
           "path": "src/journal-mutation-owner.ts",
           "symbol": "withJournalMutationOwner",
-          "symbolOccurrences": [
-            19
-          ],
+          "symbolOccurrences": [19],
           "sha256": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
           "gitBlob": "64477873cea3e2636ee2aa946f0bb61e2a010c3a"
         }
@@ -48,9 +42,7 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "holds the permanent account gate",
-          "symbolOccurrences": [
-            587
-          ],
+          "symbolOccurrences": [587],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
@@ -62,39 +54,28 @@
     {
       "id": "P2",
       "name": "GlobalRequestAndBridgeNamespace",
-      "issues": [
-        465,
-        471
-      ],
+      "issues": [465, 471],
       "kind": "admission safety",
       "statement": "All four starter kinds have unique request ownership. Generated internal and deterministic native bridge IDs cannot become public starters. Exact same-family retries keep their binding.",
       "source": [
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "requireRecordAdmission",
-          "symbolOccurrences": [
-            113
-          ],
+          "symbolOccurrences": [113],
           "sha256": "4195802a9381b7349aa273227b560a367ec6a61dd4e32ee8de83b6a494342af9",
           "gitBlob": "23eb842934f7c5865ebf460e8f045b56980a5bcb"
         },
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "requireRequestOwnership",
-          "symbolOccurrences": [
-            20,
-            195
-          ],
+          "symbolOccurrences": [20, 195],
           "sha256": "86cbf8f987546864bde4382a96f94187cc7e716d830e35991aa56c0f06b684b3",
           "gitBlob": "b427ee5b6f8cb564e8fa5fac25f8d2327ca63d7b"
         },
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "preflightRecord",
-          "symbolOccurrences": [
-            571,
-            614
-          ],
+          "symbolOccurrences": [571, 614],
           "sha256": "25f49a931a831d63340f7f1c0f5e99ede0876d39c5e5752bb89b7a90aa6946c5",
           "gitBlob": "7d51b2b582cc1e5a60b513049e20127dcd4bbe96"
         }
@@ -109,9 +90,7 @@
         {
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "refuses cross-family and internal bridge",
-          "symbolOccurrences": [
-            113
-          ],
+          "symbolOccurrences": [113],
           "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "5509e529f0b650d48e98b7a1a883a255640c5a87"
         },
@@ -120,19 +99,11 @@
           "symbol": "bootstrap",
           "sha256": "8b35d576c78258c944a0af1b0cb23fb58ccf14dac239e4de8880db71f6b3af30",
           "gitBlob": "a48535da1d54bc575647698b40a3b40399209af5",
-          "symbolOccurrences": [
-            8,
-            12,
-            13,
-            29,
-            33
-          ]
+          "symbolOccurrences": [8, 12, 13, 29, 33]
         }
       ],
       "needed": "Use the existing cross-family/bridge matrix, retain exact ledger/output snapshots and successful final retry. Do not equate replay-only uniqueness with admission.",
-      "mutants": [
-        "M1"
-      ],
+      "mutants": ["M1"],
       "restoration": "All collisions refuse request-conflict before durable bytes change; completed original retries succeed.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true,
       "bootstrapCompatibilityBoundary": {
@@ -149,51 +120,35 @@
     {
       "id": "P3",
       "name": "ValidateCompleteHistoryBeforeEffects",
-      "issues": [
-        465,
-        470,
-        471,
-        476
-      ],
+      "issues": [465, 470, 471, 476],
       "kind": "temporal admission safety plus parser runtime obligation",
       "statement": "The complete supported canonical mixed history passes chain, closed schema, scopes, graph and exact location validation before completed success, parent resync or fresh effect. New acquisition records and unowned experimental native move histories refuse and remain retained.",
       "source": [
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "load",
-          "symbolOccurrences": [
-            668,
-            1351
-          ],
+          "symbolOccurrences": [668, 1351],
           "sha256": "25f49a931a831d63340f7f1c0f5e99ede0876d39c5e5752bb89b7a90aa6946c5",
           "gitBlob": "7d51b2b582cc1e5a60b513049e20127dcd4bbe96"
         },
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "openStore",
-          "symbolOccurrences": [
-            1311
-          ],
+          "symbolOccurrences": [1311],
           "sha256": "25f49a931a831d63340f7f1c0f5e99ede0876d39c5e5752bb89b7a90aa6946c5",
           "gitBlob": "7d51b2b582cc1e5a60b513049e20127dcd4bbe96"
         },
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "validateMixedHistory",
-          "symbolOccurrences": [
-            21,
-            182
-          ],
+          "symbolOccurrences": [21, 182],
           "sha256": "86cbf8f987546864bde4382a96f94187cc7e716d830e35991aa56c0f06b684b3",
           "gitBlob": "b427ee5b6f8cb564e8fa5fac25f8d2327ca63d7b"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "validateMixedHistory",
-          "symbolOccurrences": [
-            172,
-            579
-          ],
+          "symbolOccurrences": [172, 579],
           "sha256": "4195802a9381b7349aa273227b560a367ec6a61dd4e32ee8de83b6a494342af9",
           "gitBlob": "23eb842934f7c5865ebf460e8f045b56980a5bcb"
         }
@@ -208,51 +163,34 @@
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
           "symbol": "rejects a canonically rechained native blob false filename",
-          "symbolOccurrences": [
-            270
-          ],
+          "symbolOccurrences": [270],
           "sha256": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
           "gitBlob": "0121cc23e2a76ed92c5cae6683dfc25effa6fc57"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "actual older release",
-          "symbolOccurrences": [
-            452,
-            457
-          ],
+          "symbolOccurrences": [452, 457],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse canonical false-name and missing-move evidence corruption cases through exact retry and unrelated generated create. Corruption may preserve schemas and recompute chain. Require unchanged ledger and no effect marker.",
-      "mutants": [
-        "M4"
-      ],
+      "mutants": ["M4"],
       "restoration": "Both public calls refuse journal-recovery-required with the exact corrupted retained bytes unchanged. An unchanged supported generated-v1 fixture still runs.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true
     },
     {
       "id": "P4",
       "name": "CompletedRetryBeforePendingAdmission",
-      "issues": [
-        470,
-        476
-      ],
+      "issues": [470, 476],
       "kind": "transition postcondition plus physical runtime checks",
       "statement": "For supported loaded history, an exact completed request with verified historical output returns its original result before unrelated pending mutation admission and before replay resync. Changed requests and fresh mutations still refuse. This is no eventual-accessibility theorem.",
       "source": [
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "completed",
-          "symbolOccurrences": [
-            64,
-            175,
-            197,
-            200,
-            210,
-            211
-          ],
+          "symbolOccurrences": [64, 175, 197, 200, 210, 211],
           "sha256": "86cbf8f987546864bde4382a96f94187cc7e716d830e35991aa56c0f06b684b3",
           "gitBlob": "b427ee5b6f8cb564e8fa5fac25f8d2327ca63d7b"
         },
@@ -260,26 +198,8 @@
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "completed",
           "symbolOccurrences": [
-            309,
-            319,
-            325,
-            330,
-            334,
-            335,
-            437,
-            443,
-            447,
-            451,
-            452,
-            536,
-            542,
-            547,
-            559,
-            730,
-            815,
-            816,
-            1081,
-            1098
+            309, 319, 325, 330, 334, 335, 437, 443, 447, 451, 452, 536, 542,
+            547, 559, 730, 815, 816, 1081, 1098
           ],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
@@ -287,32 +207,21 @@
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "readCompletedInstallation",
-          "symbolOccurrences": [
-            532,
-            741,
-            815,
-            1080
-          ],
+          "symbolOccurrences": [532, 741, 815, 1080],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "readOriginalSelector",
-          "symbolOccurrences": [
-            193,
-            643,
-            671
-          ],
+          "symbolOccurrences": [193, 643, 671],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "requirePendingOrder",
-          "symbolOccurrences": [
-            572
-          ],
+          "symbolOccurrences": [572],
           "sha256": "4195802a9381b7349aa273227b560a367ec6a61dd4e32ee8de83b6a494342af9",
           "gitBlob": "23eb842934f7c5865ebf460e8f045b56980a5bcb"
         }
@@ -327,18 +236,14 @@
         {
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "replays completed generated and native output",
-          "symbolOccurrences": [
-            10
-          ],
+          "symbolOccurrences": [10],
           "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "5509e529f0b650d48e98b7a1a883a255640c5a87"
         },
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
           "symbol": "preserves completed",
-          "symbolOccurrences": [
-            392
-          ],
+          "symbolOccurrences": [392],
           "sha256": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
           "gitBlob": "0121cc23e2a76ed92c5cae6683dfc25effa6fc57"
         },
@@ -347,15 +252,11 @@
           "symbol": "reports truthful host recovery",
           "sha256": "2c091838ce68e9b59ccdec246f7fa4bc6a32466e3319ec8f3fb8f685e1ea8cfd",
           "gitBlob": "25e2639e013cc4f201dfd72f87cbd427f8fdff7c",
-          "symbolOccurrences": [
-            16
-          ]
+          "symbolOccurrences": [16]
         }
       ],
       "needed": "Keep generated create/publication, registration and native receipt readback. Exercise two operations times two interrupted physical positions. Kill after swap and after archive. Assert unchanged ledger during completed readback, forced-sync marker absent, and fresh mutation refusal.",
-      "mutants": [
-        "M3"
-      ],
+      "mutants": ["M3"],
       "restoration": "Identical historical bytes/results return without append or sync. Exact interrupted update later settles once.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true,
       "classifierBoundary": {
@@ -382,61 +283,35 @@
     {
       "id": "P5",
       "name": "ExactPhysicalClaimLocationPath",
-      "issues": [
-        465,
-        473,
-        476
-      ],
+      "issues": [465, 473, 476],
       "kind": "bounded history-path safety plus physical runtime premise",
       "statement": "Every owned blob binds original generated file claim, object, metadata, byte digest/length, parent claim and raw filename. Relocation follows preceding exact promotion or scoped v2 move intent and observation. Known equal bytes alone do not establish ownership.",
       "source": [
         {
           "path": "src/controls-publication/native-blob-history.ts",
           "symbol": "requireNativeBlobLocation",
-          "symbolOccurrences": [
-            19
-          ],
+          "symbolOccurrences": [19],
           "sha256": "a28b2fb0055c5120873bffbd8c89c4408ae6c2e970bff49199bd95eaa519a3ab",
           "gitBlob": "92d71d281d5b6fe7191ccddfb7e77964e7a758b6"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "owned",
-          "symbolOccurrences": [
-            192,
-            287,
-            386,
-            459,
-            494,
-            495,
-            496,
-            513,
-            555
-          ],
+          "symbolOccurrences": [192, 287, 386, 459, 494, 495, 496, 513, 555],
           "sha256": "4195802a9381b7349aa273227b560a367ec6a61dd4e32ee8de83b6a494342af9",
           "gitBlob": "23eb842934f7c5865ebf460e8f045b56980a5bcb"
         },
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "readPhysicalClaim",
-          "symbolOccurrences": [
-            173,
-            176,
-            279,
-            288,
-            704
-          ],
+          "symbolOccurrences": [173, 176, 279, 288, 704],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         },
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "priorImmutable",
-          "symbolOccurrences": [
-            305,
-            412,
-            439
-          ],
+          "symbolOccurrences": [305, 412, 439],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         }
@@ -451,87 +326,62 @@
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
           "symbol": "rejects a canonically rechained native blob false filename",
-          "symbolOccurrences": [
-            270
-          ],
+          "symbolOccurrences": [270],
           "sha256": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
           "gitBlob": "0121cc23e2a76ed92c5cae6683dfc25effa6fc57"
         },
         {
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "converges new unchanged",
-          "symbolOccurrences": [
-            273
-          ],
+          "symbolOccurrences": [273],
           "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "5509e529f0b650d48e98b7a1a883a255640c5a87"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "equal-byte replacement",
-          "symbolOccurrences": [
-            421
-          ],
+          "symbolOccurrences": [421],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Retain false same-parent raw name, valid historical archive, physically replaced same-byte selector and known immutable-generation reuse. Add scope/attempt/claim and move-observed reference mutations of retained rows only where not already covered.",
-      "mutants": [
-        "M4"
-      ],
+      "mutants": ["M4"],
       "restoration": "False location and foreign inode refuse without durable changes. Original physically claimed generation and historical archive retry pass.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true
     },
     {
       "id": "P6",
       "name": "ExpectedOldRemainsCallerBound",
-      "issues": [
-        465,
-        473,
-        476
-      ],
+      "issues": [465, 473, 476],
       "kind": "temporal safety",
       "statement": "Caller expected-old digest remains immutable before ownership. New native request compares it with the owned selected generation or registration before starter append. Native swap checks the exact predecessor object and bytes; replay uses the frozen predecessor.",
       "source": [
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "validateBeforeSync",
-          "symbolOccurrences": [
-            338,
-            743
-          ],
+          "symbolOccurrences": [338, 743],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "validateBeforeSync",
-          "symbolOccurrences": [
-            338,
-            743
-          ],
+          "symbolOccurrences": [338, 743],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "expectedHead",
-          "symbolOccurrences": [
-            590,
-            592,
-            640,
-            653
-          ],
+          "symbolOccurrences": [590, 592, 640, 653],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         },
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "replaceSelector",
-          "symbolOccurrences": [
-            477
-          ],
+          "symbolOccurrences": [477],
           "sha256": "3947c05933b58a018d152a5a76b60cce86640b9a15f5cf386bf9d52698fb8772",
           "gitBlob": "945784a56d60bf1296bbc308f1db35ef35bc4242"
         }
@@ -545,26 +395,20 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "installs, updates and retries",
-          "symbolOccurrences": [
-            176
-          ],
+          "symbolOccurrences": [176],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "equal-byte replacement",
-          "symbolOccurrences": [
-            421
-          ],
+          "symbolOccurrences": [421],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse wrong-old policy request and same-byte foreign predecessor. Add two fresh native callers with unchanged expected-old if final product profile lacks native race coverage; preserve existing generated no-crash schedule.",
-      "mutants": [
-        "M6"
-      ],
+      "mutants": ["M6"],
       "restoration": "Wrong-old refuses before intent with exact unchanged bytes; only one successor can use a given old selector.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true,
       "freshNativeRace": {
@@ -576,40 +420,28 @@
     {
       "id": "P7",
       "name": "MoveIntentBeforePhysicalSwap",
-      "issues": [
-        465,
-        476
-      ],
+      "issues": [465, 476],
       "kind": "temporal safety",
       "statement": "New selector claim/write/barriers precede a v2 move intent. Exact old-head archive intent precedes guarded swap/archive. Swap and archive remain separate effects. Frozen v1 absent-destination promotion never describes an occupied swap.",
       "source": [
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "replaceSelector",
-          "symbolOccurrences": [
-            527,
-            591,
-            647
-          ],
+          "symbolOccurrences": [527, 591, 647],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "native-selector-move-intent",
-          "symbolOccurrences": [
-            327,
-            392
-          ],
+          "symbolOccurrences": [327, 392],
           "sha256": "4195802a9381b7349aa273227b560a367ec6a61dd4e32ee8de83b6a494342af9",
           "gitBlob": "23eb842934f7c5865ebf460e8f045b56980a5bcb"
         },
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "replaceSelector",
-          "symbolOccurrences": [
-            477
-          ],
+          "symbolOccurrences": [477],
           "sha256": "3947c05933b58a018d152a5a76b60cce86640b9a15f5cf386bf9d52698fb8772",
           "gitBlob": "945784a56d60bf1296bbc308f1db35ef35bc4242"
         }
@@ -627,37 +459,27 @@
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
           "symbol": "preserves completed",
-          "symbolOccurrences": [
-            392
-          ],
+          "symbolOccurrences": [392],
           "sha256": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
           "gitBlob": "0121cc23e2a76ed92c5cae6683dfc25effa6fc57"
         }
       ],
       "needed": "Use traced loader recordKind to avoid confusing policy selector intent with physical v2 move intent. At each killed position read exact original/new/temporary/archive identities and retained intent edges.",
-      "mutants": [
-        "M5"
-      ],
+      "mutants": ["M5"],
       "restoration": "Every physically changed head has a preceding synced exact move intent. Archive has preceding v1 truthful absent-destination intent.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true
     },
     {
       "id": "P8",
       "name": "BarrierObservedGraphBeforeSuccess",
-      "issues": [
-        465,
-        476
-      ],
+      "issues": [465, 476],
       "kind": "temporal safety plus syscall/durability runtime premises",
       "statement": "New successful registration or installation requires exact new physical readback, file/parent barriers, v2 move observation, native selector settlement, and policy receipt intent/physical promotion/readback/settlement. The receipt graph binds the same scope, release, registration and generation.",
       "source": [
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "native-selector-move-observed",
-          "symbolOccurrences": [
-            239,
-            715
-          ],
+          "symbolOccurrences": [239, 715],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         },
@@ -665,18 +487,7 @@
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "native-host-deployment-settled",
           "symbolOccurrences": [
-            87,
-            88,
-            322,
-            325,
-            362,
-            364,
-            387,
-            440,
-            443,
-            459,
-            462,
-            516
+            87, 88, 322, 325, 362, 364, 387, 440, 443, 459, 462, 516
           ],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
@@ -684,21 +495,14 @@
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "native-source-policy-receipt-settled",
-          "symbolOccurrences": [
-            539,
-            542,
-            1037
-          ],
+          "symbolOccurrences": [539, 542, 1037],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "native-source-policy-receipt-intent",
-          "symbolOccurrences": [
-            520,
-            543
-          ],
+          "symbolOccurrences": [520, 543],
           "sha256": "4195802a9381b7349aa273227b560a367ec6a61dd4e32ee8de83b6a494342af9",
           "gitBlob": "23eb842934f7c5865ebf460e8f045b56980a5bcb"
         }
@@ -716,90 +520,62 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "retries retained",
-          "symbolOccurrences": [
-            313
-          ],
+          "symbolOccurrences": [313],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         },
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
           "symbol": "preserves completed",
-          "symbolOccurrences": [
-            392
-          ],
+          "symbolOccurrences": [392],
           "sha256": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
           "gitBlob": "0121cc23e2a76ed92c5cae6683dfc25effa6fc57"
         },
         {
           "path": "test/controls-publication/packaged-policy.test.ts",
           "symbol": "actual produced and extracted package",
-          "symbolOccurrences": [
-            25
-          ],
+          "symbolOccurrences": [25],
           "sha256": "f71b312f92e4a027fa6a30b49b50879d09c571b2f549dd8bd235543e18d57a29",
           "gitBlob": "4587952d0f2fd8f48b05bff8e41f222a218c0b82"
         }
       ],
       "needed": "Add a real public early-success mutation. Retain actual parsed ledger, receipt file bytes/claim, ordered compiled checkpoints, exact return and absent/present settlement rows.",
-      "mutants": [
-        "M7"
-      ],
+      "mutants": ["M7"],
       "restoration": "No new success while a required barrier/observation/receipt is absent. Exact returned receipt has owned physically read bytes and the full settled graph.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true
     },
     {
       "id": "P9",
       "name": "FullSuffixAdmittedAndFailureRetained",
-      "issues": [
-        469,
-        472,
-        473,
-        476
-      ],
+      "issues": [469, 472, 473, 476],
       "kind": "finite resource safety on executed planners plus bounded temporal attempt model",
       "statement": "Fresh deterministic feasibility and complete remaining byte/row/accounting suffix precede new starter/effects. Native reserves all three attempts including six added move rows. Generated work reserves its next successful path and current orphan obligations before each attempt. Exhaustion retains recovery and evidence, never success.",
       "source": [
         {
           "path": "src/controls-publication/host-deployment-inputs.ts",
           "symbol": "encodePublication",
-          "symbolOccurrences": [
-            3,
-            158
-          ],
+          "symbolOccurrences": [3, 158],
           "sha256": "6111f4057eb71ac8a7069ae2d4eb802f30dfedb51a81d0f498d4658a70cbafc2",
           "gitBlob": "99f696758c70cbba30a7982d1a0561fed27a7ddd"
         },
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "validatePolicy",
-          "symbolOccurrences": [
-            54,
-            55,
-            145,
-            186,
-            707
-          ],
+          "symbolOccurrences": [54, 55, 145, 186, 707],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/native-policy-reservation.ts",
           "symbol": "nativePlanCapacity",
-          "symbolOccurrences": [
-            33,
-            39,
-            42
-          ],
+          "symbolOccurrences": [33, 39, 42],
           "sha256": "13ff8059847603a57df20d8a836adb98cd4c850459b08c8b1eb35e2ac453a95b",
           "gitBlob": "edcde1910084513db7c1660cf0ae1fbaa93df391"
         },
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "reserveSuffix",
-          "symbolOccurrences": [
-            791
-          ],
+          "symbolOccurrences": [791],
           "sha256": "b7bac64eeb46400ebec43a27a8edb2405d7693f317ec877e77ff2439a4b32a56",
           "gitBlob": "c96135d05e01e37fa8039ded2e3de8f0d53edfb5"
         },
@@ -807,17 +583,7 @@
           "path": "src/controls-publication/generated-completion.ts",
           "symbol": "reserve",
           "symbolOccurrences": [
-            57,
-            94,
-            108,
-            129,
-            160,
-            161,
-            175,
-            178,
-            200,
-            203,
-            319
+            57, 94, 108, 129, 160, 161, 175, 178, 200, 203, 319
           ],
           "sha256": "137abb500ef3803f18dfd9273e56b4ae6b847083115cd91cd6a4585b24e9554a",
           "gitBlob": "b266a519063465e80a312960550637142c3472b4"
@@ -825,22 +591,14 @@
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "checkCompletion",
-          "symbolOccurrences": [
-            272,
-            488,
-            519
-          ],
+          "symbolOccurrences": [272, 488, 519],
           "sha256": "25f49a931a831d63340f7f1c0f5e99ede0876d39c5e5752bb89b7a90aa6946c5",
           "gitBlob": "7d51b2b582cc1e5a60b513049e20127dcd4bbe96"
         },
         {
           "path": "src/controls-publication/replay-allocation.ts",
           "symbol": "ReplayAllocation",
-          "symbolOccurrences": [
-            3,
-            97,
-            125
-          ],
+          "symbolOccurrences": [3, 97, 125],
           "sha256": "c815404703c68a185242131c252831a77f4da96c78270b7319bae47a68fabd01",
           "gitBlob": "3c50bb047e1c39bad0fb248c0faccd7dd1c3a84b"
         }
@@ -856,93 +614,69 @@
         {
           "path": "test/controls-publication/replay-capacity.test.ts",
           "symbol": "shares immutable mixed replay values",
-          "symbolOccurrences": [
-            176
-          ],
+          "symbolOccurrences": [176],
           "sha256": "bc9679bb798e556e6b3f5eb04058625e9aa47d01af240ac9abbc4bbd1d56667c",
           "gitBlob": "1c2aa280b346760b88d5cbd0adbc1bb7d3660892"
         },
         {
           "path": "test/controls-publication/native-policy-admission.test.ts",
           "symbol": "rejects an oversized",
-          "symbolOccurrences": [
-            234
-          ],
+          "symbolOccurrences": [234],
           "sha256": "91dd84bf0dcc64eeeceae050524208e323d86b52e20003fc0a018825903d5c97",
           "gitBlob": "5509e529f0b650d48e98b7a1a883a255640c5a87"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "exhausts exactly three attempts",
-          "symbolOccurrences": [
-            377
-          ],
+          "symbolOccurrences": [377],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse one repeated and one unique large-history public journey once per full candidate/ordinary run. Add cheap final-source planner row-kind accounting and mutation near the real budget where starter fits but full suffix does not. Audit new location helper maps/arrays against unchanged allocation charges.",
-      "mutants": [
-        "M2"
-      ],
+      "mutants": ["M2"],
       "restoration": "Unique-pressure fresh refusal changes no starter/output. Repeated supported history crosses old encoded ceiling and remains readable. Three retained attempts stay physically present. No infinite retry or total-heap guarantee.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true
     },
     {
       "id": "P10",
       "name": "InstalledInputsBeforeAccountEntry",
-      "issues": [
-        467,
-        475
-      ],
+      "issues": [467, 475],
       "kind": "runtime consistency under trusted stable bootstrap, not temporal parser proof",
       "statement": "Actual installed executable, schema, scanner/native, dependency resolution metadata, transitive and non-JavaScript inputs match the complete release binding before account resolution/owner/effects. Missing/changed/omitted/shadow inputs refuse; exact restoration returns normal behavior.",
       "source": [
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "publicationRelease",
-          "symbolOccurrences": [
-            23,
-            137
-          ],
+          "symbolOccurrences": [23, 137],
           "sha256": "86cbf8f987546864bde4382a96f94187cc7e716d830e35991aa56c0f06b684b3",
           "gitBlob": "b427ee5b6f8cb564e8fa5fac25f8d2327ca63d7b"
         },
         {
           "path": "src/controls-publication/release.ts",
           "symbol": "requireRuntimeConsistency",
-          "symbolOccurrences": [
-            8,
-            35
-          ],
+          "symbolOccurrences": [8, 35],
           "sha256": "38d0e1be956b6c9a886bdf03dec3f7db5787132f2ea7d544b54dbc7b60af423e",
           "gitBlob": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1"
         },
         {
           "path": "src/controls-publication/runtime-consistency.ts",
           "symbol": "requireRuntimeConsistency",
-          "symbolOccurrences": [
-            138
-          ],
+          "symbolOccurrences": [138],
           "sha256": "98322730484586230155cbc28a7e4657f3a30529244e35aefec5f8bd03959902",
           "gitBlob": "1be15035de580a2ea5990a6011a4ff1e73e88ec7"
         },
         {
           "path": "src/controls-publication/runtime-dependencies.ts",
           "symbol": "installedRuntimeDependencyFiles",
-          "symbolOccurrences": [
-            52
-          ],
+          "symbolOccurrences": [52],
           "sha256": "0cfcd4cd3af1e30d57a2bb92d3453c1767e4f9ebb150d6c4543178056474e22a",
           "gitBlob": "48c68dd50270184fe015bf9209591296d1938c83"
         },
         {
           "path": "scripts/build-control-publication-integrity.mjs",
           "symbol": "writeRuntimeIntegrity",
-          "symbolOccurrences": [
-            61,
-            172
-          ],
+          "symbolOccurrences": [61, 172],
           "sha256": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
           "gitBlob": "e2a8d3e25f4b3d6c7d6b62834c69f49de902b965"
         }
@@ -956,102 +690,69 @@
         {
           "path": "test/controls-publication/runtime-consistency.test.ts",
           "symbol": "binds complete actual host",
-          "symbolOccurrences": [
-            8
-          ],
+          "symbolOccurrences": [8],
           "sha256": "1447451db7ba0bc6db5785310c52a2661d3a79f446b3a0b8704cde1a6ace130e",
           "gitBlob": "3b256e4fc9c96e69a12c6807ac5d59bfdac83bba"
         },
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
           "symbol": "refuses changed installed transitive dependency",
-          "symbolOccurrences": [
-            173
-          ],
+          "symbolOccurrences": [173],
           "sha256": "f94ad78c4bc4df9bf3b02334f1d8648405b8b81b3963e74c7f316190efa469f4",
           "gitBlob": "0121cc23e2a76ed92c5cae6683dfc25effa6fc57"
         },
         {
           "path": "test/controls-publication/packaged-policy.test.ts",
           "symbol": "actual produced and extracted package",
-          "symbolOccurrences": [
-            25
-          ],
+          "symbolOccurrences": [25],
           "sha256": "f71b312f92e4a027fa6a30b49b50879d09c571b2f549dd8bd235543e18d57a29",
           "gitBlob": "4587952d0f2fd8f48b05bff8e41f222a218c0b82"
         }
       ],
       "needed": "Retain host/extracted complete input, shadow, dependency-data and resolution checks. Require core/header modification and absence refusal before account entry, exact produced scanner closure and restored install/historical retry.",
-      "mutants": [
-        "M8"
-      ],
+      "mutants": ["M8"],
       "restoration": "Baseline modified dependency refuses before resolveAccountAnchor, ledger unchanged. Exact original bytes restore successful install/retry. Final deep shadow refuses and legitimate nested dependency still works.",
       "checkpointsArePlannedSelectorsNotAllActualLastRecordKinds": true
     },
     {
       "id": "P11",
       "name": "NativeIdentityAndAuthorityBoundary",
-      "issues": [
-        465,
-        472,
-        474
-      ],
+      "issues": [465, 472, 474],
       "kind": "runtime closed-schema/physical observation obligation",
       "statement": "Host authority derives from physical registered configuration through a nonserializable capability. Native source identity uses exact signed nanoseconds and both ancestry directions. Frozen generated-v1 encoding keeps its original meaning.",
       "source": [
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "DeploymentCapability",
-          "symbolOccurrences": [
-            69,
-            114
-          ],
+          "symbolOccurrences": [69, 114],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "installNativeSourcePolicy",
-          "symbolOccurrences": [
-            596,
-            1106
-          ],
+          "symbolOccurrences": [596, 1106],
           "sha256": "bc0628f35d9bbb8ca11163b7184532c8c237cb18f36d856c67d253a2963ce891",
           "gitBlob": "c5d6c434aba73377292f42b57c2063092702887a"
         },
         {
           "path": "src/controls-publication/host-deployment-inputs.ts",
           "symbol": "observeHostDeployment",
-          "symbolOccurrences": [
-            42
-          ],
+          "symbolOccurrences": [42],
           "sha256": "6111f4057eb71ac8a7069ae2d4eb802f30dfedb51a81d0f498d4658a70cbafc2",
           "gitBlob": "99f696758c70cbba30a7982d1a0561fed27a7ddd"
         },
         {
           "path": "src/controls-publication/native/exclusions.cc",
           "symbol": "signedNanoseconds",
-          "symbolOccurrences": [
-            20,
-            289,
-            312
-          ],
+          "symbolOccurrences": [20, 289, 312],
           "sha256": "394f792beced0e9d127df3eee46c3fa70362af150965ae444d7823a7fdcd649f",
           "gitBlob": "8d154fba1d53fdcfd71a17eddb6fce80df3b011a"
         },
         {
           "path": "src/controls-publication/native/exclusions.cc",
           "symbol": "policyPath",
-          "symbolOccurrences": [
-            279,
-            347,
-            363,
-            383,
-            384,
-            387,
-            420,
-            441
-          ],
+          "symbolOccurrences": [279, 347, 363, 383, 384, 387, 420, 441],
           "sha256": "394f792beced0e9d127df3eee46c3fa70362af150965ae444d7823a7fdcd649f",
           "gitBlob": "8d154fba1d53fdcfd71a17eddb6fce80df3b011a"
         },
@@ -1059,23 +760,8 @@
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "identity",
           "symbolOccurrences": [
-            26,
-            135,
-            156,
-            171,
-            181,
-            349,
-            352,
-            387,
-            399,
-            408,
-            426,
-            462,
-            489,
-            490,
-            515,
-            517,
-            523
+            26, 135, 156, 171, 181, 349, 352, 387, 399, 408, 426, 462, 489, 490,
+            515, 517, 523
           ],
           "sha256": "3947c05933b58a018d152a5a76b60cce86640b9a15f5cf386bf9d52698fb8772",
           "gitBlob": "945784a56d60bf1296bbc308f1db35ef35bc4242"
@@ -1090,27 +776,21 @@
         {
           "path": "test/controls-publication/policy-roots.test.ts",
           "symbol": "binds actual signed source birthtime",
-          "symbolOccurrences": [
-            15
-          ],
+          "symbolOccurrences": [15],
           "sha256": "c852ce804fd22fafac181bdbc33b952cb4ceea7b3c2fdc8aa5f52e7a8a70cc57",
           "gitBlob": "5b54cb6fe10fed94c4ee813ee5516726dddd32e8"
         },
         {
           "path": "test/controls-publication/host-results.test.ts",
           "symbol": "validates actual host owner refusals",
-          "symbolOccurrences": [
-            12
-          ],
+          "symbolOccurrences": [12],
           "sha256": "8ae66c3dba9c328e6e576bd4f5ac233218cd8fc6f72f240df4038b6c5f2f845d",
           "gitBlob": "babe6cbcc1e10e28bba0e6ef60d9c175a9c979a1"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "refuses unavailable registration",
-          "symbolOccurrences": [
-            250
-          ],
+          "symbolOccurrences": [250],
           "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
           "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
@@ -1122,48 +802,35 @@
     {
       "id": "P12",
       "name": "VerifiedRetainedAcquisitionRecord",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "runtime exact-byte binding",
       "statement": "A borrow of a compact acquisition row revalidates physical ledger location, exact event bytes, canonical schema, record kind and record digest.",
       "source": [
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "readLedgerRecord",
-          "symbolOccurrences": [
-            348,
-            370,
-            414
-          ],
+          "symbolOccurrences": [348, 370, 414],
           "sha256": "25f49a931a831d63340f7f1c0f5e99ede0876d39c5e5752bb89b7a90aa6946c5",
           "gitBlob": "7d51b2b582cc1e5a60b513049e20127dcd4bbe96"
         },
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "readHistoryRow",
-          "symbolOccurrences": [
-            141,
-            409
-          ],
+          "symbolOccurrences": [141, 409],
           "sha256": "25f49a931a831d63340f7f1c0f5e99ede0876d39c5e5752bb89b7a90aa6946c5",
           "gitBlob": "7d51b2b582cc1e5a60b513049e20127dcd4bbe96"
         },
         {
           "path": "src/controls-publication/native-replay-workspace.ts",
           "symbol": "acquisitionRowWorkspace",
-          "symbolOccurrences": [
-            45
-          ],
+          "symbolOccurrences": [45],
           "sha256": "76f07c36259aeedd823a6aa535388f2300d89ee8e9659b7fc30d2a1ccf30e9c8",
           "gitBlob": "9e7745d02f8206123b0b7258f3d5b395ada43e30"
         },
         {
           "path": "src/controls-publication/native-replay-workspace.ts",
           "symbol": "compactAcquisitionRecord",
-          "symbolOccurrences": [
-            32
-          ],
+          "symbolOccurrences": [32],
           "sha256": "76f07c36259aeedd823a6aa535388f2300d89ee8e9659b7fc30d2a1ccf30e9c8",
           "gitBlob": "9e7745d02f8206123b0b7258f3d5b395ada43e30"
         }
@@ -1173,72 +840,53 @@
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "refuses a changed canonical native record",
-          "symbolOccurrences": [
-            45
-          ],
+          "symbolOccurrences": [45],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
       ],
-      "mutants": [
-        "M9"
-      ],
+      "mutants": ["M9"],
       "restoration": "With the exact guards restored, the read refuses and the fixture restores every ledger byte."
     },
     {
       "id": "P13",
       "name": "NativeRecoverySuffixProtected",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "bounded resource and runtime accounting",
       "statement": "An accepted intent prepays the fixed recovery suffix. Optional output evidence debits the remaining shared allowance before a new optional effect and reuses recorded debits across retry.",
       "source": [
         {
           "path": "src/controls-publication/native-acquisition-headroom.ts",
           "symbol": "requireAcquisitionHeadroom",
-          "symbolOccurrences": [
-            186
-          ],
+          "symbolOccurrences": [186],
           "sha256": "a4bec506b2e16d0a3219dbba55e289f1e5c6278913c7086e97d5b1b6293c7cd6",
           "gitBlob": "101b43e7beb413740073be182434ce65efef96da"
         },
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "AcquisitionHeadroom acquisitionHeadroom",
-          "symbolOccurrences": [
-            277
-          ],
+          "symbolOccurrences": [277],
           "sha256": "3947c05933b58a018d152a5a76b60cce86640b9a15f5cf386bf9d52698fb8772",
           "gitBlob": "945784a56d60bf1296bbc308f1db35ef35bc4242"
         },
         {
           "path": "src/controls-publication/native-source-plan.ts",
           "symbol": "reserveAcquisitionSuffix",
-          "symbolOccurrences": [
-            200
-          ],
+          "symbolOccurrences": [200],
           "sha256": "59d065ef6de23a415be72a3528fb1037d0553d4504d6432d075f9d7588580c8b",
           "gitBlob": "7bb50b8173e22045004e3d884ad9118e031304b0"
         },
         {
           "path": "src/controls-publication/native-source.ts",
           "symbol": "requireOptionalCapacity",
-          "symbolOccurrences": [
-            541,
-            617,
-            765,
-            878
-          ],
+          "symbolOccurrences": [541, 617, 765, 878],
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
           "path": "src/controls-publication/native-replay-workspace.ts",
           "symbol": "acquisitionRowWorkspace",
-          "symbolOccurrences": [
-            45
-          ],
+          "symbolOccurrences": [45],
           "sha256": "76f07c36259aeedd823a6aa535388f2300d89ee8e9659b7fc30d2a1ccf30e9c8",
           "gitBlob": "9e7745d02f8206123b0b7258f3d5b395ada43e30"
         }
@@ -1248,27 +896,21 @@
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "checks file descriptor headroom",
-          "symbolOccurrences": [
-            177
-          ],
+          "symbolOccurrences": [177],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "bounded three-attempt reservation",
-          "symbolOccurrences": [
-            117
-          ],
+          "symbolOccurrences": [117],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "fresh-attempt capacity is exhausted",
-          "symbolOccurrences": [
-            1624
-          ],
+          "symbolOccurrences": [1624],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
@@ -1278,59 +920,42 @@
     {
       "id": "P14",
       "name": "NativeExactRecoveryAndSettlement",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "physical retry and ordered settlement",
       "statement": "An unclaimed member remains in its original attempt. Retry can continue after a confirmed owned promotion, after both parent barriers and with the exact immutable receipt.",
       "source": [
         {
           "path": "src/controls-publication/native-source.ts",
           "symbol": "retainAttempt",
-          "symbolOccurrences": [
-            624,
-            1688
-          ],
+          "symbolOccurrences": [624, 1688],
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "requireOwnedDestination",
-          "symbolOccurrences": [
-            761,
-            765
-          ],
+          "symbolOccurrences": [761, 765],
           "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
           "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0"
         },
         {
           "path": "src/controls-publication/native-source.ts",
           "symbol": "settleAcquisition",
-          "symbolOccurrences": [
-            1530,
-            1677,
-            1775
-          ],
+          "symbolOccurrences": [1530, 1677, 1775],
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "requireSealedRelation",
-          "symbolOccurrences": [
-            650,
-            754
-          ],
+          "symbolOccurrences": [650, 754],
           "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
           "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0"
         },
         {
           "path": "src/controls-publication/native-preservation.ts",
           "symbol": "relationFrames",
-          "symbolOccurrences": [
-            226
-          ],
+          "symbolOccurrences": [226],
           "sha256": "d685a4498dead83a78a81d275711094237283549633b07f76a489b2983355dae",
           "gitBlob": "041252cb849e5cb07f44b83f02a21cf81fb1c659"
         }
@@ -1340,99 +965,75 @@
         {
           "path": "test/controls-publication/packaged-policy.test.ts",
           "symbol": "const acquisitionRequest = \"packaged-acquisition\"",
-          "symbolOccurrences": [
-            193
-          ],
+          "symbolOccurrences": [193],
           "sha256": "f71b312f92e4a027fa6a30b49b50879d09c571b2f549dd8bd235543e18d57a29",
           "gitBlob": "4587952d0f2fd8f48b05bff8e41f222a218c0b82"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "recovers native copy after interruption",
-          "symbolOccurrences": [
-            257
-          ],
+          "symbolOccurrences": [257],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "returns its owned historical receipt",
-          "symbolOccurrences": [
-            479
-          ],
+          "symbolOccurrences": [479],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "retains a metadata endpoint with",
-          "symbolOccurrences": [
-            1275
-          ],
+          "symbolOccurrences": [1275],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "native-missing-relation-proof.json",
-          "symbolOccurrences": [
-            667
-          ],
+          "symbolOccurrences": [667],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "native-io-failure-proof.json",
-          "symbolOccurrences": [
-            646
-          ],
+          "symbolOccurrences": [646],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
       ],
-      "mutants": [
-        "M10"
-      ],
+      "mutants": ["M10"],
       "restoration": "The retained unclaimed inode remains in place and a fresh attempt admits once.",
       "relationReadback": "Pending promotion and completed readback verify the original attempt's sealed relation against the verified endpoint manifests. Runtime traces cover missing relation and inspection I/O failure. The bounded model abstracts relation bytes."
     },
     {
       "id": "P15",
       "name": "NativeRepresentationRemainsBound",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "physical and canonical evidence",
       "statement": "Representation verification compares each raw frame against the bound manifest, validates its seal and checks destination ACL bytes including inherited entries.",
       "source": [
         {
           "path": "src/controls-publication/native-source-framing.ts",
           "symbol": "finishValidation",
-          "symbolOccurrences": [
-            650
-          ],
+          "symbolOccurrences": [650],
           "sha256": "1752c28d1c7a2184ec809e03d2f51828c01b37e8616944f07663c2420113a0cf",
           "gitBlob": "1072adbff6394f189d92e6b817f1c2e32e15d797"
         },
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "requireOwnedDestination",
-          "symbolOccurrences": [
-            761,
-            765
-          ],
+          "symbolOccurrences": [761, 765],
           "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
           "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0"
         },
         {
           "path": "src/controls-publication/native/payload.cc",
           "symbol": "restoreExactAcl",
-          "symbolOccurrences": [
-            61,
-            324
-          ],
+          "symbolOccurrences": [61, 324],
           "sha256": "e92d14211abd9c9cb1a840517b044dd7ef9782071cc506750531c62ccab37509",
           "gitBlob": "74c15b5f9774910d90964d5e535b216972cef567"
         }
@@ -1442,27 +1043,21 @@
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "refuses an unsupported FIFO before staging",
-          "symbolOccurrences": [
-            1042
-          ],
+          "symbolOccurrences": [1042],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "preserves actual hardlink partitions",
-          "symbolOccurrences": [
-            866
-          ],
+          "symbolOccurrences": [866],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "returns its owned historical receipt",
-          "symbolOccurrences": [
-            479
-          ],
+          "symbolOccurrences": [479],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
@@ -1471,9 +1066,7 @@
     {
       "id": "P16",
       "name": "ReceiptRequiresOwnedSlotAndExactBarriers",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "physical recovery and exact history",
       "statement": "Receipt staging retains unclaimed files. The exact staged object is exclusively renamed to the final path and observed before settlement. The receipt binds the same attempt's preservation and both exact promotion barriers.",
       "source": [
@@ -1481,28 +1074,21 @@
           "path": "src/controls-publication/native-source.ts",
           "symbol": "finishReceiptFile",
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
-          "symbolOccurrences": [
-            1699,
-            1923
-          ],
+          "symbolOccurrences": [1699, 1923],
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
           "path": "src/controls-publication/native-source-plan.ts",
           "symbol": "Native receipt lacks its exact staged claim",
           "sha256": "59d065ef6de23a415be72a3528fb1037d0553d4504d6432d075f9d7588580c8b",
-          "symbolOccurrences": [
-            529
-          ],
+          "symbolOccurrences": [529],
           "gitBlob": "7bb50b8173e22045004e3d884ad9118e031304b0"
         },
         {
           "path": "src/controls-publication/native-source-plan.ts",
           "symbol": "Receipt differs from the exact promotion observation",
           "sha256": "59d065ef6de23a415be72a3528fb1037d0553d4504d6432d075f9d7588580c8b",
-          "symbolOccurrences": [
-            1173
-          ],
+          "symbolOccurrences": [1173],
           "gitBlob": "7bb50b8173e22045004e3d884ad9118e031304b0"
         }
       ],
@@ -1511,44 +1097,32 @@
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "retains an unclaimed receipt file",
-          "symbolOccurrences": [
-            1521
-          ],
+          "symbolOccurrences": [1521],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
       ],
       "restoration": "A retry keeps the matching unclaimed file, reuses the exact promoted receipt inode, and admits once.",
-      "mutants": [
-        "M11"
-      ]
+      "mutants": ["M11"]
     },
     {
       "id": "P17",
       "name": "PhysicalMetadataSettlesBeforeAliases",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "physical history and source-backed evidence",
       "statement": "The shared payload schedule settles primary metadata, verifies or creates each alias, syncs its parent, and then restores directories deepest first. Retry reuses retained observation bytes and checks the current sealed representation.",
       "source": [
         {
           "path": "src/controls-publication/native-source.ts",
           "symbol": "The original unsealed source representation could not be reconstructed exactly.",
-          "symbolOccurrences": [
-            267
-          ],
+          "symbolOccurrences": [267],
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
           "path": "src/controls-publication/native-source-framing.ts",
           "symbol": "SourceAccessTimeReplay",
-          "symbolOccurrences": [
-            229,
-            323,
-            339
-          ],
+          "symbolOccurrences": [229, 323, 339],
           "sha256": "1752c28d1c7a2184ec809e03d2f51828c01b37e8616944f07663c2420113a0cf",
           "gitBlob": "1072adbff6394f189d92e6b817f1c2e32e15d797"
         },
@@ -1556,43 +1130,28 @@
           "path": "src/controls-publication/native-operation-plan.ts",
           "symbol": "payloadSchedule",
           "sha256": "fe31c633f4c8da956e0e493802c9ff2fd81ea8ce420b36f2f7be08b1cd842216",
-          "symbolOccurrences": [
-            67,
-            83,
-            521,
-            561
-          ],
+          "symbolOccurrences": [67, 83, 521, 561],
           "gitBlob": "e4e6482200fcf5258defadb0e6bcf7c86b287fef"
         },
         {
           "path": "src/controls-publication/native-setter-evidence.ts",
           "symbol": "readSetterObservations",
           "sha256": "4e475665c8a595a43ed12b0e7da1f13b13282f25a7fea90145e6b55b72aa8b4d",
-          "symbolOccurrences": [
-            62
-          ],
+          "symbolOccurrences": [62],
           "gitBlob": "3c3ba2d95e5327ab0552725616f4a8e54fa6b137"
         },
         {
           "path": "src/controls-publication/native-source.ts",
           "symbol": "retainedDestination",
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
-          "symbolOccurrences": [
-            1611,
-            1613,
-            1614,
-            1616,
-            1621
-          ],
+          "symbolOccurrences": [1611, 1613, 1614, 1616, 1621],
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
           "path": "src/controls-publication/native-source.ts",
           "symbol": "claim.object = after",
           "sha256": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
-          "symbolOccurrences": [
-            1296
-          ],
+          "symbolOccurrences": [1296],
           "gitBlob": "17327f68994d0effbfd5df3740bb2453fc58d104"
         },
         {
@@ -1600,9 +1159,7 @@
           "symbol": "recovered-object-sync",
           "sha256": "e92d14211abd9c9cb1a840517b044dd7ef9782071cc506750531c62ccab37509",
           "gitBlob": "74c15b5f9774910d90964d5e535b216972cef567",
-          "symbolOccurrences": [
-            300
-          ]
+          "symbolOccurrences": [300]
         }
       ],
       "model": "NativeCopyAdmission abstracts the payload epoch. Exact alias order, reuse and raw evidence are runtime obligations.",
@@ -1610,27 +1167,21 @@
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "preserves the unsealed intent if source bytes change",
-          "symbolOccurrences": [
-            1465
-          ],
+          "symbolOccurrences": [1465],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "without taking a different copy attempt",
-          "symbolOccurrences": [
-            1186
-          ],
+          "symbolOccurrences": [1186],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "resumes the exact source after access time changes",
-          "symbolOccurrences": [
-            1372
-          ],
+          "symbolOccurrences": [1372],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
@@ -1639,9 +1190,7 @@
     {
       "id": "P18",
       "name": "ExactScopedPayloadAndEvidenceLineage",
-      "issues": [
-        453
-      ],
+      "issues": [453],
       "kind": "replay and physical evidence obligation",
       "statement": "Every payload claim reaches its own envelope. Each evidence seal uses durable same-attempt parts preceding the seal, with the exact role, purpose, ordinal, offset and claim.",
       "source": [
@@ -1650,38 +1199,28 @@
           "symbol": "const lineage =",
           "sha256": "59d065ef6de23a415be72a3528fb1037d0553d4504d6432d075f9d7588580c8b",
           "gitBlob": "7bb50b8173e22045004e3d884ad9118e031304b0",
-          "symbolOccurrences": [
-            414
-          ]
+          "symbolOccurrences": [414]
         },
         {
           "path": "src/controls-publication/native-source-plan.ts",
           "symbol": "Payload entry is outside its exact scoped envelope",
           "sha256": "59d065ef6de23a415be72a3528fb1037d0553d4504d6432d075f9d7588580c8b",
           "gitBlob": "7bb50b8173e22045004e3d884ad9118e031304b0",
-          "symbolOccurrences": [
-            797
-          ]
+          "symbolOccurrences": [797]
         },
         {
           "path": "src/controls-publication/native-source-reader.ts",
           "symbol": "sealedPartCheck",
           "sha256": "72721387b2d29b9b729531de1ed710c5b08d3f7c51c82b241c90bb02007be5f7",
           "gitBlob": "4dee81df4b86e538a9ffb5e1bc684526b20b6fe0",
-          "symbolOccurrences": [
-            362,
-            449,
-            543
-          ]
+          "symbolOccurrences": [362, 449, 543]
         },
         {
           "path": "src/controls-publication/native-source-capacity.ts",
           "symbol": "differences: manifest.paths.reduce",
           "sha256": "07b164aed9a2eac8279ebcd32efc6a40d6d1513fe53e9c7e03d1c1fa031f2738",
           "gitBlob": "b2901d80921a498994aac8003334d6829aea7aae",
-          "symbolOccurrences": [
-            111
-          ]
+          "symbolOccurrences": [111]
         }
       ],
       "model": "NativeCopyAdmission uses one scoped physical endpoint. Claim depth, raw path width and retained part ordering are checked against the real reducer and filesystem.",
@@ -1689,18 +1228,14 @@
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "returns its owned historical receipt",
-          "symbolOccurrences": [
-            479
-          ],
+          "symbolOccurrences": [479],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         },
         {
           "path": "test/controls-publication/native-source.test.ts",
           "symbol": "retains a metadata endpoint with",
-          "symbolOccurrences": [
-            1275
-          ],
+          "symbolOccurrences": [1275],
           "sha256": "9684c419ace5c7f3a021df0477914f24369b4740166e3b66926a3d7160ddd923",
           "gitBlob": "372476b03f984cca89f2995731c416674080886b"
         }
@@ -1759,29 +1294,14 @@
   "mutants": [
     {
       "id": "M1",
-      "property": [
-        "P2"
-      ],
+      "property": ["P2"],
       "source": [
         {
           "path": "src/controls-publication/native-policy-history.ts",
           "symbol": "native-host-deployment-intent",
           "sha256": "28050934bfd4c5f83ea53d01617a5fc9b2b8715df37b243b9bd1fc8bb0ab65d7",
           "symbolOccurrences": [
-            20,
-            29,
-            55,
-            82,
-            120,
-            206,
-            233,
-            241,
-            249,
-            268,
-            324,
-            330,
-            339,
-            598
+            20, 29, 55, 82, 120, 206, 233, 241, 249, 268, 324, 330, 339, 598
           ],
           "gitBlob": "f8f8b42fdf906acaef3113be284bdfbb657df29a"
         }
@@ -1794,19 +1314,13 @@
     },
     {
       "id": "M2",
-      "property": [
-        "P9"
-      ],
+      "property": ["P9"],
       "source": [
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "checkCompletion",
           "sha256": "d25612039e56e00e92fcfea1f07de039079ed32b291d043d1bd8f91ca61a6e33",
-          "symbolOccurrences": [
-            177,
-            216,
-            242
-          ],
+          "symbolOccurrences": [177, 216, 242],
           "gitBlob": "95b51b1eba75aa251eaaeec11c51b346ac6d019b"
         }
       ],
@@ -1818,21 +1332,13 @@
     },
     {
       "id": "M3",
-      "property": [
-        "P4"
-      ],
+      "property": ["P4"],
       "source": [
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "completed",
           "sha256": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
-          "symbolOccurrences": [
-            64,
-            117,
-            136,
-            138,
-            145
-          ],
+          "symbolOccurrences": [64, 117, 136, 138, 145],
           "gitBlob": "b56c6ef3e4b1a97c99ed64fba48f43d464bb1995"
         }
       ],
@@ -1844,28 +1350,13 @@
     },
     {
       "id": "M4",
-      "property": [
-        "P3",
-        "P5"
-      ],
+      "property": ["P3", "P5"],
       "source": [
         {
           "path": "src/controls-publication/native-blob-history.ts",
           "symbol": "recorded",
           "sha256": "a28b2fb0055c5120873bffbd8c89c4408ae6c2e970bff49199bd95eaa519a3ab",
-          "symbolOccurrences": [
-            27,
-            28,
-            33,
-            34,
-            35,
-            39,
-            47,
-            123,
-            127,
-            129,
-            135
-          ],
+          "symbolOccurrences": [27, 28, 33, 34, 35, 39, 47, 123, 127, 129, 135],
           "gitBlob": "92d71d281d5b6fe7191ccddfb7e77964e7a758b6"
         }
       ],
@@ -1877,30 +1368,20 @@
     },
     {
       "id": "M5",
-      "property": [
-        "P7",
-        "P8"
-      ],
+      "property": ["P7", "P8"],
       "source": [
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "native-selector-move-intent",
           "sha256": "3aaa8ab9dba8109bb06b51d0a942669219d7e7da41b631d0c7dd1b297bf91c6e",
-          "symbolOccurrences": [
-            223,
-            228,
-            575
-          ],
+          "symbolOccurrences": [223, 228, 575],
           "gitBlob": "d6e5bfb5dbacbdd984cfde00534295e7a800cd62"
         },
         {
           "path": "src/controls-publication/native-policy-persistence.ts",
           "symbol": "replaceSelectorGuarded",
           "sha256": "3aaa8ab9dba8109bb06b51d0a942669219d7e7da41b631d0c7dd1b297bf91c6e",
-          "symbolOccurrences": [
-            591,
-            647
-          ],
+          "symbolOccurrences": [591, 647],
           "gitBlob": "d6e5bfb5dbacbdd984cfde00534295e7a800cd62"
         }
       ],
@@ -1912,22 +1393,13 @@
     },
     {
       "id": "M6",
-      "property": [
-        "P6"
-      ],
+      "property": ["P6"],
       "source": [
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "expectedPriorGeneration",
           "sha256": "59831ba75afb130aa6bc97266e33b012a01e3fb2a08e0c4dab1a0f55ac22c053",
-          "symbolOccurrences": [
-            483,
-            666,
-            682,
-            713,
-            736,
-            996
-          ],
+          "symbolOccurrences": [483, 666, 682, 713, 736, 996],
           "gitBlob": "a8ad3903af64f8415bad3acf9f92b4431367d163"
         }
       ],
@@ -1939,52 +1411,16 @@
     },
     {
       "id": "M7",
-      "property": [
-        "P8"
-      ],
+      "property": ["P8"],
       "source": [
         {
           "path": "src/controls-publication/native-source-policy.ts",
           "symbol": "receipt",
           "sha256": "59831ba75afb130aa6bc97266e33b012a01e3fb2a08e0c4dab1a0f55ac22c053",
           "symbolOccurrences": [
-            440,
-            443,
-            448,
-            449,
-            451,
-            454,
-            456,
-            458,
-            459,
-            461,
-            888,
-            889,
-            899,
-            903,
-            905,
-            907,
-            910,
-            912,
-            913,
-            916,
-            918,
-            920,
-            924,
-            925,
-            927,
-            932,
-            935,
-            936,
-            940,
-            944,
-            946,
-            947,
-            952,
-            953,
-            988,
-            989,
-            1006
+            440, 443, 448, 449, 451, 454, 456, 458, 459, 461, 888, 889, 899,
+            903, 905, 907, 910, 912, 913, 916, 918, 920, 924, 925, 927, 932,
+            935, 936, 940, 944, 946, 947, 952, 953, 988, 989, 1006
           ],
           "gitBlob": "a8ad3903af64f8415bad3acf9f92b4431367d163"
         }
@@ -1997,20 +1433,13 @@
     },
     {
       "id": "M8",
-      "property": [
-        "P10"
-      ],
+      "property": ["P10"],
       "source": [
         {
           "path": "src/controls-publication/runtime-consistency.ts",
           "symbol": "sha256",
           "sha256": "98322730484586230155cbc28a7e4657f3a30529244e35aefec5f8bd03959902",
-          "symbolOccurrences": [
-            5,
-            151,
-            188,
-            236
-          ],
+          "symbolOccurrences": [5, 151, 188, 236],
           "gitBlob": "1be15035de580a2ea5990a6011a4ff1e73e88ec7"
         }
       ],
@@ -2102,27 +1531,16 @@
           "invalid-location",
           "unsupported-acquisition"
         ],
-        "resourceClasses": [
-          "complete",
-          "starter-only",
-          "exhausted"
-        ],
+        "resourceClasses": ["complete", "starter-only", "exhausted"],
         "unrelatedPending": 1,
         "newEffectsPerWriter": 1,
         "crashRestart": 0,
         "completedResultPremise": "Exact retained completed output is physically valid; runtime checks challenge this predicate. No physically invalid completed-output option is modeled.",
-        "resultVariants": [
-          "none",
-          "pending-refusal",
-          "completed-original"
-        ],
+        "resultVariants": ["none", "pending-refusal", "completed-original"],
         "completedVariable": "Constant singleton token set; exact request selection uses the same fixed completed token.",
         "callerInput": "Frozen phase is the initial state, not a modeled input mutation action.",
         "failureRetention": "Starter set and owner map remain retained; no separate RetainFailure action or recovery-result variant.",
-        "freshCallerExpectedOldClasses": [
-          "matches",
-          "stale"
-        ],
+        "freshCallerExpectedOldClasses": ["matches", "stale"],
         "freshCallerExpectation": "Frozen before ownership. Fresh expected-old mismatch refuses before starter; completed exact-request binding remains a separate premise.",
         "candidateExpectedOld": "trivially matches; no expected-old field",
         "expectationRace": "Not modeled as a selected-head race; source/runtime/original publisher premise.",
@@ -2242,22 +1660,13 @@
         "SyncRetainedAttempt"
       ],
       "bounds": {
-        "selectorKinds": [
-          "registration",
-          "policy"
-        ],
+        "selectorKinds": ["registration", "policy"],
         "updaters": 1,
         "readonlyHistoricalCaller": 1,
         "oldSelectors": 1,
         "newSelectors": 1,
-        "expectedOldClasses": [
-          "old-object-and-bytes",
-          "foreign-object"
-        ],
-        "recordedLocationClasses": [
-          "temporary",
-          "false-name"
-        ],
+        "expectedOldClasses": ["old-object-and-bytes", "foreign-object"],
+        "recordedLocationClasses": ["temporary", "false-name"],
         "physicalLocations": [
           "temporary",
           "fixed",
@@ -2266,13 +1675,7 @@
         ],
         "nativeAttempts": 3,
         "crashRestart": 2,
-        "initialRetainedAttemptSets": [
-          [],
-          [
-            1,
-            2
-          ]
-        ],
+        "initialRetainedAttemptSets": [[], [1, 2]],
         "readonlyReduction": "Only interrupted swapped-temporary/archive historical lookup is modeled. Fixed-head lookup is omitted and covered by public runtime controls.",
         "readonlyAssertions": [
           "ReadonlyRequiresOwnedPendingPath",
@@ -2418,60 +1821,42 @@
       {
         "path": "scripts/build-native-inventory.mjs",
         "symbol": "sourceFiles",
-        "symbolOccurrences": [
-          16,
-          25,
-          26,
-          44
-        ],
+        "symbolOccurrences": [16, 25, 26, 44],
         "sha256": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
         "gitBlob": "ba83b32c27a73a6f500aaf331d4822a84ad7ca05"
       },
       {
         "path": "src/migration/native-inventory/index.ts",
         "symbol": "boundHelperSources",
-        "symbolOccurrences": [
-          23,
-          80
-        ],
+        "symbolOccurrences": [23, 80],
         "sha256": "123a8563683658d0023fed693bfb0d295eedb27eaabc1bf375e073e4df0f54c8",
         "gitBlob": "5fabaeec208b8a1363155adf91f33f0a4f064d65"
       },
       {
         "path": "src/migration/native-inventory/native/helper-binding.d.ts",
         "symbol": "HelperBuild",
-        "symbolOccurrences": [
-          1,
-          9
-        ],
+        "symbolOccurrences": [1, 9],
         "sha256": "a46bad62e1f3fdf38c7a4fbfefa7baa071b122ed8aa55c43f8205792b9cbafc5",
         "gitBlob": "6ae48747e07dc7b37296c226ae71a0bb221df066"
       },
       {
         "path": "src/migration/native-inventory/native/scan.c",
         "symbol": "aos_scan_pass",
-        "symbolOccurrences": [
-          146
-        ],
+        "symbolOccurrences": [146],
         "sha256": "8c0e9c13d6e56d6e358fcdd9f1769bda14c6f4209618dea5131c60139a05157a",
         "gitBlob": "b57417df1e1319333005a6dccde4a478dfe00451"
       },
       {
         "path": "src/migration/native-inventory/native/scan-core.c",
         "symbol": "aos_scan_pass",
-        "symbolOccurrences": [
-          250
-        ],
+        "symbolOccurrences": [250],
         "sha256": "bc4d340a3159542ad36c85295f3e7a2905efa236a614c16c82936be9aa3593cd",
         "gitBlob": "c3732dffea53c51b14334ead1f88da3c57cb19c0"
       },
       {
         "path": "src/migration/native-inventory/native/scan-core.h",
         "symbol": "AosScanSink",
-        "symbolOccurrences": [
-          46,
-          49
-        ],
+        "symbolOccurrences": [46, 49],
         "sha256": "f9e3f3c4c521a98530ed472b0fe7270d217c14634ab05e1fa68c4134f6529655",
         "gitBlob": "56bfeddea5cd26d618f960872739745946aaf60b"
       }
@@ -2480,20 +1865,14 @@
       {
         "path": "test/migration/native-inventory-cli.test.ts",
         "symbol": "the synchronous scanner supports a C++ consumer",
-        "symbolOccurrences": [
-          550
-        ],
+        "symbolOccurrences": [550],
         "sha256": "0baddff2eb18aa6af89b6049130bad8c7a70de8cde70f3e9168a951f3d3ef0f9",
         "gitBlob": "e1f062a781e9a163333966aab79f33e182c7722b"
       },
       {
         "path": "test/migration/native-scan-core-fixture.cc",
         "symbol": "aos_scan_pass",
-        "symbolOccurrences": [
-          44,
-          48,
-          52
-        ],
+        "symbolOccurrences": [44, 48, 52],
         "sha256": "25762434d023f008eb2c8652c24df5403a14487d4bb826bdbe565b614faba3e7",
         "gitBlob": "c90d75acf029021e41f48094db6a4546d777fb39"
       }
@@ -2503,11 +1882,7 @@
     "installedInputPremise": "MixedAdmission RuntimeArtifactValidation represents success only after the actual complete artifact set, source roles and digests pass before ResolveAccount. Core/header enumeration changes its runtime implementation, not the modeled ordering.",
     "compatibility": {
       "encoding": "academic-os-native-inventory-helper/2",
-      "orderedSourcePaths": [
-        "scan.c",
-        "scan-core.c",
-        "scan-core.h"
-      ],
+      "orderedSourcePaths": ["scan.c", "scan-core.c", "scan-core.h"],
       "legacySingleFileSourceSha256": "0927868fce1f26a78232eca216b3b9d27f56686e86b982c3ae440b5fe37d2b33",
       "legacyStatus": "supported installed single-file helper route",
       "removalBoundary": "An explicit compatibility change must account for installed v1 helpers; absence of v2 encoding alone cannot authorize a new formatter."
@@ -2540,36 +1915,10 @@
       "path": "src/controls-publication/native-policy-history.ts",
       "symbol": "native-host-deployment-intent",
       "before": [
-        20,
-        29,
-        55,
-        75,
-        113,
-        199,
-        226,
-        234,
-        242,
-        261,
-        317,
-        323,
-        332,
-        590
+        20, 29, 55, 75, 113, 199, 226, 234, 242, 261, 317, 323, 332, 590
       ],
       "after": [
-        20,
-        29,
-        55,
-        82,
-        120,
-        206,
-        233,
-        241,
-        249,
-        268,
-        324,
-        330,
-        339,
-        598
+        20, 29, 55, 82, 120, 206, 233, 241, 249, 268, 324, 330, 339, 598
       ]
     },
     "sourceMapGuard": {
@@ -2586,10 +1935,7 @@
     "compatibility": {
       "distinctRoles": 18,
       "supportedRoleSchemaPairs": 20,
-      "v2Roles": [
-        "learning-records",
-        "verification"
-      ],
+      "v2Roles": ["learning-records", "verification"],
       "headContractVersion": 8,
       "frozenSchemas": [
         "src/controls/schemas/control-generation-1.schema.json",
@@ -2659,196 +2005,140 @@
         "symbol": "decodeData",
         "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
         "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
-        "symbolOccurrences": [
-          66,
-          195,
-          258
-        ]
+        "symbolOccurrences": [66, 195, 258]
       },
       {
         "path": "src/controls-publication/publication-plan.ts",
         "symbol": "validateControlTransition",
         "sha256": "eaebb55928799ae7c4ca10cc2616d679beb9739305d7b2e749a8a336433ddd1f",
         "gitBlob": "fa2df364b1ddd794154c879b31007799b9afd346",
-        "symbolOccurrences": [
-          1,
-          90
-        ]
+        "symbolOccurrences": [1, 90]
       },
       {
         "path": "src/controls/generated/supported-controls.ts",
         "symbol": "supportedControlSchemas",
         "sha256": "6483e4935fe16e234e500911b9b21495d806de1b925b14f847e496f0d1125eb6",
         "gitBlob": "71b56ad42d3382c92c4935f61fde0c06327981f5",
-        "symbolOccurrences": [
-          5
-        ]
+        "symbolOccurrences": [5]
       },
       {
         "path": "src/controls/generated/verification-dependencies.ts",
         "symbol": "verificationDependencies",
         "sha256": "f2f4528e9d26473fdd2d3306817d4648790e38a111a55789c8fc5e42566d4e7d",
         "gitBlob": "70d055021cfbbaec322a363e805e1a6bb8730d7c",
-        "symbolOccurrences": [
-          2
-        ]
+        "symbolOccurrences": [2]
       },
       {
         "path": "scripts/generate-control-types.mjs",
         "symbol": "localProjection",
         "sha256": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
         "gitBlob": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
-        "symbolOccurrences": [
-          230,
-          275,
-          282
-        ]
+        "symbolOccurrences": [230, 275, 282]
       },
       {
         "path": "src/controls/schema-registry.ts",
         "symbol": "validateSupportedModuleData",
         "sha256": "d6d3c764eff0e63fc153452984a13f2fc257534beea011f15b39138bc065e9dd",
         "gitBlob": "cada056cd7be71a44558992478bbc92a566305f4",
-        "symbolOccurrences": [
-          79
-        ]
+        "symbolOccurrences": [79]
       },
       {
         "path": "src/controls/read-controls.ts",
         "symbol": "candidateVerification",
         "sha256": "48d82416f937b9f829964e62b5d1655910916bff5153e871ee64fc54e370413e",
         "gitBlob": "9c4ec7edaa004e04b366cea964dedde4671a161b",
-        "symbolOccurrences": [
-          255,
-          272,
-          278
-        ]
+        "symbolOccurrences": [255, 272, 278]
       },
       {
         "path": "src/controls/validate-module-graph.ts",
         "symbol": "canonicalReferenceKinds",
         "sha256": "eedfdbe03c2de977a5a11ad5d9e513e745b107f3b24ee03c780c69ce716fee04",
         "gitBlob": "02a17e958bcc04fc1a3d55a0ccf15cba2e445936",
-        "symbolOccurrences": [
-          17,
-          246
-        ]
+        "symbolOccurrences": [17, 246]
       },
       {
         "path": "src/controls/validate-module-facts.ts",
         "symbol": "const accepted",
         "sha256": "d13e066d7bf7e23748182780986eaa0e326a783ff8274843ce657ebddfbcb1ad",
         "gitBlob": "e47534f3b1a93010118a0a1bc8af277613f66a5e",
-        "symbolOccurrences": [
-          62
-        ]
+        "symbolOccurrences": [62]
       },
       {
         "path": "src/controls/verification-facts.ts",
         "symbol": "validateVerificationFacts",
         "sha256": "6563c965e4a5d7c7e3388a862bb43186c481acf1f0793978ac48d740b32ade35",
         "gitBlob": "c232e1e777e7c7e02cc180014901d3c28c198cdf",
-        "symbolOccurrences": [
-          10
-        ]
+        "symbolOccurrences": [10]
       },
       {
         "path": "src/controls/verification-reviews.ts",
         "symbol": "assessmentProblems",
         "sha256": "db7239290039f1c18dd6217900dd57443acb9ba1b7e436484773746666d924cf",
         "gitBlob": "a3f50361559ae21bc6c691ed3302bda409594803",
-        "symbolOccurrences": [
-          7
-        ]
+        "symbolOccurrences": [7]
       },
       {
         "path": "src/commands/module-inspect-command.ts",
         "symbol": "verification: not-implemented",
         "sha256": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
         "gitBlob": "28229256e4dec22663f7b1c445f7ba4f82cd53f7",
-        "symbolOccurrences": [
-          81
-        ]
+        "symbolOccurrences": [81]
       },
       {
         "path": "test/controls/decision-scope-cli.test.ts",
         "symbol": "validate(",
         "sha256": "bc79f2affb7d4210f645b34bda8d9358d3c42605e889434026a2db8e8ba24b3d",
         "gitBlob": "5e0bd7ae88b4f9f4c4ba5b6bf6aba91fa5223690",
-        "symbolOccurrences": [
-          29,
-          154,
-          183
-        ]
+        "symbolOccurrences": [29, 154, 183]
       },
       {
         "path": "test/controls/fragment-hash-cli.test.ts",
         "symbol": "fragmentSha256",
         "sha256": "64cffd4c0ed75654b1c3194b6d4f923987b465d5d41bb4613d315eaf8dcdae4a",
         "gitBlob": "e23e6213f45ac850df2ed5f1a13a219b1b3b2b02",
-        "symbolOccurrences": [
-          83,
-          89,
-          94,
-          104,
-          107
-        ]
+        "symbolOccurrences": [83, 89, 94, 104, 107]
       },
       {
         "path": "test/controls/module-verification.test.ts",
         "symbol": "eighteen roles",
         "sha256": "9b5ff968f1818ee04da88b25ddfe51cdfd78437918aea6d9745c83747bc0d95f",
         "gitBlob": "2b4eee67fbb15ab2446812581c3e83c3bb9186f8",
-        "symbolOccurrences": [
-          50
-        ]
+        "symbolOccurrences": [50]
       },
       {
         "path": "test/controls-publication/verification-activity.test.ts",
         "symbol": "preserves every v2 assessment variant",
         "sha256": "81ed47b4c3fc870b18d54233429742dd808daad2eef182b1f358ae541d714d70",
         "gitBlob": "e93fc5943871028c4849153610cf2cf0037dbf63",
-        "symbolOccurrences": [
-          30
-        ]
+        "symbolOccurrences": [30]
       },
       {
         "path": "test/controls-publication/journey.ts",
         "symbol": "Synthetic generation B",
         "sha256": "b302edd6a04ae28eaa4aa9bb50b671d4a13a97e136dd75a1eba8b7d958ed420a",
         "gitBlob": "3b0a800052cd2687e3492495bd3b753d6e52ed8d",
-        "symbolOccurrences": [
-          324
-        ]
+        "symbolOccurrences": [324]
       },
       {
         "path": "test/module-activity/journey.ts",
         "symbol": "activityFixture",
         "sha256": "cea8ed9bbb7eb56c88be5ab8af8e5825dc6c49a670b3a204f16281d4b980bc0c",
         "gitBlob": "82aa90e4afab2f58420c07902b35bdd39fc72f1c",
-        "symbolOccurrences": [
-          32,
-          95,
-          706
-        ]
+        "symbolOccurrences": [32, 95, 706]
       },
       {
         "path": "src/controls/authority-paths.ts",
         "symbol": "moduleHeadPath",
         "sha256": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",
         "gitBlob": "bf22d4717f622523601b36ebb5d22383f6943956",
-        "symbolOccurrences": [
-          1
-        ]
+        "symbolOccurrences": [1]
       },
       {
         "path": "src/controls/safe-relative-path.ts",
         "symbol": "safeRelativePath",
         "sha256": "b9e6fd7e5d866dba4e2ed9d05bf3761aa6617ee05e3c15a8e20e2562c99da349",
         "gitBlob": "81bd95ed566f0be278dd65b75b12dbac391e6afb",
-        "symbolOccurrences": [
-          3
-        ]
+        "symbolOccurrences": [3]
       }
     ],
     "boundedModelRun": {
@@ -2957,37 +2247,28 @@
         "symbol": "export function readModuleHead",
         "sha256": "bf0e66fd8854b5cb80c437e1b679fd28f79fff6c55dd01525598bcafa0517763",
         "gitBlob": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
-        "symbolOccurrences": [
-          25
-        ]
+        "symbolOccurrences": [25]
       },
       {
         "path": "src/controls/module-head.ts",
         "symbol": "function checkGenerationPath",
         "sha256": "bf0e66fd8854b5cb80c437e1b679fd28f79fff6c55dd01525598bcafa0517763",
         "gitBlob": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
-        "symbolOccurrences": [
-          66
-        ]
+        "symbolOccurrences": [66]
       },
       {
         "path": "src/controls-publication/publication-reader.ts",
         "symbol": "requireGeneratedPublicationPredecessor",
         "sha256": "70ac727d4512b00b8e1b613589479b9db75e6241dc80242d3f27bf9c1a02cebb",
         "gitBlob": "f8f3036fb5e02471d4f46ecb696777f091d3e28e",
-        "symbolOccurrences": [
-          179,
-          183
-        ]
+        "symbolOccurrences": [179, 183]
       },
       {
         "path": "test/controls-publication/publication.test.ts",
         "symbol": "refuses a valid Contract 9 predecessor",
         "sha256": "3b5bbd7816a293911787b3e15b53cb450d2344b5c1c0e7085c0e30494337f0e0",
         "gitBlob": "7d0488640786521ec345fb91680118286c82ec68",
-        "symbolOccurrences": [
-          55
-        ]
+        "symbolOccurrences": [55]
       }
     ]
   },
@@ -2999,36 +2280,28 @@
         "symbol": "function requireGeneratedBundleExpectedHead",
         "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
         "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
-        "symbolOccurrences": [
-          166
-        ]
+        "symbolOccurrences": [166]
       },
       {
         "path": "src/controls-publication/bundle.ts",
         "symbol": "const head: CanonicalModuleHead",
         "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
         "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
-        "symbolOccurrences": [
-          211
-        ]
+        "symbolOccurrences": [211]
       },
       {
         "path": "src/controls-publication/publication-plan.ts",
         "symbol": "store.preflightRecord(plan)",
         "sha256": "eaebb55928799ae7c4ca10cc2616d679beb9739305d7b2e749a8a336433ddd1f",
         "gitBlob": "fa2df364b1ddd794154c879b31007799b9afd346",
-        "symbolOccurrences": [
-          127
-        ]
+        "symbolOccurrences": [127]
       },
       {
         "path": "test/controls-publication/contract9-generated-genesis.test.ts",
         "symbol": "publishes and cold-replays an initial Contract 9 generation",
         "sha256": "53383f36be95cba6d14ce90e2eedf43c553e3c4189e1f1993cb4613a41aa6309",
         "gitBlob": "549a55d1f0846226f4189d90fa6032aac566e366",
-        "symbolOccurrences": [
-          22
-        ]
+        "symbolOccurrences": [22]
       }
     ]
   },
@@ -3040,27 +2313,21 @@
         "symbol": "function canonicalContextConformance",
         "sha256": "b8c16ae21a104b23c74a4a528dcc533858a466bb295415188c8b6b47294d5841",
         "gitBlob": "1d0eb801c7570f631db162f1c9f24973645b2ba5",
-        "symbolOccurrences": [
-          6
-        ]
+        "symbolOccurrences": [6]
       },
       {
         "path": "src/commands/audit-command.ts",
         "symbol": "canonicalContextConformance(read)",
         "sha256": "bba9701b7f84c46376621dfe7875cc1c9e3ff1640d9479b9ffdacd3b1a073c1b",
         "gitBlob": "283b79191f560b8533d97253dfbd86f4d13437c4",
-        "symbolOccurrences": [
-          116
-        ]
+        "symbolOccurrences": [116]
       },
       {
         "path": "test/controls/module-inspect-cli.test.ts",
         "symbol": "recognizes canonical Context from the exact Contract 9 generation",
         "sha256": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5",
         "gitBlob": "1658c2e91fc9408c50b4b8df976578837131e76d",
-        "symbolOccurrences": [
-          88
-        ]
+        "symbolOccurrences": [88]
       }
     ]
   }

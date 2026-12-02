@@ -265,9 +265,7 @@
     "reason": "Main24ccc28 adds an inventory import and dispatch branch to the covered CLI. Publisher protocol sources, properties and bounds remain unchanged. Exact source mapping and the complete candidate model, boundary, mutation and restored-control proof pass at the integrated product revision. The ordinary clean committed run remains the final gate.",
     "sourceMaintenance": {
       "classification": "no effect on modeled publisher behavior",
-      "coveredChanges": [
-        "src/cli.ts"
-      ],
+      "coveredChanges": ["src/cli.ts"],
       "inventoryScan": "Read-only payload and metadata observation can advance access times. Imported top-level code performs no application filesystem operation.",
       "optionalInventoryLog": "Exclusive creation of an unclaimed external file. It does not acquire publisher ownership or append publisher evidence.",
       "externalWriterLimit": "Arbitrary concurrent cross-command writes and hostile ancestor replacement remain excluded. No global CLI write-free property is claimed.",
@@ -319,10 +317,7 @@
     ],
     "pendingCorrection": {
       "productRevision": "1fbd21e3018fd6b8d761beb707006eabec974298",
-      "issues": [
-        480,
-        481
-      ],
+      "issues": [480, 481],
       "classification": "product bug correction; P4 pending-classifier boundary remains runtime-checked",
       "newPublicRegressionCases": 6,
       "newBindings": [
@@ -355,9 +350,7 @@
   "taskDirectMaintenance": {
     "productRevision": "659e14ebf00e7523cb28730b12c9e70a43cbb8d5",
     "classification": "no effect on modeled control publication",
-    "coveredChanges": [
-      "src/operations/task-plan-tools.ts"
-    ],
+    "coveredChanges": ["src/operations/task-plan-tools.ts"],
     "previousSha256": "3eb3cb5ce7a1edba040813e66eaca7bcb6a59e9120f293a1ae9a691ef8896de4",
     "currentSha256": "664101a58ceb4623dafc00c3d2e9e40b5d479c964b71c8b7803b8c6cf9564d20",
     "unchangedSourceBindings": 108,
@@ -504,11 +497,7 @@
     ],
     "compatibility": {
       "encoding": "academic-os-native-inventory-helper/2",
-      "orderedSourcePaths": [
-        "scan.c",
-        "scan-core.c",
-        "scan-core.h"
-      ],
+      "orderedSourcePaths": ["scan.c", "scan-core.c", "scan-core.h"],
       "legacySingleFileSourceSha256": "0927868fce1f26a78232eca216b3b9d27f56686e86b982c3ae440b5fe37d2b33",
       "legacyStatus": "supported installed single-file helper route",
       "removalBoundary": "An explicit compatibility change must account for installed v1 helpers; absence of v2 encoding alone cannot authorize a new formatter."
@@ -576,9 +565,7 @@
     "productRevision": "77d9d05d67a4c80c46ad01de75b20c52ae31ff0a",
     "issue": 487,
     "classification": "no effect on modeled publication or runtime operations",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts"],
     "previousSha256": "7cfda3c38758214bc81c80ccc198dda4279345ec55731dea1d3cfb7b27051678",
     "currentSha256": "fdcca29e2c120937747bc7b1c445109009658babd2286b5f976ed59522341250",
     "unchangedSourceBindings": 163,
@@ -590,9 +577,7 @@
   "scannerUpstreamIntegration": {
     "mainRevision": "bac0a310c69a63fa2ea2293e4dcd623050ed1e0d",
     "priorScannerVerification": "773b2ec917507a695872607171f1141239567dbf",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts"],
     "classification": "capability-description only; no modeled or runtime operation change",
     "sourceBindings": 172,
     "priorScannerRuntimeEvidencePreserved": true,
@@ -771,9 +756,7 @@
         "reason": "Generation files retain each admitted schema. Readers expose verification:not-implemented only for v2 candidate-required controls. Matching retained requests still bypass new-plan validation and return their original binding."
       },
       {
-        "paths": [
-          "src/capabilities/catalog.ts"
-        ],
+        "paths": ["src/capabilities/catalog.ts"],
         "classification": "discovery metadata",
         "reason": "Adds structural test mappings plus the independently approved Tasks MCP envelope correction; no publication effect."
       },
@@ -794,10 +777,7 @@
     "compatibility": {
       "distinctRoles": 18,
       "supportedRoleSchemaPairs": 20,
-      "v2Roles": [
-        "learning-records",
-        "verification"
-      ],
+      "v2Roles": ["learning-records", "verification"],
       "headContractVersion": 8,
       "frozenSchemas": [
         "src/controls/schemas/control-generation-1.schema.json",
@@ -977,10 +957,7 @@
   },
   "workspaceCompletionMaintenance": {
     "baseRevision": "53e35699facb78b8a9e90275bac223f225d366ff",
-    "coveredChanges": [
-      "src/cli.ts",
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/cli.ts", "src/capabilities/catalog.ts"],
     "previousSourceHashes": {
       "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
       "src/capabilities/catalog.ts": "d49370cd57ba6bc8786639d2637c2708c99d8503b35b6b02eb6024ec6dfd2897"
@@ -1009,10 +986,7 @@
   },
   "contextConversionPreviewMaintenance": {
     "baseRevision": "9b166579b794b60ceb5efb1458baca6103404944",
-    "coveredChanges": [
-      "src/cli.ts",
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/cli.ts", "src/capabilities/catalog.ts"],
     "previousSourceHashes": {
       "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a",
       "src/capabilities/catalog.ts": "d49370cd57ba6bc8786639d2637c2708c99d8503b35b6b02eb6024ec6dfd2897"
@@ -1036,10 +1010,7 @@
   "contextTransitionCheckMaintenance": {
     "baseRevision": "d75c139bdc15965fcf183fe0b89cb53b888467f0",
     "productRevision": "9ed54c459cb69adce5ae0fe5937c1ccfdf3843c2",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts",
-      "src/cli.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts", "src/cli.ts"],
     "previousSourceHashes": {
       "src/capabilities/catalog.ts": "2ab86f389a96adcc6526572dcfee0c62c4a3f354e98768f633eed0f6173d6f41",
       "src/cli.ts": "97ba33f73a34b3ed166261f571abdfa6e10dfb59b5c465d567ea64f4da8bba8a"
@@ -1080,9 +1051,7 @@
   "canonicalDefinitionPreviewMaintenance": {
     "baseRevision": "0c6e5b8b64598f614d9cff7fbbebc7e64832e8ce",
     "productRevision": "5ab9ba539af8270a343daaecc8d1b6d847139ffc",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts"],
     "previousSourceHashes": {
       "src/capabilities/catalog.ts": "a65bd130b4a5843929b732d21416814621b820bf29ee8b9324dc64e567e347d3"
     },
@@ -1311,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "707dbc3f1e9c5eae46113252db5610a871298b62184517da74a3dd3b0e79bacd",
+      ".agents/skills/control-publication/code-model-map.json": "885d6278f59c011b07f2b2835aaba0a9079268c4d79c4ddfc932529ab748c185",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "e2134fb58a5755ae8695a0c3dd60d8387e92727f79a113509c09c1914ad20401",
@@ -1319,7 +1288,7 @@
       ".agents/skills/control-publication/generated-contract9-genesis.cfg": "eb498ac68204a597781a32594e1f7855e2886aacdea096a331240268921029dd",
       ".agents/skills/control-publication/generated-contract9-ignore-genesis.cfg": "33e6b92de8f924ed57f0316050cc6bb53887806e532d2161d5e8e9c14b7d7e46",
       ".agents/skills/control-publication/generated-contract9-wrong-head.cfg": "4fa44c272465a79ea093d2d9e96d70deb13e2d26e8caace9daa0019070d75fcb",
-      ".agents/skills/control-publication/java-launch.test.mjs": "5a9e3321eeac36f6da51bcc357bd122e92698c70983143bc079d386bfeb529ee",
+      ".agents/skills/control-publication/java-launch.test.mjs": "45e7700e78c65b9101711bbf8617b004ca4231005e8c851203b7d10779fce55c",
       ".agents/skills/control-publication/native-capacity.mjs": "d2ba85701d637a4fe445db9552fcb0a3f91cef17b6d9e8b7e29bc9d38ce82317",
       ".agents/skills/control-publication/native-copy-chart.cfg": "4a759325a7a27fa9e80d9d71913cd03698d63f30ee9b0fa31fb238c01c166a5e",
       ".agents/skills/control-publication/native-copy-chart.mmd": "a8304a60915c865c5b014a376c414ec6e27c93e7588edbae28be629209d9f1ed",
@@ -1332,7 +1301,7 @@
       ".agents/skills/control-publication/native-receipt-view.mjs": "d646dd34eda849f3ac7feb88fa5030be752c12b488b1421ddc0fdeea4c12e010",
       ".agents/skills/control-publication/normal.cfg": "6059322626e236b648887a6126a8f9ec4349465be9d4f373d4431bad53409066",
       ".agents/skills/control-publication/run.mjs": "90a03e26417b13ffce087dde19f1252c28fd7b07672679f63ca8db61821fa6b1",
-      ".agents/skills/control-publication/runtime.mjs": "89c25269448ea2905761abced6af3d3c87d4e5bad7d8c1c63996ae60bb2a641d",
+      ".agents/skills/control-publication/runtime.mjs": "b2c7315034c307ee31b55d937ccbc7ff8f3a911c8e1e61ecb2fc36596988e210",
       ".agents/skills/control-publication/scanner-binding.mjs": "4a1896cb8ce2e985c712a728aa67c4c7a6097d0a3ad10aed18f3606dea67c503",
       ".agents/skills/control-publication/source-map.mjs": "7d8c2024bdb0922c89d8b9ee8d369680d69daa83d289a91e48d0cc294f3319a4",
       ".agents/skills/control-publication/view.mjs": "97f34cec1749b5a134cf1ced753e0705dc461e182b4f283fe386774f74d6e774",

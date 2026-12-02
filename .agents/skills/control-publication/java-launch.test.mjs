@@ -74,7 +74,10 @@ if (process.argv.at(-1) === "-version") {
   );
   assert.equal(
     launches.length,
-    1 + result.models.length + nativeModelCases.length + generatedContract9Cases.length,
+    1 +
+      result.models.length +
+      nativeModelCases.length +
+      generatedContract9Cases.length,
   );
   for (const { args, stdout } of launches) {
     assert.deepEqual(

@@ -11,14 +11,14 @@
     "src/controls-publication/index.ts": "700549ccd00750f5ac3d7fb753b6660641d73434",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
-    "src/controls-publication/schema.ts": "d37b5fb90529467a8c577318c48ade1d3c02f5ab",
+    "src/controls-publication/schema.ts": "263add260ae067016b38f7a0316939f13a412620",
     "src/controls-publication/schemas/native-source-contract-1.schema.json": "f39c0996ad5c601ef60317e081d89e4310792a17",
     "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/migration/archived-controller-projections.ts": "8ca27e71e5f644da025450eeb23cad99db8ed738",
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "6d867fe7fecf6f14a4cbc28d9831e7bd4c29dc9a",
+    "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -40,7 +40,7 @@
     "src/module-activity/generated/schemas.ts": "e3899999832b92cbdee4f573489d46aca451de46",
     "src/naming/artifact-metadata.ts": "de901b3872c1ed0973d57ac1094336b8f6a3a684",
     "src/naming/collisions.ts": "aadba661076f2ddab4e0a27bc5c2e4dc1d5ca97a",
-    "src/naming/destinations.ts": "7348876e7a54a1ff3003e5d5bcbe1da0ddfcf8dc",
+    "src/naming/destinations.ts": "14afb2bdfdf4718b2d135b84998a357c3f62d502",
     "src/naming/filename.ts": "c51ad5dd46499035479cb9d2cde6a36082f29a6f",
     "src/naming/generated/schemas.ts": "9a4d2c3de786037e31b91fc1d227d85e920d1259",
     "src/naming/generated/unicode-16.ts": "497788e3792f3b1584ad2c1c8cb60c371f32c27c",
@@ -244,5 +244,20 @@
       "src/capabilities/catalog.ts": "ed971eea1af4ef0e50e4d2f61f9504fcc19af513"
     },
     "capabilityReadbackSha256": "7eb1f85ef56668305ed0bff779e1b520672eb46cffe98f6290e02802e9ff95e9"
+  },
+  "enrolledNamedPlacementApplicability": {
+    "baseRevision": "ef010bce17e31709027d89f8611ecead1f12f57d",
+    "productRevision": "fad5648befe82b696472084f5679e8bf91ac5918",
+    "previousBindings": {
+      "src/controls-publication/schema.ts": "d37b5fb90529467a8c577318c48ade1d3c02f5ab",
+      "src/capabilities/catalog.ts": "6d867fe7fecf6f14a4cbc28d9831e7bd4c29dc9a",
+      "src/naming/destinations.ts": "7348876e7a54a1ff3003e5d5bcbe1da0ddfcf8dc"
+    },
+    "currentBindings": {
+      "src/controls-publication/schema.ts": "263add260ae067016b38f7a0316939f13a412620",
+      "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0",
+      "src/naming/destinations.ts": "14afb2bdfdf4718b2d135b84998a357c3f62d502"
+    },
+    "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
   }
 }

@@ -155,7 +155,7 @@
       "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/build-control-publication-native.mjs": "c5fb615c4e746804fa69fa928b00460913d984186af3f4482920caa4dfa4160f",
+      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
@@ -337,5 +337,16 @@
       }
     },
     "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."
+  },
+  "enrolledNamedPlacementApplicability": {
+    "baseRevision": "ef010bce17e31709027d89f8611ecead1f12f57d",
+    "productRevision": "fad5648befe82b696472084f5679e8bf91ac5918",
+    "previousBindings": {
+      "scripts/build-control-publication-native.mjs": "c5fb615c4e746804fa69fa928b00460913d984186af3f4482920caa4dfa4160f"
+    },
+    "currentBindings": {
+      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
+    },
+    "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
   }
 }

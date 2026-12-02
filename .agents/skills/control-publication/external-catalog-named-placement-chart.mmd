@@ -1,0 +1,20 @@
+---
+title: "Ordered named placement in an enrolled catalog"
+---
+stateDiagram-v2
+  direction LR
+  [*] --> Eligible
+  Eligible --> Intent: Accept exact next group and donor
+  Intent --> Staged: Stage and verify exact approved members
+  Staged --> Promoted: Exclusively promote the owned group
+  Promoted --> Eligible: Read back and settle before preparing the next group
+  Promoted --> Settled: Read back and settle the last group
+  Eligible --> Refused: Wrong group or donor leaves durable bytes intact
+  state "Next enrolled group eligible" as Eligible
+  state "Intent durable" as Intent
+  state "Stage verified" as Staged
+  state "Group promoted" as Promoted
+  state "All groups settled" as Settled
+  state "No placement effects" as Refused
+  class Settled teal
+  class Refused tan

@@ -83,6 +83,7 @@ export async function nativeModels({
   directory,
   evidence,
   java,
+  javaArgs,
   tool,
   environment,
   command,
@@ -102,8 +103,8 @@ export async function nativeModels({
     const run = command(
       java,
       [
+        ...javaArgs,
         "-XX:+UseParallelGC",
-        `-Djava.io.tmpdir=${process.env.TMPDIR}`,
         "-cp",
         tool.jar,
         "tlc2.TLC",

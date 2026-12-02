@@ -1597,9 +1597,9 @@
       {
         "path": "src/controls/read-controls.ts",
         "symbol": "candidateVerification",
-        "sha256": "5833c23c7baa6d29b06d084d8f5eee3fc4e0be598a18f336f25520ec7f7fcf50",
-        "gitBlob": "65bdb412f7930cc1cf0777855eca8c502816a6ff",
-        "symbolOccurrences": [263, 280, 286]
+        "sha256": "7af6a892aa6181df810ca62820ef650c6700103e70ddf10a7eefb7580d8ba60f",
+        "gitBlob": "3a1d195b2cc9e535d8f21b783426d02d3f6cc990",
+        "symbolOccurrences": [266, 283, 289]
       },
       {
         "path": "src/controls/validate-module-graph.ts",
@@ -1681,8 +1681,8 @@
       {
         "path": "src/controls/authority-paths.ts",
         "symbol": "moduleHeadPath",
-        "sha256": "e5229f9ce106c62dff2ebdf0d8f8cf336c0240e63faf9234f0187cef050db59c",
-        "gitBlob": "413a04a9a11e678f7c1f1c76c10594a8d7d82f5c",
+        "sha256": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",
+        "gitBlob": "bf22d4717f622523601b36ebb5d22383f6943956",
         "symbolOccurrences": [1]
       },
       {

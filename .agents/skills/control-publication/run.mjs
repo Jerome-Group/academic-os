@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { stop, version as esbuildVersion } from "esbuild";
+import { version as esbuildVersion, stop } from "esbuild";
 import {
   preparePinnedTlc,
   tlcJavaEnvironment,
@@ -21,7 +21,6 @@ import {
 import { alive, commandCompleted, hash } from "./fixture.mjs";
 import { nativeModels } from "./native-models.mjs";
 import { nativeMutations } from "./native-runtime.mjs";
-import { verifySourceMap } from "./source-map.mjs";
 import {
   barrierRetries,
   bootstrap,
@@ -30,6 +29,7 @@ import {
   runtime,
   streamAndLifetime,
 } from "./runtime.mjs";
+import { verifySourceMap } from "./source-map.mjs";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const { values } = parseArgs({
@@ -206,10 +206,11 @@ try {
   });
   result.tool = tool;
   const java = process.env.JAVA ?? "/opt/homebrew/opt/openjdk@21/bin/java";
-  const environment = tlcJavaEnvironment(process.env.TMPDIR ?? tmpdir());
+  const environment = tlcJavaEnvironment(evidence);
+  const javaArgs = [`-Djava.io.tmpdir=${evidence}`, "-XX:-UsePerfData"];
   const javaVersion = await checked(
     java,
-    ["-version"],
+    [...javaArgs, "-version"],
     evidence,
     "java-version",
     environment,
@@ -278,8 +279,8 @@ try {
     const run = command(
       java,
       [
+        ...javaArgs,
         "-XX:+UseParallelGC",
-        `-Djava.io.tmpdir=${process.env.TMPDIR ?? tmpdir()}`,
         "-cp",
         tool.jar,
         "tlc2.TLC",
@@ -339,6 +340,7 @@ try {
     directory,
     evidence,
     java,
+    javaArgs,
     tool,
     environment,
     command,

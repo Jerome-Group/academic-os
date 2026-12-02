@@ -4,6 +4,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <charconv>
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -202,7 +203,7 @@ napi_value anchorValue(napi_env env) {
   put(env, result, "ancestry", claims);
   return wrap(env, value, anchorTag, result);
 }
-const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded", "bindSourceSync", "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync", "createAliasSync", "restoreMetadataEpochSync", "beginScanSync", "readScanWindowSync", "closeScanSync", "closeSourceSync", "closePayloadSync", "payloadBarrierSync", "openAdmittedSourceSync", "expireReadOwnerSync", "acquisitionHeadroomSync"};
+const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded", "bindSourceSync", "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync", "createAliasSync", "restoreMetadataEpochSync", "beginScanSync", "readScanWindowSync", "closeScanSync", "closeSourceSync", "closePayloadSync", "payloadBarrierSync", "openAdmittedSourceSync", "expireReadOwnerSync", "acquisitionHeadroomSync","requireExactDirectoryMembers","observeNamedPlacementFile","setNamedPlacementTime"};
 napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args) {
   auto input = argc ? args[0] : undefined(env);
   switch (operation) {
@@ -415,6 +416,41 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       if (result == AcquisitionHeadroom::space) return text(env, "space");
       return text(env, "available");
     }
+    case 43: {
+      const auto parent = directory(env, get(env, input, "parent"));
+      const auto entries = get(env, input, "members");
+      uint32_t count;
+      check(napi_get_array_length(env, entries, &count));
+      if (count > 3) fail("capacity-exhausted");
+      std::vector<std::shared_ptr<Handle>> members;
+      for (uint32_t index = 0; index < count; ++index) {
+        napi_value entry;
+        check(napi_get_element(env, entries, index, &entry));
+        members.push_back(handle(env, entry));
+      }
+      requireExactDirectoryMembers(parent, members);
+      return undefined(env);
+    }
+    case 44: {
+      const auto observed = observeNamedPlacementFile(regular(env, input));
+      auto result = object(env);
+      put(env, result, "modifiedNs", text(env, signedTime(observed.first.stat.st_mtimespec)));
+      put(env, result, "ambientProvenance", text(env, observed.second ? "observed" : "absent"));
+      return result;
+    }
+    case 45: {
+      const auto raw = string(env, get(env, input, "seconds"));
+      const auto nanos = offset(env, get(env, input, "nanoseconds"));
+      int64_t seconds;
+      const auto parsed = std::from_chars(raw.data(), raw.data() + raw.size(), seconds);
+      if (parsed.ec != std::errc{} || parsed.ptr != raw.data() + raw.size() ||
+          nanos >= 1000000000 || std::to_string(seconds) != raw)
+        fail("unsupported-representation");
+      setNamedPlacementTime(interval(env, input), regular(env, get(env, input, "file")),
+          identity(env, get(env, input, "expectedObject")),
+          {static_cast<time_t>(seconds), static_cast<long>(nanos)});
+      return undefined(env);
+    }
     default: fail("io");
   }
 }
@@ -424,7 +460,7 @@ napi_value dispatch(napi_env env, napi_callback_info info) {
   size_t operation = reinterpret_cast<uintptr_t>(data);
   try {
     ActiveCall active;
-    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
     static_assert(sizeof arities / sizeof *arities == sizeof operations / sizeof *operations);
     if (argc != arities[operation]) fail("unsafe-ancestry");
     napi_value value = invoke(env, operation, argc, args);

@@ -129,13 +129,16 @@ Run [GeneratedContract9Genesis.tla](GeneratedContract9Genesis.tla) with
 `generated-contract9-genesis.cfg` and `generated-contract9-genesis-view.mjs`.
 Compare [generated-contract9-genesis-chart.mmd](generated-contract9-genesis-chart.mmd).
 The omission controls exercise a selected predecessor, the wrong head schema,
-publication without matching owned native Evidence, and reconciliation before
-native qualification. The model checks a fresh decision with three observed
-and expected head states, three Evidence states and complete or incomplete v3
-controls. It represents earlier pending work as one settlement.
+publication without matching owned native Evidence or named placements, older
+bundles bypassing settled placements, and reconciliation before qualification.
+The model covers three observed and expected head states and abstracts earlier
+pending work as one settlement. Three placement states represent an empty
+catalog, an exact current settlement set and all mismatches.
 The guarded fixtures check actual staging, settlement and cold replay.
 Follow the [retained Evidence fixture](../verify/features/controls-publication.md#owned-native-retained-evidence)
 to verify receipt custody, sealed raw membership and source preservation.
+Follow [named placement and Contract 9](../verify/features/controls-publication.md#named-placement-and-contract-9)
+for ordinary promotion, replay and selected custody.
 
 ## Native copy
 

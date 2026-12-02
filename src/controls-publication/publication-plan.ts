@@ -2,6 +2,7 @@ import { validateControlTransition } from "../controls/index.js";
 import {
   decodeBundle,
   generationFiles,
+  type QualifiedPublicationInputs,
   requireGeneratedBundleExpectedHead,
 } from "./bundle.js";
 import type { Candidate } from "./candidate.js";
@@ -9,7 +10,6 @@ import { digest, freezeBytes, thawBytes } from "./codec.js";
 import { refuse } from "./failure.js";
 import type {
   ExpectedHead,
-  FrozenBytes,
   PublicationPlan,
 } from "./generated/publication-contract-1.js";
 import { reservePublicationCompletion } from "./generated-completion.js";
@@ -75,7 +75,7 @@ export function freezePlan(
   store: PublicationStore,
   candidate: Candidate,
   input: PlanInput,
-  ownedEvidence?: FrozenBytes,
+  qualified?: QualifiedPublicationInputs,
 ): PublicationPlan {
   const binding = publicationBinding(input);
   const prior = priorPlan(store, binding);
@@ -115,7 +115,7 @@ export function freezePlan(
         bundle,
         candidate.admission.aggregate,
         "transition-validation-only",
-        ownedEvidence,
+        qualified,
       ),
     ),
     request: {
@@ -147,8 +147,11 @@ export function freezePlan(
       bundle,
       candidate.admission.aggregate,
       generationId,
-      ownedEvidence,
+      qualified,
     ),
+    ...(bundle.schemaVersion === 4
+      ? { namedArtifactPlacements: bundle.namedArtifactPlacements }
+      : {}),
     nativeArtifactEffects: [],
   };
   store.preflightRecord(plan);

@@ -42,7 +42,10 @@ function relativeRoot(parent: string, value: string): string {
 export function observeHostDeployment(input: {
   native: PublicationNative;
   anchor: ValidatedAccountAnchor;
-  request: Pick<HostRegistrationInput, "configurations" | "repositories">;
+  request: Pick<
+    HostRegistrationInput,
+    "configurations" | "repositories" | "namedPlacementApprovalSpkiHex"
+  >;
 }) {
   const { native, anchor, request } = input;
   if (
@@ -137,6 +140,11 @@ export function observeHostDeployment(input: {
     hostAccountDigest: digest(anchor.host),
     configurations: [...request.configurations],
     repositories: [...request.repositories],
+    ...(request.namedPlacementApprovalSpkiHex === undefined
+      ? {}
+      : {
+          namedPlacementApprovalSpkiHex: request.namedPlacementApprovalSpkiHex,
+        }),
     configurationSetDigest: digest(configurations),
     exclusionSetDigest: digest(roots),
     coverage: "registered-deployments-only",

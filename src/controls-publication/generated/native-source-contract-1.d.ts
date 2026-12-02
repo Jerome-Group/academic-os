@@ -68,6 +68,7 @@ export type Decimal = string;
 export type SignedNanoseconds = string;
 export type RawName = string;
 export type RawLocator = string;
+export type NamedPlacementApprovalSpki = string;
 export type InspectInput = InspectRequest | InspectCandidate;
 export type Result = Success | Refused | Recovery;
 export type Pending = PendingPublication | PendingNative;
@@ -595,6 +596,7 @@ export interface HostRegistrationInput {
    * @maxItems 64
    */
   repositories: [RawLocator, ...RawLocator[]];
+  namedPlacementApprovalSpkiHex?: NamedPlacementApprovalSpki;
   expectedPriorRegistration: Digest | null;
 }
 export interface HostRegistration {
@@ -610,6 +612,7 @@ export interface HostRegistration {
    * @maxItems 64
    */
   repositories: [RawLocator, ...RawLocator[]];
+  namedPlacementApprovalSpkiHex?: NamedPlacementApprovalSpki;
   configurationSetDigest: Digest;
   exclusionSetDigest: Digest;
   coverage: "registered-deployments-only";

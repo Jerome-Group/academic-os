@@ -13,6 +13,7 @@ import {
   completedReceipt,
   currentHead,
   readPlanFiles,
+  verifyPlanPlacements,
 } from "./publication-reader.js";
 import { prepareHead, settleIntent } from "./publication-settlement.js";
 import { reservePublicationCompletion } from "./generated-completion.js";
@@ -132,6 +133,7 @@ export function performPublication(
 ): PublicationReceipt {
   const complete = completedReceipt(store, plan);
   if (complete) return complete;
+  verifyPlanPlacements(store, candidate, plan);
   reservePublicationCompletion(store, plan, false);
   const pending = store
     .records()

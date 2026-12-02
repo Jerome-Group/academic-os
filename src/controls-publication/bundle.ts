@@ -25,7 +25,13 @@ import type {
   PublicationBundle,
 } from "./generated/publication-contract-1.js";
 import { requireFileBytes, requireInputBytes } from "./limits.js";
+import type { NamedArtifactControls } from "./named-artifact-controls.js";
 import { parseBytes, validateBundle } from "./schema.js";
+
+export type QualifiedPublicationInputs = {
+  retainedEvidence?: FrozenBytes;
+  namedArtifacts?: NamedArtifactControls;
+};
 
 export function moduleAggregate(identity: ModuleIdentity): ModuleAggregate {
   return {
@@ -95,7 +101,9 @@ export function decodeBundle(
     PublicationBundle["dependencies"][number]
   >();
   const nativeEvidence =
-    bundle.schemaVersion === 3 ? bundle.nativeRetainedEvidence : undefined;
+    "nativeRetainedEvidence" in bundle
+      ? bundle.nativeRetainedEvidence
+      : undefined;
   const nativePath = nativeEvidence
     ? `.academic-os/retained-inputs/${nativeEvidence.bytes.byteSha256}`
     : undefined;
@@ -212,8 +220,9 @@ export function generationFiles(
   bundle: PublicationBundle,
   aggregate: ModuleAggregate,
   generationId: string,
-  ownedEvidence?: FrozenBytes,
+  qualified?: QualifiedPublicationInputs,
 ): PlannedFile[] {
+  const controls = qualifiedControlBytes(bundle, qualified?.namedArtifacts);
   const root = `.academic-os/control-generations/${generationId}`;
   const generation: ModuleDataGeneration = {
     $schema: moduleDataGenerationSchemaId,
@@ -221,7 +230,7 @@ export function generationFiles(
     module: aggregate.module,
     moduleCode: aggregate.moduleCode,
     generationId,
-    controls: bundle.controls.map((control) => ({
+    controls: controls.map((control) => ({
       file: control.file,
       role: control.role,
       schema:
@@ -258,7 +267,7 @@ export function generationFiles(
           contractVersion: 8,
         };
   const files: PlannedFile[] = [
-    ...bundle.controls.map(
+    ...controls.map(
       (control): PlannedFile => ({
         path: `${root}/${control.file}`,
         kind: "control",
@@ -285,8 +294,13 @@ export function generationFiles(
       }),
     ),
   ];
-  if (bundle.schemaVersion === 3) {
-    const expected = bundle.nativeRetainedEvidence.bytes;
+  const nativeEvidence =
+    "nativeRetainedEvidence" in bundle
+      ? bundle.nativeRetainedEvidence
+      : undefined;
+  if (nativeEvidence) {
+    const expected = nativeEvidence.bytes;
+    const ownedEvidence = qualified?.retainedEvidence;
     if (
       !ownedEvidence ||
       ownedEvidence.byteLength !== expected.byteLength ||
@@ -305,6 +319,30 @@ export function generationFiles(
   for (const file of files) requireFileBytes(file.bytes.byteLength);
   validateCompleteFiles(files, aggregate);
   return files;
+}
+
+export function qualifiedControlBytes(
+  bundle: PublicationBundle,
+  named: NamedArtifactControls | undefined,
+): PublicationBundle["controls"] {
+  if (bundle.schemaVersion !== 4) return bundle.controls;
+  if (!named || named.sources.length !== bundle.namedArtifactPlacements.length)
+    refuse(
+      "evidence-mismatch",
+      "Named artifacts require exact current placement claims from the publication owner.",
+    );
+  return bundle.controls.map((control) => {
+    if (control.role !== "artifacts" && control.role !== "evidence")
+      return control;
+    const data = decodeData(thawBytes(control.bytes));
+    const projected =
+      data.role === "artifacts"
+        ? { ...data, artifacts: named.artifacts, sources: named.sources }
+        : data.role === "evidence"
+          ? { ...data, entries: [...data.entries, ...named.entries] }
+          : data;
+    return { ...control, bytes: freezeBytes(encodePublication(projected)) };
+  });
 }
 
 function decodeData(bytes: Uint8Array): ModuleDataControl {

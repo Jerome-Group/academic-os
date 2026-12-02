@@ -111,6 +111,14 @@ try {
     await runMigrationPlanNativeArtifactsCommand(arguments_.slice(1));
   } else if (
     arguments_[0] === "migration" &&
+    arguments_[1] === "project-historical-controllers"
+  ) {
+    const { runMigrationHistoricalControllersCommand } = await import(
+      "./commands/migration-historical-controllers-command.js"
+    );
+    await runMigrationHistoricalControllersCommand(arguments_.slice(1));
+  } else if (
+    arguments_[0] === "migration" &&
     arguments_[1] === "stage-textbook"
   ) {
     await runMigrationStageTextbookCommand(arguments_.slice(1), json);

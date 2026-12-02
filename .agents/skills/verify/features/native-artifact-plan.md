@@ -43,3 +43,22 @@ Both versions require at least one regular file and take at most 2,048 source me
 observed destination paths. A digest binds an observation supplied to the compiler.
 The result carries unadmitted authority. The owner must later link the projection to the native receipt and raw manifest. Use the [native artifact plan skill](../../native-artifact-plan/SKILL.md)
 to drive the compiled CLI fixture and bounded gate model.
+
+## Historical controller projection
+
+Use the separate `migration project-historical-controllers` action with an independently
+sealed private packet. Set `schemaVersion` to 1. Set `planInputBase64`, `receiptBase64` and
+`identityBase64` to the exact bytes of the archived version 2 planner input, native receipt
+and JSON Module identity. Set `acceptanceRecordBase64` to the complete archived version 3
+acceptance record without its ledger envelope. Set `sourceSha256`, `destinationSha256` and `planSha256` to the
+approved observation and compiled plan digests. Set `controllers` to an object with
+`definition`, `profile` and `curation` keys and base64 file bytes. Keep input and output private.
+
+Supply the independently retained acceptance record SHA-256, the sealed packet SHA-256 and
+the built publication release SHA-256. Verify the
+`unadmitted` outcome, exact source and release bindings, repeated output, unchanged
+inputs, and zero effects. Curation rows await source and artifact custody. Shared
+preferences use an independent binding. Run the compiled historical controller CLI
+fixture for stale packet, stale release, symlink and missing custody refusals.
+The projection checks archived paths for equivalent selector or Definition names.
+Profile expansion and the complete response use the existing 8 MiB publication limit.

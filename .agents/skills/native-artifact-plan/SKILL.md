@@ -37,3 +37,22 @@ The retention configurations must violate `CoversRetention` and `ArchivesControl
 The model checks all 32 combinations of five gate outcomes for one packet. It abstracts schema,
 ordering, file reads, collisions and digest mechanics. The compiled fixture drives those boundaries.
 Neither observation establishes on-disk custody. The owner must later bind the projected members to the actual native manifest and receipt. Host admission, execution and recovery need separate proof.
+
+## Historical controller projection
+
+Follow the [private packet journey](../verify/features/native-artifact-plan.md#historical-controller-projection).
+Run `node --test dist/test/migration/historical-controller-projection-cli.test.js`.
+Use an independently sealed archived packet for a positive replay. Compare proposal and source
+digests, check unknown provenance, and require all archived Curation rows to remain pending
+custody. Repeat the command and compare bytes. Require stale release, modified controller,
+missing receipt, stale acceptance, borrowed copied-manifest, and competing identity refusals.
+The compiled synthetic fixture also checks the closed acceptance grammar, equivalent
+authority names, and refusal when Profile expansion would exceed the publication limit.
+
+Run `HistoricalControllerProjection.tla` with `historical-controllers.cfg` and
+`historical-controllers-view.mjs`. Compare `historical-controllers-chart.mmd`.
+The ignore-custody configuration must violate `RequiresCustody`. Replay with altered
+controller bytes under the retained plan digest and require the compiled command to refuse.
+The model covers one request with five binary gate outcomes. It abstracts packet reads and
+release, acceptance, receipt, membership and schema validation. The compiled action checks
+supplied detached archive observations. Host qualification and publication remain separate.

@@ -1,0 +1,22 @@
+---
+title: "Historical controller projection"
+---
+stateDiagram-v2
+  s0: Check exact private packet
+  s1: Refuse the packet
+  s2: Check current runtime release
+  s3: Recompile the archived plan and verify the receipt
+  s4: Match and project archived controllers
+  s5: Read the packet again
+  s6: Return an unadmitted projection
+  [*] --> s0
+  s0 --> s1: check fails
+  s0 --> s2: check passes
+  s2 --> s1: check fails
+  s2 --> s3: check passes
+  s3 --> s1: check fails
+  s3 --> s4: check passes
+  s4 --> s1: check fails
+  s4 --> s5: check passes
+  s5 --> s1: check fails
+  s5 --> s6: check passes

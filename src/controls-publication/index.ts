@@ -39,9 +39,22 @@ import {
   parseBytes,
   validateBundle,
   validateCreateInput,
+  validateHistoricalArtifactPlanAcceptance,
   validateInspectInput,
+  validateNativeReceipt,
   validatePublishInput,
 } from "./schema.js";
+
+export { publicationRelease as currentPublicationRelease } from "./release.js";
+export { maximumFileBytes as maximumPublicationFileBytes } from "./limits.js";
+
+export function readHistoricalSourceReceipt(bytes: Uint8Array) {
+  return parseBytes(bytes, validateNativeReceipt);
+}
+
+export function readHistoricalArtifactPlanAcceptance(bytes: Uint8Array) {
+  return parseBytes(bytes, validateHistoricalArtifactPlanAcceptance);
+}
 
 export type { CreateResult, InspectResult, PublishResult };
 export type CreateInput = Omit<CreateWireInput, "identityBytesBase64"> & {

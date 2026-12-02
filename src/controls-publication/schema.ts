@@ -18,6 +18,7 @@ import type {
   Record as NativeRecord,
   Policy,
   PolicySelector,
+  Receipt,
 } from "./generated/native-source-contract-1.js";
 import type {
   CreateResult,
@@ -31,6 +32,7 @@ import type {
   PublishWireInput,
 } from "./generated/publication-contract-1.js";
 import type { RuntimeConsistency } from "./generated/runtime-consistency-1.js";
+import type { NativeArtifactPlanAccepted } from "./generated/native-artifact-plan-acceptance-3.js";
 import { publicationSchemas } from "./generated/schemas.js";
 
 import { maximumInputBase64Characters, maximumInputBytes } from "./limits.js";
@@ -125,6 +127,13 @@ export const validateHostRegistrationInput =
 export const validatePolicy = requiredValidator<Policy>(
   `${nativeSchemaId}#/definitions/Policy`,
 );
+export const validateNativeReceipt = requiredValidator<Receipt>(
+  `${nativeSchemaId}#/definitions/Receipt`,
+);
+export const validateHistoricalArtifactPlanAcceptance =
+  requiredValidator<NativeArtifactPlanAccepted>(
+    "urn:academic-os:native-artifact-plan-acceptance:3",
+  );
 export const validatePolicySelector = requiredValidator<PolicySelector>(
   `${nativeSchemaId}#/definitions/PolicySelector`,
 );

@@ -162,6 +162,7 @@ const publication = catalogRole === "publication";
 const verification = catalogRole === "verification";
 const completedNativePrefix =
   genesis || namedRole || publication || verification;
+const maximumEnrolledNativeLedgerBytes = 32 * 1024 * 1024;
 const scopeKey = namedRole ? "namedPlacement" : catalogRole;
 const policy =
   catalogRole === "policy" ||
@@ -267,7 +268,7 @@ if (catalogEnrollment !== undefined) {
     (completedNativePrefix &&
       (!Number.isSafeInteger(enrollment.nativeLedgerBytes) ||
         enrollment.nativeLedgerBytes <= enrollment.starterBytes ||
-        enrollment.nativeLedgerBytes > 16 * 1024 * 1024 ||
+        enrollment.nativeLedgerBytes > maximumEnrolledNativeLedgerBytes ||
         !Number.isSafeInteger(enrollment.nativeLedgerEvents) ||
         enrollment.nativeLedgerEvents < 1 ||
         enrollment.nativeLedgerEvents > enrollment.nativeLedgerBytes ||

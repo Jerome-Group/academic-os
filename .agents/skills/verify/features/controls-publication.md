@@ -290,6 +290,7 @@ candidate, complete held ledger prefix, accepted template and ordered groups.
 Pin the template files and private approval directory to their physical
 identities. The installer supports six groups, up to 1,024 files per group,
 1 GiB per file, 4 GiB per group and a 4 MiB enrollment document.
+Signed approvals use the existing 8 MiB journal-record bound.
 
 Run `publication.mjs prepare-enrolled-named-placement --group <1-6>`.
 Compare exact source paths, accepted operation digests, body sizes and
@@ -309,6 +310,8 @@ the complete ledger. The generated head stays absent during placement.
 
 Build with `--catalog-publication-enrollment` for the fixed registered catalog,
 candidate, bundle digest and ordered set of up to six settled placement groups.
+The installer accepts a completed native ledger prefix through 32 MiB. The
+owner hashes bounded windows and verifies the exact byte and row counts.
 Run `publication.mjs inspect-enrolled-contract9-generation` to verify the
 installed scope and observe the initial head without effects. For a vacant head,
 this checks enrollment and custody. The publish command checks the full graph

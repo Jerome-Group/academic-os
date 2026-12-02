@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "27c52e6d59fb3669cf454097175947a5059d6787967c87e04a0df880fce99fa0",
+      ".agents/skills/control-publication/code-model-map.json": "a97361a4c87b6cc58401e5a1d8ebfa28f6d6976d967041dd528b917f83c77de5",
       ".agents/skills/control-publication/coverage.md": "cca4ed91a2f600257f29594dfd1f456908af1809a8a1a4191abea8cf6a321ce3",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -1307,7 +1307,7 @@
       ".agents/skills/control-publication/view.mjs": "97f34cec1749b5a134cf1ced753e0705dc461e182b4f283fe386774f74d6e774",
       "package.json": "d59f92e978848c9aad2c77175a4f02fa399d7b526e11861bc2e1b3c6eca071f2",
       "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
-      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143",
+      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-standalone.mjs": "33a973e8cce40c2e20dce6e0757cfb35524cce0184a900dbd46bc840ceb76ea4",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
@@ -1606,7 +1606,7 @@
       ".agents/skills/control-publication/external-catalog-named-placement-ignore-donor.cfg": "2fe768af02792ff34131538b74e9c826445cc802b9bb2cc11c4b434a846fa84a",
       ".agents/skills/control-publication/external-catalog-named-placement-view.mjs": "c4a9df49ab33181d151fbb5a83ed5e0d4b4de8ee54f9b6d7112ac6c1994d8978",
       ".agents/skills/control-publication/external-catalog-named-placement-chart.mmd": "e4b4f5e2c40ca56bdcb3b95dbb8c55b5c592bfb742b758e179e0cdeead0dd921",
-      "src/controls-publication/enrolled-named-placement.ts": "98ca80a233742f695d9e4479751f4586131b643f81af50b05b78413e755090be",
+      "src/controls-publication/enrolled-named-placement.ts": "84842bd318271b8e5dfbc3409dc9839c6bc2093102c0170bb34c4c4a0c449550",
       "src/naming/destinations.ts": "194411b9ee640ba873f02a7f00f90f2b5778a99f4b58eedb578d1c2a91255fe9",
       "src/controls-publication/enrolled-generated-publication.ts": "1e4e559fa8354288b97c39ee0eca48aec3ee3d7e60a156ec4b60b58f7ffde712",
       "src/controls-publication/enrolled-publication-runtime.ts": "e66530f0556cacdd764f35e5a39ac539e6b9f5214b83abcec8faccbeb3d53304",
@@ -2116,6 +2116,20 @@
       "src/controls-publication/native-named-placement.ts": "f7ed4bd8777bffafeb52e445495fa1c7b50e6fff5317b4fa2a2040f7ae7242e7",
       "src/controls-publication/native-source-reader.ts": "c18e003a40d5e7af54ad30ad02acf536a9bf1f61e1f81b6774f4defa8e2dab15",
       "test/controls-publication/native-named-placement-preparation.test.ts": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298"
+    }
+  },
+  "enrolledPlacementInputBoundsApplicability": {
+    "baseRevision": "19e5d79df56a96d9bc2191bb398eec953f352931",
+    "classification": "Enrolled approvals use the existing bounded journal-record reader. Larger exact ledger prefixes use the same streaming owner and retain exact scope, hash, row count and physical identity qualification.",
+    "previousBindings": {
+      ".agents/skills/control-publication/code-model-map.json": "27c52e6d59fb3669cf454097175947a5059d6787967c87e04a0df880fce99fa0",
+      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143",
+      "src/controls-publication/enrolled-named-placement.ts": "98ca80a233742f695d9e4479751f4586131b643f81af50b05b78413e755090be"
+    },
+    "currentBindings": {
+      ".agents/skills/control-publication/code-model-map.json": "a97361a4c87b6cc58401e5a1d8ebfa28f6d6976d967041dd528b917f83c77de5",
+      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
+      "src/controls-publication/enrolled-named-placement.ts": "84842bd318271b8e5dfbc3409dc9839c6bc2093102c0170bb34c4c4a0c449550"
     }
   }
 }

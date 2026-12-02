@@ -155,7 +155,7 @@
       "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143",
+      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
@@ -373,5 +373,15 @@
       "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
     },
     "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
+  },
+  "enrolledPlacementInputBoundsApplicability": {
+    "baseRevision": "19e5d79df56a96d9bc2191bb398eec953f352931",
+    "classification": "Enrolled approvals use the existing bounded journal-record reader. Larger exact ledger prefixes use the same streaming owner and retain exact scope, hash, row count and physical identity qualification.",
+    "previousBindings": {
+      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
+    },
+    "currentBindings": {
+      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf"
+    }
   }
 }

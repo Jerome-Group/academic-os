@@ -1,7 +1,8 @@
 export const title = "Canonical Context conformance";
 export function state(value) {
   if (value.phase === "observed") return "Controls observed";
-  if (value.structuralAudit) return "Mounted structure reported with partial coverage";
+  if (value.structuralAudit)
+    return "Mounted structure reported with partial coverage";
   if (value.scopedContext) return "Selected Terms and Decisions reported";
   return "Existing Context applicability";
 }

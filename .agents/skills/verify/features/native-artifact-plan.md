@@ -27,7 +27,8 @@ a verified `.DS_Store` desktop metadata file with a nonempty data fork of at lea
 Verify the historical desktop format against the donor independently. The compiler can check
 the exact basename, length and bound digest. It emits `archive-mount-artifact`, which retains
 the member and evidence without a target Module path. The native receipt and manifest retain
-the complete original data and metadata.
+the complete original data and metadata. Private control paths still use their reserved-control
+disposition.
 Use `unchanged-material` for a
 non-artifact file that should keep its exact relative path. Planned retained files and their
 parent directories participate in naming collisions. Keep source directories, including empty

@@ -279,6 +279,38 @@ test("archives explicit Finder metadata while preserving its bound membership an
   assert.equal((await compile(desktopInput)).stdout, archivedDesktop.stdout);
   assert.deepEqual(await readFile(join(sourceRoot, desktopPath)), desktopBytes);
 
+  const privateDesktop = {
+    ...desktop,
+    pathHex: pathHex(".academic-os/.DS_Store"),
+  };
+  const privateInput = packet([
+    ...directories,
+    ...markers,
+    directory(".academic-os"),
+    privateDesktop,
+  ]);
+  const privateDisposition = {
+    pathHex: privateDesktop.pathHex,
+    reason: "mount-artifact",
+    evidence: [...evidence],
+  };
+  privateInput.retain.push(privateDisposition);
+  await refuse(privateInput);
+  privateDisposition.reason = "reserved-control";
+  const privateArchive = await compile(privateInput);
+  assert.equal(privateArchive.exitCode, 0, privateArchive.stdout);
+  assert.deepEqual(
+    JSON.parse(privateArchive.stdout).plan.operations.find(
+      ({ source }: { source: { pathHex: string } }) =>
+        source.pathHex === privateDesktop.pathHex,
+    ),
+    {
+      kind: "archive-control",
+      source: privateDesktop,
+      evidence: [...evidence].sort(),
+    },
+  );
+
   assert.deepEqual(
     (await readdir(sourceRoot, { encoding: "buffer" })).sort(Buffer.compare),
     [Buffer.from(icon), Buffer.from("notes")],

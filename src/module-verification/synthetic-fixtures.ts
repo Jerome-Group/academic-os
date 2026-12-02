@@ -41,8 +41,17 @@ export function orderedSnapshot(packet: SnapshotPacket): SnapshotPacket {
     {
       ...packet,
       selectedFiles: selected,
-      observations: [...packet.observations].sort((a, b) =>
-        byPath(a.file, b.file),
+      observations: [...packet.observations].sort(
+        (a, b) =>
+          byPath(a.file, b.file) ||
+          Buffer.compare(
+            Buffer.from(a.reference.kind),
+            Buffer.from(b.reference.kind),
+          ) ||
+          Buffer.compare(
+            Buffer.from(a.reference.id),
+            Buffer.from(b.reference.id),
+          ),
       ),
       acceptedDecisions: [...packet.acceptedDecisions].sort((a, b) =>
         Buffer.compare(

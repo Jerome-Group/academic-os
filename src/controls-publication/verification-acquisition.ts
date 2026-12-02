@@ -1,15 +1,29 @@
-import { recordSelectorPath } from "../controls/authority-paths.js";
+import {
+  moduleHeadPath,
+  recordSelectorPath,
+} from "../controls/authority-paths.js";
 import { safeRelativePath } from "../controls/safe-relative-path.js";
 import type { PublicationContract_1_ByteBinding as Binding } from "../controls/generated/module-verification-1.js";
+import { readModuleHead } from "../controls/module-head.js";
 import { collisionKey } from "../naming/unicode.js";
-import { refuse } from "./failure.js";
+import { openCandidate } from "./candidate.js";
+import { digest, encodePublication, sha256, thawBytes } from "./codec.js";
+import { recover, refuse } from "./failure.js";
+import { readSettledNamedPlacement } from "./native-named-placement.js";
 import { nativeIntent, readVerifiedAdmission } from "./native-source-reader.js";
 import { PlanningAllocation } from "./native-source-framing.js";
 import { withPublicationOwner } from "./owner.js";
-import { validateNativeInspectInput } from "./schema.js";
-import type { PublicationStore } from "./store.js";
+import { pendingIntents } from "./publication.js";
+import {
+  completedReceipt,
+  currentHead,
+  planFor,
+} from "./publication-reader.js";
+import { validateInspectInput, validateNativeInspectInput } from "./schema.js";
+import { nativeValue, type PublicationStore } from "./store.js";
 
 type Acquisition = {
+  readonly owner: "module-acquisition" | "controls-publication";
   readonly handle: string;
   readonly receipt: Binding;
   readonly manifest: Binding;
@@ -44,7 +58,18 @@ function differs(
     expected.byteLength !== observed.byteLength ||
     expected.byteSha256 !== observed.byteSha256
   )
-    return { kind: "stale-input", subject, expected, observed };
+    return {
+      kind: "stale-input",
+      subject,
+      expected: {
+        byteLength: expected.byteLength,
+        byteSha256: expected.byteSha256,
+      },
+      observed: {
+        byteLength: observed.byteLength,
+        byteSha256: observed.byteSha256,
+      },
+    };
 }
 
 function rawKey(path: string): string {
@@ -55,8 +80,10 @@ function rawKey(path: string): string {
   );
 }
 
-function qualify(store: PublicationStore, input: Acquisition): Qualification {
-  store.guard();
+function qualifyNative(
+  store: PublicationStore,
+  input: Acquisition,
+): Qualification {
   const intent = nativeIntent(store, { candidateId: input.handle });
   const verified =
     intent && readVerifiedAdmission(store, intent, new PlanningAllocation());
@@ -123,12 +150,133 @@ function qualify(store: PublicationStore, input: Acquisition): Qualification {
   return { kind: "verified-acquisition" };
 }
 
-export async function qualifyVerificationAcquisition(input: Acquisition) {
+function qualifyGenerated(
+  store: PublicationStore,
+  input: Acquisition,
+): Qualification {
+  if (pendingIntents(store).length)
+    recover(
+      "uncertain-publication",
+      "A pending publication must settle before inspection.",
+    );
+  const candidate = openCandidate(store, input.handle);
+  const selector = recordSelectorPath.split("/").at(-1) ?? "";
   if (
-    !validateNativeInspectInput({
-      kind: "candidate",
-      candidateId: input.handle,
-    }) ||
+    nativeValue(store.native.observeAt(candidate.admin, store.name(selector)))
+      .kind !== "absent"
+  )
+    refuse(
+      "invalid-controls",
+      "The generated Module contains a competing Module Records selector.",
+    );
+  const selection = currentHead(store, candidate);
+  if (selection.kind !== "selected")
+    refuse(
+      "unknown-candidate",
+      "The generated candidate has no selected generation.",
+    );
+  const head = readModuleHead({
+    kind: "file",
+    path: moduleHeadPath,
+    bytes: thawBytes(selection.head),
+  });
+  if (head.kind !== "read" || head.value.contractVersion !== 9)
+    refuse(
+      "invalid-controls",
+      "Verification requires a selected Contract 9 generation.",
+    );
+  const intent = store
+    .records()
+    .find(
+      (record) =>
+        record.kind === "publication-intent" &&
+        record.receipt.candidateId === input.handle &&
+        record.receipt.selectedHead.generationId === selection.generationId,
+    );
+  if (intent?.kind !== "publication-intent")
+    refuse(
+      "unowned-output",
+      "The selected generation lacks a publication receipt.",
+    );
+  const plan = planFor(store, intent.requestId);
+  const receipt = completedReceipt(store, plan);
+  const manifest = plan.files.find(
+    (file) =>
+      file.kind === "generation" && file.path === head.value.generation.file,
+  );
+  if (
+    !receipt ||
+    !manifest ||
+    digest(receipt.selectedHead) !== digest(selection) ||
+    receipt.planDigest !== digest(plan) ||
+    digest(receipt.manifest) !== digest(plan.files)
+  )
+    refuse(
+      "unowned-output",
+      "Selected generation and completed publication receipt differ.",
+    );
+  const receiptBytes = encodePublication(receipt);
+  const changedReceipt = differs(
+    "generated-publication-receipt",
+    input.receipt,
+    {
+      byteLength: receiptBytes.byteLength,
+      byteSha256: sha256(receiptBytes),
+    },
+  );
+  if (changedReceipt) return changedReceipt;
+  const changedManifest = differs(
+    "selected-generation-manifest",
+    input.manifest,
+    manifest.bytes,
+  );
+  if (changedManifest) return changedManifest;
+
+  const files = new Map<string, Binding>(
+    plan.files.map(({ path, bytes }) => [path, bytes]),
+  );
+  // The selected generation also binds its separate, owner-verified terminal files.
+  for (const { requestId, settlementSha256 } of plan.namedArtifactPlacements ??
+    []) {
+    const placed = readSettledNamedPlacement(store, {
+      requestId,
+      expectedSettlementSha256: settlementSha256,
+    });
+    const path = placed.file.path.join("/");
+    if (placed.candidateId !== input.handle || files.has(path))
+      refuse(
+        "evidence-mismatch",
+        "A selected named placement is foreign or duplicates a publication file.",
+      );
+    files.set(path, placed.file.body);
+  }
+  for (const [path, expected] of input.files) {
+    const observed = files.get(path);
+    if (!observed)
+      refuse(
+        "evidence-mismatch",
+        "A requested Verification input is absent from the current selected publication.",
+      );
+    const changed = differs(path, expected, observed);
+    if (changed) return changed;
+  }
+  store.guard();
+  return { kind: "verified-acquisition" };
+}
+
+export async function qualifyVerificationAcquisition(input: Acquisition) {
+  const validSelector =
+    input.owner === "controls-publication"
+      ? validateInspectInput({
+          candidateId: input.handle,
+          selection: { kind: "current" },
+        })
+      : validateNativeInspectInput({
+          kind: "candidate",
+          candidateId: input.handle,
+        });
+  if (
+    !validSelector ||
     [...input.files.keys()].some(
       (path) => !path.isWellFormed() || !safeRelativePath(path),
     )
@@ -140,6 +288,11 @@ export async function qualifyVerificationAcquisition(input: Acquisition) {
   return withPublicationOwner({
     mutate: false,
     context: { exclusionPaths: [] },
-    run: (store) => qualify(store, input),
+    run: (store) => {
+      store.guard();
+      return input.owner === "controls-publication"
+        ? qualifyGenerated(store, input)
+        : qualifyNative(store, input);
+    },
   });
 }

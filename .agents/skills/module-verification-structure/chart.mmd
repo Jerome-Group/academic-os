@@ -7,18 +7,20 @@ stateDiagram-v2
   s2: Snapshot names a changed release
   s3: Installed fixture and release match
   s4: Held acquisition or scope differs
-  s5: Held acquisition and release match
-  s6: Snapshot has competing authorities
-  s7: Request refused
-  s8: Structural kit returned
-  s9: Export has changed
-  s10: Export matches the retained digest
-  s11: Structure confirmed
-  s12: Run packet names a different kit
-  s13: Detached execution authority present
-  s14: Detached execution authority unavailable
-  s15: Historical kit has structural scope
-  s16: Shared checks invoked
+  s5: Published generation or named custody differs
+  s6: Held acquisition and release match
+  s7: Selected publication and release match
+  s8: Snapshot has competing authorities
+  s9: Request refused
+  s10: Structural kit returned
+  s11: Export has changed
+  s12: Export matches the retained digest
+  s13: Structure confirmed
+  s14: Run packet names a different kit
+  s15: Detached execution authority present
+  s16: Detached execution authority unavailable
+  s17: Historical kit has structural scope
+  s18: Shared checks invoked
   [*] --> s0
   s0 --> s1: check snapshot authority
   s0 --> s2: check snapshot authority
@@ -26,21 +28,25 @@ stateDiagram-v2
   s0 --> s4: check snapshot authority
   s0 --> s5: check snapshot authority
   s0 --> s6: check snapshot authority
-  s1 --> s7: return compilation result
-  s2 --> s7: return compilation result
-  s3 --> s8: return compilation result
-  s4 --> s7: return compilation result
-  s5 --> s8: return compilation result
-  s6 --> s7: return compilation result
-  s8 --> s9: read extracted files
-  s8 --> s10: read extracted files
-  s9 --> s7: return structural result
-  s10 --> s11: return structural result
-  s11 --> s12: check run packet and fixed owner
-  s11 --> s13: check run packet and fixed owner
-  s11 --> s14: check run packet and fixed owner
-  s11 --> s15: check run packet and fixed owner
-  s12 --> s7: dispatch detached checks
-  s13 --> s16: dispatch detached checks
-  s14 --> s7: dispatch detached checks
-  s15 --> s7: dispatch detached checks
+  s0 --> s7: check snapshot authority
+  s0 --> s8: check snapshot authority
+  s1 --> s9: return compilation result
+  s2 --> s9: return compilation result
+  s3 --> s10: return compilation result
+  s4 --> s9: return compilation result
+  s5 --> s9: return compilation result
+  s6 --> s10: return compilation result
+  s7 --> s10: return compilation result
+  s8 --> s9: return compilation result
+  s10 --> s11: read extracted files
+  s10 --> s12: read extracted files
+  s11 --> s9: return structural result
+  s12 --> s13: return structural result
+  s13 --> s14: check run packet and fixed owner
+  s13 --> s15: check run packet and fixed owner
+  s13 --> s16: check run packet and fixed owner
+  s13 --> s17: check run packet and fixed owner
+  s14 --> s9: dispatch detached checks
+  s15 --> s18: dispatch detached checks
+  s16 --> s9: dispatch detached checks
+  s17 --> s9: dispatch detached checks

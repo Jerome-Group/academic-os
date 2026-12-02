@@ -92,6 +92,22 @@ acquisition compiler accepts supplied bytes. Local collector receipts,
 extractions, accepted judgments, execution, and the Operations acquisition
 surface require separate qualification.
 
+## Settled generated publication compilation
+
+Use the same host CLI and `acquisition-handle/1` with owner
+`controls-publication`. Bind the candidate ID, canonical settled publication
+receipt bytes and the exact selected generation file. Supply its selected
+files and retained dependencies. Direct observations may also use the exact
+files from the selected generation's owned named settlements. The owner
+checks the current head and physically rereads that terminal custody before
+compiling. A direct Artifact observation and its Evidence may share the
+exact same path and byte binding under distinct references.
+
+Exercise this route on the isolated named-placement publication fixture.
+Check exact generation binding, deterministic Artifact/Evidence co-reference,
+stale-manifest refusal and refusal after the terminal file changes. Observe an unchanged ledger across the compilation and
+refusals. Execution and evaluation acceptance remain separate.
+
 ## Owned check execution
 
 Use the same Node 24 installation. Install the accepted fixture manifest and

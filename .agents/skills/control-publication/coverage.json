@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "efcbdeb63195a10812d2873de2ac063a8a26b7f9dbc67996040acfb2a59a53b2",
+      ".agents/skills/control-publication/code-model-map.json": "a4f1f414a1afc302c6cc78ea374c516a1d0112b69f0743feee6f374eb94df2b3",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "b63b2a3fc6d7250c18878c8ca23dd218b959b7fa278364d37436e04faab59d8d",
+      "src/capabilities/catalog.ts": "6de3b0b3c7f3b9e2c0bd1ee00ab7c8573fe1e67b210fe21659a4877f8cedac54",
       "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1409,8 +1409,8 @@
       "src/controls/generated/module-head-1.d.ts": "d765c654feb00453dbf4ac55ab2bd7d1756f8986f12d4980e6bddaea91c57d77",
       "src/controls/generated/module-head-2.d.ts": "4d81629f1bfb8fbd86ab83fbb74a12ebee9ab7470a4ace1337ce61f5cadf5d64",
       "src/controls/generated/module-identity-1.d.ts": "21605c7a76379e678aba371b0f8449709dbb03a6b256bcc55e6302b3ae89d758",
-      "src/controls/generated/module-verification-1.d.ts": "d687bb65ddf98706524de1508e3f059ba718b96dec9f3e6d4c09170617a05b79",
-      "src/controls/generated/schemas.ts": "3139168064fea6c525ab351176e581b0e314d928d24a69346301a77d7c73f519",
+      "src/controls/generated/module-verification-1.d.ts": "47951ea78290c83b410b11d6db5027c32797d905aaaeb0d704993653671bd4f5",
+      "src/controls/generated/schemas.ts": "d18ed2cb451328c583fa265b21dad8fa0ed97028a0e0f9c1e8695d81cdb91efc",
       "src/controls/generated/supported-controls.ts": "6483e4935fe16e234e500911b9b21495d806de1b925b14f847e496f0d1125eb6",
       "src/controls/generated/verification-dependencies.ts": "f2f4528e9d26473fdd2d3306817d4648790e38a111a55789c8fc5e42566d4e7d",
       "src/controls/index.ts": "76e59c56f7b37372772a62c95931d25fdd245e01033ae6f25feabdee95ae563a",
@@ -1428,7 +1428,7 @@
       "src/controls/schemas/module-head-1.schema.json": "16c846c4e541bbe3d7757b1eed74cde542ece7a30fbb7a2df66e0d602a233e77",
       "src/controls/schemas/module-head-2.schema.json": "fef80423034ce068b067d12a62dcb07047676e53e62735b72bc370476a7ce001",
       "src/controls/schemas/module-identity-1.schema.json": "7e6c37c9e1acf44c911ff8cb4f2f24221f84532d2cccefbb76885d16df3b59ea",
-      "src/controls/schemas/module-verification-1.schema.json": "947a5cdf85808cf6ad67fd9c8bc2ca457038a92d5aa439549119cf1f6c98b1f4",
+      "src/controls/schemas/module-verification-1.schema.json": "3d8c8087c4da2a14cb70a78b3296a993bed67c15e26190b295717e9308507158",
       "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
       "src/controls/types.ts": "1b44e64016d5b013e65c0e40a30f479a857429979c58c6b9a60f587eb3bfa01c",
       "src/controls/validate-module-facts.ts": "d13e066d7bf7e23748182780986eaa0e326a783ff8274843ce657ebddfbcb1ad",
@@ -1562,7 +1562,7 @@
       "src/controls-publication/schemas/native-named-placement-3.schema.json": "f3c95c2a5183b8443a338e28dd397262d3f5ee90250208b150ac7c51946d7753",
       "test/controls-publication/named-artifact-controls.test.ts": "d743e25d9fa9b67b0e92467a1c3f08dc3584bb47ff93b7fc9e55b3614c9cecc2",
       "test/controls-publication/native-named-placement-contract.test.ts": "ae353ed8f4edf808f6a3fbd81a0b18f7454e8958f438739b1bf455f1d38efa51",
-      "test/controls-publication/native-named-placement-preparation.test.ts": "4ae27ba9ee7c107e50bab8160e858709f05a9f3e9e0b38f9d306b3bebe1fb555",
+      "test/controls-publication/native-named-placement-preparation.test.ts": "f1eaffc37f436dc61fa04960c84d4178e8a6a7968f88337dc41291d26d92fbbd",
       "test/controls-publication/native-named-placement-probe.ts": "414c95095105a597cd84e1f0f96fd92330341e4c1a9a9243a80a700a6f69fd5e",
       "test/controls-publication/native-named-placement-signer.test.ts": "2a3da3c5a470b26a8233d7062740d5b99ebd45bc0063720baba064c347d0e797"
     }
@@ -1602,6 +1602,36 @@
       "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
       "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
       "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
+    }
+  },
+  "heldSelectedVerificationCompilationApplicability": {
+    "baseRevision": "fdf2440e31032b5cddaa3fd20761f30d6e002d39",
+    "productRevision": "22e992de88197f2db40d1ffcd9aa6be30bda672a",
+    "scope": "Existing read-only owner qualifies the exact selected publication receipt, generation and singleton named terminal bodies before structural compilation. The frozen evaluator compatibility suite grants no new evaluation acceptance.",
+    "evidenceSha256": {
+      "final-held-compiled.tap": "8ba90b048d044e87152197d9edbd75055b7bb97f9ef29ee08892d5b3dd83a0b7",
+      "selected-compiler-receipt.json": "00ecf3a13ac0e09cac4060ed2b1475a5115853e75dc1fc09cfaf2c23905d0e5a",
+      "final-synthetic-structure.tap": "44e7379d027c219333a11d7f3c3ecb8c15c8f39b518a5a2ba0165e0d979714bf",
+      "final-frozen-evaluator.tap": "090f54fcb5b5fc498fda0f67aaf9a5a4b7cf70e85c6406e81f26865f4577d0a6",
+      "model-normal.log": "eaa8ce5b2488fefaa5aecc442e12fecb1353dbbcf6f0e8230a2cc8b369fb1163",
+      "model-unsettled-publication.log": "01ee04d88a529f4c4fcf7cf6bf02a074482fac01adf72017b2132d0871160ba7",
+      "final-verification-release.log": "b71ca2b67c91e47ad8e826cf414e44d2f0a7a00a36222309bb768a816d5a35c9"
+    },
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "b63b2a3fc6d7250c18878c8ca23dd218b959b7fa278364d37436e04faab59d8d",
+      "src/controls/generated/module-verification-1.d.ts": "d687bb65ddf98706524de1508e3f059ba718b96dec9f3e6d4c09170617a05b79",
+      "src/controls/generated/schemas.ts": "3139168064fea6c525ab351176e581b0e314d928d24a69346301a77d7c73f519",
+      "src/controls/schemas/module-verification-1.schema.json": "947a5cdf85808cf6ad67fd9c8bc2ca457038a92d5aa439549119cf1f6c98b1f4",
+      "test/controls-publication/native-named-placement-preparation.test.ts": "4ae27ba9ee7c107e50bab8160e858709f05a9f3e9e0b38f9d306b3bebe1fb555",
+      ".agents/skills/control-publication/code-model-map.json": "efcbdeb63195a10812d2873de2ac063a8a26b7f9dbc67996040acfb2a59a53b2"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "6de3b0b3c7f3b9e2c0bd1ee00ab7c8573fe1e67b210fe21659a4877f8cedac54",
+      "src/controls/generated/module-verification-1.d.ts": "47951ea78290c83b410b11d6db5027c32797d905aaaeb0d704993653671bd4f5",
+      "src/controls/generated/schemas.ts": "d18ed2cb451328c583fa265b21dad8fa0ed97028a0e0f9c1e8695d81cdb91efc",
+      "src/controls/schemas/module-verification-1.schema.json": "3d8c8087c4da2a14cb70a78b3296a993bed67c15e26190b295717e9308507158",
+      "test/controls-publication/native-named-placement-preparation.test.ts": "f1eaffc37f436dc61fa04960c84d4178e8a6a7968f88337dc41291d26d92fbbd",
+      ".agents/skills/control-publication/code-model-map.json": "a4f1f414a1afc302c6cc78ea374c516a1d0112b69f0743feee6f374eb94df2b3"
     }
   }
 }

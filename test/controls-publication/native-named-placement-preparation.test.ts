@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
 import {
   lstat,
@@ -10,10 +11,17 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import type {
+  CompileResult,
+  InstalledReleaseAnchor,
+  SnapshotPacket,
+} from "../../src/controls/generated/module-verification-1.js";
 import { readControls } from "../../src/controls/read-controls.js";
+import { validateSupportedModuleData } from "../../src/controls/schema-registry.js";
 import {
   digest,
   encodePublication,
+  freezeBytes,
   sha256,
   thawBytes,
 } from "../../src/controls-publication/codec.js";
@@ -29,6 +37,11 @@ import {
 } from "../../src/controls-publication/schema.js";
 import { compileNativeArtifactPlan } from "../../src/migration/native-artifact-plan/compile.js";
 import type { SourceMember } from "../../src/migration/native-artifact-plan/input.js";
+import {
+  binding,
+  logicalFile,
+  parseVerification,
+} from "../../src/module-verification/packets.js";
 import { compareNames } from "../../src/naming/unicode.js";
 import { artifact, request } from "../naming/fixtures.js";
 import { fixture, raw } from "./native-policy-fixture.js";
@@ -36,7 +49,7 @@ import { publicationFixture } from "./fixtures.js";
 
 test("prepares, authorizes and recovers one owned named subtree across both promotion barriers", {
   skip: process.platform !== "darwin",
-  timeout: 180_000,
+  timeout: 240_000,
 }, async (t) => {
   const f = await fixture("named-placement-preparation");
   t.diagnostic(`Retained named placement preparation fixture ${f.root}`);
@@ -440,11 +453,57 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   });
   assert.deepEqual(await readFile(f.ledger), finalLedger);
 
-  const { bundle } = publicationFixture();
+  const { bundle } = publicationFixture("Synthetic private controls", 2);
+  const namedEvidence = {
+    kind: "evidence",
+    id: `evidence:named-placement:${digest(solo.operation)}`,
+  } as const;
+  const anchor = parseVerification<InstalledReleaseAnchor>(
+    JSON.parse(
+      await readFile(
+        join(f.host, "src/module-verification/release/anchor.json"),
+        "utf8",
+      ),
+    ),
+    "InstalledReleaseAnchor",
+  );
+  const controls = bundle.controls.map((control) => {
+    if (control.role !== "verification") return control;
+    const value: unknown = JSON.parse(
+      Buffer.from(thawBytes(control.bytes)).toString("utf8"),
+    );
+    assert.ok(
+      validateSupportedModuleData(value) &&
+        value.role === "verification" &&
+        value.schemaVersion === 2,
+    );
+    return {
+      ...control,
+      bytes: freezeBytes(
+        encodePublication({
+          ...value,
+          runtime: anchor.release,
+          checks: [
+            ...value.checks,
+            {
+              kind: "artifact",
+              id: "verification-check:named-bytes",
+              artifact: {
+                kind: "artifact",
+                id: solo.operation.classification.id,
+              },
+              requiredSources: [namedEvidence],
+            },
+          ],
+        }),
+      ),
+    };
+  });
   const namedBundle = {
     ...bundle,
     $schema: "urn:academic-os:publication-bundle:4",
     schemaVersion: 4,
+    controls,
     namedArtifactPlacements: [
       {
         requestId: "one-named-placement",
@@ -556,10 +615,217 @@ test("prepares, authorizes and recovers one owned named subtree across both prom
   assert.equal((await lstat(finalFile, { bigint: true })).ino, stagedStat.ino);
   assert.deepEqual(await readFile(f.ledger), selectedLedger);
 
+  const verificationNode = process.versions.node.startsWith("24.")
+    ? process.execPath
+    : process.env.ACADEMIC_OS_VERIFICATION_NODE24;
+  const generation = current.files.find(({ kind }) => kind === "generation");
+  const preferences = namedBundle.dependencies.find(
+    ({ kind }) => kind === "shared-preferences",
+  );
+  const placedArtifact = placed.artifacts[0];
+  assert.ok(generation && preferences && placedArtifact);
+  const observation = logicalFile(
+    placedArtifact.path,
+    await readFile(finalFile),
+  );
+  const packet = parseVerification<SnapshotPacket>(
+    {
+      protocol: "module-verification-observation/1",
+      admission: {
+        kind: "acquisition-handle/1",
+        owner: "controls-publication",
+        handle: destinationCandidateId,
+        receipt: binding(encodePublication(report.receipt)),
+        manifest: binding(thawBytes(generation.bytes)),
+      },
+      scope: {
+        kind: "supplied-bytes",
+        limitations: ["Isolated synthetic generated publication."],
+      },
+      selectedFiles: current.files
+        .filter(({ kind }) => kind !== "retained-input")
+        .map(({ path, bytes }) => ({ path, content: bytes })),
+      observations: [
+        {
+          reference: { kind: "artifact", id: placedArtifact.id },
+          role: "artifact",
+          file: observation,
+          origin: {
+            kind: "direct",
+            binding: binding(thawBytes(observation.content)),
+          },
+        },
+        {
+          reference: namedEvidence,
+          role: "source",
+          file: observation,
+          origin: {
+            kind: "direct",
+            binding: binding(thawBytes(observation.content)),
+          },
+        },
+      ],
+      acceptedDecisions: [],
+      procedurePreferences: [
+        { path: preferences.path, content: preferences.bytes },
+      ],
+    },
+    "SnapshotPacket",
+  );
+  const admission = packet.admission;
+  assert.ok(admission.kind === "acquisition-handle/1");
+  const verificationInput = join(
+    f.root,
+    "inputs",
+    "published-verification.json",
+  );
+  async function compileSelected(input: SnapshotPacket, status: number) {
+    assert.ok(verificationNode);
+    await writeFile(verificationInput, encodePublication(input), {
+      mode: 0o600,
+    });
+    const result = spawnSync(
+      verificationNode,
+      [
+        join(f.host, "src/cli.js"),
+        "module",
+        "verification",
+        "compile",
+        "--input",
+        verificationInput,
+      ],
+      {
+        encoding: "utf8",
+        timeout: 60_000,
+        maxBuffer: 8 * 1024 * 1024,
+      },
+    );
+    assert.equal(
+      result.status,
+      status,
+      result.stderr || result.stdout.slice(0, 1024),
+    );
+    return parseVerification<CompileResult>(
+      JSON.parse(result.stdout),
+      "CompileResult",
+      false,
+    );
+  }
+  await t.test(
+    "compiles the exact current selected owner and named Artifact closure",
+    { skip: verificationNode === undefined },
+    async () => {
+      const compilation = await compileSelected(packet, 0);
+      assert.equal(compilation.kind, "compiled");
+      assert.deepEqual(
+        compilation.kit.plan.selectedHead,
+        binding(thawBytes(current.selection.head)),
+      );
+      assert.deepEqual(
+        compilation.kit.plan.selectedGeneration,
+        binding(thawBytes(generation.bytes)),
+      );
+      assert.deepEqual(compilation.kit.plan.prerequisites, []);
+      assert.deepEqual(
+        await compileSelected(
+          { ...packet, observations: packet.observations.toReversed() },
+          0,
+        ),
+        compilation,
+      );
+      const [artifactObservation, evidenceObservation] = packet.observations;
+      assert.ok(artifactObservation && evidenceObservation);
+      const contradictory = logicalFile(
+        observation.path,
+        "Contradictory supplied bytes.",
+      );
+      const conflicting = await compileSelected(
+        {
+          ...packet,
+          observations: [
+            artifactObservation,
+            {
+              ...evidenceObservation,
+              file: contradictory,
+              origin: {
+                kind: "direct",
+                binding: binding(thawBytes(contradictory.content)),
+              },
+            },
+          ],
+        },
+        2,
+      );
+      assert.equal(conflicting.kind, "refused");
+      assert.equal(conflicting.refusal.kind, "binding-mismatch");
+      assert.deepEqual(Object.keys(conflicting.refusal.observed).sort(), [
+        "byteLength",
+        "byteSha256",
+      ]);
+      const duplicate = await compileSelected(
+        { ...packet, observations: [artifactObservation, artifactObservation] },
+        2,
+      );
+      assert.equal(duplicate.kind, "refused");
+      assert.equal(duplicate.refusal.kind, "malformed-packet");
+      assert.match(
+        duplicate.refusal.diagnostics[0],
+        /Conflicting observation reference/u,
+      );
+      const wrongManifest = await compileSelected(
+        {
+          ...packet,
+          admission: {
+            ...admission,
+            kind: "acquisition-handle/1",
+            owner: "controls-publication",
+            manifest: binding(Buffer.alloc(0)),
+          },
+        },
+        2,
+      );
+      assert.equal(wrongManifest.kind, "refused");
+      assert.equal(wrongManifest.refusal.kind, "stale-input");
+      assert.equal(
+        wrongManifest.refusal.subject,
+        "selected-generation-manifest",
+      );
+      // The stale response contains only the expected and observed byte bindings.
+      assert.deepEqual(Object.keys(wrongManifest.refusal.observed).sort(), [
+        "byteLength",
+        "byteSha256",
+      ]);
+      assert.deepEqual(await readFile(f.ledger), selectedLedger);
+      const proof = {
+        scope: "isolated synthetic selected publication",
+        currentPublication: admission.receipt,
+        selectedHead: compilation.kit.plan.selectedHead,
+        selectedGeneration: compilation.kit.plan.selectedGeneration,
+        namedArtifact: binding(thawBytes(observation.content)),
+        exactArtifactEvidenceCoReference: true,
+        conflictingAndDuplicateReferencesRefused: true,
+        kit: compilation.kit.digest,
+        verificationRelease: compilation.kit.plan.runtimeRelease,
+        ledger: binding(selectedLedger),
+      };
+      await writeFile(
+        join(f.root, "selected-verification-receipt.json"),
+        encodePublication(proof),
+        { mode: 0o600, flag: "wx" },
+      );
+    },
+  );
+
   await writeFile(finalFile, Buffer.alloc(683_249, 9));
   const changed = inspect();
   assert.equal(changed.status, 2, changed.stdout + changed.stderr);
   assert.equal(JSON.parse(changed.stdout).code, "evidence-mismatch");
+  if (verificationNode) {
+    const staleCompilation = await compileSelected(packet, 2);
+    assert.equal(staleCompilation.kind, "refused");
+    assert.equal(staleCompilation.refusal.kind, "malformed-packet");
+    assert.match(staleCompilation.refusal.diagnostics[0], /evidence-mismatch/u);
+  }
   assert.deepEqual(await readFile(f.ledger), selectedLedger);
   for (const [sourcePath, originalBytes] of sourceBodies)
     assert.deepEqual(await readFile(join(f.source, sourcePath)), originalBytes);

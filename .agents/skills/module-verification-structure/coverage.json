@@ -3,19 +3,19 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/cli.ts": "6c6673f3d6c635ae265f2645445da82aba8b58da",
-    "src/controls/module-verification.ts": "042d61bdd3821fa3ba3702b13ee8cec07805dc10",
+    "src/controls/module-verification.ts": "2884c43a97cb4a698494740161aacaa849df0e7f",
     "src/module-verification/compile-command.ts": "bbbca6d84b942377dc74c6cf75e131cbd2144a05",
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
     "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
     "src/module-verification/execute-run.ts": "b4aa1698ef38bf12efb10deb02c6a2e70da3c535",
-    "src/module-verification/module.ts": "368bc75b115dbf62d2a62b6e59f468ea6ff2803a",
-    "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
+    "src/module-verification/module.ts": "d02dc11c97213dc228b8f7e1d862a57dcde86e10",
+    "src/module-verification/packets.ts": "d329b6728f23bfb37998bf63abbd2aea5b2bf24d",
     "src/module-verification/portable-entry.ts": "436123a05bfb7678798bca811f3b0563791da1e0",
     "src/module-verification/read-input.ts": "e5b79321ced59cadcf37b40cd20d373a73de6d5f",
     "src/module-verification/release.ts": "380a8eeec7a9e4ed2cb7d63de601b326d2d0354d",
     "src/module-verification/run-admission.ts": "6a8f9349c94eb8203711ddd767b6c55b3506624c",
     "src/module-verification/run-evidence.ts": "eb746264d217a8afac69ea43b9b945bf189a7784",
-    "src/module-verification/synthetic-fixtures.ts": "775b199be0d082006ce4a4d4561fbf84c7432afb",
+    "src/module-verification/synthetic-fixtures.ts": "27d2346e36dd00e28cfa29322cdc5484604f3acb",
     "src/module-verification/templates/skill.template.md": "14455eafccbc560d87df926fa2e6d560276b7512",
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
@@ -26,15 +26,19 @@
     "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
     "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
     "scripts/check-control-publication-imports.mjs": "fbe575c7aefdd0eee5bd3b8590817f11724e0abd",
-    "src/commands/module-verification-acquisition.ts": "41b2433be8785ef5fe10415b01bdf8a340d7c835",
+    "src/commands/module-verification-acquisition.ts": "742ed58cd9dfd507307d9e50404ff3529fbf67e1",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
     "src/controls-publication/native-source-reader.ts": "27ae026ee88e56926c706e4fd785048c66582089",
     "src/controls-publication/owner.ts": "ded8ba4b5283405e00acbda3ba9ea0c6c57c9971",
-    "src/controls-publication/verification-acquisition.ts": "77934c0fb73e7407b844f3ef95fb6947c27dd9cc",
-    "src/module-verification/templates/acquired-scope.template.md": "42fd052f1e349214e2ecaba11a0272f68ebb47a7",
+    "src/controls-publication/verification-acquisition.ts": "5dadeccb16c74002ede42afb2dbf39a9d78657b6",
+    "src/module-verification/templates/acquired-scope.template.md": "f27f09f9b76de8b0f0bcee758d40eb43b659ec01",
     "src/module-verification/templates/synthetic-scope.template.md": "959a06623ccc421ebe11094376bcaec10b873c7d",
     "test/controls-publication/native-policy-fixture.ts": "cb6aa9abbaa2870c9f300a9502c8f469392c1071",
-    "test/controls-publication/verification-acquisition.test.ts": "9ac89ceefd9f74c485715937bd703f7defc36455"
+    "test/controls-publication/verification-acquisition.test.ts": "9ac89ceefd9f74c485715937bd703f7defc36455",
+    "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
+    "src/controls-publication/native-named-placement.ts": "0a1ea13380319b81b0b0ba06d196c1211311bb76",
+    "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
+    "test/controls-publication/native-named-placement-preparation.test.ts": "864203d3af9d4490e656089ab1d0f9c2e153fafb"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -100,6 +104,38 @@
       "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
       "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
       "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
+    }
+  },
+  "heldSelectedVerificationCompilationApplicability": {
+    "baseRevision": "fdf2440e31032b5cddaa3fd20761f30d6e002d39",
+    "productRevision": "22e992de88197f2db40d1ffcd9aa6be30bda672a",
+    "scope": "Existing read-only owner qualifies the exact selected publication receipt, generation and singleton named terminal bodies before structural compilation. The frozen evaluator compatibility suite grants no new evaluation acceptance.",
+    "evidenceSha256": {
+      "final-held-compiled.tap": "8ba90b048d044e87152197d9edbd75055b7bb97f9ef29ee08892d5b3dd83a0b7",
+      "selected-compiler-receipt.json": "00ecf3a13ac0e09cac4060ed2b1475a5115853e75dc1fc09cfaf2c23905d0e5a",
+      "final-synthetic-structure.tap": "44e7379d027c219333a11d7f3c3ecb8c15c8f39b518a5a2ba0165e0d979714bf",
+      "final-frozen-evaluator.tap": "090f54fcb5b5fc498fda0f67aaf9a5a4b7cf70e85c6406e81f26865f4577d0a6",
+      "model-normal.log": "eaa8ce5b2488fefaa5aecc442e12fecb1353dbbcf6f0e8230a2cc8b369fb1163",
+      "model-unsettled-publication.log": "01ee04d88a529f4c4fcf7cf6bf02a074482fac01adf72017b2132d0871160ba7",
+      "final-verification-release.log": "b71ca2b67c91e47ad8e826cf414e44d2f0a7a00a36222309bb768a816d5a35c9"
+    },
+    "previousBindings": {
+      "src/commands/module-verification-acquisition.ts": "41b2433be8785ef5fe10415b01bdf8a340d7c835",
+      "src/controls-publication/verification-acquisition.ts": "77934c0fb73e7407b844f3ef95fb6947c27dd9cc",
+      "src/controls/module-verification.ts": "042d61bdd3821fa3ba3702b13ee8cec07805dc10",
+      "src/module-verification/module.ts": "368bc75b115dbf62d2a62b6e59f468ea6ff2803a",
+      "src/module-verification/packets.ts": "552c936eeabb7da29fdd2999c15f83e2a9ab9996",
+      "src/module-verification/synthetic-fixtures.ts": "775b199be0d082006ce4a4d4561fbf84c7432afb",
+      "src/module-verification/templates/acquired-scope.template.md": "42fd052f1e349214e2ecaba11a0272f68ebb47a7"
+    },
+    "currentBindings": {
+      "src/commands/module-verification-acquisition.ts": "742ed58cd9dfd507307d9e50404ff3529fbf67e1",
+      "src/controls-publication/verification-acquisition.ts": "5dadeccb16c74002ede42afb2dbf39a9d78657b6",
+      "src/controls/module-verification.ts": "2884c43a97cb4a698494740161aacaa849df0e7f",
+      "src/module-verification/module.ts": "d02dc11c97213dc228b8f7e1d862a57dcde86e10",
+      "src/module-verification/packets.ts": "d329b6728f23bfb37998bf63abbd2aea5b2bf24d",
+      "src/module-verification/synthetic-fixtures.ts": "27d2346e36dd00e28cfa29322cdc5484604f3acb",
+      "src/module-verification/templates/acquired-scope.template.md": "f27f09f9b76de8b0f0bcee758d40eb43b659ec01"
     }
   }
 }

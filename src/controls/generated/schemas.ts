@@ -5253,7 +5253,9 @@ export const controlSchemas = [
                 additionalProperties: false,
                 properties: {
                   kind: { const: "acquisition-handle/1" },
-                  owner: { const: "module-acquisition" },
+                  owner: {
+                    enum: ["module-acquisition", "controls-publication"],
+                  },
                   handle: { type: "string", minLength: 1 },
                   receipt: { $ref: "#/definitions/ByteBinding" },
                   manifest: { $ref: "#/definitions/ByteBinding" },

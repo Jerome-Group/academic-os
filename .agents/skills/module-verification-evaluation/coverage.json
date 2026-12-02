@@ -3,7 +3,7 @@
   "sourceHashes": {
     "src/capabilities/checks.ts": "dae26fc648fad999f0a746930ac911380f983735bf755d078d8fd060ef2a73c0",
     "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
-    "src/controls/schemas/module-verification-1.schema.json": "947a5cdf85808cf6ad67fd9c8bc2ca457038a92d5aa439549119cf1f6c98b1f4",
+    "src/controls/schemas/module-verification-1.schema.json": "3d8c8087c4da2a14cb70a78b3296a993bed67c15e26190b295717e9308507158",
     "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
     "src/module-verification/evaluation-bytes.ts": "edfa4316dab30e2db8689421fd2c301173013e2f4aed9ce54523a551c1bb0f39",
     "src/module-verification/evaluation-checkers.ts": "1416fd182fcbe0043f510129cc26e755d5d4b1438016d800711e6ef991cc70b6",
@@ -14,5 +14,25 @@
     "src/module-verification/fixed-acceptance-files.ts": "a9293d4cb0b7b587f0926023a990a18ebaee8ed35da6b5985e1fdd583347f70d",
     "test/module-verification/evaluation-invocation.test.ts": "e02c91324b1617a54bd5809782aad4f3705b98981e15e5ab9c04c4b5e774aceb",
     "test/module-verification/evaluation-trials.test.ts": "8137fa069fd48470ca05cdb4e3c0b3f17b83f68e8618b700eaf5d9f62ffe7708"
+  },
+  "heldSelectedVerificationCompilationApplicability": {
+    "baseRevision": "fdf2440e31032b5cddaa3fd20761f30d6e002d39",
+    "productRevision": "22e992de88197f2db40d1ffcd9aa6be30bda672a",
+    "scope": "Existing read-only owner qualifies the exact selected publication receipt, generation and singleton named terminal bodies before structural compilation. The frozen evaluator compatibility suite grants no new evaluation acceptance.",
+    "evidenceSha256": {
+      "final-held-compiled.tap": "8ba90b048d044e87152197d9edbd75055b7bb97f9ef29ee08892d5b3dd83a0b7",
+      "selected-compiler-receipt.json": "00ecf3a13ac0e09cac4060ed2b1475a5115853e75dc1fc09cfaf2c23905d0e5a",
+      "final-synthetic-structure.tap": "44e7379d027c219333a11d7f3c3ecb8c15c8f39b518a5a2ba0165e0d979714bf",
+      "final-frozen-evaluator.tap": "090f54fcb5b5fc498fda0f67aaf9a5a4b7cf70e85c6406e81f26865f4577d0a6",
+      "model-normal.log": "eaa8ce5b2488fefaa5aecc442e12fecb1353dbbcf6f0e8230a2cc8b369fb1163",
+      "model-unsettled-publication.log": "01ee04d88a529f4c4fcf7cf6bf02a074482fac01adf72017b2132d0871160ba7",
+      "final-verification-release.log": "b71ca2b67c91e47ad8e826cf414e44d2f0a7a00a36222309bb768a816d5a35c9"
+    },
+    "previousBindings": {
+      "src/controls/schemas/module-verification-1.schema.json": "947a5cdf85808cf6ad67fd9c8bc2ca457038a92d5aa439549119cf1f6c98b1f4"
+    },
+    "currentBindings": {
+      "src/controls/schemas/module-verification-1.schema.json": "3d8c8087c4da2a14cb70a78b3296a993bed67c15e26190b295717e9308507158"
+    }
   }
 }

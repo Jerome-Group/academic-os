@@ -54,7 +54,7 @@ function renderVerificationInstructions(
             : check.kind === "assessment" || check.kind === "mathematics"
               ? "A contract check cannot establish correctness. Derive a separate review from the exact allowed sources. Preserve uncertainty and evidence strength. Individual context acceptance and protocol evaluation are separate prerequisites."
               : source === "acquired"
-                ? "The structural kit binds the exact supplied bytes checked against the held native acquisition. Execution requires separate authority."
+                ? "The structural kit binds the exact supplied bytes checked by their held acquisition or publication owner. Execution requires separate authority."
                 : "The result applies only to the exact supplied synthetic observation closure. Preserve all raw evidence and refusals.",
       }),
     ),

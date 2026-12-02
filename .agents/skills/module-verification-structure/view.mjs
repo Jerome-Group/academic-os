@@ -16,18 +16,21 @@ export function state({
       return "Caller names its own fixture";
     if (entry === "acquired" && acquired !== "matched")
       return "Held acquisition or scope differs";
+    if (entry === "publication" && acquired !== "settled-current")
+      return "Published generation or named custody differs";
     if (authority !== "generated") return "Snapshot has competing authorities";
     if (release !== "matching") return "Snapshot names a changed release";
-    return entry === "acquired"
-      ? "Held acquisition and release match"
-      : "Installed fixture and release match";
+    if (entry === "acquired") return "Held acquisition and release match";
+    if (entry === "publication")
+      return "Selected publication and release match";
+    return "Installed fixture and release match";
   }
   if (phase === "KitRead")
     return kit === "matching"
       ? "Export matches the retained digest"
       : "Export has changed";
   if (phase === "DriveObserved") {
-    if (entry === "acquired") return "Historical kit has structural scope";
+    if (entry !== "synthetic") return "Historical kit has structural scope";
     if (runKit !== "matching") return "Run packet names a different kit";
     return driveAuthority === "installed"
       ? "Detached execution authority present"

@@ -313,6 +313,20 @@ export interface PublicationNative {
     length: number;
     sha256: string;
   }): NativeResult<undefined>;
+  preserveFixtureNamedPlacementMetadata?(input: {
+    interval: MutationInterval;
+    source: NamedPlacementDonor;
+    file: RegularHandle;
+    expectedObject: ObjectIdentity;
+    length: number;
+    sha256: string;
+    modifiedNs: string;
+    targetGid: number;
+    attributes: {
+      quarantine: { byteLength: number; sha256: string };
+      lastUse: { byteLength: number; sha256: string };
+    };
+  }): NativeResult<number>;
   readBounded(input: {
     file: RegularHandle;
     maximumBytes: number;

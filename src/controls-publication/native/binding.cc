@@ -203,7 +203,32 @@ napi_value anchorValue(napi_env env, const std::shared_ptr<Anchor>& value) {
   put(env, result, "ancestry", claims);
   return wrap(env, value, anchorTag, result);
 }
-const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded", "bindSourceSync", "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync", "createAliasSync", "restoreMetadataEpochSync", "beginScanSync", "readScanWindowSync", "closeScanSync", "closeSourceSync", "closePayloadSync", "payloadBarrierSync", "openAdmittedSourceSync", "expireReadOwnerSync", "acquisitionHeadroomSync","requireExactDirectoryMembers","observeNamedPlacementFile","setNamedPlacementTime","requireNamedPlacementHash","copyNamedPlacementData","requireNamedPlacementChildren"};
+NamedPlacementDonor namedPlacementDonor(napi_env env, napi_value donor) {
+  auto path = get(env, donor, "path");
+  uint32_t count;
+  check(napi_get_array_length(env, path, &count));
+  if (count == 0 || count > 5) fail("unsafe-ancestry");
+  bool provenance;
+  check(napi_get_value_bool(env, get(env, donor, "ambientProvenance"), &provenance));
+  auto part = [&](napi_value value, std::string rawName) -> NamedPlacementDonorPart {
+    return {std::move(rawName), identity(env, get(env, value, "object")),
+      offset(env, get(env, value, "mode")), offset(env, get(env, value, "gid")),
+      string(env, get(env, value, "modifiedNs")), string(env, get(env, value, "changedNs"))};
+  };
+  NamedPlacementDonor source{
+    directory(env, get(env, donor, "envelope")), part(get(env, donor, "root"), "payload"), {}, provenance};
+  for (uint32_t i = 0; i < count; ++i) {
+    napi_value value;
+    check(napi_get_element(env, path, i, &value));
+    source.path.push_back(part(value, name(env, get(env, value, "name"))));
+  }
+  return source;
+}
+const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded", "bindSourceSync", "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync", "createAliasSync", "restoreMetadataEpochSync", "beginScanSync", "readScanWindowSync", "closeScanSync", "closeSourceSync", "closePayloadSync", "payloadBarrierSync", "openAdmittedSourceSync", "expireReadOwnerSync", "acquisitionHeadroomSync","requireExactDirectoryMembers","observeNamedPlacementFile","setNamedPlacementTime","requireNamedPlacementHash","copyNamedPlacementData","requireNamedPlacementChildren",
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+  "preserveFixtureNamedPlacementMetadata",
+#endif
+};
 napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args) {
   auto input = argc ? args[0] : undefined(env);
   switch (operation) {
@@ -461,27 +486,9 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       return undefined(env);
     }
     case 47: {
-      auto donor = get(env, input, "source");
-      auto path = get(env, donor, "path");
-      uint32_t count;
-      check(napi_get_array_length(env, path, &count));
-      if (count == 0 || count > 5) fail("unsafe-ancestry");
-      bool provenance;
-      check(napi_get_value_bool(env, get(env, donor, "ambientProvenance"), &provenance));
-      auto part = [&](napi_value value, std::string rawName) -> NamedPlacementDonorPart {
-        return {std::move(rawName), identity(env, get(env, value, "object")),
-          offset(env, get(env, value, "mode")), offset(env, get(env, value, "gid")),
-          string(env, get(env, value, "modifiedNs")), string(env, get(env, value, "changedNs"))};
-      };
-      NamedPlacementDonor source{
-        directory(env, get(env, donor, "envelope")), part(get(env, donor, "root"), "payload"), {}, provenance};
-      for (uint32_t i = 0; i < count; ++i) {
-        napi_value value;
-        check(napi_get_element(env, path, i, &value));
-        source.path.push_back(part(value, name(env, get(env, value, "name"))));
-      }
       copyNamedPlacementData(interval(env, input),
-          source, regular(env, get(env, input, "file")),
+          namedPlacementDonor(env, get(env, input, "source")),
+          regular(env, get(env, input, "file")),
           identity(env, get(env, input, "expectedObject")), offset(env, get(env, input, "length")),
           string(env, get(env, input, "sha256")));
       return undefined(env);
@@ -503,6 +510,22 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       requireNamedPlacementChildren(parent, children);
       return undefined(env);
     }
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+    case 49: {
+      const auto attributes = get(env, input, "attributes");
+      const auto value = [&](const char* field) -> PairedNamedPlacementValue {
+        const auto expected = get(env, attributes, field);
+        return {offset(env, get(env, expected, "byteLength")),
+                string(env, get(env, expected, "sha256"))};
+      };
+      return number(env, preserveFixtureNamedPlacementMetadata(
+          interval(env, input), namedPlacementDonor(env, get(env, input, "source")),
+          regular(env, get(env, input, "file")), identity(env, get(env, input, "expectedObject")),
+          offset(env, get(env, input, "length")), string(env, get(env, input, "sha256")),
+          string(env, get(env, input, "modifiedNs")), offset(env, get(env, input, "targetGid")),
+          value("quarantine"), value("lastUse")));
+    }
+#endif
     default: fail("io");
   }
 }
@@ -512,7 +535,11 @@ napi_value dispatch(napi_env env, napi_callback_info info) {
   size_t operation = reinterpret_cast<uintptr_t>(data);
   try {
     ActiveCall active;
-    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+      1,
+#endif
+    };
     static_assert(sizeof arities / sizeof *arities == sizeof operations / sizeof *operations);
     if (argc != arities[operation]) fail("unsafe-ancestry");
     napi_value value = invoke(env, operation, argc, args);

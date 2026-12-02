@@ -126,6 +126,18 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                            const std::shared_ptr<Handle>& file,
                            const Identity& expected, const struct timespec& modified);
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+struct PairedNamedPlacementValue {
+  size_t byteLength;
+  std::string sha256;
+};
+size_t preserveFixtureNamedPlacementMetadata(
+    const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
+    const std::shared_ptr<Handle>& target, const Identity& expected,
+    size_t length, const std::string& digest, const std::string& modifiedNs, size_t targetGid,
+    const PairedNamedPlacementValue& quarantine,
+    const PairedNamedPlacementValue& lastUse);
+#endif
 std::shared_ptr<Anchor> realAccount();
 std::shared_ptr<Handle> privateDirectory(const std::string& path);
 std::shared_ptr<Anchor> resolveAnchor();

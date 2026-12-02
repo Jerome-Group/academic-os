@@ -470,9 +470,10 @@ std::pair<Observation, bool> observeNamedPlacementFile(
 }
 
 static bool insideNamedPlacementStage(const std::shared_ptr<Interval>& interval,
-                                      const std::shared_ptr<Handle>& file) {
+                                      const std::shared_ptr<Handle>& file,
+                                      size_t maximumDepth = 5) {
   auto stage = file;
-  for (size_t depth = 1; depth <= 5 && stage; ++depth, stage = stage->parent) {
+  for (size_t depth = 1; depth <= maximumDepth && stage; ++depth, stage = stage->parent) {
     const auto staging = stage->parent;
     const auto nameSpace = staging ? staging->parent : nullptr;
     if (staging && staging->name == "staging" && nameSpace &&
@@ -749,7 +750,7 @@ size_t preserveFixtureNamedPlacementMetadata(
       quarantine.byteLength > fixtureMaximumAttribute || lastUse.byteLength != 16)
     fail("unsupported-representation");
   const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
-  if (target->parent->name != "staging" ||
+  if (!insideNamedPlacementStage(interval, target, 1) ||
       source.path.back().modifiedNs != modifiedNs) fail("unsafe-ancestry");
   guardInterval(interval, target->parent);
   const auto donor = [&] {

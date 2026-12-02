@@ -29,6 +29,7 @@ const {
   await load("codec.js");
 const {
   PublicationFailure,
+  refuse,
 }: typeof import("../../src/controls-publication/failure.js") =
   await load("failure.js");
 const {
@@ -171,6 +172,11 @@ async function stagePair() {
     if (action === "seed") {
       assert.equal(staged.length, 0);
     } else {
+      if (staged.length === 0)
+        refuse(
+          "unowned-output",
+          "No fixture stage belongs to this signed approval.",
+        );
       assert.equal(staged.length, 3);
       assert.ok(
         reserve?.kind === "stage-reserved" &&

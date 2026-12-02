@@ -509,6 +509,29 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   assert.deepEqual(await epoch(), settledPair);
   assert.deepEqual(await readFile(f.ledger), stagedLedger);
   assert.deepEqual(await readdir(target), scaffold);
+  const stagingNames = await readdir(join(catalog, "staging"));
+  for (const [requestId, code] of [
+    ["another-paired-donor", "unowned-output"],
+    [digest(signed), "request-conflict"],
+  ] as const) {
+    const otherApproval = join(
+      f.root,
+      "inputs",
+      `${code}-paired-approval.json`,
+    );
+    await writeFile(
+      otherApproval,
+      encodePublication(signedPairedPacket({ ...pairedBinding, requestId })),
+      { mode: 0o600 },
+    );
+    const result = qualify(otherApproval, "mirror");
+    assert.equal(result.status, 2, result.stdout + result.stderr);
+    assert.equal(JSON.parse(result.stdout).code, code);
+    assert.deepEqual(await epoch(), settledPair);
+    assert.deepEqual(await readFile(f.ledger), stagedLedger);
+    assert.deepEqual(await readdir(join(catalog, "staging")), stagingNames);
+    assert.deepEqual(await readdir(target), scaffold);
+  }
   const retainedDonor = join(
     catalog,
     "native-sources",

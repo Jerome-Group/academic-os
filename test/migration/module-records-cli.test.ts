@@ -6,6 +6,7 @@ import {
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -111,7 +112,7 @@ test("previews an unadmitted canonical Definition from exact legacy bytes", asyn
 structure:
   tutorials: {layout: grouped, groups: [G1, G2], evidence: [historical]}
   assessments:
-    quizzes: {enabled: false}
+    quizzes: {enabled: false, evidence: []}
     tests: {enabled: unknown}
     assignments: {enabled: false}
   projects: {enabled: false}
@@ -136,7 +137,7 @@ exceptions: []
   const identityBytes = JSON.stringify(identity);
   await writeFile(sourcePath, source);
   await writeFile(identityPath, identityBytes);
-  const preview = () =>
+  const preview = (observedIdentity = identityPath) =>
     runCli(
       "migration",
       "records",
@@ -146,7 +147,7 @@ exceptions: []
       "--source-sha256",
       hash(source),
       "--identity",
-      identityPath,
+      observedIdentity,
       "--json",
     );
   const first = await preview();
@@ -158,6 +159,7 @@ exceptions: []
   assert.equal(result.source.sha256, hash(source));
   assert.equal(result.source.hasComments, true);
   assert.equal(result.identitySha256, hash(identityBytes));
+  assert.deepEqual(result.identity, identity);
   assert.equal(result.definition.$schema, "urn:academic-os:module-data:1");
   assert.equal(result.definition.role, "definition");
   assert.equal(result.definition.module, identity.module);
@@ -191,6 +193,18 @@ exceptions: []
     ),
   );
   assert.equal((await preview()).stdout, first.stdout);
+  const alias = join(module, "identity-parent-alias");
+  await symlink(module, alias);
+  assert.equal(
+    (await preview(join(alias, "identity.json"))).stdout,
+    first.stdout,
+  );
+  assert.ok(
+    result.unresolvedCitationLinks.some(
+      (link: { field: string; ids: string[] }) =>
+        link.field === "structure.assessments.quizzes" && link.ids.length === 0,
+    ),
+  );
   assert.deepEqual(await readdir(admin), ["10 Module Definition.yaml"]);
   assert.equal(await readFile(sourcePath, "utf8"), source);
   assert.equal(await readFile(identityPath, "utf8"), identityBytes);

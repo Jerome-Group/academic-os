@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -73,10 +74,16 @@ async function printCanonicalDefinition(
   json: boolean,
 ) {
   const identity = resolve(input.identity);
+  const observeIdentity = async () => {
+    const parent = await realpath(dirname(identity)).catch(() => undefined);
+    return parent === undefined
+      ? []
+      : observeControlFiles(parent, [basename(identity)]);
+  };
   const observe = () =>
     Promise.all([
       observeControlFiles(input.root, canonicalDefinitionPreviewPaths),
-      observeControlFiles(dirname(identity), [basename(identity)]),
+      observeIdentity(),
     ]);
   const [files, identityFiles] = await observe();
   const observedIdentity = identityFiles[0];

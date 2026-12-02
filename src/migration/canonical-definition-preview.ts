@@ -140,6 +140,7 @@ export function projectCanonicalDefinition(input: {
       contractVersion,
       hasComments: projected.sourceHasComments,
     },
+    identity: identity.value,
     identitySha256: sha256(input.identityBytes),
     definition,
     definitionSha256: digest(definition),
@@ -173,7 +174,7 @@ function projectFields(
   const citationLinks: { field: string; ids: string[] }[] = [];
   const cite = (field: string, value: Record<string, unknown>) => {
     if (value.evidence === undefined) return;
-    if (!strings(value.evidence) || value.evidence.length === 0)
+    if (!strings(value.evidence))
       throw new Error("Invalid legacy citation references.");
     citationLinks.push({ field, ids: value.evidence });
   };

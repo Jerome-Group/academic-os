@@ -55,7 +55,8 @@ the exported kit outside its source checkout. Verify the runner size and SHA-256
 against the independently retained release anchor before invoking Node. Check the compiler returns the same
 kit on a reordered snapshot, and that the doctor agrees on the exact file and plan
 bindings. Read the exported assessment and mathematical review instructions
-for source-bound check applicability, ordered qualitative levels, proof
+for a visible unofficial label beside qualitative rubric judgments and numeric
+estimates, source-bound check applicability, ordered qualitative levels, proof
 review without a grading source and separate judgment of a conditional
 review method and its application. Keep the compiled claim to kit structure. Executed feature checks,
 assessment and mathematical judgment, and candidate readiness require separate
@@ -181,6 +182,10 @@ Install the standalone package with `--catalog-verification-enrollment`.
 Bind the registered catalog, completed ledger, selected head, receipt and
 manifest, the exact Verification release, and a separate private evidence
 directory. Use Node 24 for both commands.
+Read the compiled kit's verification skill. Require its fixed selected
+publication instructions to name this enrolled standalone route, its exact
+snapshot and kit, and its separate evidence directory. The host CLI route
+remains documented for held native acquisitions.
 
 ```sh
 node publication.mjs compile-enrolled-verification --input "$aos_snapshot"

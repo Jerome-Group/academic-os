@@ -37,6 +37,7 @@ for (let i = 0; i < args.length; i += 2) {
       "--catalog-acquisition-enrollment",
       "--catalog-genesis-enrollment",
       "--catalog-named-placement-enrollment",
+      "--catalog-publication-enrollment",
       "--output",
       "--headers",
     ].includes(key) ||
@@ -140,6 +141,7 @@ const selectedCatalogRoles = [
   ["acquisition", "--catalog-acquisition-enrollment"],
   ["genesis", "--catalog-genesis-enrollment"],
   ["named-placement", "--catalog-named-placement-enrollment"],
+  ["publication", "--catalog-publication-enrollment"],
 ].filter(([, option]) => options.has(option));
 if (selectedCatalogRoles.length > 1)
   throw new Error("Choose one distinct external catalog role.");
@@ -154,7 +156,9 @@ const namedRole = catalogRole === "named-placement";
 const maximumEnrolledNamedInputBytes = 4 * 1024 * 1024;
 const maximumEnrolledNamedLeafBytes = 1024 * 1024 * 1024;
 const maximumEnrolledNamedGroupBytes = 4 * maximumEnrolledNamedLeafBytes;
-const completedNativePrefix = genesis || namedRole;
+const publication = catalogRole === "publication";
+const completedNativePrefix = genesis || namedRole || publication;
+const scopeKey = namedRole ? "namedPlacement" : catalogRole;
 const policy =
   catalogRole === "policy" ||
   catalogRole === "policy-plan" ||
@@ -265,9 +269,8 @@ if (catalogEnrollment !== undefined) {
         enrollment.nativeLedgerEvents > enrollment.nativeLedgerBytes ||
         !Number.isSafeInteger(enrollment.namespaceInitialLinks) ||
         enrollment.namespaceInitialLinks < 1 ||
-        !enrollment[genesis ? "genesis" : "namedPlacement"] ||
-        typeof enrollment[genesis ? "genesis" : "namedPlacement"] !==
-          "object")) ||
+        !enrollment[scopeKey] ||
+        typeof enrollment[scopeKey] !== "object")) ||
     enrollment.version !== 1 ||
     paths.some(
       (key) =>
@@ -538,6 +541,155 @@ if (catalogEnrollment !== undefined) {
       `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_EVENTS=${enrollment.nativeLedgerEvents}`,
     );
     pins.NATIVE_LEDGER = enrollment.nativeLedgerSha256;
+  }
+  if (publication) {
+    const { validateHostRegistrationInput } = await import(
+      "../dist/src/controls-publication/schema.js"
+    );
+    const { locator } = await import(
+      "../dist/src/controls-publication/host-deployment-inputs.js"
+    );
+    const registration = enrollment.recipe.registration;
+    if (!validateHostRegistrationInput(registration) || registration.configurations.length !== 1)
+      throw new Error("Publication requires the fixed enrolled deployment configuration.");
+    const [configuration] = registration.configurations;
+    locator(configuration);
+    pins.PUBLICATION_DEPLOYMENT_LOCATOR = configuration;
+    const recipe = enrollment.publication;
+    const {
+      candidateId,
+      requestId,
+      bundlePath,
+      bundleByteLength,
+      bundleSha256,
+    } = recipe;
+    if (
+      !/^candidate-[a-f0-9]{64}$/u.test(candidateId) ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,95}$/u.test(requestId) ||
+      !/^[a-f0-9]{64}$/u.test(bundleSha256) ||
+      !Number.isSafeInteger(bundleByteLength) ||
+      bundleByteLength < 1 ||
+      bundleByteLength > 2 * 1024 * 1024 ||
+      typeof bundlePath !== "string" ||
+      realpathSync(bundlePath) !== bundlePath
+    )
+      throw new Error("Invalid fixed V4 publication input.");
+    const bundleInfo = lstatSync(bundlePath, { bigint: true });
+    if (
+      !bundleInfo.isFile() ||
+      bundleInfo.uid !== catalog.uid ||
+      bundleInfo.dev !== catalog.dev ||
+      bundleInfo.nlink !== 1n ||
+      (bundleInfo.mode & 0o7777n) !== 0o600n ||
+      bundleInfo.size !== BigInt(bundleByteLength)
+    )
+      throw new Error(
+        "Publication bundle requires private same-volume custody.",
+      );
+    const fd = openSync(
+      bundlePath,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
+    let bundle;
+    try {
+      const a = fstatSync(fd, { bigint: true });
+      if (a.ino !== bundleInfo.ino || a.birthtimeNs !== bundleInfo.birthtimeNs)
+        throw new Error("Publication bundle was replaced.");
+      const bytes = Buffer.alloc(bundleByteLength);
+      if (
+        readSync(fd, bytes, 0, bytes.length, 0) !== bytes.length ||
+        createHash("sha256").update(bytes).digest("hex") !== bundleSha256
+      )
+        throw new Error("Publication bundle differs from the fixed recipe.");
+      const b = fstatSync(fd, { bigint: true });
+      if (
+        b.size !== a.size ||
+        b.mtimeNs !== a.mtimeNs ||
+        b.ctimeNs !== a.ctimeNs
+      )
+        throw new Error("Publication bundle changed during installation.");
+      const { parseBytes, validateBundle } = await import(
+        "../dist/src/controls-publication/schema.js"
+      );
+      bundle = parseBytes(bytes, validateBundle);
+    } finally {
+      closeSync(fd);
+    }
+    if (
+      bundle.schemaVersion !== 4 ||
+      !Array.isArray(recipe.namedArtifactPlacements) ||
+      JSON.stringify(bundle.namedArtifactPlacements) !==
+        JSON.stringify(recipe.namedArtifactPlacements)
+    )
+      throw new Error(
+        "Publication requires the exact enrolled V4 settlements.",
+      );
+    const candidatePath = join(
+      enrollment.catalog,
+      "academic-os-control-publication",
+      "candidates",
+      candidateId,
+    );
+    const candidate = lstatSync(candidatePath, { bigint: true });
+    if (
+      realpathSync(candidatePath) !== candidatePath ||
+      !candidate.isDirectory() ||
+      candidate.uid !== catalog.uid ||
+      candidate.dev !== catalog.dev ||
+      (candidate.mode & 0o7777n) !== 0o700n
+    )
+      throw new Error("Publication requires the exact private candidate root.");
+    const controlPaths = [
+      ...bundle.controls.map((control) => control.file),
+      "generation.json",
+    ];
+    const retain = new Set(
+      bundle.dependencies.map((dependency) => dependency.bytes.byteSha256),
+    );
+    if (bundle.nativeRetainedEvidence)
+      retain.add(bundle.nativeRetainedEvidence.bytes.byteSha256);
+    if (
+      controlPaths.length > 64 ||
+      retain.size > 32 ||
+      controlPaths.some((path) =>
+        path
+          .split("/")
+          .some(
+            (part) =>
+              !part ||
+              part === "." ||
+              part === ".." ||
+              !/^[a-zA-Z0-9_. -]{1,128}$/u.test(part),
+          ),
+      )
+    )
+      throw new Error(
+        "Publication effect closure exceeds its enrolled profile.",
+      );
+    const compiledPaths = controlPaths.map(
+      (p) =>
+        `{${p
+          .split("/")
+          .map((x) => JSON.stringify(x))
+          .join(",")}}`,
+    );
+    const compiledRetained = [...retain].map((h) => JSON.stringify(h));
+    flags.push(
+      "-DAOS_PUBLICATION_CATALOG_PUBLICATION",
+      `-DAOS_PUBLICATION_CATALOG_PUBLICATION_CONTROL_PATHS={${compiledPaths.join(",")}}`,
+      `-DAOS_PUBLICATION_CATALOG_PUBLICATION_RETAINED={${compiledRetained.join(",")}}`,
+    );
+    Object.assign(pins, {
+      PUBLICATION_CANDIDATE: candidateId,
+      PUBLICATION_CANDIDATE_INODE: candidate.ino.toString(),
+      PUBLICATION_CANDIDATE_BIRTH: candidate.birthtimeNs.toString(),
+    });
+    compiled.publication = {
+      ...recipe,
+      bundleInode: bundleInfo.ino.toString(),
+      bundleBirthtimeNs: bundleInfo.birthtimeNs.toString(),
+    };
+    pins.ENROLLMENT = JSON.stringify(compiled);
   }
   if (namedRole) {
     const { validateHostRegistrationInput } =
@@ -901,6 +1053,7 @@ try {
       "payload.cc",
       "binding.cc",
       ...(needsLock ? ["catalog-lock.cc"] : []),
+      ...(publication ? ["publication-enrollment.cc"] : []),
     ].map((name) => join(source, name)),
     "-o",
     output,

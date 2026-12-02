@@ -21,6 +21,8 @@ const externalCatalogActions = new Map<string, ExternalCatalogRole>([
   ["plan-enrolled-generated-candidate", "genesis"],
   ["create-enrolled-generated-candidate", "genesis"],
   ["inspect-enrolled-generated-candidate", "genesis"],
+  ["publish-enrolled-contract9-generation", "publication"],
+  ["inspect-enrolled-contract9-generation", "publication"],
 ]);
 const enclosedNamedActions = {
   "prepare-enrolled-named-placement": "prepare",
@@ -83,6 +85,10 @@ export async function runControlsPublicationCommand(
         : operation === "inspect-enrolled-generated-candidate"
           ? "inspect"
           : "plan",
+      undefined,
+      operation === "publish-enrolled-contract9-generation"
+        ? "publish"
+        : "inspect",
     );
     process.stdout.write(`${JSON.stringify(result)}\n`);
     if (["refused", "owner-failure", "recovery-required"].includes(result.kind))

@@ -259,6 +259,20 @@ export interface PublicationNative {
     anchor: ValidatedAccountAnchor,
     requestId: string,
   ): MutationInterval;
+  beginExternalPublicationInterval?(
+    lease: ExternalCatalogLock,
+    anchor: ValidatedAccountAnchor,
+  ): MutationInterval;
+  bindEnrolledPublicationPlan?(
+    interval: MutationInterval,
+    plan: {
+      generation: string;
+      receipt: string;
+      headSha256: string;
+      receiptSha256: string;
+      controls: readonly { path: readonly string[]; sha256: string }[];
+    },
+  ): void;
   resolveAccountAnchor(): NativeResult<ValidatedAccountAnchor>;
   component(bytes: Uint8Array): NativeResult<RawName>;
   componentBytes(name: RawName): Uint8Array;

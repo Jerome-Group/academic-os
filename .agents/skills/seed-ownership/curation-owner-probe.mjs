@@ -12,6 +12,7 @@ import {
 } from "node:path";
 import { pathToFileURL } from "node:url";
 
+assert.equal(process.argv.length, 4, "Expected product and evidence paths.");
 const [productPath, destinationPath] = process.argv.slice(2);
 assert.ok(
   productPath && destinationPath,

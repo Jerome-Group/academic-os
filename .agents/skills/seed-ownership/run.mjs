@@ -469,7 +469,18 @@ function save() {
 function guardedFiles(productFiles) {
   return [
     ...productFiles,
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "scripts/check-control-publication-imports.mjs",
+    "scripts/clean-build-output.mjs",
+    "scripts/build-native-inventory.mjs",
+    "scripts/build-control-publication-native.mjs",
+    "scripts/build-module-verification-release.mjs",
+    "scripts/build-control-publication-release.mjs",
     "test/mounted/journal-mutation-owner.test.ts",
+    "test/mounted/seed-mounted-research-project.test.ts",
+    "test/support/journal-owner-child.ts",
     "test/repair/repair-journal-ownership.test.ts",
     ...guardedVerificationFiles.map(
       (path) => `.agents/skills/seed-ownership/${path}`,

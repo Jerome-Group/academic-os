@@ -44,6 +44,7 @@ import type {
   PublicationNative,
   RawName,
   RegularHandle,
+  ScanCursor,
   ValidatedAccountAnchor,
 } from "../../src/controls-publication/native-contract.js";
 import {
@@ -334,6 +335,100 @@ describe("same-process publication native boundary", {
       ]),
       "unsafe-ancestry",
     );
+  });
+  it("refuses mixed payload authorities before creating or linking entries", () => {
+    const { native, interval, root } = f();
+    const first = directory("payload-first");
+    const second = directory("payload-second");
+    const scope = "a".repeat(64);
+    const base = { interval, scope, target: Buffer.alloc(0) };
+    const createRoot = (envelope: DirectoryHandle) =>
+      ok(
+        native.createPayloadExclusiveSync({
+          ...base,
+          envelope,
+          parent: null,
+          name: name("payload"),
+          kind: "directory",
+        }),
+      );
+    const firstPayload = createRoot(first);
+    const secondPayload = createRoot(second);
+    const firstPath = join(root, "anchor/payload-first/payload");
+    const secondPath = join(root, "anchor/payload-second/payload");
+    const nameOfLeader = name("leader");
+    const leader = ok(
+      native.createPayloadExclusiveSync({
+        ...base,
+        envelope: first,
+        parent: firstPayload,
+        name: nameOfLeader,
+        kind: "regular",
+      }),
+    );
+    try {
+      const expected = ok(native.observePayloadSync(leader));
+      failed(
+        native.openPayloadSync({
+          interval,
+          scope,
+          envelope: second,
+          parent: firstPayload,
+          name: nameOfLeader,
+          expected,
+          writable: false,
+        }),
+        "identity-changed",
+      );
+      failed(
+        native.createAliasSync({
+          leader,
+          parent: secondPayload,
+          name: name("foreign-alias"),
+        }),
+        "identity-changed",
+      );
+      failed(
+        native.createPayloadExclusiveSync({
+          ...base,
+          envelope: second,
+          parent: firstPayload,
+          name: name("foreign-child"),
+          kind: "regular",
+        }),
+        "identity-changed",
+      );
+      assert.deepEqual(readdirSync(firstPath), ["leader"]);
+      assert.deepEqual(readdirSync(secondPath), []);
+      const leaderPath = join(firstPath, "leader");
+      assert.equal(lstatSync(leaderPath).nlink, 1);
+      ok(
+        native.createAliasSync({
+          leader,
+          parent: firstPayload,
+          name: name("alias"),
+        }),
+      );
+      assert.equal(
+        lstatSync(join(firstPath, "alias")).ino,
+        lstatSync(leaderPath).ino,
+      );
+      const opened = ok(
+        native.openPayloadSync({
+          interval,
+          scope,
+          envelope: first,
+          parent: firstPayload,
+          name: nameOfLeader,
+          expected,
+          writable: false,
+        }),
+      );
+      ok(native.closePayloadSync(opened));
+    } finally {
+      for (const payload of [leader, firstPayload, secondPayload])
+        ok(native.closePayloadSync(payload));
+    }
   });
   it("writes, truncates, bounds and appends exact bytes on the claimed object", () => {
     const target = file("exact", Buffer.from("long first value")),
@@ -1041,6 +1136,67 @@ describe("same-process publication native boundary", {
     for (let i = 0; i < 20; i += 1) exclusions();
     assert.equal(readdirSync("/dev/fd").length, before);
   });
+  it("reads filesystem headroom from the held directory and ledger handles", () => {
+    const { anchor, native } = f();
+    const destination = directory("capacity-destination");
+    const ledger = file("capacity-ledger", Buffer.from("ledger"));
+    const input = {
+      owner: anchor,
+      destination,
+      ledger,
+      additionalDescriptors: 1,
+    };
+    assert.equal(
+      ok(
+        native.acquisitionHeadroomSync({
+          ...input,
+          destinationBytes: 1n,
+          ledgerBytes: 1n,
+        }),
+      ),
+      "available",
+    );
+    assert.equal(
+      ok(
+        native.acquisitionHeadroomSync({
+          ...input,
+          destinationBytes: 1n << 63n,
+          ledgerBytes: 1n,
+        }),
+      ),
+      "space",
+    );
+  });
+  it("closes admitted scan descriptors while cursors remain reachable", () => {
+    const { native, interval } = f();
+    const envelope = directory("admitted-scan");
+    const payload = ok(
+      native.createPayloadExclusiveSync({
+        interval,
+        envelope,
+        parent: null,
+        name: name("payload"),
+        kind: "directory",
+        scope: "a".repeat(64),
+        target: Buffer.alloc(0),
+      }),
+    );
+    try {
+      const root = ok(native.observePayloadSync(payload));
+      const before = readdirSync("/dev/fd").length;
+      const capability = ok(native.openAdmittedSourceSync({ envelope, root }));
+      const cursors: ScanCursor[] = [];
+      for (let i = 0; i < 20; i += 1) {
+        const cursor = ok(native.beginScanSync({ capability }));
+        cursors.push(cursor);
+        ok(native.closeScanSync({ cursor }));
+      }
+      assert.equal(readdirSync("/dev/fd").length, before);
+      for (const cursor of cursors) ok(native.closeScanSync({ cursor }));
+    } finally {
+      ok(native.closePayloadSync(payload));
+    }
+  });
   it("exposes distinct fixture syscall boundaries and fails a barrier without success", () => {
     const target = file("barrier", Buffer.from("barrier")),
       edges: string[] = [];
@@ -1246,6 +1402,49 @@ describe("same-process publication native boundary", {
       }),
       "expired",
     );
+  });
+  it("reads one bounded ledger slice without advancing or minting a sequential cursor", () => {
+    const bytes = Buffer.alloc(4 * 65536, 120);
+    bytes[3 * 65536] = 33;
+    const target = file("snapshot-slice", bytes);
+    const first = ok(f().native.readLedger({ kind: "first", file: target }));
+    const offset = 2 * 65536 + 17;
+    const input = {
+      kind: "slice" as const,
+      file: target,
+      offset,
+      length: 65536,
+    };
+    const slice = ok(f().native.readLedger(input));
+    assert.deepEqual(
+      Buffer.from(slice.bytes),
+      bytes.subarray(offset, offset + input.length),
+    );
+    assert.equal(slice.totalLength, bytes.length);
+    ok(
+      f().native.readLedger({
+        kind: "next",
+        file: target,
+        snapshot: first.snapshot,
+        offset: 65536,
+      }),
+    );
+    failed(
+      f().native.readLedger({
+        kind: "next",
+        file: target,
+        snapshot: slice.snapshot,
+        offset: 0,
+      }),
+      "unsafe-ancestry",
+    );
+    for (const range of [
+      { offset: -1, length: 1 },
+      { offset: 0, length: 0 },
+      { offset: 0, length: 4 * 65536 + 1 },
+      { offset: bytes.length - 1, length: 2 },
+    ])
+      failed(f().native.readLedger({ ...input, ...range }), "unsafe-ancestry");
   });
   it("rejects size, mtime, ctime and linkage changes between windows and during the final read", () => {
     const mutations = [

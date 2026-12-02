@@ -74,29 +74,55 @@ export function unsharedAllocation(value: unknown): number {
   return bytes + allocation.header + 2 * keyCharacters;
 }
 
+export function internedKeyAllocation(
+  value: unknown,
+  keys: Set<string>,
+): number {
+  if (typeof value === "string") return stringBytes(value) + internEntryBytes;
+  if (value === null || typeof value !== "object") return 0;
+  const entries = Object.entries(value);
+  let bytes = objectBytes(entries.length) + internEntryBytes;
+  let keyCharacters = 16;
+  for (const [key, child] of entries) {
+    if (!keys.has(key)) {
+      keys.add(key);
+      bytes += unsharedAllocation(key);
+    }
+    bytes += internedKeyAllocation(child, keys);
+    keyCharacters += 64;
+  }
+  return bytes + allocation.header + 2 * keyCharacters;
+}
+
 export class ReplayAllocation {
   private readonly strings = new Map<string, Shared>();
   private readonly nodes = new Map<string, Shared>();
   private nextId = 0;
   private bytes = 2 * allocation.header;
-  private rows = 0;
+  private rowWorkspace = 0;
 
-  constructor() {
+  constructor(private readonly chargeExternal?: (bytes: number) => void) {
     requireReplayAccountingProfile();
+    this.chargeExternal?.(this.bytes);
   }
 
   get byteLength(): number {
-    return this.bytes + this.rows * replayRowWorkspace;
+    return this.bytes + this.rowWorkspace;
   }
 
-  require(additionalBytes = 0, additionalRows = 0): void {
+  require(
+    additionalBytes = 0,
+    additionalRows = 0,
+    workspace = additionalRows * replayRowWorkspace,
+  ): void {
     if (
       !Number.isSafeInteger(additionalBytes) ||
       additionalBytes < 0 ||
       !Number.isSafeInteger(additionalRows) ||
       additionalRows < 0 ||
-      additionalBytes + additionalRows * replayRowWorkspace >
-        maximumReplayAllocation - this.byteLength
+      !Number.isSafeInteger(workspace) ||
+      workspace < 0 ||
+      additionalBytes + workspace > maximumReplayAllocation - this.byteLength
     )
       recover(
         "durability-unavailable",
@@ -110,13 +136,18 @@ export class ReplayAllocation {
     return this.share(value).value as T;
   }
 
-  addRow(): void {
-    this.require(0, 1);
-    this.rows++;
+  retainReferencedBytes(bytes: number): void {
+    this.charge(bytes);
+  }
+
+  addRow(workspace = replayRowWorkspace): void {
+    this.require(0, 1, workspace);
+    this.rowWorkspace += workspace;
   }
 
   private charge(bytes: number): void {
     this.require(bytes);
+    this.chargeExternal?.(bytes);
     this.bytes += bytes;
   }
 

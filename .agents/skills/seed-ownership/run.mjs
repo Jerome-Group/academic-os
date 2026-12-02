@@ -571,7 +571,6 @@ async function schedules(productRoot, name) {
 }
 
 async function ownershipProtocols(productRoot, name) {
-  const count = 31;
   const destination = join(evidence, name);
   await mkdir(destination);
   const run = await command(
@@ -589,9 +588,13 @@ async function ownershipProtocols(productRoot, name) {
     false,
     { ...process.env, AOS_JOURNAL_EVIDENCE_ROOT: destination },
   );
-  assert.match(run.output, new RegExp(`# tests ${count}\\n`, "u"));
-  assert.match(run.output, new RegExp(`# pass ${count}\\n`, "u"));
-  assert.match(run.output, /# fail 0\n/u);
+  const totals =
+    /^# tests ([1-9]\d*)\n# suites \d+\n# pass \1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0$/mu.exec(
+      run.output,
+    );
+  assert.ok(totals, "All selected journal tests must pass with no skips");
+  const count = Number(totals[1]);
+  assert.ok(Number.isSafeInteger(count), "Invalid journal test count");
   return {
     outcome: "passed",
     tests: count,

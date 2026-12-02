@@ -257,3 +257,254 @@ int aos_scan_pass(int root_fd, unsigned pass, const AosScanSink *sink) {
   entry(&scan, root_fd, ".", "", 0);
   return scan.status == SINK_REJECTED ? 1 : 0;
 }
+
+typedef struct {
+  int fd;
+  struct stat before;
+  char *path;
+  char **names;
+  size_t count, next, capacity;
+} CursorDirectory;
+struct AosScanCursor {
+  CursorDirectory stack[AOS_SCAN_MAX_DEPTH + 1];
+  unsigned depth;
+  int fd, root_fd, phase, value_phase;
+  size_t entries, allocated, limit, value_length, value_offset;
+  struct stat before;
+  char *path, *link;
+  char **attributes;
+  char *attribute_names;
+  size_t attribute_count, attribute_index, attribute_names_length;
+  unsigned char *value;
+  AosScanValueKind value_kind;
+  unsigned char data_hash[32];
+  dev_t device;
+};
+static size_t cursor_charge(size_t n) {
+  if (n > SIZE_MAX - 47) return SIZE_MAX;
+  return ((n ? n : 1) + 15) / 16 * 16 + 32;
+}
+static void *cursor_alloc(AosScanCursor *c, size_t n) {
+  size_t charge = cursor_charge(n);
+  if (charge > c->limit - c->allocated) { errno = ENOMEM; return NULL; }
+  void *p = malloc(n ? n : 1);
+  if (p) c->allocated += charge;
+  return p;
+}
+static void cursor_free(AosScanCursor *c, void *p, size_t n) {
+  if (p) { free(p); c->allocated -= cursor_charge(n); }
+}
+static int cursor_names(AosScanCursor *c, CursorDirectory *d) {
+  int duplicate = openat(d->fd, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  DIR *dir = duplicate < 0 ? NULL : fdopendir(duplicate);
+  if (!dir) { if (duplicate >= 0) close(duplicate); return -1; }
+  struct dirent *e; int error = 0;
+  errno = 0;
+  while ((e = readdir(dir))) {
+    if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+    size_t n = strnlen(e->d_name, NAME_MAX + 1);
+    if (!n || n > NAME_MAX || ++c->entries > AOS_SCAN_MAX_ENTRIES) { error = EOVERFLOW; break; }
+    if (d->count == d->capacity) {
+      size_t capacity = d->capacity ? d->capacity * 2 : 8;
+      char **names = cursor_alloc(c, capacity * sizeof(char *));
+      if (!names) { error = errno; break; }
+      if (d->count) memcpy(names, d->names, d->count * sizeof(char *));
+      cursor_free(c, d->names, d->capacity * sizeof(char *));
+      d->names = names; d->capacity = capacity;
+    }
+    char *name = cursor_alloc(c, n + 1);
+    if (!name) { error = errno; break; }
+    memcpy(name, e->d_name, n + 1); d->names[d->count++] = name;
+    errno = 0;
+  }
+  if (!error) error = errno;
+  closedir(dir);
+  qsort(d->names, d->count, sizeof(char *), compare_names);
+  if (error) { errno = error; return -1; }
+  return 0;
+}
+static void cursor_directory_close(AosScanCursor *c, CursorDirectory *d) {
+  for (size_t i = 0; i < d->count; ++i) cursor_free(c, d->names[i], strlen(d->names[i]) + 1);
+  cursor_free(c, d->names, d->capacity * sizeof(char *));
+  if (d->fd >= 0) close(d->fd);
+  cursor_free(c, d->path, d->path ? strlen(d->path) + 1 : 0);
+  memset(d, 0, sizeof *d); d->fd = -1;
+}
+static void cursor_attributes_close(AosScanCursor *c) {
+  cursor_free(c, c->attributes, c->attribute_count * sizeof(char *)); c->attributes = NULL;
+  cursor_free(c, c->attribute_names, c->attribute_names_length); c->attribute_names = NULL;
+  c->attribute_count = c->attribute_index = c->attribute_names_length = 0;
+}
+AosScanCursor *aos_scan_cursor_open(int root_fd, size_t limit) {
+  if (limit > 256u * 1024u * 1024u || limit < cursor_charge(sizeof(AosScanCursor))) { errno = EINVAL; return NULL; }
+  AosScanCursor *c = calloc(1, sizeof *c);
+  if (!c) return NULL;
+  c->limit = limit; c->allocated = cursor_charge(sizeof *c); c->fd = c->root_fd = -1;
+  for (size_t i = 0; i <= AOS_SCAN_MAX_DEPTH; ++i) c->stack[i].fd = -1;
+  c->root_fd = openat(root_fd, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if (c->root_fd < 0 || fstat(c->root_fd, &c->before)) { aos_scan_cursor_close(c); return NULL; }
+  c->device = c->before.st_dev; c->entries = 1;
+  c->path = cursor_alloc(c, 1);
+  if (!c->path) { aos_scan_cursor_close(c); return NULL; }
+  c->path[0] = 0;
+  return c;
+}
+static int cursor_open_entry(AosScanCursor *c, int parent, const char *name) {
+  if (fstatat(parent, name, &c->before, AT_SYMLINK_NOFOLLOW)) return -1;
+  if (c->before.st_dev != c->device || (c->before.st_flags & SF_DATALESS) ||
+      !(S_ISREG(c->before.st_mode) || S_ISDIR(c->before.st_mode) || S_ISLNK(c->before.st_mode))) { errno = ENOTSUP; return -1; }
+  int flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK | (S_ISLNK(c->before.st_mode) ? O_SYMLINK : O_NOFOLLOW);
+  if (S_ISDIR(c->before.st_mode)) flags |= O_DIRECTORY;
+  c->fd = openat(parent, name, flags);
+  struct stat opened;
+  if (c->fd < 0 || fstat(c->fd, &opened) || !aos_scan_stat_equal(&c->before, &opened)) return -1;
+  if (S_ISREG(c->before.st_mode) && file_digest(c->fd, c->data_hash)) return -1;
+  if (S_ISLNK(c->before.st_mode)) {
+    c->link = cursor_alloc(c, 16385);
+    if (!c->link) return -1;
+    ssize_t n = readlinkat(parent, name, c->link, 16385);
+    if (n < 0 || n > 16384) { errno = EOVERFLOW; return -1; }
+    c->link[n] = 0;
+  }
+  return 0;
+}
+static int cursor_value(AosScanCursor *c, AosCursorEvent *out) {
+  unsigned char hash[32]; CC_SHA256(c->value, (CC_LONG)c->value_length, hash);
+  out->kind = AOS_CURSOR_VALUE; out->value_kind = c->value_kind;
+  out->byte_length = c->value_length; memcpy(out->sha256, hash, sizeof hash);
+  out->name = c->value_kind == AOS_SCAN_XATTR ? name_bytes(c->attributes[c->attribute_index]) : bytes(NULL, 0);
+  c->value_offset = 0; c->value_phase = 1;
+  return 1;
+}
+int aos_scan_cursor_next(AosScanCursor *c, AosCursorEvent *out) {
+  if (!c || !out || c->phase < 0) { errno = EINVAL; return -1; }
+  memset(out, 0, sizeof *out);
+  if (c->value_phase == 1) {
+    if (c->value_offset < c->value_length) {
+      size_t n = c->value_length - c->value_offset; if (n > AOS_SCAN_WINDOW) n = AOS_SCAN_WINDOW;
+      out->kind = AOS_CURSOR_BYTES; out->value_kind = c->value_kind;
+      out->bytes = bytes(c->value + c->value_offset, n); c->value_offset += n; return 1;
+    }
+    c->value_phase = 2;
+    out->kind = AOS_CURSOR_VALUE_END; out->value_kind = c->value_kind; return 1;
+  }
+  if (c->value_phase == 2) {
+    cursor_free(c, c->value, c->value_length); c->value = NULL; c->value_length = 0; c->value_phase = 0;
+    if (c->phase == 5) ++c->attribute_index;
+  }
+  for (;;) {
+    if (c->phase == 0) {
+      if (cursor_open_entry(c, c->root_fd, ".")) goto failed;
+      c->phase = 1;
+    }
+    if (c->phase == 1) {
+      out->kind = AOS_CURSOR_ENTRY;
+      out->entry = (AosScanEntry){1, name_bytes(c->path), c->before, S_ISREG(c->before.st_mode) ? c->data_hash : NULL};
+      c->phase = 2; return 1;
+    }
+    if (c->phase == 2) {
+      c->phase = 3;
+      if (c->link) {
+        c->value_kind = AOS_SCAN_LINK; c->value_length = strlen(c->link);
+        c->value = cursor_alloc(c, c->value_length);
+        if (!c->value) goto failed;
+        memcpy(c->value, c->link, c->value_length);
+        return cursor_value(c, out);
+      }
+    }
+    if (c->phase == 3) {
+      c->phase = 4; c->value_kind = AOS_SCAN_ACL;
+      errno = 0; acl_t acl = acl_get_fd_np(c->fd, ACL_TYPE_EXTENDED);
+      if (!acl && errno != ENOENT) goto failed;
+      ssize_t n = acl ? acl_size(acl) : 0;
+      if (n < 0 || n > 1048576) { if (acl) acl_free(acl); errno = EOVERFLOW; goto failed; }
+      c->value_length = (size_t)n; c->value = cursor_alloc(c, c->value_length);
+      if (!c->value) { if (acl) acl_free(acl); goto failed; }
+      ssize_t actual = acl ? acl_copy_ext(c->value, acl, n) : 0;
+      if (acl) acl_free(acl);
+      if (actual != n) goto failed;
+      return cursor_value(c, out);
+    }
+    if (c->phase == 4) {
+      c->phase = 5;
+      ssize_t n = flistxattr(c->fd, NULL, 0, XATTR_SHOWCOMPRESSION);
+      if (n < 0 || n > 1048576) { errno = EOVERFLOW; goto failed; }
+      c->attribute_names_length = (size_t)n;
+      c->attribute_names = cursor_alloc(c, (size_t)n);
+      if (!c->attribute_names || flistxattr(c->fd, c->attribute_names, (size_t)n, XATTR_SHOWCOMPRESSION) != n) goto failed;
+      for (size_t offset = 0; offset < (size_t)n;) {
+        size_t length = strnlen(c->attribute_names + offset, (size_t)n - offset);
+        if (!length || length == (size_t)n - offset || length > XATTR_MAXNAMELEN) { errno = EILSEQ; goto failed; }
+        ++c->attribute_count; offset += length + 1;
+      }
+      if (c->attribute_count > 65536) { errno = EOVERFLOW; goto failed; }
+      c->attributes = cursor_alloc(c, c->attribute_count * sizeof(char *));
+      if (!c->attributes) goto failed;
+      size_t i = 0;
+      for (size_t offset = 0; offset < (size_t)n;) { c->attributes[i++] = c->attribute_names + offset; offset += strlen(c->attribute_names + offset) + 1; }
+      qsort(c->attributes, c->attribute_count, sizeof(char *), compare_names);
+    }
+    if (c->phase == 5) {
+      if (c->attribute_index < c->attribute_count) {
+        const char *name = c->attributes[c->attribute_index];
+        ssize_t n = fgetxattr(c->fd, name, NULL, 0, 0, XATTR_SHOWCOMPRESSION);
+        if (n < 0 || n > AOS_SCAN_MAX_ATTRIBUTE) { errno = EOVERFLOW; goto failed; }
+        c->value_kind = AOS_SCAN_XATTR; c->value_length = (size_t)n; c->value = cursor_alloc(c, (size_t)n);
+        if (!c->value || fgetxattr(c->fd, name, c->value, (size_t)n, 0, XATTR_SHOWCOMPRESSION) != n) goto failed;
+        return cursor_value(c, out);
+      }
+      c->phase = 6;
+    }
+    if (c->phase == 6) {
+      if (fstat(c->fd, &out->after) || !aos_scan_stat_equal(&c->before, &out->after)) { errno = ESTALE; goto failed; }
+      out->kind = AOS_CURSOR_ENTRY_END; c->phase = 7; return 1;
+    }
+    if (c->phase == 7) {
+      cursor_attributes_close(c);
+      cursor_free(c, c->link, c->link ? 16385 : 0); c->link = NULL;
+      if (S_ISDIR(c->before.st_mode)) {
+        if (c->depth > AOS_SCAN_MAX_DEPTH) { errno = EOVERFLOW; goto failed; }
+        CursorDirectory *d = &c->stack[c->depth++];
+        d->fd = c->fd; c->fd = -1; d->path = c->path; c->path = NULL; d->before = c->before;
+        if (cursor_names(c, d)) goto failed;
+      } else { close(c->fd); c->fd = -1; cursor_free(c, c->path, strlen(c->path) + 1); c->path = NULL; }
+      c->phase = 8;
+    }
+    if (c->phase == 8) {
+      while (c->depth) {
+        CursorDirectory *d = &c->stack[c->depth - 1];
+        if (d->next < d->count) {
+          const char *name = d->names[d->next++];
+          size_t a = strlen(d->path), b = strlen(name), n = a + (a ? 1 : 0) + b;
+          if (n > 16384 || c->depth > AOS_SCAN_MAX_DEPTH) { errno = EOVERFLOW; goto failed; }
+          c->path = cursor_alloc(c, n + 1);
+          if (!c->path) goto failed;
+          memcpy(c->path, d->path, a); size_t offset = a;
+          if (a) c->path[offset++] = '/'; memcpy(c->path + offset, name, b + 1);
+          if (cursor_open_entry(c, d->fd, name)) goto failed;
+          c->phase = 1; break;
+        }
+        struct stat after;
+        if (fstat(d->fd, &after) || !aos_scan_stat_equal(&d->before, &after)) { errno = ESTALE; goto failed; }
+        cursor_directory_close(c, d); --c->depth;
+      }
+      if (!c->depth && c->phase == 8) { c->phase = 9; }
+      else continue;
+    }
+    if (c->phase == 9) { out->kind = AOS_CURSOR_COMPLETE; return 0; }
+  }
+failed:
+  c->phase = -1; return -1;
+}
+size_t aos_scan_cursor_allocation(const AosScanCursor *c) { return c ? c->allocated : 0; }
+void aos_scan_cursor_close(AosScanCursor *c) {
+  if (!c) return;
+  cursor_free(c, c->value, c->value_length);
+  cursor_attributes_close(c);
+  cursor_free(c, c->path, c->path ? strlen(c->path) + 1 : 0);
+  cursor_free(c, c->link, c->link ? 16385 : 0);
+  if (c->fd >= 0) close(c->fd);
+  if (c->root_fd >= 0) close(c->root_fd);
+  for (unsigned i = 0; i < c->depth; ++i) cursor_directory_close(c, &c->stack[i]);
+  free(c);
+}

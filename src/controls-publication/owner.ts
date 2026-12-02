@@ -3,7 +3,7 @@ import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { digest } from "./codec.js";
-import { PublicationFailure, refuse } from "./failure.js";
+import { PublicationFailure, recover, refuse } from "./failure.js";
 import type {
   RecoveryRequired,
   Refused,
@@ -55,11 +55,11 @@ async function existingGate(anchorPath: string): Promise<boolean> {
   }
 }
 
-export async function withPublicationOwner<T>(input: {
+type OwnerInput<T> = {
   mutate: boolean;
   bootstrap?: true;
   requestId?: string;
-  family?: "host-deployment" | "native-policy";
+  family?: "host-deployment" | "native-policy" | "native-copy";
   requestKind?: RequestKind;
   completed?: (store: PublicationStore, releaseDigest: string) => T | undefined;
   prepare?: (
@@ -67,10 +67,67 @@ export async function withPublicationOwner<T>(input: {
     anchor: ValidatedAccountAnchor,
     releaseDigest: string,
   ) => ExclusionObservation;
-  validateBeforeSync?: (store: PublicationStore) => void;
+  validateBeforeSync?: (
+    store: PublicationStore,
+    releaseDigest: string,
+  ) => void | false;
   context: RuntimeContext;
   run: (store: PublicationStore, releaseDigest: string) => T;
-}): Promise<T | Refused | RecoveryRequired> {
+};
+
+function synchronous<T>(value: T): T {
+  if (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    "then" in value &&
+    typeof value.then === "function"
+  ) {
+    if (value instanceof Promise) value.catch(() => undefined);
+    recover(
+      "uncertain-publication",
+      "Owner callbacks must return synchronously.",
+    );
+  }
+  return value;
+}
+
+export async function withPublicationOwner<T>(
+  input: OwnerInput<T>,
+): Promise<T | Refused | RecoveryRequired> {
+  try {
+    return await runPublicationOwner(input);
+  } catch (error) {
+    if (error instanceof PublicationFailure) {
+      const result = error.result;
+      if (
+        result.kind === "recovery-required" &&
+        !validatePublicationRecoveryRequestId(result.requestId)
+      )
+        return {
+          ...result,
+          requestId: null,
+          evidence: [
+            ...result.evidence,
+            `Request identity outside the publication identifier grammar: ${JSON.stringify(result.requestId)}`,
+          ],
+        };
+      return result;
+    }
+    return {
+      kind: "recovery-required",
+      code: "uncertain-publication",
+      requestId: null,
+      retainedPlanDigest: null,
+      evidence: [
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : "Publication failed.",
+      ],
+    };
+  }
+}
+
+async function runPublicationOwner<T>(input: OwnerInput<T>): Promise<T> {
   let native: PublicationNative | undefined;
   let anchor: ReturnType<PublicationNative["resolveAccountAnchor"]> | undefined;
   let entered = false;
@@ -131,20 +188,29 @@ export async function withPublicationOwner<T>(input: {
                     ? "native-host-deployment-intent"
                     : input.family === "native-policy"
                       ? "native-source-policy-install-intent"
-                      : undefined);
+                      : input.family === "native-copy"
+                        ? "native-copy-intent"
+                        : undefined);
                 if (kind && input.requestId)
                   requireRequestOwnership(loaded, input.requestId, kind);
-                const value = input.completed?.(loaded, releaseDigest);
+                const value = synchronous(
+                  input.completed?.(loaded, releaseDigest),
+                );
                 if (value !== undefined) {
                   completed = { value };
                   return false;
                 }
                 if (input.mutate) requirePendingOrder(loaded, input);
-                input.validateBeforeSync?.(loaded);
+                if (input.validateBeforeSync?.(loaded, releaseDigest) === false)
+                  return false;
               },
             );
-            if (completed) return completed.value;
-            return input.run(store, releaseDigest);
+            return {
+              kind: "callback-result" as const,
+              value: completed
+                ? completed.value
+                : synchronous(input.run(store, releaseDigest)),
+            };
           } finally {
             store.close();
           }
@@ -177,35 +243,9 @@ export async function withPublicationOwner<T>(input: {
         result.reason === "busy" ? "busy" : "unsafe-namespace",
         result.evidence,
       );
-    return result.value;
-  } catch (error) {
-    if (error instanceof PublicationFailure) {
-      const result = error.result;
-      if (
-        result.kind === "recovery-required" &&
-        !validatePublicationRecoveryRequestId(result.requestId)
-      )
-        return {
-          ...result,
-          requestId: null,
-          evidence: [
-            ...result.evidence,
-            `Request identity outside the publication identifier grammar: ${JSON.stringify(result.requestId)}`,
-          ],
-        };
-      return result;
-    }
-    return {
-      kind: "recovery-required",
-      code: "uncertain-publication",
-      requestId: null,
-      retainedPlanDigest: null,
-      evidence: [
-        error instanceof Error ? error.message : "Publication failed.",
-      ],
-    };
+    return result.value.value;
   } finally {
     if (!entered && native && anchor?.kind === "ok")
-      native.close(anchor.value.directory);
+      nativeValue(native.close(anchor.value.directory));
   }
 }

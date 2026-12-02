@@ -49,6 +49,27 @@ typedef struct {
 int aos_scan_pass(int root_fd, unsigned pass, const AosScanSink *sink);
 int aos_scan_stat_equal(const struct stat *, const struct stat *);
 
+typedef struct AosScanCursor AosScanCursor;
+typedef enum {
+  AOS_CURSOR_ENTRY, AOS_CURSOR_VALUE, AOS_CURSOR_BYTES,
+  AOS_CURSOR_VALUE_END, AOS_CURSOR_ENTRY_END, AOS_CURSOR_COMPLETE
+} AosCursorEventKind;
+typedef struct {
+  AosCursorEventKind kind;
+  AosScanEntry entry;
+  AosScanValueKind value_kind;
+  AosScanBytes name, bytes;
+  size_t byte_length;
+  unsigned char sha256[32];
+  struct stat after;
+} AosCursorEvent;
+
+/* One owner thread. Views expire at the next pull. No callback abort resumes. */
+AosScanCursor *aos_scan_cursor_open(int root_fd, size_t allocation_limit);
+int aos_scan_cursor_next(AosScanCursor *, AosCursorEvent *);
+size_t aos_scan_cursor_allocation(const AosScanCursor *);
+void aos_scan_cursor_close(AosScanCursor *);
+
 #ifdef __cplusplus
 }
 #endif

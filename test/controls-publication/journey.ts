@@ -480,7 +480,14 @@ const response = await dispatch(JSON.parse(readFileSync(0,"utf8"))); process.std
     const listing: unknown = JSON.parse(toolsList.stdout);
     assert.ok(isRecord(listing));
     const listed = ListToolsResultSchema.parse(listing.result);
-    assert.equal(listed.tools.length, 3);
+    assert.deepEqual(listed.tools.map(({ name }) => name).sort(), [
+      "controls_create_generated_candidate",
+      "controls_create_native_source",
+      "controls_inspect_candidate",
+      "controls_inspect_native_source",
+      "controls_publish_generation",
+      "controls_retry_native_source",
+    ]);
     const publishB = command(
       process.execPath,
       [join(host, "mcp.mjs")],

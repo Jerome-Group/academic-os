@@ -1,4 +1,5 @@
 #include "filesystem.hpp"
+#include "source.hpp"
 #include <node_api.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -11,11 +12,18 @@
 
 namespace {
 using namespace publication;
+thread_local size_t activeCalls = 0;
+struct ActiveCall { ActiveCall() { if (activeCalls) fail("expired"); ++activeCalls; } ~ActiveCall() { --activeCalls; } };
 const napi_type_tag snapshotTag = {0x195f286931f553ac, 0xf448ecc510701abc};
 const napi_type_tag handleTag = {0x70344282929d11a4, 0x923abd139729b2d1};
 const napi_type_tag nameTag = {0x38498c72382914a2, 0x823a34ae4d894db7};
 const napi_type_tag anchorTag = {0x0982bce284292dba, 0xcaf5427938a49f2b};
 const napi_type_tag intervalTag = {0x2e49e2ddf289931a, 0xeacb349287a43f93};
+const napi_type_tag admittedTag = {0xa27f2500d8d84272, 0x4d9cb7b5d7d203e1};
+struct AdmittedRead { std::shared_ptr<Handle> envelope; Identity root; };
+const napi_type_tag sourceTag = {0x6c828e315eeebace, 0x4008366d7b220967};
+const napi_type_tag payloadTag = {0xb28d032c2e7c3090, 0x808fb518825af151};
+const napi_type_tag scanTag = {0x4bfa991589531a33, 0x0ce773de10488b6d};
 const napi_type_tag exclusionsTag = {0x894729a1e38fbaac, 0xfead192312e7baca};
 void check(napi_status status) { if (status != napi_ok) fail("unsafe-ancestry"); }
 napi_value object(napi_env env) { napi_value value; check(napi_create_object(env, &value)); return value; }
@@ -37,6 +45,13 @@ size_t offset(napi_env env, napi_value value) {
   check(napi_get_value_double(env, value, &result));
   if (!std::isfinite(result) || result < 0 || std::floor(result) != result || result > static_cast<double>(maximumFileOffset())) fail("unsafe-ancestry");
   return static_cast<size_t>(result);
+}
+uint64_t capacityBytes(napi_env env, napi_value value) {
+  uint64_t result;
+  bool exact;
+  check(napi_get_value_bigint_uint64(env, value, &result, &exact));
+  if (!exact) fail("capacity-exhausted");
+  return result;
 }
 size_t size(napi_env env, napi_value value) {
   auto result = offset(env, value);
@@ -84,6 +99,9 @@ std::shared_ptr<Handle> directory(napi_env env, napi_value value) { auto result 
 std::shared_ptr<Handle> regular(napi_env env, napi_value value) { auto result = handle(env, value); if (result->object.kind != "regular") fail("unsafe-ancestry"); return result; }
 std::shared_ptr<Anchor> anchor(napi_env env, napi_value value) { return unwrap<Anchor>(env, value, anchorTag); }
 std::shared_ptr<Interval> interval(napi_env env, napi_value input) { return unwrap<Interval>(env, get(env, input, "interval"), intervalTag); }
+std::shared_ptr<SourceRead> source(napi_env env, napi_value input) { return unwrap<SourceRead>(env, input, sourceTag); }
+std::shared_ptr<Payload> payload(napi_env env, napi_value input) { return unwrap<Payload>(env, input, payloadTag); }
+std::shared_ptr<Payload> optionalPayload(napi_env env, napi_value input) { napi_valuetype type; check(napi_typeof(env, input, &type)); return type == napi_null ? nullptr : payload(env, input); }
 std::string name(napi_env env, napi_value value) { return *unwrap<std::string>(env, value, nameTag); }
 napi_value identity(napi_env env, const Identity& value) {
   auto result = object(env);
@@ -93,6 +111,53 @@ napi_value identity(napi_env env, const Identity& value) {
 }
 Identity identity(napi_env env, napi_value input) {
   return {string(env, get(env, input, "kind")), string(env, get(env, input, "volumeUuid")), string(env, get(env, input, "device")), string(env, get(env, input, "inode")), string(env, get(env, input, "birthtimeNs"))};
+}
+SealedMetadataReplay metadataReplay(napi_env env, napi_value input) {
+  napi_valuetype type;
+  check(napi_typeof(env, input, &type));
+  if (type != napi_object) fail("unsupported-representation");
+  auto acl = get(env, input, "acl");
+  SealedMetadataReplay result{
+    string(env, get(env, input, "attemptId")),
+    identity(env, get(env, input, "object")),
+    offset(env, get(env, acl, "byteLength")),
+    string(env, get(env, acl, "sha256")), {}
+  };
+  auto attributes = get(env, input, "attributes");
+  uint32_t count;
+  check(napi_get_array_length(env, attributes, &count));
+  if (count > 65536) fail("capacity-exhausted");
+  result.attributes.reserve(count);
+  for (uint32_t index = 0; index < count; ++index) {
+    napi_value row;
+    check(napi_get_element(env, attributes, index, &row));
+    const auto name = bytes(env, get(env, row, "rawName"));
+    MetadataReplayAttribute attribute{
+      std::string(name.begin(), name.end()),
+      string(env, get(env, row, "sha256")),
+      offset(env, get(env, row, "byteLength")), {}
+    };
+    auto slices = get(env, row, "slices");
+    uint32_t sliceCount;
+    check(napi_get_array_length(env, slices, &sliceCount));
+    if (attribute.length > 33554432 || sliceCount > attribute.length) fail("capacity-exhausted");
+    size_t remaining = attribute.length;
+    for (uint32_t sliceIndex = 0; sliceIndex < sliceCount; ++sliceIndex) {
+      napi_value slice;
+      check(napi_get_element(env, slices, sliceIndex, &slice));
+      const auto length = offset(env, get(env, slice, "byteLength"));
+      if (!length || length > remaining || length > 1048576) fail("unsupported-representation");
+      attribute.slices.push_back({
+        regular(env, get(env, slice, "file")),
+        offset(env, get(env, slice, "offset")),
+        length
+      });
+      remaining -= length;
+    }
+    if (remaining) fail("unsupported-representation");
+    result.attributes.push_back(std::move(attribute));
+  }
+  return result;
 }
 napi_value metadata(napi_env env, const Observation& value) {
   static_assert(sizeof(value.stat.st_uid) <= 4 && sizeof(value.stat.st_gid) <= 4 && sizeof(value.stat.st_mode) <= 4 && sizeof(value.stat.st_flags) <= 4 && sizeof(value.stat.st_nlink) <= 4);
@@ -137,7 +202,7 @@ napi_value anchorValue(napi_env env) {
   put(env, result, "ancestry", claims);
   return wrap(env, value, anchorTag, result);
 }
-const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded"};
+const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded", "bindSourceSync", "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync", "createAliasSync", "restoreMetadataEpochSync", "beginScanSync", "readScanWindowSync", "closeScanSync", "closeSourceSync", "closePayloadSync", "payloadBarrierSync", "openAdmittedSourceSync", "expireReadOwnerSync", "acquisitionHeadroomSync"};
 napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args) {
   auto input = argc ? args[0] : undefined(env);
   switch (operation) {
@@ -214,7 +279,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     }
     case 20: {
       auto owner = unwrap<Interval>(env, input, intervalTag);
-      try { checkpoint("before-expiry"); } catch (...) { owner->active = false; throw; }
+      try { checkpoint("before-expiry"); expireSources(owner); } catch (...) { owner->active = false; throw; }
       owner->active = false;
       checkpoint("after-expiry"); checkpoint("after-drain"); return undefined(env);
     }
@@ -225,7 +290,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       std::shared_ptr<LedgerReadSnapshot> snapshot;
       napi_value token;
       size_t position = 0;
-      if (kind == "first") {
+      if (kind == "first" || kind == "slice") {
         snapshot = startLedgerRead(file);
         snapshot->environment = env;
         token = wrap(env, snapshot, snapshotTag);
@@ -235,7 +300,10 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
         if (snapshot->environment != env) fail("unsafe-ancestry");
         position = offset(env, get(env, input, "offset"));
       } else fail("unsafe-ancestry");
-      auto data = readLedgerWindow(snapshot, file, position);
+      auto data = kind == "slice"
+        ? readLedgerSlice(snapshot, file, offset(env, get(env, input, "offset")),
+                          offset(env, get(env, input, "length")))
+        : readLedgerWindow(snapshot, file, position);
       auto result = object(env);
       put(env, result, "snapshot", token);
       put(env, result, "totalLength", number(env, snapshot->totalLength));
@@ -278,6 +346,75 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       }
       put(env, result, "roots", roots); put(env, result, "cloudChildren", text(env, value->exclusions->cloudChildren)); return result;
     }
+    case 27: return wrap(env, bindSource(anchor(env, get(env, input, "owner")), offset(env, get(env, input, "policyIndex"))), sourceTag);
+    case 28: {
+      auto value = createPayload(interval(env, input), directory(env, get(env, input, "envelope")), optionalPayload(env, get(env, input, "parent")), name(env, get(env, input, "name")), string(env, get(env, input, "kind")), [&] { auto target = bytes(env, get(env, input, "target")); return std::string(target.begin(), target.end()); }(), string(env, get(env, input, "scope")));
+      return wrap(env, value, payloadTag);
+    }
+    case 29: {
+      bool writable;
+      check(napi_get_value_bool(env, get(env, input, "writable"), &writable));
+      return wrap(env, openPayload(interval(env, input), directory(env, get(env, input, "envelope")), optionalPayload(env, get(env, input, "parent")), name(env, get(env, input, "name")), identity(env, get(env, input, "expected")), string(env, get(env, input, "scope")), writable), payloadTag);
+    }
+    case 30: { auto p = payload(env, input); guardPayload(p); return identity(env, p->object); }
+    case 31: copyPayloadData(source(env, get(env, input, "source")), offset(env, get(env, input, "ordinal")), payload(env, get(env, input, "payload")), offset(env, get(env, input, "length")), string(env, get(env, input, "sha256"))); return undefined(env);
+    case 32: createPayloadAlias(payload(env, get(env, input, "leader")), payload(env, get(env, input, "parent")), name(env, get(env, input, "name"))); return undefined(env);
+    case 33: {
+      const auto replay = metadataReplay(env, get(env, input, "replay"));
+      auto values = restorePayloadMetadata(source(env, get(env, input, "source")), offset(env, get(env, input, "ordinal")), payload(env, get(env, input, "payload")), identity(env, get(env, input, "before")), identity(env, get(env, input, "after")), replay);
+      napi_value result; check(napi_create_array_with_length(env, values.size(), &result));
+      for (size_t i = 0; i < values.size(); ++i) {
+        auto row = object(env); put(env, row, "operation", text(env, values[i].operation));
+        napi_value rc; check(napi_create_int32(env, values[i].returnCode, &rc)); put(env, row, "returnCode", rc);
+        put(env, row, "nativeErrno", number(env, values[i].nativeErrno)); put(env, row, "observedIdentity", identity(env, values[i].object));
+        put(env, row, "readbackDigest", text(env, values[i].readbackDigest)); check(napi_set_element(env, result, i, row));
+      }
+      return result;
+    }
+    case 34: {
+      auto cap = get(env, input, "capability"); bool isSource = false, isPayload = false;
+      check(napi_check_object_type_tag(env, cap, &sourceTag, &isSource)); check(napi_check_object_type_tag(env, cap, &payloadTag, &isPayload));
+      std::shared_ptr<Scan> scan;
+      if (isSource) scan = beginSourceScan(source(env, cap));
+      else if (isPayload) scan = beginPayloadScan(payload(env, cap));
+      else { auto admitted = unwrap<AdmittedRead>(env, cap, admittedTag); scan = beginAdmittedScan(admitted->envelope, admitted->root); }
+      return wrap(env, scan, scanTag);
+    }
+    case 35: {
+      auto scan = unwrap<Scan>(env, get(env, input, "cursor"), scanTag);
+      auto data = scanWindow(scan, offset(env, get(env, input, "maximumBytes")));
+      auto result = object(env);
+      if (!data.empty()) { put(env, result, "kind", text(env, "window")); put(env, result, "bytes", byteArray(env, data)); }
+      else {
+        put(env, result, "kind", text(env, "complete")); put(env, result, "byteLength", text(env, std::to_string(scan->totalBytes)));
+        auto hash = scan->totalHash; unsigned char digest[32]; CC_SHA256_Final(digest, &hash); const char* hex = "0123456789abcdef"; std::string value; for (auto b : digest) { value += hex[b >> 4]; value += hex[b & 15]; }
+        put(env, result, "sha256", text(env, value));
+      }
+      return result;
+    }
+    case 36: closeScan(unwrap<Scan>(env, get(env, input, "cursor"), scanTag)); return undefined(env);
+    case 37: closeSource(source(env, input)); return undefined(env);
+    case 38: closePayload(payload(env, input)); return undefined(env);
+    case 39: payloadBarrier(payload(env, get(env, input, "payload")), string(env, get(env, input, "side")) == "parent"); return undefined(env);
+    case 40: {
+      auto envelope = directory(env, get(env, input, "envelope")); auto root = identity(env, get(env, input, "root"));
+      auto scan = beginAdmittedScan(envelope, root); closeScan(scan);
+      auto value = std::make_shared<AdmittedRead>(); value->envelope = envelope; value->root = root;
+      return wrap(env, value, admittedTag);
+    }
+    case 41: expireReadOwner(anchor(env,input)); return undefined(env);
+    case 42: {
+      const auto result = acquisitionHeadroom(
+        anchor(env, get(env, input, "owner")),
+        directory(env, get(env, input, "destination")),
+        regular(env, get(env, input, "ledger")),
+        offset(env, get(env, input, "additionalDescriptors")),
+        capacityBytes(env, get(env, input, "destinationBytes")),
+        capacityBytes(env, get(env, input, "ledgerBytes")));
+      if (result == AcquisitionHeadroom::descriptors) return text(env, "descriptors");
+      if (result == AcquisitionHeadroom::space) return text(env, "space");
+      return text(env, "available");
+    }
     default: fail("io");
   }
 }
@@ -286,7 +423,9 @@ napi_value dispatch(napi_env env, napi_callback_info info) {
   napi_get_cb_info(env, info, &argc, args, nullptr, &data);
   size_t operation = reinterpret_cast<uintptr_t>(data);
   try {
-    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    ActiveCall active;
+    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    static_assert(sizeof arities / sizeof *arities == sizeof operations / sizeof *operations);
     if (argc != arities[operation]) fail("unsafe-ancestry");
     napi_value value = invoke(env, operation, argc, args);
     if (operation == 2) return value;

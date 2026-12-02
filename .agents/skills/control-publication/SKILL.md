@@ -1,6 +1,6 @@
 ---
 name: control-publication
-description: Check generated control publication and native host policy after changes to its account resolver, owner lifetime, claims, ledger replay, expected heads, complete graph, receipts, CLI, MCP or standalone package.
+description: Check generated control publication, native host policy and native copy admission after changes to account resolution, owner lifetime, claims, ledger replay, expected heads, receipts, CLI, MCP or standalone packages.
 ---
 
 # Check control publication
@@ -25,14 +25,17 @@ Every run retains a fresh evidence directory outside the repository.
 Use `--evidence-parent /absolute/private/directory` after `--` to choose its parent.
 For Java launch changes, run `node --test .agents/skills/control-publication/java-launch.test.mjs`
 from a clean checkout to check command arguments with `TMPDIR` unset.
+To exercise the candidate model-only route, set `AOS_PUBLICATION_CANDIDATE_REVISION` to the exact clean HEAD.
 
-Read the printed `results.json`, every model log, fixture `result.json`, `commands.json`, fault marker and mutation record at its original path.
-Require all required boundaries to have outcome `passed`, eight mapped public mutation failures and eight restored passes.
+Read the printed `results.json`, model logs, fixture `result.json`, `commands.json` and fault markers at their original paths.
+Require each runtime boundary to pass with the ownership guards active. Check the expected abstract counterexamples.
 Require the numeric/event checks, stable snapshots, expiry, bootstrap, CLI/MCP/extracted standalone journey and immutable byte readbacks.
 The older compatibility consumer is built from a published main ancestor available in a clean clone.
 The oversized registration fixture uses short path components and enough retained identities to cross the encoded limit.
-Require all nine native public contract suite receipts. Each suite runs serially with its own
+Require all eleven compiled publication suite receipts. Each suite runs serially with its own
 subprocess bound and retained stdout/stderr.
+The native-source suite has a 25-minute aggregate bound. Its individual copy and recovery
+fixtures retain their own shorter deadlines.
 Require all four orphan-append/barrier interruptions to retain the old physical attempt and select a different claimed attempt.
 Require the fresh competing-call schedule to keep both supplied expectations unchanged, refuse B as busy while A holds ownership, then refuse the unchanged B as stale after A succeeds. This schedule uses no crash.
 The three durability cases keep their 30-second subprocess bounds and allow for all ten commands
@@ -44,10 +47,16 @@ Read runtime process-group evidence at the individual fixture boundary.
 `model-only`, `failed` and `bug` are incomplete outcomes and exit nonzero.
 A `bug` result preserves a current-code counterexample. Never relabel it a passed gate.
 
-Run `npm run control-publication:check -- --model-only` for current source navigation and
-the bounded models. This route checks the Seed applicability files against the active guarded
-map. The receipt records the archived Seed and publication revisions separately, with archived
-publication navigation pending. A complete publication result still requires its historical binding.
+Use `--model-only` for current source navigation and bounded models. It checks Publication
+source bindings and the Seed applicability subset against the active guarded maps. The ordinary
+guarded run also checks the full active Seed binding and executes the runtime schedules.
+The receipt records the earlier Publication and Seed revisions separately.
+
+For a current-source diagnostic from a clean checkout, run
+`npm run control-publication:check -- --model-only --current-only --candidate-revision <full-HEAD>`.
+Review the current navigation reference count, publication and seed hash matches and drift, and
+bounded model results. The receipt lists local availability of historical commits separately.
+The diagnostic exits as `model-only` and leaves the guarded runtime evidence outstanding.
 
 Read every TLA+ result with pstack `/statechart`.
 Explain the shortest failing path in the product's words and compare it to the retained compiled schedule.
@@ -64,7 +73,7 @@ Use the complete suite for contention, restart, orphan handling and native polic
 ## Scope
 
 [Coverage](coverage.md) maps actions, source functions, runtime observations and reductions.
-[The source binding](coverage.json) records the checked product commit and exact covered-source hashes.
+[The source binding](coverage.json) records the guarded product revision and exact covered-source hashes under `guardedRun`. Earlier verification retains its original source and scope.
 The publisher model bounds are two writers, two candidates, two generations, one conflicting alias, one physical replacement, one crash/restart and one admitted effect.
 One crash permits one retained unclaimed attempt and one fresh attempt. Orphan append, its file barrier and fresh reservation remain separate.
 The native operations are synchronous. Expiry/drain tests establish ordering; no asynchronous native worker exists in this implementation.
@@ -88,8 +97,8 @@ Schema declarations do not supply a verification compiler, grading engine or mat
 3. Classify each change as no effect, model drift, intended promise change or possible product bug. Keep claim append, syscall and parent barrier distinct.
    Preserve caller-supplied expectation before ownership separately from the resolved owned previous head. Never refresh caller input inside resolution.
 4. Update the model from source. Replay every failing path against the public fixture. Keep genuine counterexamples and report them before product repair.
-5. Run with `--candidate-revision <full-clean-HEAD>` to record candidate hashes. Require meaningful behavioral mutant failures and restored passes.
-6. Advance `syncRevision` and exact hashes only after source mapping and observed behavior agree. Commit verification separately, then run the ordinary command again.
+5. Run the guarded candidate with `--candidate-revision <full-clean-HEAD>`. Verify abstract counterexamples and actual fixture refusals with the guards active.
+6. Advance the guarded revision and exact hashes after the source mapping and observed behavior agree. Commit verification separately, then run the ordinary command again.
 
 Use pstack `/maintain-formal-verification-skill` for changes that skipped these checks.
 Keep each native binary and its fixture at its original absolute path.
@@ -104,7 +113,7 @@ fresh complete publication run. Preserve the earlier full-run identity and repor
 
 ## Native host policy
 
-Read `code-model-map.json` for the eleven source-bound properties and explicit reductions. Require 21 TLC cases in every full run: six positive configurations and fifteen intentional counterexamples. Require the original eight and added eight actual-code mutant families, each with its predicted harmful observable and exact restored behavior. Read the native public-contract, repeated-history and unique-pressure results, planner accounting, physical output readbacks and actual produced/extracted-package evidence.
+Read `code-model-map.json` for the source-bound properties and reductions. Require 33 Publication and native TLC cases plus the three generated Contract 9 cases. The combined set has nine positive configurations and 27 expected counterexamples. Read the native public-contract, repeated-history and unique-pressure results, planner accounting, physical output readbacks and produced and extracted package evidence.
 
 Native fixtures use the OS temporary directory. Set `TMPDIR`, `TMP` and `TEMP` to the same existing private directory on a supported local filesystem before building or running. Model outputs, logs and checker state may use a separate evidence parent. Never relax private-ancestry guards to accommodate an evidence volume. The runner retains fixture paths separately from model/log paths. Inspect SQLite sidecars through metadata only.
 
@@ -122,3 +131,15 @@ Compare [generated-contract9-genesis-chart.mmd](generated-contract9-genesis-char
 The omission controls exercise a selected predecessor and the wrong head schema.
 This model checks one decision with three observed and expected head states.
 The guarded fixture checks actual staging, settlement and cold replay.
+
+## Native copy
+
+Read the `NativeCopyAdmission` model and its seven counterexamples. Check three attempts, a shared pool of two optional slots, two parent barriers and one final physical replacement. Require capacity refusal to preserve durable state and a new promoted-payload readback after owner release. Read the compiled interruption fixtures from the point of interruption through receipt settlement. Confirm original source evidence after an access-time change before the first seal. Confirm that changed content preserves the unsealed ledger and stages nothing. Confirm the retained attempt and foreign replacement keep their physical identities. Check that inspection preserves ledger bytes and a completed retry returns the original receipt.
+
+Generate [the native copy statechart](native-copy-chart.mmd) with the statechart command using `NativeCopyAdmission.tla`, `native-copy-chart.cfg` and `native-copy-view.mjs`. The chart groups owner release, reacquisition and optional debits by the retained durable phase. The TLC traces show those transitions.
+
+Generate [the receipt statechart](native-receipt-chart.mmd) using `NativeReceiptSlot.tla`, `native-receipt-chart.cfg` and `native-receipt-view.mjs`. Check the three staging slots, claim and exclusive rename, unacknowledged final observation and settlement. The compiled receipt fixture leaves a matching unclaimed staging file in place, stops after the next slot's rename and requires retry to reuse the claimed inode.
+
+Check the native source, destination and sealed evidence identities through the same permanent owner. The model uses abstract slot units. Verify actual ledger event widths, descriptor allocation, complete operation-plan bytes, source stability and native process lifetimes through compiled fixtures. Kernel behavior and power-loss durability remain runtime premises.
+
+Run the compiled descriptor-headroom fixture. Require refusal before staging or a ledger append under the lower process limit. Interrupt the normal-limit copy after promotion. Verify that retry under the same lower limit settles the retained copy. Read back the disk-headroom observations from the native handle fixture. Scope space claims to the point-in-time forecast and the tested same-volume case.

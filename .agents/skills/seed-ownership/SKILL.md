@@ -35,7 +35,7 @@ npm run seed-ownership:check
 Read the printed `results.json` and each failed child log.
 Require outcome `passed`, four positive models, seven broken-model counterexamples, and both residual counterexamples.
 Also require both positive curation configurations and all four curation counterexamples.
-Require four protocol prerequisites, 34 filesystem schedules, 31 journal protocol tests, and the repair provider probe.
+Require four protocol prerequisites, 34 filesystem schedules, all selected journal protocol tests with no skips, and the repair provider probe.
 Require ten curation CLI schedules, including actual register and journal readback and zero surviving child PIDs.
 Require the guarded fault fixtures to verify foreign-artifact preservation, losing-owner refusal,
 zero competing repair provider calls, and retained Curation journal and register bytes.

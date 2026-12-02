@@ -176,12 +176,13 @@ it("includes LF in exact event admission and checks terminal offset and sequence
       rawNameBase64: "eA==",
     },
   };
-  const store = Object.create(PublicationStore.prototype) as PublicationStore;
-  Reflect.set(store, "retainedRecords", []);
-  Reflect.set(store, "native", { maximumFileOffset: Number.MAX_SAFE_INTEGER });
-  Reflect.set(store, "ledgerLength", 0);
-  Reflect.set(store, "nextSequence", 0);
-  Reflect.set(store, "previousHash", null);
+  type StoreArguments = ConstructorParameters<typeof PublicationStore>;
+  const store = new PublicationStore(
+    { maximumFileOffset: Number.MAX_SAFE_INTEGER } as StoreArguments[0],
+    {} as StoreArguments[1],
+    {} as StoreArguments[2],
+    null,
+  );
   const base = store.preflightRecord(record).byteLength;
   record.target.parent.volumeUuid += "A".repeat(maximumEventBytes - base - 1);
   assert.equal(store.preflightRecord(record).byteLength + 1, maximumEventBytes);

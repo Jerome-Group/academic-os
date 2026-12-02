@@ -9,6 +9,19 @@ import { readStrictJson } from "../controls/strict-json.js";
 import { activitySchemas } from "../module-activity/generated/schemas.js";
 import { base64DecodedLength, canonicalBase64 } from "./codec.js";
 import type {
+  AcquisitionResult,
+  AcquisitionInspectResult,
+  CreateInput as NativeCreateInput,
+  RetryInput,
+  InspectInput as NativeInspectInput,
+  ManifestEntry,
+  EndFrame,
+  ChunkIndex,
+  ChunkPage,
+  PlanOperation,
+  ProvenanceDifference,
+  SetterObservation,
+  AttemptScope,
   HostFailure,
   HostInstallInput,
   HostPolicyResult,
@@ -120,6 +133,47 @@ export const validateMixedEvent = requiredValidator<MixedEvent>(
 export const validateHostInstallInput = requiredValidator<HostInstallInput>(
   `${nativeSchemaId}#/definitions/HostInstallInput`,
 );
+export const validateNativeCreateInput = requiredValidator<NativeCreateInput>(
+  `${nativeSchemaId}#/definitions/CreateInput`,
+);
+export const validateNativeRetryInput = requiredValidator<RetryInput>(
+  `${nativeSchemaId}#/definitions/RetryInput`,
+);
+export const validateNativeInspectInput = requiredValidator<NativeInspectInput>(
+  `${nativeSchemaId}#/definitions/InspectInput`,
+);
+export const validateAcquisitionResult = requiredValidator<AcquisitionResult>(
+  `${nativeSchemaId}#/definitions/AcquisitionResult`,
+);
+export const validateAcquisitionInspectResult =
+  requiredValidator<AcquisitionInspectResult>(
+    `${nativeSchemaId}#/definitions/AcquisitionInspectResult`,
+  );
+export const validateManifestEntry = requiredValidator<ManifestEntry>(
+  `${nativeSchemaId}#/definitions/ManifestEntry`,
+);
+export const validateEndFrame = requiredValidator<EndFrame>(
+  `${nativeSchemaId}#/definitions/EndFrame`,
+);
+export const validateChunkIndex = requiredValidator<ChunkIndex>(
+  `${nativeSchemaId}#/definitions/ChunkIndex`,
+);
+export const validateChunkPage = requiredValidator<ChunkPage>(
+  `${nativeSchemaId}#/definitions/ChunkPage`,
+);
+export const validatePlanOperation = requiredValidator<PlanOperation>(
+  `${nativeSchemaId}#/definitions/PlanOperation`,
+);
+export const validateProvenanceDifference =
+  requiredValidator<ProvenanceDifference>(
+    `${nativeSchemaId}#/definitions/ProvenanceDifference`,
+  );
+export const validateSetterObservation = requiredValidator<SetterObservation>(
+  `${nativeSchemaId}#/definitions/SetterObservation`,
+);
+export const validateAttemptScope = requiredValidator<AttemptScope>(
+  `${nativeSchemaId}#/definitions/AttemptScope`,
+);
 export const validateHostRegistrationInput =
   requiredValidator<HostRegistrationInput>(
     `${nativeSchemaId}#/definitions/HostRegistrationInput`,
@@ -207,6 +261,42 @@ export function wireSchema(
     $schema: contract.$schema,
     type: "object",
     $id: `${publicationSchemaId}:input:${name}`,
+    ...(selected.size ? { definitions: Object.fromEntries(selected) } : {}),
+  };
+}
+
+export function nativeWireSchema(
+  name: "CreateInput" | "RetryInput" | "InspectInput",
+): { type: "object"; [key: string]: unknown } {
+  const contract = publicationSchemas.find(
+    (schema) => schema.$id === nativeSchemaId,
+  );
+  if (!contract) throw Error("Missing native acquisition schema.");
+  const selected = new Map<string, unknown>(),
+    available = new Map<string, unknown>(Object.entries(contract.definitions));
+  const input = contract.definitions[name],
+    pending: unknown[] = [input];
+  while (pending.length) {
+    const value = pending.pop();
+    if (typeof value !== "object" || value === null) continue;
+    if ("$ref" in value && typeof value.$ref === "string") {
+      if (!value.$ref.startsWith("#/definitions/"))
+        throw Error("Unsupported native input schema reference.");
+      const key = value.$ref.slice("#/definitions/".length),
+        definition = available.get(key);
+      if (!definition) throw Error("Missing native input definition.");
+      if (!selected.has(key)) {
+        selected.set(key, definition);
+        pending.push(definition);
+      }
+    }
+    pending.push(...Object.values(value));
+  }
+  return {
+    ...input,
+    $schema: contract.$schema,
+    type: "object",
+    $id: `${nativeSchemaId}:input:${name}`,
     ...(selected.size ? { definitions: Object.fromEntries(selected) } : {}),
   };
 }

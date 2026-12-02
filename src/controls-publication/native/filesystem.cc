@@ -2,6 +2,7 @@
 #include <sys/acl.h>
 #include <sys/attr.h>
 #include <sys/mount.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <membership.h>
 #include <pwd.h>
@@ -9,6 +10,7 @@
 #include <uuid/uuid.h>
 #include <algorithm>
 #include <cerrno>
+#include <charconv>
 #include <cstring>
 #include <limits>
 
@@ -249,6 +251,54 @@ void guardInterval(const std::shared_ptr<Interval>& interval, const std::shared_
   guard(handle);
   recheckExclusions(interval->anchor);
 }
+static uint64_t openDescriptorCount() {
+  DIR* directory = opendir("/dev/fd");
+  if (!directory && (errno == EMFILE || errno == ENFILE)) fail("capacity-exhausted");
+  if (!directory) fail("io");
+  std::unique_ptr<DIR, decltype(&closedir)> owned(directory, closedir);
+  uint64_t count = 0;
+  errno = 0;
+  while (auto* entry = readdir(directory)) {
+    const char* end = entry->d_name + std::strlen(entry->d_name);
+    int descriptor = -1;
+    const auto parsed = std::from_chars(entry->d_name, end, descriptor);
+    if (parsed.ec == std::errc{} && parsed.ptr == end && descriptor >= 0) ++count;
+  }
+  if (errno) syscallResult(-1);
+  return count;
+}
+static unsigned __int128 availableSpace(const std::shared_ptr<Handle>& handle) {
+  struct statfs filesystem;
+  syscallResult(fstatfs(handle->descriptor.fd, &filesystem));
+  if (!(filesystem.f_flags & MNT_LOCAL) || filesystem.f_flags & MNT_RDONLY ||
+      !filesystem.f_bsize) fail("unsupported-host");
+  return static_cast<unsigned __int128>(filesystem.f_bsize) * filesystem.f_bavail;
+}
+AcquisitionHeadroom acquisitionHeadroom(const std::shared_ptr<Anchor>& owner,
+                                        const std::shared_ptr<Handle>& destination,
+                                        const std::shared_ptr<Handle>& ledger,
+                                        size_t additionalDescriptors,
+                                        uint64_t destinationBytes, uint64_t ledgerBytes) {
+  if (!owner->exclusions || !descendant(destination, owner->directory) ||
+      !descendant(ledger, owner->directory)) fail("unsafe-ancestry");
+  const auto target = guard(destination);
+  const auto journal = guard(ledger);
+  const int descriptorLimit = getdtablesize();
+  if (descriptorLimit <= 0) fail("unsupported-host");
+  const auto limit = static_cast<uint64_t>(descriptorLimit);
+  const auto open = openDescriptorCount();
+  const auto guards = std::max<size_t>(3, owner->exclusions->traversalDescriptors);
+  if (open > limit || guards > limit - open ||
+      additionalDescriptors > limit - open - guards)
+    return AcquisitionHeadroom::descriptors;
+  auto space = availableSpace(destination);
+  // Separately mounted APFS volumes can draw on the same container.
+  if (target.object.volume != journal.object.volume || target.object.device != journal.object.device)
+    space = std::min(space, availableSpace(ledger));
+  if (static_cast<unsigned __int128>(destinationBytes) + ledgerBytes > space)
+    return AcquisitionHeadroom::space;
+  return AcquisitionHeadroom::available;
+}
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory) {
   component(name); guardInterval(interval, parent); rejectSidecarDirectory(parent, name);
   if (directory) {
@@ -302,11 +352,9 @@ Observation guardSnapshot(const std::shared_ptr<LedgerReadSnapshot>& snapshot, c
   if (index != snapshot->linkage.size() || !sameSnapshot(snapshot->initial, observed)) fail("identity-changed");
   return observed;
 }
-std::vector<uint8_t> readLedgerWindow(const std::shared_ptr<LedgerReadSnapshot>& snapshot, const std::shared_ptr<Handle>& file, size_t offset) {
-  if (snapshot->file != file || snapshot->finished || offset != snapshot->nextOffset || offset > snapshot->totalLength) fail("unsafe-ancestry");
+static std::vector<uint8_t> readLedgerRange(const std::shared_ptr<LedgerReadSnapshot>& snapshot, const std::shared_ptr<Handle>& file, size_t offset, size_t length) {
   guardSnapshot(snapshot, file);
-  size_t length = std::min(ledgerReadWindow, snapshot->totalLength - offset);
-  size_t end = checkedEnd(offset, length);
+  checkedEnd(offset, length);
   std::vector<uint8_t> bytes(length);
   checkpoint("before-read");
   if (length) {
@@ -316,8 +364,22 @@ std::vector<uint8_t> readLedgerWindow(const std::shared_ptr<LedgerReadSnapshot>&
   }
   checkpoint("after-read");
   guardSnapshot(snapshot, file);
-  snapshot->nextOffset = end;
-  snapshot->finished = end == snapshot->totalLength;
+  return bytes;
+}
+std::vector<uint8_t> readLedgerWindow(const std::shared_ptr<LedgerReadSnapshot>& snapshot, const std::shared_ptr<Handle>& file, size_t offset) {
+  if (snapshot->file != file || snapshot->finished || offset != snapshot->nextOffset || offset > snapshot->totalLength) fail("unsafe-ancestry");
+  size_t length = std::min(ledgerReadWindow, snapshot->totalLength - offset);
+  auto bytes = readLedgerRange(snapshot, file, offset, length);
+  snapshot->nextOffset = offset + length;
+  snapshot->finished = snapshot->nextOffset == snapshot->totalLength;
+  return bytes;
+}
+std::vector<uint8_t> readLedgerSlice(const std::shared_ptr<LedgerReadSnapshot>& snapshot, const std::shared_ptr<Handle>& file, size_t offset, size_t length) {
+  if (snapshot->file != file || snapshot->finished || !length || length > maximumLedgerSlice ||
+      offset > snapshot->totalLength || length > snapshot->totalLength - offset)
+    fail("unsafe-ancestry");
+  auto bytes = readLedgerRange(snapshot, file, offset, length);
+  snapshot->finished = true;
   return bytes;
 }
 std::vector<uint8_t> readExact(const std::shared_ptr<Handle>& handle, size_t maximum, size_t length) {

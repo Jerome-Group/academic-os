@@ -51,7 +51,7 @@ export async function fullSuffix(f) {
     originalCompiled = await readFile(compiledPath);
   await f.replace(
     file,
-    "    this.allocation().require(\n      suffix.allocation - this.preparedAllocation,\n      suffix.rows,\n    );",
+    "    this.allocation().require(\n      suffix.allocation - this.preparedAllocation,\n      suffix.rows,\n      suffix.workspace,\n    );",
     "    void suffix;",
   );
   await writeFile(

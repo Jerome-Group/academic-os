@@ -24,7 +24,9 @@ export type NativeSourceContract =
   | HostRegistrationInput
   | HostRegistration
   | HostPolicyResult
-  | HostRegistrationResult;
+  | HostRegistrationResult
+  | AcquisitionResult
+  | AcquisitionInspectResult;
 export type Record =
   | NativeIntent
   | AttemptReserved
@@ -81,12 +83,18 @@ export type HostFailure =
   | HostPublicationRefused
   | HostPublicationRecoveryRequired;
 export type HostRegistrationResult = HostRegistrationSuccess | HostFailure;
+export type AcquisitionResult = Result | OwnerFailure;
+export type AcquisitionInspectResult = InspectResult | Refused | OwnerFailure;
 
 export interface NativeIntent {
   schemaVersion: 2;
   kind: "native-copy-intent";
   scope: Scope;
   source: SourceBinding;
+  /**
+   * One big-endian signed 64-bit second and unsigned 32-bit nanosecond pair per original membership ordinal.
+   */
+  sourceAccessTimesBase64?: string;
   plan: PlannedEvidence;
   reservation: Reservation;
   releaseDigest: Digest;
@@ -302,6 +310,7 @@ export interface MetadataDurable {
   metadataIntentDigest: Digest;
   readback: Identity;
   representationDigest: Digest;
+  setterObservations: string;
 }
 export interface EvidenceIntent {
   schemaVersion: 2;
@@ -947,12 +956,15 @@ export interface SetterObservation {
     | "metadata-copy"
     | "raw-xattr-set"
     | "raw-xattr-remove"
+    | "provenance-set"
+    | "provenance-remove"
     | "chown"
     | "chmod"
     | "futimens"
     | "birthtime"
     | "flags"
-    | "object-sync";
+    | "object-sync"
+    | "recovered-object-sync";
   returnCode: number;
   nativeErrno: number;
   observedIdentity: Identity;
@@ -2278,4 +2290,8 @@ export interface HostRegistrationSuccess {
   kind: "host-deployment-installed";
   registrationDigest: Digest;
   registration: OwnedBlob;
+}
+export interface OwnerFailure {
+  kind: "owner-failure";
+  failure: HostFailure;
 }

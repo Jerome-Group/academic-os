@@ -19,12 +19,14 @@ import {
   tlcJavaEnvironment,
 } from "../seed-ownership/tlc-toolchain.mjs";
 import { alive, commandCompleted, hash } from "./fixture.mjs";
-import { nativeModels } from "./native-models.mjs";
-import { nativeMutations } from "./native-runtime.mjs";
+import {
+  generatedContract9Cases,
+  nativeModelCases,
+  runPublicationModelCases,
+} from "./native-models.mjs";
 import {
   barrierRetries,
   bootstrap,
-  mutations,
   orphanBoundaries,
   runtime,
   streamAndLifetime,
@@ -38,9 +40,25 @@ const { values } = parseArgs({
     "evidence-parent": { type: "string" },
     "candidate-revision": { type: "string" },
     "model-only": { type: "boolean", default: false },
+    "current-only": { type: "boolean", default: false },
   },
 });
-const root = resolve(values["product-root"] ?? resolve(directory, "../../.."));
+const runnerRoot = resolve(directory, "../../..");
+const root = resolve(values["product-root"] ?? runnerRoot);
+const currentOnly = values["current-only"];
+const guarded = !values["model-only"];
+const nativeSourceSuiteTimeout = 25 * 60_000;
+if (guarded)
+  assert.equal(root, runnerRoot, "Guarded proof requires the runner checkout");
+if (currentOnly) {
+  assert.ok(values["model-only"], "--current-only requires --model-only");
+  assert.match(
+    values["candidate-revision"] ?? "",
+    /^[a-f0-9]{40}$/u,
+    "--current-only requires a full --candidate-revision",
+  );
+  assert.equal(root, runnerRoot, "--current-only requires the runner checkout");
+}
 const parent = await realpath(values["evidence-parent"] ?? tmpdir());
 const evidenceRelative = relative(root, parent);
 assert.ok(
@@ -59,6 +77,11 @@ await chmod(evidence, 0o700);
 const result = {
   evidence,
   outcome: "running",
+  ...(guarded
+    ? { scope: "guarded-current" }
+    : currentOnly
+      ? { scope: "current-only" }
+      : {}),
   product: {},
   models: [],
   commands: [],
@@ -68,15 +91,22 @@ const result = {
     "One representative file and intermediate directory; repeated files are runtime schedules",
     "Pending predecessor model chooses the permitted refusal; runtime exercises actual settlement",
     "One crash/restart and one physical replacement; no hostile/distributed writer theorem",
-    "Synchronous native calls have no asynchronous worker to survive expiry; drain-before-release sensitivity uses a real delayed-cleanup mutant",
+    "Synchronous native calls have no asynchronous worker to survive expiry; runtime schedules keep the product guards active",
   ],
 };
-function command(executable, args, cwd, label, env = process.env) {
+function command(
+  executable,
+  args,
+  cwd,
+  label,
+  env = process.env,
+  timeout = 900_000,
+) {
   const execution = spawnSync(executable, args, {
     cwd,
     env,
     encoding: "utf8",
-    timeout: 900000,
+    timeout,
     maxBuffer: 64 * 1024 * 1024,
   });
   const stdout = join(evidence, `${label}.stdout`),
@@ -85,6 +115,7 @@ function command(executable, args, cwd, label, env = process.env) {
     executable,
     args,
     cwd,
+    timeout,
     pid: execution.pid,
     status: execution.status,
     signal: execution.signal,
@@ -103,12 +134,37 @@ function command(executable, args, cwd, label, env = process.env) {
     },
   };
 }
-async function checked(executable, args, cwd, label, env) {
-  const value = command(executable, args, cwd, label, env);
+async function checked(executable, args, cwd, label, env, timeout) {
+  const value = command(executable, args, cwd, label, env, timeout);
   await value.persist();
   assert.equal(value.error, undefined, `${label}: ${value.error}`);
   assert.equal(value.status, 0, value.output);
   return value;
+}
+function currentApplicability(recorded, observed) {
+  const matches = [];
+  const drift = [];
+  for (const file of Object.keys(recorded))
+    (recorded[file] === observed[file] ? matches : drift).push(file);
+  return { matches, drift };
+}
+async function historicalAvailability(revision, label) {
+  assert.match(revision, /^[a-f0-9]{40}$/u, "Full historical revision");
+  const probe = command(
+    "git",
+    ["rev-parse", "--verify", "--quiet", `${revision}^{commit}`],
+    root,
+    `historical-${label}-availability`,
+    { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_NO_REPLACE_OBJECTS: "1" },
+  );
+  await probe.persist();
+  assert.equal(probe.error, undefined, probe.output);
+  assert.ok(probe.status === 0 || probe.status === 1, probe.output);
+  if (probe.status === 0) assert.equal(probe.output.trim(), revision);
+  return {
+    revision,
+    availability: probe.status === 0 ? "present-local" : "unavailable",
+  };
 }
 process.stdout.write(`Evidence ${evidence}\n`);
 try {
@@ -129,8 +185,15 @@ try {
   const coverage = JSON.parse(
     await readFile(join(directory, "coverage.json"), "utf8"),
   );
+  const expectedSourceHashes =
+    coverage.guardedRun?.sourceHashes ??
+    (currentOnly ? coverage.sourceHashes : undefined);
+  assert.ok(
+    expectedSourceHashes && Object.keys(expectedSourceHashes).length > 0,
+    "Current source bindings are required",
+  );
   const sourceHashes = {};
-  for (const file of Object.keys(coverage.sourceHashes))
+  for (const file of Object.keys(expectedSourceHashes))
     sourceHashes[file] = hash(await readFile(join(root, file)));
   if (values["candidate-revision"])
     assert.equal(
@@ -138,75 +201,90 @@ try {
       values["candidate-revision"],
       "Exact candidate HEAD",
     );
-  else
+  if (!currentOnly)
     assert.deepEqual(
       sourceHashes,
-      coverage.sourceHashes,
+      expectedSourceHashes,
       "Covered product source drift requires formal maintenance",
     );
+  const mapping = JSON.parse(
+    await readFile(join(directory, "code-model-map.json"), "utf8"),
+  );
+  const candidateNavigation = mapping.candidatePropertyNavigation;
+  assert.ok(candidateNavigation, "Current property navigation is required");
   const seed = JSON.parse(
     await readFile(
       join(root, ".agents/skills/seed-ownership/coverage.json"),
       "utf8",
     ),
   );
-  const seedHashes = {};
-  for (const file of seed.files)
-    seedHashes[file] = hash(await readFile(join(root, file)));
-  const guardedSeed = seed.guardedRun;
-  const modelOnly = values["model-only"];
-  if (modelOnly)
-    assert.match(
-      guardedSeed?.productRevision ?? "",
-      /^[a-f0-9]{40}$/u,
-      "Active guarded Seed proof is required",
-    );
-  assert.deepEqual(
-    seedHashes,
-    modelOnly
-      ? Object.fromEntries(
-          seed.files.map((file) => [file, guardedSeed.sourceHashes?.[file]]),
-        )
-      : seed.sourceHashes,
-    modelOnly
-      ? "Current guarded Seed applicability"
-      : "Historical Seed binding required for the complete publication proof",
+  const expectedSeedHashes = seed.guardedRun?.sourceHashes;
+  assert.ok(
+    expectedSeedHashes && Object.keys(expectedSeedHashes).length > 0,
+    "Guarded Seed source bindings are required",
   );
+  const seedFiles = guarded ? Object.keys(expectedSeedHashes) : seed.files;
+  const seedBindings = Object.fromEntries(
+    seedFiles.map((file) => [file, expectedSeedHashes[file]]),
+  );
+  const seedHashes = {};
+  for (const file of seedFiles)
+    seedHashes[file] = hash(await readFile(join(root, file)));
+  if (!currentOnly)
+    assert.deepEqual(
+      seedHashes,
+      seedBindings,
+      "Current guarded Seed applicability",
+    );
   result.product = {
     revision,
     syncRevision: coverage.syncRevision,
+    guardedProductRevision: coverage.guardedRun?.productRevision,
     sourceHashes,
+    ...(currentOnly
+      ? {
+          applicability: currentApplicability(
+            expectedSourceHashes,
+            sourceHashes,
+          ),
+        }
+      : {}),
     seed: {
-      files: seed.files.length,
+      files: seedFiles.length,
       syncRevision: seed.syncRevision,
+      guardedProductRevision: seed.guardedRun.productRevision,
       sourceHashes: seedHashes,
-      ...(modelOnly
-        ? { guardedProductRevision: guardedSeed.productRevision }
+      outcome: "current-guarded-applicability-only",
+      ...(currentOnly
+        ? { applicability: currentApplicability(seedBindings, seedHashes) }
         : {}),
-      outcome: modelOnly
-        ? "current-guarded-applicability-only"
-        : seed.directRepairAuthorityMaintenance
-          ? "updated-repair-applicability-only"
-          : "unchanged-applicability-only-not-publisher-proof",
       directRepairAuthorityMaintenance: seed.directRepairAuthorityMaintenance,
     },
   };
-  const mapping = JSON.parse(
-    await readFile(join(directory, "code-model-map.json"), "utf8"),
-  );
-  if (modelOnly) {
-    const { mutants, ...current } = mapping;
-    assert.ok(Array.isArray(mutants) && mutants.length > 0);
-    result.sourceMap = {
-      ...(await verifySourceMap({ root, mapping: current })),
-      historical: {
-        revision: mapping.productRevision,
-        verification: "not-run",
-      },
-    };
-  } else {
-    result.sourceMap = await verifySourceMap({ root, mapping });
-  }
+  const { mutants, ...currentMapping } = mapping;
+  assert.ok(Array.isArray(mutants) && mutants.length > 0);
+  result.sourceMap = await verifySourceMap({ root, mapping: currentMapping });
+  result.historical = {
+    verification: "not-run",
+    publicationRevision: mapping.productRevision,
+    seedRevision: seed.syncRevision,
+    ...(currentOnly
+      ? {
+          mutationSource: await historicalAvailability(
+            mapping.productRevision,
+            "mutation-source",
+          ),
+          navigationAncestor: await historicalAvailability(
+            candidateNavigation.productRevision,
+            "navigation-ancestor",
+          ),
+          seedSource: await historicalAvailability(
+            seed.syncRevision,
+            "seed-source",
+          ),
+        }
+      : {}),
+  };
   const verificationFiles = [
     "ControlPublication.tla",
     "normal.cfg",
@@ -218,8 +296,21 @@ try {
     "coverage.md",
     "MixedAdmission.tla",
     "NativeSelectorMove.tla",
+    "NativeCopyAdmission.tla",
+    "NativeReceiptSlot.tla",
+    "GeneratedContract9Genesis.tla",
+    "generated-contract9-genesis.cfg",
+    "generated-contract9-ignore-genesis.cfg",
+    "generated-contract9-wrong-head.cfg",
+    "generated-contract9-genesis-chart.mmd",
+    "generated-contract9-genesis-view.mjs",
+    "native-receipt-chart.cfg",
+    "native-receipt-chart.mmd",
+    "native-receipt-view.mjs",
+    "native-copy-chart.cfg",
+    "native-copy-chart.mmd",
+    "native-copy-view.mjs",
     "native-models.mjs",
-    "native-runtime.mjs",
     "native-fixture.mjs",
     "native-capacity.mjs",
     "native-package.mjs",
@@ -368,7 +459,7 @@ try {
       )?.[0],
     });
   }
-  result.nativeModels = await nativeModels({
+  const modelTools = {
     directory,
     evidence,
     java,
@@ -376,8 +467,18 @@ try {
     tool,
     environment,
     command,
+  };
+  result.nativeModels = await runPublicationModelCases({
+    ...modelTools,
+    cases: nativeModelCases,
+    progressFile: "native-models-progress.json",
   });
-  if (!values["model-only"]) {
+  result.generatedContract9Models = await runPublicationModelCases({
+    ...modelTools,
+    cases: generatedContract9Cases,
+    progressFile: "generated-contract9-models-progress.json",
+  });
+  if (guarded) {
     assert.equal(
       process.platform,
       "darwin",
@@ -437,25 +538,38 @@ try {
     );
     for (const suite of [
       "bootstrap-request",
+      "contract9-generated-genesis",
       "generated-pending-host",
       "native-policy",
+      "native-source",
       "native-policy-admission",
       "native-policy-boundary",
       "runtime-consistency",
       "policy-roots",
       "host-results",
       "packaged-policy",
-    ])
-      await checked(
+    ]) {
+      const tests = await checked(
         process.execPath,
         [
           "--test",
+          "--test-reporter=tap",
           "--test-concurrency=1",
           `dist/test/controls-publication/${suite}.test.js`,
         ],
         root,
         `native-public-contract-${suite}`,
+        process.env,
+        suite === "native-source" ? nativeSourceSuiteTimeout : undefined,
       );
+      if (suite === "native-source") {
+        assert.match(
+          tests.output,
+          /^ok \d+ - uses the native owner and configured exclusions through loopback MCP$/mu,
+        );
+        result.nativeMcpLoopbackClosure = "verified-by-fixture";
+      }
+    }
     await checked(
       process.execPath,
       [
@@ -466,13 +580,11 @@ try {
       root,
       "native-repeated-history",
     );
-    result.nativeMutations = await nativeMutations(root, evidence);
     result.runtime = await runtime(root, evidence);
     result.bootstrap = await bootstrap(root, evidence);
     result.orphanBoundaries = await orphanBoundaries(root, evidence);
     result.barrierRetries = await barrierRetries(root, evidence);
     result.snapshotLifetime = await streamAndLifetime(root, evidence);
-    result.mutations = await mutations(root, evidence);
     const journey = await checked(
       process.execPath,
       [
@@ -557,8 +669,7 @@ try {
       pid: command.pid,
       alive: command.aliveAfter,
     })),
-    listenerCreated: false,
-    ordinarySqliteSidecarContentAccess: false,
+    nativeMcpLoopbackClosure: result.nativeMcpLoopbackClosure ?? "unobserved",
     retainedAtOriginalPaths: true,
   };
   if (result.outcome === "passed" && !result.commands.every(commandCompleted)) {

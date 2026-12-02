@@ -78,8 +78,100 @@ export const nativeModelCases = [
     invariants: "SuccessRequiresSettledReceiptGraph",
     failure: "SuccessRequiresSettledReceiptGraph",
   },
+  {
+    name: "native-copy-admission",
+    module: "NativeCopyAdmission",
+    broken: "none",
+    constants: "Attempts = 3 Fixed = 13 Pool = 2",
+    invariants:
+      "LastAttemptRetained ExactPromotionEndpoint AdmissionRequiresSettlement FixedSuffixProtected",
+    properties:
+      "OptionalPoolNotRefilled AdmissionFollowsCurrentReadback CapacityRefusalPreservesDurableWork SourceMismatchDoesNotStage",
+  },
+  ...[
+    ["optional-suffix", "FixedSuffixProtected"],
+    ["matching-foreign", "ExactPromotionEndpoint"],
+    ["early-admission", "AdmissionRequiresSettlement"],
+  ].map(([broken, invariant]) => ({
+    name: `native-copy-broken-${broken}`,
+    module: "NativeCopyAdmission",
+    broken,
+    constants: "Attempts = 3 Fixed = 13 Pool = 2",
+    invariants: invariant,
+    failure: invariant,
+  })),
+  {
+    name: "native-copy-broken-capacity-refusal",
+    module: "NativeCopyAdmission",
+    broken: "charge-refusal",
+    constants: "Attempts = 3 Fixed = 13 Pool = 2",
+    properties: "CapacityRefusalPreservesDurableWork",
+    failure: "CapacityRefusalPreservesDurableWork",
+    failureKind: "Action property",
+  },
+  {
+    name: "native-copy-broken-unsealed-source-digest",
+    module: "NativeCopyAdmission",
+    broken: "ignore-source-digest",
+    constants: "Attempts = 3 Fixed = 13 Pool = 2",
+    properties: "SourceMismatchDoesNotStage",
+    failure: "SourceMismatchDoesNotStage",
+    failureKind: "Action property",
+  },
+  {
+    name: "native-copy-broken-final-readback",
+    module: "NativeCopyAdmission",
+    broken: "skip-final-readback",
+    constants: "Attempts = 3 Fixed = 13 Pool = 2",
+    properties: "AdmissionFollowsCurrentReadback",
+    failure: "AdmissionFollowsCurrentReadback",
+    failureKind: "Action property",
+  },
+  {
+    name: "native-copy-broken-refill",
+    module: "NativeCopyAdmission",
+    broken: "refill-pool",
+    constants: "Attempts = 3 Fixed = 13 Pool = 2",
+    properties: "OptionalPoolNotRefilled",
+    failure: "OptionalPoolNotRefilled",
+    failureKind: "Action property",
+  },
+  {
+    name: "native-receipt-slots",
+    module: "NativeReceiptSlot",
+    broken: "none",
+    constants: "Slots = 3",
+    invariants:
+      "UnclaimedIsRetained ObservationHasExactIdentity AdmissionHasSettledReceipt",
+  },
+  ...[
+    ["reuse-unclaimed", "UnclaimedIsRetained"],
+    ["match-foreign", "ObservationHasExactIdentity"],
+    ["admit-early", "AdmissionHasSettledReceipt"],
+  ].map(([broken, invariant]) => ({
+    name: `native-receipt-broken-${broken}`,
+    module: "NativeReceiptSlot",
+    broken,
+    constants: "Slots = 3",
+    invariants: invariant,
+    failure: invariant,
+  })),
 ];
-export async function nativeModels({
+export const generatedContract9Cases = [
+  { name: "generated-contract9-genesis", module: "GeneratedContract9Genesis" },
+  {
+    name: "generated-contract9-ignore-genesis",
+    module: "GeneratedContract9Genesis",
+    failure: "Contract9RequiresGenesis",
+  },
+  {
+    name: "generated-contract9-wrong-head",
+    module: "GeneratedContract9Genesis",
+    failure: "SelectorMatchesBundle",
+  },
+];
+
+export async function runPublicationModelCases({
   directory,
   evidence,
   java,
@@ -87,19 +179,25 @@ export async function nativeModels({
   tool,
   environment,
   command,
+  cases,
+  progressFile,
 }) {
   const results = [];
-  for (const spec of nativeModelCases) {
+  for (const spec of cases) {
     const model = join(evidence, spec.name);
     await mkdir(model, { mode: 0o700 });
     await copyFile(
       join(directory, `${spec.module}.tla`),
       join(model, `${spec.module}.tla`),
     );
-    await writeFile(
-      join(model, "model.cfg"),
-      `SPECIFICATION Spec\nCONSTANTS Broken = "${spec.broken}"\n${spec.kind ? `SelectorKind = "${spec.kind}"\n` : ""}INVARIANTS ${spec.invariants}\n${spec.properties ? `PROPERTY ${spec.properties}\n` : ""}CHECK_DEADLOCK FALSE\n`,
-    );
+    const config = join(model, "model.cfg");
+    if (spec.broken === undefined)
+      await copyFile(join(directory, `${spec.name}.cfg`), config);
+    else
+      await writeFile(
+        config,
+        `SPECIFICATION Spec\nCONSTANTS Broken = "${spec.broken}"\n${spec.kind ? `SelectorKind = "${spec.kind}"\n` : ""}${spec.constants ? `${spec.constants}\n` : ""}${spec.invariants ? `INVARIANTS ${spec.invariants}\n` : ""}${spec.properties ? `PROPERTY ${spec.properties}\n` : ""}CHECK_DEADLOCK FALSE\n`,
+      );
     const run = command(
       java,
       [
@@ -125,7 +223,9 @@ export async function nativeModels({
       assert.notEqual(run.status, 0);
       assert.match(
         run.output,
-        new RegExp(`Invariant ${spec.failure} is violated`),
+        new RegExp(
+          `${spec.failureKind ?? "Invariant"} ${spec.failure} is violated`,
+        ),
         run.output,
       );
     } else {
@@ -147,7 +247,7 @@ export async function nativeModels({
       )?.[0],
     });
     await writeFile(
-      join(evidence, "native-models-progress.json"),
+      join(evidence, progressFile),
       JSON.stringify(results, null, 2),
     );
   }

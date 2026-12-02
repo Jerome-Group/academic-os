@@ -4,6 +4,27 @@ import type {
   ObjectIdentity,
   PhysicalClaim,
 } from "./generated/publication-contract-1.js";
+import type {
+  Identity,
+  SetterObservation,
+} from "./generated/native-source-contract-1.js";
+
+declare const sourceRead: unique symbol;
+declare const payload: unique symbol;
+declare const scanCursor: unique symbol;
+declare const admittedSource: unique symbol;
+export interface SourceReadCapability {
+  readonly [sourceRead]: true;
+}
+export interface PayloadCapability {
+  readonly [payload]: true;
+}
+export interface ScanCursor {
+  readonly [scanCursor]: true;
+}
+export interface AdmittedSourceReadCapability {
+  readonly [admittedSource]: true;
+}
 
 declare const nativeSnapshot: unique symbol;
 export interface NativeSnapshot {
@@ -73,16 +94,112 @@ export type NativeFailure = {
     | "exists"
     | "missing"
     | "io"
-    | "expired";
+    | "expired"
+    | "source-changed"
+    | "transition-endpoint-unverified"
+    | "unsupported-representation"
+    | "capacity-exhausted";
   readonly operation: string;
 };
 export type NativeResult<T> =
   | { readonly kind: "ok"; readonly value: T }
   | NativeFailure;
 
+export type SealedMetadataReplay = {
+  readonly attemptId: string;
+  readonly object: Identity;
+  readonly acl: { readonly byteLength: number; readonly sha256: string };
+  readonly attributes: readonly {
+    readonly rawName: Uint8Array;
+    readonly byteLength: number;
+    readonly sha256: string;
+    readonly slices: readonly {
+      readonly file: RegularHandle;
+      readonly offset: number;
+      readonly byteLength: number;
+    }[];
+  }[];
+};
+
 // Private same-process N-API contract. No method opens the SQLite sidecar.
 export interface PublicationNative {
   readonly maximumFileOffset: number;
+  acquisitionHeadroomSync(input: {
+    owner: ValidatedAccountAnchor;
+    destination: DirectoryHandle;
+    ledger: RegularHandle;
+    additionalDescriptors: number;
+    destinationBytes: bigint;
+    ledgerBytes: bigint;
+  }): NativeResult<"available" | "descriptors" | "space">;
+  expireReadOwnerSync(owner: ValidatedAccountAnchor): NativeResult<undefined>;
+  openAdmittedSourceSync(input: {
+    envelope: DirectoryHandle;
+    root: Identity;
+  }): NativeResult<AdmittedSourceReadCapability>;
+  bindSourceSync(input: {
+    owner: ValidatedAccountAnchor;
+    policyIndex: number;
+  }): NativeResult<SourceReadCapability>;
+  createPayloadExclusiveSync(input: {
+    interval: MutationInterval;
+    envelope: DirectoryHandle;
+    parent: PayloadCapability | null;
+    name: RawName;
+    kind: Identity["kind"];
+    target: Uint8Array;
+    scope: string;
+  }): NativeResult<PayloadCapability>;
+  openPayloadSync(input: {
+    interval: MutationInterval;
+    envelope: DirectoryHandle;
+    parent: PayloadCapability | null;
+    name: RawName;
+    expected: Identity;
+    scope: string;
+    writable: boolean;
+  }): NativeResult<PayloadCapability>;
+  observePayloadSync(payload: PayloadCapability): NativeResult<Identity>;
+  copyDataSync(input: {
+    source: SourceReadCapability;
+    ordinal: number;
+    payload: PayloadCapability;
+    length: number;
+    sha256: string;
+  }): NativeResult<undefined>;
+  createAliasSync(input: {
+    leader: PayloadCapability;
+    parent: PayloadCapability;
+    name: RawName;
+  }): NativeResult<undefined>;
+  restoreMetadataEpochSync(input: {
+    source: SourceReadCapability;
+    ordinal: number;
+    payload: PayloadCapability;
+    before: Identity;
+    after: Identity;
+    replay: SealedMetadataReplay;
+  }): NativeResult<Omit<SetterObservation, "step" | "mechanismDigest">[]>;
+  beginScanSync(input: {
+    capability:
+      | SourceReadCapability
+      | PayloadCapability
+      | AdmittedSourceReadCapability;
+  }): NativeResult<ScanCursor>;
+  readScanWindowSync(input: {
+    cursor: ScanCursor;
+    maximumBytes: 1048576;
+  }): NativeResult<
+    | { kind: "window"; bytes: Uint8Array }
+    | { kind: "complete"; byteLength: string; sha256: string }
+  >;
+  closeScanSync(input: { cursor: ScanCursor }): NativeResult<undefined>;
+  closeSourceSync(source: SourceReadCapability): NativeResult<undefined>;
+  closePayloadSync(payload: PayloadCapability): NativeResult<undefined>;
+  payloadBarrierSync(input: {
+    payload: PayloadCapability;
+    side: "object" | "parent";
+  }): NativeResult<undefined>;
   resolveAccountAnchor(): NativeResult<ValidatedAccountAnchor>;
   component(bytes: Uint8Array): NativeResult<RawName>;
   componentBytes(name: RawName): Uint8Array;
@@ -137,6 +254,7 @@ export interface PublicationNative {
   readLedger(
     input:
       | { kind: "first"; file: RegularHandle }
+      | { kind: "slice"; file: RegularHandle; offset: number; length: number }
       | {
           kind: "next";
           file: RegularHandle;

@@ -20,6 +20,7 @@ import {
   maximumFileBytes,
   requireFileBytes,
 } from "./limits.js";
+import { LedgerHistory } from "./ledger-history.js";
 import type {
   DirectoryHandle,
   ExclusionObservation,
@@ -30,14 +31,37 @@ import type {
   RegularHandle,
   ValidatedAccountAnchor,
 } from "./native-contract.js";
+import {
+  bridgePhysicalClaim,
+  bridgeReplayAllocation,
+  bridgeWithoutAcl,
+  nativeBridgeClaim,
+  nativeBridgeInlineAclLimit,
+  nativeBridgeWrapperAllocation,
+  nativeCopyRequestAllocation,
+  NativeLedgerReferences,
+  replaceBridgeClaim,
+} from "./native-bridge-replay.js";
 import { requireRecordAdmission } from "./native-policy-history.js";
+import {
+  acquisitionRowWorkspace,
+  compactAcquisitionRecord,
+  nativeDecoderWorkspace,
+} from "./native-replay-workspace.js";
+import { acquisitionKinds } from "./native-source-scope.js";
 import {
   type MixedEvent,
   type MixedRecord,
   parseBytes,
   validateMixedEvent,
 } from "./schema.js";
-import { ReplayAllocation, unsharedAllocation } from "./replay-allocation.js";
+import {
+  ReplayAllocation,
+  maximumReplayAllocation,
+  replayRowWorkspace,
+  unsharedAllocation,
+  internedKeyAllocation,
+} from "./replay-allocation.js";
 
 export const ledgerName = "academic-os-control-publication.jsonl";
 export const namespaceName = "academic-os-control-publication";
@@ -86,16 +110,53 @@ type StageInput = {
   finalName: string;
 };
 
+type RetainedRecord = MixedRecord | number;
+type CompletionSuffix = {
+  bytes: number;
+  rows: number;
+  allocation: number;
+  workspace: number;
+};
+const packedNativeKinds = [...acquisitionKinds];
+const nativeKindCount = packedNativeKinds.length;
+const nativeKindCodes = new Map(
+  packedNativeKinds.map((kind, code) => [kind, code]),
+);
+
+const referenceIndex = (packed: number): number =>
+  Math.floor(packed / nativeKindCount);
+
+function freezeRecord(value: unknown): void {
+  if (typeof value !== "object" || value === null) return;
+  for (const child of Object.values(value)) freezeRecord(child);
+  Object.freeze(value);
+}
+
 export class PublicationStore {
   readonly handles: (DirectoryHandle | RegularHandle)[] = [];
-  private retainedRecords: MixedRecord[] = [];
-  private readonly retainedDigests = new WeakMap<MixedRecord, string>();
+  private readonly cleanup: (() => NativeResult<undefined>)[] = [];
+  private retainedRecords: RetainedRecord[] = [];
+  private readonly history = new LedgerHistory(
+    () => this.retainedRecords.length,
+    (index) => this.readHistoryRow(index),
+    (index) => this.historyKind(index),
+  );
+  private readonly retainedDigests = new WeakMap<
+    MixedRecord,
+    string | number
+  >();
   private recordPositions: Map<string, number> | undefined;
   private replayAllocation = new ReplayAllocation();
-  private completion:
-    | { bytes: number; rows: number; allocation: number }
-    | undefined;
+  private readonly nativeLedgerReferences = new NativeLedgerReferences(
+    (bytes) => this.allocation().retainReferencedBytes(bytes),
+  );
+  private readonly nativeAcquisitionReferences = new NativeLedgerReferences(
+    (bytes) => this.allocation().retainReferencedBytes(bytes),
+  );
+  private nativeDecoderReserved = false;
+  private completion: CompletionSuffix | undefined;
   private completionKey: string | undefined;
+  private completionKeys: Set<string> | undefined;
   private preparedAllocation = 0;
   private mutationPreflight: (() => void) | undefined;
   private nextSequence: number | null = 0;
@@ -109,7 +170,7 @@ export class PublicationStore {
   constructor(
     readonly native: PublicationNative,
     readonly anchor: ValidatedAccountAnchor,
-    readonly exclusions: ExclusionObservation,
+    public exclusions: ExclusionObservation,
     readonly interval: MutationInterval | null,
   ) {}
 
@@ -119,6 +180,40 @@ export class PublicationStore {
   keep<T extends DirectoryHandle | RegularHandle>(handle: T): T {
     this.handles.push(handle);
     return handle;
+  }
+  onClose(cleanup: () => NativeResult<undefined>): void {
+    this.cleanup.push(cleanup);
+  }
+  withReadHandles<T>(action: () => T): T {
+    const mark = this.handles.length;
+    try {
+      return action();
+    } finally {
+      this.closeHandlesSince(mark);
+    }
+  }
+  *withReadHandleStream<T>(action: () => Iterable<T>): IterableIterator<T> {
+    const mark = this.handles.length;
+    try {
+      yield* action();
+    } finally {
+      this.closeHandlesSince(mark);
+    }
+  }
+  private closeHandlesSince(mark: number): void {
+    let failed = false;
+    for (const handle of this.handles.splice(mark).reverse()) {
+      try {
+        if (this.native.close(handle).kind !== "ok") failed = true;
+      } catch {
+        failed = true;
+      }
+    }
+    if (failed)
+      recover(
+        "uncertain-publication",
+        "Scoped native read handle close failed.",
+      );
   }
   observation(handle: DirectoryHandle | RegularHandle): NativeObservation {
     return nativeValue(this.native.observe(handle));
@@ -177,31 +272,195 @@ export class PublicationStore {
     if (this.completion) this.checkCompletion(this.completion);
     return this.interval;
   }
+  private readonly nativeCopyRequests = new Set<string>();
+
+  private retainLedgerRecord(
+    record: MixedRecord,
+    position: number,
+    length: number,
+    eventSha256: string,
+  ): RetainedRecord {
+    const replay = this.allocation();
+    if (record.kind === "native-copy-intent") {
+      const request = "n" + record.scope.intentDigest;
+      if (!this.nativeCopyRequests.has(request)) {
+        replay.retainReferencedBytes(nativeCopyRequestAllocation);
+        this.nativeCopyRequests.add(request);
+      }
+    }
+    if (this.isCompactAcquisition(record, length)) {
+      const code =
+        record.schemaVersion === 2
+          ? nativeKindCodes.get(record.kind)
+          : undefined;
+      if (code === undefined)
+        recover(
+          "journal-recovery-required",
+          "Native ledger reference has an unsupported kind.",
+        );
+      if (!this.nativeDecoderReserved) {
+        replay.retainReferencedBytes(nativeDecoderWorkspace);
+        this.nativeDecoderReserved = true;
+      }
+      const reference = this.nativeAcquisitionReferences.retain(
+        position,
+        length,
+        eventSha256,
+        digest(record),
+      );
+      const packed = reference * nativeKindCount + code;
+      if (!Number.isSafeInteger(packed))
+        recover(
+          "journal-recovery-required",
+          "Native ledger reference count exhausted.",
+        );
+      return packed;
+    }
+    const bridge = nativeBridgeClaim(record, this.nativeCopyRequests);
+    if (
+      !bridge ||
+      bridgePhysicalClaim(bridge).metadata.aclBytesBase64.length <=
+        nativeBridgeInlineAclLimit
+    )
+      return replay.retain(record);
+
+    const reference = this.nativeLedgerReferences.retain(
+      position,
+      length,
+      eventSha256,
+      digest(bridge),
+    );
+    const compact = replay.retain(bridgeWithoutAcl(bridge));
+    const observed = bridgePhysicalClaim(compact);
+    const store = this;
+    replay.retainReferencedBytes(nativeBridgeWrapperAllocation);
+    const retained = Object.freeze(
+      replaceBridgeClaim(
+        compact,
+        Object.freeze({
+          ...observed,
+          metadata: Object.freeze({
+            ...observed.metadata,
+            get aclBytesBase64() {
+              const exactReference =
+                store.nativeLedgerReferences.get(reference);
+              const exact = nativeBridgeClaim(
+                store.readLedgerRecord(
+                  exactReference.position,
+                  exactReference.length,
+                  exactReference.eventSha256,
+                ),
+                store.nativeCopyRequests,
+              );
+              if (!exact || digest(exact) !== exactReference.recordSha256)
+                recover(
+                  "journal-recovery-required",
+                  "Retained native bridge record differs.",
+                );
+              return bridgePhysicalClaim(exact).metadata.aclBytesBase64;
+            },
+          }),
+        }),
+      ),
+    );
+    this.retainedDigests.set(retained, -reference - 1);
+    return retained;
+  }
+
+  private readLedgerRecord(
+    position: number,
+    length: number,
+    expected: string,
+  ): MixedRecord {
+    this.requireClaim(this.anchor.directory, ledgerName, this.ledgerClaim);
+    const { bytes } = nativeEffect(
+      this.native.readLedger({
+        kind: "slice",
+        file: this.ledger,
+        offset: position,
+        length: length + 1,
+      }),
+      "journal-recovery-required",
+    );
+    const raw = bytes.subarray(0, length);
+    if (bytes[length] !== 10 || sha256(raw) !== expected)
+      recover(
+        "journal-recovery-required",
+        "Retained native bridge event differs.",
+      );
+    return parseBytes(raw, validateMixedEvent).record;
+  }
+
   records(): readonly PublicationRecord[] {
     return this.retainedRecords.filter(
-      (record): record is PublicationRecord => record.schemaVersion === 1,
+      (record): record is PublicationRecord =>
+        typeof record !== "number" && record.schemaVersion === 1,
     );
   }
-  mixedRecords(): readonly MixedRecord[] {
-    return this.retainedRecords;
+  mixedRecords(): LedgerHistory {
+    return this.history;
+  }
+  private historyKind(index: number): MixedRecord["kind"] | undefined {
+    const retained = this.retainedRecords[index];
+    return typeof retained === "number"
+      ? packedNativeKinds[retained % nativeKindCount]
+      : retained?.kind;
+  }
+  private readHistoryRow(index: number): MixedRecord | undefined {
+    const retained = this.retainedRecords[index];
+    if (typeof retained !== "number") return retained;
+    const slot = referenceIndex(retained);
+    const reference = this.nativeAcquisitionReferences.get(slot);
+    const record = this.readLedgerRecord(
+      reference.position,
+      reference.length,
+      reference.eventSha256,
+    );
+    if (
+      record.kind !== this.historyKind(index) ||
+      digest(record) !== reference.recordSha256
+    )
+      recover(
+        "journal-recovery-required",
+        "Retained acquisition record differs.",
+      );
+    freezeRecord(record);
+    this.retainedDigests.set(record, slot);
+    return record;
+  }
+  private retainedDigest(record: RetainedRecord): string {
+    return typeof record === "number"
+      ? this.nativeAcquisitionReferences.recordDigest(referenceIndex(record))
+      : this.recordDigest(record);
   }
   recordDigest(record: MixedRecord): string {
     const prior = this.retainedDigests.get(record);
+    if (typeof prior === "number")
+      return prior < 0
+        ? this.nativeLedgerReferences.recordDigest(-prior - 1)
+        : this.nativeAcquisitionReferences.recordDigest(prior);
     if (prior) return prior;
     const value = digest(record);
     if (Object.isFrozen(record)) this.retainedDigests.set(record, value);
     return value;
   }
-  recordPosition(record: MixedRecord): number {
+  private digestPosition(digest: string): number {
     if (!this.recordPositions) {
       const positions = new Map<string, number>();
       this.retainedRecords.forEach((row, index) => {
-        const key = this.recordDigest(row);
+        const key = this.retainedDigest(row);
         if (!positions.has(key)) positions.set(key, index);
       });
       this.recordPositions = positions;
     }
-    return this.recordPositions.get(this.recordDigest(record)) ?? -1;
+    return this.recordPositions.get(digest) ?? -1;
+  }
+  recordPosition(record: MixedRecord): number {
+    return this.digestPosition(this.recordDigest(record));
+  }
+  recordByDigest(digest: string): MixedRecord | undefined {
+    const position = this.digestPosition(digest);
+    return position < 0 ? undefined : this.history.at(position);
   }
   beforeMutation(preflight: () => void): void {
     this.mutationPreflight = preflight;
@@ -213,11 +472,20 @@ export class PublicationStore {
   replayAllocationBytes(): number {
     return this.allocation().byteLength;
   }
-  private checkCompletion(suffix: {
-    bytes: number;
-    rows: number;
-    allocation: number;
-  }): void {
+  availableAcquisitionReplay(): number {
+    return (
+      maximumReplayAllocation -
+      this.replayAllocationBytes() +
+      (this.nativeDecoderReserved ? nativeDecoderWorkspace : 0)
+    );
+  }
+  compactAcquisitionAllocation(rows: number): number {
+    return rows === 0
+      ? 0
+      : NativeLedgerReferences.allocationFor(rows) +
+          (this.nativeDecoderReserved ? 0 : nativeDecoderWorkspace);
+  }
+  private checkCompletion(suffix: CompletionSuffix): void {
     if (
       !Number.isSafeInteger(suffix.allocation) ||
       suffix.allocation < this.preparedAllocation
@@ -230,18 +498,60 @@ export class PublicationStore {
     this.allocation().require(
       suffix.allocation - this.preparedAllocation,
       suffix.rows,
+      suffix.workspace,
     );
   }
   completionReservedFor(key: string): boolean {
     return this.completion !== undefined && this.completionKey === key;
   }
+  reservedCompletionBytes(key: string): number | undefined {
+    return this.completionKey === key ? this.completion?.bytes : undefined;
+  }
   reserveCompletion(
-    suffix: { bytes: number; rows: number; allocation: number },
+    suffix: Omit<CompletionSuffix, "workspace"> & { workspace?: number },
     key?: string,
+    profile: "unshared" | "interned-keys" = "unshared",
   ): void {
-    this.checkCompletion(suffix);
-    this.completion = { ...suffix };
+    const reserved = {
+      ...suffix,
+      workspace: suffix.workspace ?? suffix.rows * replayRowWorkspace,
+    };
+    this.checkCompletion(reserved);
+    this.completion = reserved;
     this.completionKey = key;
+    this.completionKeys =
+      profile === "interned-keys" ? new Set<string>() : undefined;
+    if (this.completionKeys)
+      for (const record of this.retainedRecords)
+        if (typeof record !== "number")
+          internedKeyAllocation(record, this.completionKeys);
+  }
+  private isCompactAcquisition(record: MixedRecord, length: number): boolean {
+    return (
+      compactAcquisitionRecord(record, length) &&
+      "scope" in record &&
+      this.nativeCopyRequests.has("n" + record.scope.intentDigest)
+    );
+  }
+  private recordReservationAllocation(
+    record: MixedRecord,
+    length: number,
+    consume = false,
+  ): number {
+    if (this.isCompactAcquisition(record, length))
+      return (
+        this.nativeAcquisitionReferences.nextAllocation() +
+        (this.nativeDecoderReserved ? 0 : nativeDecoderWorkspace)
+      );
+    const keys = this.completionKeys;
+    return (
+      bridgeReplayAllocation(record, this.nativeCopyRequests, (value) =>
+        keys
+          ? internedKeyAllocation(value, consume ? keys : new Set(keys))
+          : unsharedAllocation(value),
+      ) +
+      (record.kind === "native-copy-intent" ? nativeCopyRequestAllocation : 0)
+    );
   }
   requireAppendCapacity(additionalBytes: number, additionalRows = 1): void {
     if (
@@ -278,26 +588,46 @@ export class PublicationStore {
       );
     parseBytes(bytes, validateMixedEvent);
     this.requireAppendCapacity(bytes.byteLength + 1);
+    const workspace = acquisitionRowWorkspace(
+      record,
+      this.isCompactAcquisition(record, bytes.byteLength),
+    );
+    const allocation = this.recordReservationAllocation(
+      record,
+      bytes.byteLength,
+    );
     if (
       this.completion &&
       (bytes.byteLength + 1 > this.completion.bytes ||
         this.completion.rows < 1 ||
-        unsharedAllocation(record) > this.completion.allocation)
+        workspace > this.completion.workspace ||
+        allocation > this.completion.allocation)
     )
       recover(
         "durability-unavailable",
         "The complete publication recovery suffix is exhausted.",
       );
-    this.allocation().require(
-      this.completion ? 0 : unsharedAllocation(record),
-      1,
-    );
+    this.allocation().require(this.completion ? 0 : allocation, 1, workspace);
     return bytes;
   }
   append(record: MixedRecord): void {
     const bytes = this.preflightRecord(record);
-    this.preparedAllocation = unsharedAllocation(record);
-    const retained = this.allocation().retain(record);
+    this.preparedAllocation = this.recordReservationAllocation(
+      record,
+      bytes.byteLength,
+      true,
+    );
+    const workspace = acquisitionRowWorkspace(
+      record,
+      this.isCompactAcquisition(record, bytes.byteLength),
+    );
+    const eventSha256 = sha256(bytes);
+    const retained = this.retainLedgerRecord(
+      record,
+      this.ledgerLength,
+      bytes.byteLength,
+      eventSha256,
+    );
     const sequence = this.nextSequence;
     if (sequence === null)
       recover("durability-unavailable", "Publication sequence is exhausted.");
@@ -317,25 +647,26 @@ export class PublicationStore {
     );
     this.retainedRecords.push(retained);
     if (this.recordPositions) {
-      const key = this.recordDigest(retained);
+      const key = this.retainedDigest(retained);
       if (!this.recordPositions.has(key))
         this.recordPositions.set(key, this.retainedRecords.length - 1);
     }
-    this.allocation().addRow();
+    this.allocation().addRow(workspace);
     if (this.completion) {
       this.completion.bytes -= bytes.byteLength + 1;
       this.completion.rows--;
-      this.completion.allocation -= unsharedAllocation(record);
+      this.completion.workspace -= workspace;
+      this.completion.allocation -= this.preparedAllocation;
       if (this.completion.rows === 0) this.completion = undefined;
     }
     this.preparedAllocation = 0;
     this.ledgerLength += bytes.byteLength + 1;
-    this.previousHash = sha256(bytes);
+    this.previousHash = eventSha256;
     this.nextSequence =
       sequence === Number.MAX_SAFE_INTEGER ? null : sequence + 1;
   }
   load(): void {
-    const records: MixedRecord[] = [];
+    const records: RetainedRecord[] = [];
     let sequence: number | null = 0;
     let previousHash: string | null = null;
     let offset = 0;
@@ -387,9 +718,17 @@ export class PublicationStore {
             "journal-recovery-required",
             "Ledger sequence, chain or deterministic encoding differs.",
           );
-        records.push(this.allocation().retain(event.record));
-        this.allocation().addRow();
         previousHash = sha256(line);
+        const retained = this.retainLedgerRecord(
+          event.record,
+          offset + start - pendingLength,
+          length,
+          previousHash,
+        );
+        records.push(retained);
+        this.allocation().addRow(
+          acquisitionRowWorkspace(event.record, typeof retained === "number"),
+        );
         sequence = sequence === Number.MAX_SAFE_INTEGER ? null : sequence + 1;
         fragments = [];
         pendingLength = 0;
@@ -450,15 +789,14 @@ export class PublicationStore {
     parent: DirectoryHandle,
     name: string,
     claim?: PhysicalClaim,
+    access: "read" | "read-write" = this.interval === null
+      ? "read"
+      : "read-write",
   ): RegularHandle {
     if (claim) this.requireClaim(parent, name, claim);
     return this.keep(
       nativeValue(
-        this.native.openRegularNoFollow(
-          parent,
-          this.name(name),
-          this.interval === null ? "read" : "read-write",
-        ),
+        this.native.openRegularNoFollow(parent, this.name(name), access),
       ),
     );
   }
@@ -946,16 +1284,22 @@ export class PublicationStore {
   }
   close(): void {
     let failure: unknown;
-    if (this.interval) {
-      const result = this.native.expireAndDrain(this.interval);
-      if (result.kind !== "ok") failure = result;
-    }
+    const finish = (cleanup: () => NativeResult<undefined>) => {
+      try {
+        const result = cleanup();
+        if (result.kind !== "ok") failure ??= result;
+      } catch (error) {
+        failure ??= error;
+      }
+    };
+    for (const cleanup of this.cleanup.reverse()) finish(cleanup);
+    finish(() => this.native.expireReadOwnerSync(this.anchor));
+    const interval = this.interval;
+    if (interval) finish(() => this.native.expireAndDrain(interval));
     for (const handle of this.handles.reverse()) {
-      const result = this.native.close(handle);
-      if (result.kind !== "ok") failure ??= result;
+      finish(() => this.native.close(handle));
     }
-    const result = this.native.close(this.anchor.directory);
-    if (result.kind !== "ok") failure ??= result;
+    finish(() => this.native.close(this.anchor.directory));
     if (failure)
       recover(
         "uncertain-publication",

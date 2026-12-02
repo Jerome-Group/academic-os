@@ -292,6 +292,13 @@ identities. The installer supports six groups, up to 1,024 files per group,
 1 GiB per file, 4 GiB per group and a 4 MiB enrollment document.
 Signed approvals use the existing 8 MiB journal-record bound.
 
+To verify a larger completed prefix, pin the exact settled bytes and row count
+for the same candidate. Scope the inspection role to the remaining approved
+groups. Run `publication.mjs inspect-enrolled-named-placement --group 1` before
+the next group begins. Require an `absent` result, an empty effects list, and
+unchanged ledger bytes. If the owner reports `busy`, let the active operation
+finish and repeat the read against the same prefix.
+
 Run `publication.mjs prepare-enrolled-named-placement --group <1-6>`.
 Compare exact source paths, accepted operation digests, body sizes and
 destination paths. Require a stable readback before depositing the matching

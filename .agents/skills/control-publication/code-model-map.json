@@ -2414,7 +2414,7 @@
     ]
   },
   "namedPlacementPublicationApplicability": {
-    "productRevision": "3aaebf5738f80a26948d704101f26bd47c3f4c21",
+    "productRevision": "34e4b4d7027176fa4003c5e7e3f77282a5b87839",
     "scope": "Exact guarded normal singleton named placement, qualified Contract 9 activation, terminal recheck and legacy-bundle refusal. No historical material or live host authority.",
     "source": [
       {

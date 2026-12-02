@@ -1280,11 +1280,11 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "a90de0549a809ebbe7b17ac8a0b44a0b785ffb34b1b500f635afbd5aba25dc06",
+      ".agents/skills/control-publication/code-model-map.json": "efcbdeb63195a10812d2873de2ac063a8a26b7f9dbc67996040acfb2a59a53b2",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
-      ".agents/skills/control-publication/generated-contract9-genesis-view.mjs": "02e5895edac2399a2c7f9835dc4b4cad0c8259d3500b9f24f0691ef36b0750a7",
+      ".agents/skills/control-publication/generated-contract9-genesis-view.mjs": "03e2bc313f6070260cf415956a026f990c0062703bdbe1c5be934f6d8baec18c",
       ".agents/skills/control-publication/generated-contract9-genesis.cfg": "1fe61f25e7ba9ad61c44ad3d242bdfa6a2e452d324ca3947aeb1614baa983064",
       ".agents/skills/control-publication/generated-contract9-ignore-genesis.cfg": "375bfea77682222c7beedf1ed90dc78545db0f6d46fe2dd9fb77c1e2af316d3b",
       ".agents/skills/control-publication/generated-contract9-wrong-head.cfg": "5d44a1302dea8547274a8e488db65da2d9abe67ea4b4ce275473ed396bcbc574",
@@ -1579,7 +1579,7 @@
     "fixture": "test/controls-publication/contract9-generated-genesis.test.ts"
   },
   "namedPlacementPublicationApplicability": {
-    "productRevision": "3aaebf5738f80a26948d704101f26bd47c3f4c21",
+    "productRevision": "34e4b4d7027176fa4003c5e7e3f77282a5b87839",
     "scope": "Exact guarded normal singleton named placement, qualified Contract 9 activation, terminal recheck and legacy-bundle refusal. No historical material or live host authority.",
     "fixture": "test/controls-publication/native-named-placement-preparation.test.ts",
     "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"

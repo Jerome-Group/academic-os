@@ -4,6 +4,7 @@ import {
   repositorySandboxArguments,
   runRepositoryProcess,
 } from "./repository-repair-process.js";
+import { retainFullCheckDiagnostics } from "./repository-full-check-diagnostics.js";
 import { runRepositoryRepairSession } from "./repository-repair-session.js";
 import {
   concludeRepositoryRepairIssue,
@@ -128,6 +129,7 @@ export function createRepositoryRepairPorts(input: {
       },
     ];
     if (bootstrap.code === 0) {
+      const privateLog = join(temporaryRoot, `full-check-${randomUUID()}.json`);
       const r = await run(
         [
           "node",
@@ -136,58 +138,28 @@ export function createRepositoryRepairPorts(input: {
           "check",
           "--profile",
           "full",
+          "--log",
+          privateLog,
           "--json",
         ],
         "check.log",
         FULL_CHECK_PROFILE_TIMEOUT_MS + FULL_CHECK_SETTLEMENT_MS,
       );
-      const diagnostics: string[] = [];
-      let diagnosticsComplete = !r.outputTruncated;
-      if (r.code !== 0) {
-        let failed: string[] = [];
-        try {
-          const report = JSON.parse(
-            r.output.slice(r.output.indexOf("\n{") + 1),
-          ) as { checks: { action: string; outcome: string }[] };
-          failed = report.checks
-            .filter((c) => c.outcome !== "passed")
-            .map((c) => c.action.replace(/^npm run /u, ""))
-            .filter((c) =>
-              [
-                "format:check",
-                "lint",
-                "build",
-                "cheatsheet-runtime:check",
-                "rule-coverage:check",
-                "templates:check",
-              ].includes(c),
+      const diagnostics =
+        r.code === 0
+          ? { complete: true, summary: "" }
+          : await retainFullCheckDiagnostics(
+              privateLog,
+              join(evidence, "full-check-diagnostics.json"),
+              r.output,
             );
-        } catch {
-          diagnostics.push(r.output);
-        }
-        for (const failedAction of failed.slice(0, 3)) {
-          const diagnostic = await run(
-            ["npm", "run", failedAction],
-            `diagnostic-${failedAction.replace(":", "-")}.log`,
-          );
-          if (diagnostic.outputTruncated) diagnosticsComplete = false;
-          diagnostics.push(
-            `${failedAction} exit=${diagnostic.code}\n${diagnostic.output}`,
-          );
-        }
-        if (failed.length > 3)
-          diagnostics.push(
-            "Additional failed actions omitted from bounded diagnosis.",
-          );
-        if (diagnostics.length === 0) diagnostics.push(r.output);
-      }
       actions.push({
         action: "check",
         exitCode: r.code,
         outputSha256: r.digest,
-        outputTruncated: !diagnosticsComplete,
+        outputTruncated: r.outputTruncated || !diagnostics.complete,
         failureSignature: repositoryDiagnosticSignature(
-          diagnostics.join("\n"),
+          diagnostics.summary,
           candidate.root,
           temporaryRoot,
         ),

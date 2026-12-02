@@ -5,6 +5,8 @@ import { join, sep } from "node:path";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
 const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
+const DEFAULT_DIAGNOSTIC_BYTES = 16 * 1024;
+const PRIVATE_FULL_DIAGNOSTIC_BYTES = 512 * 1024;
 
 export const checkProfiles = {
   fast: [
@@ -62,12 +64,24 @@ export interface ProcessEvidence {
   durationMs: number;
   outputBytes: number;
   outputSha256: string;
+  privateDiagnosticsSha256?: string;
 }
 
-const diagnostics = new WeakMap<
-  object,
-  { stdout: string; stderr: string; truncated: boolean }
->();
+type ProcessDiagnostics = {
+  stdout: string;
+  stderr: string;
+  truncated: boolean;
+};
+
+const diagnostics = new WeakMap<object, ProcessDiagnostics>();
+
+export function digestProcessDiagnostics(captured: ProcessDiagnostics): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([captured.stdout, captured.stderr, captured.truncated]),
+    )
+    .digest("hex");
+}
 export function privateProcessDiagnostics(value: unknown): object | undefined {
   return typeof value === "object" && value !== null
     ? diagnostics.get(value)
@@ -80,6 +94,7 @@ export async function observeProcess(input: {
   arguments: string[];
   cwd?: string;
   timeoutMs?: number;
+  diagnosticBytes?: number;
 }): Promise<ProcessEvidence> {
   const started = performance.now();
   return await new Promise((resolve) => {
@@ -93,7 +108,9 @@ export async function observeProcess(input: {
     let outputBytes = 0;
     let timedOut = false;
     let unavailable = false;
-    const captured = { stdout: "", stderr: "", truncated: false };
+    const limit = input.diagnosticBytes ?? DEFAULT_DIAGNOSTIC_BYTES;
+    const streams = { stdout: Buffer.alloc(0), stderr: Buffer.alloc(0) };
+    let truncated = false;
     for (const [name, stream] of [
       ["stdout", child.stdout],
       ["stderr", child.stderr],
@@ -101,9 +118,13 @@ export async function observeProcess(input: {
       stream.on("data", (chunk: Buffer) => {
         hash.update(chunk);
         outputBytes += chunk.length;
-        const text = captured[name] + chunk.toString("utf8");
-        if (Buffer.byteLength(text) > 16_384) captured.truncated = true;
-        captured[name] = text.slice(-16_384);
+        const previous = streams[name];
+        const length = previous.length + chunk.length;
+        if (length > limit) truncated = true;
+        streams[name] = Buffer.concat([
+          previous.subarray(Math.max(0, length - limit)),
+          chunk.subarray(Math.max(0, chunk.length - limit)),
+        ]);
       });
     const timeout = setTimeout(() => {
       timedOut = true;
@@ -120,6 +141,11 @@ export async function observeProcess(input: {
     });
     child.on("close", (exitCode) => {
       clearTimeout(timeout);
+      const captured = {
+        stdout: streams.stdout.toString("utf8"),
+        stderr: streams.stderr.toString("utf8"),
+        truncated,
+      };
       const evidence: ProcessEvidence = {
         action: input.action,
         outcome: unavailable
@@ -133,6 +159,9 @@ export async function observeProcess(input: {
         durationMs: Math.round(performance.now() - started),
         outputBytes,
         outputSha256: hash.digest("hex"),
+        ...(input.diagnosticBytes === undefined
+          ? {}
+          : { privateDiagnosticsSha256: digestProcessDiagnostics(captured) }),
       };
       diagnostics.set(evidence, captured);
       resolve(evidence);
@@ -143,6 +172,7 @@ export async function observeProcess(input: {
 export async function runChecks(
   profile: CheckProfile,
   root: string,
+  retainPrivateLog = false,
 ): Promise<ProcessEvidence[]> {
   const results: ProcessEvidence[] = [];
   const started = performance.now();
@@ -152,6 +182,10 @@ export async function runChecks(
     profile === "full"
       ? fullStageTimeoutMs(action)
       : Math.max(1, profileTimeoutMs - (performance.now() - started));
+  const diagnosticsOptions =
+    profile === "full" && retainPrivateLog
+      ? { diagnosticBytes: PRIVATE_FULL_DIAGNOSTIC_BYTES }
+      : {};
   for (const script of checkProfiles[profile])
     results.push(
       await observeProcess({
@@ -160,6 +194,7 @@ export async function runChecks(
         arguments: ["run", script],
         cwd: root,
         timeoutMs: stageTimeoutMs(script),
+        ...diagnosticsOptions,
       }),
     );
   if (profile === "templates" || profile === "full")
@@ -170,6 +205,7 @@ export async function runChecks(
         arguments: ["scripts/synthetic-cheatsheet-journey.mjs"],
         cwd: root,
         timeoutMs: stageTimeoutMs(syntheticCheatsheetAction),
+        ...diagnosticsOptions,
       }),
     );
   return results;

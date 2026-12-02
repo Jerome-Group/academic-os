@@ -7,17 +7,25 @@
     "src/config/generated/configuration-1.d.ts": "64fcdc033094e7d874051ec48e040877b291895288522c418a950c5741e6a6c3",
     "src/config/generated/schema.ts": "0ee1e835f7c11a121e39ab65cd53bb330c6c545c053aed0a173dd235f9f0be51",
     "src/config/schemas/configuration-1.schema.json": "4e8f42467294b6f65e87e596695ffc907f891186ba75c92632adb070c6d41ce3",
-    "src/routine/repository-repair-adapters.ts": "847b76b3014fa362c011789335161810ba0ace56ec12bbb36a00e9ec9d0fddc8",
+    "src/routine/repository-repair-adapters.ts": "2e9dee171356cb9f29b09f96d0955992b40858153aaffa07bf34f2e72f805197",
     "src/routine/repository-repair-process.ts": "6ce2999bbad95e2ce2e445eead4b4c6ab3564d0821ea351b719e03033bdc8e77",
     "src/routine/repository-repair-protected-merge.ts": "d55aab761aa6068ad0b9f6f68777dde228421fd85cacbdac986d9c816a88b0ac",
     "src/routine/repository-repair-types.ts": "08aea6399a0092355f21bb4378fb7a0befbbc6fcecf44426f3dbd215d0d1ee3a",
     "src/routine/repository-repair.ts": "ec33ffbe587bcaa627e3656e561c101add0eff337b13caefdb03767f68f9bdd3",
     "test/cli/routine-morning-cli.test.ts": "50d72796946cda9b17bfb600ba8a7e32c331a1157b7ec72be432932e002309e3",
     "test/config/configuration-boundary.test.ts": "0aeb11ed523194e267f4ed068beba5706b5aab6f2df87cee7d99dfc187067ed2",
-    "test/routine/repository-repair-checkout.test.ts": "d08c0670daa02e66bf6a0d8450b59fa4ec902b21633237afe6470994b49bbe4f",
+    "test/routine/repository-repair-checkout.test.ts": "7b865c0e0814cfe3950034d137368b33aaf59a428767cba62613f5a879e2044a",
     "test/routine/repository-repair-conclusion.test.ts": "22865a23b18f45fec9d4c91db0cfacae03f55fac5cae93a73d2ade1762afe5fd",
     "test/routine/repository-repair-protected-merge.test.ts": "06fdd9dd343ff01acc5f61c2f206e436a9955a8f1119752b1fa8bd8bcbdac033",
     "test/routine/repository-repair.test.ts": "4243848477edd1f766ee353a9c333c537165916e893e0cb52e3de81d8d748597",
-    "test/support/repository-repair-hosted-state.ts": "a324c6295e675f3ebe38c97b1ad923cd6f1512586fc8355b866cdaa47f8ca952"
+    "test/support/repository-repair-hosted-state.ts": "a324c6295e675f3ebe38c97b1ad923cd6f1512586fc8355b866cdaa47f8ca952",
+    "src/routine/repository-full-check-diagnostics.ts": "d10d8c8532b305715571b12e06cb65931ede210bc9b0454890053d0dca6abe3c",
+    ".agents/skills/repository-repair-admission/FullDiagnostics.tla": "ebbdec5a1f43c608bd2548115c6a95c252d28c4573247f61e3f9f63b7a3fc2fa",
+    ".agents/skills/repository-repair-admission/full-diagnostics-chart.mmd": "c05c1057382f42f95228dffddf39800c084c3469c96f3455a888b3e1ad208345",
+    ".agents/skills/repository-repair-admission/full-diagnostics-public.cfg": "2ad772eb5c6ec2babc6efe560b34dfafb0fea2686a45ad7005474278908f524a",
+    ".agents/skills/repository-repair-admission/full-diagnostics-repeat.cfg": "3dca0589c6d3de1c4ac36ec20d086fc7311ff9ede6f1f757764335b49318da93",
+    ".agents/skills/repository-repair-admission/full-diagnostics-unbound.cfg": "0c871d7a5a36c46256cee05d436804eb13e7fb2200d04bd296ffebfe76c949c8",
+    ".agents/skills/repository-repair-admission/full-diagnostics-view.mjs": "27115029be1a20855e4e143d6820019fb93481ef19d2e4e1d226b9c8ab844fb6",
+    ".agents/skills/repository-repair-admission/full-diagnostics.cfg": "187fe6dbddcc00e3300216e98913a05d7d16f9581b23909b935a6d84b0a48e52"
   }
 }

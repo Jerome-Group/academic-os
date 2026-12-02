@@ -221,7 +221,7 @@ export async function runCapabilitiesCommand(
       throw new OperationalError("invalid-arguments", usage);
     const checks =
       operation === "check"
-        ? await runChecks(profile as CheckProfile, root)
+        ? await runChecks(profile as CheckProfile, root, log !== undefined)
         : await runWorkflowChecks(root, workflow);
     const passed = checks.every((check) => check.outcome === "passed");
     result = {

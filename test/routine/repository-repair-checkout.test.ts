@@ -106,6 +106,8 @@ test("scheduled adapter bounds bootstrap separately and retains Full evidence", 
     "check",
     "--profile",
     "full",
+    "--log",
+    "<private-log>",
     "--json",
   ];
   try {
@@ -122,6 +124,7 @@ test("scheduled adapter bounds bootstrap separately and retains Full evidence", 
             checkProfiles.full.map((action) => [action, "node -e ''"]),
           ),
           build: "node bootstrap.mjs",
+          "rule-coverage:check": "node rule-coverage.mjs",
         },
       }),
     );
@@ -138,6 +141,16 @@ console.log("fixture bootstrap completed");
     );
     await mkdir(join(f.primary, "scripts"));
     await writeFile(
+      join(f.primary, "rule-coverage.mjs"),
+      `const mode = process.env.FIXTURE_BOOTSTRAP_MODE;
+if (mode.startsWith("full-")) {
+  console.log("first-run fixture failure");
+  console.log("x".repeat(mode === "full-truncated" ? 600_000 : 32_000));
+  process.exitCode = 9;
+}
+`,
+    );
+    await writeFile(
       join(f.primary, "scripts/synthetic-cheatsheet-journey.mjs"),
       "console.log('fixture journey completed');\n",
     );
@@ -146,7 +159,8 @@ console.log("fixture bootstrap completed");
       `#!${process.execPath}
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 const args = process.argv.slice(2);
 assert.equal(args[0], "sandbox");
 assert.equal(args[3], "--include-managed-config");
@@ -159,8 +173,14 @@ assert.equal(process.env.ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT, "unix");
 const command = args.slice(11);
 const mode = readFileSync(${JSON.stringify(control)}, "utf8");
 const build = command[0] === "npm";
-assert.deepEqual(command, build ? ["npm", "run", "build"] : ${JSON.stringify(fullCommand)});
-appendFileSync(${JSON.stringify(visits)}, JSON.stringify({ command, pid: process.pid }) + "\\n");
+const privateLog = build ? undefined : command.at(-2);
+if (privateLog) {
+  assert.equal(dirname(privateLog), process.env.TMPDIR);
+  assert.match(privateLog, /full-check-[0-9a-f-]+\\.json$/u);
+}
+const observed = command.map((argument) => argument === privateLog ? "<private-log>" : argument);
+assert.deepEqual(observed, build ? ["npm", "run", "build"] : ${JSON.stringify(fullCommand)});
+appendFileSync(${JSON.stringify(visits)}, JSON.stringify({ command: observed, pid: process.pid }) + "\\n");
 if (build && mode === "timeout") {
   console.log("controlled bootstrap timeout");
   setInterval(() => {}, 10_000);
@@ -169,6 +189,20 @@ if (build && mode === "timeout") {
     env: { ...process.env, FIXTURE_BOOTSTRAP_MODE: mode },
     stdio: "inherit",
   });
+  if (privateLog && mode === "full-missing") unlinkSync(privateLog);
+  if (privateLog && mode === "full-different") {
+    const report = JSON.parse(readFileSync(privateLog, "utf8"));
+    report.checks[0].outputSha256 = "0".repeat(64);
+    writeFileSync(privateLog, JSON.stringify(report, null, 2) + "\\n");
+  }
+  if (privateLog && (mode === "full-capsule-changed" || mode === "full-capsule-extra")) {
+    const report = JSON.parse(readFileSync(privateLog, "utf8"));
+    const stage = report.checks.find(({ action }) => action === "npm run rule-coverage:check");
+    assert.match(stage.privateDiagnostics.stdout, /first-run fixture failure/u);
+    if (mode === "full-capsule-extra") stage.privateDiagnostics.extra = "unbound fixture output";
+    else stage.privateDiagnostics.stdout = stage.privateDiagnostics.stdout.replace("first-run", "stale-run");
+    writeFileSync(privateLog, JSON.stringify(report, null, 2) + "\\n");
+  }
   process.exitCode = run.status ?? 1;
 }
 `,
@@ -275,12 +309,73 @@ if (build && mode === "timeout") {
         await assert.rejects(lstat(checkLog), { code: "ENOENT" });
       }
     }
+    const failedModes = [
+      "full-failed",
+      "full-truncated",
+      "full-missing",
+      "full-different",
+      "full-capsule-changed",
+      "full-capsule-extra",
+    ];
+    for (const mode of failedModes) {
+      const evidence = join(f.root, mode);
+      await writeFile(control, mode);
+      const receipt = await ports.checks(candidate, evidence);
+      assert.equal(receipt.passed, false);
+      assert.equal(receipt.diagnosticsComplete, mode === "full-failed");
+      assert.deepEqual(
+        receipt.actions.map(({ action, exitCode }) => [action, exitCode]),
+        [
+          ["bootstrap build", 0],
+          ["check", 1],
+        ],
+      );
+      assert.doesNotMatch(
+        JSON.stringify(receipt),
+        /first-run fixture failure/u,
+      );
+      const publicEvidence = await readFile(
+        join(evidence, "check.log"),
+        "utf8",
+      );
+      assert.doesNotMatch(
+        publicEvidence,
+        /first-run fixture failure|"privateDiagnostics"\s*:/u,
+      );
+      const diagnostics = join(evidence, "full-check-diagnostics.json");
+      if (
+        [
+          "full-missing",
+          "full-different",
+          "full-capsule-changed",
+          "full-capsule-extra",
+        ].includes(mode)
+      ) {
+        await assert.rejects(lstat(diagnostics), { code: "ENOENT" });
+        continue;
+      }
+      assert.equal((await lstat(diagnostics)).mode & 0o777, 0o600);
+      const retained = JSON.parse(await readFile(diagnostics, "utf8"));
+      const { privateDiagnostics } = retained.checks.find(
+        ({ action }: { action: string }) =>
+          action === "npm run rule-coverage:check",
+      );
+      assert.equal(privateDiagnostics.truncated, mode === "full-truncated");
+      if (mode === "full-failed") {
+        assert.match(privateDiagnostics.stdout, /first-run fixture failure/u);
+        assert.ok(Buffer.byteLength(privateDiagnostics.stdout) > 32_000);
+      }
+    }
     t.mock.restoreAll();
     assert.deepEqual(deadlines, [
       480_000,
       480_000,
       480_000,
       FULL_CHECK_PROFILE_TIMEOUT_MS + 60_000,
+      ...failedModes.flatMap(() => [
+        480_000,
+        FULL_CHECK_PROFILE_TIMEOUT_MS + 60_000,
+      ]),
     ]);
     const invocations = (await readFile(visits, "utf8"))
       .trim()
@@ -293,6 +388,7 @@ if (build && mode === "timeout") {
         ["npm", "run", "build"],
         ["npm", "run", "build"],
         fullCommand,
+        ...failedModes.flatMap(() => [["npm", "run", "build"], fullCommand]),
       ],
     );
     for (const { pid } of invocations)

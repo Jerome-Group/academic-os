@@ -111,9 +111,11 @@ export async function runRepositoryProcess(input: {
   env.NODE_OPTIONS = "";
   env.NODE_DISABLE_COMPILE_CACHE = "1";
   delete env.NODE_COMPILE_CACHE;
-  env.TMPDIR = input.temporaryRoot ?? input.cwd;
-  env.TMP = input.temporaryRoot ?? input.cwd;
-  env.TEMP = input.temporaryRoot ?? input.cwd;
+  const temporaryRoot = input.temporaryRoot ?? input.cwd;
+  env.TMPDIR = temporaryRoot;
+  env.TMP = temporaryRoot;
+  env.TEMP = temporaryRoot;
+  env.SQLITE_TMPDIR = temporaryRoot;
   const hash = createHash("sha256");
   let output = "";
   let outputBytes = 0;

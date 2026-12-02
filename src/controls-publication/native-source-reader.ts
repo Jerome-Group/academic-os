@@ -913,14 +913,27 @@ function requireRetainedMemberAdmission(
   return source;
 }
 
+type NamedPlacementSourceReference = Pick<
+  RetainedMemberReference,
+  "sourceCandidateId" | "sourceReceiptSha256"
+> & { manifestSha256: string };
+
+export function requireOwnedNamedPlacementSource(
+  store: PublicationStore,
+  reference: NamedPlacementSourceReference,
+) {
+  const source = requireRetainedMemberAdmission(store, reference);
+  if (source.destination.planned.sha256 !== reference.manifestSha256)
+    refuse(
+      "evidence-mismatch",
+      "Owned named placement source manifest differs.",
+    );
+  return source;
+}
+
 export function withOwnedNamedPlacementMembers<T>(
   store: PublicationStore,
-  reference: Pick<
-    RetainedMemberReference,
-    "sourceCandidateId" | "sourceReceiptSha256"
-  > & {
-    manifestSha256: string;
-  },
+  reference: NamedPlacementSourceReference,
   run: (
     openMember: (
       member: Omit<
@@ -931,12 +944,7 @@ export function withOwnedNamedPlacementMembers<T>(
   ) => T,
 ): T {
   return store.withReadHandles(() => {
-    const source = requireRetainedMemberAdmission(store, reference);
-    if (source.destination.planned.sha256 !== reference.manifestSha256)
-      refuse(
-        "evidence-mismatch",
-        "Owned named placement source manifest differs.",
-      );
+    const source = requireOwnedNamedPlacementSource(store, reference);
     return run((member) => {
       if (
         digest(source.destination.entries[member.ordinal] ?? null) !==

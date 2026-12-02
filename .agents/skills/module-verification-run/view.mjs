@@ -1,9 +1,13 @@
-export const title = "Owned synthetic verification run";
-export function state({ state, input, owner, child }) {
-  if (state === "Observed")
-    return input !== "accepted" || owner !== "private"
-      ? "Observed input or owner refused"
-      : "Exact kit and private root confirmed";
+export const title = "Owned verification run";
+export function state({ state, input, source, owner, child }) {
+  if (state === "Observed") {
+    if (owner === "wrong-scope") return "Fixed owner scope differs";
+    if (input !== "accepted" || owner !== "private")
+      return "Observed input or owner refused";
+    return source === "acquired"
+      ? "Held kit and acquired root confirmed"
+      : "Synthetic kit and private root confirmed";
+  }
   if (state === "Running")
     return child ? "Bounded child running" : "Read-only checks running";
   if (state === "Drained")

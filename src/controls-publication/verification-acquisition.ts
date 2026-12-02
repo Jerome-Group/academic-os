@@ -31,7 +31,7 @@ type Acquisition = {
 };
 
 type Qualification =
-  | { readonly kind: "verified-acquisition" }
+  | { readonly kind: "verified-acquisition"; readonly publicationRoot: string }
   | {
       readonly kind: "stale-input";
       readonly subject: string;
@@ -147,7 +147,10 @@ function qualifyNative(
       "A requested Verification input is absent from the admitted native manifest.",
     );
   store.guard();
-  return { kind: "verified-acquisition" };
+  return {
+    kind: "verified-acquisition",
+    publicationRoot: store.anchor.canonicalAnchorPath,
+  };
 }
 
 function qualifyGenerated(
@@ -265,7 +268,10 @@ function qualifyGenerated(
     if (changed) return changed;
   }
   store.guard();
-  return { kind: "verified-acquisition" };
+  return {
+    kind: "verified-acquisition",
+    publicationRoot: store.anchor.canonicalAnchorPath,
+  };
 }
 
 export async function qualifyVerificationAcquisition(input: Acquisition) {

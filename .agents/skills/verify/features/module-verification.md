@@ -153,6 +153,22 @@ The run observes controls, naming, artifact bytes, pure activity preparation and
 an admitted TeX build. Assessment and mathematics return independent review
 requests. Record missing recipe or review prerequisites as unmet.
 
+## Host run from a held acquisition
+
+Use Node 24 and the normal host `module verification run` command. Supply
+the exact acquired snapshot, complete matching compiled kit and empty reviews.
+Install `run-retention/acquired-anchor.json` beside the host runtime. Use
+protocol `module-verification-run-owner/1` with scope `held-acquisition`
+and an owned private parent bound by device and inode. The publication owner
+root and installation are outside the evidence scope.
+
+Check the selected authority and kit before allocation. A stale packet,
+missing acquired anchor or overlapping owner refuses without a run claim.
+Use the normal retained-run command for the completed acquired proof. The
+host runs controls, naming and artifact checks and emits independent
+assessment and mathematics review requests. Workflow and build results
+identify their unmet owner prerequisites.
+
 ## Installed individual review custody
 
 Add `--review-contexts` to the retained-run command to check separately accepted

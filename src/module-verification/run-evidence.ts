@@ -46,6 +46,17 @@ interface OwnedDirectory {
 const interruptionFile = "interruption.json";
 const interruptionBudget = 4096;
 const normalEvidenceBudget = maximumVerificationBytes - interruptionBudget;
+const runOwners = {
+  "isolated-synthetic": {
+    anchor: "anchor.json",
+    prefix: "module-verification-run-",
+  },
+  "held-acquisition": {
+    anchor: "acquired-anchor.json",
+    prefix: "module-verification-acquired-run-",
+  },
+} as const;
+type RunOwnerScope = keyof typeof runOwners;
 
 export class RunClaimUnconfirmed extends Error {
   constructor(
@@ -57,18 +68,37 @@ export class RunClaimUnconfirmed extends Error {
 }
 
 export class VerificationRunOwner {
-  private constructor(private readonly parent: OwnedDirectory) {}
+  private constructor(
+    private readonly parent: OwnedDirectory,
+    private readonly scope: RunOwnerScope,
+  ) {}
 
-  static async loadFixed(): Promise<VerificationRunOwner> {
+  static async loadFixed(
+    scope: RunOwnerScope = "isolated-synthetic",
+    heldExclusions: readonly string[] = [],
+  ): Promise<VerificationRunOwner> {
     const location = fileURLToPath(
-      new URL("./run-retention/anchor.json", import.meta.url),
+      new URL(`./run-retention/${runOwners[scope].anchor}`, import.meta.url),
     );
-    const anchor = readJson(await readVerificationInput(location));
+    let observedAnchor: string | undefined;
+    const readAnchor =
+      scope === "held-acquisition"
+        ? (metadata: BigIntStats) => {
+            const identity = retainedFileIdentity(
+              metadata,
+              String(metadata.dev),
+            );
+            if (observedAnchor !== undefined && observedAnchor !== identity)
+              malformed("The installed verification run owner changed.");
+            observedAnchor = identity;
+          }
+        : undefined;
+    const anchor = readJson(await readVerificationInput(location, readAnchor));
     if (
       !isRecord(anchor) ||
       anchor.protocol !== "module-verification-run-owner/1" ||
       Object.keys(anchor).length !== 6 ||
-      anchor.scope !== "isolated-synthetic" ||
+      anchor.scope !== scope ||
       !Array.isArray(anchor.exclusionRoots) ||
       !anchor.exclusionRoots.every(
         (path: unknown): path is string =>
@@ -90,23 +120,42 @@ export class VerificationRunOwner {
       fileURLToPath(new URL("../../../", import.meta.url)),
     );
     const excluded = await Promise.all(
-      anchor.exclusionRoots.map((path: string) => realpath(path)),
+      [...anchor.exclusionRoots, ...heldExclusions].map((path: string) =>
+        realpath(path),
+      ),
     );
-    if ([installation, ...excluded].some((path) => within(path, parent.path)))
+    if (
+      [installation, ...excluded].some(
+        (path) =>
+          within(path, parent.path) ||
+          (scope === "held-acquisition" && within(parent.path, path)),
+      )
+    )
       malformed("The verification run owner is inside an excluded root.");
     for (let ancestor = parent.path; ; ancestor = dirname(ancestor)) {
       if (await hasModuleAuthority(ancestor))
         malformed("The verification run owner is inside a Module.");
       if (dirname(ancestor) === ancestor) break;
     }
-    return new VerificationRunOwner(parent);
+    return new VerificationRunOwner(parent, scope);
+  }
+
+  static async loadForRetained(
+    directory: string,
+  ): Promise<VerificationRunOwner> {
+    const scope = basename(directory).startsWith(
+      runOwners["held-acquisition"].prefix,
+    )
+      ? "held-acquisition"
+      : "isolated-synthetic";
+    return VerificationRunOwner.loadFixed(scope);
   }
 
   async openRetained(directory: string, claimSha256: string) {
     await requireDirectory(this.parent);
     if (
       dirname(directory) !== this.parent.path ||
-      !basename(directory).startsWith("module-verification-run-")
+      !basename(directory).startsWith(runOwners[this.scope].prefix)
     )
       malformed("The retained run is outside its fixed owner.");
     const run = await observeDirectory(directory);
@@ -176,6 +225,7 @@ export class VerificationRunOwner {
       kit: parseVerification<Binding>(recorded.kit, "ByteBinding"),
       input: parseVerification<Binding>(recorded.input, "ByteBinding"),
       release: parseVerification<Binding>(recorded.release, "ByteBinding"),
+      acquired: this.scope === "held-acquisition",
       read,
       requireCurrent,
     };
@@ -188,7 +238,7 @@ export class VerificationRunOwner {
   }): Promise<VerificationRunEvidence> {
     await requireDirectory(this.parent);
     const path = await mkdtemp(
-      join(this.parent.path, "module-verification-run-"),
+      join(this.parent.path, runOwners[this.scope].prefix),
     );
     const run = await observeDirectory(path);
     await requireDirectory(this.parent);

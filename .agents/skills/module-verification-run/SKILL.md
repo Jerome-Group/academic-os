@@ -1,9 +1,9 @@
 ---
 name: module-verification-run
-description: Verify exact synthetic run admission, private owner allocation, bounded child settlement and proof readback.
+description: Verify exact run admission, scoped private owner allocation, bounded child settlement and proof readback.
 ---
 
-# Owned synthetic verification run
+# Owned verification run
 
 Follow [the Module verification feature](../verify/features/module-verification.md).
 Use a fixed synthetic runtime and an exclusive evidence parent on verified external
@@ -14,11 +14,14 @@ the child and parent close. Stale or untrusted input refuses before reservation.
 Run pstack statechart on `VerificationRun.tla` with `normal.cfg` and `view.mjs`.
 Require the admission, worker settlement and interruption invariants to pass
 with deadlock checking. Compare `chart.mmd`.
-The admission bypass must violate `ClaimRequiresAdmission`. Keeping a child live
+The admission bypass must violate `ClaimRequiresAdmission`. Ignoring fixed owner scope must violate `ClaimRequiresMatchingOwner`. Keeping a child live
 must violate `ReadBackRequiresDrain`. Restore the normal configuration and rerun.
 
 `admitVerificationRun` binds the exact recompilation before `VerificationRunOwner`
-reserves a claim. The owner rejects protected roots. The process observer signals
+reserves a claim. The host acquires the exact current published selection
+before checking the retained kit. Acquired runs require the distinct fixed
+owner and exclude the actual publication root. Portable and Operations drives
+retain their synthetic-only authority. The owner rejects protected roots. The process observer signals
 the worker group and waits for direct-child closure before scratch removal. Check
 group absence independently after each response. The run reads back retained
 evidence and the teardown record before reporting success.

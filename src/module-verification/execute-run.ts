@@ -17,19 +17,28 @@ import {
   valueBinding,
   verificationProblem,
 } from "./packets.js";
-import { admitVerificationRun } from "./run-admission.js";
+import {
+  admitVerificationRun,
+  type AcquireVerificationAdmission,
+} from "./run-admission.js";
 import { RunClaimUnconfirmed, VerificationRunOwner } from "./run-evidence.js";
 
-type Admission = ReturnType<typeof admitVerificationRun>;
+type Admission = Awaited<ReturnType<typeof admitVerificationRun>>;
 
 export async function executeVerificationRun(
   input: unknown,
+  acquire?: AcquireVerificationAdmission,
 ): Promise<RunResult> {
   let claimed: Awaited<ReturnType<VerificationRunOwner["begin"]>> | undefined;
   try {
-    const admission = admitVerificationRun(input);
+    const admission = await admitVerificationRun(input, acquire);
     const { kit, module, release } = admission;
-    const owner = await VerificationRunOwner.loadFixed();
+    const owner =
+      admission.kind === "acquired"
+        ? await VerificationRunOwner.loadFixed("held-acquisition", [
+            admission.publicationRoot,
+          ])
+        : await VerificationRunOwner.loadFixed();
     const workspace = await owner.begin({
       kit: kit.digest,
       input: module.inputBinding,
@@ -78,7 +87,7 @@ export async function executeVerificationRun(
           const recipe = release.packet.toolRecipes.find(
             (candidate) => candidate.kind === check.recipe,
           );
-          if (!recipe) {
+          if (!recipe || admission.kind === "acquired") {
             results.push({
               kind: "unmet",
               prerequisite: {

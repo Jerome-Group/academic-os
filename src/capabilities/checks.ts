@@ -4,7 +4,6 @@ import { readdir } from "node:fs/promises";
 import { join, sep } from "node:path";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
-export const FULL_CHECK_PROFILE_TIMEOUT_MS = 3 * CHECK_PROFILE_TIMEOUT_MS;
 const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
 
 export const checkProfiles = {
@@ -40,8 +39,19 @@ export const checkProfiles = {
 } as const;
 export type CheckProfile = keyof typeof checkProfiles;
 
+const syntheticCheatsheetAction = "synthetic cheatsheet journey";
+function fullStageTimeoutMs(action: string): number {
+  return action === "rule-coverage:check" || action === "seed-ownership:check"
+    ? 3 * CHECK_PROFILE_TIMEOUT_MS
+    : DEFAULT_PROCESS_TIMEOUT_MS;
+}
+
+export const FULL_CHECK_PROFILE_TIMEOUT_MS = checkProfiles.full.reduce(
+  (total, script) => total + fullStageTimeoutMs(script),
+  fullStageTimeoutMs(syntheticCheatsheetAction),
+);
+
 const checkProfileTimeouts: Partial<Record<CheckProfile, number>> = {
-  full: FULL_CHECK_PROFILE_TIMEOUT_MS,
   "publication-formal": 4 * CHECK_PROFILE_TIMEOUT_MS,
 };
 
@@ -138,6 +148,10 @@ export async function runChecks(
   const started = performance.now();
   const profileTimeoutMs =
     checkProfileTimeouts[profile] ?? CHECK_PROFILE_TIMEOUT_MS;
+  const stageTimeoutMs = (action: string) =>
+    profile === "full"
+      ? fullStageTimeoutMs(action)
+      : Math.max(1, profileTimeoutMs - (performance.now() - started));
   for (const script of checkProfiles[profile])
     results.push(
       await observeProcess({
@@ -145,23 +159,17 @@ export async function runChecks(
         executable: "npm",
         arguments: ["run", script],
         cwd: root,
-        timeoutMs: Math.max(
-          1,
-          profileTimeoutMs - (performance.now() - started),
-        ),
+        timeoutMs: stageTimeoutMs(script),
       }),
     );
   if (profile === "templates" || profile === "full")
     results.push(
       await observeProcess({
-        action: "synthetic cheatsheet journey",
+        action: syntheticCheatsheetAction,
         executable: process.execPath,
         arguments: ["scripts/synthetic-cheatsheet-journey.mjs"],
         cwd: root,
-        timeoutMs: Math.max(
-          1,
-          profileTimeoutMs - (performance.now() - started),
-        ),
+        timeoutMs: stageTimeoutMs(syntheticCheatsheetAction),
       }),
     );
   return results;

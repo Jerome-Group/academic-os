@@ -93,6 +93,7 @@ unhealthy result. The linked worktree fixture verifies both original worktrees a
 candidate creation. Follow the [repository admission formal check](../../repository-repair-admission/SKILL.md)
 after changing this boundary. Synthetic candidate checks establish Git routing and isolation.
 Verify installed rollout separately.
+The repository check bounds the bootstrap build separately from Full verification. Read `bootstrap.log` and the Full report in `check.log` when Full starts.
 The real check-only gate also runs the compiled rule suite with its existing Unix-socket fixture transport. Naming and Module Activity drive their production HTTP handlers over that transport. Standalone verification drives the TCP listeners.
 
 Repository-repair CLI coverage currently proves argument refusals. Its domain tests do not prove a real model repair or protected GitHub merge.

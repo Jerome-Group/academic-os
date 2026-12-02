@@ -4,9 +4,14 @@
     "package.json": "d150357a1ea7cb1eef89ce9fce45bec164cdb6b9",
     "scripts/check-contract-rule-coverage.mjs": "1281152766eb73558f69bccf9c62ed915734722d",
     "scripts/check-contract-tests.mjs": "e96e68c3128b8315caa187a358f3dbc657327623",
-    "src/capabilities/checks.ts": "5695478b98931d6bb56e8c1f060511ce6e7794fa",
+    "src/capabilities/checks.ts": "a77fd62ecf23c3d8a24863560eb42bbd1a763a03",
     "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
-    "test/capabilities/workflow-checks.test.ts": "eaa339b871f724c7e129acd6759c07c7fb261f97",
-    "test/support/rule-evidence.ts": "58c4abaaf02dc00ffe34801f504707bf62ae7829"
+    "test/capabilities/workflow-checks.test.ts": "c7d6583f30ee88a50bbe22a6e17c68d665b13795",
+    "test/support/rule-evidence.ts": "58c4abaaf02dc00ffe34801f504707bf62ae7829",
+    ".agents/skills/discovery-workflow/FullStageDeadlines.tla": "ffe264827124e684db6a157b87b68d20960c4983",
+    ".agents/skills/discovery-workflow/full-deadlines.cfg": "89d63339524c2574911b23ae3f15da33f8e1feff",
+    ".agents/skills/discovery-workflow/full-shared-deadline.cfg": "f2833197c3f812ba12f6bcfcdc7fd08a4a70034d",
+    ".agents/skills/discovery-workflow/full-deadlines-view.mjs": "1833e616b2a50ee5be805132dbf5f445e1bd07a4",
+    ".agents/skills/discovery-workflow/full-deadlines-chart.mmd": "23e18fcdf24fcdbaaa7982e34706c334f4e27b02"
   }
 }

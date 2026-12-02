@@ -27,6 +27,9 @@ node .agents/skills/repository-repair-admission/run.mjs
 Require every compiled fixture, exact [source binding](coverage.json), all normal models,
 their deliberate counterexamples and restored runs. Read the retained `results.json`
 and TLC logs at their original external paths.
+The scheduled adapter fixture uses an isolated repository and a synthetic sandbox executable.
+Require a failed bootstrap and a timed-out bootstrap to stop before Full. On retry, check
+both process deadlines, retained logs, all Full stages and candidate cleanup.
 The maintenance workflow selects the compiled fixture through its routine test area.
 Its binding assertion requires this formal record to match the tested implementation.
 

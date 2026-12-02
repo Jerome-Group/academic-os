@@ -54,6 +54,7 @@ import {writeFileSync} from 'node:fs';
 if (process.argv.includes('--warm')) process.exit(0);
 writeFileSync(${JSON.stringify(pidFiles[0])}, String(process.pid));
 if (${JSON.stringify(input.runner)} === 'check-budget') {
+  if (process.argv.slice(-3).join(' ') === 'npm run build') process.exit(0);
   setTimeout(()=>process.stdout.write(JSON.stringify({checks:[]})),510);
 } else {
 const behavior = ${JSON.stringify(input.behavior)};
@@ -196,7 +197,7 @@ try {
   if (${JSON.stringify(input.runner)} === 'repository') result = await runRepositoryProcess({executable:${JSON.stringify(input.unavailable ? join(root, "missing") : executable)},args:[],cwd:${JSON.stringify(root)},log:${JSON.stringify(log)},timeoutMs:${repositoryTimeoutMs}});
   else if (${JSON.stringify(input.runner)} === 'check-budget') {
     const originalTimeout = globalThis.setTimeout;
-    globalThis.setTimeout = (callback,delay,...args)=>originalTimeout(callback,delay >= 480000 ? delay/1000 : delay,...args);
+    globalThis.setTimeout = (callback,delay,...args)=>originalTimeout(callback,delay > 100000 ? delay/1000 : delay,...args);
     const ports = createRepositoryRepairPorts({repositoryRoot:${JSON.stringify(checkout)},privateStateRoot:${JSON.stringify(stateRoot)},codexPath:${JSON.stringify(executable)},ghPath:'/unavailable-fixture-gh'});
     result = await ports.checks({root:${JSON.stringify(checkout)},fixtureRoot:${JSON.stringify(fixtureRoot)},branch:'codex/fixture',base:'fixture'},${JSON.stringify(join(root, "checks"))});
   } else {

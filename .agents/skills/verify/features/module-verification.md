@@ -74,6 +74,24 @@ Compare the result kinds, input and kit bindings with the same installed CLI
 packet. The claims are distinct. A changed manifest, stale packet kit or missing
 fixed authority refuses before ownership begins.
 
+## Held native acquisition compilation
+
+Use the normal `module verification compile --input <snapshot>` CLI with
+`acquisition-handle/1`, the existing owner's admitted native candidate ID,
+and the exact owned receipt and sealed destination manifest byte bindings.
+Supply the complete selected Contract 9 generation, directly observed
+canonical Evidence or Artifacts, and procedure preferences. Every submitted
+path and byte binding must match a regular member currently checked by the
+held native owner. The selected verification control binds the installed
+release. Observe the same ledger before and after the command.
+
+Exercise stale manifest and substituted supplied bytes with the declared
+synthetic account adapter and intact publication guards. Retain the exact
+success or refusal and bind the acquired head to the structural kit. The
+acquisition compiler accepts supplied bytes. Local collector receipts,
+extractions, accepted judgments, execution, and the Operations acquisition
+surface require separate qualification.
+
 ## Owned check execution
 
 Use the same Node 24 installation. Install the accepted fixture manifest and

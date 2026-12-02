@@ -58,8 +58,30 @@ export class VerificationModule {
     packet: SnapshotPacket;
     fixtures: AcceptedSyntheticFixtureOwner;
   }): VerificationModule {
+    return VerificationModule.fromPacket(input.packet, (packet) =>
+      input.fixtures.authorize(packet),
+    );
+  }
+  static fromQualifiedAcquisition(input: {
+    packet: SnapshotPacket;
+    qualifiedSnapshot: Binding;
+  }): VerificationModule {
+    return VerificationModule.fromPacket(input.packet, (packet) => {
+      if (packet.admission.kind !== "acquisition-handle/1")
+        malformed("Expected the qualified Module acquisition snapshot.");
+      requireBinding(
+        "acquired-snapshot",
+        input.qualifiedSnapshot,
+        valueBinding(packet),
+      );
+    });
+  }
+  private static fromPacket(
+    snapshot: SnapshotPacket,
+    authorize: (packet: SnapshotPacket) => void,
+  ): VerificationModule {
     const packet = orderedSnapshot(
-      parseVerification<SnapshotPacket>(input.packet, "SnapshotPacket"),
+      parseVerification<SnapshotPacket>(snapshot, "SnapshotPacket"),
     );
     const allFiles = [
       ...packet.selectedFiles,
@@ -70,7 +92,7 @@ export class VerificationModule {
       malformed(
         "The selected Module Records authority is outside this compiler route.",
       );
-    input.fixtures.authorize(packet);
+    authorize(packet);
     const headFile = packet.selectedFiles.find(
       (file) => file.path === moduleHeadPath,
     );

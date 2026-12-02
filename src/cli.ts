@@ -66,7 +66,12 @@ try {
     const { runVerificationCompile } = await import(
       "./module-verification/compile-command.js"
     );
-    await runVerificationCompile(arguments_.slice(2));
+    await runVerificationCompile(arguments_.slice(2), async (packet) => {
+      const { compileAcquiredVerificationSnapshot } = await import(
+        "./commands/module-verification-acquisition.js"
+      );
+      return compileAcquiredVerificationSnapshot(packet);
+    });
   } else if (arguments_[0] === "module" && arguments_[1] === "activity") {
     await runModuleActivityCommand(arguments_.slice(2));
   } else if (arguments_[0] === "controls") {

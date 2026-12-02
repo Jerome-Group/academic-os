@@ -1,6 +1,10 @@
 #include "filesystem.hpp"
 #include "source.hpp"
 #include <CommonCrypto/CommonDigest.h>
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+#include "external-enrollment.hpp"
+#include "publication-enrollment.hpp"
+#endif
 #if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 #include "external-enrollment.hpp"
 #endif
@@ -385,7 +389,13 @@ static void guardOwnerTarget(const std::shared_ptr<Interval>& interval,
   if (!interval || !interval->active) fail("expired");
   if (!descendant(handle, interval->anchor->directory)) fail("unsafe-ancestry");
   guard(handle);
-#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  checkedExternalCatalogAnchor(interval->policyLease);
+  if (!(handle->object == interval->anchor->directory->object) &&
+      !(handle->object == interval->policyLedger) &&
+      !(handle->object == interval->policyNamespace) &&
+      !enrolledPublicationTarget(interval, handle)) fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   checkedExternalCatalogAnchor(interval->policyLease);
   guard(interval->namedCandidate);
   guard(interval->namedSource);
@@ -470,7 +480,9 @@ AcquisitionHeadroom acquisitionHeadroom(const std::shared_ptr<Anchor>& owner,
 }
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory) {
   component(name); guardInterval(interval, parent);
-#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  requireEnrolledPublicationChild(interval, parent, name, directory);
+#elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   auto path = catalogRelative(parent, interval->policyNamespace);
   path.push_back(name);
   if (!namedStagePath(interval, path, directory)) fail("unsafe-ancestry");
@@ -876,6 +888,9 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                           const std::shared_ptr<Handle>& file,
                           const Identity& expected, const struct timespec& modified) {
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  fail("unsafe-ancestry");
+#endif
   guardInterval(interval, file);
   requireIdentity(file->object, expected);
   if (!file->writable || !insideNamedPlacementStage(interval, file)) fail("unsafe-ancestry");
@@ -1167,7 +1182,9 @@ std::vector<uint8_t> readExact(const std::shared_ptr<Handle>& handle, size_t max
 }
 void writeExact(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle, const std::vector<uint8_t>& bytes, const Identity& expected, bool append, size_t expectedLength) {
   guardInterval(interval, handle);
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  requireEnrolledPublicationWrite(interval, handle, bytes, append);
+#elif defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   if (!(handle->object == interval->policyLedger) || !append) fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease && handle->object == interval->policyLedger && !append) fail("unsafe-ancestry");
@@ -1229,6 +1246,9 @@ void promote(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Ha
   rejectSidecarDirectory(sourceParent, sourceName); rejectSidecarDirectory(destinationParent, destinationName);
   auto source = openChild(sourceParent, sourceName, expected.kind == "directory", false);
   requireIdentity(source->object, expected);
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  requireEnrolledPublicationPromotion(interval, source, destinationParent, destinationName, exclusive);
+#endif
   auto linked = linkedHandlesAt(source);
   checkpoint("before-exclusive-promote");
   syscallResult(renameatx_np(sourceParent->descriptor.fd, sourceName.c_str(), destinationParent->descriptor.fd, destinationName.c_str(), exclusive ? RENAME_EXCL : 0));
@@ -1242,7 +1262,9 @@ void replaceHead(const std::shared_ptr<Interval>& interval, const std::shared_pt
   component(temporaryName); component(headName);
   if (temporaryObject.kind != "regular" || temporaryName == headName) fail("unsafe-ancestry");
   guardInterval(interval, parent);
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  requireEnrolledPublicationHead(interval, parent, temporaryName, headName, oldObject);
+#elif defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease) fail("unsafe-ancestry");
@@ -1272,7 +1294,7 @@ void replaceSelector(const std::shared_ptr<Interval>& interval, const std::share
   component(temporaryName); component(headName); component(historyName);
   if (temporaryName == headName || historyName == headName || historyName == temporaryName || temporaryObject.kind != "regular") fail("unsafe-ancestry");
   guardInterval(interval, parent);
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
   fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
   if (interval->policyLease &&

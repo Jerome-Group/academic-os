@@ -75,7 +75,7 @@ struct Anchor {
   std::weak_ptr<ExternalCatalogLock> acquisitionLease;
 #endif
 };
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
 class ExternalCatalogLock;
 #endif
 struct PairedNamedPlacementValue {
@@ -85,6 +85,9 @@ struct PairedNamedPlacementValue {
 struct PairedNamedPlacementAttributes {
   PairedNamedPlacementValue quarantine, lastUse;
 };
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+struct EnrolledPublication;
+#endif
 #ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
 struct EnrolledNamedMember {
   std::vector<std::string> destination, source;
@@ -100,12 +103,15 @@ struct EnrolledNamedGroup {
 struct Interval {
   std::shared_ptr<Anchor> anchor;
   bool active = true;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
   std::shared_ptr<ExternalCatalogLock> policyLease;
   Identity policyLedger, policyNamespace;
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_GENESIS
   std::string genesisCandidate;
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  std::shared_ptr<EnrolledPublication> publication;
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
   const EnrolledNamedGroup* namedGroup = nullptr;

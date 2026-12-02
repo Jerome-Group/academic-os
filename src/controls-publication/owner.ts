@@ -713,3 +713,80 @@ export function enrolledNamedPlacementOwner(scope: {
       }
     });
 }
+
+export function enrolledPublicationOwner(scope: {
+  binding: PublicationNative;
+  lease: ExternalCatalogLock;
+  enrollment: Record<string, unknown>;
+  releaseDigest: string;
+  requestId: string;
+  bundleDirectory: string;
+  validateScope(store: PublicationStore): void;
+  bindPlan(store: PublicationStore): void;
+}): typeof withPublicationOwner {
+  return <T>(input: OwnerInput<T>) =>
+    ownerResult(() => {
+      const { binding, enrollment, lease, releaseDigest, requestId } = scope;
+      if (
+        binding !== nativeValue(loadPublicationNative()) ||
+        !("externalCatalogEnrollment" in binding) ||
+        typeof binding.externalCatalogEnrollment !== "string" ||
+        digest(JSON.parse(binding.externalCatalogEnrollment)) !==
+          digest(enrollment) ||
+        enrollment.runtime !== runtimeDirectory ||
+        enrollment.role !== "publication" ||
+        input.context.exclusionPaths.length ||
+        input.bootstrap ||
+        input.family ||
+        (input.mutate
+          ? input.requestKind !== "publication-plan" ||
+            input.requestId !== requestId
+          : input.requestKind || input.requestId || input.prepare) ||
+        !binding.observeExternalCatalogBootstrap ||
+        !binding.beginExternalPublicationInterval ||
+        !binding.bindEnrolledPublicationPlan ||
+        binding.beginExternalCatalogAcquisitionInterval ||
+        binding.beginExternalCatalogGenesisInterval ||
+        binding.beginExternalCatalogPolicyInterval ||
+        binding.beginExternalCatalogNamedPlacementInterval ||
+        binding.advanceExternalCatalogBootstrap
+      )
+        refuse(
+          "unsafe-namespace",
+          "The exact installed publication scope differs.",
+        );
+      const { anchor } = binding.observeExternalCatalogBootstrap(lease);
+      let store: PublicationStore | undefined;
+      try {
+        const exclusions = nativeValue(
+          binding.observeExclusionRoots({
+            anchor,
+            requiredRepositoryAndSourcePaths: [
+              Buffer.from(runtimeDirectory),
+              Buffer.from(scope.bundleDirectory),
+            ],
+          }),
+        );
+        const interval = input.mutate
+          ? binding.beginExternalPublicationInterval(lease, anchor)
+          : null;
+        const held = new PublicationStore(
+          binding,
+          anchor,
+          exclusions,
+          interval,
+        );
+        store = held;
+        if (interval) held.beforeMutation(() => scope.bindPlan(held));
+        return runHeldStore(
+          input,
+          held,
+          releaseDigest,
+          false,
+          scope.validateScope,
+        ).value;
+      } finally {
+        if (!store) nativeValue(binding.close(anchor.directory));
+      }
+    });
+}

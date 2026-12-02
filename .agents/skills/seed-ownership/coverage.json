@@ -155,7 +155,7 @@
       "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557",
+      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
@@ -348,5 +348,17 @@
       "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
     },
     "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
+  },
+  "enrolledInitialContract9Applicability": {
+    "baseRevision": "dc0ea3e2c3b2398b7e030461ad50b838d6de088d",
+    "reviewedRuntimeRevision": "0d9f83acaa2073fa66d42e495ce930304d4c1a33",
+    "classification": "The native installer adds one fixed initial publication role. Guarded private installed coverage checks unchanged named placements, selected bytes and cold replay.",
+    "previousBindings": {
+      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
+    },
+    "currentBindings": {
+      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
+    },
+    "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
   }
 }

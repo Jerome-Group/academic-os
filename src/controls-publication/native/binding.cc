@@ -1,5 +1,8 @@
 #include "external-enrollment.hpp"
 #include "filesystem.hpp"
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+#include "publication-enrollment.hpp"
+#endif
 #include "source.hpp"
 #include <node_api.h>
 #include <sys/stat.h>
@@ -282,6 +285,18 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     "copyNamedPlacementData", "requireNamedPlacementChildren",
     "observePairedNamedPlacementFile", "stagePairedNamedPlacementFile",
   };
+#elif defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+  constexpr std::string_view allowed[] = {
+    "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow",
+    "openRegularNoFollow", "requireLocation", "observeExclusionRoots",
+    "requirePrivateLocalNonoverlap", "createDirectoryExclusive", "createRegularExclusive",
+    "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive",
+    "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile",
+    "observePolicySlots", "describeExclusionRoots", "openAdmittedSourceSync", "beginScanSync",
+    "readScanWindowSync", "closeScanSync", "closeSourceSync", "expireReadOwnerSync",
+    "requireExactDirectoryMembers", "acquisitionHeadroomSync", "observeNamedPlacementFile",
+    "requireNamedPlacementHash", "requireNamedPlacementChildren", "observePairedNamedPlacementFile",
+  };
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   constexpr std::string_view allowed[] = {
     "resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe",
@@ -300,7 +315,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
 #endif
   };
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   const std::string_view method = operations[operation];
   if (std::find(std::begin(allowed), std::end(allowed), method) == std::end(allowed))
     fail("unsupported-host");
@@ -421,6 +436,9 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
         fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
       if (base64(raw.data(), raw.size()) != AOS_PUBLICATION_CATALOG_NAMED_DEPLOYMENT_LOCATOR)
+        fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+      if (base64(raw.data(), raw.size()) != AOS_PUBLICATION_CATALOG_PUBLICATION_DEPLOYMENT_LOCATOR)
         fail("unsafe-ancestry");
 #endif
       auto value = readDeploymentFile(anchor(env, get(env, input, "anchor")), std::string(raw.begin(), raw.end()));
@@ -756,7 +774,7 @@ napi_value externalBootstrapOperation(napi_env env, napi_callback_info info) {
   }
 }
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
 napi_value externalPolicyInterval(napi_env env, napi_callback_info info) {
   try {
     size_t count = 3;
@@ -773,11 +791,62 @@ napi_value externalPolicyInterval(napi_env env, napi_callback_info info) {
     return wrap(env, beginExternalCatalogGenesisInterval(lease, anchor(env, args[1]), string(env, args[2])), intervalTag);
 #elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
     return wrap(env, beginExternalCatalogNamedPlacementInterval(lease, anchor(env, args[1]), string(env, args[2])), intervalTag);
+#elif defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+    return wrap(env, beginExternalPublicationInterval(lease, anchor(env, args[1])), intervalTag);
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
     return wrap(env, beginExternalCatalogAcquisitionInterval(lease, anchor(env, args[1])), intervalTag);
 #else
     return wrap(env, beginExternalCatalogPolicyInterval(lease, anchor(env, args[1])), intervalTag);
 #endif
+  } catch (const Failure& error) {
+    napi_throw_error(env, nullptr, error.what());
+    return nullptr;
+  } catch (...) {
+    napi_throw_error(env, nullptr, "external-lock-unavailable");
+    return nullptr;
+  }
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+napi_value externalPublicationPlan(napi_env env, napi_callback_info info) {
+  try {
+    size_t count = 2;
+    napi_value args[2];
+    check(napi_get_cb_info(env, info, &count, args, nullptr, nullptr));
+    if (count != 2) fail("unsafe-ancestry");
+    ActiveCall active;
+    const auto token = unwrap<Interval>(env, args[0], intervalTag);
+    const auto value = args[1];
+    EnrolledPublicationPlan plan;
+    plan.generation = string(env, get(env, value, "generation"));
+    plan.receipt = string(env, get(env, value, "receipt"));
+    plan.headSha256 = string(env, get(env, value, "headSha256"));
+    plan.receiptSha256 = string(env, get(env, value, "receiptSha256"));
+    const auto files = get(env, value, "controls");
+    uint32_t length = 0;
+    check(napi_get_array_length(env, files, &length));
+    if (length < 1 || length > 64) fail("unsafe-ancestry");
+    for (uint32_t i = 0; i < length; ++i) {
+      napi_value item;
+      check(napi_get_element(env, files, i, &item));
+      const auto path = get(env, item, "path");
+      uint32_t depth = 0;
+      check(napi_get_array_length(env, path, &depth));
+      if (depth < 1 || depth > 5) fail("unsafe-ancestry");
+      std::vector<std::string> components;
+      for (uint32_t j = 0; j < depth; ++j) {
+        napi_value entry;
+        check(napi_get_element(env, path, j, &entry));
+        auto part = string(env, entry);
+        component(part);
+        components.push_back(std::move(part));
+      }
+      if (!plan.controls.emplace(std::move(components),
+          string(env, get(env, item, "sha256"))).second)
+        fail("unsafe-ancestry");
+    }
+    bindEnrolledPublicationPlan(token, std::move(plan));
+    return undefined(env);
   } catch (const Failure& error) {
     napi_throw_error(env, nullptr, error.what());
     return nullptr;
@@ -849,6 +918,13 @@ napi_value initialize(napi_env env, napi_value exports) {
   napi_value named;
   check(napi_create_function(env, "beginExternalCatalogNamedPlacementInterval", NAPI_AUTO_LENGTH, externalPolicyInterval, nullptr, &named));
   put(env, exports, "beginExternalCatalogNamedPlacementInterval", named);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_PUBLICATION
+  napi_value publicationInterval, publicationPlan;
+  check(napi_create_function(env, "beginExternalPublicationInterval", NAPI_AUTO_LENGTH, externalPolicyInterval, nullptr, &publicationInterval));
+  check(napi_create_function(env, "bindEnrolledPublicationPlan", NAPI_AUTO_LENGTH, externalPublicationPlan, nullptr, &publicationPlan));
+  put(env, exports, "beginExternalPublicationInterval", publicationInterval);
+  put(env, exports, "bindEnrolledPublicationPlan", publicationPlan);
 #endif
   check(napi_object_freeze(env, exports));
   return exports;

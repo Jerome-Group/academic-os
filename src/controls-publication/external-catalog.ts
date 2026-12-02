@@ -132,7 +132,8 @@ export type ExternalCatalogRole =
   | "acquisition-plan"
   | "acquisition"
   | "genesis"
-  | "named-placement";
+  | "named-placement"
+  | "publication";
 
 export async function inspectExternalCatalog(
   role: ExternalCatalogRole,
@@ -142,6 +143,7 @@ export async function inspectExternalCatalog(
     action: "prepare" | "apply" | "retry" | "inspect";
     groupIndex: number;
   },
+  publicationAction: "publish" | "inspect" = "inspect",
 ) {
   try {
     const releaseSha256 = await publicationRelease();
@@ -179,6 +181,20 @@ export async function inspectExternalCatalog(
       const lock = binding.acquireExternalCatalogLock();
       try {
         await requireBackedImage(enrollment);
+        if (role === "publication") {
+          const { runEnrolledPublicationRuntime } = await import(
+            "./enrolled-publication-runtime.js"
+          );
+          const result = await runEnrolledPublicationRuntime({
+            binding,
+            lease: lock,
+            enrollment,
+            releaseDigest: releaseSha256,
+            action: publicationAction,
+          });
+          await requireBackedImage(enrollment);
+          return result;
+        }
         if (role === "named-placement") {
           if (!namedPlacement) throw new Error("invalid-enrollment");
           const { runEnrolledNamedPlacement } =

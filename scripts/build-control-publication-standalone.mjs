@@ -27,6 +27,7 @@ const catalogOptions = new Set([
   "--catalog-acquisition-enrollment",
   "--catalog-genesis-enrollment",
   "--catalog-named-placement-enrollment",
+  "--catalog-publication-enrollment",
 ]);
 if (
   !output ||
@@ -125,7 +126,11 @@ if (enrollment !== undefined) {
           (option === "--catalog-genesis-enrollment") ||
         (typeof native.beginExternalCatalogNamedPlacementInterval ===
           "function") !==
-          (option === "--catalog-named-placement-enrollment"))
+          (option === "--catalog-named-placement-enrollment") ||
+        (typeof native.beginExternalPublicationInterval === "function") !==
+          (option === "--catalog-publication-enrollment") ||
+        (typeof native.bindEnrolledPublicationPlan === "function") !==
+          (option === "--catalog-publication-enrollment"))
   )
     throw new Error(
       "External catalog native bindings differ from the installer role.",

@@ -304,3 +304,18 @@ guarded synthetic run after a durable intent, then replay the same group with
 `inspect-enrolled-named-placement`. Compare physical bytes, metadata and
 inodes with the accepted scope. Require subsequent retries to preserve
 the complete ledger. The generated head stays absent during placement.
+
+## Enrolled initial Contract 9 publication
+
+Build with `--catalog-publication-enrollment` for the fixed registered catalog,
+candidate, bundle digest and ordered set of up to six settled placement groups.
+Run `publication.mjs inspect-enrolled-contract9-generation` to verify the
+installed scope and observe the initial head without effects. For a vacant head,
+this checks enrollment and custody. The publish command checks the full graph
+and physically reads the settled members before its first write.
+
+Run `publication.mjs publish-enrolled-contract9-generation` using the fixed
+bundle. Check the selected head, all controls, the publication receipt, and the
+unchanged placement prefix. Repeat publish and inspect from cold processes and
+compare exact receipts and ledger bytes. A caller-supplied bundle, an unrelated
+catalog suffix, or a mismatched existing head must refuse without effects.

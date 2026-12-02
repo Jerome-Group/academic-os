@@ -8,7 +8,7 @@
     "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
     "src/conformance/validate-curation-register.ts": "96f9322479687ec27e273a42f66f8511b712fbf7",
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
-    "src/controls-publication/index.ts": "700549ccd00750f5ac3d7fb753b6660641d73434",
+    "src/controls-publication/index.ts": "1b0522ee120b9579149c88d9d9ed7020bb8123e5",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
     "src/controls-publication/schema.ts": "263add260ae067016b38f7a0316939f13a412620",
@@ -18,7 +18,7 @@
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0",
+    "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -259,5 +259,19 @@
       "src/naming/destinations.ts": "14afb2bdfdf4718b2d135b84998a357c3f62d502"
     },
     "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
+  },
+  "enrolledInitialContract9Applicability": {
+    "baseRevision": "dc0ea3e2c3b2398b7e030461ad50b838d6de088d",
+    "reviewedRuntimeRevision": "0d9f83acaa2073fa66d42e495ce930304d4c1a33",
+    "classification": "The fixed enrolled role shares the initial Contract 9 owner and reconciles only its exact prefix and selected generation. Guarded installed proof checks its binding, paired and ordinary custody, and cold replay.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0",
+      "src/controls-publication/index.ts": "700549ccd00750f5ac3d7fb753b6660641d73434"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
+      "src/controls-publication/index.ts": "1b0522ee120b9579149c88d9d9ed7020bb8123e5"
+    },
+    "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
   }
 }

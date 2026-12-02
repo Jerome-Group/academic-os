@@ -93,7 +93,7 @@ export function verifyNamedPlacementApproval(input: {
   );
 }
 
-export function readNamedPlacementOperations(intent: NamedPlacementIntent) {
+export function readNamedPlacementPlan(intent: NamedPlacementIntent) {
   const bytes = thawBytes(intent.packet);
   const packet = parseArtifactPlanPacket(bytes);
   const binding = intent.binding;
@@ -130,7 +130,7 @@ export function readNamedPlacementOperations(intent: NamedPlacementIntent) {
       "evidence-mismatch",
       "Retained named placement omits an operation from its subtree.",
     );
-  return members.map((member, index) => {
+  const operations = members.map((member, index) => {
     const selected = planned[index];
     if (
       !selected ||
@@ -148,6 +148,19 @@ export function readNamedPlacementOperations(intent: NamedPlacementIntent) {
       );
     return { member, operation: selected.operation };
   });
+  const archivesFinderStore = plan.plan.operations.some(
+    (operation) =>
+      operation.kind === "archive-mount-artifact" &&
+      Buffer.from(operation.source.pathHex, "hex")
+        .toString("utf8")
+        .split("/")
+        .at(-1) === ".DS_Store",
+  );
+  return { operations, archivesFinderStore };
+}
+
+export function readNamedPlacementOperations(intent: NamedPlacementIntent) {
+  return readNamedPlacementPlan(intent).operations;
 }
 
 type Retained<Row> = Readonly<{ index: number; row: Row }>;

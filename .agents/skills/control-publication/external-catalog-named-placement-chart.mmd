@@ -2,19 +2,30 @@
 title: "Ordered named placement in an enrolled catalog"
 ---
 stateDiagram-v2
-  direction LR
-  [*] --> Eligible
-  Eligible --> Intent: Accept exact next group and donor
-  Intent --> Staged: Stage and verify exact approved members
-  Staged --> Promoted: Exclusively promote the owned group
-  Promoted --> Eligible: Read back and settle before preparing the next group
-  Promoted --> Settled: Read back and settle the last group
-  Eligible --> Refused: Wrong group or donor leaves durable bytes intact
-  state "Next enrolled group eligible" as Eligible
-  state "Intent durable" as Intent
-  state "Stage verified" as Staged
-  state "Group promoted" as Promoted
-  state "All groups settled" as Settled
-  state "No placement effects" as Refused
-  class Settled teal
-  class Refused tan
+  state "Legend" as legend {
+    lg0: pending
+    lg1: settled
+    lg2: refused
+  }
+  class lg0 orange
+  class lg1 teal
+  class lg2 tan
+  s0: Next enrolled group eligible
+  s1: Exact signed intent durable
+  s2: Staged members verified
+  s3: Exact group exclusively promoted
+  s4: Ready stage refuses promotion after archive drift
+  s5: All groups settled
+  [*] --> s0
+  s0 --> s1: Check enrolled order and source, then record the intent
+  s1 --> s2: Verify the staged files
+  s2 --> s3: Recheck the archive and promote the verified group
+  s3 --> s0: Read back and settle before the next group
+  s2 --> s4: An archived Finder file changed while the owner was closed
+  s3 --> s5: Read back and settle before the next group
+  class s0 orange
+  class s1 orange
+  class s2 orange
+  class s3 orange
+  class s4 tan
+  class s5 teal

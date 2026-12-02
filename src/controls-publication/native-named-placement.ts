@@ -30,11 +30,13 @@ import {
   type NamedPlacementSlot,
   openNamedPlacementSlot,
   readNamedPlacementOperations,
+  readNamedPlacementPlan,
   readNamedPlacementRecord,
   recheckNamedPlacementSubtree,
   verifyNamedPlacementSlot,
   verifyNamedPlacementApproval,
 } from "./native-named-placement-contract.js";
+import { readFinderArchiveOmissions } from "./native-named-placement-finder.js";
 import {
   namedPlacementRecord,
   retainedNamedPlacementRoots,
@@ -54,6 +56,7 @@ import {
 } from "./native-source-policy.js";
 import {
   nativeIntent,
+  requireOwnedNamedPlacementSource,
   withOwnedNamedPlacementMembers,
 } from "./native-source-reader.js";
 import {
@@ -257,7 +260,7 @@ function currentNamedPlacementInput(
     installed.exclusionsDigest !== sourceIntent.source.exclusionsDigest
   )
     refuse("evidence-mismatch", "Named placement source policy changed.");
-  return { source, target, operations: readNamedPlacementOperations(intent) };
+  return { source, target, ...readNamedPlacementPlan(intent) };
 }
 
 function requireCurrentPlacementScaffold(
@@ -786,12 +789,24 @@ function executeNamedPlacement(
           "unknown-candidate",
           "No retained named placement request exists.",
         );
-      const input = currentNamedPlacementInput(
-        store,
-        release,
-        approved,
-        context,
-      );
+      const intent = approved;
+      const input = currentNamedPlacementInput(store, release, intent, context);
+      if (prior?.ready && input.archivesFinderStore)
+        store.withReadHandles(() => {
+          try {
+            requireOwnedNamedPlacementSource(store, {
+              sourceCandidateId: input.source.scope.candidateId,
+              sourceReceiptSha256: intent.binding.sourceReceiptSha256,
+              manifestSha256: intent.binding.sourceManifestSha256,
+            });
+          } catch (error) {
+            if (!(error instanceof NativeSourceFailure)) throw error;
+            refuse(
+              "evidence-mismatch",
+              `Pending named placement source qualification failed. ${error.message}`,
+            );
+          }
+        });
       current = input;
       if (
         !store.native.copyNamedPlacementData ||
@@ -807,7 +822,6 @@ function executeNamedPlacement(
           "unsupported-host",
           "Guarded named placement streaming is unavailable.",
         );
-      const intent = approved;
       if (paired)
         store.withReadHandles(() => {
           if (prior) {
@@ -922,6 +936,9 @@ export function applyNamedPlacement(
         ...input,
         template: new Uint8Array(input.template),
         templateAcceptance: new Uint8Array(input.templateAcceptance),
+        finderArchiveOmissions: readFinderArchiveOmissions(
+          input.finderArchiveOmissions,
+        ),
         ...(input.expectedSourcePathsHex && {
           expectedSourcePathsHex: [...input.expectedSourcePathsHex],
         }),

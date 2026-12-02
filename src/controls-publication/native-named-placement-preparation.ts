@@ -35,6 +35,11 @@ import {
   subtreeEncoding,
   subtreeOperations,
 } from "./native-named-placement-members.js";
+import {
+  archiveEnrolledFinderMembers,
+  type FinderArchiveOmission,
+  readFinderArchiveOmissions,
+} from "./native-named-placement-finder.js";
 import { retainedNamedPlacementRoots } from "./native-named-placement-history.js";
 import {
   namedPlacementSourceMetadata,
@@ -138,6 +143,7 @@ export type NamedPlacementPreparationInput = {
   templateAcceptance: Uint8Array;
   templateAcceptanceSha256: string;
   subtree?: boolean;
+  finderArchiveOmissions?: FinderArchiveOmission[] | undefined;
   preservePairedSourceMetadata?: true;
   operationOrdinal: number;
   operationSha256: string;
@@ -201,7 +207,16 @@ export function checkNamedPlacementTemplate(
       "evidence-mismatch",
       "Historical packet does not reproduce the accepted plan.",
     );
-  const operation = plan.plan.operations[input.operationOrdinal];
+  const omissions = readFinderArchiveOmissions(input.finderArchiveOmissions);
+  if (omissions && input.subtree !== true)
+    refuse(
+      "unsupported-effect",
+      "Finder disposition requires enrolled subtree placement.",
+    );
+  const finder =
+    omissions && archiveEnrolledFinderMembers(packet, plan.plan, omissions);
+  const effective = finder?.plan ?? plan.plan;
+  const operation = effective.operations[input.operationOrdinal];
   if (
     !operation ||
     !isPhysicalCopy(operation) ||
@@ -215,7 +230,7 @@ export function checkNamedPlacementTemplate(
   const [top] = (input.subtree ? nativePlacementPath : depthThree)(
     operation.destinationPath.split("/"),
   );
-  const selected = subtreeOperations(plan.plan.operations, top);
+  const selected = subtreeOperations(effective.operations, top);
   if (
     input.expectedSourcePathsHex &&
     digest(selected.map(({ operation }) => operation.source.pathHex)) !==
@@ -225,7 +240,12 @@ export function checkNamedPlacementTemplate(
       "evidence-mismatch",
       "The approved operation source paths differ from the installed enrollment.",
     );
-  return { packet, selected, acceptanceSha256: input.templateAcceptanceSha256 };
+  return {
+    packet: finder?.packet ?? packet,
+    selected,
+    acceptanceSha256: input.templateAcceptanceSha256,
+    finderArchiveMembers: finder?.members ?? [],
+  };
 }
 
 type CheckedTemplate = ReturnType<typeof checkNamedPlacementTemplate>;
@@ -397,6 +417,18 @@ export function deriveNamedPlacementPreparation(
         "Named placement source membership has changed.",
       );
     const indexed = projectMembers(manifest.entries, manifest.paths);
+    if (
+      checked.finderArchiveMembers.some(
+        (member) =>
+          digest(indexed.get(member.pathHex)?.member ?? null) !==
+          digest(member),
+      )
+    )
+      refuse(
+        "evidence-mismatch",
+        "Finder disposition differs from the held source.",
+      );
+
     const members = [...indexed.values()]
       .map(({ member }) => member)
       .sort((a, b) => compareNames(a.pathHex, b.pathHex));
@@ -627,6 +659,9 @@ export async function prepareNamedPlacement(
     ...input,
     template: new Uint8Array(input.template),
     templateAcceptance: new Uint8Array(input.templateAcceptance),
+    finderArchiveOmissions: readFinderArchiveOmissions(
+      input.finderArchiveOmissions,
+    ),
     ...(input.expectedSourcePathsHex && {
       expectedSourcePathsHex: [...input.expectedSourcePathsHex],
     }),

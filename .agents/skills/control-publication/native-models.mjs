@@ -245,6 +245,11 @@ export const externalCatalogCases = [
     module: "ExternalCatalogNamedPlacement",
     failure: "NoChangedDonorPlacementEffect",
   },
+  {
+    name: "external-catalog-named-placement-ignore-finder",
+    module: "ExternalCatalogNamedPlacement",
+    failure: "NoChangedFinderPromotion",
+  },
 ];
 
 export async function runPublicationModelCases({

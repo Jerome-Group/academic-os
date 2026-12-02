@@ -1573,3 +1573,294 @@ test("prepares successive named placements and resumes a streamed member and bot
     donorFacts,
   );
 });
+
+test("rechecks the signed Finder archive member before pending named placement promotion", {
+  skip: process.platform !== "darwin",
+  timeout: 240_000,
+}, async (t) => {
+  const f = await fixture("named-placement-pending-finder");
+  t.diagnostic(`Retained pending Finder placement fixture ${f.root}`);
+  const host = join(f.host, "publication.mjs");
+  const cold = join(f.extracted, "publication.mjs");
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const registration = await f.run("register", {
+    ...f.registrationInput,
+    namedPlacementApprovalSpkiHex: publicKey
+      .export({ type: "spki", format: "der" })
+      .toString("hex"),
+  });
+  assert.equal(registration.status, 0, JSON.stringify(registration.value));
+  const installed = await f.run("install-native-source-policy", {
+    requestId: "finder-archive-policy",
+    deploymentRegistrationDigest: registration.value.registrationDigest,
+    expectedPriorGeneration: null,
+    slots: [
+      {
+        sourceKey: "private-one",
+        enclosureLocatorBase64: raw(f.enclosure),
+        snapshotLocatorBase64: raw(f.source),
+      },
+    ],
+  });
+  assert.equal(installed.status, 0, JSON.stringify(installed.value));
+
+  const directories = ["", "20 Tutorials", "90 Resources"];
+  for (const name of directories.slice(1))
+    await mkdir(join(f.source, name), { mode: 0o700 });
+  const first = "90 Resources/Before.pdf";
+  const pending = "20 Tutorials/After.pdf";
+  const finder = "20 Tutorials/.DS_Store";
+  const sourceBodies = new Map([
+    [first, Buffer.from("before placement")],
+    [pending, Buffer.from("after placement")],
+    [finder, Buffer.from("private Finder fixture")],
+  ]);
+  const members: SourceMember[] = directories.map((name) => ({
+    kind: "directory",
+    pathHex: Buffer.from(name).toString("hex"),
+  }));
+  for (const [name, body] of sourceBodies) {
+    await writeFile(join(f.source, name), body, { flag: "wx", mode: 0o600 });
+    members.push({
+      kind: "regular",
+      pathHex: Buffer.from(name).toString("hex"),
+      byteLength: body.byteLength,
+      byteSha256: sha256(body),
+    });
+  }
+  members.sort((a, b) => compareNames(a.pathHex, b.pathHex));
+
+  const copy = f.command([
+    host,
+    "create-native-source",
+    "--source-key",
+    "private-one",
+    "--request",
+    "finder-archive-source",
+  ]);
+  assert.equal(copy.status, 0, copy.stdout + copy.stderr);
+  const admitted = parseBytes(
+    Buffer.from(copy.stdout),
+    validateAcquisitionResult,
+  );
+  if (admitted.kind !== "admitted") assert.fail(copy.stdout);
+  const sourceCandidateId = admitted.candidateId;
+  const created = f.command([
+    host,
+    "create-generated-candidate",
+    "--request",
+    "finder-archive-genesis",
+    "--identity",
+    f.identityPath,
+  ]);
+  assert.equal(created.status, 0, created.stdout + created.stderr);
+  const candidate = parseBytes(
+    Buffer.from(created.stdout),
+    validateCreateResult,
+  );
+  if (candidate.kind !== "created") assert.fail(created.stdout);
+  const candidateId = candidate.candidate.candidateId;
+
+  const legacy = sha256(Buffer.from("synthetic Finder archive template"));
+  const source = {
+    rootId: legacy,
+    admissionSha256: legacy,
+    receiptSha256: legacy,
+    preservationPolicySha256: digest({
+      schema: "native-artifact-plan-preservation-policy/1",
+      policy: "darwin-native-provenance-accounted/1",
+    }),
+    manifestSha256: digest(members),
+    members,
+  };
+  const destination = {
+    rootId: digest("synthetic Finder archive destination"),
+    headSha256: null,
+    occupiedPaths: [],
+  };
+  const { identity } = publicationFixture();
+  const template = encodePublication({
+    schemaVersion: 2,
+    source,
+    destination,
+    naming: { ...request([]), module: identity, targetContractVersion: 8 },
+    retain: [...sourceBodies.keys()].map((name) => ({
+      pathHex: Buffer.from(name).toString("hex"),
+      reason: name === finder ? "mount-artifact" : "unchanged-material",
+      evidence: ["Synthetic archived maintenance disposition."],
+    })),
+  });
+  const plan = compileNativeArtifactPlan(template, {
+    sourceSha256: digest(source),
+    destinationSha256: digest(destination),
+  });
+  if (plan.outcome !== "compiled") assert.fail(JSON.stringify(plan));
+  const operations = plan.plan.operations;
+  assert.equal(
+    operations.find((operation) => operation.kind === "archive-mount-artifact")
+      ?.source.pathHex,
+    Buffer.from(finder).toString("hex"),
+  );
+  const approvalBinding = {
+    encoding: "academic-os-native-artifact-plan-approval/1",
+    scope: "isolated-genesis-acceptance-only",
+    requestId: "finder-archive-template",
+    releaseDigest: legacy,
+    catalog: { hostSha256: legacy, ledgerClaimSha256: legacy },
+    packet: { byteLength: template.byteLength, byteSha256: sha256(template) },
+    planVersion: 2,
+    planSha256: plan.planSha256,
+    module: { id: identity.module, code: identity.moduleCode },
+    source: {
+      candidateId: `native-${legacy}`,
+      admissionSha256: source.admissionSha256,
+      receiptSha256: source.receiptSha256,
+      copiedManifestSha256: legacy,
+      observationSha256: digest(source),
+    },
+    destination: {
+      candidateId: `candidate-${legacy}`,
+      admissionSha256: legacy,
+      observationSha256: legacy,
+      projectionSha256: digest(destination),
+      expectedHeadSha256: null,
+    },
+  } satisfies ApprovalBinding;
+  const acceptance = encodePublication({
+    schemaVersion: 3,
+    kind: "native-artifact-plan-accepted",
+    approvalBinding,
+    approvalBindingSha256: digest(approvalBinding),
+  });
+  const packetPath = join(f.root, "inputs", "finder-archive-packet.json");
+  const acceptancePath = join(f.root, "inputs", "finder-archive-accepted.json");
+  await writeFile(packetPath, template, { mode: 0o600 });
+  await writeFile(acceptancePath, acceptance, { mode: 0o600 });
+
+  async function leavePending(requestId: string, path: string) {
+    const ordinal = operations.findIndex(
+      (operation) =>
+        operation.kind === "copy-retained-regular" &&
+        operation.destinationPath === path,
+    );
+    const operation = operations[ordinal];
+    assert.ok(operation);
+    const args = [
+      "--request",
+      requestId,
+      "--candidate",
+      candidateId,
+      "--source-candidate",
+      sourceCandidateId,
+      "--packet",
+      packetPath,
+      "--template-acceptance",
+      acceptancePath,
+      "--template-acceptance-sha256",
+      sha256(acceptance),
+      "--operation",
+      String(ordinal),
+      "--operation-sha256",
+      digest(operation),
+      "--subtree",
+    ];
+    const prepared = f.command([host, "prepare-named-placement", ...args]);
+    assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+    const preview = JSON.parse(prepared.stdout);
+    assert.equal(preview.kind, "named-subtree-preflighted");
+    assert.equal(preview.binding.members.length, 1);
+    assert.deepEqual(
+      preview.binding.members[0].destinationPath,
+      path.split("/"),
+    );
+    const approval = encodePublication({
+      schemaVersion: 3,
+      kind: "native-named-placement-intent",
+      binding: preview.binding,
+      packet: preview.packet,
+      signatureBase64: sign(
+        null,
+        encodePublication(preview.binding),
+        privateKey,
+      ).toString("base64"),
+    });
+    const approvalPath = join(f.root, "inputs", `${requestId}.json`);
+    await writeFile(approvalPath, approval, { mode: 0o600 });
+    await writeFile(
+      f.checkpoint,
+      JSON.stringify({ edge: "before-exclusive-promote", action: "kill" }),
+      { mode: 0o600 },
+    );
+    const stopped = f.command([
+      host,
+      "apply-named-placement",
+      ...args,
+      "--approval",
+      approvalPath,
+    ]);
+    assert.equal(stopped.signal, "SIGKILL", stopped.stdout + stopped.stderr);
+    await unlink(f.checkpoint);
+    assert.ok(
+      (await f.records()).some(
+        (row) =>
+          row.kind === "native-named-placement-ready" &&
+          row.intentSha256 === sha256(approval),
+      ),
+    );
+  }
+
+  const retry = (id: string) =>
+    f.command([cold, "retry-named-placement", "--request", id]);
+  const catalog = join(f.anchor, "academic-os-control-publication");
+  const target = join(catalog, "candidates", candidateId);
+  await leavePending("finder-clean-pending", first);
+  await assert.rejects(lstat(join(target, first)), { code: "ENOENT" });
+  const positive = retry("finder-clean-pending");
+  assert.equal(positive.status, 0, positive.stdout + positive.stderr);
+  const completed = JSON.parse(positive.stdout);
+  assert.equal(completed.kind, "settled-named-subtree");
+  assert.deepEqual(
+    await readFile(join(target, first)),
+    sourceBodies.get(first),
+  );
+
+  await leavePending("finder-changed-pending", pending);
+  const pendingLedger = await readFile(f.ledger);
+  const before = await readdir(target);
+  const ownedFinder = join(
+    catalog,
+    "native-sources",
+    sourceCandidateId,
+    "payload",
+    finder,
+  );
+  const original = Buffer.from(await readFile(ownedFinder));
+  assert.deepEqual(original, sourceBodies.get(finder));
+  const changed = Buffer.alloc(original.byteLength, 0x5a);
+  await writeFile(ownedFinder, changed);
+  const refused = retry("finder-changed-pending");
+  assert.equal(refused.status, 2, refused.stdout + refused.stderr);
+  const refusal = JSON.parse(refused.stdout);
+  assert.equal(refusal.kind, "refused");
+  assert.equal(refusal.code, "evidence-mismatch");
+  assert.match(
+    refusal.evidence[0],
+    /^Pending named placement source qualification failed\./u,
+  );
+  assert.deepEqual(await readFile(f.ledger), pendingLedger);
+  assert.deepEqual(await readdir(target), before);
+  await assert.rejects(lstat(join(target, pending)), { code: "ENOENT" });
+  assert.deepEqual(await readFile(ownedFinder), changed);
+
+  const alreadySettled = retry("finder-clean-pending");
+  assert.equal(
+    alreadySettled.status,
+    0,
+    alreadySettled.stdout + alreadySettled.stderr,
+  );
+  const retained = JSON.parse(alreadySettled.stdout);
+  assert.equal(retained.settlementSha256, completed.settlementSha256);
+  assert.equal(retained.replayed, true);
+  assert.deepEqual(retained.effects, []);
+  assert.deepEqual(await readFile(f.ledger), pendingLedger);
+});

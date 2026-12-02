@@ -169,7 +169,7 @@
       ]
     },
     "externalCatalogGeneratedGenesis": {
-      "productRevision": "b3006c454cdbe1d2b6a9dbd4258fbdb2b424a449",
+      "productRevision": "3531692defee750f5b2271ff871ee38c1d8b97df",
       "model": "ExternalCatalogGeneratedGenesis.tla",
       "configuration": "external-catalog-generated-genesis.cfg",
       "counterexample": "external-catalog-generated-genesis-ignore-fence.cfg",

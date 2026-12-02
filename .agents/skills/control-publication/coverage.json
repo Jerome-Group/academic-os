@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "f7a763cc9e6a2c8c84ccaa0cc82aaefa488252e5f360b4f8000c70c23a0e2bc3",
+      ".agents/skills/control-publication/code-model-map.json": "5bd2ae71130b3358dde8f327a2d2ee4c8080b1659734b3dc6515f5c52dc45e85",
       ".agents/skills/control-publication/coverage.md": "0c1cdb78fc92f75f4892dc541840689cec3f3924f3b57d21bc8887f7e4882925",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -1311,7 +1311,7 @@
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-standalone.mjs": "8a91a618178319699e0539a9527147b150814ce1a8e9c06f97b64f69d2bf5191",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/check-control-publication-imports.mjs": "c57e135490109fb40864cfff7d3bad6380d7979bdd85640f869555aa413fa5e5",
+      "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
@@ -1918,30 +1918,11 @@
   },
   "externalCatalogGeneratedGenesisApplicability": {
     "baseRevision": "db6daef14baf8e40ed701ef309a5ed78b44eec10",
-    "productRevision": "b3006c454cdbe1d2b6a9dbd4258fbdb2b424a449",
+    "productRevision": "3531692defee750f5b2271ff871ee38c1d8b97df",
     "previousBindings": {
       "sha256": {
-        ".agents/skills/control-publication/SKILL.md": "4f1287a607b6d3690922e4b9853685466001540cd1d646169d575b83cdad2f9b",
-        ".agents/skills/control-publication/code-model-map.json": "189140ed280acf6c91e34ae773ef0a2db25f5e82fe10603ea1f28ee31d4886a7",
-        ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
-        ".agents/skills/control-publication/native-models.mjs": "2213e7cd24976f76f9ca2f05d35e9c17c1025d800353b201dd38d39292c972a9",
-        ".agents/skills/control-publication/run.mjs": "3570121ae379e7bde884d389f822be32d6977e3a436a4d7d19409b842d02f9fc",
-        "scripts/build-control-publication-native.mjs": "1232c1f2bf50eb989be9611cdcc07df6b6b5df09e23944ba1630f46f7ba5a76a",
-        "scripts/build-control-publication-standalone.mjs": "86a2bfc71d172b1eb79a65c4c4249e4ad7d5134100e8b06752acecfea701c171",
-        "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
-        "src/capabilities/catalog.ts": "890b36fd2a805cc066b22787a16611d99ff1bcb6143a9025cf6c9a8bc31ede60",
-        "src/controls-publication/candidate.ts": "8f6ce67e2ea17df77008814d921063f30704a0a682a1aea87e9e5523cdcdf594",
-        "src/controls-publication/command.ts": "806e03c9e187c5235a915cec1fe46f96874ce3187c801820a5bd01450fecf0fd",
-        "src/controls-publication/external-catalog.ts": "0616cb62db277a176f7559c05c2504b03852f5543f271d599972b4dd3b4a5bdd",
-        "src/controls-publication/native-contract.ts": "e99cdb01ba16daac6bc65bc48e286a0debfdf6599f8a647c57274775d62caea7",
-        "src/controls-publication/native/binding.cc": "0cad4605c178beb81c940d67c2332403ca549395438bad711445011bc53d6936",
-        "src/controls-publication/native/catalog-lock.cc": "981c8db8aad5ce8605dddec97ec9ade1d574106f5c97831199b83a680cb34981",
-        "src/controls-publication/native/external-enrollment.cc": "5d30c48f3098d90df8c1ae7e413f21e8628ce24e4c65cd3f9bf8ce6e253cedc2",
-        "src/controls-publication/native/external-enrollment.hpp": "b044aab05af92e1b31025e65f1ce4fb26c9c30af24b59a1a359037068ec21ee1",
-        "src/controls-publication/native/filesystem.cc": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
-        "src/controls-publication/native/filesystem.hpp": "47a042a1c28c545094a4c7a418964334cb5fa9fdb041db1b695aa62f459a39b1",
-        "src/controls-publication/owner.ts": "0094a5fa85dca74bcc1bdd52b3ac9de2dce9688697a0c5ede5aa7ebcc20fb4c1",
-        "test/controls-publication/external-catalog.test.ts": "7e597232ff5491ba6f50aa638df1b4528c4966df451e594905588665faa0c4db"
+        ".agents/skills/control-publication/code-model-map.json": "f7a763cc9e6a2c8c84ccaa0cc82aaefa488252e5f360b4f8000c70c23a0e2bc3",
+        "scripts/check-control-publication-imports.mjs": "c57e135490109fb40864cfff7d3bad6380d7979bdd85640f869555aa413fa5e5"
       }
     },
     "scope": "An explicitly enrolled role pins the physical source and the exact native-admission prefix bytes and event count. The scoped writer reuses ordinary generated genesis for one fixed request and directory graph."

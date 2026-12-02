@@ -25,7 +25,7 @@
     "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
     "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
     "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
-    "scripts/check-control-publication-imports.mjs": "43e83a87d33e2d977a4fba78f8916500a5135b5e",
+    "scripts/check-control-publication-imports.mjs": "af8ea48a30b7c68bd236b056eca53feec72e3a47",
     "src/commands/module-verification-acquisition.ts": "8f97f8019b5416dff471454b4b5b350793724f19",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
     "src/controls-publication/native-source-reader.ts": "03387dea2f31a344d1758c2d7cc2718940a7ca01",

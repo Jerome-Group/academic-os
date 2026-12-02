@@ -1259,7 +1259,9 @@ session:
 
 Repair accepts a private, versioned plan whose digest binds the approved decisions, complete Drive
 inventory, item IDs, capabilities, preconditions, ordered destinations and curation events. Keep
-plans outside git. Preview re-inventories Drive and changes nothing:
+plans outside git. Direct repair covers legacy Module controls. A selected-record selector or
+generated Module head blocks repair, including when its path holds a malformed entry. Use
+`module inspect` to inspect the active controls. Preview re-inventories Drive and changes nothing:
 
 ```sh
 node dist/src/cli.js repair --config academic-os.config.json \

@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 import type { JournalMutationResult } from "../journal-mutation-owner.js";
-
+import {
+  repairDriveInventoryDigest,
+  repairInventoryDigest,
+  verifyRepairPlan,
+} from "./plan-repair.js";
+import type { RepairRecovery } from "./recover-repair.js";
+import { requireLegacyRepairAuthority } from "./repair-control-authority.js";
 import { repairInventoryPaths } from "./repair-inventory-paths.js";
 import { RepairPlanError } from "./repair-plan-error.js";
-import { repairInventoryDigest, verifyRepairPlan } from "./plan-repair.js";
-import type { RepairRecovery } from "./recover-repair.js";
 import type {
   CompleteRepairInventory,
   LocalRepairArtifact,
@@ -64,6 +68,7 @@ export interface RepairExecutionDrive {
   verifyPostcondition(
     plan: RepairPlan,
     events: RepairJournalEvent[],
+    inventory: CompleteRepairInventory,
   ): Promise<string[]>;
 }
 
@@ -189,6 +194,7 @@ type RepairContinuation = {
   events: RepairJournalEvent[];
   completed: Set<string>;
   recovered: Array<{ operationId: string; result: RepairOperationResult }>;
+  inventoryDigest: string;
 };
 
 async function inspectRepairPlan(
@@ -200,12 +206,14 @@ async function inspectRepairPlan(
   let freshInventory: CompleteRepairInventory;
   try {
     freshInventory = await input.drive.inventory(input.plan.module.rootId);
+    requireLegacyRepairAuthority(freshInventory);
   } catch (error) {
     return report(input.plan, "blocked", completed, [errorEvidence(error)]);
   }
+  const inventoryDigest = repairInventoryDigest(freshInventory);
 
   if (events.length === 0) {
-    if (repairInventoryDigest(freshInventory) !== input.plan.inventoryDigest) {
+    if (inventoryDigest !== input.plan.inventoryDigest) {
       return report(input.plan, "blocked", completed, [
         "Fresh complete inventory does not match the approved repair plan.",
       ]);
@@ -280,11 +288,7 @@ async function inspectRepairPlan(
       }
       try {
         await input.recovery.verify(recovery);
-        await verifyLocalRetirements(input);
-        const verification = await input.drive.verifyPostcondition(
-          input.plan,
-          events,
-        );
+        const verification = await verifyRepairSettlement(input, events);
         if (verification.length > 0) {
           return report(input.plan, "blocked", completed, verification);
         }
@@ -320,9 +324,16 @@ async function inspectRepairPlan(
       events,
       completed,
       recovered: continuation.recovered,
+      inventoryDigest,
     };
   }
-  return { kind: "continue", events, completed, recovered: [] };
+  return {
+    kind: "continue",
+    events,
+    completed,
+    recovered: [],
+    inventoryDigest,
+  };
 }
 
 type RepairMutationInput = Omit<ExecuteRepairPlanInput, "journal"> & {
@@ -331,7 +342,7 @@ type RepairMutationInput = Omit<ExecuteRepairPlanInput, "journal"> & {
 
 async function continueRepairPlan(
   input: RepairMutationInput,
-  { events, completed, recovered }: RepairContinuation,
+  { events, completed, recovered, inventoryDigest }: RepairContinuation,
 ): Promise<RepairExecutionReport> {
   if (events.length > 0) {
     for (const recoveredOperation of recovered) {
@@ -377,27 +388,26 @@ async function continueRepairPlan(
   }
 
   const recovery = requiredRecovery(events);
-  if (!events.some(({ type }) => type === "operation-started")) {
-    try {
-      const afterRecovery = await input.drive.inventory(
-        input.plan.module.rootId,
+  try {
+    const afterRecovery = await input.drive.inventory(input.plan.module.rootId);
+    requireLegacyRepairAuthority(afterRecovery);
+    if (repairInventoryDigest(afterRecovery) !== inventoryDigest) {
+      throw new RepairPlanError(
+        "Target changed during recovery verification; no new live operation was started.",
       );
-      if (repairInventoryDigest(afterRecovery) !== input.plan.inventoryDigest) {
-        return await fail(
-          input,
-          events,
-          "verification",
-          new RepairPlanError(
-            "Target changed during recovery; no live operation was started.",
-          ),
-        );
-      }
-    } catch (error) {
-      return await fail(input, events, "verification", error);
     }
+  } catch (error) {
+    return await fail(input, events, "verification", error);
   }
   for (const operation of input.plan.operations) {
     if (completed.has(operation.operationId)) continue;
+    try {
+      requireLegacyRepairAuthority(
+        await input.drive.inventory(input.plan.module.rootId),
+      );
+    } catch (error) {
+      return await fail(input, events, "verification", error);
+    }
     await append(input, events, { type: "operation-started", operation });
     try {
       const result = await executeOperation(
@@ -430,25 +440,9 @@ async function continueRepairPlan(
   } catch (error) {
     return await fail(input, events, "recovery", error);
   }
-  try {
-    await verifyLocalRetirements(input);
-    const finalInventory = await input.drive.inventory(
-      input.plan.module.rootId,
-    );
-    const localBlockers = inspectLocalArtifactState(
-      input.plan,
-      completedOperationIds(events),
-      finalInventory.localArtifacts,
-    );
-    if (localBlockers.length > 0) {
-      throw new RepairPlanError(localBlockers.join(" "));
-    }
-  } catch (error) {
-    return await fail(input, events, "verification", error);
-  }
   let verification: string[];
   try {
-    verification = await input.drive.verifyPostcondition(input.plan, events);
+    verification = await verifyRepairSettlement(input, events);
   } catch (error) {
     return await fail(input, events, "verification", error);
   }
@@ -468,6 +462,33 @@ async function continueRepairPlan(
   return report(input.plan, "completed", completed, [
     "Approved repair completed and postconditions passed.",
   ]);
+}
+
+async function verifyRepairSettlement(
+  input: Pick<ExecuteRepairPlanInput, "plan" | "local" | "drive">,
+  events: RepairJournalEvent[],
+): Promise<string[]> {
+  await verifyLocalRetirements(input);
+  const inventory = await input.drive.inventory(input.plan.module.rootId);
+  requireLegacyRepairAuthority(inventory);
+  const conformedDriveDigest = repairDriveInventoryDigest(inventory);
+  const blockers = await input.drive.verifyPostcondition(
+    input.plan,
+    events,
+    inventory,
+  );
+  if (blockers.length > 0) return blockers;
+
+  const settled = await input.drive.inventory(input.plan.module.rootId);
+  requireLegacyRepairAuthority(settled);
+  if (repairDriveInventoryDigest(settled) !== conformedDriveDigest) {
+    return ["Final Drive inventory changed before repair settlement."];
+  }
+  return inspectLocalArtifactState(
+    input.plan,
+    completedOperationIds(events),
+    settled.localArtifacts,
+  );
 }
 
 function inspectLocalArtifactState(

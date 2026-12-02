@@ -2,13 +2,17 @@ import { createHash } from "node:crypto";
 
 import { isCompatibleContractVersion } from "../conformance/index.js";
 
+import {
+  forbidRepairAuthorityPublication,
+  requireLegacyRepairAuthority,
+} from "./repair-control-authority.js";
 import { repairInventoryPaths } from "./repair-inventory-paths.js";
 import { RepairPlanError } from "./repair-plan-error.js";
 
 import type {
   CompleteRepairInventory,
-  RepairDecision,
   RepairCurationEvent,
+  RepairDecision,
   RepairDestination,
   RepairOperation,
   RepairParentReference,
@@ -88,6 +92,12 @@ export function repairInventoryDigest(
   });
 }
 
+export function repairDriveInventoryDigest(
+  inventory: CompleteRepairInventory,
+): string {
+  return repairInventoryDigest({ ...inventory, localArtifacts: [] });
+}
+
 export function repairDecisionDigest(decisions: RepairDecision[]): string {
   return digest(decisions);
 }
@@ -100,13 +110,13 @@ export function repairApprovalDigest(
 }
 
 export function verifyRepairPlan(plan: RepairPlan): void {
+  const { planDigest, ...supplied } = plan;
   const {
     inventoryDigest: _inventoryDigest,
     decisionDigest: _decisionDigest,
-    planDigest: _planDigest,
     curationEvents: _curationEvents,
     ...approvedPlan
-  } = plan;
+  } = supplied;
   const draft: RepairPlanDraft = {
     ...approvedPlan,
     operations: approvedPlan.operations.filter(
@@ -114,7 +124,7 @@ export function verifyRepairPlan(plan: RepairPlan): void {
     ),
   };
   const recreated = createRepairPlan(draft);
-  if (recreated.planDigest !== plan.planDigest) {
+  if (recreated.planDigest !== planDigest || digest(supplied) !== planDigest) {
     throw new RepairPlanError(
       "Repair plan digest does not match its contents.",
     );
@@ -237,8 +247,9 @@ function validateDraft(draft: RepairPlanDraft): void {
     throw new RepairPlanError("Repair approval must name its approver.");
   }
   const items = validateInventory(draft.inventory);
-  repairInventoryPaths(draft.inventory);
+  requireLegacyRepairAuthority(draft.inventory);
   validateOperations(draft.operations, items, draft.inventory.localArtifacts);
+  forbidRepairAuthorityPublication(draft.inventory, draft.operations);
   validatePriorCurationRegister(draft, items);
   validateDecisions(
     draft.decisions,

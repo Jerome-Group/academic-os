@@ -1,23 +1,53 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
+import { moduleHeadPath } from "../../src/controls/authority-paths.js";
 import {
+  createFileRepairJournalStore,
   createRepairPlan,
   executeRepairPlan,
-  repairApprovalDigest,
-  repairDecisionDigest,
   type RepairExecutionDrive,
   type RepairExecutionRecovery,
   type RepairJournalEvent,
+  repairApprovalDigest,
+  repairDecisionDigest,
 } from "../../src/repair/index.js";
-import { repairPlanDraft } from "./fixtures.js";
 import { memoryRepairJournal } from "../support/memory-repair-journal.js";
+import { repairPlanDraft } from "./fixtures.js";
 
-test("previews without recovery or mutation, then recovers before ID-bound apply", async () => {
+test("previews without effects, then settles ID-bound apply under freshly observed authority", async (t) => {
   const plan = createRepairPlan(repairPlanDraft());
   const calls: string[] = [];
-  const events: RepairJournalEvent[] = [];
-  const store = memoryRepairJournal(events);
+  const stateRoot = await mkdtemp(
+    join(tmpdir(), "academic-os-repair-settlement-"),
+  );
+  t.after(() => rm(stateRoot, { recursive: true }));
+  const journal = createFileRepairJournalStore(stateRoot);
+  const journalPath = join(
+    stateRoot,
+    "journals",
+    "repairs",
+    `${plan.changeSetId}.jsonl`,
+  );
+  let current = plan.inventory;
+  let inventoryAfterVerification: typeof current | undefined;
+  let inventoryAfterFirstOperation: typeof current | undefined;
+  const mountedHead = {
+    ...plan.inventory,
+    localArtifacts: [
+      {
+        relativePath: moduleHeadPath,
+        device: "1",
+        inode: "1",
+        size: "0",
+        modifiedTime: "1",
+        sha256: "a".repeat(64),
+      },
+    ],
+  };
   const recovery: RepairExecutionRecovery = {
     recover: async () => {
       calls.push("recover");
@@ -46,9 +76,14 @@ test("previews without recovery or mutation, then recovers before ID-bound apply
     },
   };
   const drive: RepairExecutionDrive = {
-    inventory: async () => plan.inventory,
+    inventory: async () => current,
     createFolder: async ({ operationId, parentId, name }) => {
       calls.push(`create:${operationId}:${parentId}:${name}`);
+      if (
+        operationId === "create-admin" &&
+        inventoryAfterFirstOperation !== undefined
+      )
+        current = inventoryAfterFirstOperation;
       const itemId =
         operationId === "create-admin" ? "new-admin-id" : "new-learning-id";
       return {
@@ -72,31 +107,29 @@ test("previews without recovery or mutation, then recovers before ID-bound apply
       return { itemId: sourceId, parentId, name, mimeType: "application/pdf" };
     },
     verifyContinuation: async () => ({ blockers: [], recovered: [] }),
-    verifyPostcondition: async () => {
+    verifyPostcondition: async (_plan, _events, inventory) => {
       calls.push("verify-postcondition");
+      assert.equal(inventory, current);
+      if (inventoryAfterVerification !== undefined)
+        current = inventoryAfterVerification;
       return [];
     },
   };
 
+  const input = { plan, drive, recovery, journal };
   const preview = await executeRepairPlan({
-    plan,
+    ...input,
     mode: "preview",
     resume: false,
-    drive,
-    recovery,
-    journal: store,
   });
   assert.equal(preview.outcome, "preview");
   assert.deepEqual(calls, []);
-  assert.deepEqual(events, []);
+  assert.deepEqual(await journal.inspect(plan.changeSetId), []);
 
   const applied = await executeRepairPlan({
-    plan,
+    ...input,
     mode: "apply",
     resume: false,
-    drive,
-    recovery,
-    journal: store,
   });
   assert.equal(applied.outcome, "completed");
   assert.deepEqual(calls, [
@@ -110,7 +143,7 @@ test("previews without recovery or mutation, then recovers before ID-bound apply
     "verify-postcondition",
   ]);
   assert.deepEqual(
-    events.map(({ type }) => type),
+    (await journal.inspect(plan.changeSetId)).map(({ type }) => type),
     [
       "started",
       "recovery-completed",
@@ -125,6 +158,91 @@ test("previews without recovery or mutation, then recovers before ID-bound apply
       "verification-completed",
       "outcome",
     ],
+  );
+
+  const completedJournal = await readFile(journalPath);
+  const callsBeforeReplay = calls.length;
+  inventoryAfterVerification = mountedHead;
+  const stale = await executeRepairPlan({
+    ...input,
+    mode: "apply",
+    resume: true,
+  });
+  assert.equal(stale.outcome, "blocked");
+  assert.match(stale.evidence.join(" "), /Generated Module control authority/u);
+  assert.deepEqual(stale.completedOperations, applied.completedOperations);
+  assert.deepEqual(await readFile(journalPath), completedJournal);
+  assert.deepEqual(calls.slice(callsBeforeReplay), [
+    "verify-recovery",
+    "verify-postcondition",
+  ]);
+
+  current = plan.inventory;
+  inventoryAfterVerification = {
+    ...plan.inventory,
+    items: plan.inventory.items.map((item) =>
+      item.id === "source-id" ? { ...item, version: "8" } : item,
+    ),
+  };
+  const changedDrive = await executeRepairPlan({
+    ...input,
+    mode: "apply",
+    resume: true,
+  });
+  assert.equal(changedDrive.outcome, "blocked");
+  assert.match(
+    changedDrive.evidence.join(" "),
+    /Drive inventory changed before repair settlement/u,
+  );
+  assert.deepEqual(await readFile(journalPath), completedJournal);
+
+  current = plan.inventory;
+  inventoryAfterVerification = mountedHead;
+  const unsettledEvents: RepairJournalEvent[] = [];
+  const unsettled = await executeRepairPlan({
+    ...input,
+    mode: "apply",
+    resume: false,
+    journal: memoryRepairJournal(unsettledEvents),
+  });
+  assert.equal(unsettled.outcome, "partially-completed");
+  assert.match(
+    unsettled.evidence.join(" "),
+    /Generated Module control authority/u,
+  );
+  assert.deepEqual(unsettled.completedOperations, applied.completedOperations);
+  assert.equal(
+    unsettledEvents.some(({ type }) => type === "verification-completed"),
+    false,
+  );
+
+  current = plan.inventory;
+  inventoryAfterVerification = undefined;
+  inventoryAfterFirstOperation = mountedHead;
+  const beforeAuthorityChange = calls.length;
+  const staleBetweenOperations: RepairJournalEvent[] = [];
+  const interrupted = await executeRepairPlan({
+    ...input,
+    mode: "apply",
+    resume: false,
+    journal: memoryRepairJournal(staleBetweenOperations),
+  });
+  assert.equal(interrupted.outcome, "partially-completed");
+  assert.match(
+    interrupted.evidence.join(" "),
+    /Generated Module control authority/u,
+  );
+  assert.deepEqual(interrupted.completedOperations, ["create-admin"]);
+  assert.deepEqual(calls.slice(beforeAuthorityChange), [
+    "recover",
+    "verify-recovery",
+    "create:create-admin:module-id:00 Module Admin",
+  ]);
+  assert.deepEqual(
+    staleBetweenOperations.flatMap((event) =>
+      event.type === "operation-started" ? [event.operation.operationId] : [],
+    ),
+    ["create-admin"],
   );
 });
 

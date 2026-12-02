@@ -66,6 +66,7 @@ Set `TLC_OLD_JAR` to an existing 1.7.4 artifact to include its real pre-model re
 [The coverage record](coverage.md) maps actions to source and states the model bounds and environment assumptions.
 [The machine record](coverage.json) names the last checked source revision and binds every covered file to its SHA-256.
 [Curation coverage](curation-coverage.md) maps its distinct append order, identity key, bounds, and exclusions.
+[Direct repair authority](repair-authority/coverage.md) checks saved-plan identity, observed authority, and final settlement in a separate bounded model.
 The ordinary run compares exact source bytes, so a squash merge does not require the original product commit object.
 Read every TLA+ result with pstack `statechart`, including its shortest paths and real-code replay.
 The [seed publication chart](chart.mmd) shows durable claim, staging, publication, readback and cleanup.

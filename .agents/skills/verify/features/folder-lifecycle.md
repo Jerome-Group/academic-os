@@ -61,7 +61,9 @@ reset only on observed progress before a barrier or after release. An absolute p
 bounds a stalled fixture that keeps emitting events.
 Compiled seed processes exercise interruption, competition, death and explicit resume.
 Repair CLI fixtures cover preview/parity, unsafe snapshot roots, malformed planned parents and competing apply/resume refusal before effects.
-Successful repair apply/resume and retained-recovery inspection are domain-executor fixtures with fake providers.
+They also check saved-plan evidence and mounted authority refusal. Repair adapter fixtures check
+legacy settlement, late authority changes on Drive and the mount, and a mounted Admin relocation
+source. Successful repair apply/resume and retained-recovery inspection use fake providers.
 
 ## Gotchas
 

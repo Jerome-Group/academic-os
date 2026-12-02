@@ -4,13 +4,19 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  realpath,
+  rename,
   symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-
+import {
+  moduleHeadPath,
+  recordSelectorPath,
+} from "../../src/controls/authority-paths.js";
+import { withModuleRecordOwner } from "../../src/mounted/module-record-owner.js";
 import { createRepairPlan } from "../../src/repair/index.js";
 import { repairPlanDraft } from "../repair/fixtures.js";
 import {
@@ -202,6 +208,134 @@ test("compiled repair preview accepts nested folders and files without writing s
   );
 });
 
+test("compiled repair rejects a saved plan with inconsistent curation evidence", async () => {
+  const fixture = await repairCliFixture();
+  const plan = createRepairPlan(repairPlanDraft());
+  const [event] = plan.curationEvents;
+  assert.ok(event);
+  event.evidence = "Different synthetic evidence text.";
+  await writeFile(fixture.planPath, JSON.stringify(plan));
+  const result = await runCliWithEnvironment(
+    fixture.environment,
+    "repair",
+    "--config",
+    fixture.configPath,
+    "--plan",
+    fixture.planPath,
+    "--json",
+  );
+
+  assert.equal(result.exitCode, 2, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).error, {
+    code: "invalid-config",
+    message: "Repair plan digest does not match its contents.",
+  });
+  assert.equal(await readFile(fixture.requestTrace, "utf8"), "");
+  assert.deepEqual(await readdir(fixture.stateRoot), []);
+  assert.deepEqual(await readdir(fixture.snapshotRoot), []);
+});
+
+test("compiled repair apply rejects a Module target that is not a directory before provider or journal access", async () => {
+  const fixture = await repairCliFixture();
+  const detached = `${fixture.moduleRoot}.detached`;
+  await rename(fixture.moduleRoot, detached);
+  await writeFile(fixture.moduleRoot, "Synthetic invalid Module target.");
+  await writeFile(
+    fixture.planPath,
+    JSON.stringify(createRepairPlan(repairPlanDraft())),
+  );
+  const result = await runCliWithEnvironment(
+    fixture.environment,
+    "repair",
+    "--config",
+    fixture.configPath,
+    "--plan",
+    fixture.planPath,
+    "--apply",
+    "--json",
+  );
+  assert.equal(result.exitCode, 2, result.stderr);
+  assert.equal(JSON.parse(result.stdout).error.code, "invalid-target");
+  assert.equal(await readFile(fixture.requestTrace, "utf8"), "");
+  assert.deepEqual(await readdir(fixture.stateRoot), []);
+  assert.deepEqual(await readdir(fixture.snapshotRoot), []);
+  assert.equal(
+    await readFile(
+      join(detached, "001 Source Material", "ZZ9999 Source A.pdf"),
+      "utf8",
+    ),
+    "Drive-backed placeholder",
+  );
+});
+
+test("compiled repair resume respects the shared Module record owner", async () => {
+  const fixture = await repairCliFixture();
+  await writeFile(
+    fixture.planPath,
+    JSON.stringify(createRepairPlan(repairPlanDraft())),
+  );
+  const result = await withModuleRecordOwner(
+    {
+      moduleRoot: await realpath(fixture.moduleRoot),
+      stateRoot: await realpath(fixture.stateRoot),
+    },
+    () =>
+      runCliWithEnvironment(
+        fixture.environment,
+        "repair",
+        "--config",
+        fixture.configPath,
+        "--plan",
+        fixture.planPath,
+        "--apply",
+        "--resume",
+        "--json",
+      ),
+  );
+  assert.equal(result.exitCode, 1, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.outcome, "blocked");
+  assert.match(
+    report.evidence.join(" "),
+    /Another invocation owns this journal/u,
+  );
+  assert.equal(await readFile(fixture.requestTrace, "utf8"), "");
+  assert.deepEqual(await readdir(fixture.stateRoot), ["journal-ownership"]);
+  assert.deepEqual(await readdir(fixture.snapshotRoot), []);
+});
+
+for (const authorityPath of [recordSelectorPath, moduleHeadPath]) {
+  test(`compiled repair refuses a mounted-only directory at ${authorityPath}`, async () => {
+    const fixture = await repairCliFixture();
+    const path = join(fixture.moduleRoot, authorityPath);
+    await mkdir(path, { recursive: true });
+    await writeFile(
+      fixture.planPath,
+      JSON.stringify(createRepairPlan(repairPlanDraft())),
+    );
+    const result = await runCliWithEnvironment(
+      fixture.environment,
+      "repair",
+      "--config",
+      fixture.configPath,
+      "--plan",
+      fixture.planPath,
+      "--json",
+    );
+    assert.equal(result.exitCode, 1, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.outcome, "blocked");
+    assert.match(
+      report.evidence.join(" "),
+      /Mounted-only Module control authority path is occupied/u,
+    );
+    assert.ok(report.evidence.join(" ").includes(authorityPath));
+    assert.deepEqual(await readdir(fixture.stateRoot), []);
+    assert.deepEqual(await readdir(fixture.snapshotRoot), []);
+    assert.deepEqual(await readdir(path), []);
+  });
+}
+
 async function repairCliFixture() {
   const root = await mkdtemp(join(tmpdir(), "academic-os-repair-cli-"));
   const driveMount = join(root, "Drive");
@@ -242,6 +376,7 @@ async function repairCliFixture() {
     planPath,
     stateRoot,
     snapshotRoot,
+    moduleRoot,
     sourcePath,
     requestTrace,
     environment: {

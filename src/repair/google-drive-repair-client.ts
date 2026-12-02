@@ -11,12 +11,13 @@ import type {
   RepairOperationResult,
   RepairRelocateInput,
 } from "./execute-repair.js";
-import { RepairPlanError } from "./plan-repair.js";
 import {
   inspectRepairContinuation,
   verifyRepairProjection,
 } from "./inspect-repair-continuation.js";
+import { RepairPlanError, repairDriveInventoryDigest } from "./plan-repair.js";
 import type { RepairRecoveryDrive } from "./recover-repair.js";
+import { requireLegacyRepairAuthority } from "./repair-control-authority.js";
 import type {
   CompleteRepairInventory,
   RepairInventoryItem,
@@ -64,6 +65,7 @@ export interface GoogleDriveRepairClient
   verifyPostcondition(
     plan: RepairPlan,
     events: RepairJournalEvent[],
+    inventory?: CompleteRepairInventory,
   ): Promise<string[]>;
 }
 
@@ -244,16 +246,28 @@ export function createGoogleDriveRepairClient(
     readBytes,
     verifyContinuation: async (plan, events, inventory) =>
       await inspectRepairContinuation(plan, events, inventory, getItem),
-    verifyPostcondition: async (plan, events) => {
-      const inventory = await inventoryRepairTree(
+    verifyPostcondition: async (plan, events, observed) => {
+      const inventory =
+        observed ??
+        (await inventoryRepairTree(plan.module.rootId, requester, getItem));
+      const blockers = [
+        ...(await verifyRepairProjection(plan, events, inventory, getItem)),
+        ...(await verifyRepairConformance(plan, inventory, readBytes)),
+      ];
+      if (blockers.length > 0) return blockers;
+
+      const settled = await inventoryRepairTree(
         plan.module.rootId,
         requester,
         getItem,
       );
-      return [
-        ...(await verifyRepairProjection(plan, events, inventory, getItem)),
-        ...(await verifyRepairConformance(plan, inventory, readBytes)),
-      ];
+      requireLegacyRepairAuthority(settled);
+      return repairDriveInventoryDigest(settled) ===
+        repairDriveInventoryDigest(inventory)
+        ? []
+        : [
+            "Final Drive inventory changed during repair conformance verification.",
+          ];
     },
   };
 }

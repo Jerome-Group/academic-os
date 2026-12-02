@@ -4,28 +4,35 @@ import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import {
-  type LoadedConfig,
   type AcademicConfig,
+  type LoadedConfig,
   loadLocalConfig,
 } from "../config/index.js";
 import {
   type LocalConfig,
   OperationalError,
-  resolveConfiguredRoots,
+  type ResolvedTarget,
+  resolveTarget,
 } from "../mounted/index.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
+import { withModuleRecordOwner } from "../mounted/module-record-owner.js";
 import {
   createFileRepairJournalStore,
   createGoogleDriveRepairClient,
   executeRepairPlan,
   inventoryLocalRepairArtifacts,
   type LocalRepairArtifact,
+  type RepairExecutionJournalStore,
   type RepairExecutionReport,
   type RepairPlan,
   recoverRepairPlan,
   verifyRepairPlan,
   verifyRepairRecovery,
 } from "../repair/index.js";
+import {
+  repairAuthorityCarrierIds,
+  requireLegacyRepairAuthority,
+} from "../repair/repair-control-authority.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 const usage =
@@ -37,6 +44,10 @@ export async function runRepairCommand(
 ): Promise<void> {
   const parsed = parseRepairArguments(arguments_);
   const plan = await readRepairPlan(parsed.planPath);
+  const authorityCarrierIds = repairAuthorityCarrierIds(
+    plan.inventory,
+    plan.operations,
+  );
   const academic = requireAcademicConfig(
     await loadLocalConfig(parsed.configPath),
   );
@@ -46,42 +57,39 @@ export async function runRepairCommand(
     plan.module.code,
   );
   const repair = requireRepairConfig(academic, local, plan);
-  const roots = await resolveConfiguredRoots(local);
-  const moduleRoot = join(roots.semesterRoot, local.module);
+  const target = await resolveTarget(local);
+  const mountedIdentity = await mountedRepairRootIdentity(target);
+  const requireMountedRoot = async () => {
+    if ((await mountedRepairRootIdentity(target)) !== mountedIdentity) {
+      throw new OperationalError(
+        "unsafe-inventory",
+        "Mounted repair Module root changed.",
+      );
+    }
+  };
+  const { moduleRoot, driveMount, stateRoot } = target;
   const snapshotRoot = await validateSnapshotRoot(
     repair.snapshotRoot,
-    roots.driveMount,
-    roots.stateRoot,
+    driveMount,
+    stateRoot,
   );
   const [sourceStorage, snapshotStorage] = await Promise.all([
-    stat(roots.driveMount),
+    stat(driveMount),
     stat(snapshotRoot),
   ]);
   const driveClient = createGoogleDriveRepairClient();
   const resolveVerifiedLocalArtifact = async (
     artifact: LocalRepairArtifact,
   ) => {
-    const candidate = resolve(moduleRoot, artifact.relativePath);
-    const path = await realpath(candidate);
-    if (!isContainedBy(moduleRoot, path)) {
+    await requireMountedRoot();
+    const path = resolve(moduleRoot, artifact.relativePath);
+    if (!isContainedBy(moduleRoot, path) || (await realpath(path)) !== path) {
       throw new OperationalError(
         "out-of-root",
-        "Local-only repair artifact escapes the module root.",
+        "Local-only repair artifact is outside the direct Module path.",
       );
     }
-    const metadata = await lstat(path, { bigint: true });
-    if (
-      metadata.isSymbolicLink() ||
-      String(metadata.dev) !== artifact.device ||
-      String(metadata.ino) !== artifact.inode ||
-      String(metadata.size) !== artifact.size ||
-      metadata.mtimeNs.toString() !== artifact.modifiedTime
-    ) {
-      throw new OperationalError(
-        "unsafe-inventory",
-        `Local-only artifact changed after approval: ${artifact.relativePath}.`,
-      );
-    }
+    await verifyLocalArtifactIdentity(path, artifact);
     const bytes = await readFile(path);
     if (createHash("sha256").update(bytes).digest("hex") !== artifact.sha256) {
       throw new OperationalError(
@@ -89,22 +97,39 @@ export async function runRepairCommand(
         `Local-only artifact checksum changed: ${artifact.relativePath}.`,
       );
     }
+    await requireMountedRoot();
     return { path, bytes };
   };
   const readLocalArtifact = async (artifact: LocalRepairArtifact) =>
     (await resolveVerifiedLocalArtifact(artifact)).bytes;
+  const inventory = async (rootId: string, relocatingCarrierId?: string) => {
+    if (rootId === plan.module.rootId) await requireMountedRoot();
+    const observed = await driveClient.inventory(rootId);
+    if (rootId !== plan.module.rootId) return observed;
+    await requireMountedRoot();
+    const localArtifacts = await inventoryLocalRepairArtifacts(
+      moduleRoot,
+      observed,
+      {
+        authorityCarrierIds,
+        ...(relocatingCarrierId === undefined ? {} : { relocatingCarrierId }),
+      },
+    );
+    await requireMountedRoot();
+    return { ...observed, localArtifacts };
+  };
   const drive = {
     ...driveClient,
-    inventory: async (rootId: string) => {
-      const inventory = await driveClient.inventory(rootId);
-      if (rootId !== plan.module.rootId) return inventory;
-      return {
-        ...inventory,
-        localArtifacts: await inventoryLocalRepairArtifacts(
-          moduleRoot,
-          inventory,
-        ),
-      };
+    inventory,
+    relocateItem: async (
+      relocation: Parameters<typeof driveClient.relocateItem>[0],
+    ) => {
+      if (authorityCarrierIds.includes(relocation.sourceId)) {
+        requireLegacyRepairAuthority(
+          await inventory(plan.module.rootId, relocation.sourceId),
+        );
+      }
+      return await driveClient.relocateItem(relocation);
     },
   };
   const recovery = {
@@ -127,7 +152,7 @@ export async function runRepairCommand(
     resume: parsed.resume,
     drive,
     recovery,
-    journal: createFileRepairJournalStore(roots.stateRoot),
+    journal: mountedRepairJournal(target, requireMountedRoot),
     local: {
       retireArtifact: async (artifact, evidence) => {
         if (
@@ -144,17 +169,15 @@ export async function runRepairCommand(
           );
         }
         const verified = await resolveVerifiedLocalArtifact(artifact);
-        const finalMetadata = await lstat(verified.path, { bigint: true });
-        if (
-          String(finalMetadata.dev) !== artifact.device ||
-          String(finalMetadata.ino) !== artifact.inode
-        ) {
+        if ((await realpath(verified.path)) !== verified.path) {
           throw new OperationalError(
             "unsafe-inventory",
-            "Local artifact identity changed at retirement boundary.",
+            "Local-only artifact path changed at retirement boundary.",
           );
         }
+        await verifyLocalArtifactIdentity(verified.path, artifact);
         await unlink(verified.path);
+        await requireMountedRoot();
         return {
           itemId: `local:${artifact.device}:${artifact.inode}`,
           parentId: evidence.bytes.path,
@@ -163,11 +186,14 @@ export async function runRepairCommand(
         };
       },
       verifyRetired: async (artifact) => {
+        await requireMountedRoot();
         try {
           await lstat(resolve(moduleRoot, artifact.relativePath));
           return false;
         } catch (error) {
           return isNodeError(error) && error.code === "ENOENT";
+        } finally {
+          await requireMountedRoot();
         }
       },
     },
@@ -180,6 +206,75 @@ export async function runRepairCommand(
   ].includes(report.outcome)
     ? 1
     : 0;
+}
+
+async function mountedRepairRootIdentity(
+  target: ResolvedTarget,
+): Promise<string> {
+  const path = join(target.semesterRoot, target.module);
+  const metadata = await lstat(path, { bigint: true }).catch(() => undefined);
+  if (
+    !metadata?.isDirectory() ||
+    target.moduleRoot !== path ||
+    (await realpath(path).catch(() => undefined)) !== path
+  ) {
+    throw new OperationalError(
+      "unsafe-inventory",
+      "Mounted repair Module root is not the ordinary configured directory.",
+    );
+  }
+  return `${metadata.dev}:${metadata.ino}:${metadata.birthtimeNs}`;
+}
+
+function mountedRepairJournal(
+  target: ResolvedTarget,
+  requireMountedRoot: () => Promise<void>,
+): RepairExecutionJournalStore {
+  const journal = createFileRepairJournalStore(target.stateRoot);
+  return {
+    inspect: journal.inspect,
+    async mutate(changeSetId, run) {
+      let entered = false;
+      try {
+        return await withModuleRecordOwner(target, async () => {
+          entered = true;
+          await requireMountedRoot();
+          return await journal.mutate(changeSetId, run);
+        });
+      } catch (error) {
+        if (
+          entered ||
+          !(error instanceof OperationalError) ||
+          error.code !== "invalid-target"
+        )
+          throw error;
+        return {
+          kind: "refused",
+          reason: "unavailable",
+          evidence: error.message,
+        };
+      }
+    },
+  };
+}
+
+async function verifyLocalArtifactIdentity(
+  path: string,
+  artifact: LocalRepairArtifact,
+): Promise<void> {
+  const metadata = await lstat(path, { bigint: true });
+  if (
+    !metadata.isFile() ||
+    String(metadata.dev) !== artifact.device ||
+    String(metadata.ino) !== artifact.inode ||
+    String(metadata.size) !== artifact.size ||
+    metadata.mtimeNs.toString() !== artifact.modifiedTime
+  ) {
+    throw new OperationalError(
+      "unsafe-inventory",
+      `Local-only artifact changed after approval: ${artifact.relativePath}.`,
+    );
+  }
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {

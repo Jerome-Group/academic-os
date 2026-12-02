@@ -1,0 +1,37 @@
+---
+title: "Direct repair authority and settlement"
+---
+stateDiagram-v2
+  s0: Saved plan ready
+  s1: Repair refused
+  s2: Exact plan accepted
+  s3: Initial authority observed
+  s4: Recovery begun
+  s5: Ready to verify repair
+  s6: Authority rechecked after recovery
+  s7: Legacy inventory supplied to conformance
+  s8: Drive conformance passed
+  s9: Provider inventory still matches audit
+  s10: Final Drive and mount observed
+  s11: Existing receipt verified
+  s12: Repair verified
+  [*] --> s0
+  s0 --> s1: refuse
+  s0 --> s2: verify saved plan
+  s2 --> s3: read current authority
+  s3 --> s1: refuse
+  s3 --> s4: start or verify recovery
+  s3 --> s5: verify an existing receipt
+  s4 --> s6: re-read authority
+  s5 --> s1: refuse
+  s5 --> s7: bind the combined inventory
+  s6 --> s1: refuse
+  s6 --> s5: apply an approved change
+  s7 --> s8: audit the bound Drive inventory
+  s7 --> s1: refuse
+  s8 --> s1: refuse
+  s8 --> s9: re-read Drive
+  s9 --> s10: re-read Drive and the mount
+  s10 --> s1: refuse
+  s10 --> s11: report current verification
+  s10 --> s12: record completion

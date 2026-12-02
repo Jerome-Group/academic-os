@@ -1,0 +1,18 @@
+{
+  "checkedProduct": "35215e3889d055939b80ded9e0ad5479765050f2",
+  "sourceHashes": {
+    "src/commands/repair-command.ts": "515c5c800ef6decfad27ed0ffb4ed7dfd4cab67a3376ed72e12a82fdaeb286b2",
+    "src/controls/authority-paths.ts": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",
+    "src/repair/execute-repair.ts": "66fbaa485f69f7045bbed9013005b271fef24b93a203888375dca7bbc84bc4fd",
+    "src/repair/google-drive-repair-client.ts": "c0e47b361f62150cecb24ccd8dbd971c363e86c23741e4c545ed97bf82be1116",
+    "src/repair/inspect-repair-continuation.ts": "38ca9f2f8be8cd128e9c112a48e1bae9a5903d757ad0da0e1b6bf7d985fd4b90",
+    "src/repair/inventory-local-artifacts.ts": "3b8e0a01757eb7ea208d9788fb41ed089bd8d4fcd499fac679828e3f7a8387b1",
+    "src/repair/plan-repair.ts": "6b81ed9b9cf2220f7fb98734bcb3664a9526319d6275f9b5909323d720dfae97",
+    "src/repair/repair-control-authority.ts": "4005e29abfd51bef7ed8177e96f7d9db5c208d68ee5fe408ad993f6bd2d76d8a",
+    "src/repair/verify-repair-conformance.ts": "8f5796cd2b68999bc40c080774568509d4a68118bd770aa0246e01a34d5cd2b3",
+    "test/cli/repair-cli.test.ts": "3b54adf12d62e9d2989e4fa32db399778996988762120b64dcaeb81f4d916ba1",
+    "test/repair/execute-repair.test.ts": "8662fcc96e32bd3e2268e756d5e3b264b9e82da1d772c3682e3edd62a1b10409",
+    "test/repair/google-drive-repair-client.test.ts": "9254b90096ae814e324a4c8796fd9d22024f81a5d3ddf56917b68a67efee1516",
+    "test/repair/inventory-local-artifacts.test.ts": "599260667f85881867b921fbd31d3fc542cb0e007047ca1f36b824b8677eb392"
+  }
+}

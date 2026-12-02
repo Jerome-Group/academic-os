@@ -3,6 +3,7 @@ import {
   decodeIdentity,
   generationFiles,
   moduleAggregate,
+  type QualifiedPublicationInputs,
   requireGeneratedBundleExpectedHead,
 } from "./bundle.js";
 import {
@@ -14,12 +15,12 @@ import {
   summary,
 } from "./candidate.js";
 import { freezeBytes, thawBytes } from "./codec.js";
-import { PublicationFailure, recover } from "./failure.js";
+import { PublicationFailure, recover, refuse } from "./failure.js";
 import type {
+  Contract9NamedArtifactBundle,
   Contract9NativeEvidenceBundle,
   CreateResult,
   CreateWireInput,
-  FrozenBytes,
   InspectResult,
   InspectWireInput,
   ModuleAggregate,
@@ -32,6 +33,8 @@ import { requireInputBytes } from "./limits.js";
 import { readOwnedRetainedEvidence } from "./native-source-reader.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import { retainedPlan } from "./publication-plan.js";
+import { resolveExpectedHead } from "./publication-reader.js";
+import { readNamedArtifactControls } from "./read-named-artifact-controls.js";
 import {
   completedReceipt,
   currentHead,
@@ -129,9 +132,14 @@ export function createPublicationService(
     async publish(input: PublishInput): Promise<PublishResult> {
       let request: PublishInput;
       let nativeDraft:
-        | { bundle: Contract9NativeEvidenceBundle; aggregate: ModuleAggregate }
+        | {
+            bundle:
+              | Contract9NativeEvidenceBundle
+              | Contract9NamedArtifactBundle;
+            aggregate: ModuleAggregate;
+          }
         | undefined;
-      let ownedEvidence: FrozenBytes | undefined;
+      let qualified: QualifiedPublicationInputs | undefined;
       try {
         const bundleBytes = input.bundleBytes;
         requireInputBytes(bundleBytes);
@@ -161,7 +169,8 @@ export function createPublicationService(
         );
         const bundle = decodeBundle(request.bundleBytes, aggregate);
         requireGeneratedBundleExpectedHead(bundle, request.expectedHead);
-        if (bundle.schemaVersion === 3) nativeDraft = { bundle, aggregate };
+        if (bundle.schemaVersion === 3 || bundle.schemaVersion === 4)
+          nativeDraft = { bundle, aggregate };
         else generationFiles(bundle, aggregate, "validation-only");
       } catch (error) {
         return error instanceof PublicationFailure
@@ -174,22 +183,45 @@ export function createPublicationService(
         requestKind: "publication-plan",
         context,
         validateBeforeSync(store, releaseDigest) {
-          if (
-            !nativeDraft ||
-            retainedPlan(store, { ...request, releaseDigest })
-          )
-            return;
-          const { bundle, aggregate } = nativeDraft;
-          ownedEvidence = freezeBytes(
-            readOwnedRetainedEvidence(store, bundle.nativeRetainedEvidence),
+          const draft = nativeDraft?.bundle;
+          const retained =
+            draft && retainedPlan(store, { ...request, releaseDigest });
+          const namedArtifacts = readNamedArtifactControls(
+            store,
+            request.candidateId,
+            draft?.schemaVersion === 4
+              ? draft.namedArtifactPlacements
+              : undefined,
           );
+          if (!nativeDraft || retained) return;
+          const { bundle, aggregate } = nativeDraft;
+          if (bundle.schemaVersion === 4) {
+            const candidate = openCandidate(store, request.candidateId);
+            resolveExpectedHead(store, candidate, request.expectedHead);
+            if (
+              candidate.admission.aggregate.module !== aggregate.module ||
+              candidate.admission.aggregate.moduleCode !== aggregate.moduleCode
+            )
+              refuse(
+                "evidence-mismatch",
+                "Generated controls differ from the named placement candidate.",
+              );
+          }
+          qualified = {
+            ...(bundle.nativeRetainedEvidence
+              ? {
+                  retainedEvidence: freezeBytes(
+                    readOwnedRetainedEvidence(
+                      store,
+                      bundle.nativeRetainedEvidence,
+                    ),
+                  ),
+                }
+              : {}),
+            ...(namedArtifacts ? { namedArtifacts } : {}),
+          };
           try {
-            generationFiles(
-              bundle,
-              aggregate,
-              "validation-only",
-              ownedEvidence,
-            );
+            generationFiles(bundle, aggregate, "validation-only", qualified);
           } catch (error) {
             if (error instanceof PublicationFailure) throw error;
             throw new PublicationFailure(invalid(error));
@@ -235,7 +267,7 @@ export function createPublicationService(
               store,
               candidate,
               { ...request, releaseDigest },
-              ownedEvidence,
+              qualified,
             );
           } catch (error) {
             if (error instanceof PublicationFailure) throw error;

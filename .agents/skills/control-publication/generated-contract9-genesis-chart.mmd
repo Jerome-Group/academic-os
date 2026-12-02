@@ -7,6 +7,6 @@ stateDiagram-v2
   s2: Publication refused
   s3: Generation selected
   [*] --> s0
-  s0 --> s1: Check exact heads and any required native evidence
+  s0 --> s1: Check the expected head and owned inputs
   s1 --> s2: Refuse request
   s1 --> s3: Select complete generation

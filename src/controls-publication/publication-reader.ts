@@ -19,6 +19,7 @@ import type {
   SelectedHead,
   Settlement,
 } from "./generated/publication-contract-1.js";
+import { readNamedArtifactControls } from "./read-named-artifact-controls.js";
 import {
   nativeValue,
   type PublicationStore,
@@ -46,11 +47,24 @@ export function planFor(
   return plan;
 }
 
+export function verifyPlanPlacements(
+  store: PublicationStore,
+  candidate: Candidate,
+  plan: PublicationPlan,
+): void {
+  readNamedArtifactControls(
+    store,
+    candidate.admission.candidateId,
+    plan.namedArtifactPlacements,
+  );
+}
+
 export function readPlanFiles(
   store: PublicationStore,
   candidate: Candidate,
   plan: PublicationPlan,
 ): void {
+  verifyPlanPlacements(store, candidate, plan);
   for (const file of plan.files) {
     if (file.kind === "head") continue;
     const pieces = file.path.split("/");

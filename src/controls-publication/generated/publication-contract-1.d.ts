@@ -45,6 +45,17 @@ export type OwnedHead =
     }
   | SelectedHead;
 /**
+ * @minItems 1
+ * @maxItems 2048
+ *
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "NamedArtifactPlacementSelections".
+ */
+export type NamedArtifactPlacementSelections = [
+  NamedArtifactPlacementSelection,
+  ...NamedArtifactPlacementSelection[],
+];
+/**
  * This interface was referenced by `PublicationContract`'s JSON-Schema
  * via the `definition` "DependencyBytes".
  */
@@ -69,7 +80,8 @@ export type DependencyBytes =
 export type PublicationBundle =
   | Contract8PublicationBundle
   | Contract9InitialPublicationBundle
-  | Contract9NativeEvidenceBundle;
+  | Contract9NativeEvidenceBundle
+  | Contract9NamedArtifactBundle;
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema
  * via the `definition` "CreateResult".
@@ -269,6 +281,7 @@ export interface PublicationPlan {
   previousHead: OwnedHead;
   generationId: string;
   files: PlannedFile[];
+  namedArtifactPlacements?: NamedArtifactPlacementSelections;
   /**
    * @maxItems 0
    */
@@ -314,6 +327,14 @@ export interface PlannedFile {
   path: string;
   kind: "control" | "generation" | "head" | "retained-input";
   bytes: FrozenBytes;
+}
+/**
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "NamedArtifactPlacementSelection".
+ */
+export interface NamedArtifactPlacementSelection {
+  requestId: string;
+  settlementSha256: string;
 }
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema
@@ -586,6 +607,22 @@ export interface NativeRetainedEvidence {
   rawPathComponents: [string, ...string[]];
   evidenceId: string;
   bytes: ByteBinding;
+}
+/**
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "Contract9NamedArtifactBundle".
+ */
+export interface Contract9NamedArtifactBundle {
+  $schema: "urn:academic-os:publication-bundle:4";
+  schemaVersion: 4;
+  controls: ControlBytes[];
+  dependencies: DependencyBytes[];
+  /**
+   * @maxItems 0
+   */
+  nativeArtifactEffects: never[];
+  nativeRetainedEvidence?: NativeRetainedEvidence;
+  namedArtifactPlacements: NamedArtifactPlacementSelections;
 }
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema

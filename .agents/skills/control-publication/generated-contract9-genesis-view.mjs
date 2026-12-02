@@ -9,7 +9,7 @@ export const title = "Initial generated Contract 9 publication";
 export const state = (value) => phases[value.phase];
 export function step(action, _, to) {
   if (action === "Observe")
-    return "Check exact heads and any required native evidence";
+    return "Check the expected head and owned inputs";
   if (action === "Settle")
     return to.phase === "written"
       ? "Select complete generation"

@@ -179,6 +179,16 @@ export const generatedContract9Cases = [
     module: "GeneratedContract9Genesis",
     failure: "QualificationBeforeEarlierSettlement",
   },
+  {
+    name: "generated-contract9-ignore-named-placements",
+    module: "GeneratedContract9Genesis",
+    failure: "LatestBundleRequiresOwnedPlacements",
+  },
+  {
+    name: "generated-contract9-ignore-older-bundle-fence",
+    module: "GeneratedContract9Genesis",
+    failure: "OlderBundlesRespectNamedPlacements",
+  },
 ];
 
 export async function runPublicationModelCases({

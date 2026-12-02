@@ -2625,6 +2625,7 @@ export const publicationSchemas = [
           { $ref: "#/definitions/Contract8PublicationBundle" },
           { $ref: "#/definitions/Contract9InitialPublicationBundle" },
           { $ref: "#/definitions/Contract9NativeEvidenceBundle" },
+          { $ref: "#/definitions/Contract9NamedArtifactBundle" },
         ],
       },
       Contract8PublicationBundle: {
@@ -2739,6 +2740,57 @@ export const publicationSchemas = [
           "nativeRetainedEvidence",
         ],
       },
+      NamedArtifactPlacementSelection: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          requestId: {
+            $ref: "#/definitions/PublishWireInput/properties/requestId",
+          },
+          settlementSha256: {
+            $ref: "urn:academic-os:native-source-contract:1#/definitions/Digest",
+          },
+        },
+        required: ["requestId", "settlementSha256"],
+      },
+      NamedArtifactPlacementSelections: {
+        type: "array",
+        minItems: 1,
+        maxItems: 2048,
+        uniqueItems: true,
+        items: { $ref: "#/definitions/NamedArtifactPlacementSelection" },
+      },
+      Contract9NamedArtifactBundle: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          $schema: { const: "urn:academic-os:publication-bundle:4" },
+          schemaVersion: { const: 4 },
+          controls: {
+            type: "array",
+            items: { $ref: "#/definitions/ControlBytes" },
+          },
+          dependencies: {
+            type: "array",
+            items: { $ref: "#/definitions/DependencyBytes" },
+          },
+          nativeArtifactEffects: { type: "array", maxItems: 0, items: false },
+          nativeRetainedEvidence: {
+            $ref: "#/definitions/NativeRetainedEvidence",
+          },
+          namedArtifactPlacements: {
+            $ref: "#/definitions/NamedArtifactPlacementSelections",
+          },
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "controls",
+          "dependencies",
+          "nativeArtifactEffects",
+          "namedArtifactPlacements",
+        ],
+      },
       SelectedHead: {
         type: "object",
         additionalProperties: false,
@@ -2837,6 +2889,9 @@ export const publicationSchemas = [
           files: {
             type: "array",
             items: { $ref: "#/definitions/PlannedFile" },
+          },
+          namedArtifactPlacements: {
+            $ref: "#/definitions/NamedArtifactPlacementSelections",
           },
           nativeArtifactEffects: { type: "array", maxItems: 0, items: false },
         },

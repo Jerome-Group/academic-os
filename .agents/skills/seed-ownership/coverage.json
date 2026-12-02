@@ -109,9 +109,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "92aa0950d84fbc279ec6705363807230b58fb537",
+    "productRevision": "7ad060865c7dfd0d42acdec81de9e82903ec6032",
     "scope": "Current exact guarded Seed, journal, repair and Curation proof",
-    "resultsSha256": "025805629206789669c2c457e405441e325e5ba221392cbcde69ca048a09c770",
+    "resultsSha256": "bc7e466bbeb173622c204a67b707d7e2c53af2a5297fc52d59afaa71c81c80b5",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,
@@ -152,7 +152,7 @@
       "package.json": "d59f92e978848c9aad2c77175a4f02fa399d7b526e11861bc2e1b3c6eca071f2",
       "package-lock.json": "59d03f549c599f28cdbcb08142d371e453abe6e3257fc889c307368aba0ea394",
       "tsconfig.json": "7b398432abc5104e92985078c9ccb288fd8bf88d5805ff73e465bc202b6e6c3c",
-      "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
+      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
       "scripts/build-control-publication-native.mjs": "64c3dfa77a8ff83029784707e5430c2c259cdf8c8f030c201e7c9c1870175c97",
@@ -160,7 +160,7 @@
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
       "src/checksum.ts": "53c48fd9041eca2bde402644de4c749927226ac3af47e351bfdbc6876cd3bb44",
-      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
+      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6",
       "src/config/index.ts": "f65752bacf2758c133d88ce40d9d0e08adcf5a50ea9332e909eea87bdb844050",
       "src/conformance/control-paths.ts": "6a77bc0eec2186c405e343e8b584320c88afedcf6daf86e99f472ab52653ee43",
       "src/conformance/index.ts": "bf29547bcc378e75d34219b7bfdae435cda1b626eb46a2255ff303c05ac92de3",
@@ -282,6 +282,24 @@
       ".agents/skills/seed-ownership/concurrent.cfg": "a7893314a7e2f85242fe7343098026100a881568b6224968b04ce177a528b850",
       ".agents/skills/seed-ownership/journal-owner-same.cfg": "a2263f04fef21ed9f5d19b1c8dfcf16f3ba8f9eebf90ea9dd95decd23591296f",
       ".agents/skills/seed-ownership/journal-owner-independent.cfg": "04955eec12152d26828efafda0a752169dbc8196516c578d9a277a521971022e"
+    }
+  },
+  "heldNativeVerificationCompilationApplicability": {
+    "baseRevision": "7009a22d47e7afe674ebd659b2539d4a7c0e7dae",
+    "productRevision": "e86868fb4e5cddfe4bc9dd51ec3b212be49ce1ea",
+    "scope": "Exact held acquisition checks using the current protected owner. Synthetic and portable roles keep their installed authority. The Seed candidate's 162 protected inputs agree byte-for-byte.",
+    "previousBindings": {
+      "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
+      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29"
+    },
+    "currentBindings": {
+      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
+      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6"
+    },
+    "evidenceSha256": {
+      "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
+      "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
+      "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
     }
   }
 }

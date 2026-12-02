@@ -18,6 +18,10 @@ const adapters = new Map([
     "src/controls-publication/host-deployment",
   ],
   ["src/cli.ts", "src/controls-publication/command"],
+  [
+    "src/commands/module-verification-acquisition.ts",
+    "src/controls-publication/verification-acquisition",
+  ],
   ["src/operations/run-operations-server.ts", "src/controls-publication/tools"],
   ["src/capabilities/catalog.ts", "src/controls-publication/tools"],
   [

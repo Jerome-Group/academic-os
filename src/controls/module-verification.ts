@@ -30,6 +30,7 @@ function featureFilename(check: Check): string {
 function renderVerificationInstructions(
   plan: Plan,
   release: VerificationRelease,
+  source: "synthetic" | "acquired",
 ): LogicalFile[] {
   const features = plan.checks.map((check) => ({
     check,
@@ -52,7 +53,9 @@ function renderVerificationInstructions(
             ? "Native execution requires the acquisition owner. Keep this prerequisite unmet."
             : check.kind === "assessment" || check.kind === "mathematics"
               ? "A contract check cannot establish correctness. Derive a separate review from the exact allowed sources. Preserve uncertainty and evidence strength. Individual context acceptance and protocol evaluation are separate prerequisites."
-              : "The result applies only to the exact supplied synthetic observation closure. Preserve all raw evidence and refusals.",
+              : source === "acquired"
+                ? "The structural kit binds the exact supplied bytes checked against the held native acquisition. Execution requires separate authority."
+                : "The result applies only to the exact supplied synthetic observation closure. Preserve all raw evidence and refusals.",
       }),
     ),
   );
@@ -67,6 +70,13 @@ function renderVerificationInstructions(
       `${verificationKitBase}SKILL.md`,
       replace(release.template("skill.template.md"), {
         moduleCode: plan.moduleCode,
+        scopeDescription:
+          source === "acquired"
+            ? "Inspect the structural acquisition kit"
+            : "Inspect and run the bound synthetic verification kit",
+        scopeInstructions: release
+          .template(`${source}-scope.template.md`)
+          .trimEnd(),
         features: features
           .map((item) => `- [${item.check.id}](${`features/${item.name}`})`)
           .join("\n"),
@@ -163,7 +173,13 @@ export function compileModuleVerification(input: {
       prerequisites,
     };
     const files = [
-      ...renderVerificationInstructions(plan, release),
+      ...renderVerificationInstructions(
+        plan,
+        release,
+        module.packet.admission.kind === "acquisition-handle/1"
+          ? "acquired"
+          : "synthetic",
+      ),
       jsonFile(`${verificationKitBase}plan.json`, plan),
       logicalFile(
         `${verificationKitBase}run.mjs`,

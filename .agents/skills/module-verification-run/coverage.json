@@ -3,13 +3,13 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "6308eefce6ab236823618492c00a084929783e20",
-    "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
+    "src/capabilities/catalog.ts": "0553e3368b562db26a6e278bb4abeba56dc5245e",
+    "src/cli.ts": "6c6673f3d6c635ae265f2645445da82aba8b58da",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
     "src/controls/generated/module-verification-1.d.ts": "ade478dee3a0a878ae5944321a4d1276f8715eed",
     "src/controls/schemas/module-verification-1.schema.json": "4f1e27d1fe927db5cc263e01a899572272a5f8a4",
-    "src/module-verification/compile-command.ts": "0f845d15534a28af9bda55281e49ded074d00fb6",
+    "src/module-verification/compile-command.ts": "bbbca6d84b942377dc74c6cf75e131cbd2144a05",
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
     "src/module-verification/compile.ts": "052eae77c642aec58dbcbb687da6875db05a322f",
     "src/module-verification/evaluation-bytes.ts": "5ee11acea444f0506c48fe825af8cb7a08d58d83",
@@ -20,7 +20,7 @@
     "src/module-verification/fixed-acceptance-files.ts": "eb26ef23f59134f8e518c4db2dc9888b84775e0b",
     "src/module-verification/individual-review-contexts.ts": "f2c892dc71247b99430107395a9d7172b1693ff6",
     "src/module-verification/latex-authority.ts": "f151a0e7d0fa4e02567b4970ecdc3724a8a418a9",
-    "src/module-verification/module.ts": "129fe31fdc3cb1e60543ef21f88685ec17bab23f",
+    "src/module-verification/module.ts": "368bc75b115dbf62d2a62b6e59f468ea6ff2803a",
     "src/module-verification/observe-latex-command.ts": "45c5c4e0da0c8e15cfac45d897729ef917e009b4",
     "src/module-verification/observe-structural-check.ts": "b8e8057e49277361c97698a50976904ff1ce3f6d",
     "src/module-verification/observe-workflow-check.ts": "7be79f400e002b38b2821e0f4a15d6d8d05d89eb",
@@ -160,6 +160,28 @@
       "guarded-compatibility.log": "d76dd55bb9b81c25dbea585a52a2680f4852946a3a5858ce55033ed90bba36cf",
       "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca",
       "module-verification-unchanged.sha256": "de30c043515b30e8bb6740d496a938cbd46a823b1a83fb7aec28a7a3677415ca"
+    }
+  },
+  "heldNativeVerificationCompilationApplicability": {
+    "baseRevision": "7009a22d47e7afe674ebd659b2539d4a7c0e7dae",
+    "productRevision": "e86868fb4e5cddfe4bc9dd51ec3b212be49ce1ea",
+    "scope": "Exact held acquisition checks using the current protected owner. Synthetic and portable roles keep their installed authority. The Seed candidate's 162 protected inputs agree byte-for-byte.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "6308eefce6ab236823618492c00a084929783e20",
+      "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
+      "src/module-verification/compile-command.ts": "0f845d15534a28af9bda55281e49ded074d00fb6",
+      "src/module-verification/module.ts": "129fe31fdc3cb1e60543ef21f88685ec17bab23f"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "0553e3368b562db26a6e278bb4abeba56dc5245e",
+      "src/cli.ts": "6c6673f3d6c635ae265f2645445da82aba8b58da",
+      "src/module-verification/compile-command.ts": "bbbca6d84b942377dc74c6cf75e131cbd2144a05",
+      "src/module-verification/module.ts": "368bc75b115dbf62d2a62b6e59f468ea6ff2803a"
+    },
+    "evidenceSha256": {
+      "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
+      "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
+      "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
     }
   }
 }

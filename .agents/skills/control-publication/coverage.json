@@ -1311,12 +1311,12 @@
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-standalone.mjs": "b7a6cf13e19f049288bc57a43c6a0106107c4811c26b54f1f44d530c0073ef5d",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
+      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "e98bcba75301f50aa4e72ad10c0e8a5a48fc4323ded8bb8e17ea3d3665e12bb7",
-      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
+      "src/capabilities/catalog.ts": "b63b2a3fc6d7250c18878c8ca23dd218b959b7fa278364d37436e04faab59d8d",
+      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
       "src/conformance/canonical-context-conformance.ts": "b8c16ae21a104b23c74a4a528dcc533858a466bb295415188c8b6b47294d5841",
@@ -1583,5 +1583,25 @@
     "scope": "Exact guarded normal singleton named placement, qualified Contract 9 activation, terminal recheck and legacy-bundle refusal. No historical material or live host authority.",
     "fixture": "test/controls-publication/native-named-placement-preparation.test.ts",
     "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+  },
+  "heldNativeVerificationCompilationApplicability": {
+    "baseRevision": "7009a22d47e7afe674ebd659b2539d4a7c0e7dae",
+    "productRevision": "e86868fb4e5cddfe4bc9dd51ec3b212be49ce1ea",
+    "scope": "Exact held acquisition checks using the current protected owner. Synthetic and portable roles keep their installed authority. The Seed candidate's 162 protected inputs agree byte-for-byte.",
+    "previousBindings": {
+      "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
+      "src/capabilities/catalog.ts": "e98bcba75301f50aa4e72ad10c0e8a5a48fc4323ded8bb8e17ea3d3665e12bb7",
+      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29"
+    },
+    "currentBindings": {
+      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
+      "src/capabilities/catalog.ts": "b63b2a3fc6d7250c18878c8ca23dd218b959b7fa278364d37436e04faab59d8d",
+      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6"
+    },
+    "evidenceSha256": {
+      "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
+      "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
+      "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
+    }
   }
 }

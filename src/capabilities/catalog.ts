@@ -207,23 +207,23 @@ export const cliCapabilities: Capability[] = [
       "Returns the installed runner's JSON protocol after checking that the physical export and supplied kit match. Exit 2 marks failed or unmet checks, a refusal, an interruption, or proof requiring local retrieval.",
   },
   {
-    ...cli(
-      "module verification compile",
-      [],
-      [],
-      null,
-      moduleVerificationTests,
-    ),
+    ...cli("module verification compile", [], [], null, [
+      ...moduleVerificationTests,
+      "test/controls-publication/verification-acquisition.test.ts",
+    ]),
     invocation:
       "node dist/src/cli.js module verification compile --input <snapshot-file|->",
     implementation: "src/module-verification/compile-command.ts",
     usage: [verificationCliUsage.compile],
-    prerequisites: moduleVerificationPrerequisites,
+    prerequisites: [
+      "Node 24 and fixed installed Verification release",
+      "independently accepted synthetic snapshot manifest, or an existing locally held native acquisition with its exact receipt and destination manifest",
+    ],
     reads: [
-      "supplied synthetic Contract 8 or 9 snapshot and fixed installed release and manifest",
+      "fixed synthetic Contract 8 or 9 snapshot, or exact supplied Contract 9 bytes checked through the native acquisition owner",
     ],
     result:
-      "Deterministic structural kit or refusal as JSON. The kit includes a detached doctor and declared checks. Compilation writes no files or readiness records.",
+      "Deterministic structural kit or refusal as JSON. Acquisition compilation binds direct supplied bytes and excludes local collector and accepted judgment claims. Compilation writes no files or readiness records.",
   },
   {
     ...cli(

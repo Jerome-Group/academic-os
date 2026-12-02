@@ -1,6 +1,6 @@
 ---
 name: module-verification-structure
-description: Verify synthetic Module compilation, admitted input identity, release binding, and the extracted kit doctor and drive.
+description: Verify synthetic and held native Module compilation, admitted input identity, release binding, and the extracted kit doctor and drive.
 ---
 
 # Module verification structure
@@ -16,6 +16,7 @@ export's verification directory before driving the shared runner.
 Run pstack `statechart` with `StructuralKit.tla`, `normal.cfg` and `view.mjs`.
 Compare `chart.mmd` and require all invariants plus deadlock checking to pass.
 The caller-fixture control must violate `KitRequiresInstalledFixture`.
+The stale-acquisition control must violate `KitRequiresExactAcquisition`.
 The changed-kit control must violate `HealthyRequiresMatchingKit`.
 The absent-drive-authority control must violate
 `DriveRequiresInstalledAuthority`.
@@ -23,11 +24,12 @@ The absent-drive-authority control must violate
 | Model action | Product check |
 | --- | --- |
 | Observe inputs | `AcceptedSyntheticFixtureOwner.authorize` checks installed fixture identity. `VerificationModule.fromParsedPacket` rejects competing selectors. |
+| Qualify acquired inputs | The host CLI binds the held receipt, sealed destination manifest and requested raw member hashes before compiling a complete selected Contract 9 snapshot. |
 | Compile | `compileModuleVerification` binds the installed release, emitted plan, runtime and files. |
 | Inspect the export | The portable doctor compares emitted bytes with the separately retained compilation digest. |
 | Drive the export | The portable drive binds the run packet's kit digest to the inspected export and uses the shared runner's independent admission. |
 
-The model tracks one fixture, one release and one extracted kit. It represents
+The model tracks one snapshot with synthetic or held acquisition authority, one release and one extracted kit. It represents
 each exact binding by an equality class. Compiled fixtures check physical bytes,
 deterministic ordering and refusal across public entrypoints. A passed structure
 check establishes kit integrity. Read back the run proof and the process

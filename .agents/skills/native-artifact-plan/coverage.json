@@ -5,7 +5,7 @@
     "src/controls-publication/schemas/native-artifact-plan-acceptance-3.schema.json": "193975b3153b51b9c99acb97ae4bc1cc8638e378",
     "test/migration/historical-archive-fixture.ts": "c96dc866ac034c31d4557365d1402f0635b8b21a",
     "src/migration/detached-archive-acceptance.ts": "abdf1e09847f45370728bdf137ebfaee756b39dd",
-    "src/commands/migration-historical-controllers-command.ts": "ecaca0802f7b9718fe77f9a264fe6c857ca08194",
+    "src/commands/migration-historical-controllers-command.ts": "c08382f975fbd199b7946dd5c8328048846892b2",
     "src/conformance/validate-curation-register.ts": "96f9322479687ec27e273a42f66f8511b712fbf7",
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
     "src/controls-publication/index.ts": "7ed8eb50d2a4bae918431ee6a7c97d22539f5868",
@@ -16,10 +16,10 @@
     "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/migration/archived-controller-projections.ts": "8ca27e71e5f644da025450eeb23cad99db8ed738",
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
-    "src/migration/historical-controller-projection.ts": "1493bcb133d3db7425012fbf8cbd8ed39a6651ee",
+    "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
-    "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
+    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
     "src/contract/artifact-homes.ts": "4f859c6ce3943eb7756a5a6bfca9b7bdf2e47dda",
@@ -52,7 +52,20 @@
     "src/naming/unicode.ts": "68148f1b638881329f9a55bb6be0e72c0461ebc1",
     "test/migration/native-artifact-plan-cli.test.ts": "cb56e1b61b961506db2ddca35205335e5dc6bb95",
     "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc",
-    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
+    ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla": "32a9859569c4a37992512f4e85f46a5baac05fc4",
+    ".agents/skills/native-artifact-plan/historical-preferences-chart.mmd": "5794eff3b298e3b3b4ea08ddb804211563f56deb",
+    ".agents/skills/native-artifact-plan/historical-preferences-ignore-overlay.cfg": "8b8a05b67d62532e91f77e309bbd68cd28da9f4c",
+    ".agents/skills/native-artifact-plan/historical-preferences-view.mjs": "aea70840f1e98a3dbbb9643ad97e87914dde0498",
+    ".agents/skills/native-artifact-plan/historical-preferences.cfg": "2e9bc9e2857cfeabde345aa6134bb799e7ce7af7",
+    "seed-templates/70 Learning/templates/preferences.template.md": "f045d52d7b1856a8298c126324b857de271db448",
+    "src/commands/guarded-historical-projection.ts": "ee6051401a0a7a977b96cd159faf108aa740467e",
+    "src/commands/migration-historical-preferences-command.ts": "8d40b73f6ed85d6f5af046a96da8de85426a64f5",
+    "src/contract/seed-source-template-path.ts": "d95c36deaae16686ce71a92863b2ceb15bb16446",
+    "src/migration/detached-historical-archive.ts": "fd52049bfd8da22a7a098c9cf027ae24edb7a99d",
+    "src/migration/historical-preferences-projection.ts": "1a8e716907476726a5f63bdfa2782d47afbf9be1",
+    "src/mounted/observe-module-controls.ts": "1f8e29a6845e0428dda837c3423db6e9ac9bec1d",
+    "test/migration/historical-preferences-projection-cli.test.ts": "bc69ecd25fbc8e1d0b6dd73e063c19a5decb49c9"
   },
   "files": {
     "src/naming/temporal-tokens.ts": {
@@ -78,6 +91,43 @@
     "evidenceSha256": {
       "guarded-core.log": "828f51d8d7a2417b33465e966722693a941afdecfb165bf6cbf77cfc3c7ea7e1",
       "guarded-controllers.log": "66873f7ceb3714f098485442b8b339439a42c68bdcf3f0237e8dabcd7da1e72f"
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "The exact sealed shared pin yields versioned Preferences controls and binds the absent local overlay. Both archive projections retain independently sealed acceptance, supplied bytes, read-only authority and release checks.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
+      "src/commands/migration-historical-controllers-command.ts": "ecaca0802f7b9718fe77f9a264fe6c857ca08194",
+      "src/migration/historical-controller-projection.ts": "1493bcb133d3db7425012fbf8cbd8ed39a6651ee"
+    },
+    "currentBindings": {
+      ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla": "32a9859569c4a37992512f4e85f46a5baac05fc4",
+      ".agents/skills/native-artifact-plan/historical-preferences-chart.mmd": "5794eff3b298e3b3b4ea08ddb804211563f56deb",
+      ".agents/skills/native-artifact-plan/historical-preferences-ignore-overlay.cfg": "8b8a05b67d62532e91f77e309bbd68cd28da9f4c",
+      ".agents/skills/native-artifact-plan/historical-preferences-view.mjs": "aea70840f1e98a3dbbb9643ad97e87914dde0498",
+      ".agents/skills/native-artifact-plan/historical-preferences.cfg": "2e9bc9e2857cfeabde345aa6134bb799e7ce7af7",
+      "seed-templates/70 Learning/templates/preferences.template.md": "f045d52d7b1856a8298c126324b857de271db448",
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
+      "src/commands/guarded-historical-projection.ts": "ee6051401a0a7a977b96cd159faf108aa740467e",
+      "src/commands/migration-historical-controllers-command.ts": "c08382f975fbd199b7946dd5c8328048846892b2",
+      "src/commands/migration-historical-preferences-command.ts": "8d40b73f6ed85d6f5af046a96da8de85426a64f5",
+      "src/contract/seed-source-template-path.ts": "d95c36deaae16686ce71a92863b2ceb15bb16446",
+      "src/migration/detached-historical-archive.ts": "fd52049bfd8da22a7a098c9cf027ae24edb7a99d",
+      "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
+      "src/migration/historical-preferences-projection.ts": "1a8e716907476726a5f63bdfa2782d47afbf9be1",
+      "src/mounted/observe-module-controls.ts": "1f8e29a6845e0428dda837c3423db6e9ac9bec1d",
+      "test/migration/historical-preferences-projection-cli.test.ts": "bc69ecd25fbc8e1d0b6dd73e063c19a5decb49c9"
+    },
+    "evidenceSha256": {
+      "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
+      "compiled-archived-preferences-proof.json": "5d72d160963bd425eea30a231f8d91adbd7068bac99e83703e802844eeabc441",
+      "controller-compatibility/compiled-archived-controller-proof.json": "87008af11ff36f89d2d41fb11ea77a7e15a4b2fbfd8297b191b5546fed5d3623",
+      "preferences-models/historical-preferences/tlc.log": "77d8845f9eb266019bf29226beec50fff09dd129f0240dad3aec99f56ebbc9f4",
+      "preferences-models/historical-preferences-ignore-overlay/tlc-exact-invariant.log": "7b89a63a59320eb31786fa07768c4150d2023dc33363383cddf1e8f40fccc1f4"
     }
   }
 }

@@ -3,8 +3,8 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
-    "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
+    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
     "src/controls/generated/module-verification-1.d.ts": "ade478dee3a0a878ae5944321a4d1276f8715eed",
@@ -79,6 +79,23 @@
         "module-verification-run-normal/tlc.log": "6dcb0e9986626edf4a810477845c055ba46c2ea609a6da6db58ebaa9fc2ff1f3",
         "module-verification-run-ignore-admission/tlc-exact-invariant.log": "9dcdea6269358870692d8ec86eaf0a3e91516cde3faadfdbf560ed188b65b770"
       }
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "The read-only dispatch is included in the new exact verification source release. The guarded selected-module compiler consumes current release-bound input.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
+    },
+    "evidenceSha256": {
+      "guarded-compiler.log": "94390f54fbc0efe4048645a85d5632a3ae4b0ff4c8215eb367f1fa9e96a76d1c",
+      "module-verification-release.json": "e240868d79dd30358e78170c246e27edbca85724d48c2d03951e03ddbb196782"
     }
   }
 }

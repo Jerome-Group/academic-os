@@ -1,6 +1,5 @@
 import { Ajv } from "ajv";
 import { writtenControlPaths } from "../conformance/control-paths.js";
-import { readHistoricalSourceReceipt } from "../controls-publication/index.js";
 import { canonicalBase64, digest, sha256 } from "../controls/canonical-json.js";
 import type {
   Evidence,
@@ -12,7 +11,6 @@ import {
 } from "../controls/schema-registry.js";
 import { readStrictJson } from "../controls/strict-json.js";
 import type { ControlObservation } from "../controls/types.js";
-import { collisionKey } from "../naming/unicode.js";
 import {
   projectArchivedCuration,
   projectArchivedProfile,
@@ -21,8 +19,12 @@ import {
   canonicalDefinitionPreviewPaths,
   projectCanonicalDefinition,
 } from "./canonical-definition-preview.js";
-import { readDetachedArchiveAcceptance } from "./detached-archive-acceptance.js";
-import { compileNativeArtifactPlan } from "./native-artifact-plan/compile.js";
+import {
+  historicalArchivePacketFields,
+  type HistoricalArchivePacket,
+  historicalProjectionRefusal,
+  readDetachedHistoricalArchive,
+} from "./detached-historical-archive.js";
 
 const controllerPaths = {
   definition: writtenControlPaths.definition,
@@ -30,42 +32,16 @@ const controllerPaths = {
   curation: writtenControlPaths.curationRegister,
 } as const;
 type Controller = keyof typeof controllerPaths;
-type Packet = {
-  schemaVersion: 1;
-  planInputBase64: string;
-  sourceSha256: string;
-  destinationSha256: string;
-  planSha256: string;
-  acceptanceRecordBase64: string;
-  receiptBase64: string;
-  identityBase64: string;
+type Packet = HistoricalArchivePacket & {
   controllers: Record<Controller, string>;
 };
-const sha = { type: "string", pattern: "^[a-f0-9]{64}$" };
 const bytes = { type: "string" };
 const validatePacket = new Ajv({ strict: true }).compile<Packet>({
   type: "object",
   additionalProperties: false,
-  required: [
-    "schemaVersion",
-    "planInputBase64",
-    "sourceSha256",
-    "destinationSha256",
-    "planSha256",
-    "acceptanceRecordBase64",
-    "receiptBase64",
-    "identityBase64",
-    "controllers",
-  ],
+  required: [...Object.keys(historicalArchivePacketFields), "controllers"],
   properties: {
-    schemaVersion: { const: 1 },
-    planInputBase64: bytes,
-    sourceSha256: sha,
-    destinationSha256: sha,
-    planSha256: sha,
-    acceptanceRecordBase64: bytes,
-    receiptBase64: bytes,
-    identityBase64: bytes,
+    ...historicalArchivePacketFields,
     controllers: {
       type: "object",
       additionalProperties: false,
@@ -74,16 +50,6 @@ const validatePacket = new Ajv({ strict: true }).compile<Packet>({
     },
   },
 });
-
-export function historicalProjectionRefusal(code: string) {
-  return {
-    schemaVersion: 1,
-    outcome: "refused",
-    authority: "unadmitted",
-    effects: [],
-    code,
-  } as const;
-}
 
 export function projectHistoricalControllers(input: {
   packetBytes: Uint8Array;
@@ -98,95 +64,34 @@ export function projectHistoricalControllers(input: {
   if (read.kind !== "read" || !validatePacket(read.value))
     return refuse("invalid-input");
   const packet = read.value;
-  if (
-    ![
-      packet.planInputBase64,
-      packet.acceptanceRecordBase64,
-      packet.receiptBase64,
-      packet.identityBase64,
-      ...Object.values(packet.controllers),
-    ].every(canonicalBase64)
-  )
+  if (!Object.values(packet.controllers).every(canonicalBase64))
     return refuse("invalid-input");
-  const planInput = Buffer.from(packet.planInputBase64, "base64");
-  const compiled = compileNativeArtifactPlan(planInput, packet);
-  if (
-    compiled.outcome !== "compiled" ||
-    compiled.plan.schemaVersion !== 2 ||
-    !("sourceDirectories" in compiled.plan) ||
-    compiled.planSha256 !== packet.planSha256
-  )
-    return refuse("archive-plan-mismatch");
+  const archive = readDetachedHistoricalArchive(
+    packet,
+    input.expectedAcceptanceSha256,
+  );
+  if (archive.outcome === "refused") return archive;
 
-  const { plan } = compiled;
-  const acceptance = readDetachedArchiveAcceptance({
-    bytes: Buffer.from(packet.acceptanceRecordBase64, "base64"),
-    expectedSha256: input.expectedAcceptanceSha256,
-    plan,
-    planSha256: compiled.planSha256,
-    planInput,
-  });
-  if (!acceptance) return refuse("archive-acceptance-mismatch");
-  const receiptBytes = Buffer.from(packet.receiptBase64, "base64");
-  if (sha256(receiptBytes) !== plan.source.receiptSha256)
-    return refuse("archive-receipt-mismatch");
-  let receipt: ReturnType<typeof readHistoricalSourceReceipt>;
-  try {
-    receipt = readHistoricalSourceReceipt(receiptBytes);
-  } catch {
-    return refuse("invalid-archive-receipt");
-  }
-  if (receipt.scope.candidateId !== acceptance.candidateId)
-    return refuse("archive-candidate-mismatch");
-  const archivedManifest = receipt.destination.planned;
+  const definitionBytes = Buffer.from(packet.controllers.definition, "base64");
+  const profileBytes = Buffer.from(packet.controllers.profile, "base64");
+  const curationBytes = Buffer.from(packet.controllers.curation, "base64");
   if (
-    archivedManifest.purpose !== "destination" ||
-    archivedManifest.format !== "native-representation/1" ||
-    archivedManifest.sha256 !== acceptance.copiedManifestSha256
+    !archive.verifyController(controllerPaths.definition, definitionBytes) ||
+    !archive.verifyController(controllerPaths.profile, profileBytes) ||
+    !archive.verifyController(controllerPaths.curation, curationBytes)
   )
-    return refuse("archive-manifest-mismatch");
-  if (
-    plan.source.preservationPolicySha256 !==
-    digest({
-      schema: "native-artifact-plan-preservation-policy/1",
-      policy: receipt.policy,
-    })
-  )
-    return refuse("archive-preservation-policy-mismatch");
-
-  function archivedController(role: Controller) {
-    const path = controllerPaths[role];
-    const pathHex = Buffer.from(path).toString("hex");
-    const claim = plan.operations.find((op) => op.source.pathHex === pathHex);
-    if (claim?.kind !== "archive-control") return undefined;
-    const value = Buffer.from(packet.controllers[role], "base64");
-    return value.byteLength === claim.source.byteLength &&
-      sha256(value) === claim.source.byteSha256
-      ? value
-      : undefined;
-  }
-  const definitionBytes = archivedController("definition");
-  const profileBytes = archivedController("profile");
-  const curationBytes = archivedController("curation");
-  if (!definitionBytes || !profileBytes || !curationBytes)
     return refuse("controller-custody-mismatch");
 
-  const definitionPathHex = Buffer.from(controllerPaths.definition).toString(
-    "hex",
-  );
-  const competingPaths = new Set(
-    [...plan.operations.map(({ source }) => source), ...plan.sourceDirectories]
-      .filter(({ pathHex }) => pathHex !== definitionPathHex)
-      .map(({ pathHex }) =>
-        collisionKey(Buffer.from(pathHex, "hex").toString("utf8")),
-      ),
-  );
-  if (competingPaths.has(collisionKey(controllerPaths.definition)))
+  if (
+    archive.containsEquivalentPath(controllerPaths.definition, {
+      ignoreExact: true,
+    })
+  )
     return refuse("competing-definition-authority");
   const observed: ControlObservation[] = [];
   for (const path of canonicalDefinitionPreviewPaths) {
     if (path === controllerPaths.definition) continue;
-    if (competingPaths.has(collisionKey(path)))
+    if (archive.containsEquivalentPath(path))
       observed.push({
         kind: "unreadable",
         failure: "unsafe",
@@ -195,7 +100,7 @@ export function projectHistoricalControllers(input: {
       });
   }
   const definition = projectCanonicalDefinition({
-    module: plan.naming.module.moduleCode,
+    module: archive.identity.moduleCode,
     files: [
       ...observed,
       {
@@ -205,10 +110,10 @@ export function projectHistoricalControllers(input: {
       },
     ],
     expectedSourceSha256: sha256(definitionBytes),
-    identityBytes: Buffer.from(packet.identityBase64, "base64"),
+    identityBytes: archive.identityBytes,
   });
   if (definition.outcome !== "projected") return definition;
-  if (digest(definition.identity) !== digest(plan.naming.module))
+  if (digest(definition.identity) !== digest(archive.identity))
     return refuse("archive-identity-mismatch");
 
   const profileEvidence = archiveEvidence("profile", profileBytes);
@@ -259,15 +164,7 @@ export function projectHistoricalControllers(input: {
     scope: "historical-controllers-only",
     projectionReleaseSha256: input.releaseSha256,
     packetSha256: sha256(input.packetBytes),
-    archive: {
-      custody: "supplied-detached-archive-observation",
-      acceptanceSha256: input.expectedAcceptanceSha256,
-      planSha256: compiled.planSha256,
-      source: plan.source,
-      copiedManifestSha256: archivedManifest.sha256,
-      acquisitionReleaseSha256: receipt.releaseDigest,
-      originalProvenance: receipt.originalProvenance,
-    },
+    archive: archive.archive,
     identity: definition.identity,
     identitySha256: definition.identitySha256,
     controls: [

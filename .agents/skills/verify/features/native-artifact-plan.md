@@ -62,3 +62,15 @@ preferences use an independent binding. Run the compiled historical controller C
 fixture for stale packet, stale release, symlink and missing custody refusals.
 The projection checks archived paths for equivalent selector or Definition names.
 Profile expansion and the complete response use the existing 8 MiB publication limit.
+
+## Historical shared Preferences
+
+Call `migration project-historical-preferences` with the same sealed archive packet fields.
+Use `pinBase64` for the exact archived shared Preferences bytes and omit `controllers`.
+Supply `--governing-pin-sha256` from the independently checked protected seed template.
+The command checks the governing pin and the absence of an equivalent local overlay path
+in the accepted archive.
+
+Check the SHA-256 bundle version, unknown historical observation date, and two logical
+dependencies at one content-addressed path. Compare repeated output byte for byte, then
+verify the archived inputs and governing pin again. Keep the private projection unadmitted.

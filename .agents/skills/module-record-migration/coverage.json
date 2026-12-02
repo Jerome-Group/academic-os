@@ -11,9 +11,9 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "bdc0b81d83fb2c6308ff18e06ddde29b901c1f9a",
-    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
-    "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
+    "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
     "src/cohort/run-cohort-audit.ts": "0c69e4acdabf692a65fea1b4458e5c1725f55f5b",
     "src/commands/audit-command.ts": "82f64b4ba1040789b708dc10525d6dc568e52464",
@@ -194,6 +194,23 @@
         "module-record-migration-transition-check/tlc.log": "8fded9fb3be99a964d8df1dd9ec28762829363feb83f4e62fa3a4c60d25cbeff",
         "module-record-migration-transition-ignore-readback/tlc.log": "1f37d555fd2054ddb7d61c5945853d16f2d12d30caf1023f24b1a331610a096f"
       }
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "The new migration dispatch and discovery entries expose historical Preferences without changing record entry points or authority.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
+    },
+    "evidenceSha256": {
+      "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
+      "guarded-context.log": "472026eea44ea6daa2c35c14a412d5f6b5a1db1b4c2bec0bdf0010b9902fb8af"
     }
   }
 }

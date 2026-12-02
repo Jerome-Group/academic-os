@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
     "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
     "src/controls-publication/command.ts": "88a793bcacb2829b3f81222fce5642251f50e4aa"
@@ -18,6 +18,21 @@
     },
     "evidenceSha256": {
       "guarded-consumers.log": "7530acf851cebbfafcd8958a3fa18a03d09525c2490ea942bb97156a636d4910"
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "Discovery adds a read-only historical Preferences projection with the governing pin, release, and acceptance prerequisites.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+    },
+    "evidenceSha256": {
+      "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
+      "preferences-capability.json": "c614137f69d26b20cb60fcdce9c244b1c16edb610f7d9f482fa8a2dae92e59e7"
     }
   }
 }

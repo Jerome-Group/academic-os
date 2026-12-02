@@ -7,18 +7,19 @@ stateDiagram-v2
   s2: Record authority unavailable or contested
   s3: JSON record selector found
   s4: Selector conflicts with configured semester
-  s5: Canonical head differs from observation
-  s6: Canonical generation read under the observed head
-  s7: Canonical head missing from inventory
-  s8: Existing authority reported
-  s9: Observation refused
-  s10: Canonical head appeared between observations
-  s11: Selected records verified
-  s12: Selected records invalid
-  s13: Authority changed
-  s14: Authority unchanged
-  s15: Canonical generation returned
-  s16: Selected records returned
+  s5: Generated control differs from the selected bytes
+  s6: Canonical head differs from observation
+  s7: Canonical generation read under the observed head
+  s8: Canonical head missing from inventory
+  s9: Existing authority reported
+  s10: Observation refused
+  s11: Canonical head appeared between observations
+  s12: Selected records verified
+  s13: Selected records invalid
+  s14: Authority changed
+  s15: Authority unchanged
+  s16: Canonical generation returned
+  s17: Selected records returned
   [*] --> s0
   s0 --> s1: inspect the exact authority paths
   s0 --> s2: inspect the exact authority paths
@@ -27,26 +28,29 @@ stateDiagram-v2
   s1 --> s5: read the canonical head and generation
   s1 --> s6: read the canonical head and generation
   s1 --> s7: read the canonical head and generation
-  s1 --> s8: report the existing authority
-  s2 --> s9: refuse ambiguous or unreadable authority
-  s1 --> s10: see a canonical head during collection only
-  s3 --> s11: read the selected record paths
+  s1 --> s8: read the canonical head and generation
+  s1 --> s9: report the existing authority
+  s2 --> s10: refuse ambiguous or unreadable authority
+  s1 --> s11: see a canonical head during collection only
   s3 --> s12: read the selected record paths
-  s3 --> s10: see a canonical head during collection only
-  s4 --> s9: refuse ambiguous or unreadable authority
-  s5 --> s13: observe the authority again
+  s3 --> s13: read the selected record paths
+  s3 --> s11: see a canonical head during collection only
+  s4 --> s10: refuse ambiguous or unreadable authority
   s5 --> s14: observe the authority again
-  s6 --> s13: observe the authority again
+  s5 --> s15: observe the authority again
   s6 --> s14: observe the authority again
-  s7 --> s13: observe the authority again
+  s6 --> s15: observe the authority again
   s7 --> s14: observe the authority again
-  s10 --> s13: observe the authority again
-  s10 --> s14: observe the authority again
-  s11 --> s13: observe the authority again
+  s7 --> s15: observe the authority again
+  s8 --> s14: observe the authority again
+  s8 --> s15: observe the authority again
   s11 --> s14: observe the authority again
-  s12 --> s13: observe the authority again
+  s11 --> s15: observe the authority again
   s12 --> s14: observe the authority again
-  s13 --> s9: decide the result
-  s14 --> s9: decide the result
-  s14 --> s15: decide the result
-  s14 --> s16: decide the result
+  s12 --> s15: observe the authority again
+  s13 --> s14: observe the authority again
+  s13 --> s15: observe the authority again
+  s14 --> s10: decide the result
+  s15 --> s10: decide the result
+  s15 --> s16: decide the result
+  s15 --> s17: decide the result

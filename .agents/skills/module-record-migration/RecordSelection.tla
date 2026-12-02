@@ -38,7 +38,7 @@ ReadSelected ==
 ReadCanonical ==
   /\ phase = "Observed"
   /\ authority = "canonical"
-  /\ bytes' \in {"exact", "different-head", "missing-head"}
+  /\ bytes' \in {"exact", "different-head", "missing-head", "changed-generated-member"}
   /\ phase' = "BytesRead"
   /\ UNCHANGED <<authority, sameSelector>>
 

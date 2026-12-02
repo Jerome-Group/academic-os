@@ -221,10 +221,19 @@ export class Buffer {
     this.byteLength = Number(data.length);
   }
 
-  static from(value) {
-    return typeof value === "string"
-      ? new Buffer($(value).dataUsingEncoding($.NSUTF8StringEncoding))
-      : value;
+  static from(value, encoding = "utf8") {
+    if (typeof value !== "string") return value;
+    if (encoding === "utf8")
+      return new Buffer($(value).dataUsingEncoding($.NSUTF8StringEncoding));
+    if (encoding === "base64") {
+      const data = $.NSData.alloc.initWithBase64EncodedStringOptions(value, 0);
+      return new Buffer(data.isNil() ? $.NSData.data : data);
+    }
+    throw new Error("Unsupported byte encoding.");
+  }
+
+  get length() {
+    return this.byteLength;
   }
 
   static concat(parts) {
@@ -245,6 +254,27 @@ export class Buffer {
 
   equals(other) {
     return other.data.isEqualToData(this.data);
+  }
+
+  includes(byte) {
+    return this.toString("latin1").includes(String.fromCharCode(byte));
+  }
+
+  toString(encoding) {
+    if (encoding === "latin1")
+      return ObjC.unwrap(
+        $.NSString.alloc.initWithDataEncoding(
+          this.data,
+          $.NSISOLatin1StringEncoding,
+        ),
+      );
+    if (encoding === "base64" || encoding === "base64url") {
+      const base64 = ObjC.unwrap(this.data.base64EncodedStringWithOptions(0));
+      return encoding === "base64"
+        ? base64
+        : base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "");
+    }
+    throw new Error("Unsupported byte encoding.");
   }
 }
 

@@ -18,6 +18,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { promisify } from "node:util";
+import {
+  generationPath,
+  headPath,
+  moduleCode as canonicalModule,
+} from "../controls/fixtures.js";
+import { contract9Fixture } from "../controls/module-data-fixtures.js";
 
 const onMac = { skip: process.platform !== "darwin" };
 const selectorName = "01 Module Records.json";
@@ -49,6 +55,41 @@ const legacy = `units:
     topics: [Legacy two]
     tutorials: []
 `;
+
+async function replacementReader(
+  cwd: string,
+  trigger: string,
+  occurrence: number,
+) {
+  const harness = join(cwd, "replace-control.js");
+  await writeFile(
+    harness,
+    `
+ObjC.import("Foundation");
+ObjC.bindFunction("rename", ["int", ["char *", "char *"]]);
+function run([script, root, targetPath, replacement]) {
+  const source = $.NSString.stringWithContentsOfFileEncodingError(
+    script, $.NSUTF8StringEncoding, null);
+  let opens = 0;
+  const bridge = new Proxy($, {
+    get(target, name) {
+      const original = target[name];
+      if (name !== "openat") return original;
+      return (parent, path, flags) => {
+        if (path === ${JSON.stringify(trigger)} && ++opens === ${occurrence}) {
+          if ($.rename(replacement, targetPath) !== 0)
+            throw new Error("Fixture replacement failed.");
+        }
+        return original(parent, path, flags);
+      };
+    },
+  });
+  return Function("$", "args", ObjC.unwrap(source) + "\\nreturn run(args);")(bridge, [root]);
+}
+`,
+  );
+  return harness;
+}
 
 async function snapshot(directory: string) {
   const entries = await readdir(directory, { recursive: true });
@@ -217,6 +258,69 @@ test(
 );
 
 test(
+  "copied learn verifies the complete generated Contract 9 Source Map",
+  onMac,
+  async (t) => {
+    const { cwd, module, reader, run, refuse } = await fixture(
+      t,
+      canonicalModule,
+    );
+    const controls = contract9Fixture();
+    for (const file of controls) {
+      assert.equal(file.kind, "file");
+      const path = join(module, file.path);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, file.bytes);
+    }
+    const before = await snapshot(module);
+    const result = await run();
+    assert.equal(result.status, 0, result.stderr);
+    const selected = JSON.parse(result.stdout);
+    assert.equal(selected.outcome, "canonical");
+    assert.equal(selected.module, canonicalModule);
+    assert.equal(
+      selected.selectorSha256,
+      sha256(await readFile(join(module, headPath))),
+    );
+    assert.equal(selected.sourceMap.availability.kind, "mapped");
+    assert.deepEqual(
+      selected.sourceMap.units.map(
+        ({ id, label }: { id: string; label: string }) => [id, label],
+      ),
+      [
+        ["unit:10", "10"],
+        ["unit:2", "2"],
+      ],
+    );
+    assert.equal(
+      selected.sourceMap.sha256,
+      sha256(await readFile(join(module, selected.sourceMap.path))),
+    );
+    assert.equal(selected.sourceMap.artifactPaths.length, 1);
+    assert.equal(selected.sourceMap.artifactPaths[0].id, "artifact:questions");
+    assert.equal((await run()).stdout, result.stdout);
+    assert.deepEqual(await snapshot(module), before);
+
+    const source = join(module, selected.sourceMap.path);
+    const original = await readFile(source);
+    await writeFile(source, Buffer.concat([original, Buffer.from("\n")]));
+    await refuse(/controls do not match the selected generation/u);
+    await writeFile(source, original);
+    const replacement = join(cwd, "replacement-source-map.json");
+    await writeFile(replacement, Buffer.concat([original, Buffer.from("\n")]));
+    const harness = await replacementReader(cwd, "generation.json", 4);
+    const changed = await run(harness, [reader, module, source, replacement]);
+    assert.equal(changed.status, 1, changed.stderr);
+    assert.equal(changed.stdout, "");
+    assert.match(changed.stderr, /controls changed during observation/u);
+    await writeFile(source, original);
+    const manifest = join(module, generationPath);
+    await rm(manifest);
+    await refuse(/manifest differs from the selected head/u);
+  },
+);
+
+test(
   "copied learn preserves ordered legacy YAML on a personal path",
   onMac,
   async (t) => {
@@ -309,7 +413,7 @@ test(
     await writeFile(join(admin, "00 Module.json"), "{}\n");
     await refuse(/Two incompatible Module control selectors/u);
     await rm(selector);
-    await refuse(/Native Module control authority is unsupported/u);
+    await refuse(/Generated Contract 9 head is invalid/u);
   },
 );
 
@@ -349,34 +453,7 @@ test(
       records: { ...authority.records, "task-register": null },
     });
     await writeFile(replacement, replacementBytes);
-    const harness = join(cwd, "replace-selector.js");
-    await writeFile(
-      harness,
-      `
-ObjC.import("Foundation");
-ObjC.bindFunction("rename", ["int", ["char *", "char *"]]);
-function run([script, root, selector, replacement]) {
-  const source = $.NSString.stringWithContentsOfFileEncodingError(
-    script, $.NSUTF8StringEncoding, null);
-  let changed = false;
-  const bridge = new Proxy($, {
-    get(target, name) {
-      const original = target[name];
-      if (name !== "openat") return original;
-      return (parent, path, flags) => {
-        if (path === "source-map" && !changed) {
-          changed = true;
-          if ($.rename(replacement, selector) !== 0)
-            throw new Error("Fixture selector replacement failed.");
-        }
-        return original(parent, path, flags);
-      };
-    },
-  });
-  return Function("$", "args", ObjC.unwrap(source) + "\\nreturn run(args);")(bridge, [root]);
-}
-`,
-    );
+    const harness = await replacementReader(cwd, "source-map", 1);
     const result = await run(harness, [reader, module, selector, replacement]);
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.stdout, "");

@@ -67,8 +67,9 @@ They are the module's, not this skill's, and a remembered copy is a stale one:
   /usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"
   ```
 
-  Use the returned Source Map, including its ordered `units` and any `exerciseSets`. The reader
-  selects between current JSON and legacy YAML authority. For the Source Map read, this satisfies
+  Use the returned Source Map, including its ordered `units` and any `exerciseSets`. A generated
+  map supplies `availability` and `artifactPaths` for the typed source references. Preserve unknown
+  availability when the selected map declares it. For the Source Map read, this satisfies
   older pinned instructions that name `migration read-records`. Follow the live pins for all
   other actions. If the reader refuses, stop and report its diagnostic to the Owner.
 

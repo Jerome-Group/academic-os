@@ -810,7 +810,7 @@ export const cliCapabilities: Capability[] = [
       "copied learn skill and a physical readable Module root",
     ],
     reads: [
-      "Module authority and exact selected immutable records, or a valid legacy Source Map",
+      "Module authority and exact selected generated controls or immutable records, or a valid legacy Source Map",
     ],
     writes: [],
     riskFlags: [],
@@ -823,7 +823,7 @@ export const cliCapabilities: Capability[] = [
     status: "supported",
     health: "not-observed",
     result:
-      "Returns the authoritative Source Map, ordered units and digest, or refuses inconsistent, unavailable or unsupported authority.",
+      "Returns the authoritative Source Map, ordered units and digest. Generated maps include availability and the locations of referenced artifacts.",
   },
   {
     id: "migration inventory",

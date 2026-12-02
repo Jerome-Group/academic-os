@@ -139,11 +139,22 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                            const std::shared_ptr<Handle>& file,
                            const Identity& expected, const struct timespec& modified);
-#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
 struct PairedNamedPlacementValue {
   size_t byteLength;
   std::string sha256;
 };
+std::pair<Observation, bool> observePairedNamedPlacementFile(
+    const std::shared_ptr<Handle>& file, const Identity& expected, size_t length,
+    const std::string& digest, const std::string& modifiedNs,
+    const PairedNamedPlacementValue& quarantine,
+    const PairedNamedPlacementValue& lastUse);
+size_t stagePairedNamedPlacementFile(
+    const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
+    const std::shared_ptr<Handle>& target, const Identity& expected,
+    size_t length, const std::string& digest, const struct timespec& modified,
+    size_t targetGid, const PairedNamedPlacementValue& quarantine,
+    const PairedNamedPlacementValue& lastUse);
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
 size_t preserveFixtureNamedPlacementMetadata(
     const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
     const std::shared_ptr<Handle>& target, const Identity& expected,

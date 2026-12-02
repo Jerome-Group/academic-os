@@ -4,10 +4,15 @@ import { collisionKey } from "../naming/unicode.js";
 import { refuse } from "./failure.js";
 import type {
   MemberPath,
+  NamedMetadataSubtreeBinding,
+  NamedMetadataSubtreeMember,
   NamedSubtreeMember,
   PlacementBinding,
   SubtreeMemberPath,
 } from "./generated/native-named-placement-3.js";
+export type NamedPlacementMember =
+  | NamedSubtreeMember
+  | NamedMetadataSubtreeMember;
 
 const ordinary = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,126}[A-Za-z0-9_-])?$/u;
 const maximumMembers = 1024;
@@ -23,7 +28,21 @@ export function requireOrdinaryPlacementRuntime(binding: PlacementBinding) {
   if (binding.encoding === metadataSubtreeEncoding)
     refuse(
       "unsupported-effect",
-      "This release reads paired named placement metadata without authorizing placement or output verification.",
+      "Paired named placement requires explicit metadata-preserving selection.",
+    );
+}
+export function requirePairedPlacementProfile(
+  binding: PlacementBinding,
+): asserts binding is NamedMetadataSubtreeBinding {
+  if (
+    binding.encoding !== metadataSubtreeEncoding ||
+    binding.members.filter(
+      ({ sourceMetadata }) => sourceMetadata.kind === "quarantine-and-last-use",
+    ).length !== 1
+  )
+    refuse(
+      "unsupported-effect",
+      "Paired placement requires an exact signed single-pair binding.",
     );
 }
 
@@ -128,7 +147,7 @@ export function placementTopReserved(top: string): boolean {
 
 export function placementMembers(
   binding: PlacementBinding,
-): readonly NamedSubtreeMember[] {
+): readonly NamedPlacementMember[] {
   return binding.encoding === singletonEncoding ? [binding] : binding.members;
 }
 

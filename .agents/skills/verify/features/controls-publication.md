@@ -222,15 +222,23 @@ Use `inspect-named-placement --source-metadata` with the exact settlement
 digest to inspect the signed donor metadata held in the native manifest.
 Check that the result reports `currentData: not-read` and empty effects.
 A sealed quarantine and last-use pair reports its exact lengths and digests
-as a preparation refusal. Run `native-named-placement-source-metadata` for
-the paired, incomplete, extra and ordinary signed-custody checks.
+in a default preparation refusal. Run `native-named-placement-source-metadata`
+for the paired, incomplete, extra and ordinary signed-custody checks.
 
-The signed subtree binding for paired source metadata ends in `approval/3`.
-Read this binding under the exact catalog owner and compare every member's
-profile with its sealed native manifest. Application, retry, and current-file
-verification refuse this reader-only profile before effects. Upgrade readers
-on an affected catalog before any producer emits it. A previous strict
-decoder refuses a catalog containing the new binding.
+Add `--preserve-paired-source-metadata` to subtree preparation and application
+to place one sealed quarantine and last-use member with its ordinary siblings.
+Retain the exact signed `approval/3` binding and repeat the option on retry.
+The held owner verifies the donor manifest and applies missing values to the
+claimed stage after checking the complete body and mtime. Final readback checks
+both values again before settlement. Upgrade readers on the affected catalog
+before the first paired placement. Earlier reader-only releases qualify archived
+metadata and hold current-file verification.
+
+Run `native-named-placement-paired-writer` to verify a wrong signed value and
+an occupied destination leave the ledger intact. Check the same stage inode
+after interruptions during the body, after quarantine and after exclusive
+promotion. Read the settled pair and ordinary sibling through the selected
+Contract 9 generation.
 
 The fixture settles four groups, including a direct file and 24 five-component
 files totaling 55,305,035 bytes. It interrupts one streamed file and stops before

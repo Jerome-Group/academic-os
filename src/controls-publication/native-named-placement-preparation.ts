@@ -24,6 +24,7 @@ import type {
 } from "./generated/native-source-contract-1.js";
 import { requireInputBytes } from "./limits.js";
 import {
+  metadataSubtreeEncoding,
   type CopyOperation,
   depthThree,
   isPhysicalCopy,
@@ -35,7 +36,10 @@ import {
   subtreeOperations,
 } from "./native-named-placement-members.js";
 import { retainedNamedPlacementRoots } from "./native-named-placement-history.js";
-import { namedPlacementSourceMetadata } from "./native-named-placement-source-metadata.js";
+import {
+  namedPlacementSourceMetadata,
+  signedMetadata,
+} from "./native-named-placement-source-metadata.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import {
   parseBytes,
@@ -134,6 +138,7 @@ export type NamedPlacementPreparationInput = {
   templateAcceptance: Uint8Array;
   templateAcceptanceSha256: string;
   subtree?: boolean;
+  preservePairedSourceMetadata?: true;
   operationOrdinal: number;
   operationSha256: string;
   context: RuntimeContext;
@@ -152,7 +157,9 @@ export function checkNamedPlacementTemplate(
     !sha.test(input.operationSha256) ||
     !Number.isSafeInteger(input.operationOrdinal) ||
     input.operationOrdinal < 0 ||
-    Object.is(input.operationOrdinal, -0)
+    Object.is(input.operationOrdinal, -0) ||
+    (input.preservePairedSourceMetadata !== undefined &&
+      (input.preservePairedSourceMetadata !== true || input.subtree !== true))
   )
     refuse("invalid-controls", "Invalid named placement input.");
   const packet = parseArtifactPlanPacket(input.template);
@@ -492,7 +499,10 @@ export function deriveNamedPlacementPreparation(
           byteSha256: operation.source.byteSha256,
         },
       } satisfies NamedSubtreeMember;
-      if (metadata.kind === "quarantine-and-last-use") {
+      if (
+        metadata.kind === "quarantine-and-last-use" &&
+        !input.preservePairedSourceMetadata
+      ) {
         store.guard();
         throw new PublicationFailure({
           kind: "refused",
@@ -513,11 +523,22 @@ export function deriveNamedPlacementPreparation(
           ],
         });
       }
-      return memberBinding;
+      return { memberBinding, sourceMetadata: signedMetadata(metadata) };
     };
     const [first, ...rest] = planned.map(createMember);
     if (!first)
       refuse("unsupported-effect", "Named placement has no ordinary members.");
+    if (
+      input.preservePairedSourceMetadata &&
+      [first, ...rest].filter(
+        ({ sourceMetadata }) =>
+          sourceMetadata.kind === "quarantine-and-last-use",
+      ).length !== 1
+    )
+      refuse(
+        "unsupported-effect",
+        "Paired named placement requires exactly one sealed quarantine and last-use member.",
+      );
     requireNamedPlacementScaffold(store, candidate);
     store.guard();
     const common = {
@@ -541,22 +562,42 @@ export function deriveNamedPlacementPreparation(
       destinationRootClaimSha256: digest(candidate.admission.root),
       destinationExpectation: "unselected-top-level-slot-absent" as const,
     };
-    const binding: PlacementBinding = input.subtree
-      ? {
-          ...common,
-          encoding: subtreeEncoding,
-          destinationTop,
-          priorSettlementsSha256: digest(
-            prior.map(({ selection }) => selection),
-          ),
-          members: [first, ...rest],
-        }
-      : {
-          ...common,
-          ...first,
-          encoding: singletonEncoding,
-          destinationPath: depthThree(first.destinationPath),
-        };
+    let binding: PlacementBinding;
+    if (input.subtree) {
+      const subtree = {
+        ...common,
+        destinationTop,
+        priorSettlementsSha256: digest(prior.map(({ selection }) => selection)),
+      };
+      const pairedMember = ({
+        memberBinding,
+        sourceMetadata,
+      }: typeof first) => ({
+        ...memberBinding,
+        sourceMetadata,
+      });
+      binding = input.preservePairedSourceMetadata
+        ? {
+            ...subtree,
+            encoding: metadataSubtreeEncoding,
+            members: [pairedMember(first), ...rest.map(pairedMember)],
+          }
+        : {
+            ...subtree,
+            encoding: subtreeEncoding,
+            members: [
+              first.memberBinding,
+              ...rest.map(({ memberBinding }) => memberBinding),
+            ],
+          };
+    } else {
+      binding = {
+        ...common,
+        ...first.memberBinding,
+        encoding: singletonEncoding,
+        destinationPath: depthThree(first.memberBinding.destinationPath),
+      };
+    }
     if (!validatePlacementBinding(binding))
       refuse(
         "invalid-controls",

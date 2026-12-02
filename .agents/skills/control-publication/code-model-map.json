@@ -35,13 +35,13 @@
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "std::shared_ptr<Handle> privateDirectory",
           "symbolOccurrences": [218],
-          "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99"
+          "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535"
         },
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "#ifdef AOS_PUBLICATION_CATALOG_PROBE",
           "symbolOccurrences": [242],
-          "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99"
+          "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535"
         },
         {
           "path": "test/controls-publication/external-catalog.test.ts",
@@ -235,9 +235,9 @@
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "preflightRecord",
-          "symbolOccurrences": [572, 617],
-          "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-          "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6"
+          "symbolOccurrences": [577, 632],
+          "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+          "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878"
         }
       ],
       "checkpoints": [
@@ -287,16 +287,16 @@
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "load",
-          "symbolOccurrences": [671, 1379],
-          "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-          "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6"
+          "symbolOccurrences": [697, 1405],
+          "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+          "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878"
         },
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "openStore",
-          "symbolOccurrences": [1339],
-          "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-          "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6"
+          "symbolOccurrences": [1365],
+          "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+          "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878"
         },
         {
           "path": "src/controls-publication/owner.ts",
@@ -541,9 +541,9 @@
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "replaceSelector",
-          "symbolOccurrences": [1027],
-          "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-          "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900"
+          "symbolOccurrences": [1097],
+          "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+          "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6"
         }
       ],
       "checkpoints": [
@@ -601,9 +601,9 @@
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "replaceSelector",
-          "symbolOccurrences": [1027],
-          "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-          "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900"
+          "symbolOccurrences": [1097],
+          "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+          "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6"
         }
       ],
       "checkpoints": [
@@ -751,9 +751,9 @@
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "checkCompletion",
-          "symbolOccurrences": [273, 489, 520],
-          "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-          "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6"
+          "symbolOccurrences": [278, 494, 525],
+          "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+          "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878"
         },
         {
           "path": "src/controls-publication/replay-allocation.ts",
@@ -921,12 +921,12 @@
           "symbol": "identity",
           "symbolOccurrences": [
             34, 143, 164, 179, 189, 420, 435, 437, 442, 451, 464, 482, 487, 490,
-            497, 522, 549, 582, 586, 693, 700, 704, 743, 782, 833, 839, 844,
-            851, 858, 889, 892, 927, 939, 951, 969, 1012, 1046, 1047, 1072,
-            1074, 1080
+            497, 522, 549, 582, 586, 685, 692, 696, 749, 787, 817, 822, 827,
+            860, 880, 886, 891, 898, 905, 959, 962, 997, 1009, 1021, 1039, 1082,
+            1116, 1117, 1142, 1144, 1150
           ],
-          "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-          "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900"
+          "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+          "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6"
         }
       ],
       "checkpoints": [
@@ -971,16 +971,16 @@
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "readLedgerRecord",
-          "symbolOccurrences": [349, 371, 415],
-          "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-          "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6"
+          "symbolOccurrences": [354, 376, 420],
+          "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+          "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878"
         },
         {
           "path": "src/controls-publication/store.ts",
           "symbol": "readHistoryRow",
-          "symbolOccurrences": [142, 410],
-          "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-          "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6"
+          "symbolOccurrences": [147, 415],
+          "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+          "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878"
         },
         {
           "path": "src/controls-publication/native-replay-workspace.ts",
@@ -1028,8 +1028,8 @@
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "AcquisitionHeadroom acquisitionHeadroom",
           "symbolOccurrences": [344],
-          "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-          "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900"
+          "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+          "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6"
         },
         {
           "path": "src/controls-publication/native-source-plan.ts",
@@ -2582,23 +2582,23 @@
       {
         "path": "src/controls-publication/native-named-placement.ts",
         "symbol": "export function readSettledNamedPlacement",
-        "sha256": "1db28378d47e55c3e83699bfeb785b3debe8d88e5e10791a30898ce47a47b658",
-        "gitBlob": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
-        "symbolOccurrences": [143]
+        "sha256": "5c8fda79b2d55de608b689cc65d57bea103578335fe0ed6145b312d8517681e0",
+        "gitBlob": "12e09a908102343251f02bff3cba0e97c4cca042",
+        "symbolOccurrences": [149]
       },
       {
         "path": "src/controls-publication/native-named-placement.ts",
         "symbol": "export function namedPlacementSelectionsForCandidate",
-        "sha256": "1db28378d47e55c3e83699bfeb785b3debe8d88e5e10791a30898ce47a47b658",
-        "gitBlob": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
-        "symbolOccurrences": [67]
+        "sha256": "5c8fda79b2d55de608b689cc65d57bea103578335fe0ed6145b312d8517681e0",
+        "gitBlob": "12e09a908102343251f02bff3cba0e97c4cca042",
+        "symbolOccurrences": [72]
       },
       {
         "path": "src/controls-publication/native-named-placement-contract.ts",
         "symbol": "export function recheckNamedPlacementSubtree",
-        "sha256": "19527728785bc0168a846b8441b761675369795374f9491d7b061123e3d4bd41",
-        "gitBlob": "6c9462531a340b578905297bcd45cea9d053c9fa",
-        "symbolOccurrences": [550]
+        "sha256": "c6b06a07be7c8bb821c42be00eb5f4893056016361bc92c4477a2bd81b26f59c",
+        "gitBlob": "5911652f6ec525a70a180b5c4c48250aa1d4a84b",
+        "symbolOccurrences": [584]
       },
       {
         "path": "src/controls-publication/read-named-artifact-controls.ts",
@@ -2637,23 +2637,23 @@
       {
         "path": "src/controls-publication/native-named-placement.ts",
         "symbol": "export function readSettledPlacementMembers",
-        "sha256": "1db28378d47e55c3e83699bfeb785b3debe8d88e5e10791a30898ce47a47b658",
-        "gitBlob": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
-        "symbolOccurrences": [169]
+        "sha256": "5c8fda79b2d55de608b689cc65d57bea103578335fe0ed6145b312d8517681e0",
+        "gitBlob": "12e09a908102343251f02bff3cba0e97c4cca042",
+        "symbolOccurrences": [175]
       },
       {
         "path": "src/controls-publication/native-named-placement.ts",
         "symbol": "export function namedPlacementSelectionsForCandidate",
-        "sha256": "1db28378d47e55c3e83699bfeb785b3debe8d88e5e10791a30898ce47a47b658",
-        "gitBlob": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
-        "symbolOccurrences": [67]
+        "sha256": "5c8fda79b2d55de608b689cc65d57bea103578335fe0ed6145b312d8517681e0",
+        "gitBlob": "12e09a908102343251f02bff3cba0e97c4cca042",
+        "symbolOccurrences": [72]
       },
       {
         "path": "src/controls-publication/native-named-placement-contract.ts",
         "symbol": "export function recheckNamedPlacementSubtree",
-        "sha256": "19527728785bc0168a846b8441b761675369795374f9491d7b061123e3d4bd41",
-        "gitBlob": "6c9462531a340b578905297bcd45cea9d053c9fa",
-        "symbolOccurrences": [550]
+        "sha256": "c6b06a07be7c8bb821c42be00eb5f4893056016361bc92c4477a2bd81b26f59c",
+        "gitBlob": "5911652f6ec525a70a180b5c4c48250aa1d4a84b",
+        "symbolOccurrences": [584]
       },
       {
         "path": "src/controls-publication/read-named-artifact-controls.ts",
@@ -2692,29 +2692,29 @@
       {
         "path": "src/controls-publication/native-named-placement-members.ts",
         "symbol": "export function subtreeOperations",
-        "sha256": "1086875d51c52423d58395235152f2c87ce08fc34bfe886be3c43f9f24463bb9",
-        "gitBlob": "d1b8d6a4565676a89024bcf427a593bd069f17c1",
-        "symbolOccurrences": [143]
+        "sha256": "0532287d0af3a863bbbd56b7b59c29fdc6a6694fdf2f06246688bcf77b0e8d38",
+        "gitBlob": "47623cbd9be1b47f0e1b46ecbf7c9093ac3b0c1c",
+        "symbolOccurrences": [162]
       },
       {
         "path": "src/controls-publication/native-named-placement-contract.ts",
         "symbol": "export function verifyNamedPlacementSlot",
-        "sha256": "19527728785bc0168a846b8441b761675369795374f9491d7b061123e3d4bd41",
-        "gitBlob": "6c9462531a340b578905297bcd45cea9d053c9fa",
-        "symbolOccurrences": [435]
+        "sha256": "c6b06a07be7c8bb821c42be00eb5f4893056016361bc92c4477a2bd81b26f59c",
+        "gitBlob": "5911652f6ec525a70a180b5c4c48250aa1d4a84b",
+        "symbolOccurrences": [469]
       },
       {
         "path": "src/controls-publication/native/filesystem.cc",
         "symbol": "void copyNamedPlacementData",
-        "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-        "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900",
-        "symbolOccurrences": [676]
+        "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+        "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6",
+        "symbolOccurrences": [717]
       },
       {
         "path": "src/controls-publication/native/filesystem.cc",
         "symbol": "void requireNamedPlacementChildren",
-        "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-        "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900",
+        "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+        "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6",
         "symbolOccurrences": [453]
       },
       {
@@ -2727,9 +2727,9 @@
       {
         "path": "src/controls-publication/native-named-placement.ts",
         "symbol": "export function readSettledPlacementMembers",
-        "sha256": "1db28378d47e55c3e83699bfeb785b3debe8d88e5e10791a30898ce47a47b658",
-        "gitBlob": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
-        "symbolOccurrences": [169]
+        "sha256": "5c8fda79b2d55de608b689cc65d57bea103578335fe0ed6145b312d8517681e0",
+        "gitBlob": "12e09a908102343251f02bff3cba0e97c4cca042",
+        "symbolOccurrences": [175]
       },
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
@@ -2754,15 +2754,15 @@
       {
         "path": "src/controls-publication/native/filesystem.cc",
         "symbol": "static void requireNamedPlacementDonor",
-        "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-        "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900",
+        "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+        "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6",
         "symbolOccurrences": [611]
       },
       {
         "path": "src/controls-publication/native/filesystem.cc",
         "symbol": "static void requireDonorEpoch",
-        "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-        "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900",
+        "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+        "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6",
         "symbolOccurrences": [600]
       },
       {
@@ -2788,16 +2788,16 @@
       {
         "path": "src/controls-publication/native-named-placement-source-metadata.ts",
         "symbol": "export function readNamedPlacementSourceMetadata",
-        "sha256": "b37fb5fecd9c8d7c3c62e58aeb2a50081f59c8af8ca631bb7158bbc119423f75",
-        "gitBlob": "6d57f30d2044cfa4590b319c420294e4963fa375",
-        "symbolOccurrences": [72]
+        "sha256": "7c6f4ccc4d4924dd25999f449e9996ce4e4aa70aef2fcabca91266576087bf17",
+        "gitBlob": "3b595b63581987b809fe53359d5a61f20d496bcf",
+        "symbolOccurrences": [136]
       },
       {
         "path": "src/controls-publication/native-named-placement.ts",
         "symbol": "export function inspectNamedPlacementSourceMetadata",
-        "sha256": "1db28378d47e55c3e83699bfeb785b3debe8d88e5e10791a30898ce47a47b658",
-        "gitBlob": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
-        "symbolOccurrences": [854]
+        "sha256": "5c8fda79b2d55de608b689cc65d57bea103578335fe0ed6145b312d8517681e0",
+        "gitBlob": "12e09a908102343251f02bff3cba0e97c4cca042",
+        "symbolOccurrences": [951]
       },
       {
         "path": "test/controls-publication/native-named-placement-source-metadata.test.ts",
@@ -2815,23 +2815,23 @@
       {
         "path": "src/controls-publication/native-named-placement-members.ts",
         "symbol": "export function requireOrdinaryPlacementRuntime",
-        "sha256": "1086875d51c52423d58395235152f2c87ce08fc34bfe886be3c43f9f24463bb9",
-        "gitBlob": "d1b8d6a4565676a89024bcf427a593bd069f17c1",
-        "symbolOccurrences": [22]
+        "sha256": "0532287d0af3a863bbbd56b7b59c29fdc6a6694fdf2f06246688bcf77b0e8d38",
+        "gitBlob": "47623cbd9be1b47f0e1b46ecbf7c9093ac3b0c1c",
+        "symbolOccurrences": [27]
       },
       {
         "path": "src/controls-publication/native-named-placement-source-metadata.ts",
         "symbol": "function signedMetadata",
-        "sha256": "b37fb5fecd9c8d7c3c62e58aeb2a50081f59c8af8ca631bb7158bbc119423f75",
-        "gitBlob": "6d57f30d2044cfa4590b319c420294e4963fa375",
-        "symbolOccurrences": [55]
+        "sha256": "7c6f4ccc4d4924dd25999f449e9996ce4e4aa70aef2fcabca91266576087bf17",
+        "gitBlob": "3b595b63581987b809fe53359d5a61f20d496bcf",
+        "symbolOccurrences": [119]
       },
       {
         "path": "src/controls-publication/store.ts",
         "symbol": "preflightRecord(record: MixedRecord)",
-        "sha256": "d98c306e5774f049412702dc28b066c6dc480fe3c58971e910263e54a6ddc4ee",
-        "gitBlob": "07a6cc2c0345b4c2efcecfb8d011265f570720b6",
-        "symbolOccurrences": [572]
+        "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+        "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878",
+        "symbolOccurrences": [577]
       },
       {
         "path": "test/controls-publication/native-named-placement-source-metadata.test.ts",
@@ -2849,9 +2849,9 @@
       {
         "path": "src/controls-publication/native/filesystem.cc",
         "symbol": "size_t preserveFixtureNamedPlacementMetadata",
-        "sha256": "37531688764d51efc1867214512effe124dd322d0366caf1a5f264cf99a60b99",
-        "gitBlob": "0a3d59dfc95bc077bdb4dec8442afb637e7ae900",
-        "symbolOccurrences": [796]
+        "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+        "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6",
+        "symbolOccurrences": [933]
       },
       {
         "path": "test/controls-publication/native-named-placement-signed-metadata-probe.ts",
@@ -2866,6 +2866,61 @@
         "sha256": "e4b5532c6c7522d46ea6b5f29f39d2ce58ebce649c4d371a0dde6fbf17ab7264",
         "gitBlob": "d116f074bf44bb88be2ed453a451b2a5087ae6a9",
         "symbolOccurrences": [502]
+      }
+    ]
+  },
+  "explicitPairedPlacementNavigation": {
+    "productRevision": "7eabc1fca8f3e38afe14499cdb4c79585b23a106",
+    "scope": "Explicit paired selection binds the exact signed request and held source manifest. Existing staged claims, promotion, and settlement contain the paired file and ordinary siblings. The physical paired attributes are verified by the guarded runtime fixture.",
+    "references": [
+      {
+        "path": "src/controls-publication/native-named-placement-source-metadata.ts",
+        "symbol": "export function allowPairedNamedPlacementAppend",
+        "sha256": "7c6f4ccc4d4924dd25999f449e9996ce4e4aa70aef2fcabca91266576087bf17",
+        "gitBlob": "3b595b63581987b809fe53359d5a61f20d496bcf",
+        "symbolOccurrences": [36]
+      },
+      {
+        "path": "src/controls-publication/store.ts",
+        "symbol": "appendPairedNamedPlacement(",
+        "sha256": "bf8a5b51819f18924fa60e00a6744d36ab6e11f5a90a5efbbfef8a9af217c798",
+        "gitBlob": "5bb8fcea185d6e7173a534a4bc51a4274ecbb878",
+        "symbolOccurrences": [634]
+      },
+      {
+        "path": "src/controls-publication/native/filesystem.cc",
+        "symbol": "size_t stagePairedNamedPlacementFile",
+        "sha256": "b581b71622fe6c35e389682fb2556cc8eabaca46d2b4da4d52268a8386f10535",
+        "gitBlob": "3f55c900dbab4ac40028ef11c118911c79e4fbb6",
+        "symbolOccurrences": [922]
+      },
+      {
+        "path": "src/controls-publication/native-named-placement-contract.ts",
+        "symbol": "store.native.observePairedNamedPlacementFile",
+        "sha256": "c6b06a07be7c8bb821c42be00eb5f4893056016361bc92c4477a2bd81b26f59c",
+        "gitBlob": "5911652f6ec525a70a180b5c4c48250aa1d4a84b",
+        "symbolOccurrences": [434]
+      },
+      {
+        "path": "test/controls-publication/native-named-placement-paired-writer.test.ts",
+        "symbol": "const refusedLastUse = acceptMixed()",
+        "sha256": "f308ea1d7d0ec72df4fe5dca005f31356b2ee8db726e30dcf82850bd8c1fd18d",
+        "gitBlob": "da25e4f0916c5dfee7758d86e795c23451eaad9b",
+        "symbolOccurrences": [427]
+      },
+      {
+        "path": "test/controls-publication/native-named-placement-paired-writer.test.ts",
+        "symbol": "const promoted = retryMixed()",
+        "sha256": "f308ea1d7d0ec72df4fe5dca005f31356b2ee8db726e30dcf82850bd8c1fd18d",
+        "gitBlob": "da25e4f0916c5dfee7758d86e795c23451eaad9b",
+        "symbolOccurrences": [551]
+      },
+      {
+        "path": "test/controls-publication/native-named-placement-paired-writer.test.ts",
+        "symbol": "const pairedBundle: Contract9NamedArtifactBundle",
+        "sha256": "f308ea1d7d0ec72df4fe5dca005f31356b2ee8db726e30dcf82850bd8c1fd18d",
+        "gitBlob": "da25e4f0916c5dfee7758d86e795c23451eaad9b",
+        "symbolOccurrences": [611]
       }
     ]
   }

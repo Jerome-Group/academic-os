@@ -5,22 +5,86 @@ import type {
   NamedPlacementSourceMetadata,
 } from "./generated/native-named-placement-3.js";
 import type { ManifestEntry } from "./generated/native-source-contract-1.js";
-import { readNamedPlacementOperations } from "./native-named-placement-contract.js";
+import {
+  readNamedPlacementOperations,
+  verifyNamedPlacementApproval,
+} from "./native-named-placement-contract.js";
 import {
   metadataSubtreeEncoding,
   placementSourceLocations,
+  requirePairedPlacementProfile,
   singletonEncoding,
 } from "./native-named-placement-members.js";
 import {
   nativeIntent,
   readRetainedAdmissionManifest,
 } from "./native-source-reader.js";
+import { readInstalledNamedPlacementSigner } from "./native-source-policy.js";
 import type { PublicationStore } from "./store.js";
 
 const provenance = Buffer.from("com.apple.provenance").toString("base64");
 const quarantine = Buffer.from("com.apple.quarantine").toString("base64");
 const lastUse = Buffer.from("com.apple.lastuseddate#PS").toString("base64");
 const maximumQuarantineBytes = 4_096n;
+const appendToken = Symbol("paired named placement append");
+export type PairedPlacementAppend = { readonly [appendToken]: true };
+const verifiedAppends = new WeakMap<
+  PairedPlacementAppend,
+  { store: PublicationStore; intentSha256: string }
+>();
+
+export function allowPairedNamedPlacementAppend(
+  store: PublicationStore,
+  release: string,
+  intent: NamedPlacementIntent,
+  exclusionPaths: readonly string[],
+): PairedPlacementAppend {
+  const { binding } = intent;
+  requirePairedPlacementProfile(binding);
+  if (store.interval === null)
+    refuse(
+      "unsupported-effect",
+      "Paired placement requires a held single-pair write scope.",
+    );
+  const signer = readInstalledNamedPlacementSigner(store, exclusionPaths);
+  const { authority } = binding;
+  const candidate = store.recordByDigest(binding.destinationAdmissionSha256);
+  if (
+    authority.writerReleaseSha256 !== release ||
+    authority.registrationSha256 !== signer.registrationSha256 ||
+    authority.hostSha256 !== digest(store.anchor.host) ||
+    authority.ledgerClaimSha256 !== digest(store.ledgerClaim) ||
+    authority.namespaceClaimSha256 !== digest(store.namespaceClaim.namespace) ||
+    candidate?.kind !== "generated-candidate-admitted" ||
+    digest(candidate.root) !== binding.destinationRootClaimSha256 ||
+    !verifyNamedPlacementApproval({
+      intent,
+      expected: binding,
+      installedApprovalKey: signer.key,
+    })
+  )
+    refuse(
+      "evidence-mismatch",
+      "Paired placement lacks its exact installed approval.",
+    );
+  readNamedPlacementSourceMetadata(store, intent);
+  const permit = Object.freeze({ [appendToken]: true } as const);
+  verifiedAppends.set(permit, { store, intentSha256: digest(intent) });
+  return permit;
+}
+
+export function requirePairedNamedPlacementAppend(
+  store: PublicationStore,
+  intent: NamedPlacementIntent,
+  permit: PairedPlacementAppend,
+) {
+  const held = verifiedAppends.get(permit);
+  if (held?.store !== store || held.intentSha256 !== digest(intent))
+    refuse(
+      "evidence-mismatch",
+      "Paired placement append differs from its held approval.",
+    );
+}
 
 export function namedPlacementSourceMetadata(entry: ManifestEntry) {
   const required = entry.attributes.filter(
@@ -52,7 +116,7 @@ export function namedPlacementSourceMetadata(entry: ManifestEntry) {
   } as const;
 }
 
-function signedMetadata(
+export function signedMetadata(
   metadata: Exclude<
     ReturnType<typeof namedPlacementSourceMetadata>,
     { kind: "unsupported" }

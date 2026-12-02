@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
-    "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
+    "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
+    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -96,6 +96,24 @@
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
       "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b"
+    }
+  },
+  "canonicalContextConformanceApplicability": {
+    "baseRevision": "c7c740236011ac60904319a6244e4dc301066afc",
+    "productRevision": "af21fa9d23beee63a6f078103ddffa6d58200885",
+    "classification": "The normative Context exception applies to the complete native selection. Legacy and four-record requirements and YAML retirement retain their scope.",
+    "previousBindings": {
+      "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+    },
+    "currentBindings": {
+      "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
+      "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846"
+    },
+    "evidenceSha256": {
+      "guarded-compatibility.log": "d76dd55bb9b81c25dbea585a52a2680f4852946a3a5858ce55033ed90bba36cf",
+      "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca",
+      "guarded-context-cli.log": "d766458ad628ba93f2b9799ea554bfccadc17110277b17cfafc91b6ae2c7218e"
     }
   }
 }

@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
+    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -143,6 +143,22 @@
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
       "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b",
+      "module-verification-unchanged.sha256": "de30c043515b30e8bb6740d496a938cbd46a823b1a83fb7aec28a7a3677415ca"
+    }
+  },
+  "canonicalContextConformanceApplicability": {
+    "baseRevision": "c7c740236011ac60904319a6244e4dc301066afc",
+    "productRevision": "af21fa9d23beee63a6f078103ddffa6d58200885",
+    "classification": "The catalog advertises scoped Context conformance. The independent Module Verification release anchor and package remain byte-identical to the protected base.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846"
+    },
+    "evidenceSha256": {
+      "guarded-compatibility.log": "d76dd55bb9b81c25dbea585a52a2680f4852946a3a5858ce55033ed90bba36cf",
+      "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca",
       "module-verification-unchanged.sha256": "de30c043515b30e8bb6740d496a938cbd46a823b1a83fb7aec28a7a3677415ca"
     }
   }

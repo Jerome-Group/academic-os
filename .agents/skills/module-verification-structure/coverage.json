@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
-    "src/cli.ts": "91aa29a512c1375b7ccef6913750d0d569c914c9",
+    "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
     "src/controls/module-verification.ts": "a948ca287d09865ee75655fec25331052d4ccaa0",
     "src/module-verification/compile-command.ts": "0f845d15534a28af9bda55281e49ded074d00fb6",
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",

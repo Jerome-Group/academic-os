@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:academic-os:native-artifact-plan-acceptance:3",
+  "title": "NativeArtifactPlanAccepted",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 3
+    },
+    "kind": {
+      "const": "native-artifact-plan-accepted"
+    },
+    "approvalBinding": {
+      "$ref": "#/definitions/ApprovalBinding"
+    },
+    "approvalBindingSha256": {
+      "$ref": "#/definitions/Digest"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "approvalBinding",
+    "approvalBindingSha256"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "maxLength": 64
+    },
+    "ApprovalBinding": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "const": "academic-os-native-artifact-plan-approval/1"
+        },
+        "scope": {
+          "const": "isolated-genesis-acceptance-only"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "maxLength": 80
+        },
+        "releaseDigest": {
+          "$ref": "#/definitions/Digest"
+        },
+        "catalog": {
+          "type": "object",
+          "properties": {
+            "hostSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "ledgerClaimSha256": {
+              "$ref": "#/definitions/Digest"
+            }
+          },
+          "required": ["hostSha256", "ledgerClaimSha256"],
+          "additionalProperties": false
+        },
+        "packet": {
+          "type": "object",
+          "properties": {
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8388608
+            },
+            "byteSha256": {
+              "$ref": "#/definitions/Digest"
+            }
+          },
+          "required": ["byteLength", "byteSha256"],
+          "additionalProperties": false
+        },
+        "planVersion": {
+          "const": 2
+        },
+        "planSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "module": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "urn:academic-os:module-identity:1#/properties/module"
+            },
+            "code": {
+              "$ref": "urn:academic-os:module-identity:1#/properties/moduleCode"
+            }
+          },
+          "required": ["id", "code"],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "candidateId": {
+              "type": "string",
+              "pattern": "^native-[a-f0-9]{64}$",
+              "maxLength": 71
+            },
+            "admissionSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "receiptSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "copiedManifestSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "observationSha256": {
+              "$ref": "#/definitions/Digest"
+            }
+          },
+          "required": [
+            "candidateId",
+            "admissionSha256",
+            "receiptSha256",
+            "copiedManifestSha256",
+            "observationSha256"
+          ],
+          "additionalProperties": false
+        },
+        "destination": {
+          "type": "object",
+          "properties": {
+            "candidateId": {
+              "type": "string",
+              "pattern": "^candidate-[a-f0-9]{64}$",
+              "maxLength": 74
+            },
+            "admissionSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "observationSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "projectionSha256": {
+              "$ref": "#/definitions/Digest"
+            },
+            "expectedHeadSha256": {
+              "const": null
+            }
+          },
+          "required": [
+            "candidateId",
+            "admissionSha256",
+            "observationSha256",
+            "projectionSha256",
+            "expectedHeadSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "encoding",
+        "scope",
+        "requestId",
+        "releaseDigest",
+        "catalog",
+        "packet",
+        "planVersion",
+        "planSha256",
+        "module",
+        "source",
+        "destination"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

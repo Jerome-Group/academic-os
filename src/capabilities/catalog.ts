@@ -420,6 +420,24 @@ export const cliCapabilities: Capability[] = [
       "Emits a canonical unadmitted artifact migration plan. Version 2 includes reserved-control archive and exact-path retention dispositions. Exit 2 refuses incomplete, stale or unresolved inputs. Opens only the packet.",
   },
   {
+    ...cli("migration project-historical-controllers", [], [], null, [
+      "test/migration/historical-controller-projection-cli.test.ts",
+    ]),
+    implementation: "src/commands/migration-historical-controllers-command.ts",
+    invocation:
+      "node dist/src/cli.js migration project-historical-controllers --input <private-json> --input-sha256 <digest> --release-sha256 <digest> --acceptance-sha256 <digest> --json",
+    prerequisites: [
+      "complete built publication runtime with its checked release digest",
+      "independently sealed version 2 plan input, archival acceptance record and native source receipt",
+      "exact retained Definition, Profile and Curation bytes",
+    ],
+    reads: [
+      "one private packet and the current publication runtime closure",
+    ],
+    result:
+      "Private unadmitted controller projection with exact plan and archive byte bindings. Curation events await source and artifact custody. Shared preferences require independent evidence.",
+  },
+  {
     ...cli(
       "migration stage-textbook",
       ["private immutable staging bytes, intent and receipt"],

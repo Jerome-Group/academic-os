@@ -316,8 +316,9 @@ export async function inspectExternalCatalog(
         }
         if (role === "named-placement") {
           if (!namedPlacement) throw new Error("invalid-enrollment");
-          const { runEnrolledNamedPlacement } =
-            await import("./enrolled-named-placement.js");
+          const { runEnrolledNamedPlacement } = await import(
+            "./enrolled-named-placement.js"
+          );
           const result = await runEnrolledNamedPlacement({
             ...namedPlacement,
             binding,
@@ -329,8 +330,9 @@ export async function inspectExternalCatalog(
           return result;
         }
         if (role === "genesis") {
-          const { runEnrolledGeneratedCandidate } =
-            await import("./enrolled-generated-candidate.js");
+          const { runEnrolledGeneratedCandidate } = await import(
+            "./enrolled-generated-candidate.js"
+          );
           const result = await runEnrolledGeneratedCandidate({
             binding,
             lease: lock,
@@ -342,8 +344,9 @@ export async function inspectExternalCatalog(
           return result;
         }
         if (role === "acquisition-plan" || role === "acquisition") {
-          const { planEnrolledNativeSource } =
-            await import("./enrolled-native-plan.js");
+          const { planEnrolledNativeSource } = await import(
+            "./enrolled-native-plan.js"
+          );
           const result = await planEnrolledNativeSource({
             binding,
             lock,
@@ -355,8 +358,9 @@ export async function inspectExternalCatalog(
           return result;
         }
         if (role === "policy-plan" || role === "policy") {
-          const { planOrInstallEnrolledPolicy } =
-            await import("./enrolled-source-policy.js");
+          const { planOrInstallEnrolledPolicy } = await import(
+            "./enrolled-source-policy.js"
+          );
           const result = await planOrInstallEnrolledPolicy({
             binding,
             lease: lock,
@@ -368,8 +372,9 @@ export async function inspectExternalCatalog(
           await requireBackedImage(enrollment);
           return result;
         }
-        const { observeOrBootstrapCatalog } =
-          await import("./external-catalog-bootstrap.js");
+        const { observeOrBootstrapCatalog } = await import(
+          "./external-catalog-bootstrap.js"
+        );
         const result = await observeOrBootstrapCatalog({
           binding,
           lease: lock,

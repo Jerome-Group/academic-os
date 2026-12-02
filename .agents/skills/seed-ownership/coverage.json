@@ -109,9 +109,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "69a27d81ce9c35847da672c9f2f60d9cb99582fe",
-    "scope": "Current exact guarded Seed, journal, repair and Curation proof",
-    "resultsSha256": "bb55eab626dabfad8ae3e1a028f6bb2a5bcdbd3cc28ee02a1edba8e32f718be1",
+    "productRevision": "81631fd8448d3f86a6d5d9d2ca9a44d8a3bb7b20",
+    "scope": "Current exact guarded Seed, journal, repair and Curation proof. These guarded source bytes also match the current maintenance candidate; the distinct complete Full result retains its compiled-stage failures.",
+    "resultsSha256": "81c74920410a8b7757c18e0579f74d1eb4934014d44af570ea95060ca8d1333c",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,
@@ -155,7 +155,7 @@
       "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
+      "scripts/build-control-publication-native.mjs": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
@@ -382,6 +382,32 @@
     },
     "currentBindings": {
       "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf"
+    }
+  },
+  "formattingApplicability": {
+    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
+    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
+    "bindings": {
+      "scripts/build-control-publication-native.mjs": {
+        "before": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
+        "after": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
+        "algorithm": "sha256"
+      }
+    },
+    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b",
+    "predecessorGuardedRun": {
+      "productRevision": "69a27d81ce9c35847da672c9f2f60d9cb99582fe",
+      "resultsSha256": "bb55eab626dabfad8ae3e1a028f6bb2a5bcdbd3cc28ee02a1edba8e32f718be1",
+      "coverageGitBlob": "06b5ee322cbaf506dbfe1b0eb189fd2506487a2b",
+      "guardedRunSha256": "5c2aa17ee4c77ede3fd9fa8b3a6ee378328d38f5ecf7f191f5df5ebfefa16620"
+    },
+    "currentOrdinaryFull": {
+      "outcome": "failed",
+      "privateResultSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
+      "failedStage": "rule-coverage:check",
+      "guardedStage": "passed",
+      "guardedSourceCount": 162,
+      "guardedSourceBytesEqualCurrentCandidate": true
     }
   }
 }

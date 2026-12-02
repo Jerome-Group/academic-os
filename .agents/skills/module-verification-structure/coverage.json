@@ -29,7 +29,7 @@
     "src/commands/module-verification-acquisition.ts": "8bb546b72da26786cd4ea44e44e86da0d4e47f5c",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
     "src/controls-publication/native-source-reader.ts": "d3ee9b585c07ad5ee0c2985faea0f3094a85f7a8",
-    "src/controls-publication/owner.ts": "3efc0080a7ba36252ff1e394795a21b45c6143fd",
+    "src/controls-publication/owner.ts": "495dbb3003619531aad20d88b3bf6c84b462afe9",
     "src/controls-publication/verification-acquisition.ts": "fc51a4f39ad41105b14274fce7dc8a8792b54ce1",
     "src/module-verification/templates/acquired-scope.template.md": "06252a56259910c3f8d67808bffd94662fcf7266",
     "src/module-verification/templates/synthetic-scope.template.md": "959a06623ccc421ebe11094376bcaec10b873c7d",
@@ -38,8 +38,8 @@
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
     "src/controls-publication/native-named-placement.ts": "a3c71c21dae39969365816d888918f8ac4fa946a",
     "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
-    "test/controls-publication/native-named-placement-preparation.test.ts": "a4222622894f6b1e56bfbde97165e19ed54bd0a9",
-    "src/controls-publication/native-named-placement-members.ts": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb",
+    "test/controls-publication/native-named-placement-preparation.test.ts": "c6353e4968b90b53185a63bfe855ccae95296c6b",
+    "src/controls-publication/native-named-placement-members.ts": "97a7172e7bfcce5083fb9c342887707e7e76ca8f",
     "src/commands/module-verification-enrolled-entry.ts": "40287889f0e039f7907b929ead43bf73173221d6",
     "src/commands/module-verification-qualified-admission.ts": "328e93ada2f39365a0423834f4274657f1f13c96",
     "src/module-verification/templates/candidate-AGENTS.template.md": "5c08699af9013e5189e3735f4f2f67d13ef1f565"
@@ -354,5 +354,60 @@
     },
     "privateCompiledEvidenceSha256": "54207ebe5117fd18abd13ecfd817b7c7e9b95c00c0c5caf98a70da394ca38065",
     "privateFormalReplaySha256": "61b5b7eb5fca0bfe5ea6b82dc8b13af2990c9d6c47f6d0b2f0607143abbd2b1d"
+  },
+  "formattingApplicability": {
+    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
+    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
+    "bindings": {
+      "src/controls-publication/owner.ts": {
+        "before": "3efc0080a7ba36252ff1e394795a21b45c6143fd",
+        "after": "495dbb3003619531aad20d88b3bf6c84b462afe9",
+        "algorithm": "gitBlob"
+      },
+      "src/controls-publication/native-named-placement-members.ts": {
+        "before": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb",
+        "after": "97a7172e7bfcce5083fb9c342887707e7e76ca8f",
+        "algorithm": "gitBlob"
+      }
+    },
+    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b"
+  },
+  "namedPlacementIntegrationBudgetApplicability": {
+    "productRevision": "f9f5ec936ad0e0cad9ba74c7aab8c843c6ad1a27",
+    "classification": "Only the sequential integration parent budget changes from 600 to 900 seconds. Assertions, individual process deadlines, skip conditions and the 45-minute Full compiled-stage bound are unchanged. The complete ordinary focused file, including the final selected-subtree compilation, passed with Node 24. Native state transitions and runtime bytes are unchanged.",
+    "bindings": {
+      "test/controls-publication/native-named-placement-preparation.test.ts": {
+        "before": "a4222622894f6b1e56bfbde97165e19ed54bd0a9",
+        "after": "c6353e4968b90b53185a63bfe855ccae95296c6b",
+        "algorithm": "gitBlob"
+      }
+    },
+    "originalFullOutcome": "failed",
+    "privateOriginalFullSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
+    "currentFocusedOutcome": "passed",
+    "privateFocusedEvidence": {
+      "counts": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "elapsedMs": 508269.604,
+      "byteLength": 995,
+      "byteSha256": "32986c3d6687df31703ad46360b47fcde701a9650267d7ddc1b8cba1f5c91407"
+    },
+    "privateCrossVolumeRepairEvidence": {
+      "counts": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "elapsedMs": 2931.801167,
+      "byteLength": 461,
+      "byteSha256": "f04e628b443b17ba014cab6f3a4eca0ba8b01c0d4c83b8eb3afed25722de4129"
+    }
   }
 }

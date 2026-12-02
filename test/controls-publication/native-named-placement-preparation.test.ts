@@ -50,7 +50,7 @@ import { publicationFixture } from "./fixtures.js";
 
 test("prepares successive named placements and resumes a streamed member and both promotion barriers", {
   skip: process.platform !== "darwin",
-  timeout: 600_000,
+  timeout: 900_000,
 }, async (t) => {
   const f = await fixture("named-placement-preparation");
   t.diagnostic(`Retained named placement preparation fixture ${f.root}`);

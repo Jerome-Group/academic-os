@@ -63,7 +63,10 @@ type OwnerInput<T> = {
   existingOnly?: true;
   requestId?: string;
   family?:
-    "host-deployment" | "native-policy" | "native-copy" | "named-placement";
+    | "host-deployment"
+    | "native-policy"
+    | "native-copy"
+    | "named-placement";
   requestKind?: RequestKind;
   completed?: (store: PublicationStore, releaseDigest: string) => T | undefined;
   prepare?: (
@@ -292,7 +295,10 @@ export interface EnrolledPolicyOwner {
 }
 
 type EnrolledPolicyAction =
-  "registration" | "registered-deployment" | "source-policy" | "signer";
+  | "registration"
+  | "registered-deployment"
+  | "source-policy"
+  | "signer";
 
 export function enrolledPolicyOwner(
   owner: EnrolledPolicyOwner | undefined,

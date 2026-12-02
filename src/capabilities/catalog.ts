@@ -22,6 +22,14 @@ const publicationCliArguments = {
   "inspect-candidate":
     "--candidate <candidate-id> [--generation <generation-id>]",
 };
+const namedPlacementPreparationArguments =
+  "--request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree [--preserve-paired-source-metadata]]";
+const namedPlacementCliArguments = {
+  prepare: namedPlacementPreparationArguments,
+  apply: `${namedPlacementPreparationArguments} --approval <private-json>`,
+  retry: "--request <id> [--preserve-paired-source-metadata]",
+  inspect: "--request <id> --settlement-sha256 <digest> [--source-metadata]",
+};
 const nativeSourceCommands = {
   "create-native-source": "--request <request-id> --source-key <source-key>",
   "retry-native-source": "--request <request-id>",
@@ -427,8 +435,10 @@ export const cliCapabilities: Capability[] = [
       "test/controls-publication/native-named-placement-source-metadata.test.ts",
       "test/controls-publication/native-named-placement-paired-writer.test.ts",
     ]),
-    invocation:
-      "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree [--preserve-paired-source-metadata]] --json",
+    invocation: `node dist/src/cli.js controls prepare-named-placement ${namedPlacementCliArguments.prepare} --json`,
+    usage: [
+      `Usage: academic-os controls prepare-named-placement ${namedPlacementCliArguments.prepare} [--json]`,
+    ],
     implementation: "src/controls-publication/command.ts",
     prerequisites: [
       buildPrerequisite,
@@ -455,8 +465,10 @@ export const cliCapabilities: Capability[] = [
         "test/controls-publication/native-named-placement-paired-writer.test.ts",
       ],
     ),
-    invocation:
-      "node dist/src/cli.js controls apply-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> [--subtree [--preserve-paired-source-metadata]] --approval <private-json> --json",
+    invocation: `node dist/src/cli.js controls apply-named-placement ${namedPlacementCliArguments.apply} --json`,
+    usage: [
+      `Usage: academic-os controls apply-named-placement ${namedPlacementCliArguments.apply} [--json]`,
+    ],
     implementation:
       "src/controls-publication/native-named-placement-command.ts",
     prerequisites: [
@@ -482,7 +494,10 @@ export const cliCapabilities: Capability[] = [
         "test/controls-publication/native-named-placement-paired-writer.test.ts",
       ],
     ),
-    invocation: `node dist/src/cli.js controls ${operation}-named-placement --request <id>${operation === "inspect" ? " --settlement-sha256 <digest> [--source-metadata]" : " [--preserve-paired-source-metadata]"} --json`,
+    invocation: `node dist/src/cli.js controls ${operation}-named-placement ${namedPlacementCliArguments[operation]} --json`,
+    usage: [
+      `Usage: academic-os controls ${operation}-named-placement ${namedPlacementCliArguments[operation]} [--json]`,
+    ],
     implementation:
       "src/controls-publication/native-named-placement-command.ts",
     prerequisites: [
@@ -1665,14 +1680,20 @@ export function capabilityIndex() {
         "registered catalog, admitted candidate and exact settlement prefix",
       ],
       reads: ["pinned generation bundle, selected head and owned ledger"],
-      writes: mutates ? ["initial private Contract 9 generation and receipt"] : [],
+      writes: mutates
+        ? ["initial private Contract 9 generation and receipt"]
+        : [],
       riskFlags: mutates ? ["writes-private-generated-controls"] : [],
-      preview: mutates ? "controls inspect-enrolled-contract9-generation" : null,
-      implementation: "src/controls-publication/enrolled-generated-publication.ts",
+      preview: mutates
+        ? "controls inspect-enrolled-contract9-generation"
+        : null,
+      implementation:
+        "src/controls-publication/enrolled-generated-publication.ts",
       tests: ["test/controls-publication/contract9-generated-genesis.test.ts"],
       status: "supported",
       health: "not-observed",
-      result: "Publishes or inspects the fixed initial generation using the ordinary publication owner.",
+      result:
+        "Publishes or inspects the fixed initial generation using the ordinary publication owner.",
     });
   }
   for (const action of [
@@ -1688,7 +1709,9 @@ export function capabilityIndex() {
         "separate installed Verification role bound to the selected generation",
         "exact registered catalog and private Verification evidence owner",
       ],
-      reads: ["current selected controls, physical placement custody and exact Verification release"],
+      reads: [
+        "current selected controls, physical placement custody and exact Verification release",
+      ],
       writes: runsChecks ? ["owned private Verification run evidence"] : [],
       riskFlags: runsChecks ? ["writes-verification-evidence"] : [],
       preview: runsChecks ? "controls compile-enrolled-verification" : null,
@@ -1699,7 +1722,8 @@ export function capabilityIndex() {
       ],
       status: "supported",
       health: "not-observed",
-      result: "Qualifies the fixed selection through a read-only catalog and compiles or runs its Verification kit.",
+      result:
+        "Qualifies the fixed selection through a read-only catalog and compiles or runs its Verification kit.",
     });
   }
   actions.push({

@@ -11,7 +11,8 @@ import type {
   SubtreeMemberPath,
 } from "./generated/native-named-placement-3.js";
 export type NamedPlacementMember =
-  NamedSubtreeMember | NamedMetadataSubtreeMember;
+  | NamedSubtreeMember
+  | NamedMetadataSubtreeMember;
 
 const ordinary = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,126}[A-Za-z0-9_-])?$/u;
 const maximumMembers = 1024;

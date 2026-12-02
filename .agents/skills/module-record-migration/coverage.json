@@ -11,7 +11,7 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "99277507508463ed402bfd1400304ddc32cdc5a9",
-    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -281,6 +281,21 @@
       "models/archived-context/tlc.out": "4917c85d6bc0e269cc9f1945f132d37eef33a8e5cb02e1395a3131020a60c2fd",
       "models/archived-context-ignore-definition/tlc.out": "452b8f08a30c7799f85abae630c315e83320c8882eee54c4f1d8106bc9e7092c",
       "models/archived-context-ignore-proposal/tlc.out": "3fa1f677f74428be7b72baa97b9320099e92d222f19ad8825107e933977b1e58"
+    }
+  },
+  "initialGeneratedContract9Applicability": {
+    "baseRevision": "dff1aa16524c2b4522917289a135bc9965904507",
+    "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
+    "classification": "The discovery change describes a generation publication mode for generated candidates. Migration source, authority and workflow are unchanged.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+    },
+    "evidenceSha256": {
+      "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
+      "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b"
     }
   }
 }

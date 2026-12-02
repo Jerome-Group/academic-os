@@ -1555,16 +1555,16 @@
       {
         "path": "src/controls-publication/bundle.ts",
         "symbol": "decodeData",
-        "sha256": "afad8769837f8ee0764ed918f61cf35a93b11669c81974ed72cda630253f7900",
-        "gitBlob": "b05f4d0179fe0f8cc32ace99bc57ded68a4da6ad",
-        "symbolOccurrences": [63, 181, 233]
+        "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
+        "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
+        "symbolOccurrences": [66, 195, 258]
       },
       {
         "path": "src/controls-publication/publication-plan.ts",
         "symbol": "validateControlTransition",
-        "sha256": "7f96e4f073c4ac5c981939729537a795f89faa8d0b973a477d0527881b6543d0",
-        "gitBlob": "3aa4e0a2b2184a5e047b60472d1817c610062430",
-        "symbolOccurrences": [1, 85]
+        "sha256": "eaebb55928799ae7c4ca10cc2616d679beb9739305d7b2e749a8a336433ddd1f",
+        "gitBlob": "fa2df364b1ddd794154c879b31007799b9afd346",
+        "symbolOccurrences": [1, 90]
       },
       {
         "path": "src/controls/generated/supported-controls.ts",
@@ -1796,9 +1796,42 @@
       {
         "path": "test/controls-publication/publication.test.ts",
         "symbol": "refuses a valid Contract 9 predecessor",
-        "sha256": "02d2fa9afc9242cc759436db999d9e7afb1ea330575e4d66013a308173027d34",
-        "gitBlob": "85054a023cb8a66e42d1dbe6ddb7041eac78caa7",
+        "sha256": "3b5bbd7816a293911787b3e15b53cb450d2344b5c1c0e7085c0e30494337f0e0",
+        "gitBlob": "7d0488640786521ec345fb91680118286c82ec68",
         "symbolOccurrences": [55]
+      }
+    ]
+  },
+  "initialGeneratedContract9Applicability": {
+    "scope": "Closed generated bundle versions, the exact initial Contract 9 expectation, the canonical selector and the existing owner plan boundary.",
+    "source": [
+      {
+        "path": "src/controls-publication/bundle.ts",
+        "symbol": "function requireGeneratedBundleExpectedHead",
+        "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
+        "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
+        "symbolOccurrences": [166]
+      },
+      {
+        "path": "src/controls-publication/bundle.ts",
+        "symbol": "const head: CanonicalModuleHead",
+        "sha256": "a66bc56e71af906a3424d29314f82edc1f23570d2871d269e24bc8d222db541e",
+        "gitBlob": "a33101640367664eb36e8a94fac9ec4083bfd953",
+        "symbolOccurrences": [211]
+      },
+      {
+        "path": "src/controls-publication/publication-plan.ts",
+        "symbol": "store.preflightRecord(plan)",
+        "sha256": "eaebb55928799ae7c4ca10cc2616d679beb9739305d7b2e749a8a336433ddd1f",
+        "gitBlob": "fa2df364b1ddd794154c879b31007799b9afd346",
+        "symbolOccurrences": [127]
+      },
+      {
+        "path": "test/controls-publication/contract9-generated-genesis.test.ts",
+        "symbol": "publishes and cold-replays an initial Contract 9 generation",
+        "sha256": "b048046f5a236e3283a8e7753a3cbbdbb906afe13ded80e782945c3fd3b24ff2",
+        "gitBlob": "1fb659a561a8e96ceaeb1d81e964f17d6fd7dbc4",
+        "symbolOccurrences": [22]
       }
     ]
   }

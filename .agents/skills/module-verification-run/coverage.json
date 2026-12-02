@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -128,6 +128,22 @@
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
       "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc",
       "module-verification-unchanged.sha256": "93221c28668947e0026b8dea237046f6859333fe8c864c2e08b3bba5aa79f7e2"
+    }
+  },
+  "initialGeneratedContract9Applicability": {
+    "baseRevision": "dff1aa16524c2b4522917289a135bc9965904507",
+    "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
+    "classification": "Publication discovery now describes initial generated Contract 9. The independent Module Verification release anchor and package remain byte-identical to the protected base.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+    },
+    "evidenceSha256": {
+      "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
+      "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b",
+      "module-verification-unchanged.sha256": "de30c043515b30e8bb6740d496a938cbd46a823b1a83fb7aec28a7a3677415ca"
     }
   }
 }

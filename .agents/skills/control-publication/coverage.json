@@ -1039,9 +1039,7 @@
   "canonicalDefinitionPreviewMaintenance": {
     "baseRevision": "0c6e5b8b64598f614d9cff7fbbebc7e64832e8ce",
     "productRevision": "5ab9ba539af8270a343daaecc8d1b6d847139ffc",
-    "coveredChanges": [
-      "src/capabilities/catalog.ts"
-    ],
+    "coveredChanges": ["src/capabilities/catalog.ts"],
     "previousSourceHashes": {
       "src/capabilities/catalog.ts": "a65bd130b4a5843929b732d21416814621b820bf29ee8b9324dc64e567e347d3"
     },

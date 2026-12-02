@@ -26,12 +26,17 @@ import { verify } from "node:crypto";
 import { withPublicationOwner } from ${entry("owner.js")};
 import { readInstalledNamedPlacementSigner } from ${entry("native-source-policy.js")};
 const signature = ${JSON.stringify(signature ?? "")};
+const exclusionPaths = [${JSON.stringify(join(f.root, "inputs"))}];
 const result = await withPublicationOwner({
   mutate: false,
-  context: { exclusionPaths: [] },
+  context: { exclusionPaths },
   run(store) {
-    const { key, ...authority } = readInstalledNamedPlacementSigner(store);
-    return { kind: "installed-signer", ...authority, verified: verify(null,
+    const { key, ...authority } = readInstalledNamedPlacementSigner(store, exclusionPaths);
+    const roots = store.native.describeExclusionRoots(store.anchor);
+    if (roots.kind !== "ok") throw new Error("Missing verified exclusions.");
+    const excludesCallerRoot = roots.value.roots.some(({locatorBase64}) =>
+      locatorBase64 === Buffer.from(exclusionPaths[0]).toString("base64"));
+    return { kind: "installed-signer", ...authority, excludesCallerRoot, verified: verify(null,
       Buffer.from("synthetic named placement"), key, Buffer.from(signature, "base64")) };
   },
 });
@@ -80,6 +85,7 @@ process.stdout.write(JSON.stringify(result));
     kind: "installed-signer",
     approvalKeySha256: first.sha,
     registrationSha256: installedDigest,
+    excludesCallerRoot: true,
     verified: true,
   });
   const repeated = await f.run("register", firstRequest);
@@ -109,8 +115,12 @@ process.stdout.write(JSON.stringify(result));
     kind: "installed-signer",
     approvalKeySha256: next.sha,
     registrationSha256: rotated.value.registrationDigest,
+    excludesCallerRoot: true,
     verified: false,
   });
   assert.equal(checked(observe(next.signature)).verified, true);
+  const old = await f.run("register", firstRequest);
+  assert.equal(old.status, 0, JSON.stringify(old.value));
+  assert.deepEqual(old.value, installed.value);
   assert.deepEqual(await readFile(f.ledger), rotatedLedger);
 });

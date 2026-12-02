@@ -103,7 +103,36 @@ function installedRegistration(store: PublicationStore): {
   };
 }
 
-export function readInstalledNamedPlacementSigner(store: PublicationStore) {
+function bindDeploymentExclusions(
+  store: PublicationStore,
+  fresh: ReturnType<typeof observeHostDeployment>,
+  additionalExclusions: readonly string[],
+): void {
+  const runtimeExclusions = new Map(
+    fresh.requiredPaths.map((path) => [
+      Buffer.from(path).toString("base64"),
+      path,
+    ]),
+  );
+  for (const path of additionalExclusions) {
+    const bytes = Buffer.from(path);
+    runtimeExclusions.set(bytes.toString("base64"), bytes);
+  }
+  store.exclusions =
+    runtimeExclusions.size === fresh.requiredPaths.length
+      ? fresh.exclusions
+      : nativeValue(
+          store.native.observeExclusionRoots({
+            anchor: store.anchor,
+            requiredRepositoryAndSourcePaths: [...runtimeExclusions.values()],
+          }),
+        );
+}
+
+export function readInstalledNamedPlacementSigner(
+  store: PublicationStore,
+  additionalExclusions: readonly string[],
+) {
   return store.withReadHandles(() => {
     const installed = installedRegistration(store);
     const pin = installed.registration.namedPlacementApprovalSpkiHex;
@@ -116,13 +145,7 @@ export function readInstalledNamedPlacementSigner(store: PublicationStore) {
     });
     if (digest(fresh.registration) !== installed.blob.sha256)
       refuse("root-replaced", "Claimed named placement deployment changed.");
-    nativeValue(
-      store.native.requirePrivateLocalNonoverlap({
-        anchor: store.anchor,
-        namespace: store.namespace,
-        exclusions: fresh.exclusions,
-      }),
-    );
+    bindDeploymentExclusions(store, fresh, additionalExclusions);
     const bytes = Buffer.from(pin, "hex");
     const key = createPublicKey({ key: bytes, type: "spki", format: "der" });
     if (
@@ -240,25 +263,7 @@ export function readInstalledSource(
       "root-replaced",
       "Claimed deployment inputs or authoritative exclusions changed.",
     );
-  const runtimeExclusions = new Map(
-    fresh.requiredPaths.map((path) => [
-      Buffer.from(path).toString("base64"),
-      path,
-    ]),
-  );
-  for (const path of additionalExclusions) {
-    const bytes = Buffer.from(path);
-    runtimeExclusions.set(bytes.toString("base64"), bytes);
-  }
-  store.exclusions =
-    runtimeExclusions.size === fresh.requiredPaths.length
-      ? fresh.exclusions
-      : nativeValue(
-          store.native.observeExclusionRoots({
-            anchor: store.anchor,
-            requiredRepositoryAndSourcePaths: [...runtimeExclusions.values()],
-          }),
-        );
+  bindDeploymentExclusions(store, fresh, additionalExclusions);
   const slots = nativeValue(
     store.native.observePolicySlots({
       anchor: store.anchor,

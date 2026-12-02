@@ -422,20 +422,23 @@ export const cliCapabilities: Capability[] = [
   {
     ...cli("migration project-historical-controllers", [], [], null, [
       "test/migration/historical-controller-projection-cli.test.ts",
+      "test/migration/historical-archive-evidence-join-cli.test.ts",
     ]),
     implementation: "src/commands/migration-historical-controllers-command.ts",
     invocation:
-      "node dist/src/cli.js migration project-historical-controllers --input <private-json> --input-sha256 <digest> --release-sha256 <digest> --acceptance-sha256 <digest> --json",
+      "node dist/src/cli.js migration project-historical-controllers --input <private-json> --input-sha256 <digest> --release-sha256 <digest> --acceptance-sha256 <digest> [--governing-pin-sha256 <digest>] --json",
     prerequisites: [
       "complete built publication runtime with its checked release digest",
       "independently sealed version 2 plan input, archival acceptance record and native source receipt",
       "exact retained Definition, Profile and Curation bytes",
+      "joined mode also requires the exact governing shared Preferences pin and archived local-overlay absence",
     ],
     reads: [
       "one private packet and the current publication runtime closure",
+      "joined mode also reads the governing seed template",
     ],
     result:
-      "Private unadmitted controller projection with exact plan and archive byte bindings. Curation events await source and artifact custody. Shared preferences require independent evidence.",
+      "Private unadmitted controller projection with exact plan and archive byte bindings. Curation events await source and artifact custody. The optional join binds independently qualified shared Preferences, one combined Evidence control and exact retained-original dependencies to the same archive.",
   },
   {
     ...cli("migration project-historical-preferences", [], [], null, [

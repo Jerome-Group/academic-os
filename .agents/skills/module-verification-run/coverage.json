@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -96,6 +96,22 @@
     "evidenceSha256": {
       "guarded-compiler.log": "94390f54fbc0efe4048645a85d5632a3ae4b0ff4c8215eb367f1fa9e96a76d1c",
       "module-verification-release.json": "e240868d79dd30358e78170c246e27edbca85724d48c2d03951e03ddbb196782"
+    }
+  },
+  "historicalArchiveEvidenceJoinApplicability": {
+    "baseRevision": "2b4574d116bf8ac17c78ae856a351a1919bddfc3",
+    "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
+    "classification": "The checked catalog describes the optional archive join. The Module Verification package and runner are byte-identical to protected main.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+    },
+    "evidenceSha256": {
+      "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
+      "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0",
+      "module-verification-unchanged.sha256": "93221c28668947e0026b8dea237046f6859333fe8c864c2e08b3bba5aa79f7e2"
     }
   }
 }

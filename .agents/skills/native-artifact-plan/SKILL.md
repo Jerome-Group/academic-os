@@ -68,3 +68,11 @@ Run `HistoricalPreferencesProjection.tla` with `historical-preferences.cfg` and 
 matching view. The ignore-overlay configuration must violate `RequiresOverlayAbsence`.
 Replay with the guarded synthetic local overlay. The five-gate model abstracts byte and
 release checks, the closed archive, overlay path equivalence, and the closing read.
+
+### Joined archive evidence
+
+Use the [joined archive evidence command](../verify/features/native-artifact-plan.md#joined-archive-evidence)
+to exercise the closed single-packet controller and shared Preferences join. In
+the compiled fixture, read back every Evidence ID against its exact retained
+bytes and require a borrowed acceptance, changed pin and local overlay to refuse.
+Keep the exact archived repeat and dependency checks in private evidence.

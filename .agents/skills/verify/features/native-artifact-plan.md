@@ -74,3 +74,16 @@ in the accepted archive.
 Check the SHA-256 bundle version, unknown historical observation date, and two logical
 dependencies at one content-addressed path. Compare repeated output byte for byte, then
 verify the archived inputs and governing pin again. Keep the private projection unadmitted.
+
+### Joined archive evidence
+
+Add `--governing-pin-sha256 <digest>` to `migration project-historical-controllers`
+and add `pinBase64` to the same sealed archive packet. The command reads the governing
+seed template before and after the projection. Both projections must agree on the
+exact accepted lineage, Module identity and runtime release.
+
+Read back one Evidence control, the exact retained-original dependencies for Definition,
+Profile, Curation and the shared pin, and the separate shared Preferences dependency.
+Require an unadmitted result, zero effects and byte-identical repetition. Exercise
+refusals for a borrowed acceptance, changed pin bytes and a local overlay. Curation
+event custody and Context qualification remain separate.

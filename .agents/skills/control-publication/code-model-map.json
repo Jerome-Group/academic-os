@@ -293,14 +293,14 @@
         {
           "path": "src/controls-publication/native/filesystem.cc",
           "symbol": "static std::vector<std::unique_ptr<Descriptor>> openNamedPlacementEndpoints(",
-          "symbolOccurrences": [768],
-          "sha256": "48f186ce68942d1154a4462b5476b8a42ddec85368ac0287a1c3976e29718f4b"
+          "symbolOccurrences": [780],
+          "sha256": "4ec24a286f0a049a710bc8ca958ec5935b72f77f657d03da310c08862b0acff3"
         },
         {
           "path": "src/controls-publication/native/catalog-lock.cc",
           "symbol": "events != AOS_PUBLICATION_CATALOG_NATIVE_LEDGER_EVENTS",
-          "symbolOccurrences": [367],
-          "sha256": "3af7e494642e114ba3fbbbd264f9e968a69f03da0b90f5dbb4205e60873883a9"
+          "symbolOccurrences": [369],
+          "sha256": "0b1ed43057d3315560691f013b10c4ace373a1ee78986ca1314eae2730441b15"
         },
         {
           "path": "src/controls-publication/native-named-placement-finder.ts",

@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "f4404f4f27682c9d46211c1cbcd2a46361ce49bba6c90a2c74d3c61b2e29a2a8",
+      ".agents/skills/control-publication/code-model-map.json": "27c52e6d59fb3669cf454097175947a5059d6787967c87e04a0df880fce99fa0",
       ".agents/skills/control-publication/coverage.md": "cca4ed91a2f600257f29594dfd1f456908af1809a8a1a4191abea8cf6a321ce3",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -2099,7 +2099,7 @@
     "boundedProperty": "NoChangedFinderPromotion",
     "sourceBindings": {
       ".agents/skills/control-publication/ExternalCatalogNamedPlacement.tla": "9cd5175de05b4c63c18b401330a276622f224211b4d65ce37d6902a226a26d29",
-      ".agents/skills/control-publication/code-model-map.json": "f4404f4f27682c9d46211c1cbcd2a46361ce49bba6c90a2c74d3c61b2e29a2a8",
+      ".agents/skills/control-publication/code-model-map.json": "27c52e6d59fb3669cf454097175947a5059d6787967c87e04a0df880fce99fa0",
       ".agents/skills/control-publication/coverage.md": "cca4ed91a2f600257f29594dfd1f456908af1809a8a1a4191abea8cf6a321ce3",
       ".agents/skills/control-publication/external-catalog-named-placement-chart.mmd": "e4b4f5e2c40ca56bdcb3b95dbb8c55b5c592bfb742b758e179e0cdeead0dd921",
       ".agents/skills/control-publication/external-catalog-named-placement-ignore-donor.cfg": "2fe768af02792ff34131538b74e9c826445cc802b9bb2cc11c4b434a846fa84a",

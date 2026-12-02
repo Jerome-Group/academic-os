@@ -323,7 +323,7 @@ export interface StageReservation {
   kind: "stage-reserved";
   requestId: string;
   attemptId: string;
-  purpose: "candidate" | "generation" | "retained-input";
+  purpose: "candidate" | "generation" | "retained-input" | "named-placement";
   stageLocation: Location;
   finalLocation: Location;
 }
@@ -336,7 +336,7 @@ export interface StageClaim {
   kind: "stage-claimed";
   requestId: string;
   attemptId: string;
-  purpose: "candidate" | "generation" | "retained-input";
+  purpose: "candidate" | "generation" | "retained-input" | "named-placement";
   stage: PhysicalClaim;
   finalLocation: Location;
 }

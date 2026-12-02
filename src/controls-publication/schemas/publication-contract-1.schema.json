@@ -725,7 +725,12 @@
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
         },
         "purpose": {
-          "enum": ["candidate", "generation", "retained-input"]
+          "enum": [
+            "candidate",
+            "generation",
+            "retained-input",
+            "named-placement"
+          ]
         },
         "stage": {
           "$ref": "#/definitions/PhysicalClaim"
@@ -763,7 +768,12 @@
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
         },
         "purpose": {
-          "enum": ["candidate", "generation", "retained-input"]
+          "enum": [
+            "candidate",
+            "generation",
+            "retained-input",
+            "named-placement"
+          ]
         },
         "stageLocation": {
           "$ref": "#/definitions/Location"

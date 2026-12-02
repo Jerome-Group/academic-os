@@ -96,7 +96,8 @@ async function stagePair() {
   assert.deepEqual(member.destinationPath, [binding.destinationTop]);
   const [copy] = readNamedPlacementOperations(intent);
   assert.ok(copy);
-  const requestId = digest(intent);
+  const stageRequestId = digest(intent);
+  assert.notEqual(stageRequestId, paired.requestId);
   const {
     catalogDirectory,
     openCandidate,
@@ -125,8 +126,19 @@ async function stagePair() {
     sameObject,
   }: typeof import("../../src/controls-publication/store.js") =
     await load("store.js");
+  const {
+    requestIdentity,
+  }: typeof import("../../src/controls-publication/native-policy-history.js") =
+    await load("native-policy-history.js");
 
   function inspect(store: PublicationStore) {
+    assert.equal(
+      store.mixedRecords().some((row) => {
+        const requestId = requestIdentity(row)?.requestId;
+        return requestId === paired.requestId || requestId === stageRequestId;
+      }),
+      false,
+    );
     const admission = store.recordByDigest(binding.destinationAdmissionSha256);
     const source = store.recordByDigest(binding.sourceAdmissionSha256);
     assert.ok(admission?.kind === "generated-candidate-admitted");
@@ -152,30 +164,37 @@ async function stagePair() {
       "absent",
     );
     const staging = catalogDirectory(store, "staging");
-    const claim = store
-      .mixedRecords()
-      .findKind(
-        "stage-claimed",
-        (row) =>
-          row.requestId === requestId && row.purpose === "named-placement",
-      );
+    const staged = store
+      .records()
+      .filter((row) => "requestId" in row && row.requestId === stageRequestId);
+    const [reserve, claim, fileClaim] = staged;
     if (action === "seed") {
-      assert.equal(claim, undefined);
+      assert.equal(staged.length, 0);
     } else {
-      assert.ok(claim);
+      assert.equal(staged.length, 3);
+      assert.ok(
+        reserve?.kind === "stage-reserved" &&
+          reserve.purpose === "named-placement",
+      );
+      assert.ok(
+        claim?.kind === "stage-claimed" && claim.purpose === "named-placement",
+      );
+      assert.ok(fileClaim?.kind === "file-claimed");
+      assert.equal(reserve.attemptId, claim.attemptId);
+      assert.equal(fileClaim.attemptId, claim.attemptId);
+      assert.ok(sameLocation(reserve.finalLocation, finalLocation));
+      assert.ok(
+        sameLocation(
+          reserve.stageLocation,
+          store.location(staging, claim.attemptId),
+        ),
+      );
       assert.ok(sameLocation(claim.finalLocation, finalLocation));
-      const fileClaim = store
-        .mixedRecords()
-        .findKind(
-          "file-claimed",
-          (row) =>
-            row.requestId === requestId && row.attemptId === claim.attemptId,
-        );
-      assert.ok(fileClaim);
       assert.equal(fileClaim.path, paired.destinationTop);
       assert.deepEqual(fileClaim.planned, member.body);
       assert.ok(sameLocation(claim.stage.location, fileClaim.file.location));
       assert.ok(sameObject(claim.stage.object, fileClaim.file.object));
+      assert.deepEqual(claim.stage.metadata, fileClaim.file.metadata);
       store.requireClaim(staging, claim.attemptId, fileClaim.file);
       const file = store.openFile(
         staging,
@@ -188,14 +207,19 @@ async function stagePair() {
         fileClaim.file.metadata,
       );
     }
-    return { candidate, source, staging, claim };
+    return {
+      candidate,
+      source,
+      staging,
+      claim: claim?.kind === "stage-claimed" ? claim : undefined,
+    };
   }
 
   return withPublicationOwner({
     mutate: true,
     existingOnly: true,
     family: "named-placement",
-    requestId,
+    requestId: paired.requestId,
     context: { exclusionPaths: [] },
     validateBeforeSync(store, release) {
       store.withReadHandles(() => {
@@ -212,7 +236,7 @@ async function stagePair() {
         assert.equal(bytes.byteLength, member.body.byteLength);
         assert.equal(sha256(bytes), member.body.byteSha256);
         const seeded = store.stagedRegular({
-          requestId,
+          requestId: stageRequestId,
           staging,
           finalParent: candidate.root,
           finalName: binding.destinationTop,
@@ -220,7 +244,7 @@ async function stagePair() {
         });
         const attemptId = seeded.claim.attemptId;
         const staged = store.write(staging, attemptId, {
-          requestId,
+          requestId: stageRequestId,
           attemptId,
           path: binding.destinationTop,
           bytes,

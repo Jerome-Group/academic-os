@@ -308,7 +308,11 @@ export const publicationSchemas = [
         type: "object",
         additionalProperties: false,
         properties: {
-          byteLength: { type: "integer", minimum: 1, maximum: 8388608 },
+          byteLength: {
+            type: "integer",
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
           byteSha256: { $ref: "#/definitions/Digest" },
         },
         required: ["byteLength", "byteSha256"],
@@ -357,12 +361,12 @@ export const publicationSchemas = [
           destinationAdmissionSha256: { $ref: "#/definitions/Digest" },
           destinationRootClaimSha256: { $ref: "#/definitions/Digest" },
           destinationExpectation: { const: "unselected-top-level-slot-absent" },
-          destinationTop: { $ref: "#/definitions/OrdinaryComponent" },
+          destinationTop: { $ref: "#/definitions/NativePlacementComponent" },
           priorSettlementsSha256: { $ref: "#/definitions/Digest" },
           members: {
             type: "array",
             minItems: 1,
-            maxItems: 32,
+            maxItems: 1024,
             items: { $ref: "#/definitions/NamedSubtreeMember" },
           },
         },
@@ -424,7 +428,7 @@ export const publicationSchemas = [
           members: {
             type: "array",
             minItems: 1,
-            maxItems: 32,
+            maxItems: 1024,
             items: { $ref: "#/definitions/NamedSubtreeMemberClaims" },
           },
         },
@@ -444,6 +448,23 @@ export const publicationSchemas = [
         ],
       },
       NamedSubtreeMemberClaims: {
+        oneOf: [
+          { $ref: "#/definitions/LegacySubtreeMemberClaims" },
+          { $ref: "#/definitions/NativePathMemberClaims" },
+        ],
+      },
+      SubtreeMemberPath: {
+        type: "array",
+        minItems: 1,
+        maxItems: 5,
+        items: { $ref: "#/definitions/NativePlacementComponent" },
+      },
+      NativePlacementComponent: {
+        type: "string",
+        maxLength: 255,
+        format: "publication-placement-component",
+      },
+      LegacySubtreeMemberClaims: {
         type: "object",
         additionalProperties: false,
         properties: {
@@ -453,23 +474,18 @@ export const publicationSchemas = [
         },
         required: ["directoryClaimSha256", "fileClaimSha256"],
       },
-      NestedMemberPath: {
-        type: "array",
-        minItems: 4,
-        maxItems: 4,
-        items: [
-          { $ref: "#/definitions/OrdinaryComponent" },
-          { $ref: "#/definitions/OrdinaryComponent" },
-          { $ref: "#/definitions/OrdinaryComponent" },
-          { $ref: "#/definitions/OrdinaryComponent" },
-        ],
-        additionalItems: false,
-      },
-      SubtreeMemberPath: {
-        oneOf: [
-          { $ref: "#/definitions/MemberPath" },
-          { $ref: "#/definitions/NestedMemberPath" },
-        ],
+      NativePathMemberClaims: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          directoryClaimsSha256: {
+            type: "array",
+            maxItems: 3,
+            items: { $ref: "#/definitions/Digest" },
+          },
+          fileClaimSha256: { $ref: "#/definitions/Digest" },
+        },
+        required: ["directoryClaimsSha256", "fileClaimSha256"],
       },
     },
   },

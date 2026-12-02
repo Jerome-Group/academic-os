@@ -11,7 +11,7 @@
     "src/controls-publication/index.ts": "700549ccd00750f5ac3d7fb753b6660641d73434",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
-    "src/controls-publication/schema.ts": "4d5ef57d5c1ce29e0728bb64a2c73d0d9bdff433",
+    "src/controls-publication/schema.ts": "d37b5fb90529467a8c577318c48ade1d3c02f5ab",
     "src/controls-publication/schemas/native-source-contract-1.schema.json": "f39c0996ad5c601ef60317e081d89e4310792a17",
     "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/migration/archived-controller-projections.ts": "8ca27e71e5f644da025450eeb23cad99db8ed738",

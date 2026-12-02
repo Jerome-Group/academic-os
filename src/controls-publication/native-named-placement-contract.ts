@@ -1,7 +1,6 @@
 import { type KeyObject, verify } from "node:crypto";
 import { compileNativeArtifactPlan } from "../migration/native-artifact-plan/compile.js";
 import { parseArtifactPlanPacket } from "../migration/native-artifact-plan/input.js";
-import { collisionKey } from "../naming/unicode.js";
 import { catalogDirectory, openCandidate } from "./candidate.js";
 import {
   digest,
@@ -12,8 +11,9 @@ import {
 } from "./codec.js";
 import { refuse } from "./failure.js";
 import type {
-  SubtreeMemberPath,
   NamedSubtreeMember,
+  NamedSubtreeMemberClaims,
+  SingleNamedPlacementReady,
   PlacementBinding,
   NamedPlacementIntent,
   NamedPlacementReady,
@@ -29,11 +29,13 @@ import type {
   StageClaim,
   StageReservation,
 } from "./generated/publication-contract-1.js";
-import type { DirectoryHandle } from "./native-contract.js";
+import type { DirectoryHandle, RegularHandle } from "./native-contract.js";
 import { maximumEventBytes, maximumInputBytes } from "./limits.js";
 import {
+  isDirectPlacement,
   placementMembers,
   placementTop,
+  placementTopReserved,
   singletonEncoding,
   subtreeOperations,
 } from "./native-named-placement-members.js";
@@ -69,7 +71,7 @@ export function verifyNamedPlacementApproval(input: {
     expected.packet.byteLength > maximumInputBytes ||
     intent.packet.byteLength !== expected.packet.byteLength ||
     intent.packet.byteSha256 !== expected.packet.byteSha256 ||
-    collisionKey(placementTop(expected)) === collisionKey("00 Module Admin")
+    placementTopReserved(placementTop(expected))
   )
     return false;
   try {
@@ -183,6 +185,17 @@ function mismatch() {
   return { kind: "refused", code: "named-placement-history-mismatch" } as const;
 }
 
+export function namedDirectoryClaimDigests(
+  proof: NamedSubtreeMemberClaims | SingleNamedPlacementReady,
+) {
+  if ("directoryClaimsSha256" in proof) return proof.directoryClaimsSha256;
+  const descendant =
+    "descendantDirectoryClaimSha256" in proof
+      ? proof.descendantDirectoryClaimSha256
+      : undefined;
+  return [proof.directoryClaimSha256, ...(descendant ? [descendant] : [])];
+}
+
 export function matchNamedPlacementStageClaims(
   input: NamedPlacementStageClaims,
 ) {
@@ -198,6 +211,7 @@ export function matchNamedPlacementStageClaims(
   const binding = intent.row.binding;
   const top = placementTop(binding);
   const selected = placementMembers(binding);
+  const direct = isDirectPlacement(binding);
   const { attemptId, requestId } = reservation.row;
   const final = location(destinationRoot, top);
   const original = stage.row.stage;
@@ -218,7 +232,7 @@ export function matchNamedPlacementStageClaims(
     destinationRoot.object.kind !== "directory" ||
     stagingRoot.object.kind !== "directory" ||
     digest(destinationRoot) !== binding.destinationRootClaimSha256 ||
-    original.object.kind !== "directory" ||
+    original.object.kind !== (direct ? "regular" : "directory") ||
     !sameLocation(
       reservation.row.stageLocation,
       location(stagingRoot, attemptId),
@@ -246,19 +260,15 @@ export function matchNamedPlacementStageClaims(
     const member = selected[index];
     const retained = proof[index];
     if (!member || !retained) return mismatch();
-    const [first, middle, third, fourth] = member.destinationPath;
-    const leaf = fourth ?? third;
-    const inner = fourth ? [middle, third] : [middle];
-    const descendant =
-      "descendantDirectoryClaimSha256" in retained
-        ? retained.descendantDirectoryClaimSha256
-        : undefined;
-    const directoryDigests = [
-      retained.directoryClaimSha256,
-      ...(descendant ? [descendant] : []),
-    ];
+    const first = member.destinationPath[0];
+    const leaf = member.destinationPath.at(-1);
+    const inner = member.destinationPath.slice(1, -1);
+    const directoryDigests = namedDirectoryClaimDigests(retained);
     if (
+      !leaf ||
       first !== top ||
+      "directoryClaimsSha256" in retained ===
+        (inner.length === 1 || inner.length === 2) ||
       folders.length !== inner.length ||
       folders.length !== directoryDigests.length ||
       !ordered([stage, ...folders, file, ready]) ||
@@ -296,10 +306,12 @@ export function matchNamedPlacementStageClaims(
       file.row.attemptId !== attemptId ||
       retained.fileClaimSha256 !== digest(file.row) ||
       data.object.kind !== "regular" ||
-      !sameLocation(data.location, location(parent, leaf)) ||
+      (direct
+        ? digest(data) !== digest(original)
+        : used.has(dataObject) ||
+          !sameLocation(data.location, location(parent, leaf))) ||
       file.row.path !== member.destinationPath.join("/") ||
-      digest(file.row.planned) !== digest(member.body) ||
-      used.has(dataObject)
+      digest(file.row.planned) !== digest(member.body)
     )
       return mismatch();
     used.add(dataObject);
@@ -359,6 +371,97 @@ export type MatchedNamedPlacementStage = Extract<
   { kind: "matched-named-placement-stage" }
 >;
 
+export type NamedPlacementSlot =
+  | { kind: "directory"; handle: DirectoryHandle; claim: PhysicalClaim }
+  | { kind: "regular"; handle: RegularHandle; claim: PhysicalClaim };
+
+export function openNamedPlacementSlot(
+  store: PublicationStore,
+  parent: DirectoryHandle,
+  name: string,
+  claim: PhysicalClaim,
+): NamedPlacementSlot {
+  return claim.object.kind === "regular"
+    ? {
+        kind: "regular",
+        handle: store.openFile(parent, name, claim, "read"),
+        claim,
+      }
+    : {
+        kind: "directory",
+        handle: store.openDirectory(parent, name, claim),
+        claim,
+      };
+}
+
+function verifyNamedPlacementFile(
+  store: PublicationStore,
+  handle: RegularHandle,
+  member: NamedSubtreeMember,
+  claim: PhysicalClaim,
+  sync: boolean,
+) {
+  const requireHash =
+    store.native.requireNamedPlacementHash ??
+    refuse(
+      "unsupported-host",
+      "Named placement body verification is unavailable.",
+    );
+  const observeMetadata =
+    store.native.observeNamedPlacementFile ??
+    refuse("unsupported-host", "Named placement metadata is unavailable.");
+  const hashed = requireHash({
+    file: handle,
+    length: member.body.byteLength,
+    sha256: member.body.byteSha256,
+  });
+  if (hashed.kind === "native-failure" && hashed.code === "identity-changed")
+    refuse("evidence-mismatch", "Named placement file differs from its claim.");
+  nativeValue(hashed);
+  const native = nativeValue(observeMetadata(handle));
+  if (
+    digest(store.observation(handle).metadata) !== digest(claim.metadata) ||
+    native.modifiedNs !== member.sourceMtimeNs
+  )
+    refuse("evidence-mismatch", "Named placement file differs from its claim.");
+  if (sync)
+    nativeEffect(
+      store.native.syncFile({ interval: store.mutating(), file: handle }),
+      "durability-unavailable",
+    );
+  return { path: member.destinationPath, claim, body: member.body, ...native };
+}
+
+export function verifyNamedPlacementSlot(
+  store: PublicationStore,
+  slot: NamedPlacementSlot,
+  members: MatchedNamedPlacementStage["members"],
+  sync = false,
+) {
+  if (slot.kind === "directory")
+    return verifyNamedPlacementSubtree(store, slot.handle, members, sync);
+  const [binding] = members;
+  if (
+    !binding ||
+    members.length !== 1 ||
+    binding.member.destinationPath.length !== 1 ||
+    !sameObject(binding.file.object, slot.claim.object)
+  )
+    refuse(
+      "evidence-mismatch",
+      "Direct named placement differs from its file claim.",
+    );
+  return [
+    verifyNamedPlacementFile(
+      store,
+      slot.handle,
+      binding.member,
+      slot.claim,
+      sync,
+    ),
+  ];
+}
+
 export function verifyNamedPlacementSubtree(
   store: PublicationStore,
   root: DirectoryHandle,
@@ -366,20 +469,11 @@ export function verifyNamedPlacementSubtree(
   sync = false,
 ) {
   const exact =
-    store.native.requireExactDirectoryMembers ??
+    store.native.requireNamedPlacementChildren ??
     refuse("unsupported-host", "Named placement membership is unavailable.");
-  const observeMetadata =
-    store.native.observeNamedPlacementFile ??
-    refuse("unsupported-host", "Named placement metadata is unavailable.");
   const readback = new Map<
     string,
-    {
-      path: SubtreeMemberPath;
-      claim: PhysicalClaim;
-      body: NamedSubtreeMember["body"];
-      modifiedNs: string;
-      ambientProvenance: "absent" | "observed";
-    }
+    ReturnType<typeof verifyNamedPlacementFile>
   >();
   type Member = MatchedNamedPlacementStage["members"][number];
   function openNode(
@@ -387,64 +481,62 @@ export function verifyNamedPlacementSubtree(
     level: number,
     entries: readonly Member[],
   ) {
-    store.withReadHandles(() => {
-      const branches = new Map<
-        string,
-        { handle: DirectoryHandle; members: Member[] }
-      >();
-      const files = [];
-      for (const entry of entries) {
-        const { member, directories, file } = entry;
-        const name = member.destinationPath[level + 1];
-        if (!name)
-          refuse("evidence-mismatch", "Named placement subtree depth differs.");
-        const folder = directories[level];
-        if (folder) {
-          let branch = branches.get(name);
-          if (!branch) {
-            branch = {
-              handle: store.openDirectory(parent, name, folder),
-              members: [],
-            };
-            branches.set(name, branch);
-          }
-          branch.members.push(entry);
-          continue;
-        }
-        const handle = store.openFile(parent, name, file, "read");
-        const payloadSha = sha256(store.read(handle, member.body.byteLength));
-        const native = nativeValue(observeMetadata(handle));
-        if (
-          payloadSha !== member.body.byteSha256 ||
-          digest(store.observation(handle).metadata) !==
-            digest(file.metadata) ||
-          native.modifiedNs !== member.sourceMtimeNs
-        )
-          refuse(
-            "evidence-mismatch",
-            "Named placement file differs from its claim.",
-          );
-        if (sync)
-          nativeEffect(
-            store.native.syncFile({ interval: store.mutating(), file: handle }),
-            "durability-unavailable",
-          );
-        readback.set(member.operationSha256, {
-          path: member.destinationPath,
-          claim: file,
-          body: member.body,
-          ...native,
-        });
-        files.push(handle);
+    const branches = new Map<
+      string,
+      { folder: PhysicalClaim; members: Member[] }
+    >();
+    const files: {
+      name: string;
+      member: NamedSubtreeMember;
+      claim: PhysicalClaim;
+    }[] = [];
+    for (const entry of entries) {
+      const { member, directories, file } = entry;
+      const name = member.destinationPath[level + 1];
+      if (!name)
+        refuse("evidence-mismatch", "Named placement subtree depth differs.");
+      const folder = directories[level];
+      if (!folder) {
+        files.push({ name, member, claim: file });
+        continue;
       }
-      const children = [...branches.values()];
-      const handles = [...files, ...children.map(({ handle }) => handle)];
-      nativeValue(exact({ parent, members: handles }));
-      for (const child of children)
-        openNode(child.handle, level + 1, child.members);
-      nativeValue(exact({ parent, members: handles }));
-      if (sync) store.syncDirectory(parent);
-    });
+      let branch = branches.get(name);
+      if (!branch) {
+        branch = { folder, members: [] };
+        branches.set(name, branch);
+      }
+      branch.members.push(entry);
+    }
+    const children = [
+      ...files.map(({ name, claim }) => ({
+        name: store.name(name),
+        object: claim.object,
+      })),
+      ...[...branches].map(([name, { folder }]) => ({
+        name: store.name(name),
+        object: folder.object,
+      })),
+    ];
+    nativeValue(exact({ parent, children }));
+    for (const { name, member, claim } of files) {
+      store.withReadHandles(() => {
+        const handle = store.openFile(parent, name, claim, "read");
+        readback.set(
+          member.operationSha256,
+          verifyNamedPlacementFile(store, handle, member, claim, sync),
+        );
+      });
+    }
+    for (const [name, { folder, members: selected }] of branches)
+      store.withReadHandles(() =>
+        openNode(
+          store.openDirectory(parent, name, folder),
+          level + 1,
+          selected,
+        ),
+      );
+    nativeValue(exact({ parent, children }));
+    if (sync) store.syncDirectory(parent);
   }
   openNode(root, 0, members);
   return members.map(({ member }) => {
@@ -481,8 +573,13 @@ export function recheckNamedPlacementSubtree(
       ).kind !== "absent"
     )
       refuse("unowned-output", "Named placement former stage is not vacant.");
-    const root = store.openDirectory(candidate.root, history.top, history.root);
-    const files = verifyNamedPlacementSubtree(store, root, history.members);
+    const slot = openNamedPlacementSlot(
+      store,
+      candidate.root,
+      history.top,
+      history.root,
+    );
+    const files = verifyNamedPlacementSlot(store, slot, history.members);
     store.guard();
     return { candidateId: admission.candidateId, files };
   });

@@ -316,6 +316,53 @@ if (action === "prepare-fixture") {
     },
   });
   process.stdout.write(JSON.stringify(proof));
+} else if (action === "verify-bounded-width") {
+  const proof = await withPublicationOwner({
+    mutate: true,
+    context,
+    run(store) {
+      const candidate = openCandidate(store, requestedCandidate);
+      const staging = catalogDirectory(store, "staging");
+      const subtree = store.stage({
+        requestId: "wide-readback",
+        purpose: "named-placement",
+        staging,
+        finalParent: candidate.root,
+        finalName: "Wide Fixture",
+      });
+      const children = Array.from({ length: 48 }, (_, index) =>
+        store.withReadHandles(() => {
+          const label = `entry-${index}`;
+          const child = store.directory(
+            subtree.handle,
+            label,
+            "wide-readback",
+            subtree.claim.attemptId,
+          );
+          return {
+            name: store.name(label),
+            object: store.observation(child).object,
+          };
+        }),
+      );
+      const verify = store.native.requireNamedPlacementChildren;
+      assert.ok(verify);
+      nativeValue(verify({ parent: subtree.handle, children }));
+      const incomplete = verify({
+        parent: subtree.handle,
+        children: children.slice(1),
+      });
+      assert.equal(incomplete.kind, "native-failure");
+      if (incomplete.kind === "native-failure")
+        assert.equal(incomplete.code, "identity-changed");
+      return {
+        kind: "bounded-width-observed",
+        children: children.length,
+        stagingOnly: true,
+      };
+    },
+  });
+  process.stdout.write(JSON.stringify(proof));
 } else {
   assert.equal(action, "reread-fixture");
   assert.ok(encodedProof);

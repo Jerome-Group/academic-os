@@ -5,6 +5,7 @@ import {
 } from "../migration/native-artifact-plan/input.js";
 import { collisionKey, compareNames } from "../naming/unicode.js";
 import { type Candidate, openCandidate } from "./candidate.js";
+import type { RegularHandle } from "./native-contract.js";
 import {
   digest,
   encodePublication,
@@ -21,12 +22,14 @@ import type {
   Identity,
   ManifestEntry,
 } from "./generated/native-source-contract-1.js";
-import { maximumFileBytes, requireInputBytes } from "./limits.js";
+import { requireInputBytes } from "./limits.js";
 import {
   type CopyOperation,
   depthThree,
   isPhysicalCopy,
-  ordinaryPlacementPath,
+  nativePlacementPath,
+  placementSourceLocations,
+  placementTopReserved,
   singletonEncoding,
   subtreeEncoding,
   subtreeOperations,
@@ -71,7 +74,7 @@ function physicalRootId({ volumeUuid, inode, birthtimeNs }: Identity) {
 export function requireNamedPlacementScaffold(
   store: PublicationStore,
   candidate: Candidate,
-  activeTop?: Candidate["root"],
+  activeTop?: Candidate["root"] | RegularHandle,
 ) {
   const check = store.native.requireExactDirectoryMembers;
   if (!check)
@@ -101,8 +104,11 @@ export function requireNamedPlacementScaffold(
     );
   store.withReadHandles(() => {
     const owned = prior.map(({ top, claim }) =>
-      store.openDirectory(root, top, claim),
+      claim.object.kind === "regular"
+        ? store.openFile(root, top, claim, "read")
+        : store.openDirectory(root, top, claim),
     );
+
     nativeValue(
       check({
         parent: root,
@@ -194,7 +200,7 @@ export function checkNamedPlacementTemplate(
       "evidence-mismatch",
       "The selected named operation differs from the accepted template.",
     );
-  const [top] = (input.subtree ? ordinaryPlacementPath : depthThree)(
+  const [top] = (input.subtree ? nativePlacementPath : depthThree)(
     operation.destinationPath.split("/"),
   );
   const selected = subtreeOperations(plan.plan.operations, top);
@@ -245,7 +251,7 @@ function requirePreparedMember(input: {
   targetGid: number;
 }) {
   const { member, operation, subtree, manifest, writerUid, targetGid } = input;
-  const maximumBytes = subtree ? maximumFileBytes : 1024 * 1024;
+  const maximumBytes = subtree ? Number.MAX_SAFE_INTEGER : 1024 * 1024;
   if (
     !member ||
     member.object.kind !== "regular" ||
@@ -260,7 +266,7 @@ function requirePreparedMember(input: {
     member.attributes.some(
       ({ rawNameBase64 }) => rawNameBase64 !== provenance,
     ) ||
-    operation.source.byteLength < 1 ||
+    operation.source.byteLength < (subtree ? 0 : 1) ||
     operation.source.byteLength > maximumBytes
   )
     refuse(
@@ -270,10 +276,11 @@ function requirePreparedMember(input: {
   const rawSource = manifest.paths[member.ordinal];
   if (!rawSource)
     refuse("evidence-mismatch", "Named placement source path is absent.");
-  const validatePath = subtree ? ordinaryPlacementPath : depthThree;
-  validatePath(
-    rawSource.map((name) => Buffer.from(name, "base64").toString("utf8")),
-  );
+  if (
+    digest(placementSourceLocations(operation.source.pathHex, !subtree)) !==
+    digest(rawSource)
+  )
+    refuse("evidence-mismatch", "Named placement raw source location differs.");
   let parent = member.parentOrdinal;
   while (parent !== null) {
     const entry: ManifestEntry | undefined = manifest.entries[parent];
@@ -430,11 +437,11 @@ export function deriveNamedPlacementPreparation(
         "evidence-mismatch",
         "Named placement operation changes under the owned rebind.",
       );
-    const [destinationTop] = (
-      input.subtree ? ordinaryPlacementPath : depthThree
-    )(rebound.destinationPath.split("/"));
+    const [destinationTop] = (input.subtree ? nativePlacementPath : depthThree)(
+      rebound.destinationPath.split("/"),
+    );
     if (
-      collisionKey(destinationTop) === collisionKey("00 Module Admin") ||
+      placementTopReserved(destinationTop) ||
       prior.some(
         ({ top }) => collisionKey(top) === collisionKey(destinationTop),
       ) ||

@@ -5,6 +5,7 @@ import {
   nativeNulFreeBytes,
 } from "../controls/module-data-formats.js";
 import { safeRelativePath } from "../controls/read-controls.js";
+import { safePlacementComponent } from "./native-named-placement-members.js";
 import { readStrictJson } from "../controls/strict-json.js";
 import { activitySchemas } from "../module-activity/generated/schemas.js";
 import { base64DecodedLength, canonicalBase64 } from "./codec.js";
@@ -79,6 +80,7 @@ ajv.addFormat("publication-raw-name", (value: string) => {
   );
 });
 ajv.addFormat("publication-relative-path", safeRelativePath);
+ajv.addFormat("publication-placement-component", safePlacementComponent);
 ajv.addFormat("module-calendar-date", moduleCalendarDate);
 ajv.addFormat("native-nul-free-bytes", nativeNulFreeBytes);
 for (const schema of [

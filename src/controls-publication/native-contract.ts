@@ -210,6 +210,10 @@ export interface PublicationNative {
   observe(
     handle: DirectoryHandle | RegularHandle,
   ): NativeResult<NativeObservation>;
+  requireNamedPlacementChildren?(input: {
+    parent: DirectoryHandle;
+    children: readonly { name: RawName; object: ObjectIdentity }[];
+  }): NativeResult<undefined>;
   requireExactDirectoryMembers?(input: {
     parent: DirectoryHandle;
     members: readonly (DirectoryHandle | RegularHandle)[];
@@ -261,6 +265,19 @@ export interface PublicationNative {
     parent: DirectoryHandle;
     name: RawName;
   }): NativeResult<RegularHandle>;
+  requireNamedPlacementHash?(input: {
+    file: RegularHandle;
+    length: number;
+    sha256: string;
+  }): NativeResult<undefined>;
+  copyNamedPlacementData?(input: {
+    interval: MutationInterval;
+    source: RegularHandle;
+    file: RegularHandle;
+    expectedObject: ObjectIdentity;
+    length: number;
+    sha256: string;
+  }): NativeResult<undefined>;
   readBounded(input: {
     file: RegularHandle;
     maximumBytes: number;

@@ -96,10 +96,21 @@ void component(const std::string& value);
 Identity physicalIdentityFd(int fd);
 Observation inspectFd(int fd, bool privateEntry, bool directory);
 Observation guard(const std::shared_ptr<Handle>& handle);
+inline constexpr size_t maximumNamedPlacementChildren = 1024;
+void requireNamedPlacementChildren(
+    const std::shared_ptr<Handle>& parent,
+    const std::vector<std::pair<std::string, Identity>>& children);
 inline constexpr size_t maximumExactDirectoryMembers = 34;
 void requireExactDirectoryMembers(const std::shared_ptr<Handle>& parent,
                                   const std::vector<std::shared_ptr<Handle>>& members);
 std::pair<Observation, bool> observeNamedPlacementFile(const std::shared_ptr<Handle>& file);
+void requireNamedPlacementHash(const std::shared_ptr<Handle>& file, size_t length,
+                               const std::string& expected);
+void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
+                            const std::shared_ptr<Handle>& source,
+                            const std::shared_ptr<Handle>& target,
+                            const Identity& expected, size_t length,
+                            const std::string& digest);
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                            const std::shared_ptr<Handle>& file,
                            const Identity& expected, const struct timespec& modified);

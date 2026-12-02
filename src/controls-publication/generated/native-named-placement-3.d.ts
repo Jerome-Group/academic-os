@@ -18,18 +18,36 @@ export type MemberPath = [
   OrdinaryComponent,
 ];
 export type OrdinaryComponent = string;
-export type SubtreeMemberPath = MemberPath | NestedMemberPath;
+export type NativePlacementComponent = string;
 /**
- * @minItems 4
- * @maxItems 4
+ * @minItems 1
+ * @maxItems 5
  */
-export type NestedMemberPath = [
-  OrdinaryComponent,
-  OrdinaryComponent,
-  OrdinaryComponent,
-  OrdinaryComponent,
-];
+export type SubtreeMemberPath =
+  | [NativePlacementComponent]
+  | [NativePlacementComponent, NativePlacementComponent]
+  | [
+      NativePlacementComponent,
+      NativePlacementComponent,
+      NativePlacementComponent,
+    ]
+  | [
+      NativePlacementComponent,
+      NativePlacementComponent,
+      NativePlacementComponent,
+      NativePlacementComponent,
+    ]
+  | [
+      NativePlacementComponent,
+      NativePlacementComponent,
+      NativePlacementComponent,
+      NativePlacementComponent,
+      NativePlacementComponent,
+    ];
 export type NamedPlacementReady = SingleNamedPlacementReady | NamedSubtreeReady;
+export type NamedSubtreeMemberClaims =
+  | LegacySubtreeMemberClaims
+  | NativePathMemberClaims;
 
 export interface NamedPlacementIntent {
   schemaVersion: 3;
@@ -89,11 +107,11 @@ export interface NamedSubtreeBinding {
   destinationAdmissionSha256: Digest;
   destinationRootClaimSha256: Digest;
   destinationExpectation: "unselected-top-level-slot-absent";
-  destinationTop: OrdinaryComponent;
+  destinationTop: NativePlacementComponent;
   priorSettlementsSha256: Digest;
   /**
    * @minItems 1
-   * @maxItems 32
+   * @maxItems 1024
    */
   members: [NamedSubtreeMember, ...NamedSubtreeMember[]];
 }
@@ -132,14 +150,25 @@ export interface NamedSubtreeReady {
   stageClaimSha256: Digest;
   /**
    * @minItems 1
-   * @maxItems 32
+   * @maxItems 1024
    */
   members: [NamedSubtreeMemberClaims, ...NamedSubtreeMemberClaims[]];
 }
-export interface NamedSubtreeMemberClaims {
+export interface LegacySubtreeMemberClaims {
   directoryClaimSha256: Digest;
   fileClaimSha256: Digest;
   descendantDirectoryClaimSha256?: Digest;
+}
+export interface NativePathMemberClaims {
+  /**
+   * @maxItems 3
+   */
+  directoryClaimsSha256:
+    | []
+    | [Digest]
+    | [Digest, Digest]
+    | [Digest, Digest, Digest];
+  fileClaimSha256: Digest;
 }
 export interface NamedPlacementSettled {
   schemaVersion: 3;

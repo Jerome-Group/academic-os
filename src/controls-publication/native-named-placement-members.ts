@@ -1,4 +1,5 @@
 import type { compileNativeArtifactPlan } from "../migration/native-artifact-plan/compile.js";
+import { isSafeRelativePath } from "../naming/destinations.js";
 import { collisionKey } from "../naming/unicode.js";
 import { refuse } from "./failure.js";
 import type {
@@ -9,8 +10,7 @@ import type {
 } from "./generated/native-named-placement-3.js";
 
 const ordinary = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,126}[A-Za-z0-9_-])?$/u;
-const maximumMembers = 32;
-const maximumSubtreeBytes = 64 * 1024 * 1024;
+const maximumMembers = 1024;
 
 export const singletonEncoding =
   "academic-os-named-artifact-placement-approval/1";
@@ -26,32 +26,71 @@ export type CopyOperation = Extract<
   { kind: "copy-regular" | "copy-retained-regular" }
 >;
 
-export function ordinaryPlacementPath(parts: string[]): SubtreeMemberPath {
-  const [top, middle, third, fourth, excess] = parts;
+export function safePlacementComponent(value: string): boolean {
+  const bytes = Buffer.from(value);
+  return (
+    bytes.length > 0 &&
+    bytes.length <= 255 &&
+    bytes.toString("utf8") === value &&
+    !value.includes("/") &&
+    isSafeRelativePath(value)
+  );
+}
+
+export function nativePlacementPath(parts: string[]): SubtreeMemberPath {
+  const [top, second, third, fourth, fifth] = parts;
   if (
     !top ||
-    !middle ||
-    !third ||
-    excess !== undefined ||
-    !parts.every((name) => ordinary.test(name))
+    parts.length > 5 ||
+    parts.join("/").length > 1024 ||
+    !parts.every(safePlacementComponent)
   )
     refuse(
       "unsupported-effect",
-      "Named placement requires three or four ordinary path components.",
+      "Named placement requires one to five safe native components.",
     );
-  return fourth === undefined
-    ? [top, middle, third]
-    : [top, middle, third, fourth];
+  if (!second) return [top];
+  if (!third) return [top, second];
+  if (!fourth) return [top, second, third];
+  return fifth
+    ? [top, second, third, fourth, fifth]
+    : [top, second, third, fourth];
 }
 
 export function depthThree(parts: string[]): MemberPath {
-  const path = ordinaryPlacementPath(parts);
-  if (path.length !== 3)
+  const [top, middle, leaf, excess] = parts;
+  if (
+    !top ||
+    !middle ||
+    !leaf ||
+    excess !== undefined ||
+    !parts.every((part) => ordinary.test(part))
+  )
     refuse(
       "unsupported-effect",
       "Single named placement requires three ordinary path components.",
     );
-  return path;
+  return [top, middle, leaf];
+}
+
+export function placementSourceLocations(
+  pathHex: string,
+  single: boolean,
+): [string, ...string[]] {
+  const raw = Buffer.from(pathHex, "hex");
+  const value = raw.toString("utf8");
+  if (!Buffer.from(value).equals(raw))
+    refuse(
+      "unsupported-effect",
+      "Named placement source path is not exact UTF-8.",
+    );
+  const [first, ...rest] = (single ? depthThree : nativePlacementPath)(
+    value.split("/"),
+  );
+  return [
+    Buffer.from(first).toString("base64"),
+    ...rest.map((part) => Buffer.from(part).toString("base64")),
+  ];
 }
 
 export function isPhysicalCopy(
@@ -69,10 +108,26 @@ export function placementTop(binding: PlacementBinding) {
     : binding.destinationTop;
 }
 
+export function placementTopReserved(top: string): boolean {
+  const key = collisionKey(top);
+  return (
+    key === collisionKey("00 Module Admin") ||
+    key === collisionKey(".academic-os")
+  );
+}
+
 export function placementMembers(
   binding: PlacementBinding,
 ): readonly NamedSubtreeMember[] {
   return binding.encoding === singletonEncoding ? [binding] : binding.members;
+}
+
+export function isDirectPlacement(binding: PlacementBinding): boolean {
+  return (
+    binding.encoding === subtreeEncoding &&
+    binding.members.length === 1 &&
+    binding.members[0].destinationPath.length === 1
+  );
 }
 
 export function subtreeOperations(
@@ -96,7 +151,7 @@ export function subtreeOperations(
         "unsupported-effect",
         "Named subtree contains an unsupported or aliased destination.",
       );
-    const path = ordinaryPlacementPath(parts);
+    const path = nativePlacementPath(parts);
     for (let depth = 2; depth <= path.length; depth++) {
       const raw = path.slice(0, depth).join("/");
       const entry = collisionKey(raw);
@@ -108,11 +163,16 @@ export function subtreeOperations(
     }
     bytes += operation.source.byteLength;
     selected.push({ ordinal, operation, path });
-    if (selected.length > maximumMembers || bytes > maximumSubtreeBytes)
+    if (selected.length > maximumMembers || !Number.isSafeInteger(bytes))
       refuse(
         "unsupported-effect",
         "Named subtree exceeds its bounded placement profile.",
       );
   }
+  if (selected.length > 1 && selected.some(({ path }) => path.length === 1))
+    refuse(
+      "unsupported-effect",
+      "Named top-level file competes with a subtree.",
+    );
   return selected;
 }

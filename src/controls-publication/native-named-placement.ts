@@ -1,18 +1,19 @@
 import { collisionKey } from "../naming/unicode.js";
 import { catalogDirectory, openCandidate } from "./candidate.js";
-import { digest, equalBytes, sha256 } from "./codec.js";
+import { digest } from "./codec.js";
 import { refuse, recover } from "./failure.js";
 import type {
   NamedPlacementIntent,
   NamedSubtreeMember,
+  NamedSubtreeMemberClaims,
   PlacementBinding,
   NamedPlacementReady,
   NamedPlacementSettled,
 } from "./generated/native-named-placement-3.js";
-import type { PhysicalClaim } from "./generated/publication-contract-1.js";
-import type { DirectoryHandle } from "./native-contract.js";
+import type { DirectoryHandle, RegularHandle } from "./native-contract.js";
 import {
-  ordinaryPlacementPath,
+  placementSourceLocations,
+  isDirectPlacement,
   placementMembers,
   placementTop,
   singletonEncoding,
@@ -20,10 +21,12 @@ import {
 } from "./native-named-placement-members.js";
 import {
   matchNamedPlacementStageClaims,
+  type NamedPlacementSlot,
+  openNamedPlacementSlot,
   readNamedPlacementOperations,
   readNamedPlacementRecord,
   recheckNamedPlacementSubtree,
-  verifyNamedPlacementSubtree,
+  verifyNamedPlacementSlot,
   verifyNamedPlacementApproval,
 } from "./native-named-placement-contract.js";
 import {
@@ -244,7 +247,7 @@ function requireCurrentPlacementScaffold(
   store: PublicationStore,
   candidate: ReturnType<typeof openCandidate>,
   binding: PlacementBinding,
-  active?: DirectoryHandle,
+  active?: DirectoryHandle | RegularHandle,
 ) {
   const prior = requireNamedPlacementScaffold(store, candidate, active);
   const top = collisionKey(placementTop(binding));
@@ -269,16 +272,22 @@ function stageMember(
     requestId: string;
     attemptId: string;
     member: NamedSubtreeMember;
-    bytes: Uint8Array;
+    source: RegularHandle;
+    stageLeaf?: string;
   },
-) {
-  const { subtree, requestId, attemptId, member, bytes } = input;
-  const [, middle, third, fourth] = member.destinationPath;
-  const leaf = fourth ?? third;
+): NamedSubtreeMemberClaims {
+  const { subtree, requestId, attemptId, member, source } = input;
   const path = member.destinationPath.join("/");
+  const leaf = input.stageLeaf ?? member.destinationPath.at(-1);
+  if (!leaf)
+    recover(
+      "uncertain-claim",
+      "Named placement raw leaf is absent.",
+      requestId,
+    );
   let directory = subtree;
   const directoryDigests = [];
-  for (const name of fourth ? [middle, third] : [middle]) {
+  for (const name of member.destinationPath.slice(1, -1)) {
     directory = store.directory(directory, name, requestId, attemptId);
     const object = store.observation(directory).object;
     const claim = store
@@ -298,49 +307,30 @@ function stageMember(
       );
     directoryDigests.push(digest(claim));
   }
-  const location = store.location(directory, leaf);
   const setter = store.native.setNamedPlacementTime;
   const observe = store.native.observeNamedPlacementFile;
-  if (!setter || !observe)
+  const copy = store.native.copyNamedPlacementData;
+  if (!setter || !observe || !copy)
     refuse(
       "unsupported-host",
-      "Guarded named placement metadata is unavailable.",
+      "Guarded named placement data and metadata are unavailable.",
     );
-  const retained = store
-    .mixedRecords()
-    .findKind(
-      "file-claimed",
-      (row) =>
-        row.requestId === requestId &&
-        row.attemptId === attemptId &&
-        row.path === path &&
-        digest(row.file.location) === digest(location),
-    );
-  let completeClaim: PhysicalClaim | undefined;
-  if (retained) {
-    const prior = store.openFile(directory, leaf, retained.file, "read");
-    const prefix = store.read(prior);
-    if (
-      digest(retained.planned) !== digest(member.body) ||
-      prefix.byteLength > bytes.byteLength ||
-      !equalBytes(prefix, bytes.subarray(0, prefix.byteLength))
-    )
-      recover(
-        "uncertain-publication",
-        "Named placement retained file prefix differs.",
-        requestId,
-      );
-    if (prefix.byteLength === bytes.byteLength) completeClaim = retained.file;
-  }
-  const claim =
-    completeClaim ??
-    store.write(directory, leaf, {
-      requestId,
-      attemptId,
-      path,
-      bytes,
-    });
-  const file = store.openFile(directory, leaf, claim, "read-write");
+  const { file, claim } = store.claimFile(directory, leaf, {
+    requestId,
+    attemptId,
+    path,
+    planned: member.body,
+  });
+  nativeEffect(
+    copy({
+      interval: store.mutating(),
+      source,
+      file,
+      expectedObject: claim.object,
+      length: member.body.byteLength,
+      sha256: member.body.byteSha256,
+    }),
+  );
   const current = nativeValue(observe(file));
   if (current.modifiedNs !== member.sourceMtimeNs) {
     const modified = signedTime(member.sourceMtimeNs);
@@ -359,33 +349,50 @@ function stageMember(
     "durability-unavailable",
   );
   store.syncDirectory(directory);
-  const retainedFile =
-    retained ??
-    store
-      .mixedRecords()
-      .findKind(
-        "file-claimed",
-        (row) =>
-          row.requestId === requestId &&
-          row.attemptId === attemptId &&
-          row.path === path &&
-          sameObject(row.file.object, claim.object),
-      );
-  const [directoryClaimSha256, descendantDirectoryClaimSha256] =
-    directoryDigests;
-  if (!directoryClaimSha256 || !retainedFile)
+  const retainedFile = store
+    .mixedRecords()
+    .findKind(
+      "file-claimed",
+      (row) =>
+        row.requestId === requestId &&
+        row.attemptId === attemptId &&
+        row.path === path &&
+        sameObject(row.file.object, claim.object),
+    );
+  if (!retainedFile)
     recover(
       "uncertain-claim",
-      "Named placement stage lacks physical claims.",
+      "Named placement stage lacks a file claim.",
       requestId,
     );
-  return {
+  const fileClaimSha256 = digest(retainedFile);
+  const [
     directoryClaimSha256,
-    ...(descendantDirectoryClaimSha256
-      ? { descendantDirectoryClaimSha256 }
-      : {}),
-    fileClaimSha256: digest(retainedFile),
-  };
+    descendantDirectoryClaimSha256,
+    thirdDirectorySha256,
+  ] = directoryDigests;
+  if (directoryClaimSha256 && directoryDigests.length <= 2)
+    return {
+      directoryClaimSha256,
+      ...(descendantDirectoryClaimSha256
+        ? { descendantDirectoryClaimSha256 }
+        : {}),
+      fileClaimSha256,
+    };
+  if (
+    directoryClaimSha256 &&
+    descendantDirectoryClaimSha256 &&
+    thirdDirectorySha256
+  )
+    return {
+      directoryClaimsSha256: [
+        directoryClaimSha256,
+        descendantDirectoryClaimSha256,
+        thirdDirectorySha256,
+      ],
+      fileClaimSha256,
+    };
+  return { directoryClaimsSha256: [], fileClaimSha256 };
 }
 
 function stageNamedPlacement(
@@ -427,37 +434,37 @@ function stageNamedPlacement(
       sourceReceiptSha256: binding.sourceReceiptSha256,
       manifestSha256: binding.sourceManifestSha256,
     },
-    (read) => {
-      const subtree = store.stage({
+    (openMember) => {
+      const stageInput = {
         requestId,
         staging,
-        purpose: "named-placement",
         finalParent: candidate.root,
         finalName: placementTop(binding),
-      });
-      const attemptId = subtree.claim.attemptId;
+        purpose: "named-placement" as const,
+      };
+      const placement = isDirectPlacement(binding)
+        ? { kind: "regular" as const, ...store.stagedRegular(stageInput) }
+        : { kind: "directory" as const, ...store.stage(stageInput) };
+      const attemptId = placement.claim.attemptId;
       const rows = inputs.operations.map(({ member, operation }) =>
         store.withReadHandles(() => {
-          const [first, ...remaining] = ordinaryPlacementPath(
-            Buffer.from(operation.source.pathHex, "hex")
-              .toString("latin1")
-              .split("/"),
-          );
-          const bytes = read({
+          const source = openMember({
             ordinal: member.sourceMemberOrdinal,
             memberSha256: member.sourceMemberSha256,
-            rawPathComponents: [
-              Buffer.from(first).toString("base64"),
-              ...remaining.map((name) => Buffer.from(name).toString("base64")),
-            ],
+            rawPathComponents: placementSourceLocations(
+              operation.source.pathHex,
+              binding.encoding === singletonEncoding,
+            ),
             bytes: member.body,
           });
           return stageMember(store, {
-            subtree: subtree.handle,
+            subtree:
+              placement.kind === "directory" ? placement.handle : staging,
+            ...(placement.kind === "regular" ? { stageLeaf: attemptId } : {}),
             requestId,
             attemptId,
             member,
-            bytes,
+            source,
           });
         }),
       );
@@ -472,17 +479,23 @@ function stageNamedPlacement(
         schemaVersion: 3,
         kind: "native-named-placement-ready",
         intentSha256: digest(intent),
-        stageReservationSha256: digest(subtree.reservation),
-        stageClaimSha256: digest(subtree.claim),
+        stageReservationSha256: digest(placement.reservation),
+        stageClaimSha256: digest(placement.claim),
       } as const;
-      const ready: NamedPlacementReady =
-        binding.encoding === singletonEncoding
-          ? {
-              ...common,
-              directoryClaimSha256: first.directoryClaimSha256,
-              fileClaimSha256: first.fileClaimSha256,
-            }
-          : { ...common, members: [first, ...rest] };
+      let ready: NamedPlacementReady;
+      if (binding.encoding === singletonEncoding) {
+        if (!("directoryClaimSha256" in first))
+          recover(
+            "uncertain-claim",
+            "Single named placement lacks its directory claim.",
+            requestId,
+          );
+        ready = {
+          ...common,
+          directoryClaimSha256: first.directoryClaimSha256,
+          fileClaimSha256: first.fileClaimSha256,
+        };
+      } else ready = { ...common, members: [first, ...rest] };
       const verified = matchNamedPlacementStageClaims(
         retainedNamedPlacementStage(store, ready, store.mixedRecords().length),
       );
@@ -492,8 +505,14 @@ function stageNamedPlacement(
           "Named placement stage histories differ.",
           requestId,
         );
-      verifyNamedPlacementSubtree(store, subtree.handle, verified.members);
-      store.syncDirectory(subtree.handle);
+      const slot = openNamedPlacementSlot(
+        store,
+        staging,
+        attemptId,
+        placement.claim.stage,
+      );
+      verifyNamedPlacementSlot(store, slot, verified.members);
+      if (placement.kind === "directory") store.syncDirectory(placement.handle);
       store.syncDirectory(staging);
       requireCurrentPlacementScaffold(store, candidate, binding);
       store.append(ready);
@@ -533,7 +552,7 @@ function settleNamedPlacement(
   const former = nativeValue(
     store.native.observeAt(staging, store.name(stage.stageName)),
   );
-  let subtree: DirectoryHandle;
+  let slot: NamedPlacementSlot;
   if (final.kind === "present") {
     if (
       !priorPromotion ||
@@ -541,13 +560,18 @@ function settleNamedPlacement(
       !sameObject(final.observation.object, stage.root.object)
     )
       refuse("unowned-output", "The final named placement cannot be adopted.");
-    subtree = store.openDirectory(candidate.root, top, stage.root);
-    requireCurrentPlacementScaffold(store, candidate, intent.binding, subtree);
+    slot = openNamedPlacementSlot(store, candidate.root, top, stage.root);
+    requireCurrentPlacementScaffold(
+      store,
+      candidate,
+      intent.binding,
+      slot.handle,
+    );
   } else {
     requireCurrentPlacementScaffold(store, candidate, intent.binding);
-    subtree = store.openDirectory(staging, stage.stageName, stage.stage);
+    slot = openNamedPlacementSlot(store, staging, stage.stageName, stage.stage);
   }
-  verifyNamedPlacementSubtree(store, subtree, stage.members);
+  verifyNamedPlacementSlot(store, slot, stage.members);
   store.promote({
     requestId,
     attemptId: stage.stageName,
@@ -557,11 +581,16 @@ function settleNamedPlacement(
     destinationParent: candidate.root,
     destinationName: top,
   });
-  verifyNamedPlacementSubtree(store, subtree, stage.members, true);
-  store.syncDirectory(subtree);
+  verifyNamedPlacementSlot(store, slot, stage.members, true);
+  if (slot.kind === "directory") store.syncDirectory(slot.handle);
   store.syncDirectory(staging);
   store.syncDirectory(candidate.root);
-  requireCurrentPlacementScaffold(store, candidate, intent.binding, subtree);
+  requireCurrentPlacementScaffold(
+    store,
+    candidate,
+    intent.binding,
+    slot.handle,
+  );
   const promotion = store
     .mixedRecords()
     .findKind(
@@ -693,6 +722,15 @@ function executeNamedPlacement(request: PlacementRequest) {
         context,
       );
       current = input;
+      if (
+        !store.native.copyNamedPlacementData ||
+        !store.native.requireNamedPlacementHash ||
+        !store.native.requireNamedPlacementChildren
+      )
+        refuse(
+          "unsupported-host",
+          "Guarded named placement streaming is unavailable.",
+        );
       const members = placementMembers(approved.binding);
       const size = members.reduce(
         (bytes, member) => bytes + member.body.byteLength,
@@ -700,9 +738,9 @@ function executeNamedPlacement(request: PlacementRequest) {
       );
       const requiredLedgerBytes =
         128 * 1024 +
-        members.length * 4096 +
+        members.length * 8192 +
         (prior ? 0 : store.preflightRecord(approved).byteLength + 1);
-      store.requireAppendCapacity(requiredLedgerBytes, 24 + members.length * 3);
+      store.requireAppendCapacity(requiredLedgerBytes, 24 + members.length * 4);
       store.withReadHandles(() => {
         const candidate = openCandidate(store, input.target.candidateId);
         const headroom = nativeValue(
@@ -712,7 +750,6 @@ function executeNamedPlacement(request: PlacementRequest) {
             ledger: store.ledger,
             additionalDescriptors: Math.max(
               48,
-              members.length + 28,
               retainedNamedPlacementRoots(store, digest(input.target)).length +
                 28,
             ),

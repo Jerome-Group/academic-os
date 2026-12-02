@@ -26,7 +26,7 @@ import { fixture } from "./native-policy-fixture.js";
 const sha = sha256(Buffer.from("synthetic binding"));
 
 test("closed subtree operations enforce member and data budgets", () => {
-  const files = Array.from({ length: 33 }, (_, index) => ({
+  const files = Array.from({ length: 1025 }, (_, index) => ({
     kind: "copy-regular" as const,
     source: {
       kind: "regular" as const,
@@ -39,18 +39,36 @@ test("closed subtree operations enforce member and data budgets", () => {
     classification: artifact(),
     destinationPath: `Coursework/Tutorials/File ${index}.pdf`,
   }));
-  const largest = files.slice(0, 32);
+  const largest = files.slice(0, 1024);
   assert.deepEqual(
     subtreeOperations(largest, "Coursework").map(({ ordinal }) => ordinal),
     largest.map((_, index) => index),
   );
   assert.throws(() => subtreeOperations(files, "Coursework"));
-  const heavy = files.slice(0, 9).map((operation) => ({
+  const heavy = files.slice(0, 550).map((operation) => ({
     ...operation,
-    source: { ...operation.source, byteLength: 8 * 1024 * 1024 },
+    source: { ...operation.source, byteLength: 5 * 1024 * 1024 },
   }));
-  assert.equal(subtreeOperations(heavy.slice(0, 8), "Coursework").length, 8);
-  assert.throws(() => subtreeOperations(heavy, "Coursework"));
+  const wide = subtreeOperations(heavy, "Coursework");
+  assert.equal(wide.length, 550);
+  assert.equal(
+    wide.reduce((sum, { operation }) => sum + operation.source.byteLength, 0),
+    2_883_584_000,
+  );
+  const [first, second] = heavy;
+  assert.ok(first && second);
+  assert.throws(() =>
+    subtreeOperations(
+      [
+        {
+          ...first,
+          source: { ...first.source, byteLength: Number.MAX_SAFE_INTEGER },
+        },
+        second,
+      ],
+      "Coursework",
+    ),
+  );
 });
 
 test("named placement requires an exact closed signed approval", () => {
@@ -211,4 +229,11 @@ test("matches retained placement order and rereads one claimed ordinary leaf und
   assert.equal(occupied.status, 0, occupied.stdout + occupied.stderr);
   assert.equal(JSON.parse(occupied.stdout).kind, "recovery-required");
   assert.deepEqual(await readFile(f.ledger), settled);
+  const width = f.command([...args, "verify-bounded-width"]);
+  assert.equal(width.status, 0, width.stdout + width.stderr);
+  assert.deepEqual(JSON.parse(width.stdout), {
+    kind: "bounded-width-observed",
+    children: 48,
+    stagingOnly: true,
+  });
 });

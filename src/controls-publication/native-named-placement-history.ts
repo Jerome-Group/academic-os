@@ -10,6 +10,7 @@ import type {
 import {
   matchNamedPlacementRetainedClaims,
   matchNamedPlacementStageClaims,
+  namedDirectoryClaimDigests,
   type NamedPlacementStageClaims,
   readNamedPlacementOperations,
   verifyNamedPlacementApproval,
@@ -80,19 +81,9 @@ export function retainedNamedPlacementStage(
     reservation: record(store, ready.stageReservationSha256, "stage-reserved"),
     stage: record(store, ready.stageClaimSha256, "stage-claimed"),
     members: ("members" in ready ? ready.members : [ready]).map((member) => ({
-      directories: [
-        record(store, member.directoryClaimSha256, "directory-claimed"),
-        ...("descendantDirectoryClaimSha256" in member &&
-        member.descendantDirectoryClaimSha256
-          ? [
-              record(
-                store,
-                member.descendantDirectoryClaimSha256,
-                "directory-claimed",
-              ),
-            ]
-          : []),
-      ],
+      directories: namedDirectoryClaimDigests(member).map((sha) =>
+        record(store, sha, "directory-claimed"),
+      ),
       file: record(store, member.fileClaimSha256, "file-claimed"),
     })),
     destinationRoot: target.row.root,

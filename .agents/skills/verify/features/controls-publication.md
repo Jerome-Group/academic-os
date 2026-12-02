@@ -65,7 +65,7 @@ traces establish the required parent sync and inspect's zero mutation, append or
 Ledger comparisons establish that inspect preserves publisher bytes. These checks establish
 required barriers, not observed survival after power loss.
 
-Admission checks cover independent 8 MiB raw-input, individual-file and encoded-event limits.
+Buffered control publication checks cover independent 8 MiB raw-input, individual-file and encoded-event limits.
 LF counts toward the event limit. A raw input at its ceiling can still exceed the exact create,
 plan or intent limit. Refused create staging stays unchanged. A determinably oversized
 future intent refuses before a new plan or intent, leaves the selector unchanged, permits
@@ -135,10 +135,16 @@ the installed signer with `apply-named-placement`. Use
 `inspect-named-placement` with its exact settlement digest. Add `--subtree`
 to prepare and apply a complete group under a vacant top-level path.
 The signed packet binds the prior settled groups and every operation in
-the new group. This scope supports up to 32 regular members, four path
-components, 8 MiB per file and 64 MiB in a group.
-The fixture stops before and after promotion, then checks signed membership,
-the same final inodes, current bytes and exact settlements across three groups.
+the new group. A group holds up to 1,024 regular files and supports one to five
+exact UTF-8 path components, including a direct file at the top level. Files
+stream in 256 KiB windows. Safe integer byte lengths and current destination,
+journal and descriptor headroom bound each operation.
+
+The fixture settles four groups, including a direct file and 24 five-component
+files totaling 55,305,035 bytes. It interrupts one streamed file and stops before
+and after promotion, then checks the retained prefix, signed membership, final
+inodes, current bytes and exact settlements. Larger archived groups are covered
+by the pure geometry check.
 
 Send a complete `urn:academic-os:publication-bundle:4` selection to
 `publish-generation --expect-absent`. List every settled named request

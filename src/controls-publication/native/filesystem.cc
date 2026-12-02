@@ -1,4 +1,5 @@
 #include "filesystem.hpp"
+#include <CommonCrypto/CommonDigest.h>
 #include <sys/acl.h>
 #include <sys/attr.h>
 #include <sys/mount.h>
@@ -14,6 +15,7 @@
 #include <charconv>
 #include <cstring>
 #include <limits>
+#include <map>
 #include <string_view>
 
 namespace publication {
@@ -381,6 +383,53 @@ void requireExactDirectoryMembers(
       before.stat.st_mode != after.stat.st_mode ||
       before.stat.st_flags != after.stat.st_flags) fail("identity-changed");
 }
+void requireNamedPlacementChildren(
+    const std::shared_ptr<Handle>& parent,
+    const std::vector<std::pair<std::string, Identity>>& children) {
+  if (children.size() > maximumNamedPlacementChildren) fail("capacity-exhausted");
+  const auto before = guard(parent);
+  if (before.object.kind != "directory") fail("unsafe-ancestry");
+  std::map<std::string_view, const Identity*, std::less<>> expected;
+  for (const auto& [name, object] : children) {
+    component(name);
+    if (object.device != before.object.device || object.volume != before.object.volume ||
+        (object.kind != "directory" && object.kind != "regular") ||
+        !expected.emplace(name, &object).second) fail("identity-changed");
+  }
+  const auto scanFd = openat(parent->descriptor.fd, ".",
+                             O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  syscallResult(scanFd);
+  DIR* raw = fdopendir(scanFd);
+  if (!raw) { ::close(scanFd); fail("io"); }
+  std::unique_ptr<DIR, decltype(&closedir)> entries(raw, closedir);
+  for (;;) {
+    errno = 0;
+    const auto* entry = readdir(entries.get());
+    if (!entry) {
+      if (errno) syscallResult(-1);
+      break;
+    }
+    const std::string_view name(entry->d_name);
+    if (name == "." || name == "..") continue;
+    const auto accepted = expected.find(name);
+    if (accepted == expected.end()) fail("identity-changed");
+    const auto& object = *accepted->second;
+    const auto child = openChild(parent, std::string(name), object.kind == "directory", false);
+    const auto observed = guard(child);
+    if (!(observed.object == object) || observed.stat.st_ino != entry->d_ino)
+      fail("identity-changed");
+    expected.erase(accepted);
+  }
+  if (!expected.empty()) fail("identity-changed");
+  const auto after = guard(parent);
+  if (!sameSnapshot(before, after) || before.acl != after.acl ||
+      before.stat.st_nlink != after.stat.st_nlink ||
+      before.stat.st_uid != after.stat.st_uid ||
+      before.stat.st_gid != after.stat.st_gid ||
+      before.stat.st_mode != after.stat.st_mode ||
+      before.stat.st_flags != after.stat.st_flags) fail("identity-changed");
+}
+
 std::pair<Observation, bool> observeNamedPlacementFile(
     const std::shared_ptr<Handle>& file) {
   const auto before = guard(file);
@@ -403,24 +452,131 @@ std::pair<Observation, bool> observeNamedPlacementFile(
   return {after, count != 0};
 }
 
-void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
-                          const std::shared_ptr<Handle>& file,
-                          const Identity& expected, const struct timespec& modified) {
-  guardInterval(interval, file);
-  requireIdentity(file->object, expected);
-  auto stage = file->parent ? file->parent->parent : nullptr;
-  bool ownedStage = false;
-  for (size_t depth = 3; depth <= 4 && stage; ++depth, stage = stage->parent) {
+static bool insideNamedPlacementStage(const std::shared_ptr<Interval>& interval,
+                                      const std::shared_ptr<Handle>& file) {
+  auto stage = file;
+  for (size_t depth = 1; depth <= 5 && stage; ++depth, stage = stage->parent) {
     const auto staging = stage->parent;
     const auto nameSpace = staging ? staging->parent : nullptr;
     if (staging && staging->name == "staging" && nameSpace &&
         nameSpace->name == "academic-os-control-publication" &&
         nameSpace->parent == interval->anchor->directory) {
-      ownedStage = true;
-      break;
+      return true;
     }
   }
-  if (!file->writable || !ownedStage) fail("unsafe-ancestry");
+  return false;
+}
+static bool insideNamedPlacementSource(const std::shared_ptr<Interval>& interval,
+                                       const std::shared_ptr<Handle>& file) {
+  for (auto root = file->parent; root && root->parent; root = root->parent) {
+    const auto envelope = root->parent;
+    const auto sources = envelope->parent;
+    const auto nameSpace = sources ? sources->parent : nullptr;
+    if (root->name == "payload" && sources && sources->name == "native-sources" &&
+        nameSpace && nameSpace->name == "academic-os-control-publication" &&
+        nameSpace->parent == interval->anchor->directory) return true;
+  }
+  return false;
+}
+constexpr size_t namedPlacementDataWindow = 256 * 1024;
+static void readNamedBytes(const std::shared_ptr<Handle>& file, uint8_t* bytes,
+                           size_t offset, size_t length) {
+  checkedEnd(offset, length);
+  for (size_t done = 0; done < length;) {
+    const auto received = pread(file->descriptor.fd, bytes + done, length - done,
+                                static_cast<off_t>(offset + done));
+    if (received < 0 && errno == EINTR) continue;
+    if (received <= 0) fail("identity-changed");
+    done += static_cast<size_t>(received);
+  }
+}
+static std::string namedPlacementHash(const std::shared_ptr<Handle>& file,
+                                      size_t length) {
+  const auto before = observeNamedPlacementFile(file).first;
+  if (checkedLength(before.stat.st_size) != length) fail("identity-changed");
+  std::array<uint8_t, namedPlacementDataWindow> block;
+  CC_SHA256_CTX hash;
+  CC_SHA256_Init(&hash);
+  for (size_t offset = 0; offset < length;) {
+    const auto count = std::min(block.size(), length - offset);
+    readNamedBytes(file, block.data(), offset, count);
+    CC_SHA256_Update(&hash, block.data(), static_cast<CC_LONG>(count));
+    offset += count;
+  }
+  const auto after = observeNamedPlacementFile(file).first;
+  if (!sameSnapshot(before, after) || before.acl != after.acl ||
+      before.stat.st_uid != after.stat.st_uid ||
+      before.stat.st_gid != after.stat.st_gid) fail("identity-changed");
+  std::array<unsigned char, CC_SHA256_DIGEST_LENGTH> digest;
+  CC_SHA256_Final(digest.data(), &hash);
+  constexpr char hex[] = "0123456789abcdef";
+  std::string result;
+  for (const auto byte : digest) {
+    result.push_back(hex[byte >> 4]);
+    result.push_back(hex[byte & 15]);
+  }
+  return result;
+}
+void requireNamedPlacementHash(const std::shared_ptr<Handle>& file, size_t length,
+                               const std::string& expected) {
+  if (namedPlacementHash(file, length) != expected) fail("identity-changed");
+}
+void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
+                            const std::shared_ptr<Handle>& source,
+                            const std::shared_ptr<Handle>& target,
+                            const Identity& expected, size_t length,
+                            const std::string& digest) {
+  guardInterval(interval, source);
+  guardInterval(interval, target);
+  requireIdentity(target->object, expected);
+  if (source->writable || !target->writable || source->object == target->object ||
+      !insideNamedPlacementSource(interval, source) ||
+      !insideNamedPlacementStage(interval, target)) fail("unsafe-ancestry");
+  const auto sourceBefore = observeNamedPlacementFile(source).first;
+  const auto targetBefore = observeNamedPlacementFile(target).first;
+  const auto prefix = checkedLength(targetBefore.stat.st_size);
+  if (checkedLength(sourceBefore.stat.st_size) != length || prefix > length)
+    fail("identity-changed");
+  requireNamedPlacementHash(source, length, digest);
+  std::array<uint8_t, namedPlacementDataWindow> sourceBytes, existingBytes;
+  for (size_t offset = 0; offset < prefix;) {
+    const auto count = std::min(sourceBytes.size(), prefix - offset);
+    readNamedBytes(source, sourceBytes.data(), offset, count);
+    readNamedBytes(target, existingBytes.data(), offset, count);
+    if (!std::equal(sourceBytes.begin(), sourceBytes.begin() + count, existingBytes.begin()))
+      fail("identity-changed");
+    offset += count;
+  }
+  if (!sameSnapshot(targetBefore, observeNamedPlacementFile(target).first))
+    fail("identity-changed");
+  if (!sameSnapshot(sourceBefore, observeNamedPlacementFile(source).first))
+    fail("source-changed");
+  for (size_t offset = prefix; offset < length;) {
+    const auto count = std::min(sourceBytes.size(), length - offset);
+    readNamedBytes(source, sourceBytes.data(), offset, count);
+    for (size_t done = 0; done < count;) {
+      guardInterval(interval, target);
+      const auto written = pwrite(target->descriptor.fd, sourceBytes.data() + done,
+                                  count - done, static_cast<off_t>(offset + done));
+      if (written < 0 && errno == EINTR) continue;
+      if (written <= 0) fail("io");
+      done += static_cast<size_t>(written);
+      checkpoint("after-named-placement-stream-write");
+    }
+    offset += count;
+  }
+  if (!sameSnapshot(sourceBefore, observeNamedPlacementFile(source).first))
+    fail("source-changed");
+  requireNamedPlacementHash(target, length, digest);
+  sync(interval, target);
+}
+
+void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
+                          const std::shared_ptr<Handle>& file,
+                          const Identity& expected, const struct timespec& modified) {
+  guardInterval(interval, file);
+  requireIdentity(file->object, expected);
+  if (!file->writable || !insideNamedPlacementStage(interval, file)) fail("unsafe-ancestry");
   const auto before = observeNamedPlacementFile(file).first;
   if (before.stat.st_mtimespec.tv_sec == modified.tv_sec &&
       before.stat.st_mtimespec.tv_nsec == modified.tv_nsec) return;

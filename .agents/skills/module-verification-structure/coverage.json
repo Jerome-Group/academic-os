@@ -28,7 +28,7 @@
     "scripts/check-control-publication-imports.mjs": "fbe575c7aefdd0eee5bd3b8590817f11724e0abd",
     "src/commands/module-verification-acquisition.ts": "742ed58cd9dfd507307d9e50404ff3529fbf67e1",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
-    "src/controls-publication/native-source-reader.ts": "accc681df446e12dea67da47c33f2acb3f7d8acc",
+    "src/controls-publication/native-source-reader.ts": "7e44c4fe5d191ece2c43e073cc0ac5d851a55b1a",
     "src/controls-publication/owner.ts": "ded8ba4b5283405e00acbda3ba9ea0c6c57c9971",
     "src/controls-publication/verification-acquisition.ts": "09e03f81785413c53f492d4bd6da04a863f81985",
     "src/module-verification/templates/acquired-scope.template.md": "f27f09f9b76de8b0f0bcee758d40eb43b659ec01",
@@ -36,10 +36,10 @@
     "test/controls-publication/native-policy-fixture.ts": "cb6aa9abbaa2870c9f300a9502c8f469392c1071",
     "test/controls-publication/verification-acquisition.test.ts": "9ac89ceefd9f74c485715937bd703f7defc36455",
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
-    "src/controls-publication/native-named-placement.ts": "1e3d25be6a05fc00ccd7d78ee1fbf49fa0378264",
+    "src/controls-publication/native-named-placement.ts": "0c63c9a37389c151fa3607065880108fe4c4a4c6",
     "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
-    "test/controls-publication/native-named-placement-preparation.test.ts": "12aae1b793a23322e28aa82a2c2a1e9a088417eb",
-    "src/controls-publication/native-named-placement-members.ts": "524ea7a8e39350b558f78b0249e0136fcd7641bc"
+    "test/controls-publication/native-named-placement-preparation.test.ts": "7142a468b87dba15b91a436d3de18968394cfe81",
+    "src/controls-publication/native-named-placement-members.ts": "65b2ecf1126632a82b1aac0e80f0e0e633314a7c"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -149,6 +149,17 @@
       "src/controls-publication/native-source-reader.ts": "accc681df446e12dea67da47c33f2acb3f7d8acc",
       "src/controls-publication/verification-acquisition.ts": "09e03f81785413c53f492d4bd6da04a863f81985",
       "test/controls-publication/native-named-placement-preparation.test.ts": "12aae1b793a23322e28aa82a2c2a1e9a088417eb"
+    }
+  },
+  "generalNamedPlacementCompilationApplicability": {
+    "baseRevision": "3927889bea26e0e3e2823356108b8058ce33d743",
+    "productRevision": "ee5c2bf2b1fd3d60b1cc9c0f572172d313a6b09f",
+    "scope": "The installed v2 Module Verification compiler reads exact Artifact and Evidence custody through the selected Contract 9 generation after four settled synthetic groups.",
+    "currentBindings": {
+      "src/controls-publication/native-source-reader.ts": "7e44c4fe5d191ece2c43e073cc0ac5d851a55b1a",
+      "src/controls-publication/native-named-placement.ts": "0c63c9a37389c151fa3607065880108fe4c4a4c6",
+      "test/controls-publication/native-named-placement-preparation.test.ts": "7142a468b87dba15b91a436d3de18968394cfe81",
+      "src/controls-publication/native-named-placement-members.ts": "65b2ecf1126632a82b1aac0e80f0e0e633314a7c"
     }
   }
 }

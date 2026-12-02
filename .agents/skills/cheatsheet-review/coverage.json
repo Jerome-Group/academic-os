@@ -23,7 +23,7 @@
     "test/cheatsheet/manifest-json.test.ts": "c8d6a8cb4c70d6bd8fa00d0c1cfd6b2629a70282",
     "test/seed-templates/cheatsheet-procedure.test.ts": "35ff09566ef9029085561b4b073b913a907398cc",
     "src/cheatsheet/prepare-canonical.ts": "d908dd18c65f284e5f99c636813f4ed94b3514d1",
-    "test/cheatsheet/prepare.test.ts": "f5d16cb58c7a2099bc278e0f8d347c6c3392f98a",
+    "test/cheatsheet/prepare.test.ts": "ddb47b63376e2746997c93ef9370950577f59cac",
     "src/mounted/read-mounted-canonical-generation.ts": "a4a6febce3108020473ca54f83bb8c67d704bae4",
     "test/controls/module-verification-fixtures.ts": "b15757d7e7a9ba545a41f58bb2265ea416b8c939",
     "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",

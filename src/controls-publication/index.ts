@@ -85,6 +85,7 @@ export const readiness: Readiness = {
 
 export function createPublicationService(
   context: RuntimeContext = { exclusionPaths: [] },
+  owner: typeof withPublicationOwner = withPublicationOwner,
 ) {
   return {
     async create(input: CreateInput): Promise<CreateResult> {
@@ -101,7 +102,7 @@ export function createPublicationService(
       } catch (error) {
         return invalid(error);
       }
-      return withPublicationOwner<CreateResult>({
+      return owner<CreateResult>({
         mutate: true,
         bootstrap: true,
         requestId: input.requestId,
@@ -177,7 +178,7 @@ export function createPublicationService(
           ? error.result
           : invalid(error);
       }
-      return withPublicationOwner<PublishResult>({
+      return owner<PublishResult>({
         mutate: true,
         requestId: request.requestId,
         requestKind: "publication-plan",
@@ -287,7 +288,7 @@ export function createPublicationService(
     async inspect(input: InspectInput): Promise<InspectResult> {
       if (!validateInspectInput(input))
         return invalid(new Error("Invalid inspect input."));
-      return withPublicationOwner<InspectResult>({
+      return owner<InspectResult>({
         mutate: false,
         context,
         run: (store) => {

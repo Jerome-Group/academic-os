@@ -1,16 +1,18 @@
 import { Ajv, type ValidateFunction } from "ajv";
 import { activitySchemas } from "../module-activity/generated/schemas.js";
-import { verificationDependencies } from "./generated/verification-dependencies.js";
+import { canonicalBase64 } from "./canonical-json.js";
 import type { ControlGeneration } from "./generated/control-generation-1.js";
 import type { ModuleDataGeneration } from "./generated/control-generation-2.js";
 import type { ModuleDataControl } from "./generated/module-data-1.js";
 import type { ModuleHead } from "./generated/module-head-1.js";
+import type { Contract9ModuleHead } from "./generated/module-head-2.js";
 import type { ModuleIdentity } from "./generated/module-identity-1.js";
 import { controlSchemas } from "./generated/schemas.js";
 import {
-  supportedControlSchemas,
   type SupportedModuleData,
+  supportedControlSchemas,
 } from "./generated/supported-controls.js";
+import { verificationDependencies } from "./generated/verification-dependencies.js";
 import {
   moduleCalendarDate,
   nativeNulFreeBytes,
@@ -18,13 +20,12 @@ import {
 import { type ControlDiagnostic, diagnostic } from "./types.js";
 
 export const headSchemaId = "urn:academic-os:module-head:1";
+export const contract9HeadSchemaId = "urn:academic-os:module-head:2";
 export const generationSchemaId = "urn:academic-os:control-generation:1";
 export const identitySchemaId = "urn:academic-os:module-identity:1";
 export const moduleDataGenerationSchemaId =
   "urn:academic-os:control-generation:2";
 export const moduleDataSchemaId = "urn:academic-os:module-data:1";
-
-import { canonicalBase64 } from "./canonical-json.js";
 
 const ajv = new Ajv({ allErrors: true, strict: true, validateFormats: true });
 ajv.addFormat("publication-base64", canonicalBase64);
@@ -38,6 +39,9 @@ for (const schema of [
   ajv.addSchema(schema);
 
 export const validateHead = validator<ModuleHead>(headSchemaId);
+export const validateContract9Head = validator<Contract9ModuleHead>(
+  contract9HeadSchemaId,
+);
 export const validateGeneration =
   validator<ControlGeneration>(generationSchemaId);
 export const validateIdentity = validator<ModuleIdentity>(identitySchemaId);

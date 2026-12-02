@@ -1,18 +1,16 @@
 import {
+  moduleHeadPath,
+  recordSelectorPath,
+} from "../controls/authority-paths.js";
+import {
   encodeCanonicalJson,
   freezeBytes,
   sha256,
 } from "../controls/canonical-json.js";
-import {
-  moduleHeadPath,
-  recordSelectorPath,
-} from "../controls/authority-paths.js";
-import { readControls } from "../controls/read-controls.js";
-import type { CanonicalControl } from "../controls/types.js";
 import type {
   Artifact,
-  Evidence,
   Decision,
+  Evidence,
 } from "../controls/generated/module-data-1.js";
 import type { VerificationControlV2 } from "../controls/generated/module-data-2.js";
 import type {
@@ -22,11 +20,9 @@ import type {
   Observation,
   SnapshotPacket,
 } from "../controls/generated/module-verification-1.js";
-import { validateHead } from "../controls/schema-registry.js";
-import {
-  type AcceptedSyntheticFixtureOwner,
-  orderedSnapshot,
-} from "./synthetic-fixtures.js";
+import { readModuleHead } from "../controls/module-head.js";
+import { readControls } from "../controls/read-controls.js";
+import type { CanonicalControl } from "../controls/types.js";
 import {
   type Binding,
   binding,
@@ -34,13 +30,16 @@ import {
   immutable,
   malformed,
   parseVerification,
-  readJson,
   requireBinding,
   safePath,
   sameBinding,
-  valueBinding,
   VerificationFailure,
+  valueBinding,
 } from "./packets.js";
+import {
+  type AcceptedSyntheticFixtureOwner,
+  orderedSnapshot,
+} from "./synthetic-fixtures.js";
 
 export class VerificationModule {
   private constructor(
@@ -76,14 +75,21 @@ export class VerificationModule {
       (file) => file.path === moduleHeadPath,
     );
     if (!headFile) malformed("Missing selected canonical head.");
-    const head = readJson(bytes(headFile.content));
-    if (!validateHead(head)) malformed("Invalid selected canonical head.");
+    const head = readModuleHead({
+      kind: "file",
+      path: headFile.path,
+      bytes: bytes(headFile.content),
+    });
+    if (head.kind !== "read")
+      malformed(
+        `Invalid selected canonical head. ${head.diagnostics.map((item) => item.message).join(" ")}`,
+      );
     if (packet.selectedFiles.length !== 20)
       malformed(
         "Selected generation must contain exactly head, generation and eighteen controls.",
       );
     const selected = readControls({
-      moduleCode: head.moduleCode,
+      moduleCode: head.value.moduleCode,
       files: allFiles
         .filter(
           (file, index, all) =>

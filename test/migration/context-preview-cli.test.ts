@@ -31,6 +31,7 @@ import {
   headPath,
 } from "../controls/fixtures.js";
 import {
+  contract9Fixture,
   controlFor,
   moduleDataControls,
   moduleDataFixture,
@@ -660,8 +661,9 @@ test("compiled Context transition binds the exact offering, decisions and archiv
   const intervalBytes = context.subarray(range.startByte, range.endByte);
   const interval = await retain(range.id, intervalBytes);
 
-  async function writeGraph(input = controls) {
-    const files = moduleDataFixture(input);
+  async function writeGraph(input = controls, contractVersion: 8 | 9 = 8) {
+    const base = moduleDataFixture(input);
+    const files = contractVersion === 9 ? contract9Fixture(base) : base;
     for (const file of files) {
       const path = join(destination, file.path);
       await mkdir(dirname(path), { recursive: true });
@@ -701,14 +703,17 @@ test("compiled Context transition binds the exact offering, decisions and archiv
     const report = JSON.parse(result.stdout);
     if (code === undefined) {
       assert.equal(result.exitCode, 0, result.stdout + result.stderr);
+      assert.ok(
+        value && typeof value === "object" && "destinationHeadSha256" in value,
+      );
       assert.deepEqual(report, {
         schemaVersion: 1,
         kind: "module-context-transition-check",
         outcome: "checked",
         authority: "unadmitted",
-        planSha256: digest(plan),
+        planSha256: digest(value),
         proposalSha256: plan.proposalSha256,
-        destinationHeadSha256: plan.destinationHeadSha256,
+        destinationHeadSha256: value.destinationHeadSha256,
       });
     } else {
       assert.equal(result.exitCode, 2, result.stdout + result.stderr);
@@ -719,6 +724,16 @@ test("compiled Context transition binds the exact offering, decisions and archiv
   }
 
   assert.deepEqual(await check(plan), await check(plan));
+  const contract9Plan = {
+    ...plan,
+    destinationHeadSha256: await writeGraph(controls, 9),
+  };
+  assert.notEqual(
+    contract9Plan.destinationHeadSha256,
+    plan.destinationHeadSha256,
+  );
+  assert.deepEqual(await check(contract9Plan), await check(contract9Plan));
+  assert.equal(await writeGraph(), plan.destinationHeadSha256);
   await check({ ...plan, authority: "admitted" }, "transition-plan-invalid");
   await check(
     { ...plan, proposalSha256: "1".repeat(64) },

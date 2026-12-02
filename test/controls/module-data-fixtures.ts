@@ -1,5 +1,5 @@
-import type { ModuleDataControl } from "../../src/controls/index.js";
 import type { SourceUse } from "../../src/controls/generated/module-data-1.js";
+import type { ModuleDataControl } from "../../src/controls/index.js";
 import {
   canonicalFixture,
   generationPath,
@@ -511,4 +511,27 @@ export function moduleDataFixture(
     },
   });
   return [head, generation, identity, ...files];
+}
+
+export function contract9Fixture(
+  files = moduleDataFixture(),
+  edits: Record<string, unknown> = {},
+) {
+  const generation = files.find(({ path }) => path === generationPath);
+  if (generation === undefined) throw new Error("Fixture generation absent");
+  const head = jsonFile(headPath, {
+    $schema: "urn:academic-os:module-head:2",
+    schemaVersion: 2,
+    module: moduleId,
+    moduleCode,
+    contractVersion: 9,
+    generation: {
+      id: "g1",
+      file: generationPath,
+      schema: "urn:academic-os:control-generation:2",
+      byteSha256: sha(generation.bytes),
+    },
+    ...edits,
+  });
+  return files.map((file) => (file.path === headPath ? head : file));
 }

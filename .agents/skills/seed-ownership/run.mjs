@@ -467,53 +467,69 @@ function save() {
 }
 
 async function guardedFiles(productFiles) {
-  const templates = await readdir(join(root, "seed-templates"), {
+  const inputs = await Promise.all(
+    ["seed-templates", "test/fixtures", "test/support"].map(ordinaryInputFiles),
+  );
+  return [
+    ...new Set([
+      ...productFiles,
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "scripts/check-control-publication-imports.mjs",
+      "scripts/clean-build-output.mjs",
+      "scripts/build-native-inventory.mjs",
+      "scripts/build-control-publication-native.mjs",
+      "scripts/build-module-verification-release.mjs",
+      "scripts/build-control-publication-release.mjs",
+      "scripts/build-control-publication-integrity.mjs",
+      "src/checksum.ts",
+      "src/cli.ts",
+      "src/config/index.ts",
+      "src/conformance/control-paths.ts",
+      "src/conformance/index.ts",
+      "src/contract/load-module-contract.ts",
+      "src/contract/load-research-project-contract.ts",
+      "src/contract/pinned-documents.ts",
+      "src/contract/seed-source-template-path.ts",
+      "src/mounted/index.ts",
+      "src/mounted/research-project-seed-target-state.ts",
+      "src/seed/index.ts",
+      "test/mounted/journal-mutation-owner.test.ts",
+      "test/mounted/seed-mounted-research-project.test.ts",
+      "test/repair/fixtures.ts",
+      "test/repair/repair-journal-ownership.test.ts",
+      ...inputs.flat(),
+      ...guardedVerificationFiles.map(
+        (path) => `.agents/skills/seed-ownership/${path}`,
+      ),
+    ]),
+  ];
+}
+
+async function ordinaryInputFiles(directory) {
+  const source = join(root, directory);
+  assert.equal(
+    await realpath(source),
+    source,
+    `exact ${directory} root required`,
+  );
+  const entries = await readdir(source, {
     recursive: true,
     withFileTypes: true,
   });
   assert.ok(
-    templates.every((entry) => entry.isDirectory() || entry.isFile()),
-    "seed templates must contain only ordinary directories and files",
+    entries.every((entry) => entry.isDirectory() || entry.isFile()),
+    `${directory} must contain only ordinary directories and files`,
   );
-  const templateFiles = templates
+  const paths = entries
     .filter((entry) => entry.isFile())
     .map(({ parentPath, name }) =>
       relative(root, join(parentPath, name)).split(sep).join("/"),
     )
     .sort();
-  assert.ok(templateFiles.length > 0, "seed template bindings required");
-  return [
-    ...productFiles,
-    "package.json",
-    "package-lock.json",
-    "tsconfig.json",
-    "scripts/check-control-publication-imports.mjs",
-    "scripts/clean-build-output.mjs",
-    "scripts/build-native-inventory.mjs",
-    "scripts/build-control-publication-native.mjs",
-    "scripts/build-module-verification-release.mjs",
-    "scripts/build-control-publication-release.mjs",
-    "src/contract/load-module-contract.ts",
-    "src/contract/load-research-project-contract.ts",
-    "src/contract/pinned-documents.ts",
-    "src/contract/seed-source-template-path.ts",
-    "src/mounted/index.ts",
-    "src/seed/index.ts",
-    "test/fixtures/learning-workspace.ts",
-    "test/fixtures/module-contract.ts",
-    "test/fixtures/module-controls.ts",
-    "test/fixtures/task-register.ts",
-    "test/fixtures/textbook-register.ts",
-    "test/mounted/journal-mutation-owner.test.ts",
-    "test/mounted/seed-mounted-research-project.test.ts",
-    "test/repair/fixtures.ts",
-    "test/repair/repair-journal-ownership.test.ts",
-    "test/support/journal-owner-child.ts",
-    ...templateFiles,
-    ...guardedVerificationFiles.map(
-      (path) => `.agents/skills/seed-ownership/${path}`,
-    ),
-  ];
+  assert.ok(paths.length > 0, `${directory} bindings required`);
+  return paths;
 }
 
 async function hashFile(path) {

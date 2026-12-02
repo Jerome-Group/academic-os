@@ -190,7 +190,7 @@ export async function runCohortAudit(
   }
   const outcome = aggregateOutcome(
     plan.selection.unresolved.length,
-    modules.map(({ outcome: moduleOutcome }) => moduleOutcome),
+    modules,
     researchSelection?.unresolved.length ?? 0,
     researchProjects?.map(({ outcome: researchOutcome }) => researchOutcome) ??
       [],
@@ -216,13 +216,18 @@ function asOperationalError(error: unknown, message: string): OperationalError {
 
 function aggregateOutcome(
   unresolvedModules: number,
-  moduleOutcomes: CohortAuditReport["modules"][number]["outcome"][],
+  modules: CohortAuditReport["modules"],
   unresolvedResearchProjects: number,
   researchOutcomes: NonNullable<
     CohortAuditReport["researchProjects"]
   >[number]["outcome"][],
 ): CohortAuditReport["outcome"] {
-  const outcomes = [...moduleOutcomes, ...researchOutcomes];
+  const outcomes = [
+    ...modules.map((module) =>
+      module.outcome === "partial" ? module.structuralOutcome : module.outcome,
+    ),
+    ...researchOutcomes,
+  ];
   if (
     unresolvedModules > 0 ||
     unresolvedResearchProjects > 0 ||
@@ -231,6 +236,8 @@ function aggregateOutcome(
     return "operational-failure";
   }
   if (outcomes.includes("requires-decision")) return "requires-decision";
-  if (outcomes.includes("partial")) return "partial";
-  return outcomes.includes("deviation") ? "deviation" : "conformant";
+  if (outcomes.includes("deviation")) return "deviation";
+  return modules.some(({ outcome }) => outcome === "partial")
+    ? "partial"
+    : "conformant";
 }

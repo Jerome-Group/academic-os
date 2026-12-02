@@ -54,6 +54,11 @@ export async function checkGeneratedContract9Audit(input: {
   const auditState = join(f.root, "audit-state");
   await mkdir(auditState);
   const auditConfig = join(f.root, "audit-config.json");
+  const activeModuleSet = {
+    root: "Modules/Y1S1",
+    status: "active",
+    modules: [moduleCode],
+  };
   await writeFile(
     auditConfig,
     JSON.stringify({
@@ -61,11 +66,7 @@ export async function checkGeneratedContract9Audit(input: {
       stateRoot: auditState,
       activeSemester: "Y1S1",
       semesters: {
-        Y1S1: {
-          root: "Modules/Y1S1",
-          status: "active",
-          modules: [moduleCode],
-        },
+        Y1S1: activeModuleSet,
       },
     }),
     { flag: "wx" },
@@ -95,12 +96,19 @@ export async function checkGeneratedContract9Audit(input: {
     humanAudit.stdout,
     /Outcome: partial; canonical structure: conformant/u,
   );
+  const partialCohort = f.command([...auditArgs, "--json"]);
+  assert.equal(
+    partialCohort.status,
+    2,
+    partialCohort.stdout + partialCohort.stderr,
+  );
+  assert.equal(JSON.parse(partialCohort.stdout).outcome, "partial");
   const missingRecordsPath = "70 Learning/20 Tutorials/records";
   await rmdir(join(portable, missingRecordsPath));
   const cohort = f.command([...auditArgs, "--json"]);
-  assert.equal(cohort.status, 2, cohort.stdout + cohort.stderr);
+  assert.equal(cohort.status, 1, cohort.stdout + cohort.stderr);
   const cohortReport = JSON.parse(cohort.stdout);
-  assert.equal(cohortReport.outcome, "partial");
+  assert.equal(cohortReport.outcome, "deviation");
   assert.equal(cohortReport.selection.unresolved.length, 0);
   const [moduleAudit] = cohortReport.modules;
   assert.equal(moduleAudit.outcome, "partial");
@@ -131,6 +139,47 @@ export async function checkGeneratedContract9Audit(input: {
     "unsupported-controls",
   );
   assert.deepEqual(await readdir(auditState), []);
+  await mkdir(join(portable, missingRecordsPath));
+  const legacyModule = "ABCD1235A";
+  await mkdir(join(driveMount, activeModuleSet.root, legacyModule));
+  const mixedState = join(f.root, "mixed-audit-state");
+  await mkdir(mixedState);
+  const mixedConfig = join(f.root, "mixed-audit-config.json");
+  await writeFile(
+    mixedConfig,
+    JSON.stringify({
+      driveMount,
+      stateRoot: mixedState,
+      activeSemester: "Y1S1",
+      semesters: {
+        Y1S1: { ...activeModuleSet, modules: [moduleCode, legacyModule] },
+      },
+    }),
+    { flag: "wx" },
+  );
+  const mixed = f.command([
+    "dist/src/cli.js",
+    "audit",
+    "--config",
+    mixedConfig,
+    "--json",
+  ]);
+  assert.equal(mixed.status, 1, mixed.stdout + mixed.stderr);
+  const mixedReport = JSON.parse(mixed.stdout);
+  assert.equal(mixedReport.outcome, "deviation");
+  assert.deepEqual(
+    mixedReport.modules.map(
+      ({ module, outcome }: { module: { code: string }; outcome: string }) => [
+        module.code,
+        outcome,
+      ],
+    ),
+    [
+      [moduleCode, "partial"],
+      [legacyModule, "deviation"],
+    ],
+  );
+  assert.equal(mixedReport.modules[0].structuralOutcome, "conformant");
   assert.deepEqual(await readFile(join(portable, legacyDefinition)), staleYaml);
   for (const file of selectedFiles)
     assert.deepEqual(

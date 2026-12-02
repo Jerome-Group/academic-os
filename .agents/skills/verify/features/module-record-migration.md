@@ -37,8 +37,9 @@ through `module validate`.
 
 A complete mounted Contract 9 selection supports structural `audit` for a configured target
 and in the active cohort. Read the overall `partial` result and the separate structural outcome
-and rule coverage. The exit status is 2 while domain conformance and historical comparison
-remain unavailable. Follow the [guarded audit proof](../../module-record-migration/SKILL.md#canonical-context-conformance).
+and rule coverage. Exit 2 denotes partial coverage alone. Known operational, decision and
+deviation outcomes retain their normal cohort exit statuses. Follow the
+[guarded audit proof](../../module-record-migration/SKILL.md#canonical-context-conformance).
 
 For one configured Module's organisational terminology, run `migration preview-context
 --config <private-config> --semester <key> --module <code> --json`. Keep this report private.

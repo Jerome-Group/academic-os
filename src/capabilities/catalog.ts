@@ -858,7 +858,7 @@ export const cliCapabilities: Capability[] = [
       ],
     ),
     result:
-      "Mounted target and cohort audits report complete selected Contract 9 graphs with partial coverage, scoped physical path findings and exit 2. The structural result leaves history, repair planning and nonstructural domain checks unavailable. Legacy and selected four-record audit behavior is unchanged.",
+      "Mounted audits report complete selected Contract 9 Modules with partial coverage and scoped physical findings. Exit 2 denotes partial coverage alone. Cohorts keep precedence for operational failures, decisions and known deviations. The structural result leaves history, repair planning and nonstructural domain checks unavailable. Legacy and selected four-record audits retain full coverage.",
   },
   cli(
     "seed",

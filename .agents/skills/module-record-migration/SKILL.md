@@ -445,7 +445,9 @@ Contract 8 keep the Markdown requirement.
 Run `node --test dist/test/controls-publication/contract9-generated-genesis.test.js`.
 Use the guarded published graph in a configured synthetic mount. Require explicit target and
 active-cohort audits to report partial coverage with a separate structural outcome. A missing
-required physical path must appear as a real deviation. Compare selected bytes, retained YAML
+required physical path must appear as a real deviation. Require a known legacy deviation to
+take precedence over an otherwise conformant partial Contract 9 result in a mixed cohort.
+Compare selected bytes, retained YAML
 and private history before and after. An unsupported inventory source or incomplete graph must
 not qualify for structural audit.
 

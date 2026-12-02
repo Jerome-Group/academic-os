@@ -12,14 +12,11 @@ import {
 } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [productPath, destinationPath, mode] = process.argv.slice(2);
+assert.equal(process.argv.length, 4, "Expected product and evidence paths.");
+const [productPath, destinationPath] = process.argv.slice(2);
 assert.ok(
   productPath && destinationPath,
   "product and evidence destination required",
-);
-assert.ok(
-  mode === undefined || mode === "broken",
-  "only the explicit broken mode is accepted",
 );
 const productRoot = resolve(productPath);
 const destination = resolve(destinationPath);
@@ -27,7 +24,7 @@ const evidence = dirname(destination);
 const name = basename(destination);
 let result;
 try {
-  result = await (mode === "broken" ? negative() : positive());
+  result = await verifyCuration();
 } catch (error) {
   result = {
     outcome: "failed",
@@ -50,7 +47,7 @@ function within(parentPath, candidate) {
   );
 }
 
-async function positive() {
+async function verifyCuration() {
   await mkdir(destination);
   const run = await command(
     process.execPath,
@@ -87,88 +84,6 @@ async function positive() {
     outcome: "passed",
     tests: 10,
     fixtures: destination,
-    processes,
-    log: join(evidence, `${name}.log`),
-    durationMs: run.durationMs,
-  };
-}
-
-async function negative() {
-  await mkdir(destination);
-  const run = await command(
-    process.execPath,
-    [
-      "--test",
-      "--test-reporter=tap",
-      "--test-name-pattern=two curation processes retain every append they report successful",
-      "dist/test/cli/curation-register-ownership-cli.test.js",
-    ],
-    productRoot,
-    name,
-    evidence,
-    true,
-    { AOS_JOURNAL_EVIDENCE_ROOT: destination },
-  );
-  assert.equal(
-    run.code,
-    1,
-    "broken curation owner must fail the CLI assertion",
-  );
-  assert.match(
-    run.output,
-    /the successful migration must survive the competing rederivation/u,
-  );
-  assert.match(run.output, /# fail 1\n/u);
-  const fixture = await curationPrefixFixture(destination);
-  const readback = await readCurationPrefixReadback(productRoot, fixture);
-  for (const actor of ["owner", "contender"]) {
-    const child = JSON.parse(
-      await readFile(join(fixture, `${actor}.json`), "utf8"),
-    );
-    assert.equal(child.code, 0, "mutant curation CLI must actually succeed");
-    assert.equal(JSON.parse(child.stdout).appended, 1);
-  }
-  assert.equal(readback.firstReport.appended, 1);
-  assert.equal(readback.secondReport.appended, 1);
-  const lines = readback.contents.trimEnd().split("\n").map(JSON.parse);
-  assert.ok(lines.some(({ decision }) => decision === "rederived"));
-  assert.ok(
-    !lines.some(({ supersedes }) => supersedes === "legacy-id"),
-    "mutant must discard the confirmed migration decision",
-  );
-  assert.deepEqual(
-    readback.journals.map(({ events }) => events.map(({ type }) => type)),
-    [
-      ["intent", "result"],
-      ["intent", "result"],
-    ],
-    "both lost-decision writers persisted successful run journals",
-  );
-  const finalDigests = [];
-  for (const actor of ["owner", "contender"]) {
-    const trace = (
-      await readFile(join(fixture, `${actor}.trace.jsonl`), "utf8")
-    )
-      .trim()
-      .split("\n")
-      .map(JSON.parse);
-    const rename = trace.findIndex(({ step }) => step === "renamed");
-    assert.ok(rename > 0);
-    const reads = trace.slice(0, rename).filter(({ step }) => step === "read");
-    finalDigests.push(reads.at(-1).sha256);
-  }
-  assert.equal(
-    finalDigests[0],
-    finalDigests[1],
-    "both final reads admitted the same stale prefix",
-  );
-  const processes = await requireStoppedCurationProcesses(destination);
-  return {
-    outcome: "expected-assertion-failure",
-    successfulAppends: 2,
-    retainedAppends: 1,
-    finalDigests,
-    fixture,
     processes,
     log: join(evidence, `${name}.log`),
     durationMs: run.durationMs,

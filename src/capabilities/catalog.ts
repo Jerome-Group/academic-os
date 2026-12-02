@@ -1779,10 +1779,10 @@ export function capabilityIndex() {
         profile === "publication-formal"
           ? "Local bounded source-bound generated control publisher model, compiled fault schedules, exact byte readbacks and eight behavioral mutants with restored controls. Native account/kernel/syscall behavior remains a runtime premise. Local only; no live admission or whole-system proof."
           : profile === "formal"
-            ? "Local bounded seed filesystem and cooperating journal-owner models, compiled schedules and mutation controls; expected counterexamples are required. Same-host canonical-state assumptions apply. No guarantee against syscall swaps, uncontrolled writers or distributed ownership."
+            ? "Local source-bound guarded seed, journal, repair and curation execution. Bounded models require expected counterexamples. Compiled schedules check contention, interruption, refusal and exact readback. Same-host canonical-state assumptions apply."
             : profile === "coverage"
               ? "Local exact Module and Research rule evidence from compiled recorder suites plus current formal source bindings."
-              : "Local per-check exit, duration, bounded output count/hash; full includes all compiled tests, privacy checks and seed ownership verification. Hosted Organisation conformance supplies separate policy evidence.",
+              : "Local per-check exit, duration, bounded output count/hash; full includes all compiled tests, privacy checks and guarded seed ownership verification. Hosted Organisation conformance supplies separate policy evidence.",
     });
   return {
     schemaVersion: 1,

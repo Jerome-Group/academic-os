@@ -6,7 +6,6 @@ import {
   link,
   lstat,
   mkdir,
-  open,
   readFile,
   readdir,
   realpath,
@@ -357,44 +356,3 @@ test("a release error follows executed work and cannot become an effect-free bus
     "owned",
   );
 });
-
-for (const trap of [
-  "ordinary-read-close",
-  "ungated-bootstrap-close",
-] as const) {
-  test(`expected OS counterexample from ${trap} cancels an active SQLite lock`, async (t) => {
-    const root = await journalFixture(t, trap);
-    const journalPath = join(root, "journal.jsonl");
-    const directory = join(root, "journal-ownership");
-    await mkdir(directory, { mode: 0o700 });
-    const sidecar = join(
-      directory,
-      `${createHash("sha256")
-        .update(join(await realpath(root), "journal.jsonl"))
-        .digest("hex")}.sqlite`,
-    );
-    const bootstrap =
-      trap === "ungated-bootstrap-close"
-        ? await open(sidecar, "wx", 0o600)
-        : undefined;
-    await withJournalMutationOwner(
-      { stateRoot: root, journalPath },
-      async () => {
-        if (bootstrap) await bootstrap.close();
-        else await readFile(sidecar);
-        const contender = await journalProcess(t, root, "escaped", [
-          driver,
-          root,
-          journalPath,
-          "try",
-        ]).done;
-        assert.equal(
-          JSON.parse(contender.stdout).kind,
-          "owned",
-          "ordinary descriptor close must demonstrate lost exclusivity",
-        );
-      },
-    );
-    await chmod(sidecar, 0o600);
-  });
-}

@@ -114,13 +114,24 @@ function isIdList(value) {
 function parseBindings(contents) {
   try {
     const manifest = JSON.parse(contents);
+    const guarded = manifest.guardedRun;
+    const sourceHashes =
+      guarded === undefined ? manifest.sourceHashes : guarded.sourceHashes;
+    if (
+      guarded !== undefined &&
+      (typeof guarded.productRevision !== "string" ||
+        !/^[a-f0-9]{40}$/u.test(guarded.productRevision) ||
+        !sourceHashes ||
+        Object.keys(sourceHashes).length === 0)
+    )
+      return undefined;
     const entries = [
       ...Object.entries(manifest.sourceBlobs ?? {}).map(([path, hash]) => [
         path,
         "gitBlob",
         hash,
       ]),
-      ...Object.entries(manifest.sourceHashes ?? {}).map(([path, hash]) => [
+      ...Object.entries(sourceHashes ?? {}).map(([path, hash]) => [
         path,
         "sha256",
         hash,

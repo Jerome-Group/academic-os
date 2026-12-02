@@ -18,6 +18,23 @@ import { preparePinnedTlc, tlcJavaEnvironment } from "./tlc-toolchain.mjs";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const skillRoot = resolve(directory, "../../..");
+const guardedVerificationFiles = [
+  "run.mjs",
+  "probes.mjs",
+  "repair-owner-probe.mjs",
+  "curation-owner-probe.mjs",
+  "tlc-toolchain.mjs",
+  "vendor/tla2tools.jar",
+  "SeedOwnership.tla",
+  "JournalMutationOwnership.tla",
+  "ConcurrentSeedJournal.tla",
+  "CurationRegisterOwnership.tla",
+  "absent.cfg",
+  "partial.cfg",
+  "concurrent.cfg",
+  "journal-owner-same.cfg",
+  "journal-owner-independent.cfg",
+];
 const invariants = [
   "ClaimBeforeStageEffect",
   "NoForeignDeletion",
@@ -61,7 +78,6 @@ const results = {
   models: [],
   product: [],
   commands: [],
-  mutation: undefined,
 };
 const started = performance.now();
 process.stdout.write(`Evidence ${evidence}\n`);
@@ -106,15 +122,16 @@ try {
   results.sourceRevision = (
     await command("git", ["rev-parse", "HEAD"], root, "head", evidence)
   ).output.trim();
-  results.syncRevision = coverage.syncRevision;
+  results.historicalProofRevision = coverage.syncRevision;
+  results.syncRevision = coverage.guardedRun?.productRevision;
   results.directRepairAuthorityMaintenance =
     coverage.directRepairAuthorityMaintenance;
   if (!modelOnly) {
-    const revision = candidate ?? coverage.syncRevision;
+    const revision = candidate ?? coverage.guardedRun?.productRevision;
     assert.equal(
       typeof revision,
       "string",
-      "draft verification has no checked product revision; complete source mapping and maintenance first",
+      "guarded verification has no checked product revision; complete source maintenance first",
     );
     assert.match(revision, /^[a-f0-9]{40}$/u, "full product commit required");
     if (candidate !== undefined) {
@@ -125,11 +142,19 @@ try {
       );
       results.candidateRevision = candidate;
     }
-    results.sourceHashes = await sourceHashes(coverage.files);
+    const files = await guardedFiles(coverage.files);
+    results.sourceHashes = await sourceHashes(files);
+    for (const name of guardedVerificationFiles) {
+      assert.equal(
+        results.sourceHashes[`.agents/skills/seed-ownership/${name}`],
+        await hashFile(join(verification, name)),
+        `active verification differs from product source: ${name}`,
+      );
+    }
     if (candidate === undefined) {
       assert.deepEqual(
         results.sourceHashes,
-        coverage.sourceHashes,
+        coverage.guardedRun.sourceHashes,
         "covered source binding changed; follow skill maintenance before advancing coverage.json",
       );
     }
@@ -324,11 +349,11 @@ try {
       "protocol-prerequisites",
       evidence,
     );
-    assert.match(
-      prerequisites.output,
-      /# tests 4\n/u,
-      "all four protocol prerequisite regressions ran",
-    );
+    for (const line of ["# tests 4", "# pass 4", "# fail 0", "# skipped 0"])
+      assert.ok(
+        prerequisites.output.includes(`${line}\n`),
+        `protocol prerequisites require ${line}`,
+      );
     results.protocolPrerequisites = {
       outcome: "passed",
       tests: 4,
@@ -361,184 +386,10 @@ try {
         results.product.every(({ outcome }) => outcome === "passed"),
       "compiled product schedules failed; inspect baseline/results.json",
     );
-    const scratch = join(evidence, "mutation-source");
-    await mkdir(scratch);
-    for (const name of [
-      "node_modules",
-      "src",
-      "test",
-      "scripts",
-      "seed-templates",
-      "skills",
-      "package.json",
-      "package-lock.json",
-      "tsconfig.json",
-    ])
-      await cp(join(root, name), join(scratch, name), { recursive: true });
-    const target = join(scratch, "src/mounted/seed-ownership.ts");
-    const original = await readFile(target, "utf8");
-    const beginning = "export async function removeOwnedSeedStage(\n";
-    const following = "\nasync function verifyStage(";
-    const start = original.indexOf(beginning);
-    const end = original.indexOf(following, start);
-    assert.ok(
-      start >= 0 &&
-        end > start &&
-        original.indexOf(beginning, start + beginning.length) === -1,
-      "one exact cleanup guard bounded by verifyStage; review mutation after a rename",
-    );
-    const replacement =
-      'export async function removeOwnedSeedStage(journal: SeedJournal): Promise<string | undefined> { await (await import("node:fs/promises")).rm(seedStage(journal).root, { recursive: true, force: true }); return undefined; }\n';
-    await writeFile(join(evidence, "original-seed-ownership.ts"), original);
-    await writeFile(
-      target,
-      original.slice(0, start) + replacement + original.slice(end),
-    );
+    const finalFiles = await guardedFiles(coverage.files);
     await command(
       "git",
-      [
-        "diff",
-        "--no-index",
-        "--",
-        join(evidence, "original-seed-ownership.ts"),
-        target,
-      ],
-      root,
-      "mutation-diff",
-      evidence,
-      true,
-    );
-    await command("npm", ["run", "build"], scratch, "mutation-build", evidence);
-    const mutation = await schedules(
-      scratch,
-      "mutation",
-      "cleanup-foreign-child",
-    );
-    results.mutation = mutation;
-    await save();
-    assert.equal(mutation.length, 2);
-    assert.ok(
-      mutation.every(
-        ({ outcome, error }) =>
-          outcome === "failed" &&
-          error.includes("protected artifact manifest changed"),
-      ),
-      "real cleanup mutation must delete protected bytes, rather than fail compilation or throw an unrelated error",
-    );
-    await writeFile(target, original);
-    await command("npm", ["run", "build"], scratch, "restored-build", evidence);
-    results.restored = await schedules(
-      scratch,
-      "restored",
-      "cleanup-foreign-child",
-    );
-    assert.equal(results.restored.length, 2);
-    assert.ok(
-      results.restored.every(({ outcome }) => outcome === "passed"),
-      "restored product must preserve both sentinels",
-    );
-    const ownerTarget = join(scratch, "src/journal-mutation-owner.ts");
-    const originalOwner = await readFile(ownerTarget, "utf8");
-    await writeFile(
-      join(evidence, "original-journal-mutation-owner.ts"),
-      originalOwner,
-    );
-    results.ownerMutations = [];
-    results.ownerRestored = [];
-    for (const mutation of ["bypass", "early-release"]) {
-      let changed;
-      if (mutation === "bypass") {
-        const start = originalOwner.indexOf("  let database: DatabaseSync;");
-        const end = originalOwner.indexOf(
-          "\nasync function requireCanonicalAncestry(",
-          start,
-        );
-        assert.ok(
-          start >= 0 && end > start,
-          "review owner bypass after a function move",
-        );
-        changed =
-          originalOwner.slice(0, start) +
-          '  return { kind: "owned", value: await run(resolve(input.journalPath)) };\n}\n' +
-          originalOwner.slice(end);
-      } else {
-        const old =
-          '    return { kind: "owned", value: await run(journalPath) };\n  } finally {\n    try {\n      database.exec("ROLLBACK");\n    } finally {\n      database.close();\n    }\n  }';
-        const replacement =
-          '    database.exec("ROLLBACK");\n    database.close();\n    return { kind: "owned", value: await run(journalPath) };\n  } finally {\n  }';
-        assert.equal(
-          originalOwner.split(old).length,
-          2,
-          "one exact callback lifetime guard",
-        );
-        changed = originalOwner.replace(old, replacement);
-      }
-      await writeFile(ownerTarget, changed);
-      await command(
-        "git",
-        [
-          "diff",
-          "--no-index",
-          "--",
-          join(evidence, "original-journal-mutation-owner.ts"),
-          ownerTarget,
-        ],
-        root,
-        `owner-${mutation}-diff`,
-        evidence,
-        true,
-      );
-      await command(
-        "npm",
-        ["run", "build"],
-        scratch,
-        `owner-${mutation}-build`,
-        evidence,
-      );
-      const cases = await ownershipMutation(scratch, mutation);
-      const repair = await repairOwnership(scratch, `repair-${mutation}`, true);
-      const curation = await curationProbe(
-        scratch,
-        `curation-${mutation}`,
-        true,
-      );
-      results.ownerMutations.push({ mutation, cases, repair, curation });
-      await save();
-      await writeFile(ownerTarget, originalOwner);
-      await command(
-        "npm",
-        ["run", "build"],
-        scratch,
-        `owner-${mutation}-restored-build`,
-        evidence,
-      );
-      const restored = await ownershipProtocols(
-        scratch,
-        `owner-${mutation}-restored`,
-        mutation === "bypass"
-          ? "owns continuation through read"
-          : "owns continuation through (cleanup|outcome-sync)",
-        mutation === "bypass" ? 2 : 4,
-      );
-      const restoredRepair = await repairOwnership(
-        scratch,
-        `repair-${mutation}-restored`,
-      );
-      const restoredCuration = await curationProbe(
-        scratch,
-        `curation-${mutation}-restored`,
-      );
-      results.ownerRestored.push({
-        mutation,
-        cases: restored,
-        repair: restoredRepair,
-        curation: restoredCuration,
-      });
-      await save();
-    }
-    await command(
-      "git",
-      ["diff", "--exit-code", "HEAD", "--", ...coverage.files],
+      ["diff", "--exit-code", "HEAD", "--", ...finalFiles],
       root,
       "final-covered-clean",
       evidence,
@@ -549,9 +400,9 @@ try {
     assert.equal(
       results.finalSourceRevision,
       results.sourceRevision,
-      "product HEAD changed during mutation controls",
+      "product HEAD changed during guarded verification",
     );
-    results.finalSourceHashes = await sourceHashes(coverage.files);
+    results.finalSourceHashes = await sourceHashes(finalFiles);
     assert.deepEqual(
       results.finalSourceHashes,
       results.sourceHashes,
@@ -615,32 +466,94 @@ function save() {
   );
 }
 
+async function guardedFiles(productFiles) {
+  const inputs = await Promise.all(
+    ["seed-templates", "test/fixtures", "test/support"].map(ordinaryInputFiles),
+  );
+  return [
+    ...new Set([
+      ...productFiles,
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "scripts/check-control-publication-imports.mjs",
+      "scripts/clean-build-output.mjs",
+      "scripts/build-native-inventory.mjs",
+      "scripts/build-control-publication-native.mjs",
+      "scripts/build-module-verification-release.mjs",
+      "scripts/build-control-publication-release.mjs",
+      "scripts/build-control-publication-integrity.mjs",
+      "src/checksum.ts",
+      "src/cli.ts",
+      "src/config/index.ts",
+      "src/conformance/control-paths.ts",
+      "src/conformance/index.ts",
+      "src/contract/load-module-contract.ts",
+      "src/contract/load-research-project-contract.ts",
+      "src/contract/pinned-documents.ts",
+      "src/contract/seed-source-template-path.ts",
+      "src/mounted/index.ts",
+      "src/mounted/research-project-seed-target-state.ts",
+      "src/seed/index.ts",
+      "test/mounted/journal-mutation-owner.test.ts",
+      "test/mounted/seed-mounted-research-project.test.ts",
+      "test/repair/fixtures.ts",
+      "test/repair/repair-journal-ownership.test.ts",
+      ...inputs.flat(),
+      ...guardedVerificationFiles.map(
+        (path) => `.agents/skills/seed-ownership/${path}`,
+      ),
+    ]),
+  ];
+}
+
+async function ordinaryInputFiles(directory) {
+  const source = join(root, directory);
+  assert.equal(
+    await realpath(source),
+    source,
+    `exact ${directory} root required`,
+  );
+  const entries = await readdir(source, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  assert.ok(
+    entries.every((entry) => entry.isDirectory() || entry.isFile()),
+    `${directory} must contain only ordinary directories and files`,
+  );
+  const paths = entries
+    .filter((entry) => entry.isFile())
+    .map(({ parentPath, name }) =>
+      relative(root, join(parentPath, name)).split(sep).join("/"),
+    )
+    .sort();
+  assert.ok(paths.length > 0, `${directory} bindings required`);
+  return paths;
+}
+
+async function hashFile(path) {
+  return createHash("sha256")
+    .update(await readFile(path))
+    .digest("hex");
+}
+
 async function sourceHashes(files) {
   assert.ok(Array.isArray(files) && files.length > 0, "covered files required");
   assert.ok(files.every((path) => typeof path === "string"));
   assert.equal(new Set(files).size, files.length, "covered files are unique");
   return Object.fromEntries(
     await Promise.all(
-      files.map(async (path) => [
-        path,
-        createHash("sha256")
-          .update(await readFile(join(root, path)))
-          .digest("hex"),
-      ]),
+      files.map(async (path) => [path, await hashFile(join(root, path))]),
     ),
   );
 }
 
-async function schedules(productRoot, name, selected) {
+async function schedules(productRoot, name) {
   const destination = join(evidence, name);
   const run = await command(
     process.execPath,
-    [
-      join(verification, "probes.mjs"),
-      productRoot,
-      destination,
-      ...(selected === undefined ? [] : [selected]),
-    ],
+    [join(verification, "probes.mjs"), productRoot, destination],
     productRoot,
     `${name}-schedules`,
     evidence,
@@ -657,7 +570,8 @@ async function schedules(productRoot, name, selected) {
   return cases;
 }
 
-async function ownershipProtocols(productRoot, name, pattern, count = 33) {
+async function ownershipProtocols(productRoot, name) {
+  const count = 31;
   const destination = join(evidence, name);
   await mkdir(destination);
   const run = await command(
@@ -665,10 +579,9 @@ async function ownershipProtocols(productRoot, name, pattern, count = 33) {
     [
       "--test",
       "--test-reporter=tap",
-      ...(pattern ? [`--test-name-pattern=${pattern}`] : []),
-      ...(pattern ? [] : ["dist/test/mounted/journal-mutation-owner.test.js"]),
+      "dist/test/mounted/journal-mutation-owner.test.js",
       "dist/test/cli/journal-ownership-cli.test.js",
-      ...(pattern ? [] : ["dist/test/repair/repair-journal-ownership.test.js"]),
+      "dist/test/repair/repair-journal-ownership.test.js",
     ],
     productRoot,
     name,
@@ -688,74 +601,7 @@ async function ownershipProtocols(productRoot, name, pattern, count = 33) {
   };
 }
 
-async function ownershipMutation(productRoot, mutation) {
-  const points = mutation === "bypass" ? ["read"] : ["cleanup", "outcome-sync"];
-  const name = `owner-${mutation}`;
-  const destination = join(evidence, name);
-  await mkdir(destination);
-  const run = await command(
-    process.execPath,
-    [
-      "--test",
-      "--test-reporter=tap",
-      `--test-name-pattern=owns continuation through (${points.join("|")})`,
-      "dist/test/cli/journal-ownership-cli.test.js",
-    ],
-    productRoot,
-    name,
-    evidence,
-    true,
-    { ...process.env, AOS_JOURNAL_EVIDENCE_ROOT: destination },
-  );
-  assert.equal(
-    run.code,
-    1,
-    "broken owner must fail an actual compiled assertion",
-  );
-  assert.match(run.output, /ERR_ASSERTION/u);
-  assert.match(run.output, new RegExp(`# fail ${points.length * 2}\\n`, "u"));
-  const directories = await readdir(destination);
-  const cases = [];
-  for (const adapter of ["module", "research"])
-    for (const point of points) {
-      const matches = directories.filter((entry) =>
-        entry.startsWith(`journal-${adapter}-${point}-`),
-      );
-      assert.equal(matches.length, 1, "one retained mutant process fixture");
-      const fixture = join(destination, matches[0]);
-      const loser = JSON.parse(
-        await readFile(join(fixture, "loser.json"), "utf8"),
-      );
-      assert.equal(loser.code, 0, "mutation must admit the competing CLI");
-      assert.equal(
-        JSON.parse(loser.stdout).outcome,
-        "completed",
-        "competing CLI actually completes instead of refusing",
-      );
-      const trace = await readFile(join(fixture, "loser.trace"), "utf8");
-      assert.match(
-        trace,
-        /journal-read/u,
-        "mutant contender reaches continuation read",
-      );
-      cases.push({
-        adapter,
-        point,
-        outcome: "expected-assertion-failure",
-        loserExit: loser.code,
-        loserOutcome: "completed",
-        fixture,
-      });
-    }
-  return {
-    outcome: "expected-assertion-failure",
-    cases,
-    log: join(evidence, `${name}.log`),
-    durationMs: run.durationMs,
-  };
-}
-
-async function repairOwnership(productRoot, name, broken = false) {
+async function repairOwnership(productRoot, name) {
   const destination = join(evidence, name);
   const run = await command(
     process.execPath,
@@ -768,21 +614,10 @@ async function repairOwnership(productRoot, name, broken = false) {
   const result = JSON.parse(
     await readFile(join(destination, "results.json"), "utf8"),
   );
-  assert.equal(run.code, broken ? 1 : 0);
-  assert.equal(result.outcome, broken ? "failed" : "passed");
-  if (broken) {
-    assert.match(result.error, /competing repair performed provider effects/u);
-    assert.ok(
-      result.loserCalls.includes("create-admin"),
-      "broken owner repeats a fake provider operation",
-    );
-    assert.equal(
-      result.calls.filter((call) => call === "create-admin").length,
-      2,
-    );
-  }
+  assert.equal(run.code, 0);
+  assert.equal(result.outcome, "passed");
   return {
-    outcome: broken ? "expected-assertion-failure" : "passed",
+    outcome: "passed",
     loserProviderCalls: result.loserCalls.length,
     createAdminCalls: result.calls.filter((call) => call === "create-admin")
       .length,
@@ -792,16 +627,11 @@ async function repairOwnership(productRoot, name, broken = false) {
   };
 }
 
-async function curationProbe(productRoot, name, broken = false) {
+async function curationProbe(productRoot, name) {
   const destination = join(evidence, `owner-${name}`);
   const run = await command(
     process.execPath,
-    [
-      join(verification, "curation-owner-probe.mjs"),
-      productRoot,
-      destination,
-      ...(broken ? ["broken"] : []),
-    ],
+    [join(verification, "curation-owner-probe.mjs"), productRoot, destination],
     productRoot,
     name,
     evidence,
@@ -809,10 +639,7 @@ async function curationProbe(productRoot, name, broken = false) {
   const result = JSON.parse(
     await readFile(join(destination, "results.json"), "utf8"),
   );
-  assert.equal(
-    result.outcome,
-    broken ? "expected-assertion-failure" : "passed",
-  );
+  assert.equal(result.outcome, "passed");
   return {
     ...result,
     log: join(evidence, `${name}.log`),

@@ -254,7 +254,12 @@ it("discovers formal verification prerequisites and observes the selected Java e
   assert.ok(formal);
   assert.match(formal.invocation, /--profile formal --json/u);
   assert.ok(formal.prerequisites.some((item) => item.includes("Java 21")));
-  assert.match(formal.result, /expected counterexamples are required/iu);
+  assert.match(formal.result, /source-bound guarded seed/iu);
+  assert.match(
+    formal.result,
+    /bounded models require expected counterexamples/iu,
+  );
+  assert.match(formal.result, /refusal and exact readback/iu);
   const publisher = index.actions.find(
     ({ id }) => id === "quality publication-formal",
   );

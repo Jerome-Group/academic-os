@@ -364,21 +364,23 @@ export const cliCapabilities: Capability[] = [
       "test/migration/context-preview-cli.test.ts",
     ]),
     invocation:
-      "node dist/src/cli.js migration preview-context --config <private-config> --semester <key> --module <code> [--candidate <file> [--records]] --json",
+      "node dist/src/cli.js migration preview-context (--config <private-config> --semester <key> --module <code> [--candidate <file> [--records]] | --archive-input <private-packet> --input-sha256 <digest> --release-sha256 <digest> --acceptance-sha256 <digest> --context-proposal-sha256 <digest>) --json",
     implementation: "src/commands/migration-preview-context-command.ts",
     prerequisites: [
       "Node >=24",
       buildPrerequisite,
-      "one exact configured Module with locally readable CONTEXT.md and legacy or selected records",
+      "configured preview requires one Module with readable Context and legacy or selected records",
       "selected Contract 9 authority for --candidate",
       "a validated candidate with complete coverage for --records",
+      "archive mode requires exact sealed archive acceptance, retained Context and Definition, detached selected records and independently retained review proposal digest",
     ],
     reads: [
       "Module authority, offering and exact Context bytes",
       "exact private candidate bytes when --candidate is provided",
+      "archive mode reads one sealed private packet and checked publication runtime closure",
     ],
     result:
-      "Previews exact Context byte spans or validates a typed candidate. With --records, emits a versioned unadmitted record proposal for a complete candidate. The command writes no files.",
+      "Previews exact Context byte spans or validates a typed candidate. With --records, emits a versioned unadmitted record proposal for a complete candidate. Archive mode qualifies the exact reviewed Terms and Decisions against witnessed archive bytes and a detached snapshot. Both paths are read-only.",
   },
   {
     ...cli("migration check-context-transition", [], [], null, [

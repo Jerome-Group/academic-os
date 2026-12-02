@@ -18,7 +18,7 @@
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -155,6 +155,22 @@
       "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0",
       "archived-join-receipt.json": "8d1df2867ee3389b588b80dca2496e5df0e6e51af49f5f81deb9b94d0f8c4ec3",
       "publication-release.json": "0d19940cfb7fa4d6ae1f8a45dd0816dd25e39599589ed5a22513db4d51e4551d"
+    }
+  },
+  "archivedContextQualificationApplicability": {
+    "baseRevision": "99ae59eb913510ce05a28ad5d089a91ddd04abc8",
+    "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
+    "classification": "Context qualification consumes independently retained version 3 acceptance through the existing read-only archive reader. The existing controller and Preferences compiled tests cover compatibility.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+    },
+    "evidenceSha256": {
+      "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
+      "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc",
+      "real-archived-context-cli-receipt.json": "842a39ac9cc45609c3ffd1129a0de0e739606a65d8da320d5d601579bd86bb06"
     }
   }
 }

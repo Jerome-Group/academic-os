@@ -128,3 +128,20 @@ an exact plan, independently verifies backups and moves the four Admin YAML path
 recovery without changing selected JSON. Missing lineage or changed sources refuse.
 After successful retirement, stage again and apply the fresh empty plan. Require `current`,
 unchanged selected JSON, and identical mounted capture and independent backup listings.
+
+## Archived Context qualification
+
+Use `migration preview-context --archive-input <private-packet> --input-sha256
+<digest> --release-sha256 <digest> --acceptance-sha256 <digest>
+--context-proposal-sha256 <digest> --json`. The packet carries the closed archived
+plan, receipt, acceptance and identity fields, plus `definitionBase64`,
+`contextBase64`, `detachedSelectorBase64`, `detachedDefinitionBase64` and
+`reviewCandidateBase64`. Supply the independently retained reviewed proposal
+digest. Supply one detached selected Definition. The complete Definition comparison
+includes the offering and allows the supported Contract version normalization.
+
+Check both archived member bindings, the original and detached Contract versions,
+exact replay of the Terms and Decisions, and unchanged states. Require borrowed
+archive, changed Context, same-code offering mismatch and stale proposal refusals. Keep
+the unadmitted projection private. Destination adoption uses the separate
+Context transition and publication gates.

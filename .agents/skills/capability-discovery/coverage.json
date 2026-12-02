@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
     "src/capabilities/command.ts": "d38344cac4b296b76258ffb1e23d0571fa831280",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
     "src/controls-publication/command.ts": "88a793bcacb2829b3f81222fce5642251f50e4aa"
@@ -48,6 +48,22 @@
     "evidenceSha256": {
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
       "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0"
+    }
+  },
+  "archivedContextQualificationApplicability": {
+    "baseRevision": "99ae59eb913510ce05a28ad5d089a91ddd04abc8",
+    "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
+    "classification": "The existing Context action exposes a separate archived qualification mode and the independent release, acceptance and review inputs.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+    },
+    "evidenceSha256": {
+      "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
+      "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc",
+      "capability.json": "8d6f73ff91fe102165cfb85ff470484fd7922d62e050334120c5b6d0e27ceb3b"
     }
   }
 }

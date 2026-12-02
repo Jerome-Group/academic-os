@@ -24,7 +24,7 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "9609fdcc6dcb0dbe0c3e7e96a9f7bff1b8765add66d170334d6b0a7f75a348ee",
+    "src/capabilities/catalog.ts": "60f0f1a73ff0067906a504be1128f17282c2a471955552df89a0d940c834b24b",
     "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1166,5 +1166,21 @@
     "guardedTargetedLogSha256": "d031c3f7216bfe038cf947678d4034ad9c79d87ac3296e9e16e0d31200db2ccf",
     "guardedSeedResultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
     "proofLimit": "Guarded runtime applicability only. The recorded historical verification identity stays separate."
+  },
+  "archivedContextQualificationApplicability": {
+    "baseRevision": "99ae59eb913510ce05a28ad5d089a91ddd04abc8",
+    "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
+    "classification": "Archive qualification reads the existing release guard, exact packet and retained archive bindings. No publication state transition is introduced.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "9609fdcc6dcb0dbe0c3e7e96a9f7bff1b8765add66d170334d6b0a7f75a348ee"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "60f0f1a73ff0067906a504be1128f17282c2a471955552df89a0d940c834b24b"
+    },
+    "evidenceSha256": {
+      "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
+      "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc",
+      "publication-release.json": "ca5067e93959b5f6776a794f5701010d3de5dede51259363cdfc6ff2dc82be76"
+    }
   }
 }

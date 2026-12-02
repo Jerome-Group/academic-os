@@ -16,7 +16,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { digest } from "../../src/controls/canonical-json.js";
+import { writtenControlPaths } from "../../src/conformance/control-paths.js";
+import {
+  digest,
+  encodeCanonicalJson,
+} from "../../src/controls/canonical-json.js";
 import type { ModuleRecordSelector } from "../../src/controls/generated/module-record-selector-1.js";
 import { recordSelectorPath } from "../../src/controls/record-selection.js";
 import type { ControlObservation } from "../../src/controls/types.js";
@@ -38,6 +42,7 @@ import {
   unknown,
 } from "../controls/module-data-fixtures.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
+import { syntheticHistoricalArchive } from "./historical-archive-fixture.js";
 
 const moduleCode = "AB1234";
 const title = "Synthetic Module";
@@ -1175,3 +1180,213 @@ for (const changed of ["source", "selector"] as const) {
     });
   }
 }
+
+test("qualifies archived Context through the exact detached review and refuses borrowed custody", {
+  skip: process.platform !== "darwin",
+}, async (t) => {
+  const f = await reviewFixture(t, false, { code: "MH2100" });
+  const proposed = await runCli(...f.review, "--records");
+  assert.equal(proposed.exitCode, 0, proposed.stdout + proposed.stderr);
+  const expected = JSON.parse(proposed.stdout);
+  const selectorBytes = await readFile(f.selector);
+  const selector: ModuleRecordSelector = JSON.parse(selectorBytes.toString());
+  const retainedDefinition = await readFile(
+    join(
+      f.moduleRoot,
+      ".academic-os/module-records/definition",
+      `${selector.records.definition}.json`,
+    ),
+  );
+  const archivedDefinition = (
+    await readFile(join(f.moduleRoot, writtenControlPaths.definition), "utf8")
+  ).replace("contract_version: 9", "contract_version: 3");
+  const archivedContext = await readFile(f.context, "utf8");
+  const review = await readFile(f.path);
+  const release = hash(
+    await readFile(
+      new URL("../../src/controls-publication/release.json", import.meta.url),
+    ),
+  );
+  const packetPath = join(f.root, "archive-context.json");
+  const b64 = (value: string | Uint8Array) =>
+    Buffer.from(value).toString("base64");
+  function archiveFor(definitionText: string) {
+    return syntheticHistoricalArchive([
+      {
+        path: writtenControlPaths.context,
+        text: archivedContext,
+        reason: "reserved-control",
+      },
+      {
+        path: writtenControlPaths.definition,
+        text: definitionText,
+        reason: "reserved-control",
+      },
+    ]);
+  }
+  const accepted = archiveFor(archivedDefinition);
+  const acceptance = digest(accepted.acceptance);
+  const packet = {
+    ...accepted.packet,
+    contextBase64: b64(archivedContext),
+    definitionBase64: b64(archivedDefinition),
+    detachedSelectorBase64: b64(selectorBytes),
+    detachedDefinitionBase64: b64(retainedDefinition),
+    reviewCandidateBase64: b64(review),
+  };
+  async function drive(
+    value: unknown,
+    acceptedDigest = acceptance,
+    proposalDigest = expected.proposalSha256,
+  ) {
+    const bytes = Buffer.from(encodeCanonicalJson(value));
+    await writeFile(packetPath, bytes);
+    const before = await snapshotTree(f.root);
+    const result = await runCli(
+      "migration",
+      "preview-context",
+      "--archive-input",
+      packetPath,
+      "--input-sha256",
+      hash(bytes),
+      "--release-sha256",
+      release,
+      "--acceptance-sha256",
+      acceptedDigest,
+      "--context-proposal-sha256",
+      proposalDigest,
+      "--json",
+    );
+    assert.deepEqual(await snapshotTree(f.root), before);
+    return result;
+  }
+  async function refuse(
+    value: unknown,
+    code: string,
+    acceptedDigest = acceptance,
+    proposalDigest = expected.proposalSha256,
+  ) {
+    const result = await drive(value, acceptedDigest, proposalDigest);
+    assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      schemaVersion: 1,
+      outcome: "refused",
+      authority: "unadmitted",
+      effects: [],
+      code,
+    });
+  }
+
+  const qualified = await drive(packet);
+  assert.equal(qualified.exitCode, 0, qualified.stdout + qualified.stderr);
+  assert.equal((await drive(packet)).stdout, qualified.stdout);
+  const result = JSON.parse(qualified.stdout);
+  assert.equal(result.scope, "archived-context-and-detached-review-only");
+  assert.equal(result.authority, "unadmitted");
+  assert.deepEqual(result.effects, []);
+  assert.equal(result.archive.acceptanceSha256, acceptance);
+  assert.equal(result.archive.originalProvenance, "unknown");
+  assert.equal(
+    result.detachedReview.custody,
+    "supplied-detached-record-snapshot",
+  );
+  assert.equal(result.detachedReview.proposalSha256, expected.proposalSha256);
+  assert.equal(
+    result.detachedReview.definitionSha256,
+    hash(retainedDefinition),
+  );
+  assert.deepEqual(result.source.context, expected.source);
+  assert.equal(result.source.definition.contractVersion, 3);
+  assert.equal(result.detachedReview.contractVersion, 9);
+  assert.deepEqual(
+    result.controls[0].entries,
+    expected.records.terms.record.terms,
+  );
+  assert.deepEqual(
+    result.controls[1].entries,
+    expected.records.decisions.record.decisions,
+  );
+  assert.deepEqual(
+    result.controls[1].entries.map(({ status }: { status: string }) => status),
+    ["proposed"],
+  );
+
+  await refuse(
+    { ...packet, contextBase64: b64(`${archivedContext}\n`) },
+    "context-archive-custody-mismatch",
+  );
+  await refuse(
+    { ...packet, detachedDefinitionBase64: b64("{}\n") },
+    "invalid-detached-context-selection",
+  );
+  await refuse(
+    packet,
+    "detached-context-proposal-mismatch",
+    acceptance,
+    "0".repeat(64),
+  );
+  const borrowedDefinition = archivedDefinition.replace(
+    "title: Synthetic Module",
+    "title: Other synthetic Module",
+  );
+  const borrowed = archiveFor(borrowedDefinition);
+  await refuse(
+    {
+      ...packet,
+      acceptanceRecordBase64: borrowed.packet.acceptanceRecordBase64,
+    },
+    "archive-acceptance-mismatch",
+    digest(borrowed.acceptance),
+  );
+  await refuse(
+    {
+      ...packet,
+      ...borrowed.packet,
+      definitionBase64: b64(borrowedDefinition),
+    },
+    "detached-context-definition-mismatch",
+    digest(borrowed.acceptance),
+  );
+  await refuse(
+    {
+      ...packet,
+      identityBase64: b64(
+        encodeCanonicalJson({ ...accepted.identity, module: "module:other" }),
+      ),
+    },
+    "archive-identity-mismatch",
+  );
+  const otherOfferings = [
+    ["academic_year: 2025-2026", "academic_year: 2026-2027"],
+    ["semester: 1", "semester: 2"],
+  ] as const;
+  for (const [original, replacement] of otherOfferings) {
+    assert.ok(archivedDefinition.includes(original));
+    const otherDefinition = archivedDefinition.replace(original, replacement);
+    const otherArchive = archiveFor(otherDefinition);
+    assert.deepEqual(otherArchive.identity, accepted.identity);
+    await refuse(
+      {
+        ...packet,
+        ...otherArchive.packet,
+        definitionBase64: b64(otherDefinition),
+      },
+      "detached-context-definition-mismatch",
+      digest(otherArchive.acceptance),
+    );
+  }
+  const alteredReview = {
+    ...f.candidate,
+    decisions: f.candidate.decisions.map((item) => ({
+      ...item,
+      rationale: "A different synthetic review.",
+    })),
+  };
+  await refuse(
+    {
+      ...packet,
+      reviewCandidateBase64: b64(encodeCanonicalJson(alteredReview)),
+    },
+    "detached-context-proposal-mismatch",
+  );
+});

@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -66,6 +66,21 @@
     "evidenceSha256": {
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
       "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0"
+    }
+  },
+  "archivedContextQualificationApplicability": {
+    "baseRevision": "99ae59eb913510ce05a28ad5d089a91ddd04abc8",
+    "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
+    "classification": "The catalog advertises an archived Context read-only option. YAML retirement behavior and ownership code retain their prior scope.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+    },
+    "evidenceSha256": {
+      "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
+      "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc"
     }
   }
 }

@@ -3,14 +3,14 @@ import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { runCli } from "../support/run-cli.js";
 
 const definition = `schema_version: 2
@@ -100,6 +100,132 @@ test("previews exact JSON record bytes and retains source map declaration order"
   assert.deepEqual((await readdir(admin)).sort(), Object.keys(sources).sort());
   for (const [name, body] of Object.entries(sources))
     assert.equal(await readFile(join(admin, name), "utf8"), body);
+});
+
+test("previews an unadmitted canonical Definition from exact legacy bytes", async (t) => {
+  const { module, admin } = await fixture(t);
+  const sourcePath = join(admin, "10 Module Definition.yaml");
+  const source =
+    definition +
+    `# Keep the archived wording.
+structure:
+  tutorials: {layout: grouped, groups: [G1, G2], evidence: [historical]}
+  assessments:
+    quizzes: {enabled: false}
+    tests: {enabled: unknown}
+    assignments: {enabled: false}
+  projects: {enabled: false}
+  labs: {enabled: true, evidence: [historical]}
+  resource_categories:
+    - {name: 10 Formula Sheets, evidence: [historical]}
+sources:
+  ntulearn:
+    - {role: primary, destination: NTULearn, evidence: [historical]}
+evidence:
+  historical: {source: Synthetic historical reference, checked_at: 2025-09-08}
+exceptions: []
+`;
+  const identityPath = join(module, "identity.json");
+  const identity = {
+    $schema: "urn:academic-os:module-identity:1",
+    schemaVersion: 1,
+    module: "module:synthetic:canonical-definition",
+    moduleCode: "AB1234",
+    title: "Synthetic module",
+  };
+  const identityBytes = JSON.stringify(identity);
+  await writeFile(sourcePath, source);
+  await writeFile(identityPath, identityBytes);
+  const preview = () =>
+    runCli(
+      "migration",
+      "records",
+      "--root",
+      module,
+      "--canonical-definition",
+      "--source-sha256",
+      hash(source),
+      "--identity",
+      identityPath,
+      "--json",
+    );
+  const first = await preview();
+  assert.equal(first.exitCode, 0, first.stdout);
+  const result = JSON.parse(first.stdout);
+  assert.equal(result.outcome, "projected");
+  assert.equal(result.authority, "unadmitted");
+  assert.deepEqual(result.effects, []);
+  assert.equal(result.source.sha256, hash(source));
+  assert.equal(result.source.hasComments, true);
+  assert.equal(result.identitySha256, hash(identityBytes));
+  assert.equal(result.definition.$schema, "urn:academic-os:module-data:1");
+  assert.equal(result.definition.role, "definition");
+  assert.equal(result.definition.module, identity.module);
+  assert.equal(result.definition.offering.semester.value, 1);
+  assert.equal(result.definition.offering.timezone.kind, "unknown");
+  assert.deepEqual(result.definition.structure.tutorials.groups, ["G1", "G2"]);
+  assert.equal(result.definition.structure.quizzes.value, false);
+  assert.equal(result.definition.structure.tests.kind, "unknown");
+  assert.equal(result.definition.structure.labs.value, true);
+  assert.equal(result.definition.importers[0].root, "NTULearn");
+  assert.equal(
+    result.definition.structure.labs.evidence[0].id,
+    result.proposedRetainedOriginal.id,
+  );
+  assert.deepEqual(result.proposedRetainedOriginal.locator, {
+    kind: "retained-original",
+    path: `.academic-os/retained-inputs/${hash(source)}`,
+    byteLength: Buffer.byteLength(source),
+    byteSha256: hash(source),
+  });
+  assert.deepEqual(result.unresolvedCitations, [
+    {
+      id: "historical",
+      source: "Synthetic historical reference",
+      checkedAt: "2025-09-08",
+    },
+  ]);
+  assert.ok(
+    result.unresolvedCitationLinks.some(
+      (link: { field: string }) => link.field === "structure.labs",
+    ),
+  );
+  assert.equal((await preview()).stdout, first.stdout);
+  assert.deepEqual(await readdir(admin), ["10 Module Definition.yaml"]);
+  assert.equal(await readFile(sourcePath, "utf8"), source);
+  assert.equal(await readFile(identityPath, "utf8"), identityBytes);
+
+  const refuse = async (code: string) => {
+    const result = await preview();
+    assert.equal(result.exitCode, 2, result.stdout);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      schemaVersion: 1,
+      module: "AB1234",
+      authority: "unadmitted",
+      effects: [],
+      outcome: "refused",
+      code,
+    });
+  };
+  await writeFile(
+    sourcePath,
+    `${source}# Changed after the digest was recorded.\n`,
+  );
+  await refuse("definition-source-digest-mismatch");
+  await writeFile(sourcePath, source);
+  await writeFile(
+    identityPath,
+    JSON.stringify({ ...identity, title: "Other title" }),
+  );
+  await refuse("module-identity-mismatch");
+  await writeFile(identityPath, identityBytes);
+  await writeFile(join(admin, "01 Module Records.json"), "{}");
+  await refuse("competing-definition-authority");
+  assert.equal(await readFile(sourcePath, "utf8"), source);
+  assert.equal(
+    await readFile(join(admin, "01 Module Records.json"), "utf8"),
+    "{}",
+  );
 });
 
 test("preserves absent controls and refuses ambiguous targets and lossy scalars", async (t) => {

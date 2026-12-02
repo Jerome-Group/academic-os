@@ -346,15 +346,18 @@ export const cliCapabilities: Capability[] = [
       "test/migration/module-records-cli.test.ts",
     ]),
     invocation:
-      "node dist/src/cli.js migration records --root <module-root> --json",
+      "node dist/src/cli.js migration records --root <module-root> [--canonical-definition --source-sha256 <sha256> --identity <file>] --json",
     prerequisites: [
       "Node >=24",
       buildPrerequisite,
       "physical readable Module root",
     ],
-    reads: ["exact legacy Module controls and candidate path presence"],
+    reads: [
+      "exact legacy Module controls and candidate path presence",
+      "explicit Module identity bytes for canonical Definition preview",
+    ],
     result:
-      "Read-only JSON conversion preview with source and candidate checksums, absence, and refusal evidence. No files are written or admitted.",
+      "Read-only JSON conversion preview. Canonical Definition mode binds an exact legacy digest and Module identity to an unadmitted payload, proposed archive locator and unresolved citations.",
   },
   {
     ...cli("migration preview-context", [], [], null, [

@@ -45,7 +45,7 @@ import {
   type NamedPlacementPreparationInput,
   requireNamedPlacementScaffold,
 } from "./native-named-placement-preparation.js";
-import { signedTime } from "./native-source-framing.js";
+import { NativeSourceFailure, signedTime } from "./native-source-framing.js";
 import {
   readInstalledNamedPlacementSigner,
   readInstalledSource,
@@ -54,6 +54,7 @@ import {
   nativeIntent,
   withOwnedNamedPlacementMembers,
 } from "./native-source-reader.js";
+import { readNamedPlacementSourceMetadata } from "./native-named-placement-source-metadata.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import {
   nativeEffect,
@@ -84,7 +85,7 @@ type SettlementSelection = {
   expectedSettlementSha256: string;
 };
 
-function readSettledPlacement(
+function requireRetainedSettlement(
   store: PublicationStore,
   input: SettlementSelection,
 ) {
@@ -95,10 +96,14 @@ function readSettledPlacement(
       "unowned-output",
       "Named placement settlement is absent or differs.",
     );
-  const { intent, claims } = retainedNamedPlacementSettlement(
-    store,
-    settlement,
-  );
+  return retainedNamedPlacementSettlement(store, settlement);
+}
+
+function readSettledPlacement(
+  store: PublicationStore,
+  input: SettlementSelection,
+) {
+  const { intent, claims } = requireRetainedSettlement(store, input);
   const operations = readNamedPlacementOperations(intent);
   const { candidateId, files } = recheckNamedPlacementSubtree(store, claims);
   const common = {
@@ -833,6 +838,32 @@ export function inspectNamedPlacement(
     context: { exclusionPaths: [...context.exclusionPaths] },
     run(store) {
       return readSettledPlacement(store, input);
+    },
+  });
+}
+
+export function inspectNamedPlacementSourceMetadata(
+  input: SettlementSelection,
+  context: RuntimeContext,
+) {
+  const request = { ...input };
+  return withPublicationOwner({
+    mutate: false,
+    context: { exclusionPaths: [...context.exclusionPaths] },
+    run(store) {
+      const { intent } = requireRetainedSettlement(store, request);
+      try {
+        return {
+          ...readNamedPlacementSourceMetadata(store, intent),
+          settlementSha256: request.expectedSettlementSha256,
+        };
+      } catch (error) {
+        if (!(error instanceof NativeSourceFailure)) throw error;
+        refuse(
+          "evidence-mismatch",
+          `Named placement retained metadata qualification failed. ${error.message}`,
+        );
+      }
     },
   });
 }

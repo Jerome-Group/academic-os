@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "f1144322919895adcdc6744f0beba0fad39711e9",
+    "src/capabilities/catalog.ts": "8e213bf474b90fe2175635a5003186008bf21a66",
     "src/capabilities/command.ts": "d38344cac4b296b76258ffb1e23d0571fa831280",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
     "src/controls-publication/command.ts": "b6291c20938ea9712f0b238ccd07285f9fa9a331"
@@ -97,5 +97,17 @@
       "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca",
       "capabilities.json": "6674ee1b01543b8bfadd7942c2f17f5df368225fbb03fc1dfa9671b2c7f58551"
     }
+  },
+  "namedPlacementSourceMetadataApplicability": {
+    "baseRevision": "961285aba99dced88472b439c2ce81d6477b7256",
+    "productRevision": "8375a4f4d35f80fde0469d7514198c62e82467a0",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "f1144322919895adcdc6744f0beba0fad39711e9"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "8e213bf474b90fe2175635a5003186008bf21a66"
+    },
+    "scope": "The compiled catalog changes only the two named placement actions. Other actions and sections match after checkout-root normalization.",
+    "evidenceSha256": "208d982a9d2326d4af01a83c2b877634d98d5f562dd54aa5d56e49f4db3f991e"
   }
 }

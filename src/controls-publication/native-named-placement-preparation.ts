@@ -13,7 +13,7 @@ import {
   freezeBytes,
   sha256,
 } from "./codec.js";
-import { refuse, recover } from "./failure.js";
+import { PublicationFailure, refuse, recover } from "./failure.js";
 import type {
   NamedSubtreeMember,
   PlacementBinding,
@@ -35,6 +35,7 @@ import {
   subtreeOperations,
 } from "./native-named-placement-members.js";
 import { retainedNamedPlacementRoots } from "./native-named-placement-history.js";
+import { namedPlacementSourceMetadata } from "./native-named-placement-source-metadata.js";
 import { type RuntimeContext, withPublicationOwner } from "./owner.js";
 import {
   parseBytes,
@@ -57,7 +58,6 @@ import {
 import { nativeValue, type PublicationStore, sameObject } from "./store.js";
 
 const sha = /^[a-f0-9]{64}$/u;
-const provenance = Buffer.from("com.apple.provenance").toString("base64");
 const emptySha = sha256(new Uint8Array());
 const occupancy = [
   ".academic-os",
@@ -266,10 +266,6 @@ function requirePreparedMember(input: {
     member.flags !== 0 ||
     member.acl.byteLength !== "0" ||
     member.acl.sha256 !== emptySha ||
-    member.attributes.length > 1 ||
-    member.attributes.some(
-      ({ rawNameBase64 }) => rawNameBase64 !== provenance,
-    ) ||
     operation.source.byteLength < (subtree ? 0 : 1) ||
     operation.source.byteLength > maximumBytes
   )
@@ -301,7 +297,13 @@ function requirePreparedMember(input: {
     parent = entry.parentOrdinal;
   }
 
-  return member;
+  const metadata = namedPlacementSourceMetadata(member);
+  if (metadata.kind === "unsupported")
+    refuse(
+      "unsupported-effect",
+      "Named placement source file falls outside the ordinary preserved profile.",
+    );
+  return { member, metadata };
 }
 
 export function deriveNamedPlacementPreparation(
@@ -470,7 +472,7 @@ export function deriveNamedPlacementPreparation(
       operation,
       path,
     }: (typeof planned)[number]) => {
-      const member = requirePreparedMember({
+      const { member, metadata } = requirePreparedMember({
         member: indexed.get(operation.source.pathHex)?.entry,
         operation,
         subtree: input.subtree === true,
@@ -478,7 +480,7 @@ export function deriveNamedPlacementPreparation(
         writerUid: store.anchor.host.writerUid,
         targetGid: candidate.admission.root.metadata.gid,
       });
-      return {
+      const memberBinding = {
         operationOrdinal: ordinal,
         operationSha256: digest(operation),
         sourceMemberOrdinal: member.ordinal,
@@ -490,6 +492,26 @@ export function deriveNamedPlacementPreparation(
           byteSha256: operation.source.byteSha256,
         },
       } satisfies NamedSubtreeMember;
+      if (metadata.kind === "quarantine-and-last-use") {
+        store.guard();
+        throw new PublicationFailure({
+          kind: "refused",
+          code: "unsupported-effect",
+          evidence: [
+            "Named placement requires a writer that preserves the sealed quarantine and last-use attributes.",
+            JSON.stringify({
+              sourceReceiptSha256: source.receiptSha256,
+              sourceManifestSha256: manifest.planned.sha256,
+              operationOrdinal: memberBinding.operationOrdinal,
+              operationSha256: memberBinding.operationSha256,
+              sourceMemberOrdinal: memberBinding.sourceMemberOrdinal,
+              sourceMemberSha256: memberBinding.sourceMemberSha256,
+              metadata,
+            }),
+          ],
+        });
+      }
+      return memberBinding;
     };
     const [first, ...rest] = planned.map(createMember);
     if (!first)

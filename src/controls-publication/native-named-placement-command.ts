@@ -4,6 +4,7 @@ import { readMigrationPacketBytes } from "../migration/read-migration-packet.js"
 import {
   applyNamedPlacement,
   inspectNamedPlacement,
+  inspectNamedPlacementSourceMetadata,
   retryNamedPlacement,
 } from "./native-named-placement.js";
 import { prepareNamedPlacement } from "./native-named-placement-preparation.js";
@@ -24,7 +25,12 @@ const commands = {
   "prepare-named-placement": preparation,
   "apply-named-placement": [...preparation, "approval"],
   "retry-named-placement": ["json", "request"],
-  "inspect-named-placement": ["json", "request", "settlement-sha256"],
+  "inspect-named-placement": [
+    "json",
+    "request",
+    "settlement-sha256",
+    "source-metadata",
+  ],
 };
 type Command = keyof typeof commands;
 
@@ -60,6 +66,7 @@ export async function runNamedPlacementCommand(
       subtree: { type: "boolean" },
       approval: { type: "string" },
       "settlement-sha256": { type: "string" },
+      "source-metadata": { type: "boolean" },
     },
   });
   if (Object.keys(values).some((key) => !commands[command].includes(key)))
@@ -78,10 +85,10 @@ export async function runNamedPlacementCommand(
       );
       if (!/^[a-f0-9]{64}$/u.test(expectedSettlementSha256))
         throw new Error("Named placement requires an exact settlement digest.");
-      return inspectNamedPlacement(
-        { requestId, expectedSettlementSha256 },
-        emptyContext,
-      );
+      const inspect = values["source-metadata"]
+        ? inspectNamedPlacementSourceMetadata
+        : inspectNamedPlacement;
+      return inspect({ requestId, expectedSettlementSha256 }, emptyContext);
     }
     const packetPath = required(values.packet, "packet");
     const acceptancePath = required(

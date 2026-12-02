@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "f1144322919895adcdc6744f0beba0fad39711e9",
+    "src/capabilities/catalog.ts": "8e213bf474b90fe2175635a5003186008bf21a66",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -255,5 +255,17 @@
       "src/module-verification/run-admission.ts": "d09d43893cd5ad75234963274cc2850ebecb4b8f",
       "src/module-verification/run-evidence.ts": "8b44018a25770805ff7278c817288da1996e5a1d"
     }
+  },
+  "namedPlacementSourceMetadataApplicability": {
+    "baseRevision": "961285aba99dced88472b439c2ce81d6477b7256",
+    "productRevision": "8375a4f4d35f80fde0469d7514198c62e82467a0",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "f1144322919895adcdc6744f0beba0fad39711e9"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "8e213bf474b90fe2175635a5003186008bf21a66"
+    },
+    "scope": "The compiled catalog changes only the two named placement actions. Other actions and sections match after checkout-root normalization.",
+    "evidenceSha256": "208d982a9d2326d4af01a83c2b877634d98d5f562dd54aa5d56e49f4db3f991e"
   }
 }

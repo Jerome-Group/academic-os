@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "0aa4b05f2d7b4595e433176bb8b7a4c31091de253e3804fac2d3866e3f281d63",
+      ".agents/skills/control-publication/code-model-map.json": "8f86e1ea66806df3ce77032cc449653fade262238c3cdd9d4af3547511b88753",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "548b5e896c9ef9193f49d9962c89da21b236b3279545cbea1b6ed5cb2030367b",
+      "src/capabilities/catalog.ts": "50418b31268a0017cd811c39d38978ea0e878a83567003d1972bf9407079f80f",
       "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1363,7 +1363,7 @@
       "src/controls-publication/native-source-framing.ts": "1752c28d1c7a2184ec809e03d2f51828c01b37e8616944f07663c2420113a0cf",
       "src/controls-publication/native-source-plan.ts": "59d065ef6de23a415be72a3528fb1037d0553d4504d6432d075f9d7588580c8b",
       "src/controls-publication/native-source-policy.ts": "e9ac3b577da4fb5a332c32d95a0fdc2f907273f077f8d1bd7d7a290ea6b2c78b",
-      "src/controls-publication/native-source-reader.ts": "986b1202737a99cd65cdc8d03cd3a590572a86362f54c960e2a3cfbe89f14432",
+      "src/controls-publication/native-source-reader.ts": "9bcc59d28870819e0b212ca7501857887ddca8284eb9e7d35e8fa8ce31e1f466",
       "src/controls-publication/native-source-scope.ts": "5cc20316d52898e0fc1ee74595324daee48af10075e374a212fdcfdcf74a0745",
       "src/controls-publication/native-source.ts": "3b8da814517c051b6a65ae821aa717ac7a3c40833fa5db6eee47fe5a1b390c36",
       "src/controls-publication/native/binding.cc": "1d2c74e09867a3b5c233ab89533c1cb4d801383d67978075de72c98484d7b554",
@@ -1553,11 +1553,11 @@
       ".agents/skills/control-publication/generated-contract9-ignore-older-bundle-fence.cfg": "93a4f0a9775fdfbe5f26858a37757aaf0206c44e0664f42d470ebc41214fbde9",
       "src/controls-publication/generated/native-named-placement-3.d.ts": "c5342ffa7c9b0d2c26b32b6575743b45b426067af2ffb5d283f5ea7d31259fa6",
       "src/controls-publication/named-artifact-controls.ts": "55fc00b55612a528959311dab99bfb4b9dd51ac392c0afbaecbc9e8e4cdc88f4",
-      "src/controls-publication/native-named-placement-command.ts": "8dbdeecae0973ccda429fa7b5b0d0f6cbffd7b5e7cc6afa635da1114d2338c5f",
+      "src/controls-publication/native-named-placement-command.ts": "f435bf3abb68ff3e846e29539a224bf24a35835471f648eef0a73081e47133ca",
       "src/controls-publication/native-named-placement-contract.ts": "19527728785bc0168a846b8441b761675369795374f9491d7b061123e3d4bd41",
       "src/controls-publication/native-named-placement-history.ts": "c48483d2d37390428f624ebd1b1ca243d14ed484826ded99f664281663ecdbcc",
-      "src/controls-publication/native-named-placement-preparation.ts": "0dfe6138d6acd61eb2b59a82e5bcd815d32e0eb50ac59ca6d1ebf61e6f700b9d",
-      "src/controls-publication/native-named-placement.ts": "01c39265cde908a8c22b08412d236a770bfd75ded3ee24c876afb1b86af7ed12",
+      "src/controls-publication/native-named-placement-preparation.ts": "6da07dd67f5cae2f727b5c84ead3d8b6bf6cd3cdf856db077812ac7c031f8668",
+      "src/controls-publication/native-named-placement.ts": "248cc1ae558f8f93adfd953ca754ca00c07ee3da852e0386ede12d6adb712f2b",
       "src/controls-publication/read-named-artifact-controls.ts": "386a51049c819536cddab2ca8eb4e2ef5ae44590165057856787d6034a133f1a",
       "src/controls-publication/schemas/native-named-placement-3.schema.json": "029bb99fc1e627149070db17cb85ad6198cceae0dcfdfc4457dc3748356ef878",
       "test/controls-publication/named-artifact-controls.test.ts": "9886683ceb2036caaa8cb6c713749f7fb53321a92c7e1ff6dcbaf4b3ba6a7e38",
@@ -1566,7 +1566,9 @@
       "test/controls-publication/native-named-placement-probe.ts": "6b314ae0d72e8b8265d36dcc213cd000dfb8c8d3427c64898183cfce69d011d3",
       "test/controls-publication/native-named-placement-signer.test.ts": "2a3da3c5a470b26a8233d7062740d5b99ebd45bc0063720baba064c347d0e797",
       "src/controls-publication/native-named-placement-members.ts": "1c7ce27399a486e864eba850349c67e51496e5a7a8e626eaba694208b690264f",
-      "src/controls-publication/verification-acquisition.ts": "758cd70b034ad802f991bb39f2bc986d2134f915edc30985c8f12ab0ccc567fa"
+      "src/controls-publication/verification-acquisition.ts": "758cd70b034ad802f991bb39f2bc986d2134f915edc30985c8f12ab0ccc567fa",
+      "src/controls-publication/native-named-placement-source-metadata.ts": "ca219bb1f2d2b00acc6dc8aeb071175244ef5b9008d0da4744659d578737955f",
+      "test/controls-publication/native-named-placement-source-metadata.test.ts": "454c3ed9f6d6f0e0e6f830605ec35b193ae1d9e6fadaa1f67592bdfe24d7fb2b"
     }
   },
   "ownedNativeRetainedEvidenceApplicability": {
@@ -1705,5 +1707,29 @@
     "scope": "An isolated signed named placement stages and settles sealed 0644 files under admitted 0755 ancestors through read-only descriptors. The guarded fixture checks exact donor mode epochs, strict private target modes, refusal of 0640 at preparation, and existing settlement, interruption and selected Contract 9 replay. The bounded models retain their established state transitions.",
     "guardedFixtureSha256": "a8b67f87d716a8ecf49edd54156856c1dcfe4a385586be1fcc96579e00b52666",
     "modelOnlyResultsSha256": "bb7eef692ec2de05b9351371575cff967d19360e4372a42c16631f0d30caa083"
+  },
+  "namedPlacementSourceMetadataApplicability": {
+    "baseRevision": "961285aba99dced88472b439c2ce81d6477b7256",
+    "productRevision": "8375a4f4d35f80fde0469d7514198c62e82467a0",
+    "previousBindings": {
+      ".agents/skills/control-publication/code-model-map.json": "0aa4b05f2d7b4595e433176bb8b7a4c31091de253e3804fac2d3866e3f281d63",
+      "src/capabilities/catalog.ts": "548b5e896c9ef9193f49d9962c89da21b236b3279545cbea1b6ed5cb2030367b",
+      "src/controls-publication/native-source-reader.ts": "986b1202737a99cd65cdc8d03cd3a590572a86362f54c960e2a3cfbe89f14432",
+      "src/controls-publication/native-named-placement-command.ts": "8dbdeecae0973ccda429fa7b5b0d0f6cbffd7b5e7cc6afa635da1114d2338c5f",
+      "src/controls-publication/native-named-placement-preparation.ts": "0dfe6138d6acd61eb2b59a82e5bcd815d32e0eb50ac59ca6d1ebf61e6f700b9d",
+      "src/controls-publication/native-named-placement.ts": "01c39265cde908a8c22b08412d236a770bfd75ded3ee24c876afb1b86af7ed12"
+    },
+    "currentBindings": {
+      ".agents/skills/control-publication/code-model-map.json": "8f86e1ea66806df3ce77032cc449653fade262238c3cdd9d4af3547511b88753",
+      "src/capabilities/catalog.ts": "50418b31268a0017cd811c39d38978ea0e878a83567003d1972bf9407079f80f",
+      "src/controls-publication/native-source-reader.ts": "9bcc59d28870819e0b212ca7501857887ddca8284eb9e7d35e8fa8ce31e1f466",
+      "src/controls-publication/native-named-placement-command.ts": "f435bf3abb68ff3e846e29539a224bf24a35835471f648eef0a73081e47133ca",
+      "src/controls-publication/native-named-placement-preparation.ts": "6da07dd67f5cae2f727b5c84ead3d8b6bf6cd3cdf856db077812ac7c031f8668",
+      "src/controls-publication/native-named-placement.ts": "248cc1ae558f8f93adfd953ca754ca00c07ee3da852e0386ede12d6adb712f2b",
+      "src/controls-publication/native-named-placement-source-metadata.ts": "ca219bb1f2d2b00acc6dc8aeb071175244ef5b9008d0da4744659d578737955f",
+      "test/controls-publication/native-named-placement-source-metadata.test.ts": "454c3ed9f6d6f0e0e6f830605ec35b193ae1d9e6fadaa1f67592bdfe24d7fb2b"
+    },
+    "scope": "Exact held readback of a signed named member and its sealed acquisition and preservation manifest. The guarded paired donor reports exact metadata with no placement, while an ordinary signed settlement retains its default inspection and an explicit archived-only metadata read. Incomplete or extra attribute sets fail closed.",
+    "guardedFixtureSha256": "1b88af57d914a22a778b63e2e8efe36d06f86951dc4798c0947c32455d232f57"
   }
 }

@@ -147,6 +147,13 @@ Check the fixture's 0644 source and 0755 ancestor against the original native
 receipt before and after placement. A 0640 source fails preparation with the
 journal and target unchanged.
 
+Use `inspect-named-placement --source-metadata` with the exact settlement
+digest to inspect the signed donor metadata held in the native manifest.
+Check that the result reports `currentData: not-read` and empty effects.
+A sealed quarantine and last-use pair reports its exact lengths and digests
+as a preparation refusal. Run `native-named-placement-source-metadata` for
+the paired, incomplete, extra and ordinary signed-custody checks.
+
 The fixture settles four groups, including a direct file and 24 five-component
 files totaling 55,305,035 bytes. It interrupts one streamed file and stops before
 and after promotion, then checks the retained prefix, signed membership, final

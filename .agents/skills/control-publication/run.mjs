@@ -322,6 +322,7 @@ try {
     "external-catalog-named-placement.cfg",
     "external-catalog-named-placement-ignore-order.cfg",
     "external-catalog-named-placement-ignore-donor.cfg",
+    "external-catalog-named-placement-ignore-finder.cfg",
     "external-catalog-named-placement-view.mjs",
     "external-catalog-named-placement-chart.mmd",
     "GeneratedContract9Genesis.tla",

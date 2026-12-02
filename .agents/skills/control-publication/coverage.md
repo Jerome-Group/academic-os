@@ -211,3 +211,19 @@ owner, native writer, ledger, models and source mappings retain their prior byte
 Follow the [bounded repair applicability procedure](../seed-ownership/repair-authority/coverage.md#parent-ownership-applicability)
 and the separate direct repair maintenance records. This scope preserves the recorded
 full publisher proof and requires the ordinary full gate for a fresh full result.
+
+## Pending Finder archive placement
+
+An enrolled omission is an `archive-mount-artifact` operation in the verified signed plan.
+A ready retry rechecks the admitted physical source and its sealed manifest before promotion.
+A settled retry reads back the owned placement and settlement.
+
+The installed guarded fixture stops at the promotion barrier, settles an unchanged ready group,
+then changes only an archived Finder body after another group reaches the same barrier.
+Require the second retry to refuse with the durable prefix and generated root byte-for-byte
+unchanged. Require the already settled first group to replay with the same receipt and no new rows.
+
+`ExternalCatalogNamedPlacement` models one Finder change while the owner is closed after staging.
+The guarded configuration preserves `NoChangedFinderPromotion`. The abstract control without that
+check reaches promotion after the owner reopens. The compiled fixture verifies the held reader,
+exact placement effects and refusal independently of the model.

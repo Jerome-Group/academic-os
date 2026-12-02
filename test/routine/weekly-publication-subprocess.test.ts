@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { isRecord } from "../../src/conformance/value-shape.js";
 import { createGhMorningIssue } from "../../src/routine/gh-morning-issue.js";
 import {
   beginWeeklyObservation,
@@ -263,56 +264,146 @@ it("two actual publishers capture concurrent bases then combine scopes or retain
     ).href;
     await writeFile(
       worker,
-      `import {writeFile,access} from 'node:fs/promises';\nimport {beginWeeklyObservation,reconcileWeeklyIssue} from ${JSON.stringify(moduleUrl)};\nimport {createGhMorningIssue} from ${JSON.stringify(adapterUrl)};\nconst input=JSON.parse(process.argv[2]),issue=createGhMorningIssue(input.ghPath);\nconst observation=await beginWeeklyObservation({...input.scope,issue,stateRoot:input.root});\nawait writeFile(input.ready,'ready');while(true){try{await access(input.release);break}catch{await new Promise(r=>setTimeout(r,10))}}\nconst result=await reconcileWeeklyIssue({issue,stateRoot:input.root,observation,summary:input.summary,needsOwner:input.needsOwner});\nprocess.stdout.write(JSON.stringify(result));`,
+      `import { beginWeeklyObservation, reconcileWeeklyIssue } from ${JSON.stringify(moduleUrl)};
+import { createGhMorningIssue } from ${JSON.stringify(adapterUrl)};
+const input = JSON.parse(process.argv[2]);
+const issue = createGhMorningIssue(input.ghPath);
+const observation = await beginWeeklyObservation({ ...input.scope, issue, stateRoot: input.root });
+const release = new Promise((resolve, reject) => {
+  process.once("message", resolve);
+  process.once("disconnect", () => reject(Error("Publisher disconnected before release")));
+});
+process.send("basis-ready");
+if ((await release) !== "release") throw Error("Unexpected publisher release message");
+process.disconnect();
+const result = await reconcileWeeklyIssue({
+  issue, stateRoot: input.root, observation, summary: input.summary, needsOwner: input.needsOwner,
+});
+process.stdout.write(JSON.stringify(result));`,
     );
-    const release = join(f.root, "release");
+    const failure = Promise.withResolvers<Error>();
+    const waitFor = <T>(result: Promise<T>) =>
+      Promise.race([
+        result,
+        failure.promise.then((error) => {
+          throw error;
+        }),
+      ]);
+    let released = false;
+    const group = process.platform !== "win32";
     function child(index: number) {
-      const ready = join(f.root, `ready-${index}`);
       const input = {
         root: f.root,
         ghPath: f.ghPath,
         scope: { ...scope, moduleCodes: same ? ["A"] : [String(index)] },
         summary: { ...summary, parked: index },
         needsOwner: index > 0,
-        ready,
-        release,
       };
       const process_ = spawn(
         process.execPath,
         [worker, JSON.stringify(input)],
         {
           cwd: fileURLToPath(new URL("../../..", import.meta.url)),
-          stdio: ["ignore", "pipe", "pipe"],
+          detached: group,
+          stdio: ["ignore", "pipe", "pipe", "ipc"],
         },
       );
+      const fail = (message: string, cause?: unknown) =>
+        failure.resolve(new Error(`Publisher ${index} ${message}`, { cause }));
+      const ready = Promise.withResolvers<void>();
+      const finished = Promise.withResolvers<{ outcome: string }>();
       let output = "",
-        error = "";
+        stderr = "",
+        closed = false;
+      assert.ok(process_.stdout && process_.stderr);
       process_.stdout.on("data", (chunk) => {
         output += chunk;
       });
       process_.stderr.on("data", (chunk) => {
-        error += chunk;
+        stderr += chunk;
       });
-      const finished = new Promise<{ outcome: string }>((resolve, reject) =>
-        process_.once("close", (code) =>
-          code === 0 ? resolve(JSON.parse(output)) : reject(Error(error)),
-        ),
+      process_.on("error", (error) => fail(error.message, error));
+      process_.once("message", (message: unknown) => {
+        if (message === "basis-ready") ready.resolve();
+        else fail("sent an unexpected basis message");
+      });
+      const drained = new Promise<void>((resolve) =>
+        process_.once("close", (code, signal) => {
+          closed = true;
+          resolve();
+          if (code !== 0 || !released) {
+            fail(
+              `exited ${released ? "after release" : "before release"} (${signal ?? code}): ${stderr.trim()}`,
+            );
+            return;
+          }
+          try {
+            const result: unknown = JSON.parse(output);
+            assert.ok(isRecord(result) && typeof result.outcome === "string");
+            finished.resolve({ ...result, outcome: result.outcome });
+          } catch (error) {
+            fail("returned an invalid result", error);
+          }
+        }),
       );
-      return { ready, finished };
+      return {
+        ready: ready.promise,
+        finished: finished.promise,
+        drained,
+        release() {
+          process_.send("release", (error) => {
+            if (error) fail(error.message, error);
+          });
+        },
+        stop() {
+          if (
+            closed ||
+            process_.pid === undefined ||
+            process_.exitCode !== null ||
+            process_.signalCode !== null
+          )
+            return;
+          if (group) {
+            try {
+              process.kill(-process_.pid, "SIGKILL");
+              return;
+            } catch {}
+          }
+          process_.kill("SIGKILL");
+        },
+      };
     }
-    const a = child(0),
-      b = child(1);
-    for (let n = 0; n < 500; n++) {
-      try {
-        await Promise.all([readFile(a.ready), readFile(b.ready)]);
-        break;
-      } catch {
-        await new Promise((r) => setTimeout(r, 10));
-        if (n === 499) throw Error("publisher basis barrier timed out");
-      }
+    const publishers: ReturnType<typeof child>[] = [];
+    const abort = () =>
+      failure.resolve(
+        new Error("Publisher fixture aborted", { cause: t.signal.reason }),
+      );
+    t.signal.throwIfAborted();
+    t.signal.addEventListener("abort", abort, { once: true });
+    const watchdog = setTimeout(() => {
+      const phase = released ? "finishing publication" : "capturing both bases";
+      failure.resolve(
+        new Error(`Publisher fixture exceeded 120 seconds while ${phase}`),
+      );
+    }, 120_000);
+    let results: { outcome: string }[];
+    try {
+      for (const index of [0, 1]) publishers.push(child(index));
+      await waitFor(Promise.all(publishers.map(({ ready }) => ready)));
+      const basis = await waitFor(f.read());
+      assert.deepEqual(basis.issues, []);
+      assert.deepEqual(basis.comments, []);
+      released = true;
+      for (const publisher of publishers) publisher.release();
+      results = await waitFor(
+        Promise.all(publishers.map(({ finished }) => finished)),
+      );
+    } finally {
+      clearTimeout(watchdog);
+      t.signal.removeEventListener("abort", abort);
+      for (const publisher of publishers) publisher.stop();
+      await Promise.all(publishers.map(({ drained }) => drained));
     }
-    await writeFile(release, "go");
-    const results = await Promise.all([a.finished, b.finished]);
     for (const result of results)
       assert.notEqual(result.outcome, "failed", JSON.stringify(result));
     t.diagnostic(

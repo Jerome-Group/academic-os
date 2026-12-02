@@ -5,6 +5,6 @@
     "src/routine/weekly-publication-journal.ts": "ff8354ad4c4744c783f85417892c7f457980ff35",
     "src/routine/weekly-review.ts": "30b2bec23fe9f878e1f56036044815a5b068ea39",
     "test/routine/weekly-publication-admission.test.ts": "0d8d4b97781cbb590ce5ee75e13668d9cdd80273",
-    "test/routine/weekly-publication-subprocess.test.ts": "304a800dd6755146f81a4636384ad6bce9f11773"
+    "test/routine/weekly-publication-subprocess.test.ts": "df808a51c948ce2f53e131a93a89aa1a85aab2e9"
   }
 }

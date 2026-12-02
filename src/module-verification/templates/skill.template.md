@@ -22,6 +22,8 @@ and prerequisites.
 
 Ground each judgment in the exact task, attempt and cited sources. Apply a
 declared kit check only when that evidence establishes its applicability.
+Label every qualitative rubric judgment and numeric estimate **Unofficial
+assessment** in the same response as the judgment or estimate.
 When the controlling rubric explicitly orders qualitative levels, state the
 selected level and its place in that order. Cite the rubric definition.
 When a proposal gives a conditional review method, assess its conditions and

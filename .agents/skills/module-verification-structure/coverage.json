@@ -16,11 +16,11 @@
     "src/module-verification/run-admission.ts": "d09d43893cd5ad75234963274cc2850ebecb4b8f",
     "src/module-verification/run-evidence.ts": "4fb156e1e9e6c3e1055c58f339e27555613cc663",
     "src/module-verification/synthetic-fixtures.ts": "27d2346e36dd00e28cfa29322cdc5484604f3acb",
-    "src/module-verification/templates/skill.template.md": "14455eafccbc560d87df926fa2e6d560276b7512",
+    "src/module-verification/templates/skill.template.md": "2a5e77eae3d84293a346afcbf389ea456d3f7ec6",
     "src/module-verification/tool-name.ts": "72bd0da3454f4c75af94f6a5692ab1d22ae55136",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "337837808444b5e7e643cb77dce76d27c875e6dd",
+    "test/module-verification/compile-structure.test.ts": "a6077f2dba16b23557bdd5416873b2d679d556fa",
     "test/operations/transport-json.test.ts": "35c8e8df513f381c82e6b4a54eed25a9278784e4",
     "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
     "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
@@ -41,7 +41,8 @@
     "test/controls-publication/native-named-placement-preparation.test.ts": "a4222622894f6b1e56bfbde97165e19ed54bd0a9",
     "src/controls-publication/native-named-placement-members.ts": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb",
     "src/commands/module-verification-enrolled-entry.ts": "40287889f0e039f7907b929ead43bf73173221d6",
-    "src/commands/module-verification-qualified-admission.ts": "328e93ada2f39365a0423834f4274657f1f13c96"
+    "src/commands/module-verification-qualified-admission.ts": "328e93ada2f39365a0423834f4274657f1f13c96",
+    "src/module-verification/templates/candidate-AGENTS.template.md": "5c08699af9013e5189e3735f4f2f67d13ef1f565"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -323,5 +324,21 @@
       "src/commands/module-verification-qualified-admission.ts": "328e93ada2f39365a0423834f4274657f1f13c96"
     },
     "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
+  },
+  "unofficialAssessmentInstructionApplicability": {
+    "baseRevision": "19e5d79df56a96d9bc2191bb398eec953f352931",
+    "classification": "Generated review instructions require a visible unofficial label for numeric estimates and qualitative rubric judgments. Admission, byte binding, ownership and worker state transitions are unchanged. All structure and run normal configurations and negative controls were replayed; the detached ordinary compiler test reads the emitted instruction. Reviewer semantic compliance requires separate unchanged frozen evaluation.",
+    "previousBindings": {
+      "src/module-verification/templates/skill.template.md": "14455eafccbc560d87df926fa2e6d560276b7512",
+      "src/module-verification/templates/candidate-AGENTS.template.md": null,
+      "test/module-verification/compile-structure.test.ts": "337837808444b5e7e643cb77dce76d27c875e6dd"
+    },
+    "currentBindings": {
+      "src/module-verification/templates/skill.template.md": "2a5e77eae3d84293a346afcbf389ea456d3f7ec6",
+      "src/module-verification/templates/candidate-AGENTS.template.md": "5c08699af9013e5189e3735f4f2f67d13ef1f565",
+      "test/module-verification/compile-structure.test.ts": "a6077f2dba16b23557bdd5416873b2d679d556fa"
+    },
+    "privateFormalReplaySha256": "ad6982bf724bc63ba1aac29ddfbe88ba56750785ecce3a2ba627daac7538476c",
+    "privateCompiledEvidenceSha256": "2a350e953e50ae4a905280a53048e48df08eb01b7b2a71ee4c2c6076e5f7a4bd"
   }
 }

@@ -55,7 +55,8 @@ the exported kit outside its source checkout. Verify the runner size and SHA-256
 against the independently retained release anchor before invoking Node. Check the compiler returns the same
 kit on a reordered snapshot, and that the doctor agrees on the exact file and plan
 bindings. Read the exported assessment and mathematical review instructions
-for source-bound check applicability, ordered qualitative levels, proof
+for a visible unofficial label beside qualitative rubric judgments and numeric
+estimates, source-bound check applicability, ordered qualitative levels, proof
 review without a grading source and separate judgment of a conditional
 review method and its application. Keep the compiled claim to kit structure. Executed feature checks,
 assessment and mathematical judgment, and candidate readiness require separate

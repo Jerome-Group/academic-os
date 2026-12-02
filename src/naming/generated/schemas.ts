@@ -429,7 +429,7 @@ export const namingSchemas = [
         },
         minItems: 0,
       },
-      targetContractVersion: { type: "integer", minimum: 1, maximum: 8 },
+      targetContractVersion: { type: "integer", minimum: 1, maximum: 9 },
     },
     required: [
       "$schema",

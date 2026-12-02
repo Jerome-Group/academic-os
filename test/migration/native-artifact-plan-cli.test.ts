@@ -595,6 +595,7 @@ test("compiles exact native observations and leaves both synthetic roots unchang
       source: { ...artifact().source, id: `source:${hash(canonical(member))}` },
     }),
   ]);
+  naming.targetContractVersion = 9;
   naming.occupiedPaths = [{ kind: "file", path: "other.txt" }];
   const members = [
     { kind: "directory", pathHex: "" },

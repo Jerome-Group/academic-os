@@ -11,6 +11,7 @@ it("drives the compiled naming CLI with locale-independent bytes and no fixture 
   const root = await mkdtemp(join(tmpdir(), "aos-naming-cli-"));
   const inputPath = join(root, "accepted.json");
   const input = request([artifact({ titleTokens: ["École"] })]);
+  input.targetContractVersion = 9;
   await writeFile(inputPath, JSON.stringify(input));
   const before = await readFile(inputPath);
   const first = await runCliWithEnvironment(

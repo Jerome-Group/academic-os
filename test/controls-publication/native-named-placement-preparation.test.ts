@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
 import {
+  chmod,
   lstat,
   mkdir,
   readFile,
@@ -82,6 +83,7 @@ test("prepares successive named placements and resumes a streamed member and bot
   const second = "Synthetic_Source_2.pdf";
   const third = "Synthetic_Source_3.pdf";
   const directName = "Standalone Évidence.pdf";
+  const unsupportedName = "Unsupported donor mode.pdf";
   const deepBytes = 55_305_035;
   const deepLargest = 9 * 1024 * 1024 + 27;
   const largeMemberIndex = 22;
@@ -107,6 +109,7 @@ test("prepares successive named placements and resumes a streamed member and bot
     [`notes/retained/${third}`, 1_169_050, 7],
     ...deepBodies,
     [directName, 4000, 4],
+    [unsupportedName, 4000, 9],
   ] as const;
   const directories = new Set([""]);
   for (const [name] of sourceBodies) {
@@ -116,10 +119,16 @@ test("prepares successive named placements and resumes a streamed member and bot
   }
   for (const name of [...directories].slice(1))
     await mkdir(join(f.source, name), { mode: 0o700 });
+  const sharedDonorDir = "archive/raw/material/Résumé";
+  await chmod(join(f.source, sharedDonorDir), 0o755);
+  const wideDonorPath = deepBodies[0]?.[0];
+  assert.ok(wideDonorPath);
   const files = [];
   for (const [name, size, fill] of sourceBodies) {
     const bytes = Buffer.alloc(size, fill);
     await writeFile(join(f.source, name), bytes, { mode: 0o600 });
+    if (name === wideDonorPath) await chmod(join(f.source, name), 0o644);
+    if (name === unsupportedName) await chmod(join(f.source, name), 0o640);
     files.push({
       kind: "regular" as const,
       pathHex: Buffer.from(name).toString("hex"),
@@ -128,10 +137,12 @@ test("prepares successive named placements and resumes a streamed member and bot
     });
   }
   const [one, two, three, ...remaining] = files;
-  const direct = remaining.at(-1);
-  assert.ok(one && two && three && direct);
+  const direct = remaining.at(-2);
+  const unsupported = remaining.at(-1);
+  assert.ok(one && two && three && direct && unsupported);
   const directSource = direct;
-  const deep = remaining.slice(0, -1);
+  const unsupportedSource = unsupported;
+  const deep = remaining.slice(0, -2);
   const named = one;
   const other = two;
   const thirdMember = three;
@@ -175,7 +186,13 @@ test("prepares successive named placements and resumes a streamed member and bot
   const { identity } = publicationFixture();
 
   async function inputs(
-    profile: "singleton" | "shared" | "subtree" | "deep" | "direct",
+    profile:
+      | "singleton"
+      | "shared"
+      | "subtree"
+      | "deep"
+      | "direct"
+      | "unsupported",
   ) {
     const source = {
       rootId: original,
@@ -254,8 +271,8 @@ test("prepares successive named placements and resumes a streamed member and bot
       targetContractVersion: 8,
     };
     const checkedRetention = sharedTop
-      ? [thirdMember, ...deep, directSource]
-      : [...deep.slice(22), directSource];
+      ? [thirdMember, ...deep, directSource, unsupportedSource]
+      : [...deep.slice(22), directSource, unsupportedSource];
     const template = encodePublication({
       schemaVersion: 2,
       source,
@@ -275,11 +292,13 @@ test("prepares successive named placements and resumes a streamed member and bot
     const selected =
       profile === "direct"
         ? directSource
-        : profile === "deep"
-          ? deep[0]
-          : profile === "subtree"
-            ? other
-            : named;
+        : profile === "unsupported"
+          ? unsupportedSource
+          : profile === "deep"
+            ? deep[0]
+            : profile === "subtree"
+              ? other
+              : named;
     assert.ok(selected);
     const operationOrdinal = compiled.plan.operations.findIndex(
       (op) =>
@@ -344,9 +363,30 @@ test("prepares successive named placements and resumes a streamed member and bot
   const subtree = await inputs("subtree");
   const lastSubtree = await inputs("deep");
   const directPlacement = await inputs("direct");
+  const unsupportedPlacement = await inputs("unsupported");
   assert.equal(solo.templateSha, subtree.templateSha);
   assert.equal(solo.templateSha, lastSubtree.templateSha);
   const catalog = join(f.anchor, "academic-os-control-publication");
+  const ownedPayload = join(
+    catalog,
+    "native-sources",
+    sourceCandidateId,
+    "payload",
+  );
+  const widenedDonors = [sharedDonorDir, wideDonorPath].map((path) =>
+    join(ownedPayload, path),
+  );
+  async function retainedModeFacts(path: string) {
+    const { ino, mode, uid, gid, ctimeNs, mtimeNs } = await lstat(path, {
+      bigint: true,
+    });
+    return { ino, mode: mode & 0o777n, uid, gid, ctimeNs, mtimeNs };
+  }
+  const donorFacts = await Promise.all(widenedDonors.map(retainedModeFacts));
+  assert.deepEqual(
+    donorFacts.map(({ mode }) => mode),
+    [0o755n, 0o644n],
+  );
   const root = join(catalog, "candidates", destinationCandidateId);
   const originalEntries = await readdir(root);
   const ledger = await readFile(f.ledger);
@@ -383,6 +423,27 @@ test("prepares successive named placements and resumes a streamed member and bot
       ...operands(chosen, pin),
     ]);
   }
+  const unsupportedPreview = f.command([
+    host,
+    "prepare-named-placement",
+    ...operands(
+      unsupportedPlacement,
+      unsupportedPlacement.templateSha,
+      "unsupported-donor-mode",
+    ),
+    "--subtree",
+  ]);
+  assert.equal(
+    unsupportedPreview.status,
+    2,
+    unsupportedPreview.stdout + unsupportedPreview.stderr,
+  );
+  assert.equal(
+    JSON.parse(unsupportedPreview.stdout).code,
+    "unsupported-effect",
+  );
+  assert.deepEqual(await readFile(f.ledger), ledger);
+  assert.deepEqual(await readdir(root), originalEntries);
   const prepared = prepare(host, solo);
   assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
   const result = JSON.parse(prepared.stdout);
@@ -877,6 +938,7 @@ test("prepares successive named placements and resumes a streamed member and bot
     String((await lstat(deepTop, { bigint: true })).ino),
     deepClaim.stage.object.inode,
   );
+  assert.equal((await lstat(deepTop, { bigint: true })).mode & 0o777n, 0o700n);
   await assert.rejects(lstat(join(catalog, "staging", deepClaim.attemptId)), {
     code: "ENOENT",
   });
@@ -885,6 +947,7 @@ test("prepares successive named placements and resumes a streamed member and bot
     { operation, operationSha256, file },
   ] of deepSettlement.members.entries()) {
     const stat = await lstat(join(root, ...file.path), { bigint: true });
+    assert.equal(stat.mode & 0o777n, 0o600n);
     assert.equal(file.path.length, 5);
     assert.equal(operationSha256, expectedDeep[index]?.sha256);
     assert.equal(digest(operation), operationSha256);
@@ -1505,4 +1568,8 @@ test("prepares successive named placements and resumes a streamed member and bot
       original.byteSha256,
     );
   }
+  assert.deepEqual(
+    await Promise.all(widenedDonors.map(retainedModeFacts)),
+    donorFacts,
+  );
 });

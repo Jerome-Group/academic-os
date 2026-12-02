@@ -21,6 +21,7 @@ import type { NativeRetainedEvidence } from "./generated/publication-contract-1.
 import { maximumFileBytes, requireFileBytes } from "./limits.js";
 import type {
   DirectoryHandle,
+  NamedPlacementDonor,
   NativeResult,
   RegularHandle,
   SealedMetadataReplay,
@@ -874,7 +875,7 @@ export function withOwnedNamedPlacementMembers<T>(
         RetainedMemberReference,
         "sourceCandidateId" | "sourceReceiptSha256"
       > & { memberSha256: string },
-    ) => RegularHandle,
+    ) => NamedPlacementDonor,
   ) => T,
 ): T {
   return store.withReadHandles(() => {
@@ -893,41 +894,42 @@ export function withOwnedNamedPlacementMembers<T>(
           "evidence-mismatch",
           "Owned named placement source member differs.",
         );
-      const { file, entry } = openSealedMember(store, source, member);
-      const observe = store.native.observeNamedPlacementFile;
-      if (!observe)
-        refuse(
-          "unsupported-host",
-          "Named source member metadata is unavailable.",
-        );
-      const observed = retainedMemberValue(observe(file));
-      const { metadata } = retainedMemberValue(store.native.observe(file));
-      if (
-        observed.modifiedNs !== entry.mtimeNs ||
-        observed.ambientProvenance !==
-          (entry.attributes.length ? "observed" : "absent") ||
-        String(metadata.uid) !== entry.uid ||
-        String(metadata.gid) !== entry.gid
-      )
-        refuseNative(
-          "source-changed",
-          "Current named source member metadata differs from the seal.",
-        );
+      const { entry, root, ancestors } = sealedMemberAncestry(
+        source.destination,
+        member,
+      );
       store.guard();
-      return file;
+      const epoch = (part: ManifestEntry) => ({
+        object: part.object,
+        mode: part.mode,
+        gid: Number(part.gid),
+        modifiedNs: part.mtimeNs,
+        changedNs: part.ctimeNs,
+      });
+      return {
+        envelope: source.envelope,
+        root: epoch(root),
+        path: [...ancestors.reverse(), entry].map((part) => ({
+          name: nativeValue(
+            store.native.component(
+              Buffer.from(part.rawNameBase64 ?? "", "base64"),
+            ),
+          ),
+          ...epoch(part),
+        })),
+        ambientProvenance: entry.attributes.length !== 0,
+      };
     });
   });
 }
 
-function openSealedMember(
-  store: PublicationStore,
-  source: ReturnType<typeof requireRetainedMemberAdmission>,
+function sealedMemberAncestry(
+  destination: Manifest,
   reference: Omit<
     RetainedMemberReference,
     "sourceCandidateId" | "sourceReceiptSha256"
   >,
 ) {
-  const { destination, envelope } = source;
   const entry = destination.entries[reference.ordinal];
   const path = destination.paths[reference.ordinal];
   if (
@@ -962,6 +964,32 @@ function openSealedMember(
     ancestors.push(ancestor);
     parentOrdinal = ancestor.parentOrdinal;
   }
+  return { entry, root, ancestors };
+}
+
+export function isNamedPlacementDonorDirectory(entry: ManifestEntry): boolean {
+  return (
+    entry.object.kind === "directory" &&
+    (entry.mode === 0o700 ||
+      (entry.mode === 0o755 &&
+        entry.flags === 0 &&
+        entry.acl.byteLength === "0"))
+  );
+}
+
+function openSealedMember(
+  store: PublicationStore,
+  source: ReturnType<typeof requireRetainedMemberAdmission>,
+  reference: Omit<
+    RetainedMemberReference,
+    "sourceCandidateId" | "sourceReceiptSha256"
+  >,
+) {
+  const { entry, root, ancestors } = sealedMemberAncestry(
+    source.destination,
+    reference,
+  );
+  const { envelope } = source;
   const uid = String(process.geteuid?.());
   if (
     entry.uid !== uid ||

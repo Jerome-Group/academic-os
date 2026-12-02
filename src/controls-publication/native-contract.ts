@@ -47,6 +47,21 @@ export interface RegularHandle {
 export interface RawName {
   readonly [rawName]: true;
 }
+type NamedPlacementDonorEpoch = {
+  readonly object: Identity;
+  readonly mode: number;
+  readonly gid: number;
+  readonly modifiedNs: string;
+  readonly changedNs: string;
+};
+export type NamedPlacementDonor = {
+  readonly envelope: DirectoryHandle;
+  readonly root: NamedPlacementDonorEpoch;
+  readonly path: readonly (NamedPlacementDonorEpoch & {
+    readonly name: RawName;
+  })[];
+  readonly ambientProvenance: boolean;
+};
 export interface MutationInterval {
   readonly [mutationInterval]: true;
 }
@@ -272,7 +287,7 @@ export interface PublicationNative {
   }): NativeResult<undefined>;
   copyNamedPlacementData?(input: {
     interval: MutationInterval;
-    source: RegularHandle;
+    source: NamedPlacementDonor;
     file: RegularHandle;
     expectedObject: ObjectIdentity;
     length: number;

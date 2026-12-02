@@ -106,8 +106,20 @@ void requireExactDirectoryMembers(const std::shared_ptr<Handle>& parent,
 std::pair<Observation, bool> observeNamedPlacementFile(const std::shared_ptr<Handle>& file);
 void requireNamedPlacementHash(const std::shared_ptr<Handle>& file, size_t length,
                                const std::string& expected);
+struct NamedPlacementDonorPart {
+  std::string name;
+  Identity object;
+  size_t mode, gid;
+  std::string modifiedNs, changedNs;
+};
+struct NamedPlacementDonor {
+  std::shared_ptr<Handle> envelope;
+  NamedPlacementDonorPart root;
+  std::vector<NamedPlacementDonorPart> path;
+  bool ambientProvenance;
+};
 void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
-                            const std::shared_ptr<Handle>& source,
+                            const NamedPlacementDonor& source,
                             const std::shared_ptr<Handle>& target,
                             const Identity& expected, size_t length,
                             const std::string& digest);

@@ -506,3 +506,18 @@ identity abstracts a recoverable file claim. The model does not prove syscall-ra
 safety against uncontrolled writers, power-loss durability, Drive sync or cohort rollout.
 Definition version and selected authority remain unchanged. This action completes
 missing workspace controls; native schema migration remains separate.
+
+## Archived Context qualification
+
+Drive the [archive Context fixture](../verify/features/module-record-migration.md#archived-context-qualification)
+and the exact retained archived replay. Require the archived raw members, detached
+Definition and closed Context compiler output to agree before projecting any
+Terms or Decisions.
+
+Run [ArchivedContextQualification.tla](ArchivedContextQualification.tla) with
+`archived-context.cfg` and `archived-context-view.mjs`. Compare
+[archived-context-chart.mmd](archived-context-chart.mmd). The two fault
+configurations exercise an unrelated detached Definition and a different
+reviewed proposal. The model checks three Boolean qualification facts for one
+request. The ordinary CLI fixture covers those two refusals and archive custody
+on supplied bytes.

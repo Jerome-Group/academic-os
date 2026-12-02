@@ -11,7 +11,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -194,6 +194,60 @@ test("changed bytes and the historical tool refuse admission", async () => {
       result.commands,
       [],
       "wrong tool refuses before any Java/model execution",
+    );
+  }
+});
+
+test("the seed runner pins Java temp and disables PerfData on every launch", async () => {
+  const { tlcIdentity } = await import("./tlc-toolchain.mjs");
+  const evidence = await mkdtemp(join(tmpdir(), "tlc-java-arguments-"));
+  const java = join(evidence, "java");
+  await writeFile(
+    java,
+    `#!/usr/bin/env node
+const last = process.argv.at(-1);
+if (last === "-version") console.log('openjdk version "21.0.0"');
+else if (last === "-help") {
+  console.log(${JSON.stringify(tlcIdentity.helpBanner)});
+  process.exitCode = 1;
+} else process.exitCode = 2;
+`,
+    { mode: 0o700 },
+  );
+  const run = spawnSync(
+    process.execPath,
+    [join(directory, "run.mjs"), "--model-only", "--evidence-parent", evidence],
+    {
+      env: {
+        ...process.env,
+        JAVA: java,
+        PATH: [dirname(process.execPath), process.env.PATH ?? ""].join(
+          delimiter,
+        ),
+        TLA2TOOLS_JAR: artifact,
+      },
+      encoding: "utf8",
+      timeout: 10000,
+    },
+  );
+  assert.equal(run.status, 1, run.error?.message ?? run.stderr);
+  const destination = run.stdout.match(/^Evidence (.+)$/mu)?.[1];
+  assert.ok(destination, run.stderr);
+  process.stdout.write(`Java argument evidence ${destination}\n`);
+  const result = JSON.parse(
+    await readFile(join(destination, "results.json"), "utf8"),
+  );
+  assert.match(result.error, /absent pinned TLC banner/u);
+  const launches = result.commands.filter(({ program }) => program === java);
+  assert.deepEqual(
+    launches.map(({ name }) => name),
+    ["java-version", "tlc-version", "absent"],
+  );
+  for (const { args, name } of launches) {
+    assert.deepEqual(
+      args.slice(0, 2),
+      [`-Djava.io.tmpdir=${destination}`, "-XX:-UsePerfData"],
+      name,
     );
   }
 });

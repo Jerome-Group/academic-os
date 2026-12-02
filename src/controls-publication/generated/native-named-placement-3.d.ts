@@ -4,7 +4,10 @@ export type NativeNamedPlacementRecord =
   | NamedPlacementIntent
   | NamedPlacementReady
   | NamedPlacementSettled;
-export type PlacementBinding = NamedPlacementBinding | NamedSubtreeBinding;
+export type PlacementBinding =
+  | NamedPlacementBinding
+  | NamedSubtreeBinding
+  | NamedMetadataSubtreeBinding;
 export type RequestId = string;
 export type Digest = string;
 export type Ordinal = number;
@@ -44,6 +47,9 @@ export type SubtreeMemberPath =
       NativePlacementComponent,
       NativePlacementComponent,
     ];
+export type NamedPlacementSourceMetadata =
+  | NamedOrdinarySourceMetadata
+  | NamedPairedSourceMetadata;
 export type NamedPlacementReady = SingleNamedPlacementReady | NamedSubtreeReady;
 export type NamedSubtreeMemberClaims =
   | LegacySubtreeMemberClaims
@@ -127,6 +133,51 @@ export interface NamedSubtreeMember {
 export interface SubtreeMemberBytes {
   byteLength: number;
   byteSha256: Digest;
+}
+export interface NamedMetadataSubtreeBinding {
+  encoding: "academic-os-named-artifact-placement-approval/3";
+  requestId: RequestId;
+  authority: NamedPlacementAuthority;
+  templateAcceptanceSha256: Digest;
+  packet: PacketBytes;
+  planSha256: Digest;
+  sourceAdmissionSha256: Digest;
+  sourceReceiptSha256: Digest;
+  sourceManifestSha256: Digest;
+  destinationAdmissionSha256: Digest;
+  destinationRootClaimSha256: Digest;
+  destinationExpectation: "unselected-top-level-slot-absent";
+  destinationTop: NativePlacementComponent;
+  priorSettlementsSha256: Digest;
+  /**
+   * @minItems 1
+   * @maxItems 1024
+   */
+  members: [NamedMetadataSubtreeMember, ...NamedMetadataSubtreeMember[]];
+}
+export interface NamedMetadataSubtreeMember {
+  operationOrdinal: Ordinal;
+  operationSha256: Digest;
+  sourceMemberOrdinal: Ordinal;
+  sourceMemberSha256: Digest;
+  sourceMtimeNs: string;
+  destinationPath: SubtreeMemberPath;
+  body: SubtreeMemberBytes;
+  sourceMetadata: NamedPlacementSourceMetadata;
+}
+export interface NamedOrdinarySourceMetadata {
+  kind: "ordinary";
+}
+export interface NamedPairedSourceMetadata {
+  kind: "quarantine-and-last-use";
+  quarantine: {
+    byteLength: number;
+    sha256: Digest;
+  };
+  lastUse: {
+    byteLength: 16;
+    sha256: Digest;
+  };
 }
 export interface FrozenPacket {
   byteLength: number;

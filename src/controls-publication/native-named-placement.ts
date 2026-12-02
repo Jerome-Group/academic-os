@@ -1,7 +1,7 @@
 import { collisionKey } from "../naming/unicode.js";
 import { catalogDirectory, openCandidate } from "./candidate.js";
 import { digest } from "./codec.js";
-import { refuse, recover } from "./failure.js";
+import { PublicationFailure, refuse, recover } from "./failure.js";
 import type {
   NamedPlacementIntent,
   NamedSubtreeMember,
@@ -20,6 +20,7 @@ import {
   isDirectPlacement,
   placementMembers,
   placementTop,
+  requireOrdinaryPlacementRuntime,
   singletonEncoding,
   subtreeEncoding,
 } from "./native-named-placement-members.js";
@@ -104,6 +105,7 @@ function readSettledPlacement(
   input: SettlementSelection,
 ) {
   const { intent, claims } = requireRetainedSettlement(store, input);
+  requireOrdinaryPlacementRuntime(intent.binding);
   const operations = readNamedPlacementOperations(intent);
   const { candidateId, files } = recheckNamedPlacementSubtree(store, claims);
   const common = {
@@ -664,6 +666,7 @@ function executeNamedPlacement(request: PlacementRequest) {
   let approved: NamedPlacementIntent | undefined;
   function checkRetained(store: PublicationStore) {
     const prior = namedPlacementRecord(store, requestId);
+    if (prior) requireOrdinaryPlacementRuntime(prior.intent.binding);
     if (
       prior &&
       request.kind === "fresh" &&
@@ -806,6 +809,12 @@ export function applyNamedPlacement(
       "invalid-controls",
       "An exact named placement approval is required.",
     );
+  try {
+    requireOrdinaryPlacementRuntime(approval.binding);
+  } catch (error) {
+    if (!(error instanceof PublicationFailure)) throw error;
+    return Promise.resolve(error.result);
+  }
   return executeNamedPlacement({
     kind: "fresh",
     approval,

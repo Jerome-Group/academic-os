@@ -43,6 +43,7 @@ import {
   replaceBridgeClaim,
 } from "./native-bridge-replay.js";
 import { requireRecordAdmission } from "./native-policy-history.js";
+import { requireOrdinaryPlacementRuntime } from "./native-named-placement-members.js";
 import {
   acquisitionRowWorkspace,
   compactAcquisitionRecord,
@@ -569,6 +570,8 @@ export class PublicationStore {
       );
   }
   preflightRecord(record: MixedRecord): Uint8Array {
+    if (record.kind === "native-named-placement-intent")
+      requireOrdinaryPlacementRuntime(record.binding);
     requireRecordAdmission(this, record);
     this.requireAppendCapacity(0);
     const sequence = this.nextSequence;

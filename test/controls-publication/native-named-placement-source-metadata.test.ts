@@ -4,12 +4,15 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   digest,
   encodePublication,
   sha256,
 } from "../../src/controls-publication/codec.js";
 import type { ApprovalBinding } from "../../src/controls-publication/generated/native-artifact-plan-acceptance-3.js";
+import type { NamedMetadataSubtreeBinding } from "../../src/controls-publication/generated/native-named-placement-3.js";
+import { readNamedPlacementRecord } from "../../src/controls-publication/native-named-placement-contract.js";
 import { compileNativeArtifactPlan } from "../../src/migration/native-artifact-plan/compile.js";
 import type { SourceMember } from "../../src/migration/native-artifact-plan/input.js";
 import { compareNames } from "../../src/naming/unicode.js";
@@ -266,6 +269,122 @@ test("reports the exact sealed quarantine pair and rereads an ordinary signed se
   const prepare = f.command([host, "prepare-named-placement", ...ordinaryArgs]);
   assert.equal(prepare.status, 0, prepare.stdout + prepare.stderr);
   const preview = JSON.parse(prepare.stdout);
+  const pairOrdinal = Number(held.operationOrdinal);
+  const pairOperation = compiled.plan.operations[pairOrdinal];
+  assert.equal(pairOperation?.kind, "copy-retained-regular");
+  const [top] = held.destinationPath;
+  assert.equal(top, pairPath);
+  const profile = held.metadata;
+  const pairedBinding = {
+    ...preview.binding,
+    encoding: "academic-os-named-artifact-placement-approval/3",
+    requestId: "paired-donor",
+    destinationTop: top,
+    members: [
+      {
+        operationOrdinal: pairOrdinal,
+        operationSha256: held.operationSha256,
+        sourceMemberOrdinal: held.sourceMemberOrdinal,
+        sourceMemberSha256: held.sourceMemberSha256,
+        sourceMtimeNs: held.sourceMtimeNs,
+        destinationPath: held.destinationPath,
+        body: {
+          byteLength: pairOperation.source.byteLength,
+          byteSha256: pairOperation.source.byteSha256,
+        },
+        sourceMetadata: {
+          kind: "quarantine-and-last-use",
+          quarantine: {
+            byteLength: quarantine.length,
+            sha256: profile.quarantine.sha256,
+          },
+          lastUse: { byteLength: 16, sha256: profile.lastUse.sha256 },
+        },
+      },
+    ],
+  } satisfies NamedMetadataSubtreeBinding;
+  const signedPairedPacket = (binding: NamedMetadataSubtreeBinding) => ({
+    schemaVersion: 3,
+    kind: "native-named-placement-intent",
+    packet: preview.packet,
+    binding,
+    signatureBase64: sign(
+      null,
+      encodePublication(binding),
+      privateKey,
+    ).toString("base64"),
+  });
+  const signed = signedPairedPacket(pairedBinding);
+  assert.deepEqual(readNamedPlacementRecord(encodePublication(signed)), signed);
+  const withoutPair = {
+    ...signed,
+    binding: {
+      ...pairedBinding,
+      members: [
+        { ...pairedBinding.members[0], sourceMetadata: { kind: "ordinary" } },
+      ],
+    },
+  };
+  assert.throws(() => readNamedPlacementRecord(encodePublication(withoutPair)));
+  const pairedPath = join(f.root, "inputs", "paired-approval.json");
+  await writeFile(pairedPath, encodePublication(signed), { mode: 0o600 });
+  const probe = new URL(
+    "./native-named-placement-signed-metadata-probe.js",
+    import.meta.url,
+  );
+  const qualify = (path: string) =>
+    f.command([
+      fileURLToPath(probe),
+      join(f.host, "src", "controls-publication"),
+      path,
+    ]);
+  const verifiedPair = qualify(pairedPath);
+  assert.equal(
+    verifiedPair.status,
+    0,
+    verifiedPair.stdout + verifiedPair.stderr,
+  );
+  const qualified = JSON.parse(verifiedPair.stdout);
+  assert.equal(qualified.kind, "named-placement-source-metadata");
+  assert.equal(qualified.currentData, "not-read");
+  assert.deepEqual(qualified.effects, []);
+  assert.deepEqual(qualified.members[0].metadata, held.metadata);
+  const wrongProfile = {
+    ...pairedBinding,
+    members: [
+      {
+        ...pairedBinding.members[0],
+        sourceMetadata: {
+          ...pairedBinding.members[0].sourceMetadata,
+          quarantine: { byteLength: quarantine.length, sha256: "0".repeat(64) },
+        },
+      },
+    ],
+  } satisfies NamedMetadataSubtreeBinding;
+  const differentPath = join(f.root, "inputs", "different-pair.json");
+  await writeFile(
+    differentPath,
+    encodePublication(signedPairedPacket(wrongProfile)),
+    { mode: 0o600 },
+  );
+  const different = qualify(differentPath);
+  assert.equal(different.status, 2, different.stdout + different.stderr);
+  assert.equal(JSON.parse(different.stdout).code, "evidence-mismatch");
+  const refusedWrite = f.command([
+    host,
+    "apply-named-placement",
+    ...operands(pairPath, "paired-donor"),
+    "--approval",
+    pairedPath,
+  ]);
+  assert.equal(
+    refusedWrite.status,
+    2,
+    refusedWrite.stdout + refusedWrite.stderr,
+  );
+  assert.equal(JSON.parse(refusedWrite.stdout).code, "unsupported-effect");
+  assert.deepEqual(await readFile(f.ledger), initial);
+  assert.deepEqual(await readdir(target), scaffold);
   const approvalPath = join(f.root, "inputs", "approval.json");
   await writeFile(
     approvalPath,

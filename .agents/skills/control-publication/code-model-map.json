@@ -54,8 +54,8 @@
         {
           "path": "scripts/build-control-publication-native.mjs",
           "symbol": "overlaps(path, checkout)",
-          "symbolOccurrences": [303],
-          "sha256": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
+          "symbolOccurrences": [304],
+          "sha256": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf"
         },
         {
           "path": "test/controls-publication/external-catalog.test.ts",
@@ -275,8 +275,8 @@
         {
           "path": "src/controls-publication/enrolled-named-placement.ts",
           "symbol": "groupIndex > nextGroup",
-          "symbolOccurrences": [428],
-          "sha256": "98ca80a233742f695d9e4479751f4586131b643f81af50b05b78413e755090be"
+          "symbolOccurrences": [429],
+          "sha256": "84842bd318271b8e5dfbc3409dc9839c6bc2093102c0170bb34c4c4a0c449550"
         },
         {
           "path": "src/controls-publication/native-named-placement-preparation.ts",

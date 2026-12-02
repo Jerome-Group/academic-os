@@ -9,6 +9,7 @@ import type {
   NamedPairedSourceMetadata,
   PlacementBinding,
 } from "./generated/native-named-placement-3.js";
+import { maximumEventBytes } from "./limits.js";
 import type {
   ExternalCatalogLock,
   PublicationNative,
@@ -507,6 +508,8 @@ export async function runEnrolledNamedPlacement(input: {
   }
   const approvalBytes = await readRoleInput(
     join(fixed.approvalDirectory, `group-${groupIndex + 1}.json`),
+    undefined,
+    maximumEventBytes,
   );
   await requireInputDirectory(
     fixed.approvalDirectory,

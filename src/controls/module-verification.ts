@@ -127,9 +127,7 @@ export function compileModuleVerification(input: {
     for (const check of module.verification.checks) {
       switch (check.kind) {
         case "controls":
-          break;
         case "naming":
-          for (const artifact of check.artifacts) subject(check, artifact);
           break;
         case "artifact":
           subject(check, check.artifact);

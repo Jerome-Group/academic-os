@@ -37,7 +37,7 @@
     "src/module-verification/retained-run-command.ts": "3925390368e202fcea56dcca99ce91e2922ca8b1",
     "src/module-verification/retained-run-proof.ts": "4617aad18b2ad83814b6a83455383eb8800dc6f3",
     "src/module-verification/run-admission.ts": "d09d43893cd5ad75234963274cc2850ebecb4b8f",
-    "src/module-verification/run-evidence.ts": "8b44018a25770805ff7278c817288da1996e5a1d",
+    "src/module-verification/run-evidence.ts": "4fb156e1e9e6c3e1055c58f339e27555613cc663",
     "src/module-verification/run-tool.ts": "0b2f1ae1debab8f4fe2c4d1bc90a9cec242d541b",
     "src/module-verification/synthetic-activity-procedures.ts": "63cb335276a4bb2f0147a3a29ed11e646d66e44c",
     "src/module-verification/synthetic-fixtures.ts": "27d2346e36dd00e28cfa29322cdc5484604f3acb",
@@ -46,7 +46,7 @@
     "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
     "src/operations/parse-transport-json.ts": "6d9801180de354f0bc25121a217e0a6f6120e7dc",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "test/module-verification/compile-structure.test.ts": "3eef6c4cebbd7e39c526a63ec781a4d0d44dbf32",
+    "test/module-verification/compile-structure.test.ts": "337837808444b5e7e643cb77dce76d27c875e6dd",
     "test/module-verification/individual-review-contexts.test.ts": "46e61f70bc49c0e72a3beffb01474b5b977a8719",
     "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
     "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
@@ -290,5 +290,20 @@
       "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0"
     },
     "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
+  },
+  "namingAndPrivateEvidenceBudgetApplicability": {
+    "baseRevision": "27ef52f60626899aafae77069d9b6ef1250443aa",
+    "classification": "Naming-only checks use selected typed paths. The ordinary retained run exercises separate wire, individual-file, aggregate, and interruption-reserve bounds. Ownership and settlement transitions are unchanged.",
+    "previousBindings": {
+      "src/module-verification/run-evidence.ts": "8b44018a25770805ff7278c817288da1996e5a1d",
+      "test/module-verification/compile-structure.test.ts": "3eef6c4cebbd7e39c526a63ec781a4d0d44dbf32"
+    },
+    "currentBindings": {
+      "src/module-verification/run-evidence.ts": "4fb156e1e9e6c3e1055c58f339e27555613cc663",
+      "test/module-verification/compile-structure.test.ts": "337837808444b5e7e643cb77dce76d27c875e6dd"
+    },
+    "evidenceSha256": {
+      "large-naming-dedicated-check.log": "d1f7e3016af2d23aaaf90d63a0a829b8440746204303b53db2c3e47d59ea7e5a"
+    }
   }
 }

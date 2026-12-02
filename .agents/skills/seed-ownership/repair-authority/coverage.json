@@ -1,5 +1,5 @@
 {
-  "checkedProduct": "b54ffdb8be6923a7a62afd4b8ea08c275e38836f",
+  "checkedProduct": "7fd17e1414945977bfe22f3043d42b0d18f4c05f",
   "sourceHashes": {
     ".agents/skills/seed-ownership/repair-owner-probe.mjs": "a6c578ab15372c9a02c5bced456caf4225e739483e70292752dd99ca7ed44545",
     "src/capabilities/catalog.ts": "17d7e0a3dce79b4ad4e5390c8447767a62652007fa50b519dc080cf7b3c4b64b",
@@ -9,7 +9,7 @@
     "src/mounted/module-record-owner.ts": "6cebd97e2ab3c5d446b287968657d95a2b1bd17c9cf53eb27fdae50f548edf89",
     "src/mounted/resolve-target.ts": "49d0c793fd7fb28363372c068e0a3da9a3cf088db45d8bc0031239131c42c67e",
     "src/repair/execute-repair.ts": "c9faf3c0085fdf6e217a2f445b121be1ff73cc3a5b1e021827d01df4518eb820",
-    "src/repair/google-drive-repair-client.ts": "451bd7ea22a9d4cbd11a785514082010ae611d00da30f3e012b6bbc6102b7565",
+    "src/repair/google-drive-repair-client.ts": "65681bc6b73495ebab935e3c08b81b451e7b6494cd6559646344859ebb591e29",
     "src/repair/inspect-repair-continuation.ts": "38ca9f2f8be8cd128e9c112a48e1bae9a5903d757ad0da0e1b6bf7d985fd4b90",
     "src/repair/inventory-local-artifacts.ts": "38ceddeba9c5877cf92257445bb511a68732ea764438d4dce82cb5c5f690be6e",
     "src/repair/plan-repair.ts": "6b81ed9b9cf2220f7fb98734bcb3664a9526319d6275f9b5909323d720dfae97",
@@ -24,7 +24,7 @@
     "test/migration/selected-audit-readiness.test.ts": "fbdf4debeb6146692bf3570f742cb680205ea7e5cf893f958e11c2f278ce59b2",
     "test/repair/execute-repair.test.ts": "e8efa42bac785c4e2aae6ce9c3ebe684a89d942126f860c81e1892dc6099ff88",
     "test/repair/fixtures.ts": "0dbdc22aa18a18be5b63419f982b52791d9c765c9464ede534edf3e6e76ad5fe",
-    "test/repair/google-drive-repair-client.test.ts": "04b1b2d2e68c094d7c5f144562a0235d037ff7f58322a20e7935713cd76e00a5",
+    "test/repair/google-drive-repair-client.test.ts": "642828b25b38b12f9cd5e86e8d51df6bdcbdd2f6a9206373bc2400b813a3e590",
     "test/repair/inventory-local-artifacts.test.ts": "2770dccb4b3c687f8e6257360793af7ff2ff8179b44a9b8ab711abc4434c14c3",
     "test/repair/recover-repair.test.ts": "a66c5bba8981e5c6cd2bdafd7d7a7d842e1d1eb99f2524815d1f0215c14e6855",
     "test/repair/repair-journal-ownership.test.ts": "f0bfff17d41399fde58e9442877d00838a2b4e4416b78a66a78bbc674728e37d",
@@ -34,9 +34,9 @@
   },
   "runtimeEvidence": {
     "guardedRepairPassed": 73,
-    "guardedRepairLogSha256": "15f9b220814434f4f1efee17889ea44f80befd89725a615e38887a9b1ef6adec",
+    "guardedRepairLogSha256": "4859c474869ed17334a7c7bbb2ee6cc3793d05c89b83b0915b96a2160d9489f5",
     "auditAndConformancePassed": 31,
-    "auditAndConformanceLogSha256": "4dc720a3277d4d2c02594694cc759a8e9ccdf9382a921cd0c7d9d1f7fab35e6a",
+    "auditAndConformanceLogSha256": "1453246d393edf5b6c08457d710dd8fb337137b262075c8288f412a810c0324e",
     "ownerProbeResultSha256": "c32b5fd33209ac479f6bd3cb2fd64bffccda684c7731d648dd897109fc20a712",
     "repairCapabilitySha256": "af074b82e506e77b8b7980e90b10d2c0184121e12acd1fa7e88577238b6bb80e"
   }

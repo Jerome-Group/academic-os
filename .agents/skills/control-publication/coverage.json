@@ -1066,7 +1066,7 @@
   },
   "directRepairAuthorityMaintenance": {
     "baseRevision": "e2967f83e23ce5d0de5c2a2d3229afce9f8aa97f",
-    "productRevision": "b54ffdb8be6923a7a62afd4b8ea08c275e38836f",
+    "productRevision": "7fd17e1414945977bfe22f3043d42b0d18f4c05f",
     "previousSourceHashes": {
       "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
       "src/repair/execute-repair.ts": "cb2e6c2994c8bfb3be7063d2e59c5747cb7034b2273eefdd5034bdd9dc60984b"

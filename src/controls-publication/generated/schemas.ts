@@ -2219,6 +2219,9 @@ export const publicationSchemas = [
             minItems: 1,
             maxItems: 64,
           },
+          namedPlacementApprovalSpkiHex: {
+            $ref: "#/definitions/NamedPlacementApprovalSpki",
+          },
           expectedPriorRegistration: {
             oneOf: [{ $ref: "#/definitions/Digest" }, { type: "null" }],
           },
@@ -2247,6 +2250,9 @@ export const publicationSchemas = [
             items: { $ref: "#/definitions/RawLocator" },
             minItems: 1,
             maxItems: 64,
+          },
+          namedPlacementApprovalSpkiHex: {
+            $ref: "#/definitions/NamedPlacementApprovalSpki",
           },
           configurationSetDigest: { $ref: "#/definitions/Digest" },
           exclusionSetDigest: { $ref: "#/definitions/Digest" },
@@ -2324,6 +2330,10 @@ export const publicationSchemas = [
           "parentBarrier",
         ],
         additionalProperties: false,
+      },
+      NamedPlacementApprovalSpki: {
+        type: "string",
+        pattern: "^302a300506032b6570032100[a-f0-9]{64}$",
       },
       RegisteredConfigurationBinding: {
         type: "object",

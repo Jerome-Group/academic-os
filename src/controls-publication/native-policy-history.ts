@@ -258,14 +258,19 @@ export function validateMixedHistory(store: PublicationStore): void {
         record.reservation.maximumAttempts === 3,
         "Native request does not reserve three attempts.",
       );
-      if (record.kind === "native-host-deployment-intent")
+      if (record.kind === "native-host-deployment-intent") {
         requireFact(
           same(record.expectedPriorRegistration, registration) &&
             record.request.expectedPriorRegistration ===
               (registration?.sha256 ?? null),
           "Host registration expected predecessor differs from retained history.",
         );
-      else
+        requireFact(
+          record.request.namedPlacementApprovalSpkiHex ===
+            record.registration.namedPlacementApprovalSpkiHex,
+          "Host registration approval pin differs from its retained request.",
+        );
+      } else
         requireFact(
           record.planned.sha256 === digest(record.policy) &&
             record.planned.byteLength ===

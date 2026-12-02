@@ -3065,6 +3065,9 @@
           "minItems": 1,
           "maxItems": 64
         },
+        "namedPlacementApprovalSpkiHex": {
+          "$ref": "#/definitions/NamedPlacementApprovalSpki"
+        },
         "expectedPriorRegistration": {
           "oneOf": [
             {
@@ -3108,6 +3111,9 @@
           },
           "minItems": 1,
           "maxItems": 64
+        },
+        "namedPlacementApprovalSpkiHex": {
+          "$ref": "#/definitions/NamedPlacementApprovalSpki"
         },
         "configurationSetDigest": {
           "$ref": "#/definitions/Digest"
@@ -3230,6 +3236,10 @@
         "parentBarrier"
       ],
       "additionalProperties": false
+    },
+    "NamedPlacementApprovalSpki": {
+      "type": "string",
+      "pattern": "^302a300506032b6570032100[a-f0-9]{64}$"
     },
     "RegisteredConfigurationBinding": {
       "type": "object",

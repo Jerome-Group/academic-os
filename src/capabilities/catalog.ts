@@ -345,7 +345,7 @@ export const cliCapabilities: Capability[] = [
       "safe candidate control bytes; selected byte hashes; closed module graph",
     ],
     result:
-      "Structural module data validation or refusal, including verification and learning-records module-data:2. Candidate verification explicitly remains unimplemented; no runtime, grading, mathematical correctness or evaluation acceptance claim. No writes.",
+      "Structural module data validation or refusal, including verification and learning-records module-data:2. Complete Contract 9 graphs report Context rule applicability. Candidate verification remains unimplemented. Structural validation has no runtime, grading, mathematical correctness or evaluation coverage. Read-only.",
   },
   {
     ...cli("migration records", [], [], null, [
@@ -750,7 +750,7 @@ export const cliCapabilities: Capability[] = [
       "safe mounted controls, including Contract 8 and 9 heads and immutable canonical references",
     ],
     result:
-      "Detected legacy or canonical shape, exact selected byte hashes, typed data and explicit unsupported capabilities; identity-only reads remain partial; refusal exits 2; no writes.",
+      "Reports detected control shape, exact selected byte hashes and typed data. Complete Contract 9 graphs report Context rule applicability. Identity-only reads have partial coverage. Refusals exit 2. Read-only.",
     options: {
       "--root": "Portable physical module root; exclusive with --config",
       "--config":
@@ -766,6 +766,7 @@ export const cliCapabilities: Capability[] = [
       "test/cli/audit-cli.test.ts",
       "test/cli/cohort-audit-cli.test.ts",
       "test/cli/research-project-cli.test.ts",
+      "test/controls/module-inspect-cli.test.ts",
     ],
   ),
   cli(

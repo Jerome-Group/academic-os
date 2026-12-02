@@ -1632,9 +1632,9 @@
       {
         "path": "src/commands/module-inspect-command.ts",
         "symbol": "verification: not-implemented",
-        "sha256": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
-        "gitBlob": "63bff7144c5b3e8b59a2bfce57bc9598d842a3f9",
-        "symbolOccurrences": [77]
+        "sha256": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
+        "gitBlob": "28229256e4dec22663f7b1c445f7ba4f82cd53f7",
+        "symbolOccurrences": [81]
       },
       {
         "path": "test/controls/decision-scope-cli.test.ts",
@@ -1829,9 +1829,35 @@
       {
         "path": "test/controls-publication/contract9-generated-genesis.test.ts",
         "symbol": "publishes and cold-replays an initial Contract 9 generation",
-        "sha256": "b048046f5a236e3283a8e7753a3cbbdbb906afe13ded80e782945c3fd3b24ff2",
-        "gitBlob": "1fb659a561a8e96ceaeb1d81e964f17d6fd7dbc4",
+        "sha256": "53383f36be95cba6d14ce90e2eedf43c553e3c4189e1f1993cb4613a41aa6309",
+        "gitBlob": "549a55d1f0846226f4189d90fa6032aac566e366",
         "symbolOccurrences": [22]
+      }
+    ]
+  },
+  "canonicalContextConformanceApplicability": {
+    "scope": "Scoped Context applicability reads the selected native Contract 9 graph without expanding canonical audit or publication.",
+    "source": [
+      {
+        "path": "src/conformance/canonical-context-conformance.ts",
+        "symbol": "function canonicalContextConformance",
+        "sha256": "b8c16ae21a104b23c74a4a528dcc533858a466bb295415188c8b6b47294d5841",
+        "gitBlob": "1d0eb801c7570f631db162f1c9f24973645b2ba5",
+        "symbolOccurrences": [6]
+      },
+      {
+        "path": "src/commands/audit-command.ts",
+        "symbol": "canonicalContextConformance(read)",
+        "sha256": "bba9701b7f84c46376621dfe7875cc1c9e3ff1640d9479b9ffdacd3b1a073c1b",
+        "gitBlob": "283b79191f560b8533d97253dfbd86f4d13437c4",
+        "symbolOccurrences": [116]
+      },
+      {
+        "path": "test/controls/module-inspect-cli.test.ts",
+        "symbol": "recognizes canonical Context from the exact Contract 9 generation",
+        "sha256": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5",
+        "gitBlob": "1658c2e91fc9408c50b4b8df976578837131e76d",
+        "symbolOccurrences": [88]
       }
     ]
   }

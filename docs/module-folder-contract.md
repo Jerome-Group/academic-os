@@ -56,6 +56,9 @@ before inventory or writes.
 
 **MF-UNIVERSAL-001 (deterministic).** A Module with selected records contains the shared tree below.
 Legacy Module record paths are listed in [Module controls](#module-controls).
+The `CONTEXT.md` path becomes optional when the selected native Contract 9 generation passes
+complete canonical validation, including its Terms and Decisions. Every other supported control
+form requires the path, including native Contract 8, the four-record selector and legacy YAML.
 
 ```text
 MODULE_CODE/
@@ -278,8 +281,10 @@ or file the work runs by:
 Curation  Teaching  Cheatsheets  Tutorials  Textbooks  Tasks  Assessments  Projects/Labs  Maintenance
 ```
 
-Domain language points at `CONTEXT.md` for the module's organisational terms and `docs/adr/` for
-its standing decisions, both read before content is classified, named or organised.
+Where the Markdown Context requirement applies, Domain language points at `CONTEXT.md` for the
+module's organisational terms and `docs/adr/` for its standing decisions. Read both before
+classifying, naming or organising content. With a validated complete native Contract 9 generation,
+read the selected Terms and Decisions for domain context.
 
 **MF-AGENTS-002 (deterministic).** `CLAUDE.md` contains exactly a `# Claude Code` heading followed
 by `Read \`AGENTS.md\` completely before working in this module folder.` It never contains an
@@ -307,12 +312,18 @@ Profile, or the optional module-owned `70 Learning/preferences.local.md`. That o
 standing teaching preferences for this module, is created only from actual Owner evidence, and is
 read after the shared preferences. It is not seeded, pinned or inferred from one session.
 
-**MF-CONTEXT-001 (deterministic).** `CONTEXT.md` is a glossary only, holding the module's
+**MF-CONTEXT-001 (deterministic).** Where required, `CONTEXT.md` is a glossary of the module's
 organisational terms — what its material is called, and how that changes where a file goes or what
 it is named. Seed its module heading, purpose and `## Language`, inventing no terms. Add a term
 only after an ambiguity has been resolved. A new term appends; an existing meaning is amended in
 place as the deliberate point of the change, never as a side effect of other work. The file keeps
 no superseded entry.
+
+In a validated complete native Contract 9 generation, the selected Terms and Decisions supply
+domain context. An existing `CONTEXT.md` may be kept as historical material. The Context
+applicability check reads the selected head and its validated generation and leaves retained files
+in place. Its scope is read-only structural validation. Host admission requires its own verified
+authority and evidence.
 
 **MF-DOCS-001 (deterministic).** General documentation belongs in `docs/`, which holds the five
 pinned procedure files and `docs/adr/`. Every module contains `docs/adr/`, even when it is empty.

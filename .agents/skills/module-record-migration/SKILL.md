@@ -434,6 +434,22 @@ outside unattended authority. The [maintenance proof](../maintenance-curation/SK
 selected dispatch, before/after authority reconciliation, protected-change detection and its bounds.
 Selected reads do not establish live provider freshness or a transactional multi-file snapshot.
 
+## Canonical Context conformance
+
+Run `node --test dist/test/controls/module-inspect-cli.test.js`. Require the configured
+and portable readers to name the selected Terms and Decisions and report the two Context
+findings only for a complete native Contract 9 graph. Compare the exact synthetic tree
+before and after both missing and retained Markdown cases. The scoped target audit keeps
+its overall unsupported outcome. Legacy and four-record version claims keep the requirement.
+
+Run [CanonicalContextConformance.tla](CanonicalContextConformance.tla) with
+`canonical-context-conformance.cfg` and [its view](canonical-context-conformance-view.mjs)
+on the pinned TLC. Compare [the chart](canonical-context-conformance-chart.mmd).
+`canonical-context-trust-version.cfg` must reach `ContextRequiresValidatedSelection`.
+`canonical-context-equate-audit.cfg` must reach `ScopedContextDoesNotGrantFullAudit`.
+The model covers six authority outcomes and three read commands. The compiled cases exercise
+the mounted reads, unchanged files, hash and role failures, and unchanged full-audit status.
+
 ## Selected Definition, Source Map and Textbook updates
 
 Run `node --test dist/test/migration/selected-record-update-cli.test.js` after building.

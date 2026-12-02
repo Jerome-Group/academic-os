@@ -1,14 +1,15 @@
 import {
-  type LoadedConfig,
-  type AcademicConfig,
-  loadLocalConfig,
-  requireLocalConfig,
-} from "../config/index.js";
-import {
   evaluateResearchProjectAudit,
   resolveConfiguredAuditTarget,
   runCohortAudit,
 } from "../cohort/index.js";
+import {
+  type AcademicConfig,
+  type LoadedConfig,
+  loadLocalConfig,
+  requireLocalConfig,
+} from "../config/index.js";
+import { canonicalContextConformance } from "../conformance/canonical-context-conformance.js";
 import {
   planModuleConformance,
   type ResearchProjectInventory,
@@ -111,18 +112,21 @@ async function runTargetAudit(
     mounted.controlRead.kind !== "selected"
   ) {
     const read = mounted.controlRead;
+    const contextConformance =
+      read.kind === "canonical" ? canonicalContextConformance(read) : undefined;
     const refusal = {
       outcome: "unsupported-controls",
       controlShape: read.shape,
       coverage: read.coverage,
       diagnostics: read.diagnostics,
+      ...(contextConformance ? { contextConformance } : {}),
       remediation:
         "Run academic-os module inspect for supported read-only controls. Full canonical audit, migration and mutation coverage are unavailable.",
     };
     process.stdout.write(
       json
         ? `${JSON.stringify(refusal, null, 2)}\n`
-        : `${refusal.outcome}: ${refusal.remediation} ${read.diagnostics.map((item) => `${item.code} at ${item.path}: ${item.message}`).join(" ")}\n`,
+        : `${refusal.outcome}: ${refusal.remediation} ${read.diagnostics.map((item) => `${item.code} at ${item.path}: ${item.message}`).join(" ")}\n${contextConformance ? "The selected Terms and Decisions supply domain context. CONTEXT.md is optional.\n" : ""}`,
     );
     process.exitCode = 2;
     return;

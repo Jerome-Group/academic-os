@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
+    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
     "src/capabilities/command.ts": "d38344cac4b296b76258ffb1e23d0571fa831280",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
     "src/controls-publication/command.ts": "88a793bcacb2829b3f81222fce5642251f50e4aa"
@@ -80,6 +80,22 @@
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
       "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b",
       "capabilities.json": "bcdfdcb0b96206ead86da214ba5af058926babd402500ecad4e75430389eefd5"
+    }
+  },
+  "canonicalContextConformanceApplicability": {
+    "baseRevision": "c7c740236011ac60904319a6244e4dc301066afc",
+    "productRevision": "af21fa9d23beee63a6f078103ddffa6d58200885",
+    "classification": "The existing exact inspection, validation and audit entries expose the scoped native Contract 9 Context behavior. Older entry points retain their output.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846"
+    },
+    "evidenceSha256": {
+      "guarded-compatibility.log": "d76dd55bb9b81c25dbea585a52a2680f4852946a3a5858ce55033ed90bba36cf",
+      "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca",
+      "capabilities.json": "6674ee1b01543b8bfadd7942c2f17f5df368225fbb03fc1dfa9671b2c7f58551"
     }
   }
 }

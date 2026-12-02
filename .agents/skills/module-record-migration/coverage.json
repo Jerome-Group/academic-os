@@ -5,24 +5,24 @@
     "src/migration/context-preview-spans.ts": "590bf32544f668bd256f687c537108bd7c420b15",
     "src/migration/preview-module-context.ts": "3ff53825e068adbd5285c1bbb7e8f4a2c5429bbd",
     "test/migration/context-preview-cli.test.ts": "9a8b239322a043fbf114bbf1173a018034832e94",
-    "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
+    "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
     "scripts/generate-control-types.mjs": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "99277507508463ed402bfd1400304ddc32cdc5a9",
-    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
+    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
     "src/cohort/run-cohort-audit.ts": "0c69e4acdabf692a65fea1b4458e5c1725f55f5b",
-    "src/commands/audit-command.ts": "82f64b4ba1040789b708dc10525d6dc568e52464",
+    "src/commands/audit-command.ts": "283b79191f560b8533d97253dfbd86f4d13437c4",
     "src/commands/learning-exercise-command.ts": "fdfc413057831b5d4f4dcc8a3a4180c1292382a8",
     "src/commands/migration-activate-records-command.ts": "3bd7d623fb9a554995d0846f9c625a26746ea832",
     "src/commands/migration-read-records-command.ts": "153d367f332a2c5a3a67a0188ec05183c060dde0",
     "src/commands/migration-records-command.ts": "122de2e29bf574b069de2be182a2f75925c174e2",
     "src/commands/migration-stage-textbook-command.ts": "341808e77371c0b520706350391247a00007e290",
-    "src/commands/module-inspect-command.ts": "63bff7144c5b3e8b59a2bfce57bc9598d842a3f9",
+    "src/commands/module-inspect-command.ts": "28229256e4dec22663f7b1c445f7ba4f82cd53f7",
     "src/commands/module-record-update-command.ts": "37942312f88be9364debfcaf34cfd73e2b94b6bf",
     "src/commands/offering-readiness-command.ts": "b0a32825d911752fa82a2e57a5e8fe4037043628",
     "src/commands/tasks-provision-command.ts": "048767120ddacb924dbdb82129df07ec2a8d05d5",
@@ -167,7 +167,16 @@
     ".agents/skills/module-record-migration/archived-context-ignore-proposal.cfg": "ab2f1626c2581d75a48d939e1c956fa3fa63f635",
     ".agents/skills/module-record-migration/archived-context-view.mjs": "a7809c91234ac3c1b6c29d4100f6090ec546d7df",
     ".agents/skills/module-record-migration/archived-context.cfg": "6c5a56932086989263bbafb3b8e4626704089cd5",
-    "src/migration/context-review/qualify-historical-context.ts": "cf7493bd3ee6beb92c02240e75490f9b558c5ea7"
+    "src/migration/context-review/qualify-historical-context.ts": "cf7493bd3ee6beb92c02240e75490f9b558c5ea7",
+    ".agents/skills/module-record-migration/CanonicalContextConformance.tla": "1494b848bf2e0d170b026753d18069ade91a5f72",
+    ".agents/skills/module-record-migration/canonical-context-conformance-chart.mmd": "b2bb5b92f6d558db8bee9b40795451251f5133d9",
+    ".agents/skills/module-record-migration/canonical-context-conformance-view.mjs": "a1bfee26175d1808a7315bfbbd6116b6a117360e",
+    ".agents/skills/module-record-migration/canonical-context-conformance.cfg": "08291ce88dde6d1fe0841c4ef55b828fdb128e84",
+    ".agents/skills/module-record-migration/canonical-context-equate-audit.cfg": "3b19405bb1ae41cdbbc3f8c0d7b41b873bc081c9",
+    ".agents/skills/module-record-migration/canonical-context-trust-version.cfg": "ed1f029712d99b9bca5e3afa86e0d302e90fc66b",
+    "src/conformance/canonical-context-conformance.ts": "1d0eb801c7570f631db162f1c9f24973645b2ba5",
+    "test/controls-publication/contract9-generated-genesis.test.ts": "549a55d1f0846226f4189d90fa6032aac566e366",
+    "test/controls/module-inspect-cli.test.ts": "1658c2e91fc9408c50b4b8df976578837131e76d"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -296,6 +305,42 @@
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
       "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b"
+    }
+  },
+  "canonicalContextConformanceApplicability": {
+    "baseRevision": "c7c740236011ac60904319a6244e4dc301066afc",
+    "productRevision": "af21fa9d23beee63a6f078103ddffa6d58200885",
+    "classification": "Only the complete selected native Contract 9 graph reports the Context path exception and its exact Terms and Decisions paths. The legacy Definition and four-record selector are covered by compiled negative controls. The target audit reports that scope and remains unsupported overall for canonical inputs.",
+    "previousBindings": {
+      "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
+      "src/commands/audit-command.ts": "82f64b4ba1040789b708dc10525d6dc568e52464",
+      "src/commands/module-inspect-command.ts": "63bff7144c5b3e8b59a2bfce57bc9598d842a3f9"
+    },
+    "currentBindings": {
+      ".agents/skills/module-record-migration/CanonicalContextConformance.tla": "1494b848bf2e0d170b026753d18069ade91a5f72",
+      ".agents/skills/module-record-migration/canonical-context-conformance-chart.mmd": "b2bb5b92f6d558db8bee9b40795451251f5133d9",
+      ".agents/skills/module-record-migration/canonical-context-conformance-view.mjs": "a1bfee26175d1808a7315bfbbd6116b6a117360e",
+      ".agents/skills/module-record-migration/canonical-context-conformance.cfg": "08291ce88dde6d1fe0841c4ef55b828fdb128e84",
+      ".agents/skills/module-record-migration/canonical-context-equate-audit.cfg": "3b19405bb1ae41cdbbc3f8c0d7b41b873bc081c9",
+      ".agents/skills/module-record-migration/canonical-context-trust-version.cfg": "ed1f029712d99b9bca5e3afa86e0d302e90fc66b",
+      "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
+      "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
+      "src/commands/audit-command.ts": "283b79191f560b8533d97253dfbd86f4d13437c4",
+      "src/commands/module-inspect-command.ts": "28229256e4dec22663f7b1c445f7ba4f82cd53f7",
+      "src/conformance/canonical-context-conformance.ts": "1d0eb801c7570f631db162f1c9f24973645b2ba5",
+      "test/controls-publication/contract9-generated-genesis.test.ts": "549a55d1f0846226f4189d90fa6032aac566e366",
+      "test/controls/module-inspect-cli.test.ts": "1658c2e91fc9408c50b4b8df976578837131e76d"
+    },
+    "evidenceSha256": {
+      "guarded-context-cli.log": "d766458ad628ba93f2b9799ea554bfccadc17110277b17cfafc91b6ae2c7218e",
+      "guarded-context-readback.json": "0566e47ee221a11a47973de453d910202dee38649b58ca3fef5afb2edb59b2f0",
+      "publication-release.json": "b92220f18917b424bcc60dd105cdf904360212825d78740ee3144b96837c2623",
+      "guarded-compatibility.log": "d76dd55bb9b81c25dbea585a52a2680f4852946a3a5858ce55033ed90bba36cf",
+      "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca",
+      "models/final/canonical-context-conformance/tlc.out": "c5911e2a67f7b461ad5f2d542cade96acd88af973a2c69fbd700340c9c4ef712",
+      "models/final/canonical-context-trust-version/tlc.out": "010a0ddf064fba5dd3e24ae00d1ce4bc91f680c862e91e20ff5507443aea96c9",
+      "models/final/canonical-context-equate-audit/tlc.out": "fd6d753ba9a06fce28558be93dada09825ef4acba4b9c63f046d5353da9ec10d"
     }
   }
 }

@@ -24,9 +24,9 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "1720bff8eaad77f3065684e6bbd47cb08315c1101386a7228069633fbbf47307",
+    "src/capabilities/catalog.ts": "ed50cf85ea8787348041716bbb280661b15a8baf39bfab0509b6cc475574ca11",
     "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
-    "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
+    "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
     "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
     "src/conformance/control-document.ts": "e0c95fec7272f92bc0d54e12f88f1e55c42e82e63e33991584fa59b2bbe7a81f",
     "src/conformance/control-finding.ts": "1f782d2344d7331615aca1f1f9d13c866b47f29775932b311b5b291c5ba83592",
@@ -206,7 +206,7 @@
     "test/controls/fixtures.ts": "e41ae2d2e89f7e12025d21fdb4c5f120469f52122f3e37ca71511a4695ee3849",
     "test/controls/fragment-hash-cli.test.ts": "64cffd4c0ed75654b1c3194b6d4f923987b465d5d41bb4613d315eaf8dcdae4a",
     "test/controls/module-data-fixtures.ts": "a9b2c40d04417377137c22164c8ff16413385f15cf72abbbc54b72b37449d579",
-    "test/controls/module-inspect-cli.test.ts": "24980e5a811a3be588f02577aec965643fd4ef267eb55e002e548a2b181eb9f3",
+    "test/controls/module-inspect-cli.test.ts": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5",
     "test/controls/module-verification-fixtures.ts": "5148c11f957a399152d468b94f08c04cb3a93956b48c2e10fcfe858c5032d011",
     "test/controls/module-verification.test.ts": "9b5ff968f1818ee04da88b25ddfe51cdfd78437918aea6d9745c83747bc0d95f",
     "test/migration/native-inventory-cli.test.ts": "0baddff2eb18aa6af89b6049130bad8c7a70de8cde70f3e9168a951f3d3ef0f9",
@@ -229,7 +229,8 @@
     ".agents/skills/control-publication/generated-contract9-genesis.cfg": "eb498ac68204a597781a32594e1f7855e2886aacdea096a331240268921029dd",
     ".agents/skills/control-publication/generated-contract9-ignore-genesis.cfg": "33e6b92de8f924ed57f0316050cc6bb53887806e532d2161d5e8e9c14b7d7e46",
     ".agents/skills/control-publication/generated-contract9-wrong-head.cfg": "4fa44c272465a79ea093d2d9e96d70deb13e2d26e8caace9daa0019070d75fcb",
-    "test/controls-publication/contract9-generated-genesis.test.ts": "b048046f5a236e3283a8e7753a3cbbdbb906afe13ded80e782945c3fd3b24ff2"
+    "test/controls-publication/contract9-generated-genesis.test.ts": "53383f36be95cba6d14ce90e2eedf43c553e3c4189e1f1993cb4613a41aa6309",
+    "src/conformance/canonical-context-conformance.ts": "b8c16ae21a104b23c74a4a528dcc533858a466bb295415188c8b6b47294d5841"
   },
   "previousSyncRevision": "dbe0be191cd60275e40c44164c6edb40fa6a75f2",
   "modelMaintenance": {
@@ -1237,5 +1238,30 @@
       "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b"
     },
     "modelBounds": "Two fixed requests, two contracts and one abstract selector. The executable fixture checks actual ownership and settlement under the isolated synthetic anchor."
+  },
+  "canonicalContextConformanceApplicability": {
+    "baseRevision": "c7c740236011ac60904319a6244e4dc301066afc",
+    "productRevision": "af21fa9d23beee63a6f078103ddffa6d58200885",
+    "classification": "The existing read-only Module inspector attaches Context applicability only after the complete native Contract 9 graph passes. The real guarded fixture reads the exact output of the generated publication owner. Publication behavior and archived proof identities retain their scope.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "1720bff8eaad77f3065684e6bbd47cb08315c1101386a7228069633fbbf47307",
+      "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
+      "test/controls-publication/contract9-generated-genesis.test.ts": "b048046f5a236e3283a8e7753a3cbbdbb906afe13ded80e782945c3fd3b24ff2",
+      "test/controls/module-inspect-cli.test.ts": "24980e5a811a3be588f02577aec965643fd4ef267eb55e002e548a2b181eb9f3"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "ed50cf85ea8787348041716bbb280661b15a8baf39bfab0509b6cc475574ca11",
+      "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
+      "src/conformance/canonical-context-conformance.ts": "b8c16ae21a104b23c74a4a528dcc533858a466bb295415188c8b6b47294d5841",
+      "test/controls-publication/contract9-generated-genesis.test.ts": "53383f36be95cba6d14ce90e2eedf43c553e3c4189e1f1993cb4613a41aa6309",
+      "test/controls/module-inspect-cli.test.ts": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5"
+    },
+    "evidenceSha256": {
+      "guarded-context-cli.log": "d766458ad628ba93f2b9799ea554bfccadc17110277b17cfafc91b6ae2c7218e",
+      "guarded-context-readback.json": "0566e47ee221a11a47973de453d910202dee38649b58ca3fef5afb2edb59b2f0",
+      "publication-release.json": "b92220f18917b424bcc60dd105cdf904360212825d78740ee3144b96837c2623",
+      "guarded-compatibility.log": "d76dd55bb9b81c25dbea585a52a2680f4852946a3a5858ce55033ed90bba36cf",
+      "seed-input-compatibility.json": "c4dd5da874077f4c9f5ca4a90c778055484a508cb4fa85df1285c0e08d0501ca"
+    }
   }
 }

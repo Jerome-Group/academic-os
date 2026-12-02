@@ -157,6 +157,18 @@ test("publishes and cold-replays an initial Contract 9 generation through the gu
   assert.equal(moduleReport.coverage, "validated-module-data");
   assert.equal(moduleReport.shape.head.contractVersion, 9);
   assert.equal(moduleReport.controls.length, 18);
+  assert.equal(moduleReport.contextConformance.scope, "context-path");
+  assert.equal(
+    moduleReport.contextConformance.authority.generation,
+    selected9.generationId,
+  );
+  assert.equal(
+    moduleReport.contextConformance.findings.every(
+      ({ path, status }: { path: string; status: string }) =>
+        path === "CONTEXT.md" && status === "not-applicable",
+    ),
+    true,
+  );
   assert.equal(
     current.files.filter(({ kind }) => kind === "control").length,
     18,

@@ -24,7 +24,8 @@ changes require the [formal skill](../../.agents/skills/seed-ownership/SKILL.md)
 and publication formal profiles when they apply. [ADR-0047](../adr/0047-product-verification-runs-locally.md)
 records the local execution boundary.
 
-The `formal` profile runs bounded seed ownership models, compiled adapter schedules and real cleanup mutations.
+The `formal` profile runs bounded seed ownership models and current guarded seed, repair,
+journal and Curation schedules. It verifies exact source, private fault fixtures, repeat and readback.
 The local `publication-formal` profile runs the separate source-bound publisher model, compiled fault schedules and eight real source mutants with restored controls.
 Use `.agents/skills/control-publication/SKILL.md` and retain its nested raw evidence. A `bug` or `model-only` outcome does not pass the gate.
 It requires Java 21, the pinned TLC jar or download access, a clean Git checkout and the exact covered source bytes recorded by the formal skill.

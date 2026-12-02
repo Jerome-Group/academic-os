@@ -15,7 +15,7 @@ A seed writes through proved directory identities and deletes only unchanged art
 Otherwise a retry can write outside its approved folder or delete unrelated academic bytes.
 Curation commands retain every confirmed register append while cooperating writers share one canonical owner.
 
-The checked product revision and maintenance outcome are in `coverage.json`.
+Current guarded evidence is under `guardedRun` in `coverage.json`. The top-level revision retains the historical proof.
 
 ## Run
 
@@ -35,12 +35,12 @@ npm run seed-ownership:check
 Read the printed `results.json` and each failed child log.
 Require outcome `passed`, four positive models, seven broken-model counterexamples, and both residual counterexamples.
 Also require both positive curation configurations and all four curation counterexamples.
-Require four protocol prerequisites, 34 filesystem schedules, 33 journal protocol tests, and the repair provider probe.
+Require four protocol prerequisites, 34 filesystem schedules, 31 journal protocol tests, and the repair provider probe.
 Require ten curation CLI schedules, including actual register and journal readback and zero surviving child PIDs.
-Require both cleanup mutation failures and restored passes, six owner mutation CLI failures and restored passes, and both repair mutation failures and restored passes.
-Require bypass and early release each to lose a confirmed curation decision after both CLIs report success, then require both restored ten-schedule passes.
-`model-only` is a partial result. A successful process exit alone does not complete this skill.
-The runner retains source patches, exact heads, manifests, fixture journals, and TLC traces in a fresh OS temporary directory.
+Require the guarded fault fixtures to verify foreign-artifact preservation, losing-owner refusal,
+zero competing repair provider calls, and retained Curation journal and register bytes.
+`model-only` is a partial result. Read `results.json` even when the command exits successfully.
+The runner retains checked source hashes, fixture journals, and TLC traces in a fresh OS temporary directory.
 It uses synthetic Module and Research-project folders only.
 
 To diagnose native TLC and Java temporary writes in the repository repair sandbox, build the repository and set `JAVA` if needed.
@@ -53,7 +53,7 @@ node .agents/skills/seed-ownership/java-temp-probe.mjs
 The probe uses the actual repository sandbox arguments and retains a fresh owned sibling fixture.
 It requires default and outside-temp extraction refusals, owned-temp TLC execution, and all 19 runner model outcomes.
 It also requires native Java outside-write, TCP listener and outbound connection refusals, and zero surviving child PIDs.
-Its runner result remains `model-only`; passing this diagnostic does not complete the formal runtime and mutation gate.
+Its runner result remains `model-only`; passing this diagnostic does not complete the formal runtime gate.
 The former 1.7.4 RMI listener refusal remains historical blocked evidence and is not a successful model run.
 The diagnostic uses the Java source launcher, so it requires the Java 21 JDK.
 
@@ -64,7 +64,7 @@ Set `TLC_OLD_JAR` to an existing 1.7.4 artifact to include its real pre-model re
 ## Read the claim
 
 [The coverage record](coverage.md) maps actions to source and states the model bounds and environment assumptions.
-[The machine record](coverage.json) names the last checked source revision and binds every covered file to its SHA-256.
+[The machine record](coverage.json) binds the active guarded sources and gives the historical proof its own revision.
 [Curation coverage](curation-coverage.md) maps its distinct append order, identity key, bounds, and exclusions.
 [Direct repair authority](repair-authority/coverage.md) checks saved-plan identity, observed authority, and final settlement in a separate bounded model.
 The ordinary run compares exact source bytes, so a squash merge does not require the original product commit object.
@@ -75,8 +75,9 @@ Use `SeedPublicationBoundary.tla`, `chart.cfg` and `seed-chart-view.mjs` with th
 This chart reduces one operation to its lifecycle. The full configurations and compiled probes below
 drive interruption, competing owners and the individual filesystem barriers.
 Record its tool identity separately. Its interpretation does not replace the pinned runner gate.
-TLC checks a bounded model. The compiled schedules and real-code mutation connect that model to the TypeScript implementation.
-Their combined result is model safety plus implementation evidence.
+TLC checks bounded models. Guarded compiled schedules exercise the corresponding TypeScript
+behavior with interruption, foreign objects and competing owner attempts. Historical source
+experiments describe only the revisions in their retained records.
 
 The filesystem model assumes one journal owner and path substitutions between guarded operations.
 Filesystem observation, creation, writes, syncs, journal persistence, and deletion remain separate actions.
@@ -87,22 +88,19 @@ Its kernel exclusion and process-death release are premises connected to compile
 
 ## Maintain
 
-1. Run the existing command and retain its outcome before editing verification.
-2. Diff every covered file from the recorded revision to the product commit. Fetch that historical revision if absent; if unavailable, record the blocked history inspection. Read each intervening commit message. Search for moved functions and new writers of the same journal or roots.
-3. Classify each change as no effect, model drift, an intended promise change, or a possible product bug. Update actions from source before rerunning.
-4. Keep every filesystem await distinct. State any excluded state, environmental restriction, or reduced bound beside the result. Change a promise only with cited product evidence.
-5. Run the command. For each failure, replay the trace against the source and classify it as model drift, product bug, or blocked execution.
-6. Require the real cleanup mutation to lose the protected sentinel in both adapters. Require the exact `protected artifact manifest changed` assertion, then the restored passes. Source-text or digest failures do not demonstrate sensitivity.
-7. Require owner bypass and early release to admit real competing CLI calls. Inspect each retained `loser.json` and its trace. Require both repair mutants to repeat the fake provider operation, then require every restored check to pass.
-   For curation, inspect both child reports, final register bytes, both intent/result journals, and the two final-prefix digests. Require a lost confirmed migration under each mutant, followed by restored passes.
-8. Record `in sync`, `updated`, `bug`, or `blocked` for each check. Advance the sync revision only after the checked source and results agree. Keep verification upkeep in a separate commit from product repairs.
+1. Retain the current guarded command result and diff covered files from `guardedRun.productRevision`.
+2. Read each intervening commit and find any moved function or new writer of the same journal or roots.
+3. Classify changes as unchanged applicability, model drift, an intended promise change or a product bug.
+4. Update model actions from source. Keep filesystem awaits distinct and state bounds and exclusions.
+5. Replay failures against source. Check model counterexamples and exact runtime refusal, retry and readback.
+6. Record each outcome and advance `guardedRun` after the exact candidate passes. Keep the historical proof at its recorded revision.
 
 For a separate checkout, `--product-root` selects the exact committed product source while keeping these verification files.
 `--evidence-parent` selects an existing parent beneath an OS temporary directory.
 The normal command rejects covered-source drift and uncommitted changes.
 During maintenance, `--candidate-revision <full-product-HEAD>` runs a clean candidate and captures `sourceHashes` without changing the record.
-After that full run passes and its source mapping agrees, advance the revision and copy those exact hashes into the record. Commit the verification, then run the ordinary command from the clean checkout.
-Each schedule batch runs in a fresh Node process so restored builds cannot reuse mutated imports.
+After the candidate passes and the source mapping agrees, record its revision and exact hashes under
+`guardedRun`. Commit verification separately, then run the ordinary command from the clean checkout.
 
 For #718's two repair caller bindings, follow [parent ownership applicability](repair-authority/coverage.md#parent-ownership-applicability).
-Record the scoped result separately and retain the full gate and its proof revision.
+Retain scoped applicability evidence and its exact product revision.

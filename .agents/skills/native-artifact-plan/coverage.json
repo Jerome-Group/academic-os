@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "d0cffbdb419961dc8b822050002263b357f9c3b1",
+    "src/capabilities/catalog.ts": "43200e1fff76099eef83a36f5c4efec6f41d9be4",
     "src/cli.ts": "91aa29a512c1375b7ccef6913750d0d569c914c9",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",

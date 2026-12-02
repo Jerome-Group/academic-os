@@ -1,10 +1,11 @@
 import { lstat, realpath } from "node:fs/promises";
 import { basename, resolve } from "node:path";
-import { loadLocalConfig, requireLocalConfig } from "../config/index.js";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
-import { readModuleControlView } from "../mounted/read-module-control-view.js";
+import { loadLocalConfig, requireLocalConfig } from "../config/index.js";
+import { canonicalContextConformance } from "../conformance/canonical-context-conformance.js";
 import { inspectMountedModule, OperationalError } from "../mounted/index.js";
 import { inventoryDirectory } from "../mounted/inventory-mounted-module.js";
+import { readModuleControlView } from "../mounted/read-module-control-view.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 export async function runModuleInspectCommand(
@@ -39,6 +40,8 @@ export async function runModuleInspectCommand(
       : await inspectConfigured(configPath ?? "", semester, module);
   const validModuleData =
     read.kind === "canonical" && read.coverage === "validated-module-data";
+  const contextConformance =
+    read.kind === "canonical" ? canonicalContextConformance(read) : undefined;
   const refused =
     read.kind === "unsupported" ||
     (operation === "validate" && !validModuleData);
@@ -49,6 +52,7 @@ export async function runModuleInspectCommand(
         ? "validated-module-data"
         : "read",
     ...read,
+    ...(contextConformance ? { contextConformance } : {}),
     diagnostics:
       operation === "validate" &&
       read.kind !== "unsupported" &&
@@ -74,7 +78,7 @@ export async function runModuleInspectCommand(
   process.stdout.write(
     json
       ? `${JSON.stringify(report, null, 2)}\n`
-      : `${report.outcome}: ${report.kind}; coverage=${report.coverage}\n${read.kind === "selected" ? `Selected authority: ${read.selectedControls.selectorPath}; SHA256 ${read.selectedControls.selectorSha256}.\n${read.selectedControls.records.map(({ kind, path, sha256 }) => `${kind}: ${path}; SHA256 ${sha256}`).join("\n")}\n` : ""}${read.kind === "canonical" && read.readiness.verification ? "verification: not-implemented; structural validation only.\n" : ""}${report.diagnostics.map((item) => `${item.code} ${item.path}${item.pointer}: ${item.message} ${item.remediation}`).join("\n")}\n`,
+      : `${report.outcome}: ${report.kind}; coverage=${report.coverage}\n${read.kind === "selected" ? `Selected authority: ${read.selectedControls.selectorPath}; SHA256 ${read.selectedControls.selectorSha256}.\n${read.selectedControls.records.map(({ kind, path, sha256 }) => `${kind}: ${path}; SHA256 ${sha256}`).join("\n")}\n` : ""}${read.kind === "canonical" && read.readiness.verification ? "verification: not-implemented; structural validation only.\n" : ""}${contextConformance ? "The selected Terms and Decisions supply domain context. CONTEXT.md is optional.\n" : ""}${report.diagnostics.map((item) => `${item.code} ${item.path}${item.pointer}: ${item.message} ${item.remediation}`).join("\n")}\n`,
   );
   process.exitCode = refused ? 2 : 0;
 }

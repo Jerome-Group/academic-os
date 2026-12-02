@@ -13,6 +13,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import {
+  moduleRecordDirectory,
+  recordSelectorPath,
+} from "../../src/controls/authority-paths.js";
+import { encodeCanonicalJson } from "../../src/controls/canonical-json.js";
 import type { ControlObservation } from "../../src/controls/index.js";
 import { readMountedCanonicalGeneration } from "../../src/mounted/read-mounted-canonical-generation.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
@@ -80,10 +85,25 @@ async function manifest(root: string) {
 }
 
 describe("read-only module inspection through the compiled CLI", () => {
-  it("reads an exact Contract 9 generation with the portable and configured entry points", async () => {
+  it("recognizes canonical Context from the exact Contract 9 generation", async () => {
     const files = contract9Fixture();
     const target = await fixture(files);
+    const archivedContext = file(
+      "CONTEXT.md",
+      "# Historical synthetic context\n",
+    );
+    const paths = {
+      contractVersion: 9,
+      generation: "g1",
+      termsPath: join(dirname(generationPath), "terms.json"),
+      decisionsPath: join(dirname(generationPath), "decisions.json"),
+    };
     const before = await manifest(target.root);
+    assert.equal(
+      before.some(({ path }) => path.endsWith("/CONTEXT.md")),
+      false,
+    );
+    let contextConformance: unknown;
     for (const args of [
       ["inspect", "--root", target.moduleRoot],
       ["validate", "--config", target.config],
@@ -98,7 +118,39 @@ describe("read-only module inspection through the compiled CLI", () => {
       assert.equal(report.shape.generation.schemaVersion, 2);
       assert.equal(report.controls.length, 18);
       assert.equal(report.readiness.migration, "not-implemented");
+      assert.equal(report.contextConformance.scope, "context-path");
+      assert.deepEqual(report.contextConformance.authority, paths);
+      assert.deepEqual(
+        report.contextConformance.findings.map(
+          ({
+            ruleId,
+            path,
+            status,
+          }: {
+            ruleId: string;
+            path: string;
+            status: string;
+          }) => [ruleId, path, status],
+        ),
+        [
+          ["MF-UNIVERSAL-001", "CONTEXT.md", "not-applicable"],
+          ["MF-CONTEXT-001", "CONTEXT.md", "not-applicable"],
+        ],
+      );
+      assert.ok(
+        report.contextConformance.findings.every(
+          ({ applicability }: { applicability: string }) =>
+            applicability ===
+            "Every other supported control form requires CONTEXT.md.",
+        ),
+      );
+      contextConformance = report.contextConformance;
     }
+    const audit = await runCli("audit", "--config", target.config, "--json");
+    assert.equal(audit.exitCode, 2, audit.stdout + audit.stderr);
+    const auditReport = JSON.parse(audit.stdout);
+    assert.equal(auditReport.outcome, "unsupported-controls");
+    assert.deepEqual(auditReport.contextConformance, contextConformance);
     const head = files.find(({ path }) => path === headPath);
     assert.ok(head);
     const mounted = await readMountedCanonicalGeneration({
@@ -110,6 +162,34 @@ describe("read-only module inspection through the compiled CLI", () => {
     assert.equal(mounted.read.shape.head.contractVersion, 9);
     await mounted.revalidate();
     assert.deepEqual(await manifest(target.root), before);
+
+    await writeFile(
+      join(target.moduleRoot, archivedContext.path),
+      archivedContext.bytes,
+      { flag: "wx" },
+    );
+    const withContext = await manifest(target.root);
+    const retained = await runCli(
+      "module",
+      "validate",
+      "--config",
+      target.config,
+      "--json",
+    );
+    assert.equal(retained.exitCode, 0, retained.stdout + retained.stderr);
+    assert.deepEqual(
+      JSON.parse(retained.stdout).contextConformance,
+      contextConformance,
+    );
+    const human = await runCli(
+      "module",
+      "inspect",
+      "--root",
+      target.moduleRoot,
+    );
+    assert.equal(human.exitCode, 0, human.stderr);
+    assert.match(human.stdout, /CONTEXT\.md is optional/u);
+    assert.deepEqual(await manifest(target.root), withContext);
   });
 
   it("refuses inconsistent Contract 9 heads and generation bytes", async () => {
@@ -158,6 +238,12 @@ describe("read-only module inspection through the compiled CLI", () => {
         ),
         code: "canonical-hash-mismatch",
       },
+      {
+        files: contract9Fixture().filter(
+          ({ path }) => !path.endsWith("/terms.json"),
+        ),
+        code: "missing-canonical-reference",
+      },
     ];
     for (const { files, code } of scenarios) {
       const target = await fixture([...legacyFixture(), ...files]);
@@ -173,12 +259,113 @@ describe("read-only module inspection through the compiled CLI", () => {
       const report = JSON.parse(result.stdout);
       assert.equal(report.kind, "unsupported");
       assert.equal(report.shape.detected, "canonical");
+      assert.equal(report.contextConformance, undefined);
       assert.ok(
         report.diagnostics.some((item: { code: string }) => item.code === code),
         JSON.stringify(report.diagnostics),
       );
       assert.deepEqual(await manifest(target.root), before);
     }
+  });
+
+  it("requires CONTEXT.md for a legacy Definition and the four-record selector declaring Contract 9", async () => {
+    const definition = {
+      schema_version: 2,
+      contract_version: 9,
+      module: { code: moduleCode, title: "Synthetic subject" },
+      offering: { academic_year: "2026-2027", semester: 1, status: "active" },
+    };
+    const bytes = file(
+      "00 Module Admin/10 Module Definition.yaml",
+      JSON.stringify(definition),
+    );
+    const encodedRecord = Buffer.concat([
+      encodeCanonicalJson({
+        schemaVersion: 1,
+        kind: "definition",
+        record: definition,
+      }),
+      Buffer.from("\n"),
+    ]);
+    const digest = sha(encodedRecord);
+    const selected = [
+      file(
+        `${moduleRecordDirectory}/definition/${digest}.json`,
+        encodedRecord.toString(),
+      ),
+      file(
+        recordSelectorPath,
+        `${Buffer.from(
+          encodeCanonicalJson({
+            schemaVersion: 1,
+            kind: "module-record-selector",
+            identity: {
+              code: moduleCode,
+              academicYear: "2026-2027",
+              semester: 1,
+            },
+            records: {
+              definition: digest,
+              "source-map": null,
+              "task-register": null,
+              "textbook-register": null,
+            },
+          }),
+        ).toString("utf8")}\n`,
+      ),
+    ];
+    for (const [kind, files] of [
+      ["legacy", [bytes]],
+      ["selected", selected],
+    ] as const) {
+      const target = await fixture([...files]);
+      const before = await manifest(target.moduleRoot);
+      const inspect = await runCli(
+        "module",
+        "inspect",
+        "--config",
+        target.config,
+        "--json",
+      );
+      assert.equal(inspect.exitCode, 0, inspect.stdout + inspect.stderr);
+      const read = JSON.parse(inspect.stdout);
+      assert.equal(read.kind, kind);
+      assert.equal(read.contextConformance, undefined);
+      const audit = await runCli("audit", "--config", target.config, "--json");
+      assert.notEqual(audit.exitCode, 0);
+      const report = JSON.parse(audit.stdout);
+      assert.equal(report.contextConformance, undefined);
+      assert.ok(
+        report.findings.some(
+          ({
+            ruleId,
+            path,
+            status,
+          }: {
+            ruleId: string;
+            path: string;
+            status: string;
+          }) =>
+            ruleId === "MF-CONTEXT-001" &&
+            path === "CONTEXT.md" &&
+            status === "fail",
+        ),
+      );
+      assert.deepEqual(await manifest(target.moduleRoot), before);
+    }
+    const mixed = await fixture([...selected, ...contract9Fixture()]);
+    const beforeMixed = await manifest(mixed.root);
+    const refusal = await runCli(
+      "module",
+      "validate",
+      "--config",
+      mixed.config,
+      "--json",
+    );
+    assert.equal(refusal.exitCode, 2, refusal.stdout + refusal.stderr);
+    assert.match(refusal.stdout, /Two incompatible Module control selectors/u);
+    assert.equal(JSON.parse(refusal.stdout).contextConformance, undefined);
+    assert.deepEqual(await manifest(mixed.root), beforeMixed);
   });
 
   it("validates a full candidate through the public CLI, exposes all controls and leaves every byte unchanged", async () => {
@@ -200,6 +387,7 @@ describe("read-only module inspection through the compiled CLI", () => {
       );
       assert.equal(report.coverage, "validated-module-data");
       assert.equal(report.controls.length, 18);
+      assert.equal(report.contextConformance, undefined);
       assert.deepEqual(report.unsupportedReads, [
         "publication",
         "workflows",

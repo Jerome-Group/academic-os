@@ -19,6 +19,7 @@ import {
   retryNamedPlacement,
 } from "./native-named-placement.js";
 import { readNamedPlacementRecord } from "./native-named-placement-contract.js";
+import { readFinderArchiveOmissions } from "./native-named-placement-finder.js";
 import {
   metadataSubtreeEncoding,
   placementMembers,
@@ -276,6 +277,9 @@ function requireEnrollment(enrollment: Record<string, unknown>) {
     approvalDirectory: recipe.approvalDirectory,
     templatePhysical: inputPin(recipe.templatePhysical),
     templateAcceptancePhysical: inputPin(recipe.templateAcceptancePhysical),
+    finderArchiveOmissions: readFinderArchiveOmissions(
+      recipe.finderArchiveOmissions,
+    ),
     approvalDirectoryPhysical: inputPin(recipe.approvalDirectoryPhysical),
     prefixEvents: enrollment.nativeLedgerEvents,
     registrationDigest: enrollment.registrationDigest,
@@ -487,6 +491,7 @@ export async function runEnrolledNamedPlacement(input: {
     template,
     templateAcceptance,
     templateAcceptanceSha256: fixed.templateAcceptanceSha256,
+    finderArchiveOmissions: fixed.finderArchiveOmissions,
     operationOrdinal: group.operationOrdinal,
     operationSha256: group.operationSha256,
     expectedSourcePathsHex: group.sourcePathsHex,

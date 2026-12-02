@@ -35,6 +35,7 @@ import {
   verifyNamedPlacementSlot,
   verifyNamedPlacementApproval,
 } from "./native-named-placement-contract.js";
+import { readFinderArchiveOmissions } from "./native-named-placement-finder.js";
 import {
   namedPlacementRecord,
   retainedNamedPlacementRoots,
@@ -922,6 +923,9 @@ export function applyNamedPlacement(
         ...input,
         template: new Uint8Array(input.template),
         templateAcceptance: new Uint8Array(input.templateAcceptance),
+        finderArchiveOmissions: readFinderArchiveOmissions(
+          input.finderArchiveOmissions,
+        ),
         ...(input.expectedSourcePathsHex && {
           expectedSourcePathsHex: [...input.expectedSourcePathsHex],
         }),

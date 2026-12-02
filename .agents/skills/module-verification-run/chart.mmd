@@ -1,29 +1,35 @@
 ---
-title: "Owned synthetic verification run"
+title: "Owned verification run"
 ---
 stateDiagram-v2
   s0: Run requested
   s1: Observed input or owner refused
-  s2: Exact kit and private root confirmed
-  s3: Request refused before allocation
-  s4: Private claim written
-  s5: Interruption receipt read back
-  s6: Interruption receipt unconfirmed
-  s7: Read-only checks running
-  s8: Bounded child running
-  s9: Workers exited
-  s10: Retained proof read back
+  s2: Held kit and acquired root confirmed
+  s3: Fixed owner scope differs
+  s4: Synthetic kit and private root confirmed
+  s5: Request refused before allocation
+  s6: Private claim written
+  s7: Interruption receipt read back
+  s8: Interruption receipt unconfirmed
+  s9: Read-only checks running
+  s10: Bounded child running
+  s11: Workers exited
+  s12: Retained proof read back
   [*] --> s0
   s0 --> s1: check exact inputs and owner
   s0 --> s2: check exact inputs and owner
-  s1 --> s3: reserve an admitted run
-  s2 --> s4: reserve an admitted run
-  s4 --> s5: report interrupted run
-  s4 --> s6: report interrupted run
-  s4 --> s7: drive the declared checks
-  s4 --> s8: drive the declared checks
-  s7 --> s9: await worker settlement
-  s8 --> s9: await worker settlement
-  s9 --> s5: report interrupted run
-  s9 --> s6: report interrupted run
-  s9 --> s10: read back retained evidence
+  s0 --> s3: check exact inputs and owner
+  s0 --> s4: check exact inputs and owner
+  s1 --> s5: reserve an admitted run
+  s2 --> s6: reserve an admitted run
+  s3 --> s5: reserve an admitted run
+  s4 --> s6: reserve an admitted run
+  s6 --> s7: report interrupted run
+  s6 --> s8: report interrupted run
+  s6 --> s9: drive the declared checks
+  s6 --> s10: drive the declared checks
+  s9 --> s11: await worker settlement
+  s10 --> s11: await worker settlement
+  s11 --> s7: report interrupted run
+  s11 --> s8: report interrupted run
+  s11 --> s12: read back retained evidence

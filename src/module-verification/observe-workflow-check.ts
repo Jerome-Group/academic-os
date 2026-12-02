@@ -30,6 +30,13 @@ export function observeWorkflowCheck(input: {
   const procedure = module.observation(check.procedure.id);
   const file =
     "checks/" + Buffer.from(check.id).toString("base64url") + ".json";
+  if (module.packet.admission.kind === "acquisition-handle/1")
+    return noNativeWorkflow(
+      check,
+      file,
+      { reason: "acquired-workflow-owner-required" },
+      true,
+    );
   let preparation: ReturnType<typeof resolveActivityPreparation>;
   try {
     if (procedure?.reference.kind !== "evidence")
@@ -82,6 +89,7 @@ function noNativeWorkflow(
   check: Extract<Check, { kind: "workflow" }>,
   path: string,
   diagnostics: unknown,
+  requiresOwner = check.scope === "native-execution",
 ) {
   const owner: OwnerEvidence = {
     kind: "owner-evidence",
@@ -90,27 +98,26 @@ function noNativeWorkflow(
     diagnostics: freezeBytes(encodeCanonicalJson(diagnostics)),
   };
   const evidence = jsonFile(path, owner);
-  const result: CheckResult =
-    check.scope === "native-execution"
-      ? {
-          kind: "unmet",
-          prerequisite: {
-            kind: "native-workflow-unmet",
-            check: check.id,
-            owner,
-          },
-        }
-      : {
-          kind: "failed",
-          reason: "owner-finding",
+  const result: CheckResult = requiresOwner
+    ? {
+        kind: "unmet",
+        prerequisite: {
+          kind: "native-workflow-unmet",
           check: check.id,
-          evidence: [
-            {
-              byteLength: evidence.content.byteLength,
-              byteSha256: evidence.content.byteSha256,
-            },
-          ],
-        };
+          owner,
+        },
+      }
+    : {
+        kind: "failed",
+        reason: "owner-finding",
+        check: check.id,
+        evidence: [
+          {
+            byteLength: evidence.content.byteLength,
+            byteSha256: evidence.content.byteSha256,
+          },
+        ],
+      };
   return { result, evidence };
 }
 

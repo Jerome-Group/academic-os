@@ -230,16 +230,23 @@ export const cliCapabilities: Capability[] = [
     ...cli(
       "module verification run",
       moduleVerificationRunEffects,
-      moduleVerificationRunPrerequisites,
+      [
+        "Node 24 and exact installed release",
+        "fixed synthetic authority or current held acquisition and the separately installed acquired-run owner",
+        "fixed installed TeX recipe and tools for supported synthetic build checks",
+      ],
       null,
-      moduleVerificationTests,
+      [
+        ...moduleVerificationTests,
+        "test/controls-publication/verification-acquired-run.test.ts",
+      ],
     ),
     invocation:
       "node dist/src/cli.js module verification run --input <run-packet-file|->",
     implementation: "src/module-verification/compile-command.ts",
     usage: [verificationCliUsage.run],
     reads: [
-      "exact snapshot, compiled kit, installed run owner and tool recipe",
+      "exact snapshot and compiled kit, current acquisition when supplied, scoped run owner, and any permitted fixed recipe",
     ],
     riskFlags: ["writes-state"],
     result:

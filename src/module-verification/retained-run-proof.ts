@@ -2,6 +2,7 @@ import { isRecord } from "../conformance/value-shape.js";
 import type {
   LogicalFile,
   RunProof,
+  SnapshotPacket,
 } from "../controls/generated/module-verification-1.js";
 import {
   binding,
@@ -25,7 +26,7 @@ export async function inspectRetainedRun(input: RetainedRunInput) {
 }
 
 export async function loadRetainedRunProof(input: RetainedRunInput) {
-  const owner = await VerificationRunOwner.loadFixed();
+  const owner = await VerificationRunOwner.loadForRetained(input.directory);
   const run = await owner.openRetained(input.directory, input.claimSha256);
   const raw = await run.read("proof.json");
   const proofBinding = binding(raw);
@@ -51,11 +52,16 @@ export async function loadRetainedRunProof(input: RetainedRunInput) {
       "stale-input",
     );
 
-  requireBinding(
-    "retained input",
-    run.input,
-    requiredFile(files, "input.json").content,
-  );
+  const retainedInput = requiredFile(files, "input.json").content;
+  requireBinding("retained input", run.input, retainedInput);
+  if (run.acquired) {
+    const snapshot = parseVerification<SnapshotPacket>(
+      readJson(bytes(retainedInput)),
+      "SnapshotPacket",
+    );
+    if (snapshot.admission.kind !== "acquisition-handle/1")
+      malformed("The retained run admission differs from its fixed owner.");
+  }
   requireBinding(
     "retained results",
     valueBinding(proof.results),

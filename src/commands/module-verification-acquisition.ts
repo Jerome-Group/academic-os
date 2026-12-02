@@ -1,9 +1,5 @@
 import { moduleHeadPath } from "../controls/authority-paths.js";
-import type {
-  CompileResult,
-  SnapshotPacket,
-} from "../controls/generated/module-verification-1.js";
-import { compileModuleVerification } from "../controls/module-verification.js";
+import type { SnapshotPacket } from "../controls/generated/module-verification-1.js";
 import { qualifyVerificationAcquisition } from "../controls-publication/verification-acquisition.js";
 import { VerificationModule } from "../module-verification/module.js";
 import {
@@ -13,7 +9,6 @@ import {
   requireBinding,
   valueBinding,
   VerificationFailure,
-  verificationProblem,
 } from "../module-verification/packets.js";
 import {
   InstalledVerificationReleaseOwner,
@@ -71,57 +66,49 @@ function requireExactSelectedModule(module: VerificationModule) {
   }
 }
 
-export async function compileAcquiredVerificationSnapshot(
-  input: unknown,
-): Promise<CompileResult> {
-  try {
-    if (process.versions.node.split(".")[0] !== "24")
-      malformed("Module verification requires Node 24.");
-    const packet = orderedSnapshot(
-      structuredClone(
-        parseVerification<SnapshotPacket>(input, "SnapshotPacket"),
-      ),
-    );
-    const { admission, scope, observations, acceptedDecisions } = packet;
-    if (admission.kind !== "acquisition-handle/1")
-      malformed("Expected a Module acquisition handle.");
-    if (
-      scope.kind !== "supplied-bytes" ||
-      acceptedDecisions.length ||
-      observations.some(
-        ({ origin, reference }) =>
-          origin.kind !== "direct" || reference.kind === "decision",
-      )
+export async function loadAcquiredVerificationAdmission(input: unknown) {
+  if (process.versions.node.split(".")[0] !== "24")
+    malformed("Module verification requires Node 24.");
+  const packet = orderedSnapshot(
+    structuredClone(parseVerification<SnapshotPacket>(input, "SnapshotPacket")),
+  );
+  const { admission, scope, observations, acceptedDecisions } = packet;
+  if (admission.kind !== "acquisition-handle/1")
+    malformed("Expected a Module acquisition handle.");
+  if (
+    scope.kind !== "supplied-bytes" ||
+    acceptedDecisions.length ||
+    observations.some(
+      ({ origin, reference }) =>
+        origin.kind !== "direct" || reference.kind === "decision",
     )
-      throw new VerificationFailure({
-        kind: "unsupported-admission",
-        admission: "acquisition-handle/1",
-      });
+  )
+    throw new VerificationFailure({
+      kind: "unsupported-admission",
+      admission: "acquisition-handle/1",
+    });
 
-    const subject = valueBinding(packet);
-    const files = acquiredFiles(packet);
-    const qualified = await qualifyVerificationAcquisition({
-      owner: admission.owner,
-      handle: admission.handle,
-      receipt: admission.receipt,
-      manifest: admission.manifest,
-      files,
-    });
-    if (qualified.kind === "stale-input")
-      throw new VerificationFailure(qualified);
-    if (qualified.kind !== "verified-acquisition")
-      malformed(`Module acquisition owner refused: ${qualified.code}.`);
+  const subject = valueBinding(packet);
+  const files = acquiredFiles(packet);
+  const qualified = await qualifyVerificationAcquisition({
+    owner: admission.owner,
+    handle: admission.handle,
+    receipt: admission.receipt,
+    manifest: admission.manifest,
+    files,
+  });
+  if (qualified.kind === "stale-input")
+    throw new VerificationFailure(qualified);
+  if (qualified.kind !== "verified-acquisition")
+    malformed(`Module acquisition owner refused: ${qualified.code}.`);
 
-    const module = VerificationModule.fromQualifiedAcquisition({
-      packet,
-      qualifiedSnapshot: subject,
-    });
-    requireExactSelectedModule(module);
-    const release = VerificationRelease.fromInstalledOwner({
-      owner: InstalledVerificationReleaseOwner.loadFixed(),
-    });
-    return compileModuleVerification({ module, release });
-  } catch (error) {
-    return verificationProblem(error);
-  }
+  const module = VerificationModule.fromQualifiedAcquisition({
+    packet,
+    qualifiedSnapshot: subject,
+  });
+  requireExactSelectedModule(module);
+  const release = VerificationRelease.fromInstalledOwner({
+    owner: InstalledVerificationReleaseOwner.loadFixed(),
+  });
+  return { module, release, publicationRoot: qualified.publicationRoot };
 }

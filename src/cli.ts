@@ -67,10 +67,10 @@ try {
       "./module-verification/compile-command.js"
     );
     await runVerificationCompile(arguments_.slice(2), async (packet) => {
-      const { compileAcquiredVerificationSnapshot } = await import(
+      const { loadAcquiredVerificationAdmission } = await import(
         "./commands/module-verification-acquisition.js"
       );
-      return compileAcquiredVerificationSnapshot(packet);
+      return loadAcquiredVerificationAdmission(packet);
     });
   } else if (arguments_[0] === "module" && arguments_[1] === "activity") {
     await runModuleActivityCommand(arguments_.slice(2));

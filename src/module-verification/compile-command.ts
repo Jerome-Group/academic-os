@@ -1,9 +1,10 @@
 import { isRecord } from "../conformance/value-shape.js";
-import type { CompileResult } from "../controls/generated/module-verification-1.js";
+import { compileModuleVerification } from "../controls/module-verification.js";
 import { compileVerificationSnapshot } from "./compile.js";
 import { malformed, readJson, verificationProblem } from "./packets.js";
 import { readVerificationInput } from "./read-input.js";
 import { verificationFailed } from "./verification-report.js";
+import type { AcquireVerificationAdmission } from "./run-admission.js";
 import { executeVerificationRun } from "./execute-run.js";
 
 export const verificationCliUsage = {
@@ -14,7 +15,7 @@ export const verificationCliUsage = {
 
 export async function runVerificationCompile(
   args: string[],
-  compileAcquisition?: (packet: unknown) => Promise<CompileResult>,
+  acquire?: AcquireVerificationAdmission,
 ): Promise<void> {
   try {
     const [action, flag, path] = args;
@@ -29,9 +30,9 @@ export async function runVerificationCompile(
       packet.admission.kind === "acquisition-handle/1";
     const report =
       action === "run"
-        ? await executeVerificationRun(packet)
-        : acquisition && compileAcquisition
-          ? await compileAcquisition(packet)
+        ? await executeVerificationRun(packet, acquire)
+        : acquisition && acquire
+          ? compileModuleVerification(await acquire(packet))
           : compileVerificationSnapshot(packet);
     process.stdout.write(JSON.stringify(report) + "\n");
     if (verificationFailed(report)) process.exitCode = 2;

@@ -28,7 +28,7 @@
     "scripts/check-control-publication-imports.mjs": "fbe575c7aefdd0eee5bd3b8590817f11724e0abd",
     "src/commands/module-verification-acquisition.ts": "8f97f8019b5416dff471454b4b5b350793724f19",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
-    "src/controls-publication/native-source-reader.ts": "749344079cd9141303202ee9b039caed71efb8ad",
+    "src/controls-publication/native-source-reader.ts": "03387dea2f31a344d1758c2d7cc2718940a7ca01",
     "src/controls-publication/owner.ts": "ded8ba4b5283405e00acbda3ba9ea0c6c57c9971",
     "src/controls-publication/verification-acquisition.ts": "64b256a3302eb7b8e409970139377cb4beefbdaf",
     "src/module-verification/templates/acquired-scope.template.md": "1ecd3ab10920c5b9921cf7d6af57b711f8bccbfb",
@@ -36,7 +36,7 @@
     "test/controls-publication/native-policy-fixture.ts": "cb6aa9abbaa2870c9f300a9502c8f469392c1071",
     "test/controls-publication/verification-acquisition.test.ts": "9ac89ceefd9f74c485715937bd703f7defc36455",
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
-    "src/controls-publication/native-named-placement.ts": "589bb52e2e03b5b7ec3f7163cf0f7006761abfaf",
+    "src/controls-publication/native-named-placement.ts": "caf6fc77d449293c11257fa3fe3df91add81f83a",
     "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
     "test/controls-publication/native-named-placement-preparation.test.ts": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
     "src/controls-publication/native-named-placement-members.ts": "65b2ecf1126632a82b1aac0e80f0e0e633314a7c"
@@ -216,5 +216,19 @@
     },
     "scope": "The pinned installed v2 compiler consumes the exact selected generated kit after the guarded named placement source-mode journey.",
     "guardedFixtureSha256": "a8b67f87d716a8ecf49edd54156856c1dcfe4a385586be1fcc96579e00b52666"
+  },
+  "namedPlacementSourceMetadataApplicability": {
+    "baseRevision": "961285aba99dced88472b439c2ce81d6477b7256",
+    "productRevision": "8375a4f4d35f80fde0469d7514198c62e82467a0",
+    "previousBindings": {
+      "src/controls-publication/native-source-reader.ts": "749344079cd9141303202ee9b039caed71efb8ad",
+      "src/controls-publication/native-named-placement.ts": "589bb52e2e03b5b7ec3f7163cf0f7006761abfaf"
+    },
+    "currentBindings": {
+      "src/controls-publication/native-source-reader.ts": "03387dea2f31a344d1758c2d7cc2718940a7ca01",
+      "src/controls-publication/native-named-placement.ts": "caf6fc77d449293c11257fa3fe3df91add81f83a"
+    },
+    "scope": "The held source reader retains the established native Evidence publication path and adds separate named metadata inspection.",
+    "evidenceSha256": "1b88af57d914a22a778b63e2e8efe36d06f86951dc4798c0947c32455d232f57"
   }
 }

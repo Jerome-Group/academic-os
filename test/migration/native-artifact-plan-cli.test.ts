@@ -29,7 +29,7 @@ function canonical(value: unknown): string {
     .join(",")}}`;
 }
 
-test("archives only exact empty Finder markers with bound membership and evidence", async (t) => {
+test("archives explicit Finder metadata while preserving its bound membership and evidence", async (t) => {
   const privateRoot = await mkdtemp(join(tmpdir(), "academic-os-finder-plan-"));
   t.after(() => rm(privateRoot, { recursive: true, force: true }));
   const packetPath = join(privateRoot, "packet.json");
@@ -231,13 +231,95 @@ test("archives only exact empty Finder markers with bound membership and evidenc
     await refuse(input);
   }
 
+  const desktopPath = "notes/.DS_Store";
+  const desktopBytes = Buffer.from("00000001427564314465736b746f70", "hex");
+  await writeFile(join(sourceRoot, desktopPath), desktopBytes);
+  const desktop = {
+    kind: "regular" as const,
+    pathHex: pathHex(desktopPath),
+    byteLength: desktopBytes.length,
+    byteSha256: hash(desktopBytes),
+  };
+  const desktopInput = packet([...directories, ...markers, desktop]);
+  desktopInput.retain.push({
+    pathHex: desktop.pathHex,
+    reason: "unchanged-material",
+    evidence: [...evidence],
+  });
+  const retainedDesktop = await compile(desktopInput);
+  assert.equal(retainedDesktop.exitCode, 0, retainedDesktop.stdout);
+  assert.deepEqual(
+    JSON.parse(retainedDesktop.stdout).plan.operations.find(
+      ({ source }: { source: { pathHex: string } }) =>
+        source.pathHex === desktop.pathHex,
+    ),
+    {
+      kind: "copy-retained-regular",
+      source: desktop,
+      destinationPath: desktopPath,
+      evidence: [...evidence].sort(),
+    },
+  );
+  const desktopDisposition = desktopInput.retain.at(-1);
+  assert.ok(desktopDisposition);
+  desktopDisposition.reason = "mount-artifact";
+  const archivedDesktop = await compile(desktopInput);
+  assert.equal(archivedDesktop.exitCode, 0, archivedDesktop.stdout);
+  assert.deepEqual(
+    JSON.parse(archivedDesktop.stdout).plan.operations.find(
+      ({ source }: { source: { pathHex: string } }) =>
+        source.pathHex === desktop.pathHex,
+    ),
+    {
+      kind: "archive-mount-artifact",
+      source: desktop,
+      evidence: [...evidence].sort(),
+    },
+  );
+  assert.equal((await compile(desktopInput)).stdout, archivedDesktop.stdout);
+  assert.deepEqual(await readFile(join(sourceRoot, desktopPath)), desktopBytes);
+
+  const privateDesktop = {
+    ...desktop,
+    pathHex: pathHex(".academic-os/.DS_Store"),
+  };
+  const privateInput = packet([
+    ...directories,
+    ...markers,
+    directory(".academic-os"),
+    privateDesktop,
+  ]);
+  const privateDisposition = {
+    pathHex: privateDesktop.pathHex,
+    reason: "mount-artifact",
+    evidence: [...evidence],
+  };
+  privateInput.retain.push(privateDisposition);
+  await refuse(privateInput);
+  privateDisposition.reason = "reserved-control";
+  const privateArchive = await compile(privateInput);
+  assert.equal(privateArchive.exitCode, 0, privateArchive.stdout);
+  assert.deepEqual(
+    JSON.parse(privateArchive.stdout).plan.operations.find(
+      ({ source }: { source: { pathHex: string } }) =>
+        source.pathHex === privateDesktop.pathHex,
+    ),
+    {
+      kind: "archive-control",
+      source: privateDesktop,
+      evidence: [...evidence].sort(),
+    },
+  );
+
   assert.deepEqual(
     (await readdir(sourceRoot, { encoding: "buffer" })).sort(Buffer.compare),
     [Buffer.from(icon), Buffer.from("notes")],
   );
   assert.deepEqual(
-    await readdir(join(sourceRoot, "notes"), { encoding: "buffer" }),
-    [Buffer.from(icon)],
+    (await readdir(join(sourceRoot, "notes"), { encoding: "buffer" })).sort(
+      Buffer.compare,
+    ),
+    [Buffer.from(".DS_Store"), Buffer.from(icon)],
   );
   for (const { pathHex: raw, byteSha256 } of markers) {
     assert.equal(

@@ -15,9 +15,10 @@ node --test dist/test/migration/native-artifact-plan-cli.test.js
 Require identical output on repeat and reordered observations. Require exit two and no plan
 for stale receipts, an omitted subtree under the same manifest, stale destination heads, root identity reuse, missing coverage and naming
 collisions. For version 2, check that reserved controls have archive dispositions and retained
-files stay at their exact paths. Check that Finder marker dispositions preserve raw paths with
-zero data-fork bytes and the expected digest. Require refusal for unsupported marker names,
-invalid marker kinds or digests, and missing, duplicate or conflicting dispositions.
+files stay at their exact paths. Check that Finder archive dispositions preserve the raw member
+without adding a target path. Exercise empty Icon markers and explicit nonempty desktop
+metadata, along with unchanged-material compatibility. Require refusal for unsupported marker
+names, invalid marker kinds or digests, and missing, duplicate or conflicting dispositions.
 The fixtures independently check exact membership, input bytes and observed effects.
 
 Copy the model, configurations and view to external scratch. Use pstack statechart with

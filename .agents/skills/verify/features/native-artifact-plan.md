@@ -22,15 +22,19 @@ Version 1 assigns every regular member to naming. Version 2 also requires a `ret
 Each entry names a regular member by its exact `pathHex` and supplies nonempty `evidence` strings.
 Use `reserved-control` for Module controls and the private control namespace. The plan records
 their archive disposition without a target Module path. Use `mount-artifact` for the exact
-Finder basename `Icon\r` with zero data-fork bytes and the SHA-256 of the empty data fork.
-Its `archive-mount-artifact` operation preserves the raw member and evidence without a target
-Module path. The native receipt and manifest bind the separately captured metadata.
+Finder basename `Icon\r` with the empty data-fork digest. Use the same explicit disposition for
+a verified `.DS_Store` desktop metadata file with a nonempty data fork of at least eight bytes.
+Verify the historical desktop format against the donor independently. The compiler can check
+the exact basename, length and bound digest. It emits `archive-mount-artifact`, which retains
+the member and evidence without a target Module path. The native receipt and manifest retain
+the complete original data and metadata. Private control paths still use their reserved-control
+disposition.
 Use `unchanged-material` for a
 non-artifact file that should keep its exact relative path. Planned retained files and their
 parent directories participate in naming collisions. Keep source directories, including empty
 ones, in the source observation. The plan preserves their directory evidence. Version 2 requires
 safe UTF-8 paths with consistent separators after normalization for all directories and ordinary
-files. The exact Finder archive basename is the sole exception. Fixed control files and governed
+files. The exact empty Finder Icon marker is the path exception. Fixed control files and governed
 directories must have their expected kind in both observations.
 
 Pass SHA-256 digests of independently retained canonical source and destination objects. Sort

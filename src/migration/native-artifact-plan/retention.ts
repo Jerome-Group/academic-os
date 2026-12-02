@@ -110,17 +110,25 @@ export function planRetainedMembers(
     const path = decodePath(source.pathHex);
     if (path === undefined) return undefined;
     const disposition = pending.get(source.pathHex);
+    const key = retainedPathKey(path);
+    const reserved =
+      key !== undefined &&
+      (reservedPaths.has(key) || key.startsWith(".academic-os/"));
     if (disposition?.reason === "mount-artifact") {
-      if (
-        source.kind !== "regular" ||
-        !isFinderIconMountArtifact({
-          name: path.slice(path.lastIndexOf("/") + 1),
+      if (source.kind !== "regular") return undefined;
+      const name = path.slice(path.lastIndexOf("/") + 1);
+      const icon =
+        isFinderIconMountArtifact({
+          name,
           isFile: true,
           size: source.byteLength,
-        }) ||
-        source.byteSha256 !== emptyByteSha256
-      )
-        return undefined;
+        }) && source.byteSha256 === emptyByteSha256;
+      const desktopStore =
+        name === ".DS_Store" &&
+        source.byteLength >= 8 &&
+        key !== undefined &&
+        !reserved;
+      if (!icon && !desktopStore) return undefined;
       operations.set(source.pathHex, {
         kind: "archive-mount-artifact",
         source,
@@ -129,7 +137,6 @@ export function planRetainedMembers(
       pending.delete(source.pathHex);
       continue;
     }
-    const key = retainedPathKey(path);
     if (
       key === undefined ||
       !matchesReservedKind(
@@ -139,7 +146,6 @@ export function planRetainedMembers(
     )
       return undefined;
     if (source.kind === "directory") continue;
-    const reserved = reservedPaths.has(key) || key.startsWith(".academic-os/");
     if (disposition === undefined) {
       if (reserved) return undefined;
       continue;

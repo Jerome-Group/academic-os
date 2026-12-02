@@ -140,6 +140,13 @@ exact UTF-8 path components, including a direct file at the top level. Files
 stream in 256 KiB windows. Safe integer byte lengths and current destination,
 journal and descriptor headroom bound each operation.
 
+Named placement reads sealed 0600 or 0644 regular files inside the private
+owned payload. It accepts sealed 0700 ancestors and 0755 ancestors with zero
+flags and an empty ACL. Destination files and directories use 0600 and 0700.
+Check the fixture's 0644 source and 0755 ancestor against the original native
+receipt before and after placement. A 0640 source fails preparation with the
+journal and target unchanged.
+
 The fixture settles four groups, including a direct file and 24 five-component
 files totaling 55,305,035 bytes. It interrupts one streamed file and stops before
 and after promotion, then checks the retained prefix, signed membership, final

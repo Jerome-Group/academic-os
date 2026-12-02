@@ -10,7 +10,11 @@ import type {
   NamedPlacementReady,
   NamedPlacementSettled,
 } from "./generated/native-named-placement-3.js";
-import type { DirectoryHandle, RegularHandle } from "./native-contract.js";
+import type {
+  DirectoryHandle,
+  NamedPlacementDonor,
+  RegularHandle,
+} from "./native-contract.js";
 import {
   placementSourceLocations,
   isDirectPlacement,
@@ -272,7 +276,7 @@ function stageMember(
     requestId: string;
     attemptId: string;
     member: NamedSubtreeMember;
-    source: RegularHandle;
+    source: NamedPlacementDonor;
     stageLeaf?: string;
   },
 ): NamedSubtreeMemberClaims {

@@ -45,7 +45,11 @@ import {
   readInstalledNamedPlacementSigner,
   readInstalledSource,
 } from "./native-source-policy.js";
-import { nativeIntent, readVerifiedAdmission } from "./native-source-reader.js";
+import {
+  isNamedPlacementDonorDirectory,
+  nativeIntent,
+  readVerifiedAdmission,
+} from "./native-source-reader.js";
 import {
   NativeSourceFailure,
   PlanningAllocation,
@@ -255,7 +259,7 @@ function requirePreparedMember(input: {
   if (
     !member ||
     member.object.kind !== "regular" ||
-    member.mode !== 0o600 ||
+    (member.mode !== 0o600 && member.mode !== 0o644) ||
     member.uid !== String(writerUid) ||
     member.gid !== String(targetGid) ||
     member.linkCount !== "1" ||
@@ -286,13 +290,13 @@ function requirePreparedMember(input: {
     const entry: ManifestEntry | undefined = manifest.entries[parent];
     if (
       !entry ||
-      entry.object.kind !== "directory" ||
-      entry.mode !== 0o700 ||
+      !isNamedPlacementDonorDirectory(entry) ||
+      (parent === 0 && entry.mode !== 0o700) ||
       entry.uid !== member.uid
     )
       refuse(
         "unsupported-effect",
-        "Named placement source ancestry is outside the owner-private profile.",
+        "Named placement source ancestry is outside the supported read-only profile.",
       );
     parent = entry.parentOrdinal;
   }

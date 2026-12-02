@@ -457,8 +457,27 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       return undefined(env);
     }
     case 47: {
+      auto donor = get(env, input, "source");
+      auto path = get(env, donor, "path");
+      uint32_t count;
+      check(napi_get_array_length(env, path, &count));
+      if (count == 0 || count > 5) fail("unsafe-ancestry");
+      bool provenance;
+      check(napi_get_value_bool(env, get(env, donor, "ambientProvenance"), &provenance));
+      auto part = [&](napi_value value, std::string rawName) -> NamedPlacementDonorPart {
+        return {std::move(rawName), identity(env, get(env, value, "object")),
+          offset(env, get(env, value, "mode")), offset(env, get(env, value, "gid")),
+          string(env, get(env, value, "modifiedNs")), string(env, get(env, value, "changedNs"))};
+      };
+      NamedPlacementDonor source{
+        directory(env, get(env, donor, "envelope")), part(get(env, donor, "root"), "payload"), {}, provenance};
+      for (uint32_t i = 0; i < count; ++i) {
+        napi_value value;
+        check(napi_get_element(env, path, i, &value));
+        source.path.push_back(part(value, name(env, get(env, value, "name"))));
+      }
       copyNamedPlacementData(interval(env, input),
-          regular(env, get(env, input, "source")), regular(env, get(env, input, "file")),
+          source, regular(env, get(env, input, "file")),
           identity(env, get(env, input, "expectedObject")), offset(env, get(env, input, "length")),
           string(env, get(env, input, "sha256")));
       return undefined(env);

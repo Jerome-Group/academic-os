@@ -107,6 +107,8 @@ try {
     await command("git", ["rev-parse", "HEAD"], root, "head", evidence)
   ).output.trim();
   results.syncRevision = coverage.syncRevision;
+  results.directRepairAuthorityMaintenance =
+    coverage.directRepairAuthorityMaintenance;
   if (!modelOnly) {
     const revision = candidate ?? coverage.syncRevision;
     assert.equal(

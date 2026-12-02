@@ -166,7 +166,10 @@ try {
       files: seed.files.length,
       syncRevision: seed.syncRevision,
       sourceHashes: seedHashes,
-      outcome: "unchanged-applicability-only-not-publisher-proof",
+      outcome: seed.directRepairAuthorityMaintenance
+        ? "updated-repair-applicability-only"
+        : "unchanged-applicability-only-not-publisher-proof",
+      directRepairAuthorityMaintenance: seed.directRepairAuthorityMaintenance,
     },
   };
   result.sourceMap = await verifySourceMap({

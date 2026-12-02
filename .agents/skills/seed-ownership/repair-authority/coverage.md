@@ -56,5 +56,26 @@ has an abstract counterexample in this check.
 
 The variants alter the model alone. The [positive chart](chart.mmd) uses `view.mjs` and
 the runner's `positive.dot` graph. It groups nearby checks and omits terminal stuttering.
-The parent seed and publication claims keep their prior full-proof revisions. Their active
-source bindings still require their own maintenance.
+
+## Parent ownership applicability
+
+For #718, compare `src/commands/repair-command.ts` and `src/repair/execute-repair.ts` with
+the protected base. Follow both owner callbacks through continuation reads, recovery,
+provider effects, local retirement, verification and journal settlement. Confirm the
+shared owner, journal storage and drain, publisher code and model mappings retain their
+base bytes. A change to any of those boundaries requires its owning verification route.
+
+From a clean build, run the compiled repair CLI and repair executor, Drive adapter,
+local inventory, planning, journal ownership and resume tests. Run the conformance and
+selected-audit fixtures mapped in [coverage.json](coverage.json). Run
+`node .agents/skills/seed-ownership/repair-owner-probe.mjs "$PWD" "$aos_proof/repair-owner"`
+with a fresh private destination. Require zero loser provider calls, identical journal
+bytes during contention, one target creation and owner completion. Confirm the compiled
+cases refuse before continuation on both owner conflicts and retain pending appends
+through callback settlement. Require the bounded model pass and all seven counterexamples.
+
+Record the checked revision, prior hashes and receipt digests in the parent
+[seed ownership](../coverage.json) and [publication](../../control-publication/coverage.json)
+coverage records. Compare covered source and test bytes when using a receipt from an
+equivalent revision. Refresh only the two scoped active bindings after these checks
+pass. Retain both full-proof sync revisions and the ordinary full gate requirements.

@@ -171,3 +171,12 @@ The mounted adapter now selects the matching historical plan before inspecting o
 This restores the seed owner model's existing read boundary.
 The complete seed ownership candidate passed; `seedJournalOwnershipMaintenance` records its exact local candidate, fetchable equivalent source revision and result digest.
 The two affected seed applicability hashes advance. The publisher-native proof retains its recorded source revision.
+
+## Direct repair applicability
+
+The direct repair CLI adds a Module record owner outside the existing change-set owner.
+Both cover repair effects through verification and journal settlement. The publisher
+owner, native writer, ledger, models and source mappings retain their prior bytes.
+Follow the [bounded repair applicability procedure](../seed-ownership/repair-authority/coverage.md#parent-ownership-applicability)
+and the separate direct repair maintenance records. This scope preserves the recorded
+full publisher proof and requires the ordinary full gate for a fresh full result.

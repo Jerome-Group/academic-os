@@ -103,3 +103,6 @@ The normal command rejects covered-source drift and uncommitted changes.
 During maintenance, `--candidate-revision <full-product-HEAD>` runs a clean candidate and captures `sourceHashes` without changing the record.
 After that full run passes and its source mapping agrees, advance the revision and copy those exact hashes into the record. Commit the verification, then run the ordinary command from the clean checkout.
 Each schedule batch runs in a fresh Node process so restored builds cannot reuse mutated imports.
+
+For #718's two repair caller bindings, follow [parent ownership applicability](repair-authority/coverage.md#parent-ownership-applicability).
+Record the scoped result separately and retain the full gate and its proof revision.

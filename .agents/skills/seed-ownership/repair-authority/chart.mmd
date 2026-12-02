@@ -10,7 +10,7 @@ stateDiagram-v2
   s5: Recovery lookup ready
   s6: Reverifying recovery
   s7: Verifying recovery
-  s8: Root and authority observed before recovery write
+  s8: Authority and parent observed before recovery write
   s9: Repair operation pending
   s10: Checking bound legacy inventory
   s11: Authority and destination observed for this operation
@@ -29,7 +29,7 @@ stateDiagram-v2
   s4 --> s5: start or resume recovery
   s4 --> s6: verify an existing receipt
   s5 --> s7: verify recovery
-  s5 --> s8: refresh authority after an empty lookup
+  s5 --> s8: refresh authority and parent after an empty lookup
   s5 --> s1: refuse
   s6 --> s1: refuse
   s7 --> s9: match the inventory observed at admission

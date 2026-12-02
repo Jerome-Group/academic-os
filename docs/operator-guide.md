@@ -1270,8 +1270,10 @@ node dist/src/cli.js repair --config academic-os.config.json \
 
 Apply only after reviewing that exact plan. Before the first live operation, repair recursively
 creates and verifies an ID-mapped Drive copy and a SHA-256 byte snapshot on the configured separate
-volume. Repair checks legacy authority and the mounted Module root before each new Drive
-recovery write. Before sending a target write into the Module, repair checks its resolved
+volume. Before each new Drive recovery write, repair checks legacy authority, the mounted
+Module root and the destination's exact folder ancestry under the configured recovery root.
+Recovery and retirement destinations must stay outside the live Module. Before sending a
+target write into the Module, repair checks its resolved
 destination against fresh Drive inventory. The byte snapshot is made read-only and user-immutable
 on macOS. An administrator can remove the immutable flag.
 

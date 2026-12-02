@@ -9,6 +9,7 @@ Authority == {"legacy", "selected", "generated", "unavailable"}
 MountRoots == {"pinned", "replaced"}
 DriveIdentities == {"audited", "changed"}
 Destinations == {"ordinary", "authority", "unobserved"}
+RecoveryLocations == {"bound", "moved", "unavailable"}
 RecoveryWriteCount == 2
 OperationCount == 2
 
@@ -19,6 +20,7 @@ Init ==
            root |-> "unread", observed |-> "unread",
            recoveryStarted |-> FALSE, legacyAtRecovery |-> TRUE,
            recoveryWrites |-> 0, freshAtRecoveryWrites |-> TRUE,
+           recoveryLocation |-> "bound", boundAtRecoveryWrites |-> TRUE,
            pinnedAtRecoveryWrites |-> TRUE, destination |-> "ordinary",
            safeAtEachOperation |-> TRUE, recoveryVerified |-> FALSE, applied |-> 0,
            freshAtEachOperation |-> TRUE, pinnedAtEachOperation |-> TRUE,
@@ -82,12 +84,14 @@ ReadCompleted ==
 ObserveRecoveryWrite ==
     /\ s.phase = "recovery"
     /\ s.recoveryWrites < RecoveryWriteCount
-    /\ \E root \in MountRoots, shape \in Authority:
-         s' = [s EXCEPT !.phase = "recovery-write", !.root = root, !.observed = shape]
+    /\ \E root \in MountRoots, shape \in Authority, location \in RecoveryLocations:
+         s' = [s EXCEPT !.phase = "recovery-write", !.root = root,
+                        !.observed = shape, !.recoveryLocation = location]
 
 RecoveryWriteAllowed ==
     /\ s.root = "pinned" \/ AbstractOmission = "recovery-root"
     /\ s.observed = "legacy" \/ AbstractOmission = "recovery-authority"
+    /\ s.recoveryLocation = "bound" \/ AbstractOmission = "recovery-destination"
 
 RefuseRecoveryWrite ==
     /\ s.phase = "recovery-write"
@@ -99,7 +103,8 @@ ApplyRecoveryWrite ==
     /\ RecoveryWriteAllowed
     /\ s' = [s EXCEPT !.phase = "recovery", !.recoveryWrites = @ + 1,
                       !.freshAtRecoveryWrites = @ /\ s.observed = "legacy",
-                      !.pinnedAtRecoveryWrites = @ /\ s.root = "pinned"]
+                      !.pinnedAtRecoveryWrites = @ /\ s.root = "pinned",
+                      !.boundAtRecoveryWrites = @ /\ s.recoveryLocation = "bound"]
 
 VerifyRecovery ==
     /\ s.phase = "recovery"
@@ -199,6 +204,7 @@ LegacyBeforeEffects == s.recoveryStarted => s.legacyAtRecovery
 ModuleAndChangeSetOwnersBeforeWrites == Writes => s.moduleOwner /\ s.changeSetOwner
 FreshLegacyBeforeRecoveryWrite == s.freshAtRecoveryWrites
 PinnedRootBeforeRecoveryWrite == s.pinnedAtRecoveryWrites
+BoundDestinationBeforeRecoveryWrite == s.boundAtRecoveryWrites
 SafeDestinationBeforeOperation == s.safeAtEachOperation
 FreshLegacyBeforeEachEffect == s.freshAtEachOperation
 PinnedRootBeforeEachEffect == s.pinnedAtEachOperation

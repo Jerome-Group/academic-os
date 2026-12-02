@@ -3,7 +3,7 @@
 From the repository root, use Java 21 and the host's approved external temporary root.
 Run `node .agents/skills/seed-ownership/repair-authority/run.mjs`. Check the printed
 directory's `results.json` for `bounded-model-passed`, an exhausted positive case, and
-the ten counterexamples below. The runner verifies the product source hashes and
+the eleven counterexamples below. The runner verifies the product source hashes and
 uses the parent skill's pinned TLC.
 
 [Coverage record](coverage.json) binds the model and guarded synthetic runtime evidence
@@ -20,10 +20,10 @@ a covered product change.
 | `CheckPlan` | `verifyRepairPlan` recomputes and checks the saved plan digest. `runRepairCommand` checks the saved plan before provider setup. The compiled CLI refuses inconsistent synthetic curation evidence before provider calls. |
 | `PinRoot`, `AcquireModuleOwner`, `ConfirmOwnedRoot`, `AcquireChangeSetOwner` | `resolveTarget` and `mountedRepairRootIdentity` identify the configured physical directory. `mountedRepairJournal` enters `withModuleRecordOwner`, rechecks the root, and enters the change-set journal owner. The compiled CLI refuses a non-directory and a competing Module owner with no provider calls. |
 | `ObserveAdmission`, `BeginRecovery`, `ReadCompleted` | `inspectRepairPlan` reads current inventory and calls `requireLegacyRepairAuthority` before recovery or completed-journal verification. The Drive adapter and mounted inventory check occupancy at both central authority paths. The fixtures exercise apply and resume refusals. |
-| `ObserveRecoveryWrite`, `ApplyRecoveryWrite` | The command checks the pinned Module root, direct Drive and mounted authority slots after an empty recovery lookup and before the new create or copy. Recovered existing IDs skip that write path. The compiled CLI injects a selected or generated head during the lookup and checks zero POSTs and an empty byte snapshot. |
+| `ObserveRecoveryWrite`, `ApplyRecoveryWrite` | After an empty lookup, the command checks the pinned Module root, direct authority slots and the exact Drive folder ancestry outside the live Module. Existing rows must match their parent, name and kind. The compiled CLI injects authority or moves a reused backup parent into live Module Admin during the lookup. It checks zero POSTs and an empty byte snapshot. |
 | `VerifyRecovery`, `CheckRecoveryInventory`, `ObservePendingOperation`, `ApplyOperation` | `continueRepairPlan` verifies recovery, compares fresh inventory with admission, and observes legacy authority before each pending operation. Configured inventory rechecks the pinned root around observation. The executor refuses a second operation after a head appears, or when its journal-resolved parent moves outside the Module or is renamed to Module Admin and the destination would publish authority. Admin relocation separately checks both source child slots on Drive and the mount. |
 | `ReverifyRecovery`, `ObserveAuditSource`, `AuditDrive`, `RecheckDrive` | `verifyRepairSettlement` supplies one combined observation to `verifyPostcondition`. The Drive adapter checks projection and conformance against that observation and rechecks the Drive digest. The synthetic adapter fixture changes the Definition version and authority. |
-| `ObserveSettlement`, `ConfirmSettlement` | `verifyRepairSettlement` rereads the mount and Drive, checks authority, compares the audited Drive digest, and checks local artifacts. Apply records verification and completion only after settlement. Completed replay returns with identical journal bytes. |
+| `ObserveSettlement`, `ConfirmSettlement` | `verifyRepairSettlement` rereads the mount and Drive, checks authority, compares the audited Drive digest, and checks local artifacts. Repair checks retained ancestry around recovery verification. Byte snapshot validation precedes the full Drive readback. The retirement adapter rechecks destination ancestry before re-reading the exact source for PATCH. Apply records completion after settlement, and completed replay preserves journal bytes. |
 
 ## Bounds
 
@@ -31,7 +31,8 @@ One Module, one plan, up to two new recovery writes, two pending target effects,
 one acquisition decision per owner. A recovery lookup that finds an existing item adds no write.
 The application paths are apply, resume, and completed replay. Apply and resume share recovery. Exact plan identity, recovery verification, conformance,
 and the post-recovery inventory comparison are Boolean observations. A target destination is
-ordinary, an authority path, or unobserved. Each authority read
+ordinary, an authority path, or unobserved. A recovery write destination is bound, moved, or
+unavailable. Each authority read
 distinguishes legacy, selected, generated, and unavailable. Unavailable includes unreadable
 or competing entries. Each root observation distinguishes the pinned directory from a
 replaced one. The Drive comparison distinguishes matching audited inventory from changed
@@ -39,10 +40,11 @@ inventory. The positive graph reaches apply and resume with two effects, and com
 replay with zero effects or journal appends.
 
 The model assumes each observation holds through its next guarded effect. It leaves preview,
-provider-side atomicity, exact hashing, byte-snapshot writes, lock mechanics, path
+provider-side atomicity, exact hashing, byte-snapshot writes, Drive ancestry traversal, lock mechanics, path
 traversal, operation reconciliation, and journal durability to separate checks. The
 compiled fixtures use synthetic mounts and fake providers. Mid-run mounted root replacement
-has abstract counterexamples. The compiled recovery refusal requires `ACADEMIC_OS_REPAIR_FIXTURE_SNAPSHOT_TMPDIR` on a verified separate
+has abstract counterexamples. Compiled adapter cases check exact owned ancestry and retirement
+refusal before PATCH. The compiled recovery refusal requires `ACADEMIC_OS_REPAIR_FIXTURE_SNAPSHOT_TMPDIR` on a verified separate
 volume so the actual command reaches the Drive lookup with its storage checks active.
 
 ## Counterexamples
@@ -54,6 +56,7 @@ volume so the actual command reaches the Drive lookup with its storage checks ac
 | `module-owner` | `ModuleAndChangeSetOwnersBeforeWrites` fails when recovery starts while only the change-set owner is held. |
 | `recovery-authority` | `FreshLegacyBeforeRecoveryWrite` fails when new authority appears after a recovery lookup. |
 | `recovery-root` | `PinnedRootBeforeRecoveryWrite` fails when the mounted root changes before a recovery write. |
+| `recovery-destination` | `BoundDestinationBeforeRecoveryWrite` fails when a new recovery write follows a moved or unavailable parent. |
 | `destination` | `SafeDestinationBeforeOperation` fails when a target write uses an authority or unobserved destination. |
 | `second-authority` | `FreshLegacyBeforeEachEffect` fails when the second operation starts after a nonlegacy observation. |
 | `second-root` | `PinnedRootBeforeEachEffect` fails when the second operation starts after the mounted root changes. |
@@ -78,7 +81,7 @@ selected-audit fixtures mapped in [coverage.json](coverage.json). Run
 with a fresh private destination. Require zero loser provider calls, identical journal
 bytes during contention, one target creation and owner completion. Confirm the compiled
 cases refuse before continuation on both owner conflicts and retain pending appends
-through callback settlement. Require the bounded model pass and all ten counterexamples.
+through callback settlement. Require the bounded model pass and all eleven counterexamples.
 
 Record the checked revision, prior hashes and receipt digests in the parent
 [seed ownership](../coverage.json) and [publication](../../control-publication/coverage.json)

@@ -69,7 +69,9 @@ source. Successful repair apply/resume and retained-recovery inspection use fake
 
 For the compiled recovery refusal, set `ACADEMIC_OS_REPAIR_FIXTURE_SNAPSHOT_TMPDIR` to the
 approved private fixture directory on a separate volume. Drive the fake-provider lookup and
-require zero POSTs when fresh authority appears. The executor fixtures also refuse a pending
+require zero POSTs when fresh authority appears or a reused recovery parent moves into
+live Module Admin. The Drive adapter checks exact recovery ancestry and refuses an unsafe
+retirement destination before PATCH. The executor fixtures also refuse a pending
 target write when its resolved destination moves into a control slot or out of the Module.
 Successful compiled CLI repair mutation and real Drive recovery have separate evidence requirements.
 The [formal skill](../../seed-ownership/SKILL.md) checks bounded seed filesystem and cooperating journal ownership; it does not prove whole repair recovery or arbitrary filesystem race safety.

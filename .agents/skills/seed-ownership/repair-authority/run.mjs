@@ -60,6 +60,7 @@ try {
     ["module-owner", "ModuleAndChangeSetOwnersBeforeWrites"],
     ["recovery-authority", "FreshLegacyBeforeRecoveryWrite"],
     ["recovery-root", "PinnedRootBeforeRecoveryWrite"],
+    ["recovery-destination", "BoundDestinationBeforeRecoveryWrite"],
     ["destination", "SafeDestinationBeforeOperation"],
     ["second-authority", "FreshLegacyBeforeEachEffect"],
     ["second-root", "PinnedRootBeforeEachEffect"],

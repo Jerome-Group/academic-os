@@ -15,6 +15,8 @@ export function state({ phase, authority, bytes, sameSelector }) {
       return "Canonical head missing from inventory";
     if (bytes === "different-head")
       return "Canonical head differs from observation";
+    if (bytes === "changed-generated-member")
+      return "Generated control differs from the selected bytes";
     return "Canonical generation read under the observed head";
   }
   if (phase === "BytesRead" && bytes === "middle-only-head")

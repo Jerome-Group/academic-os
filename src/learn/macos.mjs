@@ -221,10 +221,28 @@ export class Buffer {
     this.byteLength = Number(data.length);
   }
 
-  static from(value) {
-    return typeof value === "string"
-      ? new Buffer($(value).dataUsingEncoding($.NSUTF8StringEncoding))
-      : value;
+  static from(value, encoding = "utf8") {
+    if (value instanceof Uint8Array) {
+      const data = $.NSMutableData.data;
+      for (let offset = 0; offset < value.length; offset += 8192) {
+        const chunk = value.subarray(offset, offset + 8192);
+        const text = String.fromCharCode(...chunk);
+        data.appendData($(text).dataUsingEncoding($.NSISOLatin1StringEncoding));
+      }
+      return new Buffer(data);
+    }
+    if (typeof value !== "string") return value;
+    if (encoding === "utf8")
+      return new Buffer($(value).dataUsingEncoding($.NSUTF8StringEncoding));
+    if (encoding === "base64") {
+      const data = $.NSData.alloc.initWithBase64EncodedStringOptions(value, 0);
+      return new Buffer(data.isNil() ? $.NSData.data : data);
+    }
+    throw new Error("Unsupported byte encoding.");
+  }
+
+  get length() {
+    return this.byteLength;
   }
 
   static concat(parts) {
@@ -245,6 +263,37 @@ export class Buffer {
 
   equals(other) {
     return other.data.isEqualToData(this.data);
+  }
+
+  includes(byte) {
+    return this.toString("latin1").includes(String.fromCharCode(byte));
+  }
+
+  subarray(start = 0, end = this.byteLength) {
+    const bounded = (index) =>
+      index < 0
+        ? Math.max(0, this.byteLength + index)
+        : Math.min(this.byteLength, index);
+    const offset = bounded(start);
+    const count = Math.max(0, bounded(end) - offset);
+    return new Buffer(this.data.subdataWithRange($.NSMakeRange(offset, count)));
+  }
+
+  toString(encoding) {
+    if (encoding === "latin1")
+      return ObjC.unwrap(
+        $.NSString.alloc.initWithDataEncoding(
+          this.data,
+          $.NSISOLatin1StringEncoding,
+        ),
+      );
+    if (encoding === "base64" || encoding === "base64url") {
+      const base64 = ObjC.unwrap(this.data.base64EncodedStringWithOptions(0));
+      return encoding === "base64"
+        ? base64
+        : base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "");
+    }
+    throw new Error("Unsupported byte encoding.");
   }
 }
 
@@ -275,7 +324,8 @@ export function createHash(algorithm) {
           if (encoding !== "hex")
             throw new Error("Unsupported digest encoding.");
           const digest = $.NSMutableData.dataWithLength(32);
-          $.CC_SHA256(bytes.data.bytes, bytes.byteLength, digest.mutableBytes);
+          const input = Buffer.from(bytes);
+          $.CC_SHA256(input.data.bytes, input.byteLength, digest.mutableBytes);
           const value = smallBytes(digest);
           let hex = "";
           for (let i = 0; i < value.byteLength; i++)

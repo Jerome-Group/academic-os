@@ -1315,8 +1315,8 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "ed90b841f9f0fedc22a5a0d361ebcc97af9d6e69d90999003108dc954576f663",
-      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6",
+      "src/capabilities/catalog.ts": "548b5e896c9ef9193f49d9962c89da21b236b3279545cbea1b6ed5cb2030367b",
+      "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
       "src/conformance/canonical-context-conformance.ts": "b8c16ae21a104b23c74a4a528dcc533858a466bb295415188c8b6b47294d5841",
@@ -1566,7 +1566,7 @@
       "test/controls-publication/native-named-placement-probe.ts": "6b314ae0d72e8b8265d36dcc213cd000dfb8c8d3427c64898183cfce69d011d3",
       "test/controls-publication/native-named-placement-signer.test.ts": "2a3da3c5a470b26a8233d7062740d5b99ebd45bc0063720baba064c347d0e797",
       "src/controls-publication/native-named-placement-members.ts": "1c7ce27399a486e864eba850349c67e51496e5a7a8e626eaba694208b690264f",
-      "src/controls-publication/verification-acquisition.ts": "b3749c318ad517694c74589c34beb47763365a7c0ca7e3b3447244cee4f3785d"
+      "src/controls-publication/verification-acquisition.ts": "758cd70b034ad802f991bb39f2bc986d2134f915edc30985c8f12ab0ccc567fa"
     }
   },
   "ownedNativeRetainedEvidenceApplicability": {
@@ -1647,5 +1647,34 @@
     "scope": "Guarded synthetic streamed prefix recovery, sequential physical membership, exact one-to-five-component groups, direct retained file promotion, and selected Contract 9 compilation. Archive shapes are a separate pure check.",
     "fixture": "test/controls-publication/native-named-placement-preparation.test.ts",
     "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+  },
+  "heldAcquisitionRunApplicability": {
+    "baseRevision": "3141d3527e7a9a3a0bbea6493284a9e6854a690e",
+    "productRevision": "fa8205d0466d9f9bac2daa46818d975a05fd1a2d",
+    "scope": "Host Module Verification requalifies the exact held snapshot and kit before acquired evidence allocation. The acquired owner is distinct from the held publication and synthetic owners. Structural and retained-run proof uses an isolated guarded fixture. Existing portable and Operations scope applies.",
+    "evidenceSha256": {
+      "final-acquired.tap": "5b0e762ae8f9b032de24f2d5056592af4cf689ac3d632e16914303da3c70b19c",
+      "acquired-run-receipt.json": "0ea4e0c946150e4c8bb055c2d289a415eefcb522814cc94d212e23f36c446f38",
+      "final-native.tap": "45bd29c1348b2acafb8e2f0eb437ff434fb7b352170632d3cac2b0a5576453bc",
+      "final-structure.tap": "83bdeb19c2ead509999221e0b93f710ae98c0ffbc36ed2bda90680d30d32cbb8",
+      "final-evaluation-compatibility.tap": "5c018466556304b6bd692eb1c20d8f5240be1715eb62264f4160280703a94b2b",
+      "final-discovery.tap": "c73e308e708b69c8975ad2e512de52df8f30ab5a0be79027430532a62792fdc5",
+      "final-verification-release.log": "48ac7a5ca24767a0cf90c45feb40f7b23b8139985d749bc10b120cf1471cc5bb",
+      "release-source-closure.json": "a67a1b61da3d4cd611b70654d017805ed8335f87604f21e94b43e71608e30363",
+      "models/normal.log": "9a4615843042cc929a7d550ce855f379e54c04c53c07a5b5af7d0154d95e10ba",
+      "models/ignore-admission.log": "fbe80f89df94de559bc4ab814934d86829f31c329408d6cc6624cd5923aa522a",
+      "models/ignore-owner-scope.log": "b5400cb14ddb2fcb9c6dcd2b3448b0cd8315e9917c735f0551545d518f2ecd4c",
+      "models/keep-child.log": "9283a401774a4afb4b530dd6bfd9bb141b328b1825dc41f50894051984ff1e03"
+    },
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "ed90b841f9f0fedc22a5a0d361ebcc97af9d6e69d90999003108dc954576f663",
+      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6",
+      "src/controls-publication/verification-acquisition.ts": "b3749c318ad517694c74589c34beb47763365a7c0ca7e3b3447244cee4f3785d"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "548b5e896c9ef9193f49d9962c89da21b236b3279545cbea1b6ed5cb2030367b",
+      "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
+      "src/controls-publication/verification-acquisition.ts": "758cd70b034ad802f991bb39f2bc986d2134f915edc30985c8f12ab0ccc567fa"
+    }
   }
 }

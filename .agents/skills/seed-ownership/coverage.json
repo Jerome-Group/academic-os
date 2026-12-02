@@ -109,9 +109,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "7ad060865c7dfd0d42acdec81de9e82903ec6032",
+    "productRevision": "fa8205d0466d9f9bac2daa46818d975a05fd1a2d",
     "scope": "Current exact guarded Seed, journal, repair and Curation proof",
-    "resultsSha256": "bc7e466bbeb173622c204a67b707d7e2c53af2a5297fc52d59afaa71c81c80b5",
+    "resultsSha256": "befe2b0f5021f8c123ae4ac6f081d31e31ab0d87528d7009e981f4a3ce47fad0",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,
@@ -160,7 +160,7 @@
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
       "src/checksum.ts": "53c48fd9041eca2bde402644de4c749927226ac3af47e351bfdbc6876cd3bb44",
-      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6",
+      "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/config/index.ts": "f65752bacf2758c133d88ce40d9d0e08adcf5a50ea9332e909eea87bdb844050",
       "src/conformance/control-paths.ts": "6a77bc0eec2186c405e343e8b584320c88afedcf6daf86e99f472ab52653ee43",
       "src/conformance/index.ts": "bf29547bcc378e75d34219b7bfdae435cda1b626eb46a2255ff303c05ac92de3",
@@ -301,5 +301,14 @@
       "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
       "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
     }
+  },
+  "heldAcquisitionRunApplicability": {
+    "baseRevision": "3141d3527e7a9a3a0bbea6493284a9e6854a690e",
+    "productRevision": "fa8205d0466d9f9bac2daa46818d975a05fd1a2d",
+    "executedRevision": "c7836bdbe849e51fbdb6473e3d3212a61615d47b",
+    "sourcePathsIdentical": 162,
+    "previousGuardedProductRevision": "7ad060865c7dfd0d42acdec81de9e82903ec6032",
+    "previousGuardedResultsSha256": "bc7e466bbeb173622c204a67b707d7e2c53af2a5297fc52d59afaa71c81c80b5",
+    "scope": "The exact guarded candidate exercised Seed and owner compatibility with the current CLI dispatch."
   }
 }

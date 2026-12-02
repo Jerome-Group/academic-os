@@ -922,6 +922,9 @@ export function applyNamedPlacement(
         ...input,
         template: new Uint8Array(input.template),
         templateAcceptance: new Uint8Array(input.templateAcceptance),
+        ...(input.expectedSourcePathsHex && {
+          expectedSourcePathsHex: [...input.expectedSourcePathsHex],
+        }),
         context: { exclusionPaths: [...input.context.exclusionPaths] },
       },
     },

@@ -101,6 +101,55 @@ it("refuses enrolled generated candidate actions in an ordinary release", {
   }
 });
 
+it(
+  "requires enrollment for all named placement actions through group six",
+  {
+    skip: process.platform !== "darwin",
+  },
+  () => {
+    for (const action of ["prepare", "apply", "retry", "inspect"]) {
+      const result = spawnSync(
+        process.execPath,
+        [
+          "dist/src/cli.js",
+          "controls",
+          `${action}-enrolled-named-placement`,
+          "--group",
+          "6",
+        ],
+        { encoding: "utf8", timeout: 30_000 },
+      );
+      assert.equal(result.status, 2, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        kind: "refused",
+        code: "no-external-catalog-enrollment",
+      });
+    }
+  },
+);
+
+it("refuses ambiguous or out-of-range named placement selection", () => {
+  for (const args of [
+    [],
+    ["--group", "7"],
+    ["--group", "1", "--group=2"],
+    ["--group", "1", "--candidate", "outside"],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        "dist/src/cli.js",
+        "controls",
+        "prepare-enrolled-named-placement",
+        ...args,
+      ],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stdout, /operational-failure/u);
+  }
+});
+
 it("refuses either enrolled root inside or around the build checkout", {
   skip: process.platform !== "darwin",
 }, (t) => {

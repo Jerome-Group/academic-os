@@ -2,6 +2,7 @@ import { type BigIntStats, constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isRecord } from "../conformance/value-shape.js";
+import { isSafeNativePathComponent } from "../naming/destinations.js";
 import { digest, sha256 } from "./codec.js";
 import { refuse } from "./failure.js";
 import type { PlacementBinding } from "./generated/native-named-placement-3.js";
@@ -169,7 +170,15 @@ function requireEnrollment(enrollment: Record<string, unknown>) {
         member.destinationPath.length < 1 ||
         member.destinationPath.length > 5 ||
         member.destinationPath.some(
-          (part: unknown) => typeof part !== "string",
+          (part: unknown) =>
+            typeof part !== "string" || !isSafeNativePathComponent(part),
+        ) ||
+        !Array.isArray(member.sourcePath) ||
+        member.sourcePath.length < 1 ||
+        member.sourcePath.length > 5 ||
+        member.sourcePath.some(
+          (part: unknown) =>
+            typeof part !== "string" || !isSafeNativePathComponent(part),
         ) ||
         typeof member.byteLength !== "number" ||
         !Number.isSafeInteger(member.byteLength) ||
@@ -184,10 +193,19 @@ function requireEnrollment(enrollment: Record<string, unknown>) {
       )
         throw new Error("invalid-enrollment");
       return {
-        destinationPath: member.destinationPath as string[],
-        body: { byteLength: member.byteLength, byteSha256: member.byteSha256 },
-        operationOrdinal: member.ordinal,
-        operationSha256: member.operationSha256,
+        sourcePathHex: Buffer.from(
+          member.sourcePath.join("/"),
+          "utf8",
+        ).toString("hex"),
+        binding: {
+          destinationPath: member.destinationPath as string[],
+          body: {
+            byteLength: member.byteLength,
+            byteSha256: member.byteSha256,
+          },
+          operationOrdinal: member.ordinal,
+          operationSha256: member.operationSha256,
+        },
       };
     });
     return {
@@ -195,7 +213,8 @@ function requireEnrollment(enrollment: Record<string, unknown>) {
       operationOrdinal: group.selectedOperationOrdinal,
       operationSha256: group.selectedOperationSha256,
       subtree: group.subtree,
-      members,
+      members: members.map(({ binding }) => binding),
+      sourcePathsHex: members.map(({ sourcePathHex }) => sourcePathHex),
     };
   });
   return {
@@ -415,6 +434,7 @@ export async function runEnrolledNamedPlacement(input: {
     templateAcceptanceSha256: fixed.templateAcceptanceSha256,
     operationOrdinal: group.operationOrdinal,
     operationSha256: group.operationSha256,
+    expectedSourcePathsHex: group.sourcePathsHex,
     subtree: group.subtree,
     context,
   };

@@ -277,6 +277,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots",
     "describeExclusionRoots", "openAdmittedSourceSync", "beginScanSync", "readScanWindowSync",
     "closeScanSync", "closeSourceSync", "expireReadOwnerSync", "requireExactDirectoryMembers",
+    "acquisitionHeadroomSync",
     "observeNamedPlacementFile", "setNamedPlacementTime", "requireNamedPlacementHash",
     "copyNamedPlacementData", "requireNamedPlacementChildren",
   };

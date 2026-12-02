@@ -47,13 +47,22 @@ test("binds recovery folder ancestry and rechecks a retirement destination befor
     ({ id }) => id === "source-id",
   );
   assert.ok(liveSource);
+  let moveRetirementOnSourceRead = false;
   const drive = createGoogleDriveRepairClient({
     async request(request) {
       requests.push(request);
       assert.equal(request.method, "GET");
       const id = request.url.split("/").at(-1);
-      if (id === "source-id")
+      if (id === "source-id") {
+        if (moveRetirementOnSourceRead) {
+          items.set("retirement", {
+            id: "retirement",
+            mimeType: folder,
+            parents: ["module-id"],
+          });
+        }
         return { data: { ...liveSource, parents: liveSource.parentIds } };
+      }
       const item = items.get(id ?? "");
       assert.ok(item, id ?? "Missing synthetic folder ID.");
       return { data: item };
@@ -109,7 +118,14 @@ test("binds recovery folder ancestry and rechecks a retirement destination befor
     /ancestry is unavailable/u,
   );
 
+  items.set("retirement", {
+    id: "retirement",
+    mimeType: folder,
+    parents: ["change-set"],
+  });
+  await drive.requireRecoveryDestination(destination);
   requests.length = 0;
+  moveRetirementOnSourceRead = true;
   await assert.rejects(
     drive.relocateItem(
       {
@@ -124,10 +140,14 @@ test("binds recovery folder ancestry and rechecks a retirement destination befor
       },
       () => drive.requireRecoveryDestination(destination),
     ),
-    /ancestry is unavailable/u,
+    /recovery destination is not at its recorded location/u,
   );
+  assert.ok(requests[0]?.url.endsWith("/source-id"));
   assert.ok(requests.at(-1)?.url.endsWith("/retirement"));
-  assert.ok(requests.every(({ url }) => !url.endsWith("/source-id")));
+  assert.deepEqual(
+    requests.filter(({ method }) => method === "PATCH"),
+    [],
+  );
 });
 
 test("approved repair plans require legacy authority and cannot publish a selector", () => {

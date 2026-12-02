@@ -297,9 +297,9 @@ export function createGoogleDriveRepairClient(
       };
     },
     relocateItem: async (input, beforeSend) => {
-      if (beforeSend !== undefined) await beforeSend();
       const current = await getItem(input.sourceId);
       verifyRelocationPreconditions(current, input);
+      if (beforeSend !== undefined) await beforeSend();
       const moved = normalizeItem(
         await requestData(requester, {
           url: `${driveFilesUrl}/${encodeURIComponent(input.sourceId)}`,

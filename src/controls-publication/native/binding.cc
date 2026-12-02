@@ -239,8 +239,19 @@ napi_value namedPlacementObservation(napi_env env, const std::pair<Observation, 
   put(env, result, "ambientProvenance", text(env, observed.second ? "observed" : "absent"));
   return result;
 }
+struct timespec namedPlacementTime(napi_env env, napi_value input) {
+  const auto raw = string(env, get(env, input, "seconds"));
+  const auto nanos = offset(env, get(env, input, "nanoseconds"));
+  int64_t seconds;
+  const auto parsed = std::from_chars(raw.data(), raw.data() + raw.size(), seconds);
+  if (parsed.ec != std::errc{} || parsed.ptr != raw.data() + raw.size() ||
+      nanos >= 1000000000 || std::to_string(seconds) != raw)
+    fail("unsupported-representation");
+  return {static_cast<time_t>(seconds), static_cast<long>(nanos)};
+}
 const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation", "observeExclusionRoots", "requirePrivateLocalNonoverlap", "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive", "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory", "promoteExclusive", "replaceHeadGuarded", "expireAndDrain", "close", "readLedger", "readDeploymentFile", "observePolicySlots", "describeExclusionRoots", "replaceSelectorGuarded", "bindSourceSync", "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync", "createAliasSync", "restoreMetadataEpochSync", "beginScanSync", "readScanWindowSync", "closeScanSync", "closeSourceSync", "closePayloadSync", "payloadBarrierSync", "openAdmittedSourceSync", "expireReadOwnerSync", "acquisitionHeadroomSync","requireExactDirectoryMembers","observeNamedPlacementFile","setNamedPlacementTime","requireNamedPlacementHash","copyNamedPlacementData","requireNamedPlacementChildren",
   "observePairedNamedPlacementFile",
+  "stagePairedNamedPlacementFile",
 #ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
   "preserveFixtureNamedPlacementMetadata",
 #endif
@@ -512,16 +523,9 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
       return namedPlacementObservation(env, observeNamedPlacementFile(regular(env, input)));
     }
     case 45: {
-      const auto raw = string(env, get(env, input, "seconds"));
-      const auto nanos = offset(env, get(env, input, "nanoseconds"));
-      int64_t seconds;
-      const auto parsed = std::from_chars(raw.data(), raw.data() + raw.size(), seconds);
-      if (parsed.ec != std::errc{} || parsed.ptr != raw.data() + raw.size() ||
-          nanos >= 1000000000 || std::to_string(seconds) != raw)
-        fail("unsupported-representation");
       setNamedPlacementTime(interval(env, input), regular(env, get(env, input, "file")),
           identity(env, get(env, input, "expectedObject")),
-          {static_cast<time_t>(seconds), static_cast<long>(nanos)});
+          namedPlacementTime(env, input));
       return undefined(env);
     }
     case 46: {
@@ -562,8 +566,17 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
           namedPlacementAttribute(env, input, "quarantine"),
           namedPlacementAttribute(env, input, "lastUse")));
     }
-#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
     case 50: {
+      return number(env, stagePairedNamedPlacementFile(
+          interval(env, input), namedPlacementDonor(env, get(env, input, "source")),
+          regular(env, get(env, input, "file")), identity(env, get(env, input, "expectedObject")),
+          offset(env, get(env, input, "length")), string(env, get(env, input, "sha256")),
+          namedPlacementTime(env, input), offset(env, get(env, input, "targetGid")),
+          namedPlacementAttribute(env, input, "quarantine"),
+          namedPlacementAttribute(env, input, "lastUse")));
+    }
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+    case 51: {
       return number(env, preserveFixtureNamedPlacementMetadata(
           interval(env, input), namedPlacementDonor(env, get(env, input, "source")),
           regular(env, get(env, input, "file")), identity(env, get(env, input, "expectedObject")),
@@ -582,7 +595,7 @@ napi_value dispatch(napi_env env, napi_callback_info info) {
   size_t operation = reinterpret_cast<uintptr_t>(data);
   try {
     ActiveCall active;
-    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    const size_t arities[] = {0,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 #ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
       1,
 #endif

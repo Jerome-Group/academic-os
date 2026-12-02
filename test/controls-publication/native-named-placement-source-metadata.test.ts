@@ -29,7 +29,7 @@ import { fixture, raw } from "./native-policy-fixture.js";
 
 test("qualifies the exact signed quarantine pair and mirrors it only on a fixture-owned stage", {
   skip: process.platform !== "darwin",
-  timeout: 360_000,
+  timeout: 540_000,
 }, async (t) => {
   const f = await fixture("named-placement-source-metadata");
   t.diagnostic(`Retained named source metadata fixture ${f.root}`);
@@ -64,6 +64,8 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   const mixedRoot = "paired-group";
   const mixedPairPath = `${mixedRoot}/paired.pdf`;
   const mixedOrdinaryPath = `${mixedRoot}/ordinary.pdf`;
+  const streamPairPath = "Streamed paired specimen.pdf";
+  const streamBody = Buffer.alloc(300 * 1024 + 97, 0x52);
   const paths = [
     ordinaryPath,
     pairPath,
@@ -71,6 +73,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
     extraPath,
     mixedPairPath,
     mixedOrdinaryPath,
+    streamPairPath,
   ];
   const quarantine = Buffer.from("0081;00000000;;");
   const lastUse = Buffer.alloc(16, 3);
@@ -90,7 +93,10 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   });
   await mkdir(join(f.source, mixedRoot), { mode: 0o700 });
   for (const name of paths) {
-    const body = Buffer.from(`Synthetic custody specimen ${name}`);
+    const body =
+      name === streamPairPath
+        ? streamBody
+        : Buffer.from(`Synthetic custody specimen ${name}`);
     await writeFile(join(f.source, name), body, { mode: 0o600 });
     members.push({
       kind: "regular",
@@ -112,9 +118,15 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
     );
     assert.equal(result.status, 0, result.stderr);
   };
-  for (const name of [pairPath, partialPath, extraPath, mixedPairPath])
+  for (const name of [
+    pairPath,
+    partialPath,
+    extraPath,
+    mixedPairPath,
+    streamPairPath,
+  ])
     setAttribute(name, "com.apple.quarantine", quarantine);
-  for (const name of [pairPath, extraPath, mixedPairPath])
+  for (const name of [pairPath, extraPath, mixedPairPath, streamPairPath])
     setAttribute(name, "com.apple.lastuseddate#PS", lastUse);
   setAttribute(extraPath, "org.academic-os.synthetic", Buffer.from("extra"));
   members.sort((a, b) => compareNames(a.pathHex, b.pathHex));
@@ -401,7 +413,10 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
     "./native-named-placement-signed-metadata-probe.js",
     import.meta.url,
   );
-  const qualify = (path: string, action?: "seed" | "mirror" | "observe") =>
+  const qualify = (
+    path: string,
+    action?: "seed" | "mirror" | "observe" | "claim" | "stage",
+  ) =>
     f.command([
       fileURLToPath(probe),
       join(f.host, "src", "controls-publication"),
@@ -461,7 +476,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   const testAddon = f.command([
     "--input-type=module",
     "-e",
-    'import assert from "node:assert/strict"; import {createRequire} from "node:module"; const addon = createRequire(import.meta.url)(process.argv[1]); assert.equal(addon.buildKind, "production"); assert.equal("preserveFixtureNamedPlacementMetadata" in addon, false); assert.equal(typeof addon.observePairedNamedPlacementFile, "function");',
+    'import assert from "node:assert/strict"; import {createRequire} from "node:module"; const addon = createRequire(import.meta.url)(process.argv[1]); assert.equal(addon.buildKind, "production"); assert.equal("preserveFixtureNamedPlacementMetadata" in addon, false); assert.equal(typeof addon.observePairedNamedPlacementFile, "function"); assert.equal(typeof addon.stagePairedNamedPlacementFile, "function");',
     fileURLToPath(
       new URL(
         "../../src/controls-publication/native/publication-native.node",
@@ -475,7 +490,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   const seededStage = JSON.parse(seeded.stdout);
   assert.equal(seededStage.kind, "seeded-stage");
   const stage = join(catalog, "staging", seededStage.attemptId);
-  const epoch = async () => {
+  const epoch = async (file = stage) => {
     const {
       ino,
       dev,
@@ -487,7 +502,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
       uid,
       gid,
       ctimeNs,
-    } = await lstat(stage, { bigint: true });
+    } = await lstat(file, { bigint: true });
     return {
       steady: { ino, dev, birthtimeNs, mtimeNs, size, mode, nlink, uid, gid },
       ctimeNs,
@@ -622,6 +637,87 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   );
   requireAttribute(retainedDonor, quarantineName, quarantine);
   requireAttribute(retainedDonor, lastUseName, lastUse);
+  const streamPreviewRun = pairedPrepare(
+    operands(streamPairPath, "streamed-paired-donor"),
+  );
+  assert.equal(
+    streamPreviewRun.status,
+    0,
+    streamPreviewRun.stdout + streamPreviewRun.stderr,
+  );
+  const streamPreview = JSON.parse(streamPreviewRun.stdout);
+  assert.deepEqual(streamPreview.packet, preview.packet);
+  const streamBinding: NamedMetadataSubtreeBinding = streamPreview.binding;
+  const [streamMember] = streamBinding.members;
+  assert.equal(streamMember.body.byteLength, streamBody.length);
+  assert.equal(streamMember.body.byteSha256, sha256(streamBody));
+  const streamApproval = join(f.root, "inputs", "stream-paired-approval.json");
+  await writeFile(
+    streamApproval,
+    encodePublication(signedPairedPacket(streamBinding)),
+    { mode: 0o600 },
+  );
+  const claimed = qualify(streamApproval, "claim");
+  assert.equal(claimed.status, 0, claimed.stdout + claimed.stderr);
+  const streamStage = JSON.parse(claimed.stdout);
+  assert.equal(streamStage.kind, "claimed-stage");
+  const streamFile = join(catalog, "staging", streamStage.attemptId);
+  assert.equal((await epoch(streamFile)).steady.size, 0n);
+  const streamLedger = await readFile(f.ledger);
+  for (const edge of [
+    "after-named-placement-stream-write",
+    "after-named-placement-quarantine",
+  ]) {
+    await writeFile(f.checkpoint, JSON.stringify({ edge, action: "kill" }), {
+      mode: 0o600,
+    });
+    const stopped = qualify(streamApproval, "stage");
+    assert.equal(stopped.signal, "SIGKILL", stopped.stdout + stopped.stderr);
+    await unlink(f.checkpoint);
+    assert.equal(
+      JSON.parse(await readFile(join(f.root, "fault-hit.json"), "utf8")).edge,
+      edge,
+    );
+    const current = await epoch(streamFile);
+    assert.equal(String(current.steady.ino), streamStage.object.inode);
+    const received = await readFile(streamFile);
+    assert.deepEqual(received, streamBody.subarray(0, received.length));
+    if (edge === "after-named-placement-stream-write") {
+      assert.ok(received.length > 0 && received.length < streamBody.length);
+      assert.equal(readAttribute(streamFile, quarantineName).status, 1);
+    } else {
+      assert.equal(received.length, streamBody.length);
+      assert.equal(String(current.steady.mtimeNs), streamMember.sourceMtimeNs);
+      requireAttribute(streamFile, quarantineName, quarantine);
+    }
+    assert.equal(readAttribute(streamFile, lastUseName).status, 1);
+    assert.deepEqual(await readFile(f.ledger), streamLedger);
+  }
+  const complete = qualify(streamApproval, "stage");
+  assert.equal(complete.status, 0, complete.stdout + complete.stderr);
+  assert.deepEqual(JSON.parse(complete.stdout), {
+    kind: "prepared-native-stage",
+    setters: 1,
+    object: streamStage.object,
+  });
+  const completeEpoch = await epoch(streamFile);
+  const coldStream = qualify(streamApproval, "stage");
+  assert.equal(coldStream.status, 0, coldStream.stdout + coldStream.stderr);
+  assert.deepEqual(JSON.parse(coldStream.stdout), {
+    kind: "prepared-native-stage",
+    setters: 0,
+    object: streamStage.object,
+  });
+  assert.deepEqual(await epoch(streamFile), completeEpoch);
+  assert.equal(
+    String(completeEpoch.steady.mtimeNs),
+    streamMember.sourceMtimeNs,
+  );
+  assert.deepEqual(await readFile(streamFile), streamBody);
+  requireAttribute(streamFile, quarantineName, quarantine);
+  requireAttribute(streamFile, lastUseName, lastUse);
+  assert.deepEqual(await readFile(f.ledger), streamLedger);
+  assert.deepEqual(await readdir(target), scaffold);
   const approvalPath = join(f.root, "inputs", "approval.json");
   await writeFile(
     approvalPath,

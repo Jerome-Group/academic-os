@@ -673,20 +673,12 @@ static std::vector<std::unique_ptr<Descriptor>> openNamedPlacementEndpoints(
   return descriptors;
 }
 
-void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
-                            const NamedPlacementDonor& source,
-                            const std::shared_ptr<Handle>& target,
-                            const Identity& expected, size_t length,
-                            const std::string& digest) {
-  const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
-  const auto requireDonor = [&] {
-    requireNamedPlacementDonor(interval, source, descriptors, length, [&](int fd) {
-      if (namedPlacementProvenance(fd) != source.ambientProvenance)
-        fail("unsupported-representation");
-    });
-  };
+template <typename RequireDonor>
+static void copyHeldNamedPlacementData(
+    const std::shared_ptr<Interval>& interval, int donor,
+    const std::shared_ptr<Handle>& target, size_t length, const std::string& digest,
+    RequireDonor requireDonor) {
   requireDonor();
-  const int donor = descriptors.back()->fd;
   const auto targetBefore = observeNamedPlacementFile(target).first;
   const auto prefix = checkedLength(targetBefore.stat.st_size);
   if (prefix > length || namedPlacementHash(donor, length) != digest)
@@ -720,6 +712,20 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
   requireDonor();
   requireNamedPlacementHash(target, length, digest);
   sync(interval, target);
+}
+
+void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
+                            const NamedPlacementDonor& source,
+                            const std::shared_ptr<Handle>& target,
+                            const Identity& expected, size_t length,
+                            const std::string& digest) {
+  const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
+  copyHeldNamedPlacementData(interval, descriptors.back()->fd, target, length, digest, [&] {
+    requireNamedPlacementDonor(interval, source, descriptors, length, [&](int fd) {
+      if (namedPlacementProvenance(fd) != source.ambientProvenance)
+        fail("unsupported-representation");
+    });
+  });
 }
 
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
@@ -822,18 +828,15 @@ std::pair<Observation, bool> observePairedNamedPlacementFile(
   return {after, !attributes.provenance.empty()};
 }
 
-#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
-size_t preserveFixtureNamedPlacementMetadata(
+static size_t writeStagedNamedPlacementPair(
     const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
     const std::shared_ptr<Handle>& target, const Identity& expected,
     size_t length, const std::string& digest, const std::string& modifiedNs, size_t targetGid,
-    const PairedNamedPlacementValue& quarantine, const PairedNamedPlacementValue& lastUse) {
-  if (!interval || interval->anchor->path != AOS_PUBLICATION_FIXTURE_ANCHOR)
-    fail("unsupported-host");
+    const PairedNamedPlacementValue& quarantine, const PairedNamedPlacementValue& lastUse,
+    const struct timespec* stageBodyAndTime) {
   requirePairedNamedBounds(quarantine, lastUse);
-  if (length > 8 * 1024 * 1024) fail("unsupported-representation");
   const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
-  if (!insideNamedPlacementStage(interval, target, 1) ||
+  if ((!stageBodyAndTime && !insideNamedPlacementStage(interval, target, 1)) ||
       source.path.back().modifiedNs != modifiedNs) fail("unsafe-ancestry");
   guardInterval(interval, target->parent);
   const auto donor = [&] {
@@ -847,10 +850,24 @@ size_t preserveFixtureNamedPlacementMetadata(
     return attributes;
   };
   const auto sourceAttributes = donor();
-  if (namedPlacementHash(descriptors.back()->fd, length) != digest ||
-      donor() != sourceAttributes) fail("source-changed");
+  const auto requireDonor = [&] {
+    if (donor() != sourceAttributes) fail("source-changed");
+  };
 
   const int fd = target->descriptor.fd;
+  const auto donorFd = descriptors.back()->fd;
+  const auto observed = guard(target);
+  if (observed.stat.st_gid != targetGid) fail("identity-changed");
+  const auto initialAttributes = readPairedNamedAttributes(fd);
+  if (stageBodyAndTime && initialAttributes.quarantine.empty() && initialAttributes.lastUse.empty()) {
+    copyHeldNamedPlacementData(interval, donorFd, target, length, digest, requireDonor);
+    setNamedPlacementTime(interval, target, expected, *stageBodyAndTime);
+    sync(interval, target);
+    sync(interval, target->parent);
+  } else {
+    if (namedPlacementHash(donorFd, length) != digest) fail("source-changed");
+    requireDonor();
+  }
   const auto stage = [&] {
     guardInterval(interval, target);
     const auto before = guard(target);
@@ -878,14 +895,14 @@ size_t preserveFixtureNamedPlacementMetadata(
     sync(interval, target);
     sync(interval, target->parent);
     if (stage() != expectedAttributes) fail("identity-changed");
-    if (donor() != sourceAttributes) fail("source-changed");
+    requireDonor();
   };
   size_t setters = 0;
   const auto create = [&](const char* name, const std::vector<uint8_t>& value,
                           std::vector<uint8_t>& expectedValue) {
     if (!expectedValue.empty()) return;
     if (stage() != expectedAttributes) fail("identity-changed");
-    if (donor() != sourceAttributes) fail("source-changed");
+    requireDonor();
     guardInterval(interval, target);
     syscallResult(fsetxattr(fd, name, value.data(), value.size(), 0, XATTR_CREATE));
     expectedValue = value;
@@ -894,11 +911,34 @@ size_t preserveFixtureNamedPlacementMetadata(
   };
   if (expectedAttributes.quarantine.empty()) {
     create(namedQuarantine, sourceAttributes.quarantine, expectedAttributes.quarantine);
-    checkpoint("after-fixture-named-quarantine");
+    checkpoint(stageBodyAndTime ? "after-named-placement-quarantine" : "after-fixture-named-quarantine");
   }
   create(namedLastUse, sourceAttributes.lastUse, expectedAttributes.lastUse);
   if (setters == 0) barrier();
   return setters;
+}
+
+size_t stagePairedNamedPlacementFile(
+    const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
+    const std::shared_ptr<Handle>& target, const Identity& expected,
+    size_t length, const std::string& digest, const struct timespec& modified,
+    size_t targetGid, const PairedNamedPlacementValue& quarantine,
+    const PairedNamedPlacementValue& lastUse) {
+  return writeStagedNamedPlacementPair(interval, source, target, expected, length,
+      digest, signedTime(modified), targetGid, quarantine, lastUse, &modified);
+}
+
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+size_t preserveFixtureNamedPlacementMetadata(
+    const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
+    const std::shared_ptr<Handle>& target, const Identity& expected,
+    size_t length, const std::string& digest, const std::string& modifiedNs, size_t targetGid,
+    const PairedNamedPlacementValue& quarantine, const PairedNamedPlacementValue& lastUse) {
+  if (!interval || interval->anchor->path != AOS_PUBLICATION_FIXTURE_ANCHOR)
+    fail("unsupported-host");
+  if (length > 8 * 1024 * 1024) fail("unsupported-representation");
+  return writeStagedNamedPlacementPair(interval, source, target, expected, length,
+      digest, modifiedNs, targetGid, quarantine, lastUse, nullptr);
 }
 #endif
 std::shared_ptr<LedgerReadSnapshot> startLedgerRead(const std::shared_ptr<Handle>& file) {

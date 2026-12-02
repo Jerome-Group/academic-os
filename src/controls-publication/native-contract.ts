@@ -348,6 +348,18 @@ export interface PublicationNative {
     targetGid: number;
     attributes: NamedPlacementPair;
   }): NativeResult<number>;
+  stagePairedNamedPlacementFile?(input: {
+    interval: MutationInterval;
+    source: NamedPlacementDonor;
+    file: RegularHandle;
+    expectedObject: ObjectIdentity;
+    length: number;
+    sha256: string;
+    seconds: string;
+    nanoseconds: number;
+    targetGid: number;
+    attributes: NamedPlacementPair;
+  }): NativeResult<number>;
   readBounded(input: {
     file: RegularHandle;
     maximumBytes: number;

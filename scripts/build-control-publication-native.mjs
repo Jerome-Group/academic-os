@@ -30,6 +30,10 @@ for (let i = 0; i < args.length; i += 2) {
       "--catalog-probe-enrollment",
       "--catalog-bootstrap-plan-enrollment",
       "--catalog-bootstrap-enrollment",
+      "--catalog-policy-plan-enrollment",
+      "--catalog-policy-enrollment",
+      "--catalog-acquisition-plan-enrollment",
+      "--catalog-acquisition-enrollment",
       "--output",
       "--headers",
     ].includes(key) ||
@@ -110,13 +114,22 @@ const selectedCatalogRoles = [
   ["empty", "--catalog-probe-enrollment"],
   ["bootstrap-plan", "--catalog-bootstrap-plan-enrollment"],
   ["bootstrap", "--catalog-bootstrap-enrollment"],
+  ["policy-plan", "--catalog-policy-plan-enrollment"],
+  ["policy", "--catalog-policy-enrollment"],
+  ["acquisition-plan", "--catalog-acquisition-plan-enrollment"],
+  ["acquisition", "--catalog-acquisition-enrollment"],
 ].filter(([, option]) => options.has(option));
 if (selectedCatalogRoles.length > 1)
   throw new Error("Choose one distinct external catalog role.");
 const [catalogRole, enrollmentOption] = selectedCatalogRoles[0] ?? [];
 const catalogEnrollment = options.get(enrollmentOption);
 const bootstrap = catalogRole === "bootstrap";
-const needsLock = bootstrap || catalogRole === "bootstrap-plan";
+const acquisitionWriter = catalogRole === "acquisition";
+const acquisitionRole = catalogRole === "acquisition-plan" || acquisitionWriter;
+const policy =
+  catalogRole === "policy" || catalogRole === "policy-plan" || acquisitionRole;
+const policyWriter = catalogRole === "policy";
+const needsLock = bootstrap || catalogRole === "bootstrap-plan" || policy;
 if (catalogEnrollment !== undefined) {
   if (
     fixture !== undefined ||
@@ -168,17 +181,43 @@ if (catalogEnrollment !== undefined) {
   }
   const paths = ["runtime", "catalog", "mount", "backingMount", "image"];
   const identifiers = ["account", "host", "volume", "backingVolume"];
+  const seals = bootstrap || policy ? ["starterSha256", "metadataSha256"] : [];
+  if (policyWriter)
+    seals.push("registrationSeal", "registrationDigest", "slotSeal");
+  if (acquisitionWriter) seals.push("sourceRepresentationSeal");
+  if (acquisitionRole)
+    seals.push(
+      "registrationDigest",
+      "policyGenerationSha256",
+      "policyLedgerSha256",
+    );
   if (
     typeof enrollment !== "object" ||
     enrollment === null ||
     Object.keys(enrollment).length !==
-      paths.length + identifiers.length + (bootstrap ? 3 : 1) ||
-    (bootstrap &&
-      ["starterSha256", "metadataSha256"].some(
-        (key) =>
-          typeof enrollment[key] !== "string" ||
-          !/^[a-f0-9]{64}$/u.test(enrollment[key]),
-      )) ||
+      paths.length +
+        identifiers.length +
+        1 +
+        seals.length +
+        (policy ? 2 : 0) +
+        (acquisitionRole ? 2 : 0) ||
+    seals.some(
+      (key) =>
+        typeof enrollment[key] !== "string" ||
+        !/^[a-f0-9]{64}$/u.test(enrollment[key]),
+    ) ||
+    (policy &&
+      (!Number.isSafeInteger(enrollment.starterBytes) ||
+        enrollment.starterBytes < 1 ||
+        enrollment.starterBytes > 256 * 1024 ||
+        !enrollment.recipe ||
+        typeof enrollment.recipe !== "object")) ||
+    (acquisitionRole &&
+      (!Number.isSafeInteger(enrollment.policyLedgerBytes) ||
+        enrollment.policyLedgerBytes <= enrollment.starterBytes ||
+        enrollment.policyLedgerBytes > 256 * 1024 ||
+        !Number.isSafeInteger(enrollment.namespaceInitialLinks) ||
+        enrollment.namespaceInitialLinks < 1)) ||
     enrollment.version !== 1 ||
     paths.some(
       (key) =>
@@ -359,12 +398,20 @@ if (catalogEnrollment !== undefined) {
       (ledger.mode & 0o7777n) !== 0o600n ||
       (namespace.mode & 0o7777n) !== 0o700n ||
       ledger.nlink !== 1n ||
-      ledger.size !== 0n ||
-      readdirSync(join(enrollment.catalog, "academic-os-control-publication"))
-        .length
+      ledger.size !==
+        BigInt(
+          acquisitionRole
+            ? enrollment.policyLedgerBytes
+            : policy
+              ? enrollment.starterBytes
+              : 0,
+        ) ||
+      (!acquisitionRole &&
+        readdirSync(join(enrollment.catalog, "academic-os-control-publication"))
+          .length)
     )
       throw new Error(
-        "Bootstrap enrollment requires an empty private ledger and namespace.",
+        "Enrollment requires the pinned starter length and an empty private namespace.",
       );
     flags.push("-DAOS_PUBLICATION_CATALOG_BOOTSTRAP");
     Object.assign(pins, {
@@ -372,12 +419,57 @@ if (catalogEnrollment !== undefined) {
       LEDGER_BIRTH: ledger.birthtimeNs.toString(),
       NAMESPACE_INODE: namespace.ino.toString(),
       NAMESPACE_BIRTH: namespace.birthtimeNs.toString(),
+      ...(policy && {
+        POLICY_NAMESPACE_INITIAL_LINKS: acquisitionRole
+          ? String(enrollment.namespaceInitialLinks)
+          : namespace.nlink.toString(),
+      }),
       ...(!bootstrap
         ? {}
         : {
             STARTER_SHA256: enrollment.starterSha256,
             STARTER_METADATA_SHA256: enrollment.metadataSha256,
           }),
+    });
+  }
+  if (policy) {
+    flags.push("-DAOS_PUBLICATION_CATALOG_POLICY");
+    if (policyWriter) flags.push("-DAOS_PUBLICATION_CATALOG_POLICY_ACTIVE");
+    Object.assign(pins, {
+      STARTER_METADATA_SHA256: enrollment.metadataSha256,
+      POLICY_STARTER: enrollment.starterSha256,
+    });
+    flags.push(
+      `-DAOS_PUBLICATION_CATALOG_POLICY_STARTER_BYTES=${enrollment.starterBytes}`,
+    );
+  }
+  if (acquisitionRole) {
+    const slots = enrollment.recipe.acquisition?.slots;
+    const decode = (value) => {
+      if (typeof value !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/u.test(value))
+        throw new Error("Invalid fixed source locator.");
+      const path = Buffer.from(value, "base64").toString("utf8");
+      if (
+        Buffer.from(path).toString("base64") !== value ||
+        path.length > 1024 ||
+        !/^\/[a-zA-Z0-9_. /-]+$/u.test(path) ||
+        realpathSync(path) !== path
+      )
+        throw new Error("Invalid fixed source locator.");
+      return path;
+    };
+    if (!Array.isArray(slots) || slots.length !== 1)
+      throw new Error("Native acquisition requires one fixed source slot.");
+    flags.push("-DAOS_PUBLICATION_CATALOG_ACQUISITION_PLAN");
+    if (acquisitionWriter)
+      flags.push("-DAOS_PUBLICATION_CATALOG_ACQUISITION_WRITE");
+    flags.push(
+      `-DAOS_PUBLICATION_CATALOG_POLICY_LEDGER_BYTES=${enrollment.policyLedgerBytes}`,
+    );
+    Object.assign(pins, {
+      POLICY_LEDGER: enrollment.policyLedgerSha256,
+      ACQUISITION_ENCLOSURE: decode(slots[0].enclosureLocatorBase64),
+      ACQUISITION_SNAPSHOT: decode(slots[0].snapshotLocatorBase64),
     });
   }
   if (sqlite) {

@@ -33,8 +33,8 @@ import {
   persistImmutable,
   planned,
   policySelectorName,
-  readOwned,
   readOriginalSelector,
+  readOwned,
   replaceSelector,
   requireImmutableEligible,
   reserveSuffix,
@@ -46,7 +46,11 @@ import {
   emptyReservation,
   reserveNativePlan,
 } from "./native-policy-reservation.js";
-import { withPublicationOwner } from "./owner.js";
+import {
+  type EnrolledPolicyOwner,
+  enrolledPolicyOwner,
+  withPublicationOwner,
+} from "./owner.js";
 import {
   parseBytes,
   validateHostInstallInput,
@@ -162,11 +166,16 @@ export function readInstalledNamedPlacementSigner(
   });
 }
 
-export async function openInstalledHostDeployment(): Promise<
+export async function openInstalledHostDeployment(
+  enrolled?: EnrolledPolicyOwner,
+): Promise<
   | { kind: "trusted-host-deployment"; deployment: TrustedHostDeployment }
   | Failure
 > {
-  return withPublicationOwner({
+  return enrolledPolicyOwner(
+    enrolled,
+    "registered-deployment",
+  )({
     mutate: false,
     context: { exclusionPaths: [] },
     run(store) {
@@ -311,8 +320,27 @@ export function readInstalledSource(
   };
 }
 
+function requireEnrolledRegistration(
+  enrolled: EnrolledPolicyOwner,
+  anchor: ValidatedAccountAnchor,
+  observed: ReturnType<typeof observeHostDeployment>,
+): void {
+  if (
+    observed.inputBindingDigest !== enrolled.registrationSeal ||
+    digest(observed.registration) !== enrolled.registrationDigest ||
+    observed.configurations.some(
+      (file) => file.object.volumeUuid !== anchor.host.anchor.volumeUuid,
+    )
+  )
+    refuse(
+      "root-replaced",
+      "Prepared registration differs from its enrollment.",
+    );
+}
+
 export async function registerHostDeployment(
   input: HostRegistrationInput,
+  enrolled?: EnrolledPolicyOwner,
 ): Promise<HostRegistrationResult> {
   if (!validateHostRegistrationInput(input))
     return {
@@ -332,6 +360,7 @@ export async function registerHostDeployment(
     releaseDigest: string,
   ): ExclusionObservation => {
     const fresh = observeHostDeployment({ native, anchor, request });
+    if (enrolled) requireEnrolledRegistration(enrolled, anchor, fresh);
     if (initialBinding && initialBinding !== fresh.inputBindingDigest)
       refuse(
         "root-replaced",
@@ -342,7 +371,10 @@ export async function registerHostDeployment(
     deploymentRelease = releaseDigest;
     return fresh.exclusions;
   };
-  return withPublicationOwner({
+  return enrolledPolicyOwner(
+    enrolled,
+    "registration",
+  )({
     mutate: true,
     bootstrap: true,
     family: "host-deployment",
@@ -636,9 +668,52 @@ function retainedPolicyRequest(intent: PolicyInstallIntent): HostInstallInput {
   return request;
 }
 
+export function observePolicySlotBindings(
+  native: PublicationNative,
+  anchor: ValidatedAccountAnchor,
+  requestedSlots: HostInstallInput["slots"],
+) {
+  const slots = nativeValue(
+    native.observePolicySlots({
+      anchor,
+      slots: requestedSlots.map((slot) => ({
+        enclosure: locator(slot.enclosureLocatorBase64),
+        snapshot: locator(slot.snapshotLocatorBase64),
+      })),
+    }),
+  );
+  return slots.map((slot, index) => {
+    const requested = requestedSlots[index];
+    const enclosure = slot.enclosure.components.at(-1),
+      snapshot = slot.snapshot.components.at(-1);
+    if (!requested || !enclosure || !snapshot)
+      refuse("unsafe-namespace", "Policy source ancestry is absent.");
+    return {
+      sourceKey: requested.sourceKey,
+      enclosure: {
+        locatorBase64: slot.enclosure.locatorBase64,
+        object: enclosure.object,
+        ancestryDigest: digest({
+          locatorBase64: slot.enclosure.locatorBase64,
+          signature: slot.enclosure.signature,
+        }),
+      },
+      snapshot: {
+        locatorBase64: slot.snapshot.locatorBase64,
+        object: snapshot.object,
+        ancestryDigest: digest({
+          locatorBase64: slot.snapshot.locatorBase64,
+          signature: slot.snapshot.signature,
+        }),
+      },
+    };
+  });
+}
+
 export async function installNativeSourcePolicy(input: {
   deployment: TrustedHostDeployment;
   request: HostInstallInput;
+  enrolled?: EnrolledPolicyOwner;
 }): Promise<HostPolicyResult> {
   const authority =
     typeof input.deployment === "object" && input.deployment !== null
@@ -700,41 +775,23 @@ export async function installNativeSourcePolicy(input: {
         "root-replaced",
         "Registered configuration, account or exclusions changed.",
       );
-    const slots = nativeValue(
-      native.observePolicySlots({
-        anchor,
-        slots: request.slots.map((slot) => ({
-          enclosure: locator(slot.enclosureLocatorBase64),
-          snapshot: locator(slot.snapshotLocatorBase64),
-        })),
-      }),
-    );
-    const bindings = slots.map((slot, index) => {
-      const requested = request.slots[index];
-      const enclosure = slot.enclosure.components.at(-1),
-        snapshot = slot.snapshot.components.at(-1);
-      if (!requested || !enclosure || !snapshot)
-        refuse("unsafe-namespace", "Policy source ancestry is absent.");
-      return {
-        sourceKey: requested.sourceKey,
-        enclosure: {
-          locatorBase64: slot.enclosure.locatorBase64,
-          object: enclosure.object,
-          ancestryDigest: digest({
-            locatorBase64: slot.enclosure.locatorBase64,
-            signature: slot.enclosure.signature,
-          }),
-        },
-        snapshot: {
-          locatorBase64: slot.snapshot.locatorBase64,
-          object: snapshot.object,
-          ancestryDigest: digest({
-            locatorBase64: slot.snapshot.locatorBase64,
-            signature: slot.snapshot.signature,
-          }),
-        },
-      };
-    });
+    const bindings = observePolicySlotBindings(native, anchor, request.slots);
+    if (input.enrolled) {
+      requireEnrolledRegistration(input.enrolled, anchor, observed);
+      const volume = anchor.host.anchor.volumeUuid;
+      if (
+        digest(bindings) !== input.enrolled.slotSeal ||
+        bindings.some(
+          ({ enclosure, snapshot }) =>
+            enclosure.object.volumeUuid !== volume ||
+            snapshot.object.volumeUuid !== volume,
+        )
+      )
+        refuse(
+          "root-replaced",
+          "Prepared source slots differ from their enrollment.",
+        );
+    }
     const fresh = {
       schema: "native-source-policy/1",
       hostAccountDigest: digest(anchor.host),
@@ -764,7 +821,10 @@ export async function installNativeSourcePolicy(input: {
     policy = fresh;
     return observed.exclusions;
   };
-  return withPublicationOwner({
+  return enrolledPolicyOwner(
+    input.enrolled,
+    "source-policy",
+  )({
     mutate: true,
     family: "native-policy",
     requestId: request.requestId,

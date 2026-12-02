@@ -123,9 +123,19 @@ async function requireSqliteLibrary(enrollment: Record<string, unknown>) {
   }
 }
 
-export type ExternalCatalogRole = "empty" | "bootstrap-plan" | "bootstrap";
+export type ExternalCatalogRole =
+  | "empty"
+  | "bootstrap-plan"
+  | "bootstrap"
+  | "policy-plan"
+  | "policy"
+  | "acquisition-plan"
+  | "acquisition";
 
-export async function inspectExternalCatalog(role: ExternalCatalogRole) {
+export async function inspectExternalCatalog(
+  role: ExternalCatalogRole,
+  inspect = false,
+) {
   try {
     const releaseSha256 = await publicationRelease();
     const native = loadPublicationNative();
@@ -149,7 +159,7 @@ export async function inspectExternalCatalog(role: ExternalCatalogRole) {
     )
       return { kind: "refused", code: "invalid-enrollment" } as const;
     await requireBackedImage(enrollment);
-    if (role === "bootstrap-plan" || role === "bootstrap") {
+    if (role !== "empty") {
       const binding = native.value;
       if (
         !("acquireExternalCatalogLock" in binding) ||
@@ -162,6 +172,35 @@ export async function inspectExternalCatalog(role: ExternalCatalogRole) {
       const lock = binding.acquireExternalCatalogLock();
       try {
         await requireBackedImage(enrollment);
+        if (role === "acquisition-plan" || role === "acquisition") {
+          const { planEnrolledNativeSource } = await import(
+            "./enrolled-native-plan.js"
+          );
+          const result = await planEnrolledNativeSource({
+            binding,
+            lock,
+            enrollment,
+            releaseSha256,
+            inspect,
+          });
+          await requireBackedImage(enrollment);
+          return result;
+        }
+        if (role === "policy-plan" || role === "policy") {
+          const { planOrInstallEnrolledPolicy } = await import(
+            "./enrolled-source-policy.js"
+          );
+          const result = await planOrInstallEnrolledPolicy({
+            binding,
+            lease: lock,
+            role,
+            releaseDigest: releaseSha256,
+            enrollment,
+            recheckBacking: () => requireBackedImage(enrollment),
+          });
+          await requireBackedImage(enrollment);
+          return result;
+        }
         const { observeOrBootstrapCatalog } = await import(
           "./external-catalog-bootstrap.js"
         );

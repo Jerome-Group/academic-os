@@ -17,6 +17,24 @@ import {
 export async function runHostDeploymentCommand(args: string[]): Promise<void> {
   const [action, option, value, ...extra] = args;
   if (
+    action === "plan-enrolled-source-policy" ||
+    action === "install-enrolled-source-policy"
+  ) {
+    if (args.length !== 1)
+      throw new Error("Unsupported external policy arguments.");
+    const { inspectExternalCatalog } = await import("./external-catalog.js");
+    const result = await inspectExternalCatalog(
+      action.startsWith("plan") ? "policy-plan" : "policy",
+    );
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+    if (
+      "kind" in result &&
+      (result.kind === "refused" || result.kind === "recovery-required")
+    )
+      process.exitCode = 2;
+    return;
+  }
+  if (
     extra.length ||
     !value ||
     (action === "retry-native-source-policy"

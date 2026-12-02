@@ -235,6 +235,14 @@ export interface PublicationNative {
     starter: Uint8Array,
     complete: boolean,
   ): void;
+  beginExternalCatalogPolicyInterval?(
+    lease: ExternalCatalogLock,
+    anchor: ValidatedAccountAnchor,
+  ): MutationInterval;
+  beginExternalCatalogAcquisitionInterval?(
+    lease: ExternalCatalogLock,
+    anchor: ValidatedAccountAnchor,
+  ): MutationInterval;
   resolveAccountAnchor(): NativeResult<ValidatedAccountAnchor>;
   component(bytes: Uint8Array): NativeResult<RawName>;
   componentBytes(name: RawName): Uint8Array;

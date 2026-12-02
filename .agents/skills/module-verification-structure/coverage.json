@@ -29,7 +29,7 @@
     "src/commands/module-verification-acquisition.ts": "8f97f8019b5416dff471454b4b5b350793724f19",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
     "src/controls-publication/native-source-reader.ts": "03387dea2f31a344d1758c2d7cc2718940a7ca01",
-    "src/controls-publication/owner.ts": "ded8ba4b5283405e00acbda3ba9ea0c6c57c9971",
+    "src/controls-publication/owner.ts": "e92ffef761ef31a02d0fe203b1d450e8f71923bc",
     "src/controls-publication/verification-acquisition.ts": "64b256a3302eb7b8e409970139377cb4beefbdaf",
     "src/module-verification/templates/acquired-scope.template.md": "1ecd3ab10920c5b9921cf7d6af57b711f8bccbfb",
     "src/module-verification/templates/synthetic-scope.template.md": "959a06623ccc421ebe11094376bcaec10b873c7d",

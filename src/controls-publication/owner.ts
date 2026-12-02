@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
+import { isRecord } from "../conformance/value-shape.js";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
-import { digest } from "./codec.js";
+import { digest, sha256 } from "./codec.js";
 import { PublicationFailure, recover, refuse } from "./failure.js";
 import type {
   RecoveryRequired,
@@ -11,6 +12,7 @@ import type {
 import { loadPublicationNative } from "./native/index.js";
 import type {
   ExclusionObservation,
+  ExternalCatalogLock,
   PublicationNative,
   ValidatedAccountAnchor,
 } from "./native-contract.js";
@@ -96,11 +98,15 @@ function synchronous<T>(value: T): T {
   return value;
 }
 
-export async function withPublicationOwner<T>(
-  input: OwnerInput<T>,
+export function withPublicationOwner<T>(input: OwnerInput<T>) {
+  return ownerResult(() => runPublicationOwner(input));
+}
+
+async function ownerResult<T>(
+  run: () => T | Promise<T>,
 ): Promise<T | Refused | RecoveryRequired> {
   try {
-    return await runPublicationOwner(input);
+    return await run();
   } catch (error) {
     if (error instanceof PublicationFailure) {
       const result = error.result;
@@ -177,72 +183,12 @@ async function runPublicationOwner<T>(input: OwnerInput<T>): Promise<T> {
           interval,
         );
         entered = true;
-        let completed: { value: T } | undefined;
-        try {
-          try {
-            openStore(
-              store,
-              input.bootstrap === true,
-              (loaded) => {
-                validateMixedHistory(loaded);
-              },
-              (loaded) => {
-                const kind =
-                  input.requestKind ??
-                  (input.family === "host-deployment"
-                    ? "native-host-deployment-intent"
-                    : input.family === "native-policy"
-                      ? "native-source-policy-install-intent"
-                      : input.family === "native-copy"
-                        ? "native-copy-intent"
-                        : input.family === "named-placement"
-                          ? "native-named-placement-intent"
-                          : undefined);
-                if (kind && input.requestId)
-                  requireRequestOwnership(loaded, input.requestId, kind);
-                const value = synchronous(
-                  input.completed?.(loaded, releaseDigest),
-                );
-                if (value !== undefined) {
-                  completed = { value };
-                  return false;
-                }
-                if (input.mutate) requirePendingOrder(loaded, input);
-                if (input.validateBeforeSync?.(loaded, releaseDigest) === false)
-                  return false;
-              },
-            );
-            return {
-              kind: "callback-result" as const,
-              value: completed
-                ? completed.value
-                : synchronous(input.run(store, releaseDigest)),
-            };
-          } finally {
-            store.close();
-          }
-        } catch (error) {
-          if (
-            error instanceof PublicationFailure &&
-            error.result.kind === "recovery-required"
-          ) {
-            const plan = store
-              .records()
-              .find(
-                (record) =>
-                  record.kind === "publication-plan" &&
-                  record.binding.requestId === input.requestId,
-              );
-            throw new PublicationFailure({
-              ...error.result,
-              requestId: error.result.requestId ?? input.requestId ?? null,
-              retainedPlanDigest:
-                error.result.retainedPlanDigest ??
-                (plan === undefined ? null : digest(plan)),
-            });
-          }
-          throw error;
-        }
+        return runHeldStore(
+          input,
+          store,
+          releaseDigest,
+          input.bootstrap === true,
+        );
       },
     );
     if (result.kind === "refused")
@@ -254,5 +200,382 @@ async function runPublicationOwner<T>(input: OwnerInput<T>): Promise<T> {
   } finally {
     if (!entered && native && anchor?.kind === "ok")
       nativeValue(native.close(anchor.value.directory));
+  }
+}
+
+function runHeldStore<T>(
+  input: OwnerInput<T>,
+  store: PublicationStore,
+  releaseDigest: string,
+  bootstrap: boolean,
+  validateScope?: (store: PublicationStore) => void,
+) {
+  let completed: { value: T } | undefined;
+  try {
+    try {
+      openStore(
+        store,
+        bootstrap,
+        (loaded) => {
+          validateMixedHistory(loaded);
+          validateScope?.(loaded);
+        },
+        (loaded) => {
+          const kind =
+            input.requestKind ??
+            (input.family === "host-deployment"
+              ? "native-host-deployment-intent"
+              : input.family === "native-policy"
+                ? "native-source-policy-install-intent"
+                : input.family === "native-copy"
+                  ? "native-copy-intent"
+                  : input.family === "named-placement"
+                    ? "native-named-placement-intent"
+                    : undefined);
+          if (kind && input.requestId)
+            requireRequestOwnership(loaded, input.requestId, kind);
+          const value = synchronous(input.completed?.(loaded, releaseDigest));
+          if (value !== undefined) {
+            completed = { value };
+            return false;
+          }
+          if (input.mutate) requirePendingOrder(loaded, input);
+          if (input.validateBeforeSync?.(loaded, releaseDigest) === false)
+            return false;
+        },
+      );
+      return {
+        kind: "callback-result" as const,
+        value: completed
+          ? completed.value
+          : synchronous(input.run(store, releaseDigest)),
+      };
+    } finally {
+      store.close();
+    }
+  } catch (error) {
+    if (
+      error instanceof PublicationFailure &&
+      error.result.kind === "recovery-required"
+    ) {
+      const plan = store
+        .records()
+        .find(
+          (record) =>
+            record.kind === "publication-plan" &&
+            record.binding.requestId === input.requestId,
+        );
+      throw new PublicationFailure({
+        ...error.result,
+        requestId: error.result.requestId ?? input.requestId ?? null,
+        retainedPlanDigest:
+          error.result.retainedPlanDigest ??
+          (plan === undefined ? null : digest(plan)),
+      });
+    }
+    throw error;
+  }
+}
+
+export interface EnrolledPolicyOwner {
+  binding: PublicationNative;
+  lease: ExternalCatalogLock;
+  releaseDigest: string;
+  starterSha256: string;
+  starterBytes: number;
+  registrationRequestId: string;
+  policyRequestId: string;
+  registrationSeal: string;
+  registrationDigest: string;
+  slotSeal: string;
+  prepare(
+    binding: PublicationNative,
+    anchor: ValidatedAccountAnchor,
+  ): ExclusionObservation;
+}
+
+type EnrolledPolicyAction =
+  | "registration"
+  | "registered-deployment"
+  | "source-policy"
+  | "signer";
+
+export function enrolledPolicyOwner(
+  owner: EnrolledPolicyOwner | undefined,
+  action: EnrolledPolicyAction,
+): typeof withPublicationOwner {
+  return owner
+    ? <T>(input: OwnerInput<T>) =>
+        ownerResult(() => runEnrolledPolicyOwner(input, owner, action))
+    : withPublicationOwner;
+}
+
+function runEnrolledPolicyOwner<T>(
+  input: OwnerInput<T>,
+  authority: EnrolledPolicyOwner,
+  action: EnrolledPolicyAction,
+): T {
+  const { binding, lease, releaseDigest } = authority;
+  const raw =
+    "externalCatalogEnrollment" in binding
+      ? binding.externalCatalogEnrollment
+      : undefined;
+  const enrollment: unknown =
+    typeof raw === "string" ? JSON.parse(raw) : undefined;
+  if (
+    !isRecord(enrollment) ||
+    enrollment.role !== "policy" ||
+    enrollment.runtime !== runtimeDirectory ||
+    enrollment.starterSha256 !== authority.starterSha256 ||
+    enrollment.starterBytes !== authority.starterBytes ||
+    enrollment.registrationSeal !== authority.registrationSeal ||
+    enrollment.registrationDigest !== authority.registrationDigest ||
+    enrollment.slotSeal !== authority.slotSeal ||
+    !isRecord(enrollment.recipe) ||
+    !isRecord(enrollment.recipe.registration) ||
+    !isRecord(enrollment.recipe.policy) ||
+    enrollment.recipe.registration.requestId !==
+      authority.registrationRequestId ||
+    enrollment.recipe.policy.requestId !== authority.policyRequestId
+  )
+    refuse("unsafe-namespace", "The exact installed policy binding differs.");
+  const writeFamily =
+    action === "registration"
+      ? "host-deployment"
+      : action === "source-policy"
+        ? "native-policy"
+        : undefined;
+  const requestId =
+    writeFamily === "host-deployment"
+      ? authority.registrationRequestId
+      : writeFamily === "native-policy"
+        ? authority.policyRequestId
+        : undefined;
+  if (
+    binding !== nativeValue(loadPublicationNative()) ||
+    !binding.observeExternalCatalogBootstrap ||
+    !binding.beginExternalCatalogPolicyInterval ||
+    input.context.exclusionPaths.length !== 0 ||
+    input.mutate !== (writeFamily !== undefined) ||
+    input.family !== writeFamily ||
+    input.requestId !== requestId
+  )
+    refuse(
+      "unsafe-namespace",
+      "An exact installed external policy action is required.",
+    );
+  const { anchor } = binding.observeExternalCatalogBootstrap(lease);
+  let store: PublicationStore | undefined;
+  try {
+    const ledger = nativeValue(
+      binding.openRegularNoFollow(
+        anchor.directory,
+        nativeValue(binding.component(Buffer.from(ledgerName))),
+        "read",
+      ),
+    );
+    try {
+      const prefix = nativeValue(
+        binding.readLedger({
+          kind: "slice",
+          file: ledger,
+          offset: 0,
+          length: authority.starterBytes,
+        }),
+      );
+      if (sha256(prefix.bytes) !== authority.starterSha256)
+        refuse("unsafe-namespace", "Enrolled bootstrap ledger prefix differs.");
+    } finally {
+      nativeValue(binding.close(ledger));
+    }
+    let exclusions = authority.prepare(binding, anchor);
+    if (input.prepare)
+      exclusions = input.prepare(binding, anchor, releaseDigest);
+    const interval = input.mutate
+      ? binding.beginExternalCatalogPolicyInterval(lease, anchor)
+      : null;
+    store = new PublicationStore(binding, anchor, exclusions, interval);
+    return runHeldStore(input, store, releaseDigest, false, (loaded) => {
+      const bridges = new Set<string>();
+      for (const record of loaded.mixedRecords()) {
+        if (record.kind === "native-host-deployment-intent") {
+          if (record.request.requestId !== authority.registrationRequestId)
+            refuse(
+              "unsafe-namespace",
+              "The retained registration request differs.",
+            );
+          bridges.add(`n${digest(record)}`);
+        } else if (record.kind === "native-source-policy-install-intent") {
+          if (record.scope.requestId !== authority.policyRequestId)
+            refuse(
+              "unsafe-namespace",
+              "The retained source policy request differs.",
+            );
+          bridges.add(`n${record.scope.intentDigest}`);
+        } else if (record.schemaVersion === 1) {
+          if (
+            record.kind === "namespace-reserved" ||
+            record.kind === "namespace-claimed"
+          )
+            continue;
+          if (
+            ![
+              "directory-claimed",
+              "file-reserved",
+              "file-claimed",
+              "promotion-intent",
+              "promotion-observed",
+            ].includes(record.kind) ||
+            !("requestId" in record) ||
+            !bridges.has(record.requestId)
+          )
+            refuse(
+              "unsafe-namespace",
+              "Enrolled policy ledger carries unrelated publication effects.",
+            );
+        } else if (
+          ("scope" in record &&
+            record.scope.requestId !== authority.registrationRequestId &&
+            record.scope.requestId !== authority.policyRequestId) ||
+          (record.kind !== "native-stage-reserved" &&
+            !/^native-(host-deployment-|source-policy-|selector-move-)/u.test(
+              record.kind,
+            ))
+        ) {
+          refuse(
+            "unsafe-namespace",
+            "Enrolled policy ledger carries an unrelated owner request.",
+          );
+        }
+      }
+    }).value;
+  } finally {
+    if (!store) nativeValue(binding.close(anchor.directory));
+  }
+}
+
+export interface EnrolledAcquisitionOwner {
+  binding: PublicationNative;
+  lease: ExternalCatalogLock;
+  releaseDigest: string;
+  requestId: string;
+  policyLedgerBytes: number;
+  policyLedgerSha256: string;
+  registrationDigest: string;
+  policyGenerationSha256: string;
+  sourceRepresentationSeal: string;
+}
+
+export function enrolledAcquisitionOwner(
+  authority: EnrolledAcquisitionOwner,
+): typeof withPublicationOwner {
+  return <T>(input: OwnerInput<T>) =>
+    ownerResult(() => runEnrolledAcquisitionOwner(input, authority));
+}
+
+function runEnrolledAcquisitionOwner<T>(
+  input: OwnerInput<T>,
+  authority: EnrolledAcquisitionOwner,
+): T {
+  const { binding, lease, releaseDigest } = authority;
+  const raw =
+    "externalCatalogEnrollment" in binding
+      ? binding.externalCatalogEnrollment
+      : undefined;
+  const enrollment: unknown =
+    typeof raw === "string" ? JSON.parse(raw) : undefined;
+  if (
+    !isRecord(enrollment) ||
+    enrollment.role !== "acquisition" ||
+    enrollment.runtime !== runtimeDirectory ||
+    !isRecord(enrollment.recipe) ||
+    !isRecord(enrollment.recipe.acquisition) ||
+    enrollment.recipe.acquisition.requestId !== authority.requestId ||
+    enrollment.policyLedgerSha256 !== authority.policyLedgerSha256 ||
+    enrollment.policyLedgerBytes !== authority.policyLedgerBytes ||
+    enrollment.registrationDigest !== authority.registrationDigest ||
+    enrollment.policyGenerationSha256 !== authority.policyGenerationSha256 ||
+    enrollment.sourceRepresentationSeal !==
+      authority.sourceRepresentationSeal ||
+    binding !== nativeValue(loadPublicationNative()) ||
+    !binding.observeExternalCatalogBootstrap ||
+    !binding.beginExternalCatalogAcquisitionInterval ||
+    input.requestId !== authority.requestId ||
+    input.context.exclusionPaths.length !== 0 ||
+    input.family !== (input.mutate ? "native-copy" : undefined)
+  )
+    refuse(
+      "unsafe-namespace",
+      "The exact installed acquisition scope differs.",
+    );
+  const { anchor } = binding.observeExternalCatalogBootstrap(lease);
+  let store: PublicationStore | undefined;
+  try {
+    let policyEventCount = 0;
+    const ledger = nativeValue(
+      binding.openRegularNoFollow(
+        anchor.directory,
+        nativeValue(binding.component(Buffer.from(ledgerName))),
+        "read",
+      ),
+    );
+    try {
+      const prefix = nativeValue(
+        binding.readLedger({
+          kind: "slice",
+          file: ledger,
+          offset: 0,
+          length: authority.policyLedgerBytes,
+        }),
+      );
+      if (sha256(prefix.bytes) !== authority.policyLedgerSha256)
+        refuse(
+          "unsafe-namespace",
+          "The complete enrolled source policy prefix differs.",
+        );
+      for (const byte of prefix.bytes) {
+        if (byte === 0x0a) policyEventCount++;
+      }
+    } finally {
+      nativeValue(binding.close(ledger));
+    }
+    const exclusions = nativeValue(
+      binding.observeExclusionRoots({
+        anchor,
+        requiredRepositoryAndSourcePaths: [Buffer.from(runtimeDirectory)],
+      }),
+    );
+    const interval = input.mutate
+      ? binding.beginExternalCatalogAcquisitionInterval(lease, anchor)
+      : null;
+    store = new PublicationStore(binding, anchor, exclusions, interval);
+    return runHeldStore(input, store, releaseDigest, false, (loaded) => {
+      let index = 0;
+      let intentBridge: string | undefined;
+      for (const record of loaded.mixedRecords()) {
+        if (index++ < policyEventCount) continue;
+        if (record.kind === "native-copy-intent") {
+          if (intentBridge || record.scope.requestId !== authority.requestId)
+            refuse(
+              "unsafe-namespace",
+              "The retained native acquisition request differs.",
+            );
+          intentBridge = `n${record.scope.intentDigest}`;
+        } else if (
+          !intentBridge ||
+          (record.schemaVersion === 1
+            ? !("requestId" in record) || record.requestId !== intentBridge
+            : !("scope" in record) ||
+              record.scope.requestId !== authority.requestId)
+        ) {
+          refuse(
+            "unsafe-namespace",
+            "The acquisition ledger carries another owner effect.",
+          );
+        }
+      }
+    }).value;
+  } finally {
+    if (!store) nativeValue(binding.close(anchor.directory));
   }
 }

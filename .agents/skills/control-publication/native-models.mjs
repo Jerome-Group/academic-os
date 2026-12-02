@@ -203,6 +203,20 @@ export const externalCatalogCases = [
     module: "ExternalCatalogBootstrap",
     failure: "NoReplacementEffects",
   },
+  {
+    name: "external-catalog-source-admission",
+    module: "ExternalCatalogSourceAdmission",
+  },
+  {
+    name: "external-catalog-source-admission-ignore-prefix",
+    module: "ExternalCatalogSourceAdmission",
+    failure: "NoStalePrefixEffects",
+  },
+  {
+    name: "external-catalog-source-admission-ignore-captured-scope",
+    module: "ExternalCatalogSourceAdmission",
+    failure: "NoUnpinnedPolicyEffects",
+  },
 ];
 
 export async function runPublicationModelCases({

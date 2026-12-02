@@ -134,6 +134,31 @@ catalog, a competing owner and interrupted claim. The ignore-pin case must fail
 `NoReplacementEffects`. The model separates source-level ordering from native lock, storage and
 durability premises.
 
+## Enrolled source policy and admission
+
+Use a separately bootstrapped external catalog. Build an installer-bound
+`--catalog-policy-plan-enrollment` package. Run `host-deployment.mjs plan-enrolled-source-policy`
+and retain the registration and single source-slot observations. Require an unchanged bootstrap
+ledger. Bind the observed digests and fixed registration and policy requests in a separate
+`--catalog-policy-enrollment` package. Run `host-deployment.mjs install-enrolled-source-policy`
+and cold replay. Require the same selected policy and registration, including the installed
+approval key when supplied.
+
+Bind the canonical 31-row initial policy prefix and approved source in the
+`--catalog-acquisition-plan-enrollment` package. Run `publication.mjs plan-enrolled-native-source`
+and require unchanged ledger bytes and no staged copy. Bind the reported source representation
+seal in the separate `--catalog-acquisition-enrollment` package. Run
+`publication.mjs acquire-enrolled-native-source`, then `publication.mjs inspect-enrolled-native-source`
+and cold retry. Verify the admitted source identity, exact copied bytes and retained metadata.
+Exercise wrong-role, stale-prefix and changed-source refusals with unchanged observed state.
+
+The bounded model covers one policy selection and admission. It models a replaced
+observation between the initial check and the captured write input, and a stale prefix
+between the acquisition plan and write. The intentional cases must fail
+`NoUnpinnedPolicyEffects` and `NoStalePrefixEffects`. The native selector and copy models
+cover the ordinary owner transitions reused here.
+See [the source-admission statechart](../../control-publication/external-catalog-source-admission-chart.mmd).
+
 ## Initial generated Contract 9 publication
 
 Supply a complete `urn:academic-os:publication-bundle:2` bundle with

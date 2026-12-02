@@ -1,5 +1,6 @@
 #pragma once
 #include "filesystem.hpp"
+#include <string_view>
 
 #ifdef AOS_PUBLICATION_CATALOG_PROBE
 namespace publication {
@@ -33,6 +34,22 @@ std::shared_ptr<Anchor> observeExternalBootstrapAnchor(
     const std::shared_ptr<ExternalCatalogLock>& lock);
 std::shared_ptr<Anchor> checkedExternalCatalogAnchor(
     const std::shared_ptr<ExternalCatalogLock>& lock);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_POLICY
+void requireExternalCatalogPolicyPrefix(const std::shared_ptr<Handle>& ledger);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_POLICY_ACTIVE
+bool policyDirectory(std::string_view name);
+bool policyFile(std::string_view name);
+std::shared_ptr<Interval> beginExternalCatalogPolicyInterval(
+    const std::shared_ptr<ExternalCatalogLock>& lease,
+    const std::shared_ptr<Anchor>& anchor);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+bool enrolledAcquisitionDescendant(const std::shared_ptr<Handle>& handle);
+std::shared_ptr<Interval> beginExternalCatalogAcquisitionInterval(
+    const std::shared_ptr<ExternalCatalogLock>& lease,
+    const std::shared_ptr<Anchor>& anchor);
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256
 void advanceExternalCatalogBootstrap(const std::shared_ptr<ExternalCatalogLock>& lock,

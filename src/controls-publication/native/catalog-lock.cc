@@ -296,9 +296,15 @@ std::string bootstrapMetadataSeal(const ExternalBootstrapLayout& layout) {
   for (const auto& handle : {layout.ledger, layout.nameSpace}) {
     const auto observed = guard(handle);
     const auto& value = observed.stat;
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+    const auto links = handle == layout.nameSpace ? AOS_PUBLICATION_CATALOG_POLICY_NAMESPACE_INITIAL_LINKS
+      : std::to_string(value.st_nlink);
+#else
+    const auto links = std::to_string(value.st_nlink);
+#endif
     bytes += std::to_string(value.st_uid) + ":" + std::to_string(value.st_gid) +
       ":" + std::to_string(value.st_mode) + ":" + std::to_string(value.st_flags) +
-      ":" + std::to_string(value.st_nlink) + ":" +
+      ":" + links + ":" +
       base64(observed.acl.data(), observed.acl.size()) + "\n";
   }
   return sha256Hex(bytes.data(), bytes.size());
@@ -306,6 +312,36 @@ std::string bootstrapMetadataSeal(const ExternalBootstrapLayout& layout) {
 std::shared_ptr<Anchor> checkedExternalCatalogAnchor(
     const std::shared_ptr<ExternalCatalogLock>& lock) {
   return lock->checkedAnchor();
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_POLICY
+void requireExternalCatalogPolicyPrefix(const std::shared_ptr<Handle>& ledger) {
+  const size_t size = checkedLength(guard(ledger).stat.st_size);
+  constexpr size_t starterSize = AOS_PUBLICATION_CATALOG_POLICY_STARTER_BYTES;
+  if (size < starterSize) fail("identity-changed");
+#if defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+  if (size < AOS_PUBLICATION_CATALOG_POLICY_LEDGER_BYTES) fail("identity-changed");
+#else
+  if (size != AOS_PUBLICATION_CATALOG_POLICY_LEDGER_BYTES) fail("identity-changed");
+#endif
+#elif !defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE)
+  if (size != starterSize) fail("identity-changed");
+#endif
+  const auto snapshot = startLedgerRead(ledger);
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+  constexpr int initialPolicyEventCount = 31;
+  const auto full = readLedgerSlice(snapshot, ledger, 0, AOS_PUBLICATION_CATALOG_POLICY_LEDGER_BYTES);
+  if (full.empty() || full.back() != '\n' ||
+      std::count(full.begin(), full.end(), '\n') != initialPolicyEventCount ||
+      sha256Hex(full.data(), full.size()) != AOS_PUBLICATION_CATALOG_POLICY_LEDGER ||
+      sha256Hex(full.data(), starterSize) != AOS_PUBLICATION_CATALOG_POLICY_STARTER)
+    fail("identity-changed");
+#else
+  const auto prefix = readLedgerSlice(snapshot, ledger, 0, starterSize);
+  if (sha256Hex(prefix.data(), prefix.size()) != AOS_PUBLICATION_CATALOG_POLICY_STARTER)
+    fail("identity-changed");
+#endif
 }
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256

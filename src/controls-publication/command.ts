@@ -15,6 +15,9 @@ const externalCatalogActions = new Map<string, ExternalCatalogRole>([
   ["inspect-external-catalog", "empty"],
   ["plan-external-catalog-bootstrap", "bootstrap-plan"],
   ["bootstrap-external-catalog", "bootstrap"],
+  ["plan-enrolled-native-source", "acquisition-plan"],
+  ["acquire-enrolled-native-source", "acquisition"],
+  ["inspect-enrolled-native-source", "acquisition"],
 ]);
 
 export async function runControlsPublicationCommand(
@@ -31,9 +34,13 @@ export async function runControlsPublicationCommand(
     )
       throw new Error("Unsupported external catalog command arguments.");
     const { inspectExternalCatalog } = await import("./external-catalog.js");
-    const result = await inspectExternalCatalog(catalogRole);
+    const result = await inspectExternalCatalog(
+      catalogRole,
+      operation === "inspect-enrolled-native-source",
+    );
     process.stdout.write(`${JSON.stringify(result)}\n`);
-    if (result.kind === "refused") process.exitCode = 2;
+    if (["refused", "owner-failure", "recovery-required"].includes(result.kind))
+      process.exitCode = 2;
     return;
   }
   const { values } = parseArgs({

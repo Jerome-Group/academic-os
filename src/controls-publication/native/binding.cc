@@ -5,12 +5,15 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <optional>
+#include <string_view>
 
 namespace {
 using namespace publication;
@@ -231,6 +234,27 @@ const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes
 };
 napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args) {
   auto input = argc ? args[0] : undefined(env);
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN
+  constexpr std::string_view allowed[] = {
+    "resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe",
+    "openDirectoryNoFollow", "openRegularNoFollow", "requireLocation",
+    "observeExclusionRoots", "requirePrivateLocalNonoverlap",
+    "beginIntervalUnderHeldGate", "createDirectoryExclusive", "createRegularExclusive",
+    "readBounded", "writeExact", "appendExact", "syncFile", "syncDirectory",
+    "promoteExclusive", "expireAndDrain", "close", "readLedger", "readDeploymentFile",
+    "observePolicySlots", "describeExclusionRoots", "bindSourceSync", "beginScanSync",
+    "readScanWindowSync", "closeScanSync", "closeSourceSync", "expireReadOwnerSync",
+    "acquisitionHeadroomSync",
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+    "createPayloadExclusiveSync", "openPayloadSync", "observePayloadSync", "copyDataSync",
+    "createAliasSync", "restoreMetadataEpochSync", "closePayloadSync", "payloadBarrierSync",
+    "openAdmittedSourceSync",
+#endif
+  };
+  const std::string_view method = operations[operation];
+  if (std::find(std::begin(allowed), std::end(allowed), method) == std::end(allowed))
+    fail("unsupported-host");
+#endif
   switch (operation) {
     case 0: return anchorValue(env, resolveAnchor());
     case 1: {
@@ -378,13 +402,21 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     }
     case 27: return wrap(env, bindSource(anchor(env, get(env, input, "owner")), offset(env, get(env, input, "policyIndex"))), sourceTag);
     case 28: {
-      auto value = createPayload(interval(env, input), directory(env, get(env, input, "envelope")), optionalPayload(env, get(env, input, "parent")), name(env, get(env, input, "name")), string(env, get(env, input, "kind")), [&] { auto target = bytes(env, get(env, input, "target")); return std::string(target.begin(), target.end()); }(), string(env, get(env, input, "scope")));
+      const auto envelope = directory(env, get(env, input, "envelope"));
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+      if (!enrolledAcquisitionDescendant(envelope)) fail("unsafe-ancestry");
+#endif
+      auto value = createPayload(interval(env, input), envelope, optionalPayload(env, get(env, input, "parent")), name(env, get(env, input, "name")), string(env, get(env, input, "kind")), [&] { auto target = bytes(env, get(env, input, "target")); return std::string(target.begin(), target.end()); }(), string(env, get(env, input, "scope")));
       return wrap(env, value, payloadTag);
     }
     case 29: {
+      const auto envelope = directory(env, get(env, input, "envelope"));
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+      if (!enrolledAcquisitionDescendant(envelope)) fail("unsafe-ancestry");
+#endif
       bool writable;
       check(napi_get_value_bool(env, get(env, input, "writable"), &writable));
-      return wrap(env, openPayload(interval(env, input), directory(env, get(env, input, "envelope")), optionalPayload(env, get(env, input, "parent")), name(env, get(env, input, "name")), identity(env, get(env, input, "expected")), string(env, get(env, input, "scope")), writable), payloadTag);
+      return wrap(env, openPayload(interval(env, input), envelope, optionalPayload(env, get(env, input, "parent")), name(env, get(env, input, "name")), identity(env, get(env, input, "expected")), string(env, get(env, input, "scope")), writable), payloadTag);
     }
     case 30: { auto p = payload(env, input); guardPayload(p); return identity(env, p->object); }
     case 31: copyPayloadData(source(env, get(env, input, "source")), offset(env, get(env, input, "ordinal")), payload(env, get(env, input, "payload")), offset(env, get(env, input, "length")), string(env, get(env, input, "sha256"))); return undefined(env);
@@ -428,6 +460,9 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     case 39: payloadBarrier(payload(env, get(env, input, "payload")), string(env, get(env, input, "side")) == "parent"); return undefined(env);
     case 40: {
       auto envelope = directory(env, get(env, input, "envelope")); auto root = identity(env, get(env, input, "root"));
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+      if (!enrolledAcquisitionDescendant(envelope)) fail("unsafe-ancestry");
+#endif
       auto scan = beginAdmittedScan(envelope, root); closeScan(scan);
       auto value = std::make_shared<AdmittedRead>(); value->envelope = envelope; value->root = root;
       return wrap(env, value, admittedTag);
@@ -663,6 +698,29 @@ napi_value externalBootstrapOperation(napi_env env, napi_callback_info info) {
   }
 }
 #endif
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+napi_value externalPolicyInterval(napi_env env, napi_callback_info info) {
+  try {
+    size_t count = 3;
+    napi_value args[3];
+    check(napi_get_cb_info(env, info, &count, args, nullptr, nullptr));
+    if (count != 2) fail("unsafe-ancestry");
+    ActiveCall active;
+    const auto lease = unwrap<ExternalCatalogLock>(env, args[0], externalCatalogLockTag);
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+    return wrap(env, beginExternalCatalogAcquisitionInterval(lease, anchor(env, args[1])), intervalTag);
+#else
+    return wrap(env, beginExternalCatalogPolicyInterval(lease, anchor(env, args[1])), intervalTag);
+#endif
+  } catch (const Failure& error) {
+    napi_throw_error(env, nullptr, error.what());
+    return nullptr;
+  } catch (...) {
+    napi_throw_error(env, nullptr, "external-lock-unavailable");
+    return nullptr;
+  }
+}
+#endif
 napi_value initialize(napi_env env, napi_value exports) {
   put(env, exports, "nativeBoundaryVersion", number(env, 1));
   put(env, exports, "maximumFileOffset", number(env, maximumFileOffset()));
@@ -705,6 +763,16 @@ napi_value initialize(napi_env env, napi_value exports) {
   check(napi_create_function(env, "advanceExternalCatalogBootstrap", NAPI_AUTO_LENGTH, externalBootstrapOperation, reinterpret_cast<void*>(1), &advanceBootstrap));
   put(env, exports, "advanceExternalCatalogBootstrap", advanceBootstrap);
 #endif
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_POLICY_ACTIVE
+  napi_value policy;
+  check(napi_create_function(env, "beginExternalCatalogPolicyInterval", NAPI_AUTO_LENGTH, externalPolicyInterval, nullptr, &policy));
+  put(env, exports, "beginExternalCatalogPolicyInterval", policy);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+  napi_value acquisition;
+  check(napi_create_function(env, "beginExternalCatalogAcquisitionInterval", NAPI_AUTO_LENGTH, externalPolicyInterval, nullptr, &acquisition));
+  put(env, exports, "beginExternalCatalogAcquisitionInterval", acquisition);
 #endif
   check(napi_object_freeze(env, exports));
   return exports;

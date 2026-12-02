@@ -152,10 +152,10 @@
       "package.json": "d59f92e978848c9aad2c77175a4f02fa399d7b526e11861bc2e1b3c6eca071f2",
       "package-lock.json": "59d03f549c599f28cdbcb08142d371e453abe6e3257fc889c307368aba0ea394",
       "tsconfig.json": "7b398432abc5104e92985078c9ccb288fd8bf88d5805ff73e465bc202b6e6c3c",
-      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
+      "scripts/check-control-publication-imports.mjs": "c57e135490109fb40864cfff7d3bad6380d7979bdd85640f869555aa413fa5e5",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/build-control-publication-native.mjs": "1232c1f2bf50eb989be9611cdcc07df6b6b5df09e23944ba1630f46f7ba5a76a",
+      "scripts/build-control-publication-native.mjs": "c5fb615c4e746804fa69fa928b00460913d984186af3f4482920caa4dfa4160f",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
@@ -325,6 +325,16 @@
     "previousBindings": {
       "sha256": {
         "scripts/build-control-publication-native.mjs": "644d0b2076b96e154b21731090ff4c64d85864d569555183e528a9690a1a5c69"
+      }
+    },
+    "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."
+  },
+  "externalCatalogGeneratedGenesisApplicability": {
+    "productRevision": "b3006c454cdbe1d2b6a9dbd4258fbdb2b424a449",
+    "previousBindings": {
+      "sha256": {
+        "scripts/build-control-publication-native.mjs": "1232c1f2bf50eb989be9611cdcc07df6b6b5df09e23944ba1630f46f7ba5a76a",
+        "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2"
       }
     },
     "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."

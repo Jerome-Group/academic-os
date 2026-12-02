@@ -217,6 +217,20 @@ export const externalCatalogCases = [
     module: "ExternalCatalogSourceAdmission",
     failure: "NoUnpinnedPolicyEffects",
   },
+  {
+    name: "external-catalog-generated-genesis",
+    module: "ExternalCatalogGeneratedGenesis",
+  },
+  {
+    name: "external-catalog-generated-genesis-ignore-fence",
+    module: "ExternalCatalogGeneratedGenesis",
+    failure: "NoStaleGenesisEffects",
+  },
+  {
+    name: "external-catalog-generated-genesis-ignore-target",
+    module: "ExternalCatalogGeneratedGenesis",
+    failure: "NoForeignGenesisEffects",
+  },
 ];
 
 export async function runPublicationModelCases({

@@ -4,7 +4,7 @@
     "src/tasks/task-operation-journal-file.ts": "d5dae85e9e7d3538429ccb087dc07890c8c4856524c360faf7a98e4335830f7c",
     "src/tasks/task-execution.ts": "ef008d618e512dda38e929297d734adde394b6acc479af10f106ad0595db96a7",
     "src/tasks/task-execution-plan.ts": "a25ca8a96cb5d94c6929a605a942421d704a8d740226cbc5709cf6186bdf1822",
-    "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
+    "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
     "src/operations/run-operations-server.ts": "3f8c5cda250599d7072d3f748f4511858388bd3d1fe504a0aa83e4bca64f846f",
     "src/operations/task-plan-tools.ts": "664101a58ceb4623dafc00c3d2e9e40b5d479c964b71c8b7803b8c6cf9564d20",
     "src/operations/task-tools.ts": "4ceda5dc994c2cd2bcddb8fefa449bd20f53feb582150f5eb7fdc88c08efc7de",
@@ -23,7 +23,7 @@
     "src/tasks/task-operation-journal-file.ts": "2f02944e36ec44a11a5d50ab4cd72bca47a03ec6",
     "src/tasks/task-execution.ts": "3af4e867d820e42d7c1cc3516d481b9cc742f8e1",
     "src/tasks/task-execution-plan.ts": "892722c17181b88e49bf1e0790c7d3be9c4cda21",
-    "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748",
+    "src/journal-mutation-owner.ts": "64477873cea3e2636ee2aa946f0bb61e2a010c3a",
     "src/operations/run-operations-server.ts": "d11aa724af6bbb036b550c153c6f889a631d6908",
     "src/operations/task-plan-tools.ts": "720a1ae851a90e83fe61ae8602f59ce394757b92",
     "src/operations/task-tools.ts": "31b6c750a581dc176b560068504f47af861ad3f7",
@@ -39,5 +39,29 @@
     "test/support/fake-tasks-preload.ts": "194d64adb71b8fcd38374b4c951227cfcbb86780"
   },
   "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f",
-  "directSyncRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b"
+  "directSyncRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b",
+  "existingPublicationGateApplicability": {
+    "baseRevision": "8bb32a9a7dded922124beec985997f3614e161e9",
+    "productRevision": "7b9a16213203ca4348b48ede1d9e3bd367ee3f37",
+    "scope": "Default journal-owner option, with ordinary compiled workflow compatibility. Existing historical proof retains its original identity.",
+    "previousBindings": {
+      "sourceHashes": {
+        "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c"
+      },
+      "sourceBlobs": {
+        "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748"
+      }
+    },
+    "currentBindings": {
+      "sourceHashes": {
+        "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff"
+      },
+      "sourceBlobs": {
+        "src/journal-mutation-owner.ts": "64477873cea3e2636ee2aa946f0bb61e2a010c3a"
+      }
+    },
+    "guardedTargetedLogSha256": "d031c3f7216bfe038cf947678d4034ad9c79d87ac3296e9e16e0d31200db2ccf",
+    "guardedSeedResultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
+    "proofLimit": "Guarded runtime applicability only. The recorded historical verification identity stays separate."
+  }
 }

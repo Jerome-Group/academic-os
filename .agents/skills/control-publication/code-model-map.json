@@ -15,15 +15,15 @@
           "path": "src/controls-publication/owner.ts",
           "symbol": "withPublicationOwner",
           "symbolOccurrences": [58],
-          "sha256": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
-          "gitBlob": "b56c6ef3e4b1a97c99ed64fba48f43d464bb1995"
+          "sha256": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51",
+          "gitBlob": "755f1713cc53e6ccd977e4fa6143b0fac518d361"
         },
         {
           "path": "src/journal-mutation-owner.ts",
           "symbol": "withJournalMutationOwner",
-          "symbolOccurrences": [18],
-          "sha256": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
-          "gitBlob": "fbc9f9e1d244ad5048b9987ecef674ede6c81748"
+          "symbolOccurrences": [19],
+          "sha256": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
+          "gitBlob": "64477873cea3e2636ee2aa946f0bb61e2a010c3a"
         }
       ],
       "checkpoints": [
@@ -36,9 +36,9 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "holds the permanent account gate",
-          "symbolOccurrences": [437],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [587],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse STOP-held installer with generated contender and host contender. Read ledger before/after each refused contender. Reuse existing owner/gate/drain mutants, rather than adding another equivalent mutant.",
@@ -62,9 +62,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "requireRequestOwnership",
-          "symbolOccurrences": [20, 135],
-          "sha256": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
-          "gitBlob": "b56c6ef3e4b1a97c99ed64fba48f43d464bb1995"
+          "symbolOccurrences": [20, 136],
+          "sha256": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51",
+          "gitBlob": "755f1713cc53e6ccd977e4fa6143b0fac518d361"
         },
         {
           "path": "src/controls-publication/store.ts",
@@ -135,9 +135,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "validateMixedHistory",
-          "symbolOccurrences": [21, 124],
-          "sha256": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
-          "gitBlob": "b56c6ef3e4b1a97c99ed64fba48f43d464bb1995"
+          "symbolOccurrences": [21, 125],
+          "sha256": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51",
+          "gitBlob": "755f1713cc53e6ccd977e4fa6143b0fac518d361"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
@@ -164,9 +164,9 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "actual older release",
-          "symbolOccurrences": [302, 307],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [452, 457],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse canonical false-name and missing-move evidence corruption cases through exact retry and unrelated generated create. Corruption may preserve schemas and recompute chain. Require unchanged ledger and no effect marker.",
@@ -184,9 +184,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "completed",
-          "symbolOccurrences": [64, 117, 136, 138, 145],
-          "sha256": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
-          "gitBlob": "b56c6ef3e4b1a97c99ed64fba48f43d464bb1995"
+          "symbolOccurrences": [64, 118, 137, 139, 146],
+          "sha256": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51",
+          "gitBlob": "755f1713cc53e6ccd977e4fa6143b0fac518d361"
         },
         {
           "path": "src/controls-publication/native-source-policy.ts",
@@ -334,9 +334,9 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "equal-byte replacement",
-          "symbolOccurrences": [271],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [421],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Retain false same-parent raw name, valid historical archive, physically replaced same-byte selector and known immutable-generation reuse. Add scope/attempt/claim and move-observed reference mutations of retained rows only where not already covered.",
@@ -389,16 +389,16 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "installs, updates and retries",
-          "symbolOccurrences": [26],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [176],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         },
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "equal-byte replacement",
-          "symbolOccurrences": [271],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [421],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse wrong-old policy request and same-byte foreign predecessor. Add two fresh native callers with unchanged expected-old if final product profile lacks native race coverage; preserve existing generated no-crash schedule.",
@@ -514,9 +514,9 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "retries retained",
-          "symbolOccurrences": [163],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [313],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         },
         {
           "path": "test/controls-publication/native-policy-boundary.test.ts",
@@ -622,9 +622,9 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "exhausts exactly three attempts",
-          "symbolOccurrences": [227],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [377],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse one repeated and one unique large-history public journey once per full candidate/ordinary run. Add cheap final-source planner row-kind accounting and mutation near the real budget where starter fits but full suffix does not. Audit new location helper maps/arrays against unchanged allocation charges.",
@@ -643,8 +643,8 @@
           "path": "src/controls-publication/owner.ts",
           "symbol": "publicationRelease",
           "symbolOccurrences": [23, 80],
-          "sha256": "84596d8d9cfdd0874269ef4c0f4477f8f4ac0e9250131e9952f450da4135dbb7",
-          "gitBlob": "b56c6ef3e4b1a97c99ed64fba48f43d464bb1995"
+          "sha256": "4d4fe4618f55759ae3670cc9ac1b91b2bd16894962b727f1b69e702065ca7d51",
+          "gitBlob": "755f1713cc53e6ccd977e4fa6143b0fac518d361"
         },
         {
           "path": "src/controls-publication/release.ts",
@@ -784,9 +784,9 @@
         {
           "path": "test/controls-publication/native-policy.test.ts",
           "symbol": "refuses unavailable registration",
-          "symbolOccurrences": [100],
-          "sha256": "62d687d26fc33b19f775d4d4ed3bb4545bd7f0b82cb3afe3d0416baa238ef4ca",
-          "gitBlob": "2e5769e7d159e8f4f73558d6b136b68bf1fdb7a7"
+          "symbolOccurrences": [250],
+          "sha256": "befec5d61cc820af402cffa9b05efbd2a0e15ad9416ac2e5e28c0e0e372af5e8",
+          "gitBlob": "107f96b2bf3b309c788c4d3577e0c70144c4e2e1"
         }
       ],
       "needed": "Reuse actual negative-date identity and before/after/retry synthetic source fingerprints, owner failure schema/type usage, nofollow/overlap and ordinary CLI/MCP authority refusal. Preserve accepted acquisition Result separately from host-only error refinement.",

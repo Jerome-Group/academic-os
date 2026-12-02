@@ -153,10 +153,24 @@ try {
   const seedHashes = {};
   for (const file of seed.files)
     seedHashes[file] = hash(await readFile(join(root, file)));
+  const guardedSeed = seed.guardedRun;
+  const modelOnly = values["model-only"];
+  if (modelOnly)
+    assert.match(
+      guardedSeed?.productRevision ?? "",
+      /^[a-f0-9]{40}$/u,
+      "Active guarded Seed proof is required",
+    );
   assert.deepEqual(
     seedHashes,
-    seed.sourceHashes,
-    "Preserved seed source binding",
+    modelOnly
+      ? Object.fromEntries(
+          seed.files.map((file) => [file, guardedSeed.sourceHashes?.[file]]),
+        )
+      : seed.sourceHashes,
+    modelOnly
+      ? "Current guarded Seed applicability"
+      : "Historical Seed binding required for the complete publication proof",
   );
   result.product = {
     revision,
@@ -166,18 +180,33 @@ try {
       files: seed.files.length,
       syncRevision: seed.syncRevision,
       sourceHashes: seedHashes,
-      outcome: seed.directRepairAuthorityMaintenance
-        ? "updated-repair-applicability-only"
-        : "unchanged-applicability-only-not-publisher-proof",
+      ...(modelOnly
+        ? { guardedProductRevision: guardedSeed.productRevision }
+        : {}),
+      outcome: modelOnly
+        ? "current-guarded-applicability-only"
+        : seed.directRepairAuthorityMaintenance
+          ? "updated-repair-applicability-only"
+          : "unchanged-applicability-only-not-publisher-proof",
       directRepairAuthorityMaintenance: seed.directRepairAuthorityMaintenance,
     },
   };
-  result.sourceMap = await verifySourceMap({
-    root,
-    mapping: JSON.parse(
-      await readFile(join(directory, "code-model-map.json"), "utf8"),
-    ),
-  });
+  const mapping = JSON.parse(
+    await readFile(join(directory, "code-model-map.json"), "utf8"),
+  );
+  if (modelOnly) {
+    const { mutants, ...current } = mapping;
+    assert.ok(Array.isArray(mutants) && mutants.length > 0);
+    result.sourceMap = {
+      ...(await verifySourceMap({ root, mapping: current })),
+      historical: {
+        revision: mapping.productRevision,
+        verification: "not-run",
+      },
+    };
+  } else {
+    result.sourceMap = await verifySourceMap({ root, mapping });
+  }
   const verificationFiles = [
     "ControlPublication.tla",
     "normal.cfg",

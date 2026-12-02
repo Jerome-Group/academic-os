@@ -3,8 +3,8 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
-    "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
+    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
     "src/migration/module-yaml-retirement-plan.ts": "7f1208da62eed35bf1c0076c7a3fe8895cabd409",
@@ -34,6 +34,23 @@
       "evidenceSha256": {
         "guarded-yaml-separate-volume.log": "16979cad1524d34c23cd7761f627c9c8877f4fa566e08a735a357059bf145ebe"
       }
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "The new read-only route keeps the YAML retirement command and authority independent.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
+    },
+    "evidenceSha256": {
+      "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
+      "guarded-yaml.log": "702653e5c50c813b6d3e5121beabb8f914750d550b8fb688a78bec4cc8f01d77"
     }
   }
 }

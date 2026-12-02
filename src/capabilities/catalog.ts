@@ -438,6 +438,24 @@ export const cliCapabilities: Capability[] = [
       "Private unadmitted controller projection with exact plan and archive byte bindings. Curation events await source and artifact custody. Shared preferences require independent evidence.",
   },
   {
+    ...cli("migration project-historical-preferences", [], [], null, [
+      "test/migration/historical-preferences-projection-cli.test.ts",
+    ]),
+    implementation: "src/commands/migration-historical-preferences-command.ts",
+    invocation:
+      "node dist/src/cli.js migration project-historical-preferences --input <private-json> --input-sha256 <digest> --release-sha256 <digest> --acceptance-sha256 <digest> --governing-pin-sha256 <digest> --json",
+    prerequisites: [
+      "checked publication runtime and independently retained release digest",
+      "sealed isolated archive plan, acceptance, receipt and shared Preferences pin",
+      "independent governing pin SHA-256 and absent local overlay in the accepted archive",
+    ],
+    reads: [
+      "one private packet, current publication runtime closure and governing seed template",
+    ],
+    result:
+      "Private unadmitted Preferences and Evidence controls with SHA-256 versioning and exact retained and shared dependency bindings.",
+  },
+  {
     ...cli(
       "migration stage-textbook",
       ["private immutable staging bytes, intent and receipt"],

@@ -56,3 +56,15 @@ controller bytes under the retained plan digest and require the compiled command
 The model covers one request with five binary gate outcomes. It abstracts packet reads and
 release, acceptance, receipt, membership and schema validation. The compiled action checks
 supplied detached archive observations. Host qualification and publication remain separate.
+
+## Shared Preferences projection
+
+Follow the [shared Preferences journey](../verify/features/native-artifact-plan.md#historical-shared-preferences).
+Run `node --test dist/test/migration/historical-preferences-projection-cli.test.js`.
+Require deterministic control and dependency bytes, stale pin refusal, and refusal when the
+accepted archive contains an equivalent local overlay path.
+
+Run `HistoricalPreferencesProjection.tla` with `historical-preferences.cfg` and the
+matching view. The ignore-overlay configuration must violate `RequiresOverlayAbsence`.
+Replay with the guarded synthetic local overlay. The five-gate model abstracts byte and
+release checks, the closed archive, overlay path equivalence, and the closing read.

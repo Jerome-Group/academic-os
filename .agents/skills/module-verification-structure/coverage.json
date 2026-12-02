@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
-    "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
+    "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/controls/module-verification.ts": "a948ca287d09865ee75655fec25331052d4ccaa0",
     "src/module-verification/compile-command.ts": "0f845d15534a28af9bda55281e49ded074d00fb6",
     "src/module-verification/compile-tool.ts": "05d47126a0839e614d66cf5beb2b379170dd5236",
@@ -51,6 +51,21 @@
         "module-verification-structure-normal/tlc.log": "357b8bd5465675675c6a59981a61c1d71a03290773e4940a97f0b81fde6a46ae",
         "module-verification-structure-changed-kit/tlc.log": "51a128f1d686a030c020a3776baf13bc48ae05595d0be7d4d9f3405398e5b4cc"
       }
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "The protected CLI source and fresh exact release feed the compiled Contract 8 and Contract 9 structural consumer.",
+    "previousBindings": {
+      "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
+    },
+    "currentBindings": {
+      "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
+    },
+    "evidenceSha256": {
+      "guarded-compiler.log": "94390f54fbc0efe4048645a85d5632a3ae4b0ff4c8215eb367f1fa9e96a76d1c",
+      "module-verification-release.json": "e240868d79dd30358e78170c246e27edbca85724d48c2d03951e03ddbb196782"
     }
   }
 }

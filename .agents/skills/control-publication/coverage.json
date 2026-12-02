@@ -24,8 +24,8 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "a5b744fcb6067b5397e6e660fe99af96e25dabe99c1de0f639867fbed722d03a",
-    "src/cli.ts": "ae9bb99269658b6725b45181d508672db84e7104d49b81bd4ada36dfe69ccd62",
+    "src/capabilities/catalog.ts": "cdefb4c9a13c4488d8747d335265a5c16c2132ded121d26fbffcf234f7ed4dd0",
+    "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
     "src/conformance/control-document.ts": "e0c95fec7272f92bc0d54e12f88f1e55c42e82e63e33991584fa59b2bbe7a81f",
@@ -1110,6 +1110,23 @@
     "evidenceSha256": {
       "guarded-core.log": "828f51d8d7a2417b33465e966722693a941afdecfb165bf6cbf77cfc3c7ea7e1",
       "guarded-contract8-replay.json": "9b164c03b74e616c2bed1470c3a879cd0a2bf321ec3c2691dc578fd48952fdcb"
+    }
+  },
+  "historicalPreferencesApplicability": {
+    "baseRevision": "409a2f7ee47e3046444ea7c248a711a83a89229d",
+    "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
+    "classification": "The dispatcher adds a read-only Preferences projection. Existing publication commands and mutation ownership retain their routes.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "a5b744fcb6067b5397e6e660fe99af96e25dabe99c1de0f639867fbed722d03a",
+      "src/cli.ts": "ae9bb99269658b6725b45181d508672db84e7104d49b81bd4ada36dfe69ccd62"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "cdefb4c9a13c4488d8747d335265a5c16c2132ded121d26fbffcf234f7ed4dd0",
+      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29"
+    },
+    "evidenceSha256": {
+      "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
+      "publication-release.json": "eaf85a73c37c327f56697bfb1581e6c1c5e3ee1ceba6d4b63e0b39639d068b6e"
     }
   }
 }

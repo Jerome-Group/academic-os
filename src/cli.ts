@@ -119,6 +119,14 @@ try {
     await runMigrationHistoricalControllersCommand(arguments_.slice(1));
   } else if (
     arguments_[0] === "migration" &&
+    arguments_[1] === "project-historical-preferences"
+  ) {
+    const { runMigrationHistoricalPreferencesCommand } = await import(
+      "./commands/migration-historical-preferences-command.js"
+    );
+    await runMigrationHistoricalPreferencesCommand(arguments_.slice(1));
+  } else if (
+    arguments_[0] === "migration" &&
     arguments_[1] === "stage-textbook"
   ) {
     await runMigrationStageTextbookCommand(arguments_.slice(1), json);

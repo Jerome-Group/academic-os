@@ -1587,6 +1587,35 @@ export function capabilityIndex() {
         "Uses the ordinary bounded native source service with an installer-fixed request.",
     });
   }
+  for (const action of [
+    "plan-enrolled-generated-candidate",
+    "create-enrolled-generated-candidate",
+    "inspect-enrolled-generated-candidate",
+  ] as const) {
+    const mutates = action === "create-enrolled-generated-candidate";
+    actions.push({
+      id: `controls ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/publication.mjs ${action}`,
+      prerequisites: [
+        "separate installed generated candidate role",
+        "attested external catalog and exact admitted source and ledger prefix",
+        "fixed generated identity and request",
+      ],
+      reads: ["held native source receipt and physical candidate claims"],
+      writes: mutates
+        ? ["one empty generated candidate and its ordinary ownership records"]
+        : [],
+      riskFlags: mutates ? ["writes-private-generated-scaffold"] : [],
+      preview: mutates ? "controls plan-enrolled-generated-candidate" : null,
+      implementation:
+        "src/controls-publication/enrolled-generated-candidate.ts",
+      tests: ["test/controls-publication/external-catalog.test.ts"],
+      status: "supported",
+      health: "not-observed",
+      result: "Uses ordinary generated genesis under the enrolled owner.",
+    });
+  }
   actions.push({
     id: "controls publication standalone",
     surface: "script",

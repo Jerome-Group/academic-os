@@ -6,9 +6,9 @@ import type {
   GeneratedCandidateAdmission,
   ModuleAggregate,
 } from "./generated/publication-contract-1.js";
+import { reserveCandidateCompletion } from "./generated-completion.js";
 import { requireInputBytes } from "./limits.js";
 import type { DirectoryHandle } from "./native-contract.js";
-import { reserveCandidateCompletion } from "./generated-completion.js";
 import { nativeValue, type PublicationStore, sameObject } from "./store.js";
 
 export type Candidate = {
@@ -73,13 +73,24 @@ export function bootstrapCatalog(store: PublicationStore): void {
     store.directory(store.namespace, name, "bootstrap", "bootstrap");
 }
 
+type CandidateCreateInput = {
+  requestId: string;
+  identityBytes: Uint8Array;
+  releaseDigest: string;
+};
+
+export function candidateBinding(input: CandidateCreateInput) {
+  return {
+    requestId: input.requestId,
+    identityBytes: freezeBytes(input.identityBytes),
+    releaseDigest: input.releaseDigest,
+    effect: "private-generated-controls/1" as const,
+  };
+}
+
 export function completedCandidate(
   store: PublicationStore,
-  input: {
-    requestId: string;
-    identityBytes: Uint8Array;
-    releaseDigest: string;
-  },
+  input: CandidateCreateInput,
 ): GeneratedCandidateAdmission | undefined {
   const reservation = store
     .records()
@@ -89,12 +100,7 @@ export function completedCandidate(
         record.binding.requestId === input.requestId,
     );
   if (!reservation) return undefined;
-  const binding = {
-    requestId: input.requestId,
-    identityBytes: freezeBytes(input.identityBytes),
-    releaseDigest: input.releaseDigest,
-    effect: "private-generated-controls/1" as const,
-  };
+  const binding = candidateBinding(input);
   if (digest(reservation.binding) !== digest(binding))
     refuse("request-conflict", "Create request identity was rebound.");
   const admitted = store
@@ -116,21 +122,12 @@ export function completedCandidate(
 
 export function createCandidate(
   store: PublicationStore,
-  input: {
-    requestId: string;
-    identityBytes: Uint8Array;
-    releaseDigest: string;
-  },
+  input: CandidateCreateInput,
 ): GeneratedCandidateAdmission {
   requireInputBytes(input.identityBytes);
   const identity = decodeIdentity(input.identityBytes);
   const aggregate = moduleAggregate(identity);
-  const binding = {
-    requestId: input.requestId,
-    identityBytes: freezeBytes(input.identityBytes),
-    releaseDigest: input.releaseDigest,
-    effect: "private-generated-controls/1" as const,
-  };
+  const binding = candidateBinding(input);
   const bindingDigest = digest(binding);
   const candidateId = `candidate-${bindingDigest}`;
   const existing = store

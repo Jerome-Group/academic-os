@@ -34,15 +34,18 @@ void requireSqlite(int status) {
   if (status != SQLITE_OK) fail("external-lock-unavailable");
 }
 #ifdef AOS_PUBLICATION_CATALOG_BOOTSTRAP
-std::string sha256Hex(const void* bytes, size_t length) {
-  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-  CC_SHA256(bytes, static_cast<CC_LONG>(length), digest);
+std::string digestHex(const unsigned char (&digest)[CC_SHA256_DIGEST_LENGTH]) {
   std::string hex;
   for (const auto byte : digest) {
     hex += "0123456789abcdef"[byte >> 4];
     hex += "0123456789abcdef"[byte & 15];
   }
   return hex;
+}
+std::string sha256Hex(const void* bytes, size_t length) {
+  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256(bytes, static_cast<CC_LONG>(length), digest);
+  return digestHex(digest);
 }
 #endif
 }
@@ -296,7 +299,7 @@ std::string bootstrapMetadataSeal(const ExternalBootstrapLayout& layout) {
   for (const auto& handle : {layout.ledger, layout.nameSpace}) {
     const auto observed = guard(handle);
     const auto& value = observed.stat;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
     const auto links = handle == layout.nameSpace ? AOS_PUBLICATION_CATALOG_POLICY_NAMESPACE_INITIAL_LINKS
       : std::to_string(value.st_nlink);
 #else
@@ -319,7 +322,9 @@ void requireExternalCatalogPolicyPrefix(const std::shared_ptr<Handle>& ledger) {
   const size_t size = checkedLength(guard(ledger).stat.st_size);
   constexpr size_t starterSize = AOS_PUBLICATION_CATALOG_POLICY_STARTER_BYTES;
   if (size < starterSize) fail("identity-changed");
-#if defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS)
+  if (size < AOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES) fail("identity-changed");
+#elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
 #ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
   if (size < AOS_PUBLICATION_CATALOG_POLICY_LEDGER_BYTES) fail("identity-changed");
 #else
@@ -342,6 +347,47 @@ void requireExternalCatalogPolicyPrefix(const std::shared_ptr<Handle>& ledger) {
   if (sha256Hex(prefix.data(), prefix.size()) != AOS_PUBLICATION_CATALOG_POLICY_STARTER)
     fail("identity-changed");
 #endif
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+  const auto retained = startLedgerRead(ledger);
+  CC_SHA256_CTX hash;
+  CC_SHA256_Init(&hash);
+  constexpr size_t length = AOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES;
+  size_t events = 0;
+  for (size_t offset = 0; offset < length;) {
+    const auto window = readLedgerWindow(retained, ledger, offset);
+    const auto count = std::min(window.size(), length - offset);
+    if (count == 0 || (offset + count == length && window[count - 1] != '\n'))
+      fail("identity-changed");
+    events += std::count(window.begin(), window.begin() + count, '\n');
+    CC_SHA256_Update(&hash, window.data(), static_cast<CC_LONG>(count));
+    offset += count;
+  }
+  unsigned char actual[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256_Final(actual, &hash);
+  if (events != AOS_PUBLICATION_CATALOG_NATIVE_LEDGER_EVENTS ||
+      digestHex(actual) != AOS_PUBLICATION_CATALOG_NATIVE_LEDGER)
+    fail("identity-changed");
+#endif
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+std::string enrolledGenesisCandidate(const std::string& releaseDigest) {
+  const auto runtime = privateDirectory(AOS_PUBLICATION_CATALOG_RUNTIME);
+  if (runtime->object.inode != AOS_PUBLICATION_CATALOG_RUNTIME_INODE ||
+      runtime->object.birth != AOS_PUBLICATION_CATALOG_RUNTIME_BIRTH ||
+      runtime->object.volume != AOS_PUBLICATION_CATALOG_VOLUME)
+    fail("identity-changed");
+  const auto manifest = openChild(runtime, "release.json", false, false);
+  if (manifest->object.inode != AOS_PUBLICATION_CATALOG_GENESIS_RELEASE_INODE ||
+      manifest->object.birth != AOS_PUBLICATION_CATALOG_GENESIS_RELEASE_BIRTH ||
+      manifest->object.volume != AOS_PUBLICATION_CATALOG_VOLUME)
+    fail("identity-changed");
+  const auto bytes = readExact(manifest, 1024 * 1024,
+      checkedLength(guard(manifest).stat.st_size));
+  if (releaseDigest != sha256Hex(bytes.data(), bytes.size())) fail("identity-changed");
+  const auto binding = AOS_PUBLICATION_CATALOG_GENESIS_BINDING_PREFIX +
+      releaseDigest + AOS_PUBLICATION_CATALOG_GENESIS_BINDING_SUFFIX;
+  return "candidate-" + sha256Hex(binding.data(), binding.size());
 }
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256

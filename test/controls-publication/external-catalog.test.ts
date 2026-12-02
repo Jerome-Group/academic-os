@@ -80,6 +80,27 @@ it("refuses enrolled native-source actions in an ordinary release", {
   }
 });
 
+it("refuses enrolled generated candidate actions in an ordinary release", {
+  skip: process.platform !== "darwin",
+}, () => {
+  for (const action of [
+    "plan-enrolled-generated-candidate",
+    "create-enrolled-generated-candidate",
+    "inspect-enrolled-generated-candidate",
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      ["dist/src/cli.js", "controls", action],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      kind: "refused",
+      code: "no-external-catalog-enrollment",
+    });
+  }
+});
+
 it("refuses either enrolled root inside or around the build checkout", {
   skip: process.platform !== "darwin",
 }, (t) => {
@@ -160,4 +181,66 @@ it("refuses either enrolled root inside or around the build checkout", {
     requireRefusal(separate, aliasedInner, invalid);
     t.diagnostic("Alternate checkout spelling refused for both roles.");
   }
+});
+
+it("leaves a wrong genesis standalone output empty", {
+  skip: process.platform !== "darwin",
+}, (t) => {
+  const scope = mkdtempSync(
+    join(realpathSync.native(tmpdir()), "genesis-installation-"),
+  );
+  t.after(() => rmSync(scope, { recursive: true }));
+  const catalog = join(scope, "catalog");
+  const runtime = join(scope, "registered-runtime");
+  const output = join(scope, "wrong-output");
+  for (const path of [catalog, runtime, output])
+    mkdirSync(path, { mode: 0o700 });
+  const input = join(scope, "enrollment.json");
+  const owner = "53eec2c5-c848-411f-8130-8e981fe65c84";
+  const seal = "0".repeat(64);
+  writeFileSync(
+    input,
+    JSON.stringify({
+      version: 1,
+      catalog,
+      runtime,
+      mount: scope,
+      backingMount: scope,
+      image: input,
+      account: owner,
+      host: owner,
+      volume: owner,
+      backingVolume: owner,
+      starterSha256: seal,
+      starterBytes: 1,
+      metadataSha256: seal,
+      recipe: {},
+      registrationDigest: seal,
+      policyGenerationSha256: seal,
+      nativeLedgerSha256: seal,
+      nativeLedgerBytes: 2,
+      nativeLedgerEvents: 1,
+      namespaceInitialLinks: 2,
+      genesis: {},
+    }),
+    { mode: 0o600 },
+  );
+  const result = spawnSync(
+    process.execPath,
+    [
+      "scripts/build-control-publication-standalone.mjs",
+      output,
+      "--catalog-genesis-enrollment",
+      input,
+    ],
+    { encoding: "utf8", timeout: 30_000 },
+  );
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /requires separated installation, catalog and input roots/u,
+  );
+  assert.deepEqual(readdirSync(output), []);
+  assert.deepEqual(readdirSync(runtime), []);
+  assert.deepEqual(readdirSync(catalog), []);
 });

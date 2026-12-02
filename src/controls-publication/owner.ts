@@ -473,6 +473,73 @@ export function enrolledAcquisitionOwner(
     ownerResult(() => runEnrolledAcquisitionOwner(input, authority));
 }
 
+export function withEnrolledGenesisOwner<T>(
+  input: OwnerInput<T>,
+  scope: {
+    binding: PublicationNative;
+    lease: ExternalCatalogLock;
+    enrollment: Record<string, unknown>;
+    releaseDigest: string;
+    validateScope(store: PublicationStore): void;
+  },
+) {
+  return ownerResult(() => {
+    const { binding, lease, enrollment, releaseDigest } = scope;
+    if (
+      binding !== nativeValue(loadPublicationNative()) ||
+      !("externalCatalogEnrollment" in binding) ||
+      typeof binding.externalCatalogEnrollment !== "string" ||
+      digest(JSON.parse(binding.externalCatalogEnrollment)) !==
+        digest(enrollment) ||
+      enrollment.runtime !== runtimeDirectory ||
+      enrollment.role !== "genesis" ||
+      !isRecord(enrollment.genesis) ||
+      enrollment.genesis.requestId !== input.requestId ||
+      input.context.exclusionPaths.length ||
+      input.bootstrap ||
+      input.family ||
+      input.prepare ||
+      input.requestKind !== "candidate-reserved" ||
+      !binding.observeExternalCatalogBootstrap ||
+      !binding.beginExternalCatalogGenesisInterval ||
+      binding.beginExternalCatalogAcquisitionInterval ||
+      binding.beginExternalCatalogPolicyInterval ||
+      binding.advanceExternalCatalogBootstrap
+    )
+      refuse(
+        "unsafe-namespace",
+        "The exact installed generated scope differs.",
+      );
+    const { anchor } = binding.observeExternalCatalogBootstrap(lease);
+    let store: PublicationStore | undefined;
+    try {
+      const exclusions = nativeValue(
+        binding.observeExclusionRoots({
+          anchor,
+          requiredRepositoryAndSourcePaths: [Buffer.from(runtimeDirectory)],
+        }),
+      );
+      const interval = input.mutate
+        ? binding.beginExternalCatalogGenesisInterval(
+            lease,
+            anchor,
+            releaseDigest,
+          )
+        : null;
+      store = new PublicationStore(binding, anchor, exclusions, interval);
+      return runHeldStore(
+        input,
+        store,
+        releaseDigest,
+        false,
+        scope.validateScope,
+      ).value;
+    } finally {
+      if (!store) nativeValue(binding.close(anchor.directory));
+    }
+  });
+}
+
 function runEnrolledAcquisitionOwner<T>(
   input: OwnerInput<T>,
   authority: EnrolledAcquisitionOwner,

@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { constants } from "node:fs";
 import {
   chmod,
   copyFile,
   mkdir,
+  open,
   readdir,
   readFile,
   writeFile,
@@ -11,6 +13,7 @@ import {
 import { createRequire } from "node:module";
 import { isAbsolute, join, resolve } from "node:path";
 import { build } from "esbuild";
+import { encodePublication } from "../dist/src/controls-publication/codec.js";
 import { writeRuntimeIntegrity } from "./build-control-publication-integrity.mjs";
 
 const [output, option, enrollment, ...extra] = process.argv.slice(2);
@@ -22,6 +25,7 @@ const catalogOptions = new Set([
   "--catalog-policy-enrollment",
   "--catalog-acquisition-plan-enrollment",
   "--catalog-acquisition-enrollment",
+  "--catalog-genesis-enrollment",
 ]);
 if (
   !output ||
@@ -77,6 +81,7 @@ if (process.platform === "darwin") {
 }
 const nativeOutput = join(output, "native", "publication-native.node");
 let releaseBytes;
+let generatedReleaseIdentity;
 if (enrollment !== undefined) {
   const result = spawnSync(
     process.execPath,
@@ -95,6 +100,12 @@ if (enrollment !== undefined) {
         result.stderr ??
         "External catalog native compilation failed.",
     );
+  if (option === "--catalog-genesis-enrollment") {
+    const compiled = JSON.parse(result.stdout);
+    if (compiled.output !== nativeOutput || !compiled.generatedReleaseIdentity)
+      throw new Error("Genesis installation lacks its exact release custody.");
+    generatedReleaseIdentity = compiled.generatedReleaseIdentity;
+  }
   const native = createRequire(import.meta.url)(nativeOutput);
   if (
     native.buildKind !== "production" ||
@@ -108,17 +119,23 @@ if (enrollment !== undefined) {
           (option === "--catalog-policy-enrollment") ||
         (typeof native.beginExternalCatalogAcquisitionInterval ===
           "function") !==
-          (option === "--catalog-acquisition-enrollment"))
+          (option === "--catalog-acquisition-enrollment") ||
+        (typeof native.beginExternalCatalogGenesisInterval === "function") !==
+          (option === "--catalog-genesis-enrollment"))
   )
     throw new Error(
       "External catalog native bindings differ from the installer role.",
     );
-  releaseBytes = JSON.stringify({
+  const enrolledManifest = {
     ...manifest,
     nativeDigest: createHash("sha256")
       .update(await readFile(nativeOutput))
       .digest("hex"),
-  });
+  };
+  releaseBytes =
+    option === "--catalog-genesis-enrollment"
+      ? encodePublication(enrolledManifest)
+      : JSON.stringify(enrolledManifest);
 } else {
   releaseBytes = await readFile("dist/src/controls-publication/release.json");
 }
@@ -163,7 +180,34 @@ for (const name of [
     resolve("dist/src/controls-publication/native", name),
     join(output, "native", name),
   );
-await writeFile(join(output, "release.json"), releaseBytes);
+const releasePath = join(output, "release.json");
+if (generatedReleaseIdentity) {
+  const file = await open(
+    releasePath,
+    constants.O_WRONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const observed = await file.stat({ bigint: true });
+    if (
+      !observed.isFile() ||
+      observed.uid !== BigInt(process.getuid()) ||
+      observed.nlink !== 1n ||
+      observed.size !== 0n ||
+      (observed.mode & 0o7777n) !== 0o600n ||
+      observed.dev.toString() !== generatedReleaseIdentity.device ||
+      observed.ino.toString() !== generatedReleaseIdentity.inode ||
+      observed.birthtimeNs.toString() !== generatedReleaseIdentity.birthNs
+    )
+      throw new Error(
+        "Genesis release custody differs after native compilation.",
+      );
+    await file.writeFile(releaseBytes);
+  } finally {
+    await file.close();
+  }
+} else {
+  await writeFile(releasePath, releaseBytes);
+}
 await copyFile("package-lock.json", join(output, "package-lock.json"));
 if (process.platform === "darwin") {
   for (const [source, target] of [

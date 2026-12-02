@@ -28,6 +28,20 @@ const adapters = new Map([
     "scripts/build-control-publication-release.mjs",
     "src/controls-publication/codec",
   ],
+  [
+    "scripts/build-control-publication-standalone.mjs",
+    "src/controls-publication/codec",
+  ],
+  [
+    "scripts/build-control-publication-native.mjs",
+    [
+      "src/controls-publication/bundle",
+      "src/controls-publication/candidate",
+      "src/controls-publication/codec",
+      "src/controls-publication/host-deployment-inputs",
+      "src/controls-publication/schema",
+    ],
+  ],
 ]);
 
 function violations(importer, imports) {

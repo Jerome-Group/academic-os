@@ -74,15 +74,18 @@ struct Anchor {
   std::weak_ptr<ExternalCatalogLock> acquisitionLease;
 #endif
 };
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
 class ExternalCatalogLock;
 #endif
 struct Interval {
   std::shared_ptr<Anchor> anchor;
   bool active = true;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
   std::shared_ptr<ExternalCatalogLock> policyLease;
   Identity policyLedger, policyNamespace;
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+  std::string genesisCandidate;
 #endif
 };
 struct LedgerReadSnapshot {

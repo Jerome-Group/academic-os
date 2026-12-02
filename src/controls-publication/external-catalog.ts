@@ -130,11 +130,13 @@ export type ExternalCatalogRole =
   | "policy-plan"
   | "policy"
   | "acquisition-plan"
-  | "acquisition";
+  | "acquisition"
+  | "genesis";
 
 export async function inspectExternalCatalog(
   role: ExternalCatalogRole,
   inspect = false,
+  genesisAction: "plan" | "create" | "inspect" = "plan",
 ) {
   try {
     const releaseSha256 = await publicationRelease();
@@ -172,6 +174,20 @@ export async function inspectExternalCatalog(
       const lock = binding.acquireExternalCatalogLock();
       try {
         await requireBackedImage(enrollment);
+        if (role === "genesis") {
+          const { runEnrolledGeneratedCandidate } = await import(
+            "./enrolled-generated-candidate.js"
+          );
+          const result = await runEnrolledGeneratedCandidate({
+            binding,
+            lease: lock,
+            enrollment,
+            releaseDigest: releaseSha256,
+            action: genesisAction,
+          });
+          await requireBackedImage(enrollment);
+          return result;
+        }
         if (role === "acquisition-plan" || role === "acquisition") {
           const { planEnrolledNativeSource } = await import(
             "./enrolled-native-plan.js"

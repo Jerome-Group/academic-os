@@ -34,6 +34,7 @@ for (let i = 0; i < args.length; i += 2) {
       "--catalog-policy-enrollment",
       "--catalog-acquisition-plan-enrollment",
       "--catalog-acquisition-enrollment",
+      "--catalog-genesis-enrollment",
       "--output",
       "--headers",
     ].includes(key) ||
@@ -118,6 +119,7 @@ const selectedCatalogRoles = [
   ["policy", "--catalog-policy-enrollment"],
   ["acquisition-plan", "--catalog-acquisition-plan-enrollment"],
   ["acquisition", "--catalog-acquisition-enrollment"],
+  ["genesis", "--catalog-genesis-enrollment"],
 ].filter(([, option]) => options.has(option));
 if (selectedCatalogRoles.length > 1)
   throw new Error("Choose one distinct external catalog role.");
@@ -126,8 +128,13 @@ const catalogEnrollment = options.get(enrollmentOption);
 const bootstrap = catalogRole === "bootstrap";
 const acquisitionWriter = catalogRole === "acquisition";
 const acquisitionRole = catalogRole === "acquisition-plan" || acquisitionWriter;
+const genesis = catalogRole === "genesis";
+let generatedReleaseIdentity;
 const policy =
-  catalogRole === "policy" || catalogRole === "policy-plan" || acquisitionRole;
+  catalogRole === "policy" ||
+  catalogRole === "policy-plan" ||
+  acquisitionRole ||
+  genesis;
 const policyWriter = catalogRole === "policy";
 const needsLock = bootstrap || catalogRole === "bootstrap-plan" || policy;
 if (catalogEnrollment !== undefined) {
@@ -191,6 +198,12 @@ if (catalogEnrollment !== undefined) {
       "policyGenerationSha256",
       "policyLedgerSha256",
     );
+  if (genesis)
+    seals.push(
+      "registrationDigest",
+      "policyGenerationSha256",
+      "nativeLedgerSha256",
+    );
   if (
     typeof enrollment !== "object" ||
     enrollment === null ||
@@ -200,7 +213,8 @@ if (catalogEnrollment !== undefined) {
         1 +
         seals.length +
         (policy ? 2 : 0) +
-        (acquisitionRole ? 2 : 0) ||
+        (acquisitionRole ? 2 : 0) +
+        (genesis ? 4 : 0) ||
     seals.some(
       (key) =>
         typeof enrollment[key] !== "string" ||
@@ -218,6 +232,17 @@ if (catalogEnrollment !== undefined) {
         enrollment.policyLedgerBytes > 256 * 1024 ||
         !Number.isSafeInteger(enrollment.namespaceInitialLinks) ||
         enrollment.namespaceInitialLinks < 1)) ||
+    (genesis &&
+      (!Number.isSafeInteger(enrollment.nativeLedgerBytes) ||
+        enrollment.nativeLedgerBytes <= enrollment.starterBytes ||
+        enrollment.nativeLedgerBytes > 16 * 1024 * 1024 ||
+        !Number.isSafeInteger(enrollment.nativeLedgerEvents) ||
+        enrollment.nativeLedgerEvents < 1 ||
+        enrollment.nativeLedgerEvents > enrollment.nativeLedgerBytes ||
+        !Number.isSafeInteger(enrollment.namespaceInitialLinks) ||
+        enrollment.namespaceInitialLinks < 1 ||
+        !enrollment.genesis ||
+        typeof enrollment.genesis !== "object")) ||
     enrollment.version !== 1 ||
     paths.some(
       (key) =>
@@ -400,13 +425,16 @@ if (catalogEnrollment !== undefined) {
       ledger.nlink !== 1n ||
       ledger.size !==
         BigInt(
-          acquisitionRole
-            ? enrollment.policyLedgerBytes
-            : policy
-              ? enrollment.starterBytes
-              : 0,
+          genesis
+            ? enrollment.nativeLedgerBytes
+            : acquisitionRole
+              ? enrollment.policyLedgerBytes
+              : policy
+                ? enrollment.starterBytes
+                : 0,
         ) ||
       (!acquisitionRole &&
+        !genesis &&
         readdirSync(join(enrollment.catalog, "academic-os-control-publication"))
           .length)
     )
@@ -420,9 +448,10 @@ if (catalogEnrollment !== undefined) {
       NAMESPACE_INODE: namespace.ino.toString(),
       NAMESPACE_BIRTH: namespace.birthtimeNs.toString(),
       ...(policy && {
-        POLICY_NAMESPACE_INITIAL_LINKS: acquisitionRole
-          ? String(enrollment.namespaceInitialLinks)
-          : namespace.nlink.toString(),
+        POLICY_NAMESPACE_INITIAL_LINKS:
+          acquisitionRole || genesis
+            ? String(enrollment.namespaceInitialLinks)
+            : namespace.nlink.toString(),
       }),
       ...(!bootstrap
         ? {}
@@ -476,6 +505,104 @@ if (catalogEnrollment !== undefined) {
     Object.assign(pins, {
       SQLITE_SOURCE: sqlite.source,
       SQLITE_LIBRARY: sqlite.library,
+    });
+  }
+  if (genesis) {
+    const input = enrollment.genesis;
+    const { canonicalBase64, encodePublication } = await import(
+      "../dist/src/controls-publication/codec.js"
+    );
+    const { candidateBinding } = await import(
+      "../dist/src/controls-publication/candidate.js"
+    );
+    const { decodeIdentity } = await import(
+      "../dist/src/controls-publication/bundle.js"
+    );
+    const { validateCreateInput, validateHostRegistrationInput } = await import(
+      "../dist/src/controls-publication/schema.js"
+    );
+    const { locator } = await import(
+      "../dist/src/controls-publication/host-deployment-inputs.js"
+    );
+    const registration = enrollment.recipe.registration;
+    if (
+      !validateHostRegistrationInput(registration) ||
+      registration.configurations.length !== 1 ||
+      Object.keys(input).length !== 5 ||
+      typeof input.identityBase64 !== "string" ||
+      !canonicalBase64(input.identityBase64) ||
+      !validateCreateInput({
+        requestId: input.requestId,
+        identityBytesBase64: input.identityBase64,
+      }) ||
+      !/^native-[a-f0-9]{64}$/u.test(input.sourceCandidateId) ||
+      !/^[a-f0-9]{64}$/u.test(input.sourceAdmissionSha256) ||
+      !/^[a-f0-9]{64}$/u.test(input.sourceReceiptSha256)
+    )
+      throw new Error("Invalid fixed generated candidate enrollment.");
+    const [configuration] = registration.configurations;
+    locator(configuration);
+    const identityBytes = Buffer.from(input.identityBase64, "base64");
+    decodeIdentity(identityBytes);
+    const sentinel = "!".repeat(64);
+    const template = Buffer.from(
+      encodePublication(
+        candidateBinding({
+          requestId: input.requestId,
+          identityBytes,
+          releaseDigest: sentinel,
+        }),
+      ),
+    ).toString();
+    const pieces = template.split(sentinel);
+    if (pieces.length !== 2)
+      throw new Error("Invalid generated candidate binding.");
+    if (readdirSync(enrollment.runtime).length !== 0)
+      throw new Error("Genesis enrollment requires an empty installation.");
+    const manifestFd = openSync(
+      join(enrollment.runtime, "release.json"),
+      constants.O_WRONLY |
+        constants.O_CREAT |
+        constants.O_EXCL |
+        constants.O_NOFOLLOW,
+      0o600,
+    );
+    let manifest;
+    try {
+      manifest = fstatSync(manifestFd, { bigint: true });
+      const installed = lstatSync(enrollment.runtime, { bigint: true });
+      if (
+        !manifest.isFile() ||
+        manifest.uid !== catalog.uid ||
+        manifest.dev !== catalog.dev ||
+        manifest.nlink !== 1n ||
+        (manifest.mode & 0o7777n) !== 0o600n ||
+        manifest.size !== 0n ||
+        installed.ino !== runtime.ino ||
+        installed.birthtimeNs !== runtime.birthtimeNs ||
+        installed.dev !== runtime.dev
+      )
+        throw new Error("Genesis installer release custody differs.");
+    } finally {
+      closeSync(manifestFd);
+    }
+    generatedReleaseIdentity = {
+      device: manifest.dev.toString(),
+      inode: manifest.ino.toString(),
+      birthNs: manifest.birthtimeNs.toString(),
+    };
+    flags.push(
+      "-DAOS_PUBLICATION_CATALOG_GENESIS",
+      `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES=${enrollment.nativeLedgerBytes}`,
+      `-DAOS_PUBLICATION_CATALOG_NATIVE_LEDGER_EVENTS=${enrollment.nativeLedgerEvents}`,
+    );
+    Object.assign(pins, {
+      NATIVE_LEDGER: enrollment.nativeLedgerSha256,
+      GENESIS_BINDING_PREFIX: pieces[0],
+      GENESIS_DEPLOYMENT_LOCATOR: configuration,
+      GENESIS_BINDING_SUFFIX: pieces[1],
+      GENESIS_RELEASE_INODE: manifest.ino.toString(),
+      GENESIS_RELEASE_BIRTH: manifest.birthtimeNs.toString(),
     });
   }
   flags.push(
@@ -550,4 +677,6 @@ try {
 } finally {
   rmSync(scanTemporary, { recursive: true, force: true });
 }
-process.stdout.write(`${output}\n`);
+process.stdout.write(
+  `${generatedReleaseIdentity ? JSON.stringify({ output, generatedReleaseIdentity }) : output}\n`,
+);

@@ -27,6 +27,15 @@ Public fixture loaders are separate from the production native loader. The relea
 | CLI, MCP, extracted standalone | `command.ts`, `tools.ts`, `standalone.ts`, Operations dispatcher and package builders | Existing compiled public journey publishes CLI A/MCP B, reads extracted standalone current B/pinned A and checks exact retained-original/preferences bytes. |
 
 All source names above are relative to `src/controls-publication` unless a different root is named.
+
+Enrolled generated genesis uses the ordinary candidate reservation, stage
+claim and exclusive promotion. `enrolled-generated-candidate.ts` joins the
+admitted source, the replay suffix and the current owned target under the
+attested gate. `native/catalog-lock.cc` checks the exact prefix byte digest and
+event count. The external genesis model bounds one fixed request and one
+physical target. Its omission controls separate stale source or ledger scope
+from foreign occupation. The installed-role fixture supplies physical refusal,
+interruption, recovery and cold replay evidence.
 Runtime `coverage` connects each observed operation/edge/record kind to the matching interrupted/recovered schedule.
 Guards and syscalls have different edge names. A stopped syscall-edge marker is an actual compiled native observation, not a textual source match.
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "ed971eea1af4ef0e50e4d2f61f9504fcc19af513",
+    "src/capabilities/catalog.ts": "6d867fe7fecf6f14a4cbc28d9831e7bd4c29dc9a",
     "src/capabilities/command.ts": "d38344cac4b296b76258ffb1e23d0571fa831280",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
-    "src/controls-publication/command.ts": "8cb88e1f3335ce30983f0bbe41439f1aa500a342"
+    "src/controls-publication/command.ts": "87a28d3b7611d7c5806b5decc9a2fb5b1c2c2415"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",

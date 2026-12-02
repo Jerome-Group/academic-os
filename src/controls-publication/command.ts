@@ -18,6 +18,9 @@ const externalCatalogActions = new Map<string, ExternalCatalogRole>([
   ["plan-enrolled-native-source", "acquisition-plan"],
   ["acquire-enrolled-native-source", "acquisition"],
   ["inspect-enrolled-native-source", "acquisition"],
+  ["plan-enrolled-generated-candidate", "genesis"],
+  ["create-enrolled-generated-candidate", "genesis"],
+  ["inspect-enrolled-generated-candidate", "genesis"],
 ]);
 
 export async function runControlsPublicationCommand(
@@ -37,6 +40,11 @@ export async function runControlsPublicationCommand(
     const result = await inspectExternalCatalog(
       catalogRole,
       operation === "inspect-enrolled-native-source",
+      operation === "create-enrolled-generated-candidate"
+        ? "create"
+        : operation === "inspect-enrolled-generated-candidate"
+          ? "inspect"
+          : "plan",
     );
     process.stdout.write(`${JSON.stringify(result)}\n`);
     if (["refused", "owner-failure", "recovery-required"].includes(result.kind))

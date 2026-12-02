@@ -252,6 +252,11 @@ export interface PublicationNative {
     lease: ExternalCatalogLock,
     anchor: ValidatedAccountAnchor,
   ): MutationInterval;
+  beginExternalCatalogGenesisInterval?(
+    lease: ExternalCatalogLock,
+    anchor: ValidatedAccountAnchor,
+    releaseDigest: string,
+  ): MutationInterval;
   resolveAccountAnchor(): NativeResult<ValidatedAccountAnchor>;
   component(bytes: Uint8Array): NativeResult<RawName>;
   componentBytes(name: RawName): Uint8Array;

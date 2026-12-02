@@ -119,6 +119,16 @@ Native fixtures use the OS temporary directory. Set `TMPDIR`, `TMP` and `TEMP` t
 
 Require the source-derived 49/70 native row vectors and all six added selector-move rows. Preserve the source-profile accounting premises and finite historical replay limit. Completed output retrieval is required only after supported history loads and physically verifies. Generated retries reserve the next complete path and retained obligations, without an invented attempt ceiling. Source identity, exact scope/metadata/bytes, dependency resolution, filesystem and process behavior remain runtime obligations. No acquisition, corpus preservation, total heap/RSS, infinite completion, power-loss or malicious-bootstrap theorem follows.
 
+## Enrolled generated candidate
+
+Drive the [installed genesis journey](../verify/features/controls-publication.md#enrolled-generated-candidate)
+against one deliberately scoped external catalog. Require the same native
+admission and held ledger prefix through planning, interrupted create, cold
+recovery and replay. Compare the exact owned scaffold and ledger bytes.
+Require stale source or prefix and occupied target refusals with no new
+effects. Check the source and occupancy omission cases against
+[the external genesis chart](external-catalog-generated-genesis-chart.mmd).
+
 ## Initial generated Contract 9 publication
 
 Drive the [guarded generated genesis fixture](../verify/features/controls-publication.md#initial-generated-contract-9-publication).

@@ -159,6 +159,28 @@ between the acquisition plan and write. The intentional cases must fail
 cover the ordinary owner transitions reused here.
 See [the source-admission statechart](../../control-publication/external-catalog-source-admission-chart.mmd).
 
+## Enrolled generated candidate
+
+Use an external catalog after immutable source admission. Install the
+`--catalog-genesis-enrollment` package at its separately registered runtime
+location. Fix the source admission and receipt, ledger byte digest and event
+count, request, and exact generated identity. Use the package's
+`plan-enrolled-generated-candidate`, `create-enrolled-generated-candidate`,
+and `inspect-enrolled-generated-candidate` actions through `publication.mjs`.
+
+Require a repeated plan and an absent observation with unchanged ledger and
+empty candidate namespace. Interrupt a synthetic create after the candidate
+reservation is durable. Recover the same request, verify the empty scaffold and
+owning records, and cold replay with unchanged bytes and identities. Exercise
+the wrong role, a changed prefix digest or count, and an unclaimed occupied
+candidate. Require refusals before any candidate or ledger effect.
+
+The [external genesis model](../../control-publication/ExternalCatalogGeneratedGenesis.tla)
+and [chart](../../control-publication/external-catalog-generated-genesis-chart.mmd)
+separate the source admission and journal fence from the stage claim and
+exclusive promotion. The intentional omission cases must fail the source and
+occupancy invariants.
+
 ## Initial generated Contract 9 publication
 
 Supply a complete `urn:academic-os:publication-bundle:2` bundle with

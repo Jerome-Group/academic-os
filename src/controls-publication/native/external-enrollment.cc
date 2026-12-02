@@ -10,7 +10,7 @@
 #include <string_view>
 
 namespace publication {
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
 bool policyDirectory(std::string_view name) {
   return name == "host-deployments" || name == "native-source-policy" ||
     name == "native-policy-receipts" || name == "native-policy-staging";
@@ -18,6 +18,11 @@ bool policyDirectory(std::string_view name) {
 bool policyFile(std::string_view name) {
   return name == "host-deployment.json" || name == "native-source-policy.json" ||
     name.compare(0, 9, "selector-") == 0;
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+bool genesisCatalogDirectory(std::string_view name) {
+  return name == "staging" || name == "candidates" || name == "requests" || name == "receipts";
 }
 #endif
 namespace {
@@ -45,11 +50,14 @@ void requireCatalogEntries(const std::shared_ptr<Handle>& handle,
   while (const auto* entry = readdir(directory)) {
     const std::string_view name(entry->d_name);
     if (name == "." || name == "..") continue;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
     if (expected.size() == 0 && (policyDirectory(name) || policyFile(name))) continue;
 #ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
     if (expected.size() == 0 && name == "native-sources") continue;
 #endif
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+    if (expected.size() == 0 && (name == "native-sources" || genesisCatalogDirectory(name))) continue;
 #endif
     auto found = std::find(missing.begin(), missing.end(), name);
     if (found == missing.end()) fail("unsafe-ancestry");
@@ -157,15 +165,21 @@ std::shared_ptr<Anchor> observeExternalBootstrapAnchor(
   return fresh;
 }
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
 std::shared_ptr<Interval>
-#ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS)
+beginExternalCatalogGenesisInterval(
+#elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
 beginExternalCatalogAcquisitionInterval(
 #else
 beginExternalCatalogPolicyInterval(
 #endif
     const std::shared_ptr<ExternalCatalogLock>& lease,
-    const std::shared_ptr<Anchor>& anchor) {
+    const std::shared_ptr<Anchor>& anchor
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+    , const std::string& releaseDigest
+#endif
+    ) {
   const auto fresh = observeExternalBootstrapAnchor(lease);
   if (fresh->path != anchor->path || fresh->uid != anchor->uid ||
       fresh->accountUuid != anchor->accountUuid || fresh->hostUuid != anchor->hostUuid)
@@ -177,6 +191,9 @@ beginExternalCatalogPolicyInterval(
   interval->policyLease = lease;
   interval->policyLedger = layout.ledger->object;
   interval->policyNamespace = layout.nameSpace->object;
+#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+  interval->genesisCandidate = enrolledGenesisCandidate(releaseDigest);
+#endif
   return interval;
 }
 #endif

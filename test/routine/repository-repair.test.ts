@@ -396,29 +396,34 @@ test("scope restrictions and exact sandbox argv preserve critical boundaries", (
 
 test("production process runner rebases all temp roots and removes inherited synthetic secret", async () => {
   const f = await fixture();
-  const key = "ACADEMIC_OS_SYNTHETIC_SECRET";
-  const before = process.env[key];
-  process.env[key] = "fixture-private";
+  const secret = "ACADEMIC_OS_SYNTHETIC_SECRET";
+  const previousSecret = process.env[secret];
+  const previousSqliteTemp = process.env.SQLITE_TMPDIR;
+  process.env[secret] = "fixture-private";
+  process.env.SQLITE_TMPDIR = f.root;
   try {
-    const r = await runRepositoryProcess({
-      executable: process.execPath,
-      args: [
-        "-e",
-        "console.log(JSON.stringify({temp:[process.env.TMPDIR,process.env.TMP,process.env.TEMP],secret:process.env.ACADEMIC_OS_SYNTHETIC_SECRET??null}))",
-      ],
-      cwd: f.input.repositoryRoot,
-    });
-    const result = JSON.parse(r.output);
-    assert.deepEqual(result.temp, [
-      f.input.repositoryRoot,
-      f.input.repositoryRoot,
-      f.input.repositoryRoot,
-    ]);
-    assert.equal(result.secret, null);
-    assert.equal(r.code, 0);
+    for (const temporaryRoot of [undefined, f.fixtureRoot]) {
+      const r = await runRepositoryProcess({
+        executable: process.execPath,
+        args: [
+          "-e",
+          "console.log(JSON.stringify({temp:[process.env.TMPDIR,process.env.TMP,process.env.TEMP,process.env.SQLITE_TMPDIR],secret:process.env.ACADEMIC_OS_SYNTHETIC_SECRET??null}))",
+        ],
+        cwd: f.input.repositoryRoot,
+        ...(temporaryRoot === undefined ? {} : { temporaryRoot }),
+      });
+      const expected = temporaryRoot ?? f.input.repositoryRoot;
+      const result = JSON.parse(r.output);
+      assert.deepEqual(result.temp, [expected, expected, expected, expected]);
+      assert.equal(result.secret, null);
+      assert.equal(r.code, 0);
+    }
+    assert.equal(process.env.SQLITE_TMPDIR, f.root);
   } finally {
-    if (before === undefined) delete process.env[key];
-    else process.env[key] = before;
+    if (previousSecret === undefined) delete process.env[secret];
+    else process.env[secret] = previousSecret;
+    if (previousSqliteTemp === undefined) delete process.env.SQLITE_TMPDIR;
+    else process.env.SQLITE_TMPDIR = previousSqliteTemp;
     await f.close();
   }
 });

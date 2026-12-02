@@ -139,7 +139,7 @@
     ".agents/skills/module-record-migration/RecordSelection.tla": "09393077918f717a3f0f2e8ffb9ee0f4c692b9d3",
     ".agents/skills/module-record-migration/selection.cfg": "98459609728d1968d9bbb02d5b6a237924d14d7a",
     "package-lock.json": "9da6800af08f48173848b5e1883309ebf28de073",
-    "package.json": "d150357a1ea7cb1eef89ce9fce45bec164cdb6b9",
+    "package.json": "a2980aa28e3cb00844c11892062ee2ae765b53a8",
     "scripts/build-learn-skill-runtime.mjs": "578b15716d0f3fd5670b34e72db904a85812ea68",
     "seed-templates/AGENTS.template.md": "d48282284bf37450fa219fdf81ff70b3fe8c2db1",
     "skills/learn/SKILL.md": "7f4aa420c536c7f8cce49bdcedb7ac2869bc10ca",

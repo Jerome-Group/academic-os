@@ -14,7 +14,7 @@
     "suppliedHeadTokensIncludingAbsence": 3
   },
   "sourceHashes": {
-    "package.json": "09cbb7f0e85eed3b6691dadd94ff968b99179bbcbeff2993fad92fa2e88534b5",
+    "package.json": "d59f92e978848c9aad2c77175a4f02fa399d7b526e11861bc2e1b3c6eca071f2",
     "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
     "scripts/build-control-publication-native.mjs": "e028d73787892e395c5b20208ba05ecebb51369181d89ab54312cda6287cf6b9",
     "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",

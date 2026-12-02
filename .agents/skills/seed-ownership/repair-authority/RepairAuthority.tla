@@ -8,6 +8,8 @@ Modes == {"apply", "resume", "completed-replay"}
 Authority == {"legacy", "selected", "generated", "unavailable"}
 MountRoots == {"pinned", "replaced"}
 DriveIdentities == {"audited", "changed"}
+Destinations == {"ordinary", "authority", "unobserved"}
+RecoveryWriteCount == 2
 OperationCount == 2
 
 Init ==
@@ -16,7 +18,9 @@ Init ==
            moduleOwner |-> FALSE, changeSetOwner |-> FALSE,
            root |-> "unread", observed |-> "unread",
            recoveryStarted |-> FALSE, legacyAtRecovery |-> TRUE,
-           recoveryVerified |-> FALSE, applied |-> 0,
+           recoveryWrites |-> 0, freshAtRecoveryWrites |-> TRUE,
+           pinnedAtRecoveryWrites |-> TRUE, destination |-> "ordinary",
+           safeAtEachOperation |-> TRUE, recoveryVerified |-> FALSE, applied |-> 0,
            freshAtEachOperation |-> TRUE, pinnedAtEachOperation |-> TRUE,
            finalDrive |-> "unread", finalMount |-> "unread", appended |-> FALSE]
 
@@ -75,6 +79,28 @@ ReadCompleted ==
     /\ s.observed = "legacy"
     /\ s' = [s EXCEPT !.phase = "final-recovery"]
 
+ObserveRecoveryWrite ==
+    /\ s.phase = "recovery"
+    /\ s.recoveryWrites < RecoveryWriteCount
+    /\ \E root \in MountRoots, shape \in Authority:
+         s' = [s EXCEPT !.phase = "recovery-write", !.root = root, !.observed = shape]
+
+RecoveryWriteAllowed ==
+    /\ s.root = "pinned" \/ AbstractOmission = "recovery-root"
+    /\ s.observed = "legacy" \/ AbstractOmission = "recovery-authority"
+
+RefuseRecoveryWrite ==
+    /\ s.phase = "recovery-write"
+    /\ ~RecoveryWriteAllowed
+    /\ s' = [s EXCEPT !.phase = "refused"]
+
+ApplyRecoveryWrite ==
+    /\ s.phase = "recovery-write"
+    /\ RecoveryWriteAllowed
+    /\ s' = [s EXCEPT !.phase = "recovery", !.recoveryWrites = @ + 1,
+                      !.freshAtRecoveryWrites = @ /\ s.observed = "legacy",
+                      !.pinnedAtRecoveryWrites = @ /\ s.root = "pinned"]
+
 VerifyRecovery ==
     /\ s.phase = "recovery"
     /\ \E verified \in BOOLEAN:
@@ -90,13 +116,15 @@ CheckRecoveryInventory ==
 
 ObservePendingOperation ==
     /\ s.phase = "operation"
-    /\ \E root \in MountRoots, shape \in Authority:
-         s' = [s EXCEPT !.phase = "operation-read", !.root = root, !.observed = shape]
+    /\ \E root \in MountRoots, shape \in Authority, destination \in Destinations:
+         s' = [s EXCEPT !.phase = "operation-read", !.root = root,
+                        !.observed = shape, !.destination = destination]
 
 LastOperation == s.applied = OperationCount - 1
 OperationAllowed ==
     /\ s.root = "pinned" \/ (LastOperation /\ AbstractOmission = "second-root")
     /\ s.observed = "legacy" \/ (LastOperation /\ AbstractOmission = "second-authority")
+    /\ s.destination = "ordinary" \/ AbstractOmission = "destination"
 
 RefuseOperation ==
     /\ s.phase = "operation-read"
@@ -109,7 +137,8 @@ ApplyOperation ==
     /\ s' = [s EXCEPT !.phase = IF LastOperation THEN "final-recovery" ELSE "operation",
                       !.applied = @ + 1,
                       !.freshAtEachOperation = @ /\ s.observed = "legacy",
-                      !.pinnedAtEachOperation = @ /\ s.root = "pinned"]
+                      !.pinnedAtEachOperation = @ /\ s.root = "pinned",
+                      !.safeAtEachOperation = @ /\ s.destination = "ordinary"]
 
 ReverifyRecovery ==
     /\ s.phase = "final-recovery"
@@ -157,7 +186,9 @@ Done == s.phase \in {"complete", "refused"} /\ UNCHANGED s
 
 Next == CheckPlan \/ PinRoot \/ AcquireModuleOwner \/ ConfirmOwnedRoot
         \/ AcquireChangeSetOwner \/ ObserveAdmission \/ RefuseAdmission
-        \/ BeginRecovery \/ ReadCompleted \/ VerifyRecovery \/ CheckRecoveryInventory
+        \/ BeginRecovery \/ ReadCompleted
+        \/ ObserveRecoveryWrite \/ RefuseRecoveryWrite \/ ApplyRecoveryWrite
+        \/ VerifyRecovery \/ CheckRecoveryInventory
         \/ ObservePendingOperation \/ RefuseOperation \/ ApplyOperation \/ ReverifyRecovery
         \/ ObserveAuditSource \/ AuditDrive \/ RecheckDrive \/ ObserveSettlement
         \/ RefuseSettlement \/ ConfirmSettlement \/ Done
@@ -166,6 +197,9 @@ Writes == s.recoveryStarted \/ s.applied > 0 \/ s.appended
 ExactBeforeEffects == Writes => s.exact
 LegacyBeforeEffects == s.recoveryStarted => s.legacyAtRecovery
 ModuleAndChangeSetOwnersBeforeWrites == Writes => s.moduleOwner /\ s.changeSetOwner
+FreshLegacyBeforeRecoveryWrite == s.freshAtRecoveryWrites
+PinnedRootBeforeRecoveryWrite == s.pinnedAtRecoveryWrites
+SafeDestinationBeforeOperation == s.safeAtEachOperation
 FreshLegacyBeforeEachEffect == s.freshAtEachOperation
 PinnedRootBeforeEachEffect == s.pinnedAtEachOperation
 TargetEffectsRequireVerifiedRecovery == s.applied > 0 => s.recoveryVerified

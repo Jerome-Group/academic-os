@@ -67,7 +67,11 @@ source. Successful repair apply/resume and retained-recovery inspection use fake
 
 ## Gotchas
 
-Successful compiled CLI repair mutation and real Drive recovery remain separate from preview, concurrency-refusal and domain-fixture proof.
+For the compiled recovery refusal, set `ACADEMIC_OS_REPAIR_FIXTURE_SNAPSHOT_TMPDIR` to the
+approved private fixture directory on a separate volume. Drive the fake-provider lookup and
+require zero POSTs when fresh authority appears. The executor fixtures also refuse a pending
+target write when its resolved destination moves into a control slot or out of the Module.
+Successful compiled CLI repair mutation and real Drive recovery have separate evidence requirements.
 The [formal skill](../../seed-ownership/SKILL.md) checks bounded seed filesystem and cooperating journal ownership; it does not prove whole repair recovery or arbitrary filesystem race safety.
 Live API recovery needs configured credentials, exact IDs, complete inventory and verified independent recoveries.
 Repair preview also resolves an existing absolute snapshot root outside Drive, private state and the repository.

@@ -8,10 +8,11 @@ const names = {
   "change-set-owner": "Acquiring repair owners for the pinned root",
   admission: "Acquiring repair owners for the pinned root",
   "admission-read": "Initial authority observed",
-  recovery: "Verifying recovery",
+  recovery: "Recovery lookup ready",
+  "recovery-write": "Root and authority observed before recovery write",
   "recovery-read": "Verifying recovery",
   operation: "Repair operation pending",
-  "operation-read": "Root and authority observed for this operation",
+  "operation-read": "Authority and destination observed for this operation",
   "final-recovery": "Reverifying recovery",
   "audit-source": "Reverifying recovery",
   audit: "Checking bound legacy inventory",
@@ -23,6 +24,9 @@ const names = {
 };
 
 export function state({ s }) {
+  if (!s.freshAtRecoveryWrites) return "Recovery write used stale authority";
+  if (!s.pinnedAtRecoveryWrites) return "Recovery write used a replaced root";
+  if (!s.safeAtEachOperation) return "Repair wrote to an unsafe destination";
   if (s.phase === "recovery") {
     if (!s.exact) return "Recovery begun without an exact plan";
     if (!s.legacyAtRecovery)
@@ -60,10 +64,12 @@ export function step(action, _from, { s }) {
     AcquireChangeSetOwner: "acquire the change-set owner",
     ObserveAdmission: "read current authority",
     BeginRecovery: "start or resume recovery",
+    ObserveRecoveryWrite: "refresh authority after an empty lookup",
+    ApplyRecoveryWrite: "create or copy recovery item",
     ReadCompleted: "verify an existing receipt",
     VerifyRecovery: "verify recovery",
     CheckRecoveryInventory: "match the inventory observed at admission",
-    ObservePendingOperation: "read the root and authority again",
+    ObservePendingOperation: "recheck the root, authority and destination",
     ApplyOperation: "apply one approved operation",
     ReverifyRecovery: "reverify recovery",
     ObserveAuditSource: "bind the combined inventory",

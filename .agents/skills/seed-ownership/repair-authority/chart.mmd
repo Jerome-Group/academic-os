@@ -7,15 +7,17 @@ stateDiagram-v2
   s2: Exact plan accepted
   s3: Acquiring repair owners for the pinned root
   s4: Initial authority observed
-  s5: Verifying recovery
+  s5: Recovery lookup ready
   s6: Reverifying recovery
-  s7: Repair operation pending
-  s8: Checking bound legacy inventory
-  s9: Root and authority observed for this operation
-  s10: Provider inventory still matches audit
-  s11: Final Drive and mount observed
-  s12: Existing receipt verified
-  s13: Repair verified
+  s7: Verifying recovery
+  s8: Root and authority observed before recovery write
+  s9: Repair operation pending
+  s10: Checking bound legacy inventory
+  s11: Authority and destination observed for this operation
+  s12: Provider inventory still matches audit
+  s13: Final Drive and mount observed
+  s14: Existing receipt verified
+  s15: Repair verified
   [*] --> s0
   s0 --> s1: refuse
   s0 --> s2: verify saved plan
@@ -26,17 +28,22 @@ stateDiagram-v2
   s4 --> s1: refuse
   s4 --> s5: start or resume recovery
   s4 --> s6: verify an existing receipt
+  s5 --> s7: verify recovery
+  s5 --> s8: refresh authority after an empty lookup
   s5 --> s1: refuse
   s6 --> s1: refuse
-  s5 --> s7: match the inventory observed at admission
-  s6 --> s8: bind the combined inventory
-  s7 --> s9: read the root and authority again
+  s7 --> s9: match the inventory observed at admission
+  s7 --> s1: refuse
   s8 --> s1: refuse
-  s9 --> s1: refuse
-  s9 --> s7: apply one approved operation
-  s8 --> s10: re-read Drive
-  s10 --> s11: re-read Drive and the mount
-  s9 --> s6: apply one approved operation
+  s8 --> s5: create or copy recovery item
+  s6 --> s10: bind the combined inventory
+  s9 --> s11: recheck the root, authority and destination
+  s10 --> s1: refuse
   s11 --> s1: refuse
-  s11 --> s12: report current verification
-  s11 --> s13: record completion
+  s11 --> s9: apply one approved operation
+  s10 --> s12: re-read Drive
+  s12 --> s13: re-read Drive and the mount
+  s11 --> s6: apply one approved operation
+  s13 --> s1: refuse
+  s13 --> s14: report current verification
+  s13 --> s15: record completion

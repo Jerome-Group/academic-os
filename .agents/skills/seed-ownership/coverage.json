@@ -43,10 +43,10 @@
     "src/mounted/seed-target-state.ts": "da054df2cd7441b7f700b4aefad36028f1acda3ff07edc257304b465e16141b3",
     "src/mounted/seed-ownership.ts": "9228e89919dc7d0dc0b6159c089497f9f177f9aa36d45611d2832545470687f2",
     "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c",
-    "src/repair/execute-repair.ts": "351cd8ee0867c1d5590965ee91d119ec7b7d9d3a98677ba8b11f8ddca07c09fc",
+    "src/repair/execute-repair.ts": "78bf9836f9ddc055721f89795445978cc480ebede60f1a3cbe34f14507372e97",
     "src/repair/repair-journal.ts": "f3952080ee6e52ea3f7dc21d9b02915fb49ead456048d50a554b06b8efd7ee90",
     "src/repair/index.ts": "1a2bbe5b0697f9524d3221a914f977e0d06aebd0c641af1fe3c157521a3265aa",
-    "src/commands/repair-command.ts": "a5b0464da61604816bdb3d85100d6ce2938da456976c2c4940c923f8b44ca7f7",
+    "src/commands/repair-command.ts": "54bdff181e567cfc44744f8dbbcdf9f40c71c0802a9d03803e24aca42db3b206",
     "src/mounted/is-contained-by.ts": "a5816fbb55aa4957f2a25655c1603d0d5768b469d537cc5334551564e5863761",
     "src/curation/append-proved-register-lines.ts": "c4d4651d710584277112c47567b2047deea64f0016d486ae5d7f7e4f37d7d66f",
     "src/curation/execute-curation-identity-migration.ts": "eb37006a67bdf42ad074efe3ff693c46a889a9abe39763cc4abedc48a4249c32",
@@ -96,18 +96,16 @@
   },
   "directRepairAuthorityMaintenance": {
     "baseRevision": "e2967f83e23ce5d0de5c2a2d3229afce9f8aa97f",
-    "productRevision": "020b750a29a58ce0c8fe372b6334cc1fc94f359e",
-    "sourceEquivalentRuntimeRevision": "42367131f75abcc0a5ffd4b61de438840a730e23",
-    "sourceEquivalentModelRevision": "ea7a54dbe62e789b38348336082d43cff0769281",
+    "productRevision": "8359f1f76762023dcc59a1dcb9e13ffb9c44c248",
     "previousSourceHashes": {
       "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
       "src/repair/execute-repair.ts": "cb2e6c2994c8bfb3be7063d2e59c5747cb7034b2273eefdd5034bdd9dc60984b"
     },
     "repairAuthorityCoverage": "repair-authority/coverage.json",
-    "boundedModelResultsSha256": "5337a53a07f5ec44270b82ff1b90614b9dbe58511b5429c5c45b7e0036c6602c",
-    "exactCompiledCasesPassed": 51,
-    "exactCompiledLogSha256": "ab4e0f0653590a9538fb047dfdd4399d0506bc79746778a2dde69a1c2306fb9c",
-    "scope": "Repair CLI and executor retain change-set ownership through guarded provider effects, verification and journal settlement. The CLI additionally holds the Module record owner.",
+    "boundedModelResultsSha256": "152ec86a64386824ebac3dd80485d49cacb75923edb756b8f199e6807e6600b4",
+    "exactCompiledCasesPassed": 71,
+    "exactCompiledLogSha256": "492bdd01ad33facff6670faad2f8ee4856e0d7c6532b563da140ad26811a41e4",
+    "scope": "Repair holds both owners through fresh recovery-write authority, pending target destination checks, verification and journal settlement.",
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   }
 }

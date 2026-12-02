@@ -7,6 +7,7 @@ import {
   readdir,
   readFile,
   rm,
+  rmdir,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -227,6 +228,23 @@ process.exitCode=1;
       "conformant",
     );
     await writeFile(importReceipt, importerBytes);
+
+    const requiredDirectory = join(
+      moduleRoot,
+      "70 Learning/20 Tutorials/records",
+    );
+    await rmdir(requiredDirectory);
+    const deviation = await runCli(...args);
+    assert.equal(deviation.exitCode, 0, deviation.stdout + deviation.stderr);
+    const deviationReport = JSON.parse(deviation.stdout);
+    assert.equal(deviationReport.prelude[0].outcome, "current");
+    assert.equal(deviationReport.issue.actionable, true);
+    assert.equal(
+      deviationReport.modules[0].canonicalStructuralOutcome,
+      "deviation",
+    );
+    assert.deepEqual(deviationReport.modules[0].failures, []);
+    await mkdir(requiredDirectory);
 
     const manifest = files.find(({ path }) => path === generationPath);
     assert.ok(manifest);

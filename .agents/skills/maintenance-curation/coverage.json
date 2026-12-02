@@ -14,7 +14,7 @@
     "src/routine/morning-session-prompt.ts": "cd71214719e463d0f514a4f663255ae12b3868c3",
     "src/routine/observe-maintenance-curation.ts": "0c248df93cb73969ae09fd2cde25d26f12bf3b74",
     "src/routine/run-morning-routine.ts": "87b0a95dc92f1dd6e20a50fc4338614e25d5ed99",
-    "test/cli/routine-morning-cli.test.ts": "0e96df6675b6070d293554380cd2cceeb2e02e4f",
+    "test/cli/routine-morning-cli.test.ts": "8b0bfbed8fe496ab771bb6bfa8fb4e88c0c50219",
     "test/migration/selected-audit-readiness.test.ts": "f58e80bfbf80c553edbee4514c84e2f837e87290",
     "test/routine/codex-module-session.test.ts": "aae0a5d046294096aedfeab4c5ad227582b23816",
     "test/routine/module-maintenance-work-order.test.ts": "723fc41b78327867b11808336da6680f4c97c6c4",

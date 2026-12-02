@@ -1,3 +1,4 @@
+import { createPublicKey } from "node:crypto";
 import { join } from "node:path";
 import { digest, encodePublication, sha256 } from "./codec.js";
 import { recover, refuse } from "./failure.js";
@@ -102,6 +103,65 @@ function installedRegistration(store: PublicationStore): {
   };
 }
 
+function bindDeploymentExclusions(
+  store: PublicationStore,
+  fresh: ReturnType<typeof observeHostDeployment>,
+  additionalExclusions: readonly string[],
+): void {
+  const runtimeExclusions = new Map(
+    fresh.requiredPaths.map((path) => [
+      Buffer.from(path).toString("base64"),
+      path,
+    ]),
+  );
+  for (const path of additionalExclusions) {
+    const bytes = Buffer.from(path);
+    runtimeExclusions.set(bytes.toString("base64"), bytes);
+  }
+  store.exclusions =
+    runtimeExclusions.size === fresh.requiredPaths.length
+      ? fresh.exclusions
+      : nativeValue(
+          store.native.observeExclusionRoots({
+            anchor: store.anchor,
+            requiredRepositoryAndSourcePaths: [...runtimeExclusions.values()],
+          }),
+        );
+}
+
+export function readInstalledNamedPlacementSigner(
+  store: PublicationStore,
+  additionalExclusions: readonly string[],
+) {
+  return store.withReadHandles(() => {
+    const installed = installedRegistration(store);
+    const pin = installed.registration.namedPlacementApprovalSpkiHex;
+    if (pin === undefined)
+      refuse("unsupported-effect", "No named placement signer is installed.");
+    const fresh = observeHostDeployment({
+      native: store.native,
+      anchor: store.anchor,
+      request: installed.registration,
+    });
+    if (digest(fresh.registration) !== installed.blob.sha256)
+      refuse("root-replaced", "Claimed named placement deployment changed.");
+    bindDeploymentExclusions(store, fresh, additionalExclusions);
+    const bytes = Buffer.from(pin, "hex");
+    const key = createPublicKey({ key: bytes, type: "spki", format: "der" });
+    if (
+      key.asymmetricKeyType !== "ed25519" ||
+      !key.export({ type: "spki", format: "der" }).equals(bytes)
+    )
+      refuse("unsupported-effect", "Installed named placement signer differs.");
+    store.guard();
+    return {
+      key,
+      approvalKeySha256: sha256(bytes),
+      registrationSha256: installed.blob.sha256,
+    };
+  });
+}
+
 export async function openInstalledHostDeployment(): Promise<
   | { kind: "trusted-host-deployment"; deployment: TrustedHostDeployment }
   | Failure
@@ -203,25 +263,7 @@ export function readInstalledSource(
       "root-replaced",
       "Claimed deployment inputs or authoritative exclusions changed.",
     );
-  const runtimeExclusions = new Map(
-    fresh.requiredPaths.map((path) => [
-      Buffer.from(path).toString("base64"),
-      path,
-    ]),
-  );
-  for (const path of additionalExclusions) {
-    const bytes = Buffer.from(path);
-    runtimeExclusions.set(bytes.toString("base64"), bytes);
-  }
-  store.exclusions =
-    runtimeExclusions.size === fresh.requiredPaths.length
-      ? fresh.exclusions
-      : nativeValue(
-          store.native.observeExclusionRoots({
-            anchor: store.anchor,
-            requiredRepositoryAndSourcePaths: [...runtimeExclusions.values()],
-          }),
-        );
+  bindDeploymentExclusions(store, fresh, additionalExclusions);
   const slots = nativeValue(
     store.native.observePolicySlots({
       anchor: store.anchor,
@@ -270,14 +312,15 @@ export function readInstalledSource(
 }
 
 export async function registerHostDeployment(
-  request: HostRegistrationInput,
+  input: HostRegistrationInput,
 ): Promise<HostRegistrationResult> {
-  if (!validateHostRegistrationInput(request))
+  if (!validateHostRegistrationInput(input))
     return {
       kind: "refused",
       code: "invalid-controls",
       evidence: ["Invalid deliberate host registration input."],
     };
+  const request = structuredClone(input);
   let initialBinding: string | undefined;
   let observed: ReturnType<typeof observeHostDeployment> | undefined;
   let retainedIntent: HostRegistrationIntent | undefined;

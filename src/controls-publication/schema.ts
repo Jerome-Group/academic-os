@@ -46,6 +46,10 @@ import type {
 } from "./generated/publication-contract-1.js";
 import type { RuntimeConsistency } from "./generated/runtime-consistency-1.js";
 import type { NativeArtifactPlanAccepted } from "./generated/native-artifact-plan-acceptance-3.js";
+import type {
+  NamedPlacementBinding,
+  NativeNamedPlacementRecord,
+} from "./generated/native-named-placement-3.js";
 import { publicationSchemas } from "./generated/schemas.js";
 
 import { maximumInputBase64Characters, maximumInputBytes } from "./limits.js";
@@ -100,7 +104,10 @@ export const validateInspectInput =
   validator<InspectWireInput>("InspectWireInput");
 export const validateBundle = validator<PublicationBundle>("PublicationBundle");
 export const validateEvent = validator<JournalEvent>("JournalEvent");
-export type MixedRecord = PublicationRecord | NativeRecord;
+export type MixedRecord =
+  | PublicationRecord
+  | NativeRecord
+  | NativeNamedPlacementRecord;
 export type MixedEvent = Omit<JournalEvent, "record"> & { record: MixedRecord };
 export const nativeSchemaId = "urn:academic-os:native-source-contract:1";
 ajv.addSchema({
@@ -116,6 +123,7 @@ ajv.addSchema({
       oneOf: [
         { $ref: `${publicationSchemaId}#/definitions/PublicationRecord` },
         { $ref: `${nativeSchemaId}#/definitions/Record` },
+        { $ref: "urn:academic-os:native-named-placement:3" },
       ],
     },
   },
@@ -187,6 +195,14 @@ export const validateNativeReceipt = requiredValidator<Receipt>(
 export const validateHistoricalArtifactPlanAcceptance =
   requiredValidator<NativeArtifactPlanAccepted>(
     "urn:academic-os:native-artifact-plan-acceptance:3",
+  );
+export const validateNativeNamedPlacementRecord =
+  requiredValidator<NativeNamedPlacementRecord>(
+    "urn:academic-os:native-named-placement:3",
+  );
+export const validateNamedPlacementBinding =
+  requiredValidator<NamedPlacementBinding>(
+    "urn:academic-os:native-named-placement:3#/definitions/NamedPlacementBinding",
   );
 export const validatePolicySelector = requiredValidator<PolicySelector>(
   `${nativeSchemaId}#/definitions/PolicySelector`,

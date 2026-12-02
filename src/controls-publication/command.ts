@@ -5,11 +5,17 @@ import {
   createPublicationService,
   createNativeSourceService,
 } from "./index.js";
+import {
+  isNamedPlacementCommand,
+  runNamedPlacementCommand,
+} from "./native-named-placement-command.js";
 
 export async function runControlsPublicationCommand(
   arguments_: string[],
 ): Promise<void> {
   const operation = arguments_[0];
+  if (isNamedPlacementCommand(operation))
+    return runNamedPlacementCommand(operation, arguments_.slice(1));
   const { values } = parseArgs({
     args: arguments_.slice(1),
     strict: true,

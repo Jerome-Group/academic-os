@@ -715,7 +715,7 @@ export function ownedAdmission(
   return readVerifiedAdmission(store, intent, allocation)?.admission;
 }
 
-function readVerifiedAdmission(
+export function readVerifiedAdmission(
   store: PublicationStore,
   intent: NativeIntent,
   allocation: PlanningAllocation,
@@ -779,18 +779,15 @@ function readVerifiedAdmission(
     ),
   );
   requireOwnedDestination(store, envelope.handle, destination, allocation);
-  return { admission, envelope: envelope.handle, destination };
+  return { admission, envelope: envelope.handle, destination, receipt: body };
 }
 
 export function readOwnedRetainedEvidence(
   store: PublicationStore,
   reference: NativeRetainedEvidence,
 ): Uint8Array {
-  requireFileBytes(reference.bytes.byteLength);
   try {
-    return store.withReadHandles(() =>
-      readSealedRetainedMember(store, reference),
-    );
+    return readOwnedNativeMemberBytes(store, reference);
   } catch (error) {
     if (!(error instanceof NativeSourceFailure)) throw error;
     if (error.result.code === "source-changed")
@@ -810,6 +807,16 @@ export function readOwnedRetainedEvidence(
   }
 }
 
+export function readOwnedNativeMemberBytes(
+  store: PublicationStore,
+  reference: Omit<NativeRetainedEvidence, "evidenceId">,
+): Uint8Array {
+  requireFileBytes(reference.bytes.byteLength);
+  return store.withReadHandles(() =>
+    readSealedRetainedMember(store, reference),
+  );
+}
+
 function retainedMemberValue<T>(result: NativeResult<T>): T {
   if (result.kind === "native-failure" && result.code === "missing")
     refuseNative(
@@ -821,7 +828,7 @@ function retainedMemberValue<T>(result: NativeResult<T>): T {
 
 function readSealedRetainedMember(
   store: PublicationStore,
-  reference: NativeRetainedEvidence,
+  reference: Omit<NativeRetainedEvidence, "evidenceId">,
 ): Uint8Array {
   store.guard();
   const intent = nativeIntent(store, {

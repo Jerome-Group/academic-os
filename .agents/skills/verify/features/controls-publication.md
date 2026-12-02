@@ -122,3 +122,30 @@ acquired copy's later change prevents a new publication with an Evidence
 mismatch. Repeat the exact retained request to settle the pending generation
 from its frozen bytes. Read the previously selected Evidence through the
 pinned package invocation and verify cold retry and ledger invariance.
+
+## Named placement and Contract 9
+
+Run the guarded `native-named-placement-preparation` fixture. The operator
+uses `controls prepare-named-placement` against the admitted private source
+and generated target. Bind the complete archive template hash, exact operation
+ordinal and operation digest. Preparation reports an unadmitted packet and
+the current owner binding. Submit the frozen packet and the signature from
+the installed signer with `apply-named-placement`. Use
+`retry-named-placement` for the same retained request and use
+`inspect-named-placement` with its exact settlement digest. The current
+writer supports one ordinary file under one vacant top-level subtree.
+The fixture stops before and after promotion, then checks exact signed
+membership, the same final inode, current bytes, and one settlement.
+
+Send a complete `urn:academic-os:publication-bundle:4` selection to
+`publish-generation --expect-absent`. List every settled named request
+and its settlement digest. Start with empty Artifact and Source arrays.
+The held owner supplies their records and the corresponding module-file
+Evidence from its current physical claims. Known accepted content yields
+a typed Artifact. Unknown content stays visible through its Source and
+Evidence. A candidate with named settlements requires bundle version 4.
+
+Verify the full selected graph and cold replay through the extracted reader.
+Refuse an altered settlement or changed placed file, with the selector and
+history unchanged during refusal. The named media stays at its claimed
+Module path.

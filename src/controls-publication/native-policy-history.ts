@@ -14,10 +14,12 @@ import type {
 } from "./generated/native-source-contract-1.js";
 import type { MixedRecord } from "./schema.js";
 import { type PublicationStore, sameLocation, sameObject } from "./store.js";
+import { validateNamedPlacementHistory } from "./native-named-placement-history.js";
 
 export type RequestKind =
   | "candidate-reserved"
   | "publication-plan"
+  | "native-named-placement-intent"
   | "native-copy-intent"
   | "native-host-deployment-intent"
   | "native-source-policy-install-intent";
@@ -27,6 +29,7 @@ export function requestIdentity(
   switch (record.kind) {
     case "candidate-reserved":
     case "publication-plan":
+    case "native-named-placement-intent":
       return { requestId: record.binding.requestId, kind: record.kind };
     case "native-host-deployment-intent":
       return { requestId: record.request.requestId, kind: record.kind };
@@ -186,6 +189,7 @@ export function validateMixedHistory(store: PublicationStore): void {
   let selected: { selector: OwnedBlob; generation: OwnedBlob } | undefined;
   let registration: OwnedBlob | null = null;
   let count = 0;
+  let hasNamedPlacement = false;
   const same = (a: unknown, b: unknown) => digest(a) === digest(b);
   const knownBlobs = new Map<string, OwnedBlob>();
   const physicalClaims = new Map<string, string>();
@@ -212,16 +216,7 @@ export function validateMixedHistory(store: PublicationStore): void {
   };
   for (const record of store.mixedRecords()) {
     const recordDigest = store.recordDigest(record);
-    const requestId =
-      record.kind === "native-host-deployment-intent"
-        ? record.request.requestId
-        : record.kind === "native-source-policy-install-intent" ||
-            record.kind === "native-copy-intent"
-          ? record.scope.requestId
-          : record.kind === "candidate-reserved" ||
-              record.kind === "publication-plan"
-            ? record.binding.requestId
-            : undefined;
+    const requestId = requestIdentity(record)?.requestId;
     if (requestId !== undefined) {
       requireFact(
         !requestOwners.has(requestId),
@@ -231,6 +226,10 @@ export function validateMixedHistory(store: PublicationStore): void {
     }
     if (record.schemaVersion === 1) {
       events.set(recordDigest, record);
+      continue;
+    }
+    if (record.schemaVersion === 3) {
+      hasNamedPlacement = true;
       continue;
     }
     if (acquisition.has(recordDigest)) {
@@ -258,14 +257,19 @@ export function validateMixedHistory(store: PublicationStore): void {
         record.reservation.maximumAttempts === 3,
         "Native request does not reserve three attempts.",
       );
-      if (record.kind === "native-host-deployment-intent")
+      if (record.kind === "native-host-deployment-intent") {
         requireFact(
           same(record.expectedPriorRegistration, registration) &&
             record.request.expectedPriorRegistration ===
               (registration?.sha256 ?? null),
           "Host registration expected predecessor differs from retained history.",
         );
-      else
+        requireFact(
+          record.request.namedPlacementApprovalSpkiHex ===
+            record.registration.namedPlacementApprovalSpkiHex,
+          "Host registration approval pin differs from its retained request.",
+        );
+      } else
         requireFact(
           record.planned.sha256 === digest(record.policy) &&
             record.planned.byteLength ===
@@ -567,13 +571,18 @@ export function validateMixedHistory(store: PublicationStore): void {
   }
   for (const blob of knownBlobs.values())
     requireNativeBlobLocation(store, blob);
+  if (hasNamedPlacement) validateNamedPlacementHistory(store);
 }
 
 export function requirePendingOrder(
   store: PublicationStore,
   input: {
     requestId?: string;
-    family?: "host-deployment" | "native-policy" | "native-copy";
+    family?:
+      | "host-deployment"
+      | "native-policy"
+      | "native-copy"
+      | "named-placement";
   },
 ): void {
   validateMixedHistory(store);
@@ -594,10 +603,25 @@ export function requirePendingOrder(
         return [`native-policy:${record.scope.intentDigest}`];
       if (record.kind === "native-source-admitted")
         return [`native-copy:${record.scope.intentDigest}`];
+      if (record.kind === "native-named-placement-settled") {
+        const ready = store.recordByDigest(record.readySha256);
+        if (ready?.kind === "native-named-placement-ready")
+          return [`named-placement:${ready.intentSha256}`];
+      }
       return [];
     }),
   );
   const pending = history.flatMap((record) => {
+    if (record.kind === "native-named-placement-intent")
+      return settled.has(`named-placement:${digest(record)}`)
+        ? []
+        : [
+            {
+              family: "named-placement",
+              requestId: record.binding.requestId,
+              retainedPlanDigest: record.binding.planSha256,
+            },
+          ];
     if (
       record.kind === "candidate-reserved" ||
       record.kind === "publication-plan"

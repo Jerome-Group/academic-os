@@ -210,6 +210,21 @@ export interface PublicationNative {
   observe(
     handle: DirectoryHandle | RegularHandle,
   ): NativeResult<NativeObservation>;
+  requireExactDirectoryMembers?(input: {
+    parent: DirectoryHandle;
+    members: readonly (DirectoryHandle | RegularHandle)[];
+  }): NativeResult<undefined>;
+  observeNamedPlacementFile?(file: RegularHandle): NativeResult<{
+    modifiedNs: string;
+    ambientProvenance: "absent" | "observed";
+  }>;
+  setNamedPlacementTime?(input: {
+    interval: MutationInterval;
+    file: RegularHandle;
+    expectedObject: ObjectIdentity;
+    seconds: string;
+    nanoseconds: number;
+  }): NativeResult<undefined>;
   openDirectoryNoFollow(
     parent: DirectoryHandle,
     name: RawName,

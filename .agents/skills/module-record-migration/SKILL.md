@@ -46,6 +46,31 @@ The compiled fixture checks all four record types and observes the overall Modul
 This is a read-only preview. It leaves concurrent snapshot, approval, application, interruption,
 rollback, domain authority, and provider parity to later migration verification.
 
+## Canonical Definition preview
+
+Run `node --test dist/test/migration/module-records-cli.test.js`. Check the exact
+legacy Definition and typed identity hashes, retained-original proposal, unresolved citation
+links, repeat output and empty effects. Require refusal for the wrong source hash or
+identity, each competing authority, and a fixture identity changed before the closing read.
+Check that the command leaves both inputs and competing records untouched.
+
+Run pstack `/statechart` with [CanonicalDefinitionPreview.tla](CanonicalDefinitionPreview.tla),
+`definition-preview.cfg` and `definition-preview-view.mjs` in owned external scratch.
+Compare [definition-preview-chart.mmd](definition-preview-chart.mmd). The
+`definition-preview-ignore-change.cfg` model must violate `PreviewRequiresEqualObservations`.
+Replay the modeled identity change with the compiled CLI fixture and intact source checks.
+
+| Model step | Product code |
+| --- | --- |
+| Observe | `printCanonicalDefinition` reads the legacy YAML, typed identity and competing paths. |
+| Project | `projectCanonicalDefinition` verifies the expected digest, identity, sole authority and output schema. |
+| Confirm and return | `printCanonicalDefinition` compares the second observations and returns an unadmitted preview or refusal. |
+
+The model bounds one request with four source categories, three identity categories, one
+competing-authority flag and one closing observation. It abstracts validation, byte comparisons
+and observation ordering within each round. A preview can report a change that its two
+observations expose. It grants no authority and has no application or recovery step.
+
 ## Private Textbook Register staging
 
 Run `node --test dist/test/migration/textbook-stage-cli.test.js`. The fixture drives

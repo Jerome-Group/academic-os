@@ -12,7 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { runCli } from "../support/run-cli.js";
+import { pathToFileURL } from "node:url";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const definition = `schema_version: 2
 contract_version: 3
@@ -137,19 +138,20 @@ exceptions: []
   const identityBytes = JSON.stringify(identity);
   await writeFile(sourcePath, source);
   await writeFile(identityPath, identityBytes);
+  const args = (observedIdentity = identityPath) => [
+    "migration",
+    "records",
+    "--root",
+    module,
+    "--canonical-definition",
+    "--source-sha256",
+    hash(source),
+    "--identity",
+    observedIdentity,
+    "--json",
+  ];
   const preview = (observedIdentity = identityPath) =>
-    runCli(
-      "migration",
-      "records",
-      "--root",
-      module,
-      "--canonical-definition",
-      "--source-sha256",
-      hash(source),
-      "--identity",
-      observedIdentity,
-      "--json",
-    );
+    runCli(...args(observedIdentity));
   const first = await preview();
   assert.equal(first.exitCode, 0, first.stdout);
   const result = JSON.parse(first.stdout);
@@ -163,6 +165,16 @@ exceptions: []
   assert.equal(result.definition.$schema, "urn:academic-os:module-data:1");
   assert.equal(result.definition.role, "definition");
   assert.equal(result.definition.module, identity.module);
+  const definitionBytes = JSON.stringify(result.definition, (_key, value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        )
+      : value,
+  );
+  assert.equal(result.definitionSha256, hash(definitionBytes));
   assert.equal(result.definition.offering.semester.value, 1);
   assert.equal(result.definition.offering.timezone.kind, "unknown");
   assert.deepEqual(result.definition.structure.tutorials.groups, ["G1", "G2"]);
@@ -209,8 +221,11 @@ exceptions: []
   assert.equal(await readFile(sourcePath, "utf8"), source);
   assert.equal(await readFile(identityPath, "utf8"), identityBytes);
 
-  const refuse = async (code: string) => {
-    const result = await preview();
+  const refuse = async (
+    code: string,
+    run: ReturnType<typeof preview> = preview(),
+  ) => {
+    const result = await run;
     assert.equal(result.exitCode, 2, result.stdout);
     assert.deepEqual(JSON.parse(result.stdout), {
       schemaVersion: 1,
@@ -227,19 +242,65 @@ exceptions: []
   );
   await refuse("definition-source-digest-mismatch");
   await writeFile(sourcePath, source);
+  await writeFile(identityPath, "{}");
+  await refuse("invalid-module-identity");
   await writeFile(
     identityPath,
     JSON.stringify({ ...identity, title: "Other title" }),
   );
   await refuse("module-identity-mismatch");
   await writeFile(identityPath, identityBytes);
-  await writeFile(join(admin, "01 Module Records.json"), "{}");
-  await refuse("competing-definition-authority");
-  assert.equal(await readFile(sourcePath, "utf8"), source);
-  assert.equal(
-    await readFile(join(admin, "01 Module Records.json"), "utf8"),
-    "{}",
+
+  const hook = join(module, "change-definition-identity.mjs");
+  const changedIdentity = JSON.stringify({
+    ...identity,
+    title: "Changed title",
+  });
+  await writeFile(
+    hook,
+    `import fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
+const lstat = fs.lstat;
+const identityPath = ${JSON.stringify(identityPath)};
+let observations = 0;
+fs.lstat = async (path, ...options) => {
+  if (path === identityPath && ++observations === 3)
+    await fs.writeFile(identityPath, ${JSON.stringify(changedIdentity)});
+  return lstat(path, ...options);
+};
+syncBuiltinESMExports();
+`,
   );
+  await refuse(
+    "preview-input-changed",
+    runCliWithEnvironment(
+      { NODE_OPTIONS: `--import=${pathToFileURL(hook).href}` },
+      ...args(),
+    ),
+  );
+  assert.equal(await readFile(identityPath, "utf8"), changedIdentity);
+  await writeFile(identityPath, identityBytes);
+  assert.equal((await preview()).stdout, first.stdout);
+
+  for (const competitor of [
+    "00 Module.json",
+    "01 Module Records.json",
+    "10 Module Definition.json",
+  ]) {
+    const path = join(admin, competitor);
+    await writeFile(path, "{}");
+    await refuse("competing-definition-authority");
+    assert.equal(await readFile(path, "utf8"), "{}");
+    await rm(path);
+  }
+  assert.equal(await readFile(sourcePath, "utf8"), source);
+  assert.equal(await readFile(identityPath, "utf8"), identityBytes);
+  assert.deepEqual((await readdir(module)).sort(), [
+    "00 Module Admin",
+    "change-definition-identity.mjs",
+    "identity-parent-alias",
+    "identity.json",
+  ]);
 });
 
 test("preserves absent controls and refuses ambiguous targets and lossy scalars", async (t) => {

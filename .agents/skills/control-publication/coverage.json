@@ -24,7 +24,7 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "a65bd130b4a5843929b732d21416814621b820bf29ee8b9324dc64e567e347d3",
+    "src/capabilities/catalog.ts": "4201707baeefd5771aeba6dad2823bda45fec11b320f2dbc8550120a143d689f",
     "src/cli.ts": "e45728cb50fb4f3930f443803031ce37ae8d76eca9ccbaf305d155fba14c43f5",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "2757e213e77e850465588bf0bd1712260309128fb53ce02a47e6ab84c4814f44",
@@ -1035,5 +1035,26 @@
       "logSha256": "6e431a7154210cb0fb3a71120da2dc7ab2c0f71c647fc24aa348dc3e298160d9"
     },
     "proofLimit": "Applicability refresh only. The existing full native proof keeps its recorded revision. No fresh native publication or mutation claim."
+  },
+  "canonicalDefinitionPreviewMaintenance": {
+    "baseRevision": "0c6e5b8b64598f614d9cff7fbbebc7e64832e8ce",
+    "productRevision": "5ab9ba539af8270a343daaecc8d1b6d847139ffc",
+    "coveredChanges": [
+      "src/capabilities/catalog.ts"
+    ],
+    "previousSourceHashes": {
+      "src/capabilities/catalog.ts": "a65bd130b4a5843929b732d21416814621b820bf29ee8b9324dc64e567e347d3"
+    },
+    "currentSourceHashes": {
+      "src/capabilities/catalog.ts": "4201707baeefd5771aeba6dad2823bda45fec11b320f2dbc8550120a143d689f"
+    },
+    "classification": "Adds an optional read-only mode to the existing Module record preview entry. Publication entries and the remaining bound publication sources retain their prior bytes.",
+    "runtimeEvidence": {
+      "scope": "Compiled public CLI, loopback Operations, and extracted standalone publisher journey with a small synthetic ledger.",
+      "recordedProcesses": 38,
+      "survivingProcesses": 0,
+      "resultSha256": "efc03c538dbdf4ba3a91bc81a64b1463990a5fb30e1c1c7ff4417c3942750030"
+    },
+    "proofLimit": "Applicability refresh only. The full native verification result keeps its recorded revision."
   }
 }

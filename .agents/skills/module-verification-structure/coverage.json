@@ -36,10 +36,10 @@
     "test/controls-publication/native-policy-fixture.ts": "cb6aa9abbaa2870c9f300a9502c8f469392c1071",
     "test/controls-publication/verification-acquisition.test.ts": "9ac89ceefd9f74c485715937bd703f7defc36455",
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
-    "src/controls-publication/native-named-placement.ts": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
+    "src/controls-publication/native-named-placement.ts": "12e09a908102343251f02bff3cba0e97c4cca042",
     "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
     "test/controls-publication/native-named-placement-preparation.test.ts": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
-    "src/controls-publication/native-named-placement-members.ts": "d1b8d6a4565676a89024bcf427a593bd069f17c1"
+    "src/controls-publication/native-named-placement-members.ts": "47623cbd9be1b47f0e1b46ecbf7c9093ac3b0c1c"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -245,5 +245,20 @@
     "scope": "Existing ordinary placement inspection remains available. The paired binding can be qualified as retained source metadata and requires a future output verifier before publication.",
     "guardedFixtureSha256": "47c3be0da17eeb2a1dc8a512f780006af4daaab02ef2f288c6b31ac32a1c6705",
     "previousDecoderSha256": "183703eed1dbd05c680a09abee656a9b0cc2132ee651ce2dec7aa52d35e804a8"
+  },
+  "explicitPairedPlacementApplicability": {
+    "baseRevision": "e645715536ba87ca1e889bda1f39861fb2f5ca51",
+    "productRevision": "7eabc1fca8f3e38afe14499cdb4c79585b23a106",
+    "scope": "The existing held reader verifies the exact paired settlement and ordinary sibling before the selected Contract 9 generation yields their Evidence. The StructuralKit bounds and configuration outcomes remain applicable to the held selection.",
+    "previousBindings": {
+      "src/controls-publication/native-named-placement.ts": "2dbc53f1196c7ff4b3b0a6666c0306573caa018e",
+      "src/controls-publication/native-named-placement-members.ts": "d1b8d6a4565676a89024bcf427a593bd069f17c1"
+    },
+    "currentBindings": {
+      "src/controls-publication/native-named-placement.ts": "12e09a908102343251f02bff3cba0e97c4cca042",
+      "src/controls-publication/native-named-placement-members.ts": "47623cbd9be1b47f0e1b46ecbf7c9093ac3b0c1c"
+    },
+    "guardedFixtureSha256": "7983391d6097a2e83d5aa9681980e66fb0736728d234b414281ac9ef05e54ce5",
+    "boundedStructureSha256": "cccfbacaff25df345ac53afe7b84e5f2989ad4bf2e1219b4bb7d5ee0fe1c63f4"
   }
 }

@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
-    "src/capabilities/catalog.ts": "c4e7b93f0442b98fad298a03141bf627cc82df91",
+    "src/capabilities/catalog.ts": "ed971eea1af4ef0e50e4d2f61f9504fcc19af513",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -127,5 +127,17 @@
     },
     "scope": "The compiled catalog changes only the two named placement actions. Other actions and sections match after checkout-root normalization.",
     "evidenceSha256": "208d982a9d2326d4af01a83c2b877634d98d5f562dd54aa5d56e49f4db3f991e"
+  },
+  "explicitPairedPlacementCatalogApplicability": {
+    "baseRevision": "e645715536ba87ca1e889bda1f39861fb2f5ca51",
+    "productRevision": "7eabc1fca8f3e38afe14499cdb4c79585b23a106",
+    "scope": "The compiled CLI exposes the paired named-placement selection. The source-equivalent protected catalog projection matches the 139 unrelated action records.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "c4e7b93f0442b98fad298a03141bf627cc82df91"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "ed971eea1af4ef0e50e4d2f61f9504fcc19af513"
+    },
+    "capabilityReadbackSha256": "7eb1f85ef56668305ed0bff779e1b520672eb46cffe98f6290e02802e9ff95e9"
   }
 }

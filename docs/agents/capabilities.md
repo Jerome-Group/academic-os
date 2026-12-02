@@ -11,6 +11,8 @@ and independent postflight checks. Fresh importer receipts establish a separate 
 Use `capabilities verify` for disposable fixture journeys and `capabilities check` for quality
 profiles. They return structured status, exit codes, durations and evidence digests. Preserve a
 failed run's private evidence and retry the same bounded workflow after fixing its cause.
+Full retains up to 512 KiB per output stream per stage when a private log is requested.
+The same structured check result binds each retained output pair and its truncation flag by SHA-256.
 Local agents own product verification. Hosted Organisation conformance establishes Organisation
 policy compliance only. Optional logs belong outside the repository and every academic mount.
 

@@ -1,0 +1,18 @@
+---
+title: "Private diagnostics from one Full verification run"
+---
+stateDiagram-v2
+  s0: Ready to verify
+  s1: Failed with incomplete evidence
+  s2: Failed with matching output
+  s3: Full passed
+  s4: Diagnostics incomplete
+  s5: Failure diagnosed privately
+  s6: Healthy result
+  [*] --> s0
+  s0 --> s1: run Full once
+  s0 --> s2: run Full once
+  s0 --> s3: run Full once
+  s1 --> s4: return the bounded result
+  s2 --> s5: return the bounded result
+  s3 --> s6: return the bounded result

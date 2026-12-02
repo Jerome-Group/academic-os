@@ -30,6 +30,19 @@ and TLC logs at their original external paths.
 The scheduled adapter fixture uses an isolated repository and a synthetic sandbox executable.
 Require a failed bootstrap and a timed-out bootstrap to stop before Full. On retry, check
 both process deadlines, retained logs, all Full stages and candidate cleanup.
+For a failed Full run, require `full-check-diagnostics.json` in private baseline evidence.
+Compare its public check summaries with `check.log` and verify that the original rule-coverage
+output survives an early failure followed by more than 16 KiB of output. The fixture checks that
+the controller runs Full once, reports missing or truncated diagnostics as incomplete, and keeps raw
+output out of the public result.
+Run [FullDiagnostics.tla](FullDiagnostics.tla) with [full-diagnostics.cfg](full-diagnostics.cfg)
+and [full-diagnostics-view.mjs](full-diagnostics-view.mjs). Compare the
+[chart](full-diagnostics-chart.mmd). The other Full diagnostics configurations exercise an extra
+invocation, a receipt for a different report, and public raw output. Each must violate its
+corresponding invariant. The model bounds one Full run and four failure receipt conditions.
+It abstracts report identity as equality and excludes filesystem races.
+The compiled fixture exercises capture, status, output visibility and process count through the
+actual adapter and CLI.
 The maintenance workflow selects the compiled fixture through its routine test area.
 Its binding assertion requires this formal record to match the tested implementation.
 

@@ -374,7 +374,7 @@
   },
   "namedPlacementIntegrationBudgetApplicability": {
     "productRevision": "f9f5ec936ad0e0cad9ba74c7aab8c843c6ad1a27",
-    "classification": "Only the sequential guarded integration parent budget changes from 600 to 900 seconds. Assertions, individual process deadlines, skip conditions and the 45-minute Full compiled-stage bound are unchanged. Native publication state transitions and runtime release bytes are unchanged. The complete ordinary focused integration result is pending.",
+    "classification": "Only the sequential integration parent budget changes from 600 to 900 seconds. Assertions, individual process deadlines, skip conditions and the 45-minute Full compiled-stage bound are unchanged. The complete ordinary focused file, including the final selected-subtree compilation, passed with Node 24. Native state transitions and runtime bytes are unchanged.",
     "bindings": {
       "test/controls-publication/native-named-placement-preparation.test.ts": {
         "before": "a4222622894f6b1e56bfbde97165e19ed54bd0a9",
@@ -384,6 +384,30 @@
     },
     "originalFullOutcome": "failed",
     "privateOriginalFullSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
-    "currentFocusedOutcome": "pending"
+    "currentFocusedOutcome": "passed",
+    "privateFocusedEvidence": {
+      "counts": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "elapsedMs": 508269.604,
+      "byteLength": 995,
+      "byteSha256": "32986c3d6687df31703ad46360b47fcde701a9650267d7ddc1b8cba1f5c91407"
+    },
+    "privateCrossVolumeRepairEvidence": {
+      "counts": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "elapsedMs": 2931.801167,
+      "byteLength": 461,
+      "byteSha256": "f04e628b443b17ba014cab6f3a4eca0ba8b01c0d4c83b8eb3afed25722de4129"
+    }
   }
 }

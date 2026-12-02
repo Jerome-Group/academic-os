@@ -47,7 +47,7 @@
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "accepts no caller-provided catalog locator",
           "symbolOccurrences": [36],
-          "sha256": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4"
+          "sha256": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d"
         },
         {
           "path": "scripts/build-control-publication-native.mjs",
@@ -58,8 +58,8 @@
         {
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "refuses either enrolled root inside or around the build checkout",
-          "symbolOccurrences": [169],
-          "sha256": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4"
+          "symbolOccurrences": [172],
+          "sha256": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d"
         }
       ]
     },
@@ -164,7 +164,7 @@
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "refuses enrolled native-source actions in an ordinary release",
           "symbolOccurrences": [62],
-          "sha256": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4"
+          "sha256": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d"
         }
       ]
     },
@@ -232,8 +232,8 @@
         {
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "leaves a wrong genesis standalone output empty",
-          "symbolOccurrences": [251],
-          "sha256": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4"
+          "symbolOccurrences": [254],
+          "sha256": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d"
         },
         {
           "path": "src/controls-publication/candidate.ts",
@@ -245,7 +245,7 @@
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "refuses enrolled generated candidate actions in an ordinary release",
           "symbolOccurrences": [83],
-          "sha256": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4"
+          "sha256": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d"
         }
       ]
     },
@@ -3083,8 +3083,8 @@
       {
         "path": "test/controls-publication/external-catalog.test.ts",
         "symbol": "requires an installed role for fixed Contract 9 publication",
-        "sha256": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4",
-        "gitBlob": "92a00c22f7ac8c7565751a904e914d2c040008bb",
+        "sha256": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d",
+        "gitBlob": "719f7574f8c03e6aace10d788628947923c72104",
         "symbolOccurrences": [154]
       }
     ]

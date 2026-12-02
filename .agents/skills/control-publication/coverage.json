@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "6b531bc3614540d000741de9d5dd1b73d8d65e12b27059e21fca83a6c533f292",
+      ".agents/skills/control-publication/code-model-map.json": "9c8e1b59872940c255725f00e944cbf65728cd5f3bc95fdd8137ea366830f51e",
       ".agents/skills/control-publication/coverage.md": "0c1cdb78fc92f75f4892dc541840689cec3f3924f3b57d21bc8887f7e4882925",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "ab90f3c2582d285527568324b6367e4f55a9837fbb12ee1a9a4aab984232693d",
@@ -1584,7 +1584,7 @@
       "src/controls-publication/native/external-enrollment.cc": "db04d5c605ac376b418fed6b0c87421c9a245fa38bf50d801a68ae224423d6bf",
       "src/controls-publication/native/external-enrollment.hpp": "ec7c9035e3df728df3b42baa8c33e2bbc461d1ebc0b7a26ae8ff82406f853535",
       "src/launchd/external-storage-policy.ts": "ca0963a7fbd9699ee8284c5fe8527ac2aa844a6dfeee03c8d995309c256b0fd7",
-      "test/controls-publication/external-catalog.test.ts": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4",
+      "test/controls-publication/external-catalog.test.ts": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d",
       ".agents/skills/control-publication/ExternalCatalogSourceAdmission.tla": "a62d0c0451800de0e8ee50615fff78aecb5ec82dbf7223b324d052d7431c0975",
       ".agents/skills/control-publication/external-catalog-source-admission-chart.mmd": "66d00f7f73562817dc202812162ac5cec8c7839f6d10d6ca165a148e88da1f4f",
       ".agents/skills/control-publication/external-catalog-source-admission-ignore-captured-scope.cfg": "38a82d5e95121d76974d62169a73ac7255586048e20e9bd01179326f284faa1d",
@@ -2036,11 +2036,11 @@
       "src/controls-publication/native/publication-enrollment.cc": "d37a96871408a4ecf8737ee17d30b657a9407b225e05b6ff06f48b57df862e46",
       "src/controls-publication/native/publication-enrollment.hpp": "67ee05af705839631a93aef4265b8afa5f39eff4b53d1c347a2fee68bde73ec3",
       "src/controls-publication/owner.ts": "492ecb6be6bda1c77ab3f45ce50a5e45ef728901ff0d517699a2dd2dd7fe5f6c",
-      ".agents/skills/control-publication/code-model-map.json": "6b531bc3614540d000741de9d5dd1b73d8d65e12b27059e21fca83a6c533f292",
+      ".agents/skills/control-publication/code-model-map.json": "9c8e1b59872940c255725f00e944cbf65728cd5f3bc95fdd8137ea366830f51e",
       "src/controls-publication/external-catalog.ts": "f37046ec0773eecf8e9744bee94461e2385f0ebb86795f48f7b65291c7bb0174",
       "src/controls-publication/native/catalog-lock.cc": "5d981c5bcd3efbe9200f3be12b8ab5402e1054d294081b01559e320c951c2232",
       "src/controls-publication/native/external-enrollment.cc": "db04d5c605ac376b418fed6b0c87421c9a245fa38bf50d801a68ae224423d6bf",
-      "test/controls-publication/external-catalog.test.ts": "0da361b8c41dfbe8726c4f3c50fd7f87b0ef7ff4f31e41d5f270b3ac6d8032b4"
+      "test/controls-publication/external-catalog.test.ts": "66f56c4b15d9eb28801107eef985d68e76034ea02da95bd681ccfbc029fc1b0d"
     },
     "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
   }

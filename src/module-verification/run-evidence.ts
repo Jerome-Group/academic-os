@@ -45,7 +45,7 @@ interface OwnedDirectory {
 
 const interruptionFile = "interruption.json";
 const interruptionBudget = 4096;
-const normalEvidenceBudget = maximumVerificationBytes - interruptionBudget;
+const normalEvidenceBudget = 32 * 1024 * 1024 - interruptionBudget;
 const runOwners = {
   "isolated-synthetic": {
     anchor: "anchor.json",
@@ -301,13 +301,17 @@ class VerificationRunEvidence {
       file.path === interruptionFile
     )
       malformed("The verification run evidence path is reserved or ambiguous.");
-    const nextBytes = this.bytesRetained + file.content.byteLength;
-    if (nextBytes > normalEvidenceBudget)
+    const fileBytes = file.content.byteLength;
+    const nextBytes = this.bytesRetained + fileBytes;
+    const exceedsFileBudget = fileBytes > maximumVerificationBytes;
+    if (exceedsFileBudget || nextBytes > normalEvidenceBudget)
       throw new VerificationFailure({
         kind: "packet-overflow",
         direction: "response",
-        actualBytes: nextBytes,
-        limitBytes: normalEvidenceBudget,
+        actualBytes: exceedsFileBudget ? fileBytes : nextBytes,
+        limitBytes: exceedsFileBudget
+          ? maximumVerificationBytes
+          : normalEvidenceBudget,
       });
     if (this.active)
       malformed("A verification evidence operation is already active.");

@@ -2332,7 +2332,7 @@
     ]
   },
   "ownedNativeRetainedEvidenceApplicability": {
-    "productRevision": "696905a5bdac56e6216979ef2d40079c6814c109",
+    "productRevision": "0ce9f781de1c5611e0d9ca19a31e4cc066451a9d",
     "scope": "Initial Contract 9 retained-original Evidence using one exact private-profile native member under the same catalog. Fresh publication validates the complete graph before reconciliation. Exact retained retries reuse frozen bytes.",
     "source": [
       {
@@ -2345,9 +2345,9 @@
       {
         "path": "src/controls-publication/index.ts",
         "symbol": "validateBeforeSync(store, releaseDigest)",
-        "sha256": "6ee5be9e5770973fbbe0ce7fe21fab50ebe61c5cfad22b408d045d4030dc8964",
-        "gitBlob": "3f605c262cefe230482b056b44ba79ed51945527",
-        "symbolOccurrences": [168]
+        "sha256": "daa41c9008af2827232fa13e8eb9061a85ba79ba0de707525c14c3b6086204f5",
+        "gitBlob": "4a40e3ee499e333adaea927ec2b777748ba1b2b6",
+        "symbolOccurrences": [176]
       },
       {
         "path": "src/controls-publication/publication-plan.ts",
@@ -2369,6 +2369,13 @@
         "sha256": "bba44c19cff69fa13e68b8f2f3eedb27bc4a9398a5c1756b22c5a1be206bd68f",
         "gitBlob": "98ac4d7fb66f4b214c161e68b4cba7bf86b8d70f",
         "symbolOccurrences": [23]
+      },
+      {
+        "path": "src/controls-publication/index.ts",
+        "symbol": "bundleBytes: new Uint8Array(bundleBytes)",
+        "sha256": "daa41c9008af2827232fa13e8eb9061a85ba79ba0de707525c14c3b6086204f5",
+        "gitBlob": "4a40e3ee499e333adaea927ec2b777748ba1b2b6",
+        "symbolOccurrences": [142]
       }
     ]
   }

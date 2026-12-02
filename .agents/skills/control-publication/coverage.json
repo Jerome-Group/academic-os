@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "da289ce967db514eef49f270fde3ea27b86aa2c2271af5bd68da40fb92112068",
+      ".agents/skills/control-publication/code-model-map.json": "e8171f80432f160ec4ae81c1bbe102eb381a4f5a6860c1319d74c2e59c294979",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "5ab3b67ac74f37a5b200e50fb5dffab7412f1ac46e61f487a0b258beedfbfeb1",
@@ -1345,7 +1345,7 @@
       "src/controls-publication/host-deployment-command.ts": "a07bce6deffcf7639e1a31fa27af34ee9df392d3c9fcff1ddf7e73b01b9fa9cc",
       "src/controls-publication/host-deployment-inputs.ts": "6111f4057eb71ac8a7069ae2d4eb802f30dfedb51a81d0f498d4658a70cbafc2",
       "src/controls-publication/host-deployment.ts": "c6dce9aa14ca7ee8f84ade476f15aa3005104e79b98c51f9de96189bc3af027e",
-      "src/controls-publication/index.ts": "6ee5be9e5770973fbbe0ce7fe21fab50ebe61c5cfad22b408d045d4030dc8964",
+      "src/controls-publication/index.ts": "daa41c9008af2827232fa13e8eb9061a85ba79ba0de707525c14c3b6086204f5",
       "src/controls-publication/ledger-history.ts": "0d03f413f7e72396509e07e36122cb38e8e46404191b7e83971770726c029d25",
       "src/controls-publication/limits.ts": "2b150569b4de1deb2ad59baa91bc092cd71a1e1ddbadf70aad9c77079512f1da",
       "src/controls-publication/native-acquisition-headroom.ts": "a4bec506b2e16d0a3219dbba55e289f1e5c6278913c7086e97d5b1b6293c7cd6",
@@ -1548,7 +1548,7 @@
     }
   },
   "ownedNativeRetainedEvidenceApplicability": {
-    "productRevision": "696905a5bdac56e6216979ef2d40079c6814c109",
+    "productRevision": "0ce9f781de1c5611e0d9ca19a31e4cc066451a9d",
     "scope": "Initial Contract 9 retained-original Evidence using one exact private-profile native member under the same catalog. Fresh publication validates the complete graph before reconciliation. Exact retained retries reuse frozen bytes.",
     "fixture": "test/controls-publication/contract9-native-evidence.test.ts",
     "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"

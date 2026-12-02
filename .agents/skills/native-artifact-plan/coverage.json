@@ -8,7 +8,7 @@
     "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
     "src/conformance/validate-curation-register.ts": "96f9322479687ec27e273a42f66f8511b712fbf7",
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
-    "src/controls-publication/index.ts": "3f605c262cefe230482b056b44ba79ed51945527",
+    "src/controls-publication/index.ts": "4a40e3ee499e333adaea927ec2b777748ba1b2b6",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
     "src/controls-publication/schema.ts": "41b6ace4e6e38a9a2a0bf7ba1ea1db0112f182c8",

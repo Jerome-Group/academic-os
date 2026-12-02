@@ -1,3 +1,4 @@
+import type { NamedPairedSourceMetadata } from "./generated/native-named-placement-3.js";
 import type {
   Identity,
   SetterObservation,
@@ -63,6 +64,14 @@ export type NamedPlacementDonor = {
   })[];
   readonly ambientProvenance: boolean;
 };
+type NamedPlacementFileObservation = {
+  modifiedNs: string;
+  ambientProvenance: "absent" | "observed";
+};
+type NamedPlacementPair = Pick<
+  NamedPairedSourceMetadata,
+  "quarantine" | "lastUse"
+>;
 export interface MutationInterval {
   readonly [mutationInterval]: true;
 }
@@ -261,10 +270,17 @@ export interface PublicationNative {
     parent: DirectoryHandle;
     members: readonly (DirectoryHandle | RegularHandle)[];
   }): NativeResult<undefined>;
-  observeNamedPlacementFile?(file: RegularHandle): NativeResult<{
+  observeNamedPlacementFile?(
+    file: RegularHandle,
+  ): NativeResult<NamedPlacementFileObservation>;
+  observePairedNamedPlacementFile?(input: {
+    file: RegularHandle;
+    expectedObject: ObjectIdentity;
+    length: number;
+    sha256: string;
     modifiedNs: string;
-    ambientProvenance: "absent" | "observed";
-  }>;
+    attributes: NamedPlacementPair;
+  }): NativeResult<NamedPlacementFileObservation>;
   setNamedPlacementTime?(input: {
     interval: MutationInterval;
     file: RegularHandle;
@@ -330,10 +346,7 @@ export interface PublicationNative {
     sha256: string;
     modifiedNs: string;
     targetGid: number;
-    attributes: {
-      quarantine: { byteLength: number; sha256: string };
-      lastUse: { byteLength: number; sha256: string };
-    };
+    attributes: NamedPlacementPair;
   }): NativeResult<number>;
   readBounded(input: {
     file: RegularHandle;

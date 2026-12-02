@@ -742,24 +742,23 @@ void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
       after.stat.st_mtimespec.tv_nsec != modified.tv_nsec)
     fail("identity-changed");
 }
-#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
-constexpr char fixtureQuarantine[] = "com.apple.quarantine";
-constexpr char fixtureLastUse[] = "com.apple.lastuseddate#PS";
-constexpr char fixtureProvenance[] = "com.apple.provenance";
-constexpr size_t fixtureMaximumAttribute = 4096;
+constexpr char namedQuarantine[] = "com.apple.quarantine";
+constexpr char namedLastUse[] = "com.apple.lastuseddate#PS";
+constexpr char namedProvenance[] = "com.apple.provenance";
+constexpr size_t maximumNamedAttribute = 4096;
 
-struct FixtureNamedAttributes {
+struct PairedNamedAttributes {
   std::vector<uint8_t> quarantine;
   std::vector<uint8_t> lastUse;
   std::vector<uint8_t> provenance;
-  bool operator!=(const FixtureNamedAttributes& other) const {
+  bool operator!=(const PairedNamedAttributes& other) const {
     return quarantine != other.quarantine || lastUse != other.lastUse ||
       provenance != other.provenance;
   }
 };
 
-static FixtureNamedAttributes readFixtureNamedAttributes(int fd) {
-  FixtureNamedAttributes result;
+static PairedNamedAttributes readPairedNamedAttributes(int fd) {
+  PairedNamedAttributes result;
   std::array<char, 256> names{};
   const auto count = flistxattr(fd, names.data(), names.size(), XATTR_SHOWCOMPRESSION);
   if (count < 0 || static_cast<size_t>(count) > names.size())
@@ -769,13 +768,13 @@ static FixtureNamedAttributes readFixtureNamedAttributes(int fd) {
     if (end == names.begin() + count) fail("unsupported-representation");
     const std::string_view name(names.data() + start, end - (names.begin() + start));
     std::vector<uint8_t>* value;
-    if (name == fixtureQuarantine) value = &result.quarantine;
-    else if (name == fixtureLastUse) value = &result.lastUse;
-    else if (name == fixtureProvenance) value = &result.provenance;
+    if (name == namedQuarantine) value = &result.quarantine;
+    else if (name == namedLastUse) value = &result.lastUse;
+    else if (name == namedProvenance) value = &result.provenance;
     else fail("unsupported-representation");
     if (!value->empty()) fail("unsupported-representation");
     const auto length = fgetxattr(fd, name.data(), nullptr, 0, 0, 0);
-    if (length <= 0 || static_cast<size_t>(length) > fixtureMaximumAttribute)
+    if (length <= 0 || static_cast<size_t>(length) > maximumNamedAttribute)
       fail("unsupported-representation");
     value->resize(length);
     if (fgetxattr(fd, name.data(), value->data(), value->size(), 0, 0) != length)
@@ -785,14 +784,45 @@ static FixtureNamedAttributes readFixtureNamedAttributes(int fd) {
   return result;
 }
 
-static bool matchesFixtureNamedValue(const std::vector<uint8_t>& value,
-                                     const PairedNamedPlacementValue& expected) {
+static bool matchesPairedNamedValue(const std::vector<uint8_t>& value,
+                                   const PairedNamedPlacementValue& expected) {
   if (value.size() != expected.byteLength) return false;
   std::array<unsigned char, CC_SHA256_DIGEST_LENGTH> digest;
   CC_SHA256(value.data(), static_cast<CC_LONG>(value.size()), digest.data());
   return namedPlacementHexDigest(digest) == expected.sha256;
 }
 
+static void requirePairedNamedBounds(const PairedNamedPlacementValue& quarantine,
+                                     const PairedNamedPlacementValue& lastUse) {
+  if (quarantine.byteLength == 0 || quarantine.byteLength > maximumNamedAttribute ||
+      lastUse.byteLength != 16) fail("unsupported-representation");
+}
+
+std::pair<Observation, bool> observePairedNamedPlacementFile(
+    const std::shared_ptr<Handle>& file, const Identity& expected, size_t length,
+    const std::string& digest, const std::string& modifiedNs,
+    const PairedNamedPlacementValue& quarantine, const PairedNamedPlacementValue& lastUse) {
+  requirePairedNamedBounds(quarantine, lastUse);
+  const auto before = guard(file);
+  requireIdentity(before.object, expected);
+  if (before.object.kind != "regular" || (before.stat.st_mode & 07777) != 0600 ||
+      before.stat.st_nlink != 1 || before.stat.st_flags || !before.acl.empty() ||
+      checkedLength(before.stat.st_size) != length ||
+      signedTime(before.stat.st_mtimespec) != modifiedNs) fail("identity-changed");
+  const auto fd = file->descriptor.fd;
+  const auto attributes = readPairedNamedAttributes(fd);
+  if (!matchesPairedNamedValue(attributes.quarantine, quarantine) ||
+      !matchesPairedNamedValue(attributes.lastUse, lastUse) ||
+      namedPlacementHash(fd, length) != digest) fail("identity-changed");
+  const auto after = guard(file);
+  if (!sameSnapshot(before, after) || before.stat.st_uid != after.stat.st_uid ||
+      before.stat.st_gid != after.stat.st_gid || before.stat.st_mode != after.stat.st_mode ||
+      before.stat.st_nlink != after.stat.st_nlink || before.stat.st_flags != after.stat.st_flags ||
+      before.acl != after.acl) fail("identity-changed");
+  return {after, !attributes.provenance.empty()};
+}
+
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
 size_t preserveFixtureNamedPlacementMetadata(
     const std::shared_ptr<Interval>& interval, const NamedPlacementDonor& source,
     const std::shared_ptr<Handle>& target, const Identity& expected,
@@ -800,19 +830,18 @@ size_t preserveFixtureNamedPlacementMetadata(
     const PairedNamedPlacementValue& quarantine, const PairedNamedPlacementValue& lastUse) {
   if (!interval || interval->anchor->path != AOS_PUBLICATION_FIXTURE_ANCHOR)
     fail("unsupported-host");
-  if (length > 8 * 1024 * 1024 || quarantine.byteLength == 0 ||
-      quarantine.byteLength > fixtureMaximumAttribute || lastUse.byteLength != 16)
-    fail("unsupported-representation");
+  requirePairedNamedBounds(quarantine, lastUse);
+  if (length > 8 * 1024 * 1024) fail("unsupported-representation");
   const auto descriptors = openNamedPlacementEndpoints(interval, source, target, expected);
   if (!insideNamedPlacementStage(interval, target, 1) ||
       source.path.back().modifiedNs != modifiedNs) fail("unsafe-ancestry");
   guardInterval(interval, target->parent);
   const auto donor = [&] {
-    FixtureNamedAttributes attributes;
+    PairedNamedAttributes attributes;
     requireNamedPlacementDonor(interval, source, descriptors, length, [&](int fd) {
-      attributes = readFixtureNamedAttributes(fd);
-      if (!matchesFixtureNamedValue(attributes.quarantine, quarantine) ||
-          !matchesFixtureNamedValue(attributes.lastUse, lastUse))
+      attributes = readPairedNamedAttributes(fd);
+      if (!matchesPairedNamedValue(attributes.quarantine, quarantine) ||
+          !matchesPairedNamedValue(attributes.lastUse, lastUse))
         fail("source-changed");
     });
     return attributes;
@@ -831,7 +860,7 @@ size_t preserveFixtureNamedPlacementMetadata(
         checkedLength(before.stat.st_size) != length ||
         signedTime(before.stat.st_mtimespec) != modifiedNs ||
         namedPlacementHash(fd, length) != digest) fail("identity-changed");
-    const auto attributes = readFixtureNamedAttributes(fd);
+    const auto attributes = readPairedNamedAttributes(fd);
     const auto after = guard(target);
     if (!sameSnapshot(before, after) || before.stat.st_gid != after.stat.st_gid ||
         before.stat.st_mode != after.stat.st_mode || before.acl != after.acl ||
@@ -864,10 +893,10 @@ size_t preserveFixtureNamedPlacementMetadata(
     barrier();
   };
   if (expectedAttributes.quarantine.empty()) {
-    create(fixtureQuarantine, sourceAttributes.quarantine, expectedAttributes.quarantine);
+    create(namedQuarantine, sourceAttributes.quarantine, expectedAttributes.quarantine);
     checkpoint("after-fixture-named-quarantine");
   }
-  create(fixtureLastUse, sourceAttributes.lastUse, expectedAttributes.lastUse);
+  create(namedLastUse, sourceAttributes.lastUse, expectedAttributes.lastUse);
   if (setters == 0) barrier();
   return setters;
 }

@@ -4,10 +4,14 @@ import { collisionKey } from "../naming/unicode.js";
 import { refuse } from "./failure.js";
 import type {
   MemberPath,
+  NamedMetadataSubtreeMember,
   NamedSubtreeMember,
   PlacementBinding,
   SubtreeMemberPath,
 } from "./generated/native-named-placement-3.js";
+export type NamedPlacementMember =
+  | NamedSubtreeMember
+  | NamedMetadataSubtreeMember;
 
 const ordinary = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,126}[A-Za-z0-9_-])?$/u;
 const maximumMembers = 1024;
@@ -128,7 +132,7 @@ export function placementTopReserved(top: string): boolean {
 
 export function placementMembers(
   binding: PlacementBinding,
-): readonly NamedSubtreeMember[] {
+): readonly NamedPlacementMember[] {
   return binding.encoding === singletonEncoding ? [binding] : binding.members;
 }
 

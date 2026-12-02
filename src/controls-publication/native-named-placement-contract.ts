@@ -11,7 +11,6 @@ import {
 } from "./codec.js";
 import { refuse } from "./failure.js";
 import type {
-  NamedSubtreeMember,
   NamedSubtreeMemberClaims,
   SingleNamedPlacementReady,
   PlacementBinding,
@@ -33,6 +32,7 @@ import type { DirectoryHandle, RegularHandle } from "./native-contract.js";
 import { maximumEventBytes, maximumInputBytes } from "./limits.js";
 import {
   isDirectPlacement,
+  type NamedPlacementMember,
   placementMembers,
   placementTop,
   placementTopReserved,
@@ -251,7 +251,7 @@ export function matchNamedPlacementStageClaims(
   if (used.size !== 3) return mismatch();
   const directories = new Map<string, string>();
   const bindings: {
-    member: NamedSubtreeMember;
+    member: NamedPlacementMember;
     directories: readonly PhysicalClaim[];
     file: PhysicalClaim;
   }[] = [];
@@ -394,12 +394,10 @@ export function openNamedPlacementSlot(
       };
 }
 
-function verifyNamedPlacementFile(
+function readOrdinaryNamedPlacementFile(
   store: PublicationStore,
   handle: RegularHandle,
-  member: NamedSubtreeMember,
-  claim: PhysicalClaim,
-  sync: boolean,
+  member: NamedPlacementMember,
 ) {
   const requireHash =
     store.native.requireNamedPlacementHash ??
@@ -418,7 +416,43 @@ function verifyNamedPlacementFile(
   if (hashed.kind === "native-failure" && hashed.code === "identity-changed")
     refuse("evidence-mismatch", "Named placement file differs from its claim.");
   nativeValue(hashed);
-  const native = nativeValue(observeMetadata(handle));
+  return nativeValue(observeMetadata(handle));
+}
+
+function verifyNamedPlacementFile(
+  store: PublicationStore,
+  handle: RegularHandle,
+  member: NamedPlacementMember,
+  claim: PhysicalClaim,
+  sync: boolean,
+) {
+  const attributes =
+    "sourceMetadata" in member ? member.sourceMetadata : undefined;
+  let native: ReturnType<typeof readOrdinaryNamedPlacementFile>;
+  if (attributes?.kind === "quarantine-and-last-use") {
+    const observe =
+      store.native.observePairedNamedPlacementFile ??
+      refuse(
+        "unsupported-host",
+        "Exact paired named placement verification is unavailable.",
+      );
+    const result = observe({
+      file: handle,
+      expectedObject: claim.object,
+      length: member.body.byteLength,
+      sha256: member.body.byteSha256,
+      modifiedNs: member.sourceMtimeNs,
+      attributes,
+    });
+    if (result.kind === "native-failure" && result.code === "identity-changed")
+      refuse(
+        "evidence-mismatch",
+        "Paired named placement file differs from its claim.",
+      );
+    native = nativeValue(result);
+  } else {
+    native = readOrdinaryNamedPlacementFile(store, handle, member);
+  }
   if (
     digest(store.observation(handle).metadata) !== digest(claim.metadata) ||
     native.modifiedNs !== member.sourceMtimeNs
@@ -487,7 +521,7 @@ export function verifyNamedPlacementSubtree(
     >();
     const files: {
       name: string;
-      member: NamedSubtreeMember;
+      member: NamedPlacementMember;
       claim: PhysicalClaim;
     }[] = [];
     for (const entry of entries) {

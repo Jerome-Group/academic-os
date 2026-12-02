@@ -6,7 +6,12 @@ import type { PublicationStore } from "../../src/controls-publication/store.js";
 
 const [runtime, approvalPath, action] = process.argv.slice(2);
 assert.ok(runtime && approvalPath);
-assert.ok(action === undefined || action === "seed" || action === "mirror");
+assert.ok(
+  action === undefined ||
+    action === "seed" ||
+    action === "mirror" ||
+    action === "observe",
+);
 const load = (name: string) => import(pathToFileURL(join(runtime, name)).href);
 const {
   loadPublicationNative,
@@ -219,6 +224,33 @@ async function stagePair() {
       staging,
       claim: claim?.kind === "stage-claimed" ? claim : undefined,
     };
+  }
+
+  if (action === "observe") {
+    const {
+      openNamedPlacementSlot,
+      verifyNamedPlacementSlot,
+    }: typeof import("../../src/controls-publication/native-named-placement-contract.js") =
+      await load("native-named-placement-contract.js");
+    return withPublicationOwner({
+      mutate: false,
+      context: { exclusionPaths: [] },
+      run(store, release) {
+        verify(store, release);
+        const { staging, claim } = inspect(store);
+        assert.ok(claim);
+        const slot = openNamedPlacementSlot(
+          store,
+          staging,
+          claim.attemptId,
+          claim.stage,
+        );
+        const files = verifyNamedPlacementSlot(store, slot, [
+          { member, directories: [], file: claim.stage },
+        ]);
+        return { kind: "observed-fixture-stage", files, effects: [] };
+      },
+    });
   }
 
   return withPublicationOwner({

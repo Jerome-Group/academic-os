@@ -401,7 +401,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
     "./native-named-placement-signed-metadata-probe.js",
     import.meta.url,
   );
-  const qualify = (path: string, action?: "seed" | "mirror") =>
+  const qualify = (path: string, action?: "seed" | "mirror" | "observe") =>
     f.command([
       fileURLToPath(probe),
       join(f.host, "src", "controls-publication"),
@@ -461,7 +461,7 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   const testAddon = f.command([
     "--input-type=module",
     "-e",
-    'import assert from "node:assert/strict"; import {createRequire} from "node:module"; const addon = createRequire(import.meta.url)(process.argv[1]); assert.equal(addon.buildKind, "production"); assert.equal("preserveFixtureNamedPlacementMetadata" in addon, false);',
+    'import assert from "node:assert/strict"; import {createRequire} from "node:module"; const addon = createRequire(import.meta.url)(process.argv[1]); assert.equal(addon.buildKind, "production"); assert.equal("preserveFixtureNamedPlacementMetadata" in addon, false); assert.equal(typeof addon.observePairedNamedPlacementFile, "function");',
     fileURLToPath(
       new URL(
         "../../src/controls-publication/native/publication-native.node",
@@ -550,6 +550,12 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   assert.deepEqual((await epoch()).steady, beforePair.steady);
   assert.deepEqual(await readFile(f.ledger), stagedLedger);
   assert.deepEqual(await readdir(target), scaffold);
+  const partialEpoch = await epoch();
+  const incomplete = qualify(pairedPath, "observe");
+  assert.equal(incomplete.status, 2, incomplete.stdout + incomplete.stderr);
+  assert.equal(JSON.parse(incomplete.stdout).code, "evidence-mismatch");
+  assert.deepEqual(await epoch(), partialEpoch);
+  assert.deepEqual(await readFile(f.ledger), stagedLedger);
 
   const resumed = qualify(pairedPath, "mirror");
   assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
@@ -563,6 +569,17 @@ test("qualifies the exact signed quarantine pair and mirrors it only on a fixtur
   assert.equal(sha256(await readFile(stage)), pairOperation.source.byteSha256);
   const settledPair = await epoch();
   assert.deepEqual(settledPair.steady, beforePair.steady);
+  const observed = qualify(pairedPath, "observe");
+  assert.equal(observed.status, 0, observed.stdout + observed.stderr);
+  const currentPair = JSON.parse(observed.stdout);
+  assert.equal(currentPair.kind, "observed-fixture-stage");
+  assert.deepEqual(currentPair.effects, []);
+  assert.equal(currentPair.files.length, 1);
+  assert.deepEqual(currentPair.files[0].body, pairedBinding.members[0].body);
+  assert.deepEqual(currentPair.files[0].claim.object, seededStage.object);
+  assert.equal(currentPair.files[0].modifiedNs, held.sourceMtimeNs);
+  assert.deepEqual(await epoch(), settledPair);
+  assert.deepEqual(await readFile(f.ledger), stagedLedger);
   const replayed = qualify(pairedPath, "mirror");
   assert.equal(replayed.status, 0, replayed.stdout + replayed.stderr);
   assert.deepEqual(JSON.parse(replayed.stdout), {

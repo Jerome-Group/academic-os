@@ -108,7 +108,7 @@ test("previews an unadmitted canonical Definition from exact legacy bytes", asyn
   const { module, admin } = await fixture(t);
   const sourcePath = join(admin, "10 Module Definition.yaml");
   const source =
-    definition +
+    definition.replace("contract_version: 3", "contract_version: 4") +
     `# Keep the archived wording.
 structure:
   tutorials: {layout: grouped, groups: [G1, G2], evidence: [historical]}
@@ -124,7 +124,7 @@ sources:
   ntulearn:
     - {role: primary, destination: NTULearn, evidence: [historical]}
 evidence:
-  historical: {source: Synthetic historical reference, checked_at: 2025-09-08}
+  historical: {source: NTULearn/Syllabus/Course syllabus.pdf, checked_at: 2025-09-08}
 exceptions: []
 `;
   const identityPath = join(module, "identity.json");
@@ -159,6 +159,7 @@ exceptions: []
   assert.equal(result.authority, "unadmitted");
   assert.deepEqual(result.effects, []);
   assert.equal(result.source.sha256, hash(source));
+  assert.equal(result.source.contractVersion, 4);
   assert.equal(result.source.hasComments, true);
   assert.equal(result.identitySha256, hash(identityBytes));
   assert.deepEqual(result.identity, identity);
@@ -195,7 +196,7 @@ exceptions: []
   assert.deepEqual(result.unresolvedCitations, [
     {
       id: "historical",
-      source: "Synthetic historical reference",
+      source: "NTULearn/Syllabus/Course syllabus.pdf",
       checkedAt: "2025-09-08",
     },
   ]);
@@ -301,6 +302,20 @@ syncBuiltinESMExports();
     "identity-parent-alias",
     "identity.json",
   ]);
+});
+
+test("rejects invalid Definition preview flags before opening the Module", async (t) => {
+  const { module } = await fixture(t);
+  const result = await runCli(
+    "migration",
+    "records",
+    "--root",
+    join(module, "missing"),
+    "--canonical-definition",
+    "--json",
+  );
+  assert.equal(result.exitCode, 2, result.stdout);
+  assert.equal(JSON.parse(result.stdout).error.code, "invalid-arguments");
 });
 
 test("preserves absent controls and refuses ambiguous targets and lossy scalars", async (t) => {

@@ -49,9 +49,10 @@ rollback, domain authority, and provider parity to later migration verification.
 ## Canonical Definition preview
 
 Run `node --test dist/test/migration/module-records-cli.test.js`. Check the exact
-legacy Definition and typed identity hashes, retained-original proposal, unresolved citation
-links, repeat output and empty effects. Require refusal for the wrong source hash or
-identity, each competing authority, and a fixture identity changed before the closing read.
+legacy Definition and typed identity hashes, retained-original proposal, older importer
+citations preserved as unresolved text, repeat output and empty effects. Require refusal for the
+wrong source hash or identity, each competing authority, and a fixture identity changed before the
+closing read.
 Check that the command leaves both inputs and competing records untouched.
 
 Run pstack `/statechart` with [CanonicalDefinitionPreview.tla](CanonicalDefinitionPreview.tla),

@@ -31,7 +31,6 @@ export async function runMigrationRecordsCommand(
   const input = values.get("--root");
   if (input === undefined)
     throw new OperationalError("invalid-arguments", usage);
-  const { root, module } = await resolveRecordModule(input);
   const identity = values.get("--identity");
   const expectedSourceSha256 = values.get("--source-sha256");
   if (flags.has("--canonical-definition")) {
@@ -41,6 +40,7 @@ export async function runMigrationRecordsCommand(
       !/^[a-f0-9]{64}$/u.test(expectedSourceSha256)
     )
       throw new OperationalError("invalid-arguments", usage);
+    const { root, module } = await resolveRecordModule(input);
     await printCanonicalDefinition(
       { root, module, identity, expectedSourceSha256 },
       json,
@@ -49,6 +49,7 @@ export async function runMigrationRecordsCommand(
   }
   if (identity !== undefined || expectedSourceSha256 !== undefined)
     throw new OperationalError("invalid-arguments", usage);
+  const { root, module } = await resolveRecordModule(input);
   const plan = planModuleJsonRecords({
     module,
     files: await observeControlFiles(root, moduleRecordPreviewPaths),

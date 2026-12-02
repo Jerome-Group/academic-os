@@ -1,7 +1,7 @@
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import {
   readDefinitionIdentity,
-  validateDefinitionShape,
+  validateArchivedDefinitionShape,
 } from "../conformance/definition-shape.js";
 import { isRecord } from "../conformance/value-shape.js";
 import { digest, sha256 } from "../controls/canonical-json.js";
@@ -80,7 +80,7 @@ export function projectCanonicalDefinition(input: {
   if (
     typeof contractVersion !== "number" ||
     declared === undefined ||
-    validateDefinitionShape(record, declared).length
+    validateArchivedDefinitionShape(record, declared).length
   )
     return refuse("invalid-definition");
   if (

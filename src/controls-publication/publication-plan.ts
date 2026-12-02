@@ -1,5 +1,9 @@
 import { validateControlTransition } from "../controls/index.js";
-import { decodeBundle, generationFiles } from "./bundle.js";
+import {
+  decodeBundle,
+  generationFiles,
+  requireGeneratedBundleExpectedHead,
+} from "./bundle.js";
 import type { Candidate } from "./candidate.js";
 import { digest, freezeBytes, thawBytes } from "./codec.js";
 import { refuse } from "./failure.js";
@@ -7,9 +11,9 @@ import type {
   ExpectedHead,
   PublicationPlan,
 } from "./generated/publication-contract-1.js";
+import { reservePublicationCompletion } from "./generated-completion.js";
 import { resolveExpectedHead } from "./publication-reader.js";
 import type { PublicationStore } from "./store.js";
-import { reservePublicationCompletion } from "./generated-completion.js";
 
 export function freezePlan(
   store: PublicationStore,
@@ -56,6 +60,7 @@ export function freezePlan(
     return prior;
   }
   const bundle = decodeBundle(input.bundleBytes, candidate.admission.aggregate);
+  requireGeneratedBundleExpectedHead(bundle, input.expectedHead);
   const previousHead = resolveExpectedHead(
     store,
     candidate,

@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -81,6 +81,21 @@
     "evidenceSha256": {
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
       "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc"
+    }
+  },
+  "initialGeneratedContract9Applicability": {
+    "baseRevision": "dff1aa16524c2b4522917289a135bc9965904507",
+    "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
+    "classification": "The catalog describes the existing publication action with an additional generated format. YAML retirement behavior and ownership code are outside this delta.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+    },
+    "evidenceSha256": {
+      "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
+      "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b"
     }
   }
 }

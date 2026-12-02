@@ -8,7 +8,7 @@
     "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
     "src/conformance/validate-curation-register.ts": "96f9322479687ec27e273a42f66f8511b712fbf7",
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
-    "src/controls-publication/index.ts": "7ed8eb50d2a4bae918431ee6a7c97d22539f5868",
+    "src/controls-publication/index.ts": "4e7dfe621171475bedd846852cdd933b24ebf791",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
     "src/controls-publication/schema.ts": "8ea68e9cf19ccd55e4ece59edba3c967eb5f1c14",
@@ -18,7 +18,7 @@
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+    "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -171,6 +171,25 @@
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
       "seed-input-compatibility.json": "ea4f6da7d0fe998c8376a2e62dc647d0a2d99ef76f501d676b26454d6666afbc",
       "real-archived-context-cli-receipt.json": "842a39ac9cc45609c3ffd1129a0de0e739606a65d8da320d5d601579bd86bb06"
+    }
+  },
+  "initialGeneratedContract9Applicability": {
+    "baseRevision": "dff1aa16524c2b4522917289a135bc9965904507",
+    "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
+    "classification": "The generated bundle remains empty of native effects and retains the native kind and module-file Evidence refusals. The added mode reuses the publication owner without entering the native artifact plan.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+      "src/controls-publication/index.ts": "7ed8eb50d2a4bae918431ee6a7c97d22539f5868"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
+      "src/controls-publication/index.ts": "4e7dfe621171475bedd846852cdd933b24ebf791"
+    },
+    "evidenceSha256": {
+      "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",
+      "seed-input-compatibility.json": "33a5e030f8a0896546caf4a3404581db9fca43432fdfd9c2962e96b05e10071b",
+      "guarded-native-cli.log": "bc423101160896144abed138ed9692667f9b22613ffafaebd5baa0ec84a11453",
+      "guarded-readback.json": "8489da7f2e22783f7c7c6aaf906c6e4c3af4a3d62b4502ec948d5baf45629217"
     }
   }
 }

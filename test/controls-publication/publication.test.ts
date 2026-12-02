@@ -81,6 +81,35 @@ describe("publication wire bytes and complete graph", () => {
         error.result.code === "unsupported-effect",
     );
   });
+  it("selects Contract 9 only for the matching initial bundle envelope", () => {
+    const fixture = publicationFixture();
+    const aggregate = moduleAggregate(fixture.identity);
+    const initial = {
+      ...fixture.bundle,
+      $schema: "urn:academic-os:publication-bundle:2",
+      schemaVersion: 2,
+    };
+    const nine = decodeBundle(encodePublication(initial), aggregate);
+    const old = decodeBundle(fixture.bundleBytes, aggregate);
+    const oldFiles = generationFiles(old, aggregate, "same-generation");
+    const newFiles = generationFiles(nine, aggregate, "same-generation");
+    assert.deepEqual(
+      newFiles.filter(({ kind }) => kind !== "head"),
+      oldFiles.filter(({ kind }) => kind !== "head"),
+    );
+    const head = newFiles.find(({ kind }) => kind === "head");
+    assert.ok(head);
+    const selected = JSON.parse(Buffer.from(thawBytes(head.bytes)).toString());
+    assert.equal(selected.$schema, "urn:academic-os:module-head:2");
+    assert.equal(selected.schemaVersion, 2);
+    assert.equal(selected.contractVersion, 9);
+    for (const invalid of [
+      { ...initial, schemaVersion: 1 },
+      { ...initial, $schema: fixture.bundle.$schema },
+      { ...initial, nativeArtifactEffects: [{ kind: "synthetic" }] },
+    ])
+      assert.throws(() => decodeBundle(encodePublication(invalid), aggregate));
+  });
   it("preserves supported v2 schemas in generation references and keeps verification unavailable", () => {
     const fixture = publicationFixture("Synthetic v2 controls", 2);
     const aggregate = moduleAggregate(fixture.identity);

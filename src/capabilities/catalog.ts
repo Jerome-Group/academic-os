@@ -284,6 +284,11 @@ export const cliCapabilities: Capability[] = [
         "npm ci && npm run build",
         "supported Darwin account, private local Application Support anchor and native addon",
         "generated candidate admission for publish and inspect",
+        ...(operation === "publish-generation"
+          ? [
+              "complete version 1 Contract 8 bundle or version 2 initial Contract 9 bundle with --expect-absent",
+            ]
+          : []),
       ],
       reads: [
         "exact supplied identity or complete publication bundle",
@@ -304,6 +309,7 @@ export const cliCapabilities: Capability[] = [
       implementation: "src/controls-publication/command.ts",
       tests: [
         "test/controls-publication/publication.test.ts",
+        "test/controls-publication/contract9-generated-genesis.test.ts",
         "test/controls-publication/bootstrap-request.test.ts",
         "test/controls-publication/capacity.test.ts",
         "test/controls-publication/replay-capacity.test.ts",

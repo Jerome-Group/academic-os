@@ -1616,6 +1616,41 @@ export function capabilityIndex() {
       result: "Uses ordinary generated genesis under the enrolled owner.",
     });
   }
+  for (const action of [
+    "prepare-enrolled-named-placement",
+    "apply-enrolled-named-placement",
+    "retry-enrolled-named-placement",
+    "inspect-enrolled-named-placement",
+  ] as const) {
+    const mutates = action.startsWith("apply-") || action.startsWith("retry-");
+    actions.push({
+      id: `controls ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/publication.mjs ${action} --group <1-6>`,
+      prerequisites: [
+        "separate installed named placement role with ordered groups",
+        "exact admitted source, vacant or owned destination, and held ledger prefix",
+        ...(mutates ? ["matching signer-bound approval for this group"] : []),
+      ],
+      reads: [
+        "pinned accepted plan, source custody, physical claims, and exact group settlement",
+      ],
+      writes: mutates
+        ? ["one staged and exclusively promoted private placement group"]
+        : [],
+      riskFlags: mutates ? ["writes-private-named-placements"] : [],
+      preview: mutates ? "controls prepare-enrolled-named-placement" : null,
+      implementation: "src/controls-publication/enrolled-named-placement.ts",
+      tests: [
+        "test/controls-publication/external-catalog.test.ts",
+        "test/controls-publication/native-named-placement-preparation.test.ts",
+      ],
+      status: "supported",
+      health: "not-observed",
+      result:
+        "Prepares, streams, resumes, or reads back the exact enrolled source and destination group under the ordinary owner.",
+    });
+  }
   actions.push({
     id: "controls publication standalone",
     surface: "script",

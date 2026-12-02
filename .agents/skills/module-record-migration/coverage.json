@@ -11,7 +11,7 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "0bdcc24702660bcdf1b1be263464094705fed9ca",
-    "src/capabilities/catalog.ts": "6d867fe7fecf6f14a4cbc28d9831e7bd4c29dc9a",
+    "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -378,5 +378,16 @@
       "src/capabilities/catalog.ts": "ed971eea1af4ef0e50e4d2f61f9504fcc19af513"
     },
     "capabilityReadbackSha256": "7eb1f85ef56668305ed0bff779e1b520672eb46cffe98f6290e02802e9ff95e9"
+  },
+  "enrolledNamedPlacementApplicability": {
+    "baseRevision": "ef010bce17e31709027d89f8611ecead1f12f57d",
+    "productRevision": "fad5648befe82b696472084f5679e8bf91ac5918",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "6d867fe7fecf6f14a4cbc28d9831e7bd4c29dc9a"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "b86db7a32c1d952d645853a5c33152baaba7f5e0"
+    },
+    "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
   }
 }

@@ -10,7 +10,7 @@
 #include <string_view>
 
 namespace publication {
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 bool policyDirectory(std::string_view name) {
   return name == "host-deployments" || name == "native-source-policy" ||
     name == "native-policy-receipts" || name == "native-policy-staging";
@@ -20,7 +20,7 @@ bool policyFile(std::string_view name) {
     name.compare(0, 9, "selector-") == 0;
 }
 #endif
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 bool genesisCatalogDirectory(std::string_view name) {
   return name == "staging" || name == "candidates" || name == "requests" || name == "receipts";
 }
@@ -50,13 +50,13 @@ void requireCatalogEntries(const std::shared_ptr<Handle>& handle,
   while (const auto* entry = readdir(directory)) {
     const std::string_view name(entry->d_name);
     if (name == "." || name == "..") continue;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
     if (expected.size() == 0 && (policyDirectory(name) || policyFile(name))) continue;
 #ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
     if (expected.size() == 0 && name == "native-sources") continue;
 #endif
 #endif
-#ifdef AOS_PUBLICATION_CATALOG_GENESIS
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
     if (expected.size() == 0 && (name == "native-sources" || genesisCatalogDirectory(name))) continue;
 #endif
     auto found = std::find(missing.begin(), missing.end(), name);
@@ -165,10 +165,12 @@ std::shared_ptr<Anchor> observeExternalBootstrapAnchor(
   return fresh;
 }
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 std::shared_ptr<Interval>
 #if defined(AOS_PUBLICATION_CATALOG_GENESIS)
 beginExternalCatalogGenesisInterval(
+#elif defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
+beginExternalCatalogNamedPlacementInterval(
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE)
 beginExternalCatalogAcquisitionInterval(
 #else
@@ -178,6 +180,9 @@ beginExternalCatalogPolicyInterval(
     const std::shared_ptr<Anchor>& anchor
 #ifdef AOS_PUBLICATION_CATALOG_GENESIS
     , const std::string& releaseDigest
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+    , const std::string& requestId
 #endif
     ) {
   const auto fresh = observeExternalBootstrapAnchor(lease);
@@ -193,6 +198,28 @@ beginExternalCatalogPolicyInterval(
   interval->policyNamespace = layout.nameSpace->object;
 #ifdef AOS_PUBLICATION_CATALOG_GENESIS
   interval->genesisCandidate = enrolledGenesisCandidate(releaseDigest);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  static const std::vector<EnrolledNamedGroup> groups = AOS_PUBLICATION_CATALOG_NAMED_GROUPS;
+  const auto group = std::find_if(groups.begin(), groups.end(), [&](const auto& item) {
+    return item.requestId == requestId;
+  });
+  if (group == groups.end()) fail("unsafe-ancestry");
+  interval->namedGroup = &*group;
+  const auto candidates = openChild(layout.nameSpace, "candidates", true, false);
+  const auto nativeSources = openChild(layout.nameSpace, "native-sources", true, false);
+  const auto envelope = openChild(nativeSources, AOS_PUBLICATION_CATALOG_NAMED_SOURCE, true, false);
+  interval->namedCandidate = openChild(candidates, AOS_PUBLICATION_CATALOG_NAMED_CANDIDATE, true, false);
+  interval->namedSource = openChild(envelope, "payload", true, false);
+  const auto& candidate = interval->namedCandidate->object;
+  const auto& source = interval->namedSource->object;
+  if (candidate.inode != AOS_PUBLICATION_CATALOG_NAMED_CANDIDATE_INODE ||
+      candidate.birth != AOS_PUBLICATION_CATALOG_NAMED_CANDIDATE_BIRTH ||
+      source.inode != AOS_PUBLICATION_CATALOG_NAMED_SOURCE_INODE ||
+      source.birth != AOS_PUBLICATION_CATALOG_NAMED_SOURCE_BIRTH ||
+      source.volume != AOS_PUBLICATION_CATALOG_VOLUME ||
+      candidate.volume != AOS_PUBLICATION_CATALOG_VOLUME)
+    fail("identity-changed");
 #endif
   return interval;
 }

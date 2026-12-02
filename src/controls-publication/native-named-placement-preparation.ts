@@ -141,6 +141,7 @@ export type NamedPlacementPreparationInput = {
   preservePairedSourceMetadata?: true;
   operationOrdinal: number;
   operationSha256: string;
+  expectedSourcePathsHex?: readonly string[];
   context: RuntimeContext;
 };
 
@@ -215,6 +216,15 @@ export function checkNamedPlacementTemplate(
     operation.destinationPath.split("/"),
   );
   const selected = subtreeOperations(plan.plan.operations, top);
+  if (
+    input.expectedSourcePathsHex &&
+    digest(selected.map(({ operation }) => operation.source.pathHex)) !==
+      digest(input.expectedSourcePathsHex)
+  )
+    refuse(
+      "evidence-mismatch",
+      "The approved operation source paths differ from the installed enrollment.",
+    );
   return { packet, selected, acceptanceSha256: input.templateAcceptanceSha256 };
 }
 
@@ -609,6 +619,7 @@ export function deriveNamedPlacementPreparation(
 
 export async function prepareNamedPlacement(
   input: NamedPlacementPreparationInput,
+  owner: typeof withPublicationOwner = withPublicationOwner,
 ) {
   requireInputBytes(input.template);
   requireInputBytes(input.templateAcceptance);
@@ -616,9 +627,12 @@ export async function prepareNamedPlacement(
     ...input,
     template: new Uint8Array(input.template),
     templateAcceptance: new Uint8Array(input.templateAcceptance),
+    ...(input.expectedSourcePathsHex && {
+      expectedSourcePathsHex: [...input.expectedSourcePathsHex],
+    }),
     context: { exclusionPaths: [...input.context.exclusionPaths] },
   };
-  return withPublicationOwner({
+  return owner({
     mutate: false,
     context: request.context,
     run(store, release) {

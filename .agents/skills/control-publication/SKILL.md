@@ -129,6 +129,20 @@ Require stale source or prefix and occupied target refusals with no new
 effects. Check the source and occupancy omission cases against
 [the external genesis chart](external-catalog-generated-genesis-chart.mmd).
 
+## Enrolled named placement
+
+Drive the [enrolled batch journey](../verify/features/controls-publication.md#enrolled-named-placement)
+with a fixed external catalog, admitted donor, empty generated candidate and
+ordered signed groups. Join the raw donor paths to the accepted operations
+before testing any effect. Check full staged and promoted byte readback and
+replay through the installed entry point.
+
+Run [ExternalCatalogNamedPlacement.tla](ExternalCatalogNamedPlacement.tla) with
+the adjacent normal, ignore-order and ignore-donor configurations. Compare the
+[ordered owner flow](external-catalog-named-placement-chart.mmd). The two-group
+model tracks held ownership, intent, stage, promotion and settlement. Verify
+compiled installer limits, physical custody and restart behavior separately.
+
 ## Initial generated Contract 9 publication
 
 Drive the [guarded generated genesis fixture](../verify/features/controls-publication.md#initial-generated-contract-9-publication).

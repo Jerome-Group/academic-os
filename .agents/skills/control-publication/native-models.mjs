@@ -231,6 +231,20 @@ export const externalCatalogCases = [
     module: "ExternalCatalogGeneratedGenesis",
     failure: "NoForeignGenesisEffects",
   },
+  {
+    name: "external-catalog-named-placement",
+    module: "ExternalCatalogNamedPlacement",
+  },
+  {
+    name: "external-catalog-named-placement-ignore-order",
+    module: "ExternalCatalogNamedPlacement",
+    failure: "NoOutOfOrderPlacementEffect",
+  },
+  {
+    name: "external-catalog-named-placement-ignore-donor",
+    module: "ExternalCatalogNamedPlacement",
+    failure: "NoChangedDonorPlacementEffect",
+  },
 ];
 
 export async function runPublicationModelCases({

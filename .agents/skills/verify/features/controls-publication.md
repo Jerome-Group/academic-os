@@ -281,3 +281,26 @@ Verify the full selected graph and cold replay through the extracted reader.
 Refuse an altered settlement or changed placed file, with the selector and
 history unchanged during refusal. The named media stays at its claimed
 Module path.
+
+## Enrolled named placement
+
+Build a separate `--catalog-named-placement-enrollment` package for one
+already registered external catalog. Fix the native admission and generated
+candidate, complete held ledger prefix, accepted template and ordered groups.
+Pin the template files and private approval directory to their physical
+identities. The installer supports six groups, up to 1,024 files per group,
+1 GiB per file, 4 GiB per group and a 4 MiB enrollment document.
+
+Run `publication.mjs prepare-enrolled-named-placement --group <1-6>`.
+Compare exact source paths, accepted operation digests, body sizes and
+destination paths. Require a stable readback before depositing the matching
+signed group approval. Supply paired metadata only for the exact member
+whose source manifest seals both attribute values. Check a later group and
+a changed donor recipe leave the journal and destination untouched.
+
+Apply with `apply-enrolled-named-placement --group <1-6>`. Interrupt a
+guarded synthetic run after a durable intent, then replay the same group with
+`retry-enrolled-named-placement`. Read back each settlement with
+`inspect-enrolled-named-placement`. Compare physical bytes, metadata and
+inodes with the accepted scope. Require subsequent retries to preserve
+the complete ledger. The generated head stays absent during placement.

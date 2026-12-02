@@ -1,5 +1,5 @@
 import type { compileNativeArtifactPlan } from "../migration/native-artifact-plan/compile.js";
-import { isSafeRelativePath } from "../naming/destinations.js";
+import { isSafeNativePathComponent } from "../naming/destinations.js";
 import { collisionKey } from "../naming/unicode.js";
 import { refuse } from "./failure.js";
 import type {
@@ -11,8 +11,7 @@ import type {
   SubtreeMemberPath,
 } from "./generated/native-named-placement-3.js";
 export type NamedPlacementMember =
-  | NamedSubtreeMember
-  | NamedMetadataSubtreeMember;
+  NamedSubtreeMember | NamedMetadataSubtreeMember;
 
 const ordinary = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,126}[A-Za-z0-9_-])?$/u;
 const maximumMembers = 1024;
@@ -55,24 +54,13 @@ export type CopyOperation = Extract<
   { kind: "copy-regular" | "copy-retained-regular" }
 >;
 
-export function safePlacementComponent(value: string): boolean {
-  const bytes = Buffer.from(value);
-  return (
-    bytes.length > 0 &&
-    bytes.length <= 255 &&
-    bytes.toString("utf8") === value &&
-    !value.includes("/") &&
-    isSafeRelativePath(value)
-  );
-}
-
 export function nativePlacementPath(parts: string[]): SubtreeMemberPath {
   const [top, second, third, fourth, fifth] = parts;
   if (
     !top ||
     parts.length > 5 ||
     parts.join("/").length > 1024 ||
-    !parts.every(safePlacementComponent)
+    !parts.every(isSafeNativePathComponent)
   )
     refuse(
       "unsupported-effect",

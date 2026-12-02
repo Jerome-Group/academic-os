@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -74,18 +75,44 @@ struct Anchor {
   std::weak_ptr<ExternalCatalogLock> acquisitionLease;
 #endif
 };
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
 class ExternalCatalogLock;
+#endif
+struct PairedNamedPlacementValue {
+  size_t byteLength;
+  std::string sha256;
+};
+struct PairedNamedPlacementAttributes {
+  PairedNamedPlacementValue quarantine, lastUse;
+};
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+struct EnrolledNamedMember {
+  std::vector<std::string> destination, source;
+  size_t byteLength;
+  std::string digest;
+  std::optional<PairedNamedPlacementAttributes> paired;
+};
+struct EnrolledNamedGroup {
+  std::string requestId, top;
+  std::vector<EnrolledNamedMember> members;
+};
 #endif
 struct Interval {
   std::shared_ptr<Anchor> anchor;
   bool active = true;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT)
   std::shared_ptr<ExternalCatalogLock> policyLease;
   Identity policyLedger, policyNamespace;
 #endif
 #ifdef AOS_PUBLICATION_CATALOG_GENESIS
   std::string genesisCandidate;
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT
+  const EnrolledNamedGroup* namedGroup = nullptr;
+  std::shared_ptr<Handle> namedCandidate, namedSource;
+  std::string namedAttempt;
+  Identity namedVerifiedLeaf;
+  std::string namedVerifiedModified;
 #endif
 };
 struct LedgerReadSnapshot {
@@ -142,10 +169,6 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                            const std::shared_ptr<Handle>& file,
                            const Identity& expected, const struct timespec& modified);
-struct PairedNamedPlacementValue {
-  size_t byteLength;
-  std::string sha256;
-};
 std::pair<Observation, bool> observePairedNamedPlacementFile(
     const std::shared_ptr<Handle>& file, const Identity& expected, size_t length,
     const std::string& digest, const std::string& modifiedNs,

@@ -131,12 +131,17 @@ export type ExternalCatalogRole =
   | "policy"
   | "acquisition-plan"
   | "acquisition"
-  | "genesis";
+  | "genesis"
+  | "named-placement";
 
 export async function inspectExternalCatalog(
   role: ExternalCatalogRole,
   inspect = false,
   genesisAction: "plan" | "create" | "inspect" = "plan",
+  namedPlacement?: {
+    action: "prepare" | "apply" | "retry" | "inspect";
+    groupIndex: number;
+  },
 ) {
   try {
     const releaseSha256 = await publicationRelease();
@@ -174,10 +179,23 @@ export async function inspectExternalCatalog(
       const lock = binding.acquireExternalCatalogLock();
       try {
         await requireBackedImage(enrollment);
+        if (role === "named-placement") {
+          if (!namedPlacement) throw new Error("invalid-enrollment");
+          const { runEnrolledNamedPlacement } =
+            await import("./enrolled-named-placement.js");
+          const result = await runEnrolledNamedPlacement({
+            ...namedPlacement,
+            binding,
+            lease: lock,
+            enrollment,
+            releaseDigest: releaseSha256,
+          });
+          await requireBackedImage(enrollment);
+          return result;
+        }
         if (role === "genesis") {
-          const { runEnrolledGeneratedCandidate } = await import(
-            "./enrolled-generated-candidate.js"
-          );
+          const { runEnrolledGeneratedCandidate } =
+            await import("./enrolled-generated-candidate.js");
           const result = await runEnrolledGeneratedCandidate({
             binding,
             lease: lock,
@@ -189,9 +207,8 @@ export async function inspectExternalCatalog(
           return result;
         }
         if (role === "acquisition-plan" || role === "acquisition") {
-          const { planEnrolledNativeSource } = await import(
-            "./enrolled-native-plan.js"
-          );
+          const { planEnrolledNativeSource } =
+            await import("./enrolled-native-plan.js");
           const result = await planEnrolledNativeSource({
             binding,
             lock,
@@ -203,9 +220,8 @@ export async function inspectExternalCatalog(
           return result;
         }
         if (role === "policy-plan" || role === "policy") {
-          const { planOrInstallEnrolledPolicy } = await import(
-            "./enrolled-source-policy.js"
-          );
+          const { planOrInstallEnrolledPolicy } =
+            await import("./enrolled-source-policy.js");
           const result = await planOrInstallEnrolledPolicy({
             binding,
             lease: lock,
@@ -217,9 +233,8 @@ export async function inspectExternalCatalog(
           await requireBackedImage(enrollment);
           return result;
         }
-        const { observeOrBootstrapCatalog } = await import(
-          "./external-catalog-bootstrap.js"
-        );
+        const { observeOrBootstrapCatalog } =
+          await import("./external-catalog-bootstrap.js");
         const result = await observeOrBootstrapCatalog({
           binding,
           lease: lock,

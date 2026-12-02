@@ -29,17 +29,17 @@
     "src/commands/module-verification-acquisition.ts": "8f97f8019b5416dff471454b4b5b350793724f19",
     "src/controls-publication/native-source-framing.ts": "1072adbff6394f189d92e6b817f1c2e32e15d797",
     "src/controls-publication/native-source-reader.ts": "03387dea2f31a344d1758c2d7cc2718940a7ca01",
-    "src/controls-publication/owner.ts": "81ed9f2a2d565dd3a77bb701fba551f59b109993",
+    "src/controls-publication/owner.ts": "0cf86e295e36d69faf5f6879cc60203760f526fe",
     "src/controls-publication/verification-acquisition.ts": "64b256a3302eb7b8e409970139377cb4beefbdaf",
     "src/module-verification/templates/acquired-scope.template.md": "1ecd3ab10920c5b9921cf7d6af57b711f8bccbfb",
     "src/module-verification/templates/synthetic-scope.template.md": "959a06623ccc421ebe11094376bcaec10b873c7d",
     "test/controls-publication/native-policy-fixture.ts": "cb6aa9abbaa2870c9f300a9502c8f469392c1071",
     "test/controls-publication/verification-acquisition.test.ts": "9ac89ceefd9f74c485715937bd703f7defc36455",
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
-    "src/controls-publication/native-named-placement.ts": "12e09a908102343251f02bff3cba0e97c4cca042",
+    "src/controls-publication/native-named-placement.ts": "26b427fb9a90d28a4b50db2498c656ee9312cc3d",
     "src/controls/schemas/module-verification-1.schema.json": "93d544cc698f58b962030eaf625f507eefad239d",
     "test/controls-publication/native-named-placement-preparation.test.ts": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
-    "src/controls-publication/native-named-placement-members.ts": "47623cbd9be1b47f0e1b46ecbf7c9093ac3b0c1c"
+    "src/controls-publication/native-named-placement-members.ts": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
@@ -260,5 +260,20 @@
     },
     "guardedFixtureSha256": "7983391d6097a2e83d5aa9681980e66fb0736728d234b414281ac9ef05e54ce5",
     "boundedStructureSha256": "cccfbacaff25df345ac53afe7b84e5f2989ad4bf2e1219b4bb7d5ee0fe1c63f4"
+  },
+  "enrolledNamedPlacementApplicability": {
+    "baseRevision": "ef010bce17e31709027d89f8611ecead1f12f57d",
+    "productRevision": "fad5648befe82b696472084f5679e8bf91ac5918",
+    "previousBindings": {
+      "src/controls-publication/owner.ts": "81ed9f2a2d565dd3a77bb701fba551f59b109993",
+      "src/controls-publication/native-named-placement.ts": "12e09a908102343251f02bff3cba0e97c4cca042",
+      "src/controls-publication/native-named-placement-members.ts": "47623cbd9be1b47f0e1b46ecbf7c9093ac3b0c1c"
+    },
+    "currentBindings": {
+      "src/controls-publication/owner.ts": "0cf86e295e36d69faf5f6879cc60203760f526fe",
+      "src/controls-publication/native-named-placement.ts": "26b427fb9a90d28a4b50db2498c656ee9312cc3d",
+      "src/controls-publication/native-named-placement-members.ts": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb"
+    },
+    "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
   }
 }

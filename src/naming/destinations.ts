@@ -72,6 +72,17 @@ export function isSafeRelativePath(path: string): boolean {
   );
 }
 
+export function isSafeNativePathComponent(value: string): boolean {
+  const bytes = Buffer.from(value);
+  return (
+    bytes.length > 0 &&
+    bytes.length <= 255 &&
+    bytes.toString("utf8") === value &&
+    !value.includes("/") &&
+    isSafeRelativePath(value)
+  );
+}
+
 export function isArtifactDestination(artifact: NamingArtifact): boolean {
   const { directory, category } = artifact.destination;
   if (!isSafeRelativePath(directory)) return false;

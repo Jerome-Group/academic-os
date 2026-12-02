@@ -706,7 +706,10 @@ type PlacementExecution = WithExecution<
   ReturnType<typeof readSettledPlacement>
 >;
 
-function executeNamedPlacement(request: PlacementRequest) {
+function executeNamedPlacement(
+  request: PlacementRequest,
+  owner: typeof withPublicationOwner,
+) {
   const requestId =
     request.kind === "fresh"
       ? request.preparation.requestId
@@ -734,7 +737,7 @@ function executeNamedPlacement(request: PlacementRequest) {
       );
     return prior;
   }
-  return withPublicationOwner<PlacementExecution>({
+  return owner<PlacementExecution>({
     mutate: true,
     existingOnly: true,
     family: "named-placement",
@@ -894,6 +897,7 @@ function executeNamedPlacement(request: PlacementRequest) {
 
 export function applyNamedPlacement(
   input: NamedPlacementPreparationInput & { approvalBytes: Uint8Array },
+  owner: typeof withPublicationOwner = withPublicationOwner,
 ) {
   const approval = readNamedPlacementRecord(input.approvalBytes);
   if (approval.kind !== "native-named-placement-intent")
@@ -910,36 +914,47 @@ export function applyNamedPlacement(
     if (!(error instanceof PublicationFailure)) throw error;
     return Promise.resolve(error.result);
   }
-  return executeNamedPlacement({
-    kind: "fresh",
-    approval,
-    preparation: {
-      ...input,
-      template: new Uint8Array(input.template),
-      templateAcceptance: new Uint8Array(input.templateAcceptance),
-      context: { exclusionPaths: [...input.context.exclusionPaths] },
+  return executeNamedPlacement(
+    {
+      kind: "fresh",
+      approval,
+      preparation: {
+        ...input,
+        template: new Uint8Array(input.template),
+        templateAcceptance: new Uint8Array(input.templateAcceptance),
+        ...(input.expectedSourcePathsHex && {
+          expectedSourcePathsHex: [...input.expectedSourcePathsHex],
+        }),
+        context: { exclusionPaths: [...input.context.exclusionPaths] },
+      },
     },
-  });
+    owner,
+  );
 }
 
 export function retryNamedPlacement(
   requestId: string,
   context: RuntimeContext,
   preservePairedSourceMetadata?: true,
+  owner: typeof withPublicationOwner = withPublicationOwner,
 ) {
-  return executeNamedPlacement({
-    kind: "retry",
-    requestId,
-    context: { exclusionPaths: [...context.exclusionPaths] },
-    ...(preservePairedSourceMetadata ? { preservePairedSourceMetadata } : {}),
-  });
+  return executeNamedPlacement(
+    {
+      kind: "retry",
+      requestId,
+      context: { exclusionPaths: [...context.exclusionPaths] },
+      ...(preservePairedSourceMetadata ? { preservePairedSourceMetadata } : {}),
+    },
+    owner,
+  );
 }
 
 export function inspectNamedPlacement(
   input: { requestId: string; expectedSettlementSha256: string },
   context: RuntimeContext,
+  owner: typeof withPublicationOwner = withPublicationOwner,
 ) {
-  return withPublicationOwner({
+  return owner({
     mutate: false,
     context: { exclusionPaths: [...context.exclusionPaths] },
     run(store) {

@@ -179,9 +179,23 @@ test("the host verification compiler checks an exact held native acquisition rea
     ({ path }) => path === ".agents/skills/verify/SKILL.md",
   );
   assert.ok(guidance);
+  const instructions = Buffer.from(bytes(guidance.content)).toString("utf8");
+  assert.match(instructions, /structural acquisition kit/u);
   assert.match(
-    Buffer.from(bytes(guidance.content)).toString("utf8"),
-    /structural acquisition kit/u,
+    instructions,
+    /fixed selected publication, use its separately enrolled standalone\s+installation with Node 24/u,
+  );
+  assert.match(
+    instructions,
+    /node publication\.mjs run-enrolled-verification --input <run-packet>/u,
+  );
+  assert.match(
+    instructions,
+    /distinct owned private\s+evidence directory\. Supply the exact current acquired snapshot and complete\s+matching kit/u,
+  );
+  assert.match(
+    instructions,
+    /held native acquisition, use the host installation:\s+`academic-os module verification run --input <run-packet>`/u,
   );
   const reordered = await compile(
     {

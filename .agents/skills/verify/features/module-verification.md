@@ -182,6 +182,10 @@ Install the standalone package with `--catalog-verification-enrollment`.
 Bind the registered catalog, completed ledger, selected head, receipt and
 manifest, the exact Verification release, and a separate private evidence
 directory. Use Node 24 for both commands.
+Read the compiled kit's verification skill. Require its fixed selected
+publication instructions to name this enrolled standalone route, its exact
+snapshot and kit, and its separate evidence directory. The host CLI route
+remains documented for held native acquisitions.
 
 ```sh
 node publication.mjs compile-enrolled-verification --input "$aos_snapshot"

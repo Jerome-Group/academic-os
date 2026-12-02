@@ -11,7 +11,7 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "0bdcc24702660bcdf1b1be263464094705fed9ca",
-    "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
+    "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -401,5 +401,16 @@
       "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9"
     },
     "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
+  },
+  "heldSelectedVerificationApplicability": {
+    "baseRevision": "5b31552d60b4e184cbabb63f596b5c9224f6b00d",
+    "classification": "Installed read-only qualification uses the ordinary held selected-catalog reader. The requested verifier owns only its separate run-evidence directory.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446"
+    },
+    "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
   }
 }

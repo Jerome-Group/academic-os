@@ -155,10 +155,10 @@
       "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
-      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d",
+      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
-      "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
+      "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
       "src/checksum.ts": "53c48fd9041eca2bde402644de4c749927226ac3af47e351bfdbc6876cd3bb44",
       "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/config/index.ts": "f65752bacf2758c133d88ce40d9d0e08adcf5a50ea9332e909eea87bdb844050",
@@ -360,5 +360,18 @@
       "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
     },
     "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
+  },
+  "heldSelectedVerificationApplicability": {
+    "baseRevision": "5b31552d60b4e184cbabb63f596b5c9224f6b00d",
+    "classification": "Installed read-only qualification uses the ordinary held selected-catalog reader. The requested verifier owns only its separate run-evidence directory.",
+    "previousBindings": {
+      "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
+      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
+    },
+    "currentBindings": {
+      "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
+      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
+    },
+    "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
   }
 }

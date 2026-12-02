@@ -169,6 +169,21 @@ it("requires an installed role for fixed Contract 9 publication", () => {
   }
 });
 
+it("requires an installed role before reading a fixed Verification packet", () => {
+  for (const action of ["compile-enrolled-verification", "run-enrolled-verification"]) {
+    const result = spawnSync(
+      process.execPath,
+      ["dist/src/cli.js", "controls", action, "--input", "absent-packet.json"],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      kind: "refused",
+      code: "no-external-catalog-enrollment",
+    });
+  }
+});
+
 it("refuses either enrolled root inside or around the build checkout", {
   skip: process.platform !== "darwin",
 }, (t) => {

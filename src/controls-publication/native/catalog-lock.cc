@@ -299,7 +299,7 @@ std::string bootstrapMetadataSeal(const ExternalBootstrapLayout& layout) {
   for (const auto& handle : {layout.ledger, layout.nameSpace}) {
     const auto observed = guard(handle);
     const auto& value = observed.stat;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
     const auto links = handle == layout.nameSpace ? AOS_PUBLICATION_CATALOG_POLICY_NAMESPACE_INITIAL_LINKS
       : std::to_string(value.st_nlink);
 #else
@@ -322,7 +322,9 @@ void requireExternalCatalogPolicyPrefix(const std::shared_ptr<Handle>& ledger) {
   const size_t size = checkedLength(guard(ledger).stat.st_size);
   constexpr size_t starterSize = AOS_PUBLICATION_CATALOG_POLICY_STARTER_BYTES;
   if (size < starterSize) fail("identity-changed");
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
+  if (size != AOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES) fail("identity-changed");
+#elif defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
   if (size < AOS_PUBLICATION_CATALOG_NATIVE_LEDGER_BYTES) fail("identity-changed");
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
 #ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
@@ -347,7 +349,7 @@ void requireExternalCatalogPolicyPrefix(const std::shared_ptr<Handle>& ledger) {
   if (sha256Hex(prefix.data(), prefix.size()) != AOS_PUBLICATION_CATALOG_POLICY_STARTER)
     fail("identity-changed");
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
   const auto retained = startLedgerRead(ledger);
   CC_SHA256_CTX hash;
   CC_SHA256_Init(&hash);

@@ -297,6 +297,17 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     "requireExactDirectoryMembers", "acquisitionHeadroomSync", "observeNamedPlacementFile",
     "requireNamedPlacementHash", "requireNamedPlacementChildren", "observePairedNamedPlacementFile",
   };
+#elif defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
+  constexpr std::string_view allowed[] = {
+    "component", "componentBytes", "observeAt", "observe", "openDirectoryNoFollow",
+    "openRegularNoFollow", "requireLocation", "observeExclusionRoots",
+    "requirePrivateLocalNonoverlap", "readBounded", "close", "readLedger",
+    "readDeploymentFile", "observePolicySlots", "describeExclusionRoots",
+    "openAdmittedSourceSync", "beginScanSync", "readScanWindowSync", "closeScanSync",
+    "closeSourceSync", "expireReadOwnerSync", "requireExactDirectoryMembers",
+    "observeNamedPlacementFile", "requireNamedPlacementHash", "requireNamedPlacementChildren",
+    "observePairedNamedPlacementFile",
+  };
 #elif defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   constexpr std::string_view allowed[] = {
     "resolveAccountAnchor", "component", "componentBytes", "observeAt", "observe",
@@ -315,7 +326,7 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
 #endif
   };
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN)
   const std::string_view method = operations[operation];
   if (std::find(std::begin(allowed), std::end(allowed), method) == std::end(allowed))
     fail("unsupported-host");
@@ -439,6 +450,9 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
         fail("unsafe-ancestry");
 #elif defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
       if (base64(raw.data(), raw.size()) != AOS_PUBLICATION_CATALOG_PUBLICATION_DEPLOYMENT_LOCATOR)
+        fail("unsafe-ancestry");
+#elif defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
+      if (base64(raw.data(), raw.size()) != AOS_PUBLICATION_CATALOG_VERIFICATION_DEPLOYMENT_LOCATOR)
         fail("unsafe-ancestry");
 #endif
       auto value = readDeploymentFile(anchor(env, get(env, input, "anchor")), std::string(raw.begin(), raw.end()));

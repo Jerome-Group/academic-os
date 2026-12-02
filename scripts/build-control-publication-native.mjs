@@ -38,6 +38,7 @@ for (let i = 0; i < args.length; i += 2) {
       "--catalog-genesis-enrollment",
       "--catalog-named-placement-enrollment",
       "--catalog-publication-enrollment",
+      "--catalog-verification-enrollment",
       "--output",
       "--headers",
     ].includes(key) ||
@@ -142,6 +143,7 @@ const selectedCatalogRoles = [
   ["genesis", "--catalog-genesis-enrollment"],
   ["named-placement", "--catalog-named-placement-enrollment"],
   ["publication", "--catalog-publication-enrollment"],
+  ["verification", "--catalog-verification-enrollment"],
 ].filter(([, option]) => options.has(option));
 if (selectedCatalogRoles.length > 1)
   throw new Error("Choose one distinct external catalog role.");
@@ -157,7 +159,9 @@ const maximumEnrolledNamedInputBytes = 4 * 1024 * 1024;
 const maximumEnrolledNamedLeafBytes = 1024 * 1024 * 1024;
 const maximumEnrolledNamedGroupBytes = 4 * maximumEnrolledNamedLeafBytes;
 const publication = catalogRole === "publication";
-const completedNativePrefix = genesis || namedRole || publication;
+const verification = catalogRole === "verification";
+const completedNativePrefix =
+  genesis || namedRole || publication || verification;
 const scopeKey = namedRole ? "namedPlacement" : catalogRole;
 const policy =
   catalogRole === "policy" ||
@@ -385,6 +389,57 @@ if (catalogEnrollment !== undefined) {
     role: catalogRole,
     ...(sqlite ? { sqlite } : {}),
   };
+  if (verification) {
+    const subject = enrollment.verification;
+    const sha = (value) =>
+      typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
+    const binding = (value) =>
+      value &&
+      Object.keys(value).length === 2 &&
+      sha(value.byteSha256) &&
+      Number.isSafeInteger(value.byteLength) &&
+      value.byteLength > 0 &&
+      value.byteLength <= 8_388_608;
+    const parent = subject.evidenceParent;
+    if (
+      Object.keys(subject).length !== 8 ||
+      typeof subject.candidateId !== "string" ||
+      !/^candidate-[a-f0-9]{64}$/u.test(subject.candidateId) ||
+      !sha(subject.destinationAdmissionSha256) ||
+      !sha(subject.destinationRootClaimSha256) ||
+      !sha(subject.headSha256) ||
+      !binding(subject.receipt) ||
+      !binding(subject.manifest) ||
+      !binding(subject.runtimeRelease) ||
+      typeof parent !== "string" ||
+      !parent.startsWith(enrollment.mount + sep) ||
+      realpathSync(parent) !== parent ||
+      [enrollment.catalog, enrollment.runtime].some(
+        (root) =>
+          parent === root ||
+          parent.startsWith(root + sep) ||
+          root.startsWith(parent + sep),
+      )
+    )
+      throw new Error("Invalid held verification scope.");
+    const stat = lstatSync(parent, { bigint: true });
+    if (
+      !stat.isDirectory() ||
+      stat.dev !== mount.dev ||
+      stat.uid !== runtime.uid ||
+      (stat.mode & 0o7777n) !== 0o700n
+    )
+      throw new Error("Verification evidence parent is not separately owned.");
+    compiled.verification = {
+      ...subject,
+      evidence: {
+        parent,
+        device: stat.dev.toString(),
+        inode: stat.ino.toString(),
+      },
+    };
+    flags.push("-DAOS_PUBLICATION_CATALOG_VERIFICATION");
+  }
   const pins = {
     ENROLLMENT: JSON.stringify(compiled),
     RUNTIME: enrollment.runtime,
@@ -398,6 +453,20 @@ if (catalogEnrollment !== undefined) {
     ACCOUNT: enrollment.account,
     HOST: enrollment.host,
   };
+  if (verification) {
+    const { validateHostRegistrationInput } = await import(
+      "../dist/src/controls-publication/schema.js"
+    );
+    const { locator } = await import(
+      "../dist/src/controls-publication/host-deployment-inputs.js"
+    );
+    const registration = enrollment.recipe.registration;
+    if (!validateHostRegistrationInput(registration) || registration.configurations.length !== 1)
+      throw new Error("Verification requires the fixed enrolled deployment configuration.");
+    const [configuration] = registration.configurations;
+    locator(configuration);
+    pins.VERIFICATION_DEPLOYMENT_LOCATOR = configuration;
+  }
   if (needsLock) {
     const gatePath = join(enrollment.catalog, "journal-ownership");
     const journal = join(

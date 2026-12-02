@@ -1,10 +1,21 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { isRecord } from "../conformance/value-shape.js";
+import { moduleHeadPath } from "../controls/authority-paths.js";
 import { systemPlistReader } from "../launchd/external-storage-policy.js";
+import { digest } from "./codec.js";
+import { refuse } from "./failure.js";
 import { loadPublicationNative } from "./native/index.js";
+import { enrolledVerificationOwner } from "./owner.js";
 import { publicationRelease, runtimeDirectory } from "./release.js";
+import { qualifyVerificationAcquisition } from "./verification-acquisition.js";
+import {
+  readBinding,
+  sameBinding,
+} from "../module-verification/evaluation-bytes.js";
 
 function location(record: Record<string, unknown>, key: string): string {
   const value = record[key];
@@ -134,6 +145,114 @@ export type ExternalCatalogRole =
   | "genesis"
   | "named-placement"
   | "publication";
+
+export async function runExternalVerification(
+  action: "compile" | "run",
+  path: string,
+) {
+  const releaseDigest = await publicationRelease();
+  const native = loadPublicationNative();
+  if (
+    native.kind !== "ok" ||
+    !("externalCatalogEnrollment" in native.value) ||
+    typeof native.value.externalCatalogEnrollment !== "string"
+  )
+    return {
+      report: { kind: "refused", code: "no-external-catalog-enrollment" },
+      failed: true,
+    };
+  const binding = native.value;
+  const enrollment: unknown = JSON.parse(
+    binding.externalCatalogEnrollment as string,
+  );
+  if (
+    !isRecord(enrollment) ||
+    enrollment.version !== 1 ||
+    enrollment.role !== "verification" ||
+    enrollment.runtime !== runtimeDirectory ||
+    !isRecord(enrollment.verification) ||
+    !binding.acquireExternalCatalogLock ||
+    !binding.releaseExternalCatalogLock
+  )
+    return {
+      report: { kind: "refused", code: "invalid-enrollment" },
+      failed: true,
+    };
+  const subject = enrollment.verification;
+  const acquireLock = binding.acquireExternalCatalogLock;
+  const releaseLock = binding.releaseExternalCatalogLock;
+  const candidate = location(subject, "candidateId");
+  const evidenceParent = location(subject, "evidenceParent");
+  const receipt = readBinding(subject.receipt);
+  const manifest = readBinding(subject.manifest);
+  const runtimeRelease = readBinding(subject.runtimeRelease);
+  const entry = pathToFileURL(
+    join(
+      runtimeDirectory,
+      "native/verification/dist/src/module-verification/enrolled-entry.mjs",
+    ),
+  ).href;
+  const { runEnrolledVerificationEntry } = (await import(
+    entry
+  )) as typeof import("../commands/module-verification-enrolled-entry.js");
+  return runEnrolledVerificationEntry({
+    action,
+    path,
+    runtimeRelease,
+    qualify: async (request) => {
+      if (
+        request.owner !== "controls-publication" ||
+        request.handle !== candidate ||
+        !sameBinding(request.receipt, receipt) ||
+        !sameBinding(request.manifest, manifest) ||
+        request.files.get(moduleHeadPath)?.byteSha256 !== subject.headSha256
+      )
+        return {
+          kind: "refused",
+          code: "evidence-mismatch",
+          evidence: [
+            "Verification input differs from the fixed selected publication.",
+          ],
+        };
+      await requireBackedImage(enrollment);
+      await requireSqliteLibrary(enrollment);
+      const lease = acquireLock();
+      try {
+        await requireBackedImage(enrollment);
+        const owner = enrolledVerificationOwner({
+          binding,
+          lease,
+          enrollment,
+          releaseDigest,
+          evidenceParent,
+          validateScope(store) {
+            const history = store.mixedRecords();
+            const admitted = history.findKind(
+              "generated-candidate-admitted",
+              (row) => row.candidateId === candidate,
+            );
+            if (
+              enrollment.nativeLedgerEvents !== history.length ||
+              !admitted ||
+              store.recordDigest(admitted) !==
+                subject.destinationAdmissionSha256 ||
+              digest(admitted.root) !== subject.destinationRootClaimSha256
+            )
+              refuse(
+                "evidence-mismatch",
+                "The held catalog or candidate claim differs.",
+              );
+          },
+        });
+        const result = await qualifyVerificationAcquisition(request, owner);
+        await requireBackedImage(enrollment);
+        return result;
+      } finally {
+        releaseLock(lease);
+      }
+    },
+  });
+}
 
 export async function inspectExternalCatalog(
   role: ExternalCatalogRole,

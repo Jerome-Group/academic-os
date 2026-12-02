@@ -2,13 +2,20 @@ export const title = "Direct repair authority and settlement";
 
 const names = {
   plan: "Saved plan ready",
-  admission: "Exact plan accepted",
+  "resolve-root": "Exact plan accepted",
+  "module-owner": "Acquiring repair owners for the pinned root",
+  "owner-root": "Acquiring repair owners for the pinned root",
+  "change-set-owner": "Acquiring repair owners for the pinned root",
+  admission: "Acquiring repair owners for the pinned root",
   "admission-read": "Initial authority observed",
-  recovery: "Recovery begun",
-  "mutation-read": "Authority rechecked after recovery",
-  "audit-source": "Ready to verify repair",
-  audit: "Legacy inventory supplied to conformance",
-  "drive-conformed": "Drive conformance passed",
+  recovery: "Verifying recovery",
+  "recovery-read": "Verifying recovery",
+  operation: "Repair operation pending",
+  "operation-read": "Root and authority observed for this operation",
+  "final-recovery": "Reverifying recovery",
+  "audit-source": "Reverifying recovery",
+  audit: "Checking bound legacy inventory",
+  "drive-conformed": "Checking bound legacy inventory",
   "drive-rechecked": "Provider inventory still matches audit",
   "settlement-read": "Final Drive and mount observed",
   refused: "Repair refused",
@@ -16,10 +23,18 @@ const names = {
 };
 
 export function state({ s }) {
-  if (s.phase === "recovery" && !s.exact)
-    return "Recovery begun without an exact plan";
-  if (s.phase === "recovery" && !s.legacyAtEachEffect)
-    return "Recovery begun after unsupported authority";
+  if (s.phase === "recovery") {
+    if (!s.exact) return "Recovery begun without an exact plan";
+    if (!s.legacyAtRecovery)
+      return "Recovery begun after unsupported authority";
+    if (!s.moduleOwner || !s.changeSetOwner)
+      return "Recovery begun without both owners";
+  }
+  if (s.phase === "final-recovery") {
+    if (!s.freshAtEachOperation) return "Second operation used stale authority";
+    if (!s.pinnedAtEachOperation)
+      return "Second operation used a replaced root";
+  }
   if (s.phase === "complete") {
     if (s.finalDrive !== "audited") return "Changed Drive inventory accepted";
     if (s.finalMount !== "legacy")
@@ -33,15 +48,24 @@ export function step(action, _from, { s }) {
   if (action === "Done") return null;
   if (s.phase === "refused") return "refuse";
   if (action === "CheckPlan" && !s.exact) return "accept inconsistent plan";
+  if (action === "AcquireModuleOwner" && !s.moduleOwner)
+    return "continue without the shared Module owner";
   if (action === "ConfirmSettlement")
     return s.appended ? "record completion" : "report current verification";
   return {
     CheckPlan: "verify saved plan",
+    PinRoot: "pin the configured Module root",
+    AcquireModuleOwner: "acquire the shared Module owner",
+    ConfirmOwnedRoot: "recheck the pinned root",
+    AcquireChangeSetOwner: "acquire the change-set owner",
     ObserveAdmission: "read current authority",
-    BeginRecovery: "start or verify recovery",
+    BeginRecovery: "start or resume recovery",
     ReadCompleted: "verify an existing receipt",
-    ObserveBeforeMutation: "re-read authority",
-    ApplyMutation: "apply an approved change",
+    VerifyRecovery: "verify recovery",
+    CheckRecoveryInventory: "match the inventory observed at admission",
+    ObservePendingOperation: "read the root and authority again",
+    ApplyOperation: "apply one approved operation",
+    ReverifyRecovery: "reverify recovery",
     ObserveAuditSource: "bind the combined inventory",
     AuditDrive: "audit the bound Drive inventory",
     RecheckDrive: "re-read Drive",

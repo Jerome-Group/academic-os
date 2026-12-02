@@ -1,18 +1,34 @@
 {
-  "checkedProduct": "35215e3889d055939b80ded9e0ad5479765050f2",
+  "checkedProduct": "42367131f75abcc0a5ffd4b61de438840a730e23",
   "sourceHashes": {
-    "src/commands/repair-command.ts": "515c5c800ef6decfad27ed0ffb4ed7dfd4cab67a3376ed72e12a82fdaeb286b2",
+    "src/capabilities/catalog.ts": "17d7e0a3dce79b4ad4e5390c8447767a62652007fa50b519dc080cf7b3c4b64b",
+    "src/commands/repair-command.ts": "a5b0464da61604816bdb3d85100d6ce2938da456976c2c4940c923f8b44ca7f7",
+    "src/conformance/definition-shape.ts": "eae9bcf24697bc1999f5112ea43544bccb510d409b6b1511b1500fbb1c00fbab",
     "src/controls/authority-paths.ts": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",
-    "src/repair/execute-repair.ts": "66fbaa485f69f7045bbed9013005b271fef24b93a203888375dca7bbc84bc4fd",
+    "src/mounted/module-record-owner.ts": "6cebd97e2ab3c5d446b287968657d95a2b1bd17c9cf53eb27fdae50f548edf89",
+    "src/mounted/resolve-target.ts": "49d0c793fd7fb28363372c068e0a3da9a3cf088db45d8bc0031239131c42c67e",
+    "src/repair/execute-repair.ts": "351cd8ee0867c1d5590965ee91d119ec7b7d9d3a98677ba8b11f8ddca07c09fc",
     "src/repair/google-drive-repair-client.ts": "c0e47b361f62150cecb24ccd8dbd971c363e86c23741e4c545ed97bf82be1116",
     "src/repair/inspect-repair-continuation.ts": "38ca9f2f8be8cd128e9c112a48e1bae9a5903d757ad0da0e1b6bf7d985fd4b90",
     "src/repair/inventory-local-artifacts.ts": "3b8e0a01757eb7ea208d9788fb41ed089bd8d4fcd499fac679828e3f7a8387b1",
     "src/repair/plan-repair.ts": "6b81ed9b9cf2220f7fb98734bcb3664a9526319d6275f9b5909323d720dfae97",
     "src/repair/repair-control-authority.ts": "4005e29abfd51bef7ed8177e96f7d9db5c208d68ee5fe408ad993f6bd2d76d8a",
+    "src/repair/repair-journal.ts": "f3952080ee6e52ea3f7dc21d9b02915fb49ead456048d50a554b06b8efd7ee90",
     "src/repair/verify-repair-conformance.ts": "8f5796cd2b68999bc40c080774568509d4a68118bd770aa0246e01a34d5cd2b3",
-    "test/cli/repair-cli.test.ts": "3b54adf12d62e9d2989e4fa32db399778996988762120b64dcaeb81f4d916ba1",
-    "test/repair/execute-repair.test.ts": "8662fcc96e32bd3e2268e756d5e3b264b9e82da1d772c3682e3edd62a1b10409",
+    "test/cli/repair-cli.test.ts": "84094ccfdfb226e102c61f94a5e6b160f37bc2660fc8582e85d58cb5f2ba533c",
+    "test/conformance/audit-module-controls.test.ts": "32de7deee93ed782e645c131954a459ef80d6663f4576922e4287ac3e49d8787",
+    "test/migration/selected-audit-readiness.test.ts": "fbdf4debeb6146692bf3570f742cb680205ea7e5cf893f958e11c2f278ce59b2",
+    "test/repair/execute-repair.test.ts": "91c8322ef65a20011c2aab3fff662c2f0d77241c0e3de7755de89c1ad71429a9",
     "test/repair/google-drive-repair-client.test.ts": "9254b90096ae814e324a4c8796fd9d22024f81a5d3ddf56917b68a67efee1516",
-    "test/repair/inventory-local-artifacts.test.ts": "599260667f85881867b921fbd31d3fc542cb0e007047ca1f36b824b8677eb392"
+    "test/repair/inventory-local-artifacts.test.ts": "2770dccb4b3c687f8e6257360793af7ff2ff8179b44a9b8ab711abc4434c14c3",
+    "test/repair/repair-journal-ownership.test.ts": "3564ad263b889e29d930e9069cc0b31cf0cdc6735948f0022f7af73c466494cf"
+  },
+  "runtimeEvidence": {
+    "guardedRepairPassed": 55,
+    "guardedRepairLogSha256": "f8813b4b118388b536b9e00ee2cab691c9bd242f01946135252d2f39846be46a",
+    "auditAndConformancePassed": 31,
+    "auditAndConformanceLogSha256": "5fa54547d754c226d7c3e2d5d4cd91d8c9d001702c722443dbeb8e969c824393",
+    "ownerProbeResultSha256": "2721be0a43a56fecda985c47947dd68cfe3b8612609164a96d008703b6f2d8ac",
+    "repairCapabilitySha256": "af074b82e506e77b8b7980e90b10d2c0184121e12acd1fa7e88577238b6bb80e"
   }
 }

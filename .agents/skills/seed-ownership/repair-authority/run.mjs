@@ -57,6 +57,9 @@ try {
     ["none", undefined],
     ["plan", "ExactBeforeEffects"],
     ["authority", "LegacyBeforeEffects"],
+    ["module-owner", "ModuleAndChangeSetOwnersBeforeWrites"],
+    ["second-authority", "FreshLegacyBeforeEachEffect"],
+    ["second-root", "PinnedRootBeforeEachEffect"],
     ["drive-binding", "CompletionUsesAuditedDrive"],
     ["mounted-authority", "CompletionRequiresLegacyMount"],
   ]) {
@@ -83,6 +86,9 @@ try {
         join(evidence, `${omission}-states`),
         "-config",
         config,
+        ...(expected === undefined
+          ? ["-dump", "dot,actionlabels", "positive.dot"]
+          : []),
         "RepairAuthority",
       ],
       options,

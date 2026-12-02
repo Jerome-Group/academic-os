@@ -1,26 +1,60 @@
 ------------------------- MODULE RepairAuthority -------------------------
+EXTENDS Naturals
+
 CONSTANT AbstractOmission
 VARIABLE s
 
 Modes == {"apply", "resume", "completed-replay"}
 Authority == {"legacy", "selected", "generated", "unavailable"}
+MountRoots == {"pinned", "replaced"}
 DriveIdentities == {"audited", "changed"}
+OperationCount == 2
 
 Init ==
     \E mode \in Modes, exact \in BOOLEAN:
       s = [phase |-> "plan", mode |-> mode, exact |-> exact,
-           observed |-> "unread", effects |-> FALSE, legacyAtEachEffect |-> TRUE,
+           moduleOwner |-> FALSE, changeSetOwner |-> FALSE,
+           root |-> "unread", observed |-> "unread",
+           recoveryStarted |-> FALSE, legacyAtRecovery |-> TRUE,
+           recoveryVerified |-> FALSE, applied |-> 0,
+           freshAtEachOperation |-> TRUE, pinnedAtEachOperation |-> TRUE,
            finalDrive |-> "unread", finalMount |-> "unread", appended |-> FALSE]
 
 CheckPlan ==
     /\ s.phase = "plan"
     /\ s' = [s EXCEPT !.phase = IF s.exact \/ AbstractOmission = "plan"
-                                THEN "admission" ELSE "refused"]
+                                THEN "resolve-root" ELSE "refused"]
+
+PinRoot ==
+    /\ s.phase = "resolve-root"
+    /\ \E canonical \in BOOLEAN:
+         s' = [s EXCEPT !.phase = IF canonical THEN "module-owner" ELSE "refused",
+                        !.root = IF canonical THEN "pinned" ELSE "unread"]
+
+AcquireModuleOwner ==
+    /\ s.phase = "module-owner"
+    /\ \E held \in BOOLEAN:
+         s' = [s EXCEPT !.phase = IF held \/ AbstractOmission = "module-owner"
+                                  THEN "owner-root" ELSE "refused",
+                        !.moduleOwner = held]
+
+ConfirmOwnedRoot ==
+    /\ s.phase = "owner-root"
+    /\ \E root \in MountRoots:
+         s' = [s EXCEPT !.phase = IF root = "pinned" THEN "change-set-owner" ELSE "refused",
+                        !.root = root]
+
+AcquireChangeSetOwner ==
+    /\ s.phase = "change-set-owner"
+    /\ \E held \in BOOLEAN:
+         s' = [s EXCEPT !.phase = IF held THEN "admission" ELSE "refused",
+                        !.changeSetOwner = held]
 
 ObserveAdmission ==
     /\ s.phase = "admission"
-    /\ \E shape \in Authority:
-         s' = [s EXCEPT !.phase = "admission-read", !.observed = shape]
+    /\ \E root \in MountRoots, shape \in Authority:
+         s' = [s EXCEPT !.phase = IF root = "pinned" THEN "admission-read" ELSE "refused",
+                        !.root = root, !.observed = shape]
 
 RefuseAdmission ==
     /\ s.phase = "admission-read"
@@ -32,37 +66,62 @@ BeginRecovery ==
     /\ s.phase = "admission-read"
     /\ s.mode # "completed-replay"
     /\ s.observed = "legacy" \/ AbstractOmission = "authority"
-    /\ s' = [s EXCEPT !.phase = "recovery", !.effects = TRUE,
-                      !.legacyAtEachEffect = s.observed = "legacy"]
+    /\ s' = [s EXCEPT !.phase = "recovery", !.recoveryStarted = TRUE,
+                      !.legacyAtRecovery = s.observed = "legacy"]
 
 ReadCompleted ==
     /\ s.phase = "admission-read"
     /\ s.mode = "completed-replay"
     /\ s.observed = "legacy"
-    /\ s' = [s EXCEPT !.phase = "audit-source"]
+    /\ s' = [s EXCEPT !.phase = "final-recovery"]
 
-ObserveBeforeMutation ==
+VerifyRecovery ==
     /\ s.phase = "recovery"
-    /\ \E shape \in Authority:
-         s' = [s EXCEPT !.phase = "mutation-read", !.observed = shape]
+    /\ \E verified \in BOOLEAN:
+         s' = [s EXCEPT !.phase = IF verified THEN "recovery-read" ELSE "refused",
+                        !.recoveryVerified = verified]
 
-RefuseMutation ==
-    /\ s.phase = "mutation-read"
-    /\ s.observed # "legacy"
-    /\ AbstractOmission # "authority"
+CheckRecoveryInventory ==
+    /\ s.phase = "recovery-read"
+    /\ \E root \in MountRoots, shape \in Authority, matches \in BOOLEAN:
+         s' = [s EXCEPT !.phase = IF root = "pinned" /\ shape = "legacy" /\ matches
+                                  THEN "operation" ELSE "refused",
+                        !.root = root, !.observed = shape]
+
+ObservePendingOperation ==
+    /\ s.phase = "operation"
+    /\ \E root \in MountRoots, shape \in Authority:
+         s' = [s EXCEPT !.phase = "operation-read", !.root = root, !.observed = shape]
+
+LastOperation == s.applied = OperationCount - 1
+OperationAllowed ==
+    /\ s.root = "pinned" \/ (LastOperation /\ AbstractOmission = "second-root")
+    /\ s.observed = "legacy" \/ (LastOperation /\ AbstractOmission = "second-authority")
+
+RefuseOperation ==
+    /\ s.phase = "operation-read"
+    /\ ~OperationAllowed
     /\ s' = [s EXCEPT !.phase = "refused"]
 
-ApplyMutation ==
-    /\ s.phase = "mutation-read"
-    /\ s.observed = "legacy" \/ AbstractOmission = "authority"
-    /\ s' = [s EXCEPT !.phase = "audit-source",
-                      !.legacyAtEachEffect = @ /\ s.observed = "legacy"]
+ApplyOperation ==
+    /\ s.phase = "operation-read"
+    /\ OperationAllowed
+    /\ s' = [s EXCEPT !.phase = IF LastOperation THEN "final-recovery" ELSE "operation",
+                      !.applied = @ + 1,
+                      !.freshAtEachOperation = @ /\ s.observed = "legacy",
+                      !.pinnedAtEachOperation = @ /\ s.root = "pinned"]
+
+ReverifyRecovery ==
+    /\ s.phase = "final-recovery"
+    /\ \E verified \in BOOLEAN:
+         s' = [s EXCEPT !.phase = IF verified THEN "audit-source" ELSE "refused"]
 
 ObserveAuditSource ==
     /\ s.phase = "audit-source"
-    /\ \E shape \in Authority:
-         s' = [s EXCEPT !.phase = IF shape = "legacy" THEN "audit" ELSE "refused",
-                        !.observed = shape]
+    /\ \E root \in MountRoots, shape \in Authority:
+         s' = [s EXCEPT !.phase = IF root = "pinned" /\ shape = "legacy"
+                                  THEN "audit" ELSE "refused",
+                        !.root = root, !.observed = shape]
 
 AuditDrive ==
     /\ s.phase = "audit"
@@ -76,32 +135,42 @@ RecheckDrive ==
 
 ObserveSettlement ==
     /\ s.phase = "drive-rechecked"
-    /\ \E identity \in DriveIdentities, shape \in Authority:
-         s' = [s EXCEPT !.phase = "settlement-read", !.finalDrive = identity, !.finalMount = shape]
+    /\ \E root \in MountRoots, identity \in DriveIdentities, shape \in Authority:
+         s' = [s EXCEPT !.phase = "settlement-read", !.root = root,
+                        !.finalDrive = identity, !.finalMount = shape]
 
 DriveMatches == s.finalDrive = "audited" \/ AbstractOmission = "drive-binding"
 MountIsLegacy == s.finalMount = "legacy" \/ AbstractOmission = "mounted-authority"
+CanComplete == s.root = "pinned" /\ DriveMatches /\ MountIsLegacy
 
 RefuseSettlement ==
     /\ s.phase = "settlement-read"
-    /\ ~(DriveMatches /\ MountIsLegacy)
+    /\ ~CanComplete
     /\ s' = [s EXCEPT !.phase = "refused"]
 
 ConfirmSettlement ==
     /\ s.phase = "settlement-read"
-    /\ DriveMatches /\ MountIsLegacy
+    /\ CanComplete
     /\ s' = [s EXCEPT !.phase = "complete", !.appended = s.mode # "completed-replay"]
 
 Done == s.phase \in {"complete", "refused"} /\ UNCHANGED s
 
-Next == CheckPlan \/ ObserveAdmission \/ RefuseAdmission \/ BeginRecovery
-        \/ ReadCompleted \/ ObserveBeforeMutation \/ RefuseMutation \/ ApplyMutation
+Next == CheckPlan \/ PinRoot \/ AcquireModuleOwner \/ ConfirmOwnedRoot
+        \/ AcquireChangeSetOwner \/ ObserveAdmission \/ RefuseAdmission
+        \/ BeginRecovery \/ ReadCompleted \/ VerifyRecovery \/ CheckRecoveryInventory
+        \/ ObservePendingOperation \/ RefuseOperation \/ ApplyOperation \/ ReverifyRecovery
         \/ ObserveAuditSource \/ AuditDrive \/ RecheckDrive \/ ObserveSettlement
         \/ RefuseSettlement \/ ConfirmSettlement \/ Done
 
-ExactBeforeEffects == s.effects => s.exact
-LegacyBeforeEffects == s.effects => s.legacyAtEachEffect
+Writes == s.recoveryStarted \/ s.applied > 0 \/ s.appended
+ExactBeforeEffects == Writes => s.exact
+LegacyBeforeEffects == s.recoveryStarted => s.legacyAtRecovery
+ModuleAndChangeSetOwnersBeforeWrites == Writes => s.moduleOwner /\ s.changeSetOwner
+FreshLegacyBeforeEachEffect == s.freshAtEachOperation
+PinnedRootBeforeEachEffect == s.pinnedAtEachOperation
+TargetEffectsRequireVerifiedRecovery == s.applied > 0 => s.recoveryVerified
 CompletionUsesAuditedDrive == s.phase = "complete" => s.finalDrive = "audited"
 CompletionRequiresLegacyMount == s.phase = "complete" => s.finalMount = "legacy"
-CompletedReplayIsReadOnly == s.mode = "completed-replay" => ~s.effects /\ ~s.appended
+CompletionRequiresPinnedRoot == s.phase = "complete" => s.root = "pinned"
+CompletedReplayIsReadOnly == s.mode = "completed-replay" => ~Writes
 =============================================================================

@@ -716,10 +716,9 @@ export function ownedAdmission(
   return readVerifiedAdmission(store, intent, allocation)?.admission;
 }
 
-export function readVerifiedAdmission(
+function readRetainedAdmissionReceipt(
   store: PublicationStore,
   intent: NativeIntent,
-  allocation: PlanningAllocation,
   expectedReceiptSha256?: string,
 ) {
   const admission = store
@@ -760,6 +759,59 @@ export function readVerifiedAdmission(
       preservation.result === body.preservation,
     "Owned receipt lacks its exact promotion and preservation records.",
   );
+  return { admission, body, preservation };
+}
+
+export function readRetainedAdmissionManifest(
+  store: PublicationStore,
+  intent: NativeIntent,
+  expected: {
+    receiptSha256: string;
+    manifestSha256: string;
+    preservationPolicySha256: string;
+  },
+) {
+  return store.withReadHandles(() => {
+    const retained = readRetainedAdmissionReceipt(
+      store,
+      intent,
+      expected.receiptSha256,
+    );
+    if (
+      !retained ||
+      retained.body.destination.planned.sha256 !== expected.manifestSha256 ||
+      digest(retained.body.destination) !==
+        digest(retained.preservation.destination) ||
+      digest({
+        schema: "native-artifact-plan-preservation-policy/1",
+        policy: retained.body.policy,
+      }) !== expected.preservationPolicySha256
+    )
+      refuse(
+        "evidence-mismatch",
+        "Exact retained native destination manifest is unavailable.",
+      );
+    return readSealedManifest(
+      store,
+      retained.body.destination,
+      new PlanningAllocation(),
+    );
+  });
+}
+
+export function readVerifiedAdmission(
+  store: PublicationStore,
+  intent: NativeIntent,
+  allocation: PlanningAllocation,
+  expectedReceiptSha256?: string,
+) {
+  const retained = readRetainedAdmissionReceipt(
+    store,
+    intent,
+    expectedReceiptSha256,
+  );
+  if (!retained) return undefined;
+  const { admission, body, preservation } = retained;
   const envelope = readStrictDirectory(store, body.envelope.claimId);
   fact(
     envelope.claim && digest(envelope.claim) === digest(body.envelope),

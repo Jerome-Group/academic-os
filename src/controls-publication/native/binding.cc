@@ -1,3 +1,4 @@
+#include "external-enrollment.hpp"
 #include "filesystem.hpp"
 #include "source.hpp"
 #include <node_api.h>
@@ -59,13 +60,13 @@ size_t size(napi_env env, napi_value value) {
   if (result > maximumBytes) fail("unsafe-ancestry");
   return result;
 }
-std::vector<uint8_t> bytes(napi_env env, napi_value value) {
+std::vector<uint8_t> bytes(napi_env env, napi_value value, size_t maximum = maximumBytes) {
   napi_typedarray_type type;
   size_t length, offset;
   void* data;
   napi_value buffer;
   check(napi_get_typedarray_info(env, value, &type, &length, &data, &buffer, &offset));
-  if (type != napi_uint8_array || length > maximumBytes) fail("unsafe-ancestry");
+  if (type != napi_uint8_array || length > maximum) fail("unsafe-ancestry");
   const auto* first = static_cast<const uint8_t*>(data);
   return length ? std::vector<uint8_t>(first, first + length) : std::vector<uint8_t>();
 }
@@ -185,8 +186,7 @@ napi_value pathValue(napi_env env, const PathSnapshot& value) {
   put(env, result, "components", components);
   return result;
 }
-napi_value anchorValue(napi_env env) {
-  auto value = resolveAnchor();
+napi_value anchorValue(napi_env env, const std::shared_ptr<Anchor>& value) {
   auto result = object(env), host = object(env);
   put(env, host, "writerUid", number(env, value->uid)); put(env, host, "accountUuid", text(env, value->accountUuid)); put(env, host, "hostUuid", text(env, value->hostUuid));
   put(env, host, "accountHomeDisplay", text(env, value->home)); put(env, host, "anchor", identity(env, value->directory->object));
@@ -207,7 +207,7 @@ const char* operations[] = {"resolveAccountAnchor", "component", "componentBytes
 napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args) {
   auto input = argc ? args[0] : undefined(env);
   switch (operation) {
-    case 0: return anchorValue(env);
+    case 0: return anchorValue(env, resolveAnchor());
     case 1: {
       auto raw = bytes(env, input); std::string value(raw.begin(), raw.end()); component(value);
       return wrap(env, std::make_shared<std::string>(value), nameTag);
@@ -248,8 +248,12 @@ napi_value invoke(napi_env env, size_t operation, size_t argc, napi_value* args)
     }
     case 9: requireNonoverlap(anchor(env, get(env, input, "anchor")), directory(env, get(env, input, "namespace")), unwrap<Exclusions>(env, get(env, input, "exclusions"), exclusionsTag)); return undefined(env);
     case 10: {
+#ifdef AOS_PUBLICATION_CATALOG_BOOTSTRAP
+      fail("unsupported-host");
+#else
       auto value = anchor(env, input); guard(value->directory); recheckExclusions(value);
       auto result = std::make_shared<Interval>(); result->anchor = value; return wrap(env, result, intervalTag);
+#endif
     }
     case 11: case 12: return wrap(env, createChild(interval(env, input), directory(env, get(env, input, "parent")), name(env, get(env, input, "name")), operation == 11), handleTag);
     case 13: {
@@ -542,6 +546,96 @@ napi_value setFixtureCheckpoint(napi_env env, napi_callback_info info) {
   return undefined(env);
 }
 #endif
+#if defined(AOS_PUBLICATION_CATALOG_PROBE) && !defined(AOS_PUBLICATION_CATALOG_LOCK)
+napi_value externalCatalogProbe(napi_env env, napi_callback_info info) {
+  try {
+    size_t count = 1;
+    napi_value argument;
+    check(napi_get_cb_info(env, info, &count, &argument, nullptr, nullptr));
+    if (count) fail("unsafe-ancestry");
+    ActiveCall active;
+    probeExternalCatalog();
+    return text(env, "empty");
+  } catch (const Failure& error) {
+    napi_throw_error(env, nullptr, error.what());
+    return nullptr;
+  } catch (...) {
+    napi_throw_error(env, nullptr, "external catalog observation failed");
+    return nullptr;
+  }
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_LOCK
+const napi_type_tag externalCatalogLockTag = {0x0f98539568b0340b, 0x5bc55a97e94e371a};
+napi_value externalCatalogLock(napi_env env, napi_callback_info info) {
+  try {
+    size_t count = 1;
+    napi_value argument;
+    void* release;
+    check(napi_get_cb_info(env, info, &count, &argument, nullptr, &release));
+    ActiveCall active;
+    if (release) {
+      if (count != 1) fail("unsafe-ancestry");
+      releaseExternalCatalogLock(unwrap<ExternalCatalogLock>(env, argument, externalCatalogLockTag));
+      return undefined(env);
+    }
+    if (count) fail("unsafe-ancestry");
+    return wrap(env, acquireExternalCatalogLock(), externalCatalogLockTag);
+  } catch (const Failure& error) {
+    napi_throw_error(env, nullptr, error.what());
+    return nullptr;
+  } catch (...) {
+    napi_throw_error(env, nullptr, "external-lock-unavailable");
+    return nullptr;
+  }
+}
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_BOOTSTRAP
+napi_value externalBootstrapClaim(napi_env env, const std::shared_ptr<Handle>& parent,
+                                 const std::shared_ptr<Handle>& handle, const char* name) {
+  auto result = observation(env, guard(handle));
+  auto location = object(env);
+  put(env, location, "parent", identity(env, guard(parent).object));
+  put(env, location, "rawNameBase64", text(env, base64(name, std::strlen(name))));
+  put(env, result, "location", location);
+  return result;
+}
+napi_value externalBootstrapOperation(napi_env env, napi_callback_info info) {
+  try {
+    size_t count = 3;
+    napi_value arguments[3];
+    void* advance;
+    check(napi_get_cb_info(env, info, &count, arguments, nullptr, &advance));
+    if (count != (advance ? 3 : 1)) fail("unsafe-ancestry");
+    ActiveCall active;
+    const auto lock = unwrap<ExternalCatalogLock>(env, arguments[0], externalCatalogLockTag);
+    if (advance) {
+#ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256
+      bool complete;
+      check(napi_get_value_bool(env, arguments[2], &complete));
+      advanceExternalCatalogBootstrap(lock, bytes(env, arguments[1], 512 * 1024), complete);
+      return undefined(env);
+#else
+      fail("unsupported-host");
+#endif
+    }
+    const auto anchor = observeExternalBootstrapAnchor(lock);
+    const auto layout = enrolledBootstrapLayout(anchor, false);
+    auto result = object(env);
+    put(env, result, "anchor", anchorValue(env, anchor));
+    put(env, result, "ledger", externalBootstrapClaim(env, anchor->directory, layout.ledger, bootstrapLedgerName));
+    put(env, result, "namespace", externalBootstrapClaim(env, anchor->directory, layout.nameSpace, bootstrapNamespaceName));
+    put(env, result, "metadataSha256", text(env, bootstrapMetadataSeal(layout)));
+    return result;
+  } catch (const Failure& error) {
+    napi_throw_error(env, nullptr, error.what());
+    return nullptr;
+  } catch (...) {
+    napi_throw_error(env, nullptr, "external-lock-unavailable");
+    return nullptr;
+  }
+}
+#endif
 napi_value initialize(napi_env env, napi_value exports) {
   put(env, exports, "nativeBoundaryVersion", number(env, 1));
   put(env, exports, "maximumFileOffset", number(env, maximumFileOffset()));
@@ -559,6 +653,31 @@ napi_value initialize(napi_env env, napi_value exports) {
   check(napi_create_function(env, "setFixtureCheckpoint", NAPI_AUTO_LENGTH, setFixtureCheckpoint, nullptr, &setter));
   put(env, exports, "setFixtureCheckpoint", setter);
   check(napi_add_env_cleanup_hook(env, [](void*) { checkpointHook = {}; fixtureHookReference = nullptr; }, nullptr));
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_PROBE
+  put(env, exports, "externalCatalogEnrollment", text(env, AOS_PUBLICATION_CATALOG_ENROLLMENT));
+#ifndef AOS_PUBLICATION_CATALOG_LOCK
+  napi_value probe;
+  check(napi_create_function(env, "probeExternalCatalog", NAPI_AUTO_LENGTH, externalCatalogProbe, nullptr, &probe));
+  put(env, exports, "probeExternalCatalog", probe);
+#endif
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_LOCK
+  napi_value acquire, release;
+  check(napi_create_function(env, "acquireExternalCatalogLock", NAPI_AUTO_LENGTH, externalCatalogLock, nullptr, &acquire));
+  check(napi_create_function(env, "releaseExternalCatalogLock", NAPI_AUTO_LENGTH, externalCatalogLock, reinterpret_cast<void*>(1), &release));
+  put(env, exports, "acquireExternalCatalogLock", acquire);
+  put(env, exports, "releaseExternalCatalogLock", release);
+#endif
+#ifdef AOS_PUBLICATION_CATALOG_BOOTSTRAP
+  napi_value observeBootstrap;
+  check(napi_create_function(env, "observeExternalCatalogBootstrap", NAPI_AUTO_LENGTH, externalBootstrapOperation, nullptr, &observeBootstrap));
+  put(env, exports, "observeExternalCatalogBootstrap", observeBootstrap);
+#ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256
+  napi_value advanceBootstrap;
+  check(napi_create_function(env, "advanceExternalCatalogBootstrap", NAPI_AUTO_LENGTH, externalBootstrapOperation, reinterpret_cast<void*>(1), &advanceBootstrap));
+  put(env, exports, "advanceExternalCatalogBootstrap", advanceBootstrap);
+#endif
 #endif
   check(napi_object_freeze(env, exports));
   return exports;

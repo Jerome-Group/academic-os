@@ -1,0 +1,156 @@
+#include "external-enrollment.hpp"
+
+#ifdef AOS_PUBLICATION_CATALOG_PROBE
+#include <dirent.h>
+#include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/mount.h>
+#include <unistd.h>
+#include <algorithm>
+#include <string_view>
+
+namespace publication {
+namespace {
+void requireEnrolledFilesystem(const std::shared_ptr<Handle>& handle) {
+  const auto observed = guard(handle);
+  struct statfs filesystem;
+  syscallResult(fstatfs(handle->descriptor.fd, &filesystem));
+  if (!(filesystem.f_flags & MNT_LOCAL) ||
+      (filesystem.f_flags & (MNT_RDONLY | MNT_IGNORE_OWNERSHIP)) ||
+      std::string_view(filesystem.f_fstypename) != "apfs" ||
+      std::string_view(filesystem.f_mntonname) != AOS_PUBLICATION_CATALOG_MOUNT ||
+      observed.object.volume != AOS_PUBLICATION_CATALOG_VOLUME)
+    fail("unsupported-host");
+}
+void requireCatalogEntries(const std::shared_ptr<Handle>& handle,
+                           std::initializer_list<std::string_view> expected = {}) {
+  guard(handle);
+  const auto fd = openat(handle->descriptor.fd, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  syscallResult(fd);
+  DIR* directory = fdopendir(fd);
+  if (!directory) { ::close(fd); fail("io"); }
+  std::unique_ptr<DIR, decltype(&closedir)> owned(directory, closedir);
+  std::vector<std::string_view> missing(expected);
+  errno = 0;
+  while (const auto* entry = readdir(directory)) {
+    const std::string_view name(entry->d_name);
+    if (name == "." || name == "..") continue;
+    auto found = std::find(missing.begin(), missing.end(), name);
+    if (found == missing.end()) fail("unsafe-ancestry");
+    missing.erase(found);
+  }
+  if (errno) syscallResult(-1);
+  if (!missing.empty()) fail("missing");
+}
+#ifdef AOS_PUBLICATION_CATALOG_GATE
+std::pair<std::shared_ptr<Handle>, Identity> requireGateLayout(
+    const std::shared_ptr<Anchor>& anchor) {
+  constexpr const char* directoryName = "journal-ownership";
+  requireCatalogEntries(anchor->directory,
+      {directoryName, bootstrapLedgerName, bootstrapNamespaceName});
+  const auto fd = openat(anchor->directory->descriptor.fd, directoryName,
+                         O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  syscallResult(fd);
+  const auto gate = std::make_shared<Handle>(fd);
+  gate->parent = anchor->directory;
+  gate->name = directoryName;
+  gate->object = inspectFd(fd, true, true).object;
+  requireEnrolledFilesystem(gate);
+  if (gate->object.device != anchor->directory->object.device ||
+      gate->object.inode != AOS_PUBLICATION_CATALOG_GATE_INODE ||
+      gate->object.birth != AOS_PUBLICATION_CATALOG_GATE_BIRTH)
+    fail("identity-changed");
+  const auto name = journalSidecarName(anchor->path);
+  requireCatalogEntries(gate, {name});
+  return {gate, {"regular", gate->object.volume, gate->object.device,
+                 AOS_PUBLICATION_CATALOG_SIDECAR_INODE,
+                 AOS_PUBLICATION_CATALOG_SIDECAR_BIRTH}};
+}
+#endif
+std::shared_ptr<Anchor> enrolledCatalog() {
+  Dl_info loaded = {};
+  const std::string runtime = AOS_PUBLICATION_CATALOG_RUNTIME;
+  if (!dladdr(reinterpret_cast<const void*>(&enrolledCatalog), &loaded) ||
+      !loaded.dli_fname ||
+      runtime + "/native/publication-native.node" != loaded.dli_fname)
+    fail("unsafe-ancestry");
+  const auto installation = privateDirectory(runtime);
+  requireEnrolledFilesystem(installation);
+  if (installation->object.inode != AOS_PUBLICATION_CATALOG_RUNTIME_INODE ||
+      installation->object.birth != AOS_PUBLICATION_CATALOG_RUNTIME_BIRTH)
+    fail("identity-changed");
+  auto anchor = realAccount();
+  if (anchor->uid != AOS_PUBLICATION_CATALOG_UID ||
+      anchor->accountUuid != AOS_PUBLICATION_CATALOG_ACCOUNT ||
+      anchor->hostUuid != AOS_PUBLICATION_CATALOG_HOST)
+    fail("unsupported-host");
+  anchor->path = AOS_PUBLICATION_CATALOG_PATH;
+  anchor->directory = privateDirectory(anchor->path);
+  requireEnrolledFilesystem(anchor->directory);
+  const auto& catalog = anchor->directory->object;
+  if (catalog.device != installation->object.device ||
+      catalog.inode != AOS_PUBLICATION_CATALOG_INODE ||
+      catalog.birth != AOS_PUBLICATION_CATALOG_BIRTH)
+    fail("identity-changed");
+  observeExclusions(anchor, {runtime});
+#ifndef AOS_PUBLICATION_CATALOG_GATE
+  requireCatalogEntries(anchor->directory);
+#endif
+  recheckExclusions(anchor);
+  requireEnrolledFilesystem(installation);
+  requireEnrolledFilesystem(anchor->directory);
+  return anchor;
+}
+}
+#ifdef AOS_PUBLICATION_CATALOG_BOOTSTRAP
+ExternalBootstrapLayout enrolledBootstrapLayout(
+    const std::shared_ptr<Anchor>& anchor, bool writable) {
+  const auto ledger = openChild(anchor->directory, bootstrapLedgerName, false, writable);
+  const auto nameSpace = openChild(anchor->directory, bootstrapNamespaceName, true, false);
+  requireEnrolledFilesystem(ledger);
+  requireEnrolledFilesystem(nameSpace);
+  if (ledger->object.device != anchor->directory->object.device ||
+      nameSpace->object.device != anchor->directory->object.device ||
+      ledger->object.inode != AOS_PUBLICATION_CATALOG_LEDGER_INODE ||
+      ledger->object.birth != AOS_PUBLICATION_CATALOG_LEDGER_BIRTH ||
+      nameSpace->object.inode != AOS_PUBLICATION_CATALOG_NAMESPACE_INODE ||
+      nameSpace->object.birth != AOS_PUBLICATION_CATALOG_NAMESPACE_BIRTH)
+    fail("identity-changed");
+  requireCatalogEntries(nameSpace);
+  const ExternalBootstrapLayout layout = {ledger, nameSpace};
+#ifdef AOS_PUBLICATION_CATALOG_STARTER_SHA256
+  if (bootstrapMetadataSeal(layout) != AOS_PUBLICATION_CATALOG_STARTER_METADATA_SHA256)
+    fail("identity-changed");
+#else
+  if (guard(ledger).stat.st_size != 0) fail("unsafe-ancestry");
+#endif
+  return layout;
+}
+std::shared_ptr<Anchor> observeExternalBootstrapAnchor(
+    const std::shared_ptr<ExternalCatalogLock>& lock) {
+  const auto held = checkedExternalCatalogAnchor(lock);
+  const auto fresh = enrolledCatalog();
+  requireIdentity(fresh->directory->object, held->directory->object);
+  requireGateLayout(fresh);
+  return fresh;
+}
+#endif
+#ifndef AOS_PUBLICATION_CATALOG_LOCK
+void probeExternalCatalog() {
+  const auto anchor = enrolledCatalog();
+  requireCatalogEntries(anchor->directory);
+}
+#else
+std::shared_ptr<ExternalCatalogLock> acquireExternalCatalogLock() {
+  auto processSlot = std::make_shared<CatalogGateProcessSlot>();
+  const auto anchor = enrolledCatalog();
+  const auto [gate, sidecar] = requireGateLayout(anchor);
+#ifdef AOS_PUBLICATION_CATALOG_BOOTSTRAP
+  enrolledBootstrapLayout(anchor, false);
+#endif
+  return lockBoundCatalogGate(std::move(processSlot), anchor, gate,
+                              journalSidecarName(anchor->path), sidecar);
+}
+#endif
+}
+#endif

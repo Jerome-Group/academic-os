@@ -20,6 +20,7 @@ import {
 } from "../seed-ownership/tlc-toolchain.mjs";
 import { alive, commandCompleted, hash } from "./fixture.mjs";
 import {
+  externalCatalogCases,
   generatedContract9Cases,
   nativeModelCases,
   runPublicationModelCases,
@@ -298,6 +299,14 @@ try {
     "NativeSelectorMove.tla",
     "NativeCopyAdmission.tla",
     "NativeReceiptSlot.tla",
+    "ExternalCatalogPreflight.tla",
+    "ExternalCatalogBootstrap.tla",
+    "external-catalog-preflight.cfg",
+    "external-catalog-preflight-ignore-identity.cfg",
+    "external-catalog-preflight-chart.mmd",
+    "external-catalog-bootstrap.cfg",
+    "external-catalog-bootstrap-ignore-pin.cfg",
+    "external-catalog-bootstrap-chart.mmd",
     "GeneratedContract9Genesis.tla",
     "generated-contract9-genesis.cfg",
     "generated-contract9-ignore-genesis.cfg",
@@ -481,6 +490,11 @@ try {
     ...modelTools,
     cases: generatedContract9Cases,
     progressFile: "generated-contract9-models-progress.json",
+  });
+  result.externalCatalogModels = await runPublicationModelCases({
+    ...modelTools,
+    cases: externalCatalogCases,
+    progressFile: "external-catalog-models-progress.json",
   });
   if (guarded) {
     assert.equal(

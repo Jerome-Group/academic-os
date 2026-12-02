@@ -849,8 +849,9 @@ calendar day are (ADR-0018).
 ### Scheduled repository repair
 
 The morning writes private reports. The weekly model session reviews current protected main,
-resolves eligible originating issues, and escalates genuine Owner decisions through a verified
-Dot destination. Existing weekly issues keep their notes and evidence.
+resolves eligible originating issues autonomously, and asks for genuine Owner decisions in its
+Codex task. A failed-run notification carries no approval. Existing weekly issues keep their
+notes and evidence.
 [`docs/agents/weekly-maintenance.md`](agents/weekly-maintenance.md) describes the workflow
 and historical publication protocol.
 

@@ -5,6 +5,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   realpath,
   writeFile,
@@ -141,7 +142,7 @@ try {
       );
       results.candidateRevision = candidate;
     }
-    const files = guardedFiles(coverage.files);
+    const files = await guardedFiles(coverage.files);
     results.sourceHashes = await sourceHashes(files);
     for (const name of guardedVerificationFiles) {
       assert.equal(
@@ -348,11 +349,11 @@ try {
       "protocol-prerequisites",
       evidence,
     );
-    assert.match(
-      prerequisites.output,
-      /# tests 4\n/u,
-      "all four protocol prerequisite regressions ran",
-    );
+    for (const line of ["# tests 4", "# pass 4", "# fail 0", "# skipped 0"])
+      assert.ok(
+        prerequisites.output.includes(`${line}\n`),
+        `protocol prerequisites require ${line}`,
+      );
     results.protocolPrerequisites = {
       outcome: "passed",
       tests: 4,
@@ -385,9 +386,10 @@ try {
         results.product.every(({ outcome }) => outcome === "passed"),
       "compiled product schedules failed; inspect baseline/results.json",
     );
+    const finalFiles = await guardedFiles(coverage.files);
     await command(
       "git",
-      ["diff", "--exit-code", "HEAD", "--", ...guardedFiles(coverage.files)],
+      ["diff", "--exit-code", "HEAD", "--", ...finalFiles],
       root,
       "final-covered-clean",
       evidence,
@@ -400,9 +402,7 @@ try {
       results.sourceRevision,
       "product HEAD changed during guarded verification",
     );
-    results.finalSourceHashes = await sourceHashes(
-      guardedFiles(coverage.files),
-    );
+    results.finalSourceHashes = await sourceHashes(finalFiles);
     assert.deepEqual(
       results.finalSourceHashes,
       results.sourceHashes,
@@ -466,7 +466,22 @@ function save() {
   );
 }
 
-function guardedFiles(productFiles) {
+async function guardedFiles(productFiles) {
+  const templates = await readdir(join(root, "seed-templates"), {
+    recursive: true,
+    withFileTypes: true,
+  });
+  assert.ok(
+    templates.every((entry) => entry.isDirectory() || entry.isFile()),
+    "seed templates must contain only ordinary directories and files",
+  );
+  const templateFiles = templates
+    .filter((entry) => entry.isFile())
+    .map(({ parentPath, name }) =>
+      relative(root, join(parentPath, name)).split(sep).join("/"),
+    )
+    .sort();
+  assert.ok(templateFiles.length > 0, "seed template bindings required");
   return [
     ...productFiles,
     "package.json",
@@ -478,10 +493,23 @@ function guardedFiles(productFiles) {
     "scripts/build-control-publication-native.mjs",
     "scripts/build-module-verification-release.mjs",
     "scripts/build-control-publication-release.mjs",
+    "src/contract/load-module-contract.ts",
+    "src/contract/load-research-project-contract.ts",
+    "src/contract/pinned-documents.ts",
+    "src/contract/seed-source-template-path.ts",
+    "src/mounted/index.ts",
+    "src/seed/index.ts",
+    "test/fixtures/learning-workspace.ts",
+    "test/fixtures/module-contract.ts",
+    "test/fixtures/module-controls.ts",
+    "test/fixtures/task-register.ts",
+    "test/fixtures/textbook-register.ts",
     "test/mounted/journal-mutation-owner.test.ts",
     "test/mounted/seed-mounted-research-project.test.ts",
-    "test/support/journal-owner-child.ts",
+    "test/repair/fixtures.ts",
     "test/repair/repair-journal-ownership.test.ts",
+    "test/support/journal-owner-child.ts",
+    ...templateFiles,
     ...guardedVerificationFiles.map(
       (path) => `.agents/skills/seed-ownership/${path}`,
     ),

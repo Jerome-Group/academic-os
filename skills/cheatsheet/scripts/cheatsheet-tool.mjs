@@ -7696,13 +7696,20 @@ function readDefinitionIdentity(value) {
   };
 }
 function validateDefinitionShape(value, identity) {
+  return validateDefinitionFields(
+    value,
+    identity,
+    declaredImporterRoots(value.sources)
+  );
+}
+function validateDefinitionFields(value, identity, currentCitationRoots) {
   return [
     ...validateDeclaredFields(value),
     ...validatePortableValues(value),
     ...validateIdentityAndOffering(value, identity),
     ...validateStructure(value.structure),
     ...validateSources(value.sources),
-    ...validateEvidence(value.evidence, declaredImporterRoots(value.sources)),
+    ...validateEvidence(value.evidence, currentCitationRoots),
     ...validateExceptions(value.exceptions)
   ];
 }
@@ -8002,7 +8009,7 @@ function citationRepair(source) {
   const name = source.split("/").at(-1) ?? source;
   return name.startsWith("ultraDocumentBody") ? "the document by name" : `the file name ${name}`;
 }
-function validateEvidence(value, roots) {
+function validateEvidence(value, currentCitationRoots) {
   if (!isRecord(value)) return ["evidence must be a mapping."];
   const problems = [];
   for (const [name, item] of Object.entries(value)) {
@@ -8012,7 +8019,7 @@ function validateEvidence(value, roots) {
       );
       continue;
     }
-    if (citesImporterInterior(item.source, roots)) {
+    if (currentCitationRoots && citesImporterInterior(item.source, currentCitationRoots)) {
       problems.push(
         `evidence.${name}.source walks into the importer's interior; cite ${citationRepair(item.source)}.`
       );
@@ -16699,226 +16706,6 @@ var init_supported_controls = __esm({
   }
 });
 
-// src/curation/normalize-curation-event-optionals.ts
-function normalizeCurationEventOptionals(event) {
-  return Object.fromEntries(
-    Object.entries(event).filter(([field, value]) => {
-      if (value !== null) return true;
-      if (field === "checksum" || field === "supersedes") return false;
-      if (field === "destination") return event.decision === "curated";
-      if (field === "derived") return event.decision === "rederived";
-      return true;
-    })
-  );
-}
-var init_normalize_curation_event_optionals = __esm({
-  "src/curation/normalize-curation-event-optionals.ts"() {
-    "use strict";
-  }
-});
-
-// src/curation/recorded-checksum.ts
-var init_recorded_checksum = __esm({
-  "src/curation/recorded-checksum.ts"() {
-    "use strict";
-  }
-});
-
-// src/curation/unnumbered-source-path.ts
-var init_unnumbered_source_path = __esm({
-  "src/curation/unnumbered-source-path.ts"() {
-    "use strict";
-  }
-});
-
-// src/curation/read-curation-register.ts
-function readCurationRegisterEvents(source) {
-  const lines = source.split(/\r?\n/u);
-  if (lines.at(-1) === "") lines.pop();
-  return lines.map((line2, index) => {
-    const event = JSON.parse(line2);
-    if (!isRecord(event)) {
-      throw new TypeError(`Line ${index + 1} is not a JSON object.`);
-    }
-    return normalizeCurationEventOptionals(event);
-  });
-}
-var init_read_curation_register = __esm({
-  "src/curation/read-curation-register.ts"() {
-    "use strict";
-    init_value_shape();
-    init_normalize_curation_event_optionals();
-    init_recorded_checksum();
-    init_unnumbered_source_path();
-  }
-});
-
-// src/controls/legacy/read-module-controls.ts
-function readLegacyModuleControls(input) {
-  const diagnostics = [];
-  const documents = [];
-  const records = [];
-  for (const file2 of input.files) {
-    if (file2.kind === "unreadable") {
-      diagnostics.push(
-        diagnostic(
-          file2.failure === "io" ? "legacy-control-read-failure" : "unreadable-legacy-control",
-          file2.path,
-          file2.reason,
-          "Retain absence and inspect the original control safely; do not infer its contents."
-        )
-      );
-      continue;
-    }
-    let source2;
-    try {
-      source2 = new TextDecoder("utf-8", {
-        fatal: true,
-        ignoreBOM: true
-      }).decode(file2.bytes);
-    } catch {
-      diagnostics.push(
-        diagnostic(
-          "invalid-legacy-utf8",
-          file2.path,
-          "Control is not valid UTF-8.",
-          "Preserve the original bytes and inspect its encoding."
-        )
-      );
-      continue;
-    }
-    const yaml = /\.ya?ml$/u.test(file2.path);
-    const frontmatter = source2.match(
-      /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u
-    )?.[1];
-    const parsed = yaml || frontmatter !== void 0 ? readControlDocument(yaml ? source2 : frontmatter ?? "") : void 0;
-    let value = parsed && "value" in parsed ? parsed.value : void 0;
-    if (file2.path.endsWith(".jsonl")) {
-      try {
-        value = readCurationRegisterEvents(source2);
-      } catch (error) {
-        diagnostics.push(
-          diagnostic(
-            "invalid-legacy-jsonl",
-            file2.path,
-            error instanceof Error ? error.message : String(error),
-            "Preserve the original register bytes and resolve the object-line parse error before interpreting events."
-          )
-        );
-      }
-    }
-    if (parsed && "problems" in parsed)
-      diagnostics.push(
-        ...parsed.problems.map(
-          (problem) => diagnostic(
-            "invalid-legacy-yaml",
-            file2.path,
-            problem,
-            "Preserve the original bytes and resolve the legacy parse error before claiming a supported normalized read."
-          )
-        )
-      );
-    documents.push({
-      path: file2.path,
-      source: source2,
-      format: yaml ? "yaml" : file2.path.endsWith(".jsonl") ? "jsonl" : "markdown",
-      value: value ?? null
-    });
-    if (/^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(file2.path)) {
-      const representation = isRecord(value) ? supersedes(value.supersedes) : { supersedes: [], supersedesRepresentation: "absent" };
-      records.push({
-        path: file2.path,
-        value: value ?? null,
-        target: claim(value, "target"),
-        status: claim(value, "status"),
-        unit: claim(value, "unit"),
-        units: claim(value, "units"),
-        topics: claim(value, "topics"),
-        ...representation
-      });
-      if (representation.supersedesRepresentation === "invalid")
-        diagnostics.push(
-          diagnostic(
-            "invalid-legacy-supersedes",
-            file2.path,
-            "supersedes is neither a string/integer record ID nor an ordered ID list.",
-            "Retain the raw value and resolve it explicitly; do not invent supersession links."
-          )
-        );
-    }
-  }
-  const definition = documents.find(
-    (document) => document.path === moduleControlPaths.definition
-  )?.value;
-  const source = documents.find(
-    (document) => document.path === moduleControlPaths.sourceMap
-  );
-  const sourceMap = source === void 0 ? void 0 : readSourceMap(source.source);
-  if (sourceMap?.kind === "invalid")
-    diagnostics.push(
-      diagnostic(
-        "invalid-legacy-source-map",
-        moduleControlPaths.sourceMap,
-        sourceMap.finding.evidence,
-        "Use the original Source Map declaration order; resolve unsupported entries before interpreting units."
-      )
-    );
-  return {
-    kind: "legacy",
-    shape: {
-      kind: "legacy",
-      declared: {
-        schemaVersion: isRecord(definition) ? definition.schema_version ?? null : null,
-        contractVersion: isRecord(definition) ? definition.contract_version ?? null : null
-      },
-      procedureFingerprints: input.files.flatMap(
-        (file2) => file2.kind === "file" && /^docs\/[^/]+Procedure\.md$/u.test(file2.path) ? [{ path: file2.path, sha256: byteSha256(file2.bytes) }] : []
-      ),
-      missingControls: Object.values(moduleControlPaths).filter(
-        (path) => !documents.some((document) => document.path === path)
-      ),
-      reader: "legacy-observed/1"
-    },
-    evidence: controlEvidence(input.files),
-    documents,
-    records,
-    diagnostics,
-    sourceMap: sourceMap === void 0 ? { kind: "absent" } : sourceMap.kind === "invalid" ? { kind: "invalid" } : {
-      kind: "read",
-      units: sourceMap.units,
-      exerciseSets: sourceMap.exerciseSets
-    },
-    coverage: "legacy-observation-only"
-  };
-}
-function claim(value, key) {
-  return isRecord(value) && Object.hasOwn(value, key) ? { kind: "observed", value: value[key] } : { kind: "unknown" };
-}
-function supersedes(value) {
-  if (value === void 0)
-    return { supersedes: [], supersedesRepresentation: "absent" };
-  if (isLegacyRecordId(value))
-    return { supersedes: [value], supersedesRepresentation: "scalar" };
-  if (Array.isArray(value) && value.every(isLegacyRecordId))
-    return { supersedes: value, supersedesRepresentation: "list" };
-  return { supersedes: [], supersedesRepresentation: "invalid" };
-}
-function isLegacyRecordId(value) {
-  return typeof value === "string" || typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-var init_read_module_controls = __esm({
-  "src/controls/legacy/read-module-controls.ts"() {
-    "use strict";
-    init_read_curation_register();
-    init_control_paths();
-    init_control_document();
-    init_source_map();
-    init_value_shape();
-    init_evidence();
-    init_types();
-  }
-});
-
 // src/module-activity/generated/schemas.ts
 var activitySchemas;
 var init_schemas = __esm({
@@ -18355,38 +18142,6 @@ var init_schemas = __esm({
         description: "Module activity generated-control evidence protocol."
       }
     ];
-  }
-});
-
-// src/controls/generated/verification-dependencies.ts
-var verificationDependencies;
-var init_verification_dependencies = __esm({
-  "src/controls/generated/verification-dependencies.ts"() {
-    "use strict";
-    verificationDependencies = {
-      $id: "urn:academic-os:publication-contract:1",
-      definitions: {
-        ByteBinding: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
-            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
-          },
-          required: ["byteLength", "byteSha256"]
-        },
-        FrozenBytes: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
-            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
-            bytesBase64: { type: "string", format: "publication-base64" }
-          },
-          required: ["byteLength", "byteSha256", "bytesBase64"]
-        }
-      }
-    };
   }
 });
 
@@ -22426,6 +22181,42 @@ var init_schemas2 = __esm({
         $schema: "http://json-schema.org/draft-07/schema#",
         type: "object",
         additionalProperties: false,
+        $id: "urn:academic-os:module-head:2",
+        title: "Contract9ModuleHead",
+        properties: {
+          $schema: { const: "urn:academic-os:module-head:2" },
+          schemaVersion: { const: 2 },
+          module: {
+            type: "string",
+            pattern: "^module:[A-Za-z0-9][A-Za-z0-9:._-]{0,159}$"
+          },
+          moduleCode: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
+          contractVersion: { const: 9 },
+          generation: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              file: { type: "string", minLength: 1, maxLength: 1024 },
+              schema: { const: "urn:academic-os:control-generation:2" },
+              byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              id: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$" }
+            },
+            required: ["file", "schema", "byteSha256", "id"]
+          }
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "module",
+          "moduleCode",
+          "contractVersion",
+          "generation"
+        ]
+      },
+      {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        type: "object",
+        additionalProperties: false,
         $id: "urn:academic-os:module-identity:1",
         title: "ModuleIdentity",
         properties: {
@@ -24970,6 +24761,38 @@ var init_schemas2 = __esm({
   }
 });
 
+// src/controls/generated/verification-dependencies.ts
+var verificationDependencies;
+var init_verification_dependencies = __esm({
+  "src/controls/generated/verification-dependencies.ts"() {
+    "use strict";
+    verificationDependencies = {
+      $id: "urn:academic-os:publication-contract:1",
+      definitions: {
+        ByteBinding: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" }
+          },
+          required: ["byteLength", "byteSha256"]
+        },
+        FrozenBytes: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            byteLength: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            byteSha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+            bytesBase64: { type: "string", format: "publication-base64" }
+          },
+          required: ["byteLength", "byteSha256", "bytesBase64"]
+        }
+      }
+    };
+  }
+});
+
 // src/controls/module-data-formats.ts
 function nativeNulFreeBytes(value) {
   const bytes = Buffer.from(value, "base64");
@@ -25017,20 +24840,21 @@ function schemaDiagnostics(validate, path) {
     )
   );
 }
-var import_ajv2, headSchemaId, generationSchemaId, identitySchemaId, moduleDataGenerationSchemaId, moduleDataSchemaId, ajv2, validateHead, validateGeneration, validateIdentity, validateModuleDataGeneration, validateModuleData, dataValidators, validateSupportedModuleData;
+var import_ajv2, headSchemaId, contract9HeadSchemaId, generationSchemaId, identitySchemaId, moduleDataGenerationSchemaId, moduleDataSchemaId, ajv2, validateHead, validateContract9Head, validateGeneration, validateIdentity, validateModuleDataGeneration, validateModuleData, dataValidators, validateSupportedModuleData;
 var init_schema_registry = __esm({
   "src/controls/schema-registry.ts"() {
     "use strict";
     import_ajv2 = __toESM(require_ajv(), 1);
     init_schemas();
-    init_verification_dependencies();
+    init_canonical_json();
     init_schemas2();
     init_supported_controls();
+    init_verification_dependencies();
     init_module_data_formats();
     init_types();
-    init_canonical_json();
     init_record_schema_registry();
     headSchemaId = "urn:academic-os:module-head:1";
+    contract9HeadSchemaId = "urn:academic-os:module-head:2";
     generationSchemaId = "urn:academic-os:control-generation:1";
     identitySchemaId = "urn:academic-os:module-identity:1";
     moduleDataGenerationSchemaId = "urn:academic-os:control-generation:2";
@@ -25046,6 +24870,9 @@ var init_schema_registry = __esm({
     ])
       ajv2.addSchema(schema);
     validateHead = validator(headSchemaId);
+    validateContract9Head = validator(
+      contract9HeadSchemaId
+    );
     validateGeneration = validator(generationSchemaId);
     validateIdentity = validator(identitySchemaId);
     validateModuleDataGeneration = validator(
@@ -25061,6 +24888,292 @@ var init_schema_registry = __esm({
     validateSupportedModuleData = ajv2.compile({
       oneOf: [...dataValidators.keys()].map(($ref) => ({ $ref }))
     });
+  }
+});
+
+// src/controls/module-head.ts
+function readModuleHead(file2) {
+  if (file2.kind === "unreadable")
+    return {
+      kind: "invalid",
+      diagnostics: [
+        diagnostic(
+          "unreadable-canonical-control",
+          file2.path,
+          file2.reason,
+          "Restore a safe regular UTF-8 Module head at this exact path."
+        )
+      ]
+    };
+  const parsed = readStrictJson(file2.bytes, file2.path);
+  if (parsed.kind === "invalid") return parsed;
+  const value = parsed.value;
+  const schema = isRecord(value) ? value.$schema : void 0;
+  if (schema === contract9HeadSchemaId) {
+    if (validateContract9Head(value))
+      return checkGenerationPath(value, file2.path);
+    return {
+      kind: "invalid",
+      diagnostics: schemaDiagnostics(validateContract9Head, file2.path)
+    };
+  }
+  if (validateHead(value)) return checkGenerationPath(value, file2.path);
+  const diagnostics = schemaDiagnostics(validateHead, file2.path);
+  if (isRecord(value) && schema !== headSchemaId)
+    diagnostics.unshift(
+      diagnostic(
+        "unsupported-control-schema",
+        file2.path,
+        typeof schema === "string" ? `Unsupported referenced schema ${JSON.stringify(schema)}.` : "Module head schema must be a string.",
+        "Use a supported Module head or install a reviewed compatible reader."
+      )
+    );
+  return { kind: "invalid", diagnostics };
+}
+function checkGenerationPath(value, headPath) {
+  const path = `${moduleGenerationDirectory}/${value.generation.id}/generation.json`;
+  if (value.generation.file === path) return { kind: "read", value };
+  return {
+    kind: "invalid",
+    diagnostics: [
+      diagnostic(
+        "invalid-generation-path",
+        headPath,
+        "Head generation path must select its exact immutable generation.json.",
+        `Use ${path}.`,
+        "/generation/file"
+      )
+    ]
+  };
+}
+var init_module_head = __esm({
+  "src/controls/module-head.ts"() {
+    "use strict";
+    init_value_shape();
+    init_authority_paths();
+    init_schema_registry();
+    init_strict_json();
+    init_types();
+  }
+});
+
+// src/curation/normalize-curation-event-optionals.ts
+function normalizeCurationEventOptionals(event) {
+  return Object.fromEntries(
+    Object.entries(event).filter(([field, value]) => {
+      if (value !== null) return true;
+      if (field === "checksum" || field === "supersedes") return false;
+      if (field === "destination") return event.decision === "curated";
+      if (field === "derived") return event.decision === "rederived";
+      return true;
+    })
+  );
+}
+var init_normalize_curation_event_optionals = __esm({
+  "src/curation/normalize-curation-event-optionals.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/recorded-checksum.ts
+var init_recorded_checksum = __esm({
+  "src/curation/recorded-checksum.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/unnumbered-source-path.ts
+var init_unnumbered_source_path = __esm({
+  "src/curation/unnumbered-source-path.ts"() {
+    "use strict";
+  }
+});
+
+// src/curation/read-curation-register.ts
+function readCurationRegisterEvents(source) {
+  const lines = source.split(/\r?\n/u);
+  if (lines.at(-1) === "") lines.pop();
+  return lines.map((line2, index) => {
+    const event = JSON.parse(line2);
+    if (!isRecord(event)) {
+      throw new TypeError(`Line ${index + 1} is not a JSON object.`);
+    }
+    return normalizeCurationEventOptionals(event);
+  });
+}
+var init_read_curation_register = __esm({
+  "src/curation/read-curation-register.ts"() {
+    "use strict";
+    init_value_shape();
+    init_normalize_curation_event_optionals();
+    init_recorded_checksum();
+    init_unnumbered_source_path();
+  }
+});
+
+// src/controls/legacy/read-module-controls.ts
+function readLegacyModuleControls(input) {
+  const diagnostics = [];
+  const documents = [];
+  const records = [];
+  for (const file2 of input.files) {
+    if (file2.kind === "unreadable") {
+      diagnostics.push(
+        diagnostic(
+          file2.failure === "io" ? "legacy-control-read-failure" : "unreadable-legacy-control",
+          file2.path,
+          file2.reason,
+          "Retain absence and inspect the original control safely; do not infer its contents."
+        )
+      );
+      continue;
+    }
+    let source2;
+    try {
+      source2 = new TextDecoder("utf-8", {
+        fatal: true,
+        ignoreBOM: true
+      }).decode(file2.bytes);
+    } catch {
+      diagnostics.push(
+        diagnostic(
+          "invalid-legacy-utf8",
+          file2.path,
+          "Control is not valid UTF-8.",
+          "Preserve the original bytes and inspect its encoding."
+        )
+      );
+      continue;
+    }
+    const yaml = /\.ya?ml$/u.test(file2.path);
+    const frontmatter = source2.match(
+      /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u
+    )?.[1];
+    const parsed = yaml || frontmatter !== void 0 ? readControlDocument(yaml ? source2 : frontmatter ?? "") : void 0;
+    let value = parsed && "value" in parsed ? parsed.value : void 0;
+    if (file2.path.endsWith(".jsonl")) {
+      try {
+        value = readCurationRegisterEvents(source2);
+      } catch (error) {
+        diagnostics.push(
+          diagnostic(
+            "invalid-legacy-jsonl",
+            file2.path,
+            error instanceof Error ? error.message : String(error),
+            "Preserve the original register bytes and resolve the object-line parse error before interpreting events."
+          )
+        );
+      }
+    }
+    if (parsed && "problems" in parsed)
+      diagnostics.push(
+        ...parsed.problems.map(
+          (problem) => diagnostic(
+            "invalid-legacy-yaml",
+            file2.path,
+            problem,
+            "Preserve the original bytes and resolve the legacy parse error before claiming a supported normalized read."
+          )
+        )
+      );
+    documents.push({
+      path: file2.path,
+      source: source2,
+      format: yaml ? "yaml" : file2.path.endsWith(".jsonl") ? "jsonl" : "markdown",
+      value: value ?? null
+    });
+    if (/^70 Learning\/[^/]+\/records\/[^/]+\.md$/u.test(file2.path)) {
+      const representation = isRecord(value) ? supersedes(value.supersedes) : { supersedes: [], supersedesRepresentation: "absent" };
+      records.push({
+        path: file2.path,
+        value: value ?? null,
+        target: claim(value, "target"),
+        status: claim(value, "status"),
+        unit: claim(value, "unit"),
+        units: claim(value, "units"),
+        topics: claim(value, "topics"),
+        ...representation
+      });
+      if (representation.supersedesRepresentation === "invalid")
+        diagnostics.push(
+          diagnostic(
+            "invalid-legacy-supersedes",
+            file2.path,
+            "supersedes is neither a string/integer record ID nor an ordered ID list.",
+            "Retain the raw value and resolve it explicitly; do not invent supersession links."
+          )
+        );
+    }
+  }
+  const definition = documents.find(
+    (document) => document.path === moduleControlPaths.definition
+  )?.value;
+  const source = documents.find(
+    (document) => document.path === moduleControlPaths.sourceMap
+  );
+  const sourceMap = source === void 0 ? void 0 : readSourceMap(source.source);
+  if (sourceMap?.kind === "invalid")
+    diagnostics.push(
+      diagnostic(
+        "invalid-legacy-source-map",
+        moduleControlPaths.sourceMap,
+        sourceMap.finding.evidence,
+        "Use the original Source Map declaration order; resolve unsupported entries before interpreting units."
+      )
+    );
+  return {
+    kind: "legacy",
+    shape: {
+      kind: "legacy",
+      declared: {
+        schemaVersion: isRecord(definition) ? definition.schema_version ?? null : null,
+        contractVersion: isRecord(definition) ? definition.contract_version ?? null : null
+      },
+      procedureFingerprints: input.files.flatMap(
+        (file2) => file2.kind === "file" && /^docs\/[^/]+Procedure\.md$/u.test(file2.path) ? [{ path: file2.path, sha256: byteSha256(file2.bytes) }] : []
+      ),
+      missingControls: Object.values(moduleControlPaths).filter(
+        (path) => !documents.some((document) => document.path === path)
+      ),
+      reader: "legacy-observed/1"
+    },
+    evidence: controlEvidence(input.files),
+    documents,
+    records,
+    diagnostics,
+    sourceMap: sourceMap === void 0 ? { kind: "absent" } : sourceMap.kind === "invalid" ? { kind: "invalid" } : {
+      kind: "read",
+      units: sourceMap.units,
+      exerciseSets: sourceMap.exerciseSets
+    },
+    coverage: "legacy-observation-only"
+  };
+}
+function claim(value, key) {
+  return isRecord(value) && Object.hasOwn(value, key) ? { kind: "observed", value: value[key] } : { kind: "unknown" };
+}
+function supersedes(value) {
+  if (value === void 0)
+    return { supersedes: [], supersedesRepresentation: "absent" };
+  if (isLegacyRecordId(value))
+    return { supersedes: [value], supersedesRepresentation: "scalar" };
+  if (Array.isArray(value) && value.every(isLegacyRecordId))
+    return { supersedes: value, supersedesRepresentation: "list" };
+  return { supersedes: [], supersedesRepresentation: "invalid" };
+}
+function isLegacyRecordId(value) {
+  return typeof value === "string" || typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+var init_read_module_controls = __esm({
+  "src/controls/legacy/read-module-controls.ts"() {
+    "use strict";
+    init_read_curation_register();
+    init_control_paths();
+    init_control_document();
+    init_source_map();
+    init_value_shape();
+    init_evidence();
+    init_types();
   }
 });
 
@@ -26106,12 +26219,12 @@ function readControls(input, onVerificationInput) {
     diagnostics,
     coverage: "no-supported-read"
   });
-  const headValue = decode(headObservation, headSchemaId, diagnostics);
-  if (!validateHead(headValue)) {
-    diagnostics.push(...schemaDiagnostics(validateHead, moduleHeadPath));
+  const parsedHead = readModuleHead(headObservation);
+  if (parsedHead.kind === "invalid") {
+    diagnostics.push(...parsedHead.diagnostics);
     return refuse2();
   }
-  const head = headValue;
+  const head = parsedHead.value;
   if (head.moduleCode !== input.moduleCode)
     diagnostics.push(
       identityConflict(
@@ -26120,17 +26233,7 @@ function readControls(input, onVerificationInput) {
       )
     );
   const generationRoot = `${moduleGenerationDirectory}/${head.generation.id}`;
-  const generationPath = `${generationRoot}/generation.json`;
-  if (head.generation.file !== generationPath)
-    diagnostics.push(
-      diagnostic(
-        "invalid-generation-path",
-        moduleHeadPath,
-        "Head generation path must select its exact immutable generation.json.",
-        `Use ${generationPath}.`,
-        "/generation/file"
-      )
-    );
+  const generationPath = head.generation.file;
   const fullModuleData = head.generation.schema === moduleDataGenerationSchemaId;
   if (head.generation.schema !== generationSchemaId && !fullModuleData)
     diagnostics.push(unsupportedSchema(moduleHeadPath, head.generation.schema));
@@ -26341,9 +26444,7 @@ function decode(file2, expectedSchema, diagnostics) {
     return void 0;
   }
   if (isRecord(parsed.value) && parsed.value.$schema !== expectedSchema)
-    diagnostics.push(
-      unsupportedSchema(file2.path, String(parsed.value.$schema))
-    );
+    diagnostics.push(unsupportedSchema(file2.path, parsed.value.$schema));
   return parsed.value;
 }
 function referenced(files, path, expectedHash, diagnostics) {
@@ -26382,7 +26483,7 @@ function unsupportedSchema(path, schema) {
   return diagnostic(
     "unsupported-control-schema",
     path,
-    `Unsupported referenced schema ${JSON.stringify(schema)}.`,
+    typeof schema === "string" ? `Unsupported referenced schema ${JSON.stringify(schema)}.` : "Referenced schema must be a string.",
     "Use a schema supported by this installed reader or install a reviewed compatible reader; legacy fallback is disabled."
   );
 }
@@ -26390,16 +26491,17 @@ var init_read_controls = __esm({
   "src/controls/read-controls.ts"() {
     "use strict";
     init_value_shape();
+    init_authority_paths();
     init_evidence();
     init_read_module_controls();
+    init_module_head();
+    init_safe_relative_path();
     init_schema_registry();
-    init_validate_module_graph();
     init_strict_json();
     init_types();
-    init_safe_relative_path();
-    init_safe_relative_path();
+    init_validate_module_graph();
     init_authority_paths();
-    init_authority_paths();
+    init_safe_relative_path();
   }
 });
 
@@ -26466,12 +26568,11 @@ async function readMountedCanonicalGeneration({
 async function observeGenerationFiles(root, moduleCode, files) {
   const head = files.find(({ path }) => path === moduleHeadPath);
   if (head?.kind !== "file") return [];
-  const parsed = readStrictJson(head.bytes, head.path);
-  if (parsed.kind !== "read" || !validateHead(parsed.value) || parsed.value.moduleCode !== moduleCode)
+  const parsed = readModuleHead(head);
+  if (parsed.kind !== "read" || parsed.value.moduleCode !== moduleCode)
     return [];
   const { generation } = parsed.value;
   const prefix = `.academic-os/control-generations/${generation.id}/`;
-  if (generation.file !== `${prefix}generation.json`) return [];
   const [manifest] = await observeControlFiles(root, [generation.file]);
   if (!manifest) return [generation.file];
   files.push(manifest);
@@ -26511,6 +26612,7 @@ var init_read_mounted_canonical_generation = __esm({
     init_authority_paths();
     init_canonical_json();
     init_supported_controls();
+    init_module_head();
     init_read_controls();
     init_record_selection();
     init_safe_relative_path();

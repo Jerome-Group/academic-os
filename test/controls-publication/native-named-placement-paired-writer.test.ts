@@ -20,7 +20,10 @@ import {
   thawBytes,
 } from "../../src/controls-publication/codec.js";
 import type { ApprovalBinding } from "../../src/controls-publication/generated/native-artifact-plan-acceptance-3.js";
-import type { NamedMetadataSubtreeBinding } from "../../src/controls-publication/generated/native-named-placement-3.js";
+import type {
+  NamedMetadataSubtreeBinding,
+  NamedMetadataSubtreeMember,
+} from "../../src/controls-publication/generated/native-named-placement-3.js";
 import type { Contract9NamedArtifactBundle } from "../../src/controls-publication/generated/publication-contract-1.js";
 import { readNamedPlacementRecord } from "../../src/controls-publication/native-named-placement-contract.js";
 import { compileNativeArtifactPlan } from "../../src/migration/native-artifact-plan/compile.js";
@@ -397,7 +400,45 @@ test("settles a signed paired subtree and reads it through generated Contract 9"
       },
     ]),
   );
-  const actualMixed = signedPairedPacket(currentMixed.binding);
+  const currentBinding: NamedMetadataSubtreeBinding = currentMixed.binding;
+  const [firstMember, ...remaining] = currentBinding.members;
+  function withWrongLastUse(member: NamedMetadataSubtreeMember) {
+    const profile = member.sourceMetadata;
+    if (profile.kind === "ordinary") return member;
+    return {
+      ...member,
+      sourceMetadata: {
+        ...profile,
+        lastUse: { ...profile.lastUse, sha256: "0".repeat(64) },
+      },
+    };
+  }
+  const wrongLastUse = signedPairedPacket({
+    ...currentBinding,
+    members: [
+      withWrongLastUse(firstMember),
+      ...remaining.map(withWrongLastUse),
+    ],
+  });
+  const wrongLastUseBytes = encodePublication(wrongLastUse);
+  assert.deepEqual(readNamedPlacementRecord(wrongLastUseBytes), wrongLastUse);
+  const stagesBeforeRefusal = await readdir(join(catalog, "staging"));
+  await writeFile(mixedApproval, wrongLastUseBytes, { mode: 0o600 });
+  const refusedLastUse = acceptMixed();
+  assert.equal(
+    refusedLastUse.status,
+    2,
+    refusedLastUse.stdout + refusedLastUse.stderr,
+  );
+  assert.equal(JSON.parse(refusedLastUse.stdout).code, "evidence-mismatch");
+  assert.deepEqual(await readFile(f.ledger), terminal);
+  assert.deepEqual(
+    await readdir(join(catalog, "staging")),
+    stagesBeforeRefusal,
+  );
+  await assert.rejects(lstat(join(target, mixedRoot)), { code: "ENOENT" });
+
+  const actualMixed = signedPairedPacket(currentBinding);
   const mixedBytes = encodePublication(actualMixed);
   assert.deepEqual(readNamedPlacementRecord(mixedBytes), actualMixed);
   await writeFile(mixedApproval, mixedBytes, { mode: 0o600 });

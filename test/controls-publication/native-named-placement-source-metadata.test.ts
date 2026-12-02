@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -20,7 +27,7 @@ import { artifact, request } from "../naming/fixtures.js";
 import { publicationFixture } from "./fixtures.js";
 import { fixture, raw } from "./native-policy-fixture.js";
 
-test("reports the exact sealed quarantine pair and rereads an ordinary signed settlement without donor data", {
+test("qualifies the exact signed quarantine pair and mirrors it only on a fixture-owned stage", {
   skip: process.platform !== "darwin",
   timeout: 360_000,
 }, async (t) => {
@@ -332,11 +339,12 @@ test("reports the exact sealed quarantine pair and rereads an ordinary signed se
     "./native-named-placement-signed-metadata-probe.js",
     import.meta.url,
   );
-  const qualify = (path: string) =>
+  const qualify = (path: string, action?: "seed" | "mirror") =>
     f.command([
       fileURLToPath(probe),
       join(f.host, "src", "controls-publication"),
       path,
+      ...(action ? [action] : []),
     ]);
   const verifiedPair = qualify(pairedPath);
   assert.equal(
@@ -385,6 +393,154 @@ test("reports the exact sealed quarantine pair and rereads an ordinary signed se
   assert.equal(JSON.parse(refusedWrite.stdout).code, "unsupported-effect");
   assert.deepEqual(await readFile(f.ledger), initial);
   assert.deepEqual(await readdir(target), scaffold);
+
+  const testAddon = f.command([
+    "--input-type=module",
+    "-e",
+    'import assert from "node:assert/strict"; import {createRequire} from "node:module"; const addon = createRequire(import.meta.url)(process.argv[1]); assert.equal(addon.buildKind, "production"); assert.equal("preserveFixtureNamedPlacementMetadata" in addon, false);',
+    fileURLToPath(
+      new URL(
+        "../../src/controls-publication/native/publication-native.node",
+        import.meta.url,
+      ),
+    ),
+  ]);
+  assert.equal(testAddon.status, 0, testAddon.stdout + testAddon.stderr);
+  const seeded = qualify(pairedPath, "seed");
+  assert.equal(seeded.status, 0, seeded.stdout + seeded.stderr);
+  const seededStage = JSON.parse(seeded.stdout);
+  assert.equal(seededStage.kind, "seeded-stage");
+  const stage = join(catalog, "staging", seededStage.attemptId);
+  const epoch = async () => {
+    const {
+      ino,
+      dev,
+      birthtimeNs,
+      mtimeNs,
+      size,
+      mode,
+      nlink,
+      uid,
+      gid,
+      ctimeNs,
+    } = await lstat(stage, { bigint: true });
+    return {
+      steady: { ino, dev, birthtimeNs, mtimeNs, size, mode, nlink, uid, gid },
+      ctimeNs,
+    };
+  };
+  const readAttribute = (file: string, name: string) => {
+    const read = spawnSync("/usr/bin/xattr", ["-px", name, file], {
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    return {
+      status: read.status,
+      bytes: Buffer.from(read.stdout.replace(/\s+/gu, ""), "hex"),
+    };
+  };
+  const requireAttribute = (file: string, name: string, expected: Buffer) => {
+    assert.deepEqual(readAttribute(file, name), { status: 0, bytes: expected });
+  };
+  const quarantineName = "com.apple.quarantine";
+  const lastUseName = "com.apple.lastuseddate#PS";
+  const beforePair = await epoch();
+  assert.equal(String(beforePair.steady.ino), seededStage.object.inode);
+  assert.equal(String(beforePair.steady.mtimeNs), held.sourceMtimeNs);
+  assert.equal(sha256(await readFile(stage)), pairOperation.source.byteSha256);
+  assert.equal(readAttribute(stage, quarantineName).status, 1);
+  assert.equal(readAttribute(stage, lastUseName).status, 1);
+  const stagedLedger = await readFile(f.ledger);
+  const noPairIntent = await f.records();
+  assert.equal(
+    noPairIntent.some(
+      (row) =>
+        row.kind === "native-named-placement-intent" &&
+        row.binding.encoding ===
+          "academic-os-named-artifact-placement-approval/3",
+    ),
+    false,
+  );
+
+  await writeFile(
+    f.checkpoint,
+    JSON.stringify({
+      edge: "after-fixture-named-quarantine",
+      action: "kill",
+    }),
+    { mode: 0o600 },
+  );
+  const interrupted = qualify(pairedPath, "mirror");
+  assert.equal(
+    interrupted.signal,
+    "SIGKILL",
+    interrupted.stdout + interrupted.stderr,
+  );
+  await unlink(f.checkpoint);
+  const fault = JSON.parse(
+    await readFile(join(f.root, "fault-hit.json"), "utf8"),
+  );
+  assert.equal(fault.edge, "after-fixture-named-quarantine");
+  requireAttribute(stage, quarantineName, quarantine);
+  assert.equal(readAttribute(stage, lastUseName).status, 1);
+  assert.deepEqual((await epoch()).steady, beforePair.steady);
+  assert.deepEqual(await readFile(f.ledger), stagedLedger);
+  assert.deepEqual(await readdir(target), scaffold);
+
+  const resumed = qualify(pairedPath, "mirror");
+  assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
+  assert.deepEqual(JSON.parse(resumed.stdout), {
+    kind: "mirrored-stage",
+    setters: 1,
+    object: seededStage.object,
+  });
+  requireAttribute(stage, quarantineName, quarantine);
+  requireAttribute(stage, lastUseName, lastUse);
+  assert.equal(sha256(await readFile(stage)), pairOperation.source.byteSha256);
+  const settledPair = await epoch();
+  assert.deepEqual(settledPair.steady, beforePair.steady);
+  const replayed = qualify(pairedPath, "mirror");
+  assert.equal(replayed.status, 0, replayed.stdout + replayed.stderr);
+  assert.deepEqual(JSON.parse(replayed.stdout), {
+    kind: "mirrored-stage",
+    setters: 0,
+    object: seededStage.object,
+  });
+  assert.deepEqual(await epoch(), settledPair);
+  assert.deepEqual(await readFile(f.ledger), stagedLedger);
+  assert.deepEqual(await readdir(target), scaffold);
+  const stagingNames = await readdir(join(catalog, "staging"));
+  for (const [requestId, code] of [
+    ["another-paired-donor", "unowned-output"],
+    [digest(signed), "request-conflict"],
+  ] as const) {
+    const otherApproval = join(
+      f.root,
+      "inputs",
+      `${code}-paired-approval.json`,
+    );
+    await writeFile(
+      otherApproval,
+      encodePublication(signedPairedPacket({ ...pairedBinding, requestId })),
+      { mode: 0o600 },
+    );
+    const result = qualify(otherApproval, "mirror");
+    assert.equal(result.status, 2, result.stdout + result.stderr);
+    assert.equal(JSON.parse(result.stdout).code, code);
+    assert.deepEqual(await epoch(), settledPair);
+    assert.deepEqual(await readFile(f.ledger), stagedLedger);
+    assert.deepEqual(await readdir(join(catalog, "staging")), stagingNames);
+    assert.deepEqual(await readdir(target), scaffold);
+  }
+  const retainedDonor = join(
+    catalog,
+    "native-sources",
+    acquired.candidateId,
+    "payload",
+    pairPath,
+  );
+  requireAttribute(retainedDonor, quarantineName, quarantine);
+  requireAttribute(retainedDonor, lastUseName, lastUse);
   const approvalPath = join(f.root, "inputs", "approval.json");
   await writeFile(
     approvalPath,

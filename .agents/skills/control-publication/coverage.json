@@ -1265,8 +1265,8 @@
     }
   },
   "guardedRun": {
-    "productRevision": "8c0a8c15a28d4dec92cb84b3e9fcc74c92e275a7",
-    "scope": "Current AST-equivalent publication sources. Earlier guarded runtime proof remains historical and is referenced by formattingApplicability.predecessorGuardedRun; current ordinary focused and Full checks are separate.",
+    "productRevision": "1b92b189ece176d589811a359acadfeafedae393",
+    "scope": "Current publication sources with AST-equivalent formatting and explicit capability usage metadata. Native publication state transitions are unchanged. Earlier guarded runtime proof remains historical; current ordinary checks are separate.",
     "sourceHashes": {
       ".agents/skills/control-publication/ControlPublication.tla": "b2cef468000c7ff6c372f307aca2463d24c0c117e84d9ad7dd79abf57901b4cd",
       ".agents/skills/control-publication/GeneratedContract9Genesis.tla": "6b4d7ceff9f86cbed425ffb1d9156e6eaa393f70332cce4cebd7f0ecdc11f4ed",
@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "d2eee4864483a106705e755a4b2e7deaa1d1a93dadcf1009a3bde3030e8dcdda",
+      "src/capabilities/catalog.ts": "2270e5ced7012f579ad5ef88c1ac570413d2ccf5d71e5ae8846c0219ffc98604",
       "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -2182,6 +2182,24 @@
       "productRevision": "a511970c36740d066e5c10bee3aa81efa643d081",
       "coverageGitBlob": "1b6cbce6fdd724297e6f0211e3fc0ebe3acd62df",
       "guardedRunSha256": "e7e90cbe65502e8c4dd94fbd4e016ecaf7186021a5ea7730fdde1309639bcf70"
+    }
+  },
+  "namedPlacementUsageApplicability": {
+    "baseRevision": "81631fd8448d3f86a6d5d9d2ca9a44d8a3bb7b20",
+    "productRevision": "1b92b189ece176d589811a359acadfeafedae393",
+    "classification": "Four explicit usage arrays derive from the same argument strings as the unchanged public invocation examples. CLI parsing, exact-ID selection and native publication state transitions are unchanged. Ordinary compiled focused suites pass 36 cases; all four public focused index readbacks match full entries. Other 150 actions are unchanged after substituting only the two exact owned checkout prefixes.",
+    "bindings": {
+      "src/capabilities/catalog.ts": {
+        "before": "d2eee4864483a106705e755a4b2e7deaa1d1a93dadcf1009a3bde3030e8dcdda",
+        "after": "2270e5ced7012f579ad5ef88c1ac570413d2ccf5d71e5ae8846c0219ffc98604",
+        "algorithm": "sha256"
+      }
+    },
+    "privateCompiledEvidenceSha256": "b783e600cdc5aa5e90f964d7a74f52e1259236004ac515a8ff807b42874df3d5",
+    "privatePublicReadbackSha256": "6eac823af51dc035258fcd0819e804351fcdbb83ca0b3709acb1e0133a4ac635",
+    "unchangedVerificationRuntime": {
+      "byteLength": 2276580,
+      "byteSha256": "d963a2d5ee0058ae46b2c6f13929dd187c94b0f52b374dbc7001f4f1d75dd24c"
     }
   }
 }

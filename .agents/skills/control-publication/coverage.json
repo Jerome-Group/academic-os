@@ -24,7 +24,7 @@
     "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
     "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
     "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-    "src/capabilities/catalog.ts": "cdefb4c9a13c4488d8747d335265a5c16c2132ded121d26fbffcf234f7ed4dd0",
+    "src/capabilities/catalog.ts": "9609fdcc6dcb0dbe0c3e7e96a9f7bff1b8765add66d170334d6b0a7f75a348ee",
     "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
     "src/commands/module-inspect-command.ts": "c73f8f974819613ecb1d5218a05c43678b85bf7dbe0e18038d2da3337cf00372",
     "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1127,6 +1127,22 @@
     "evidenceSha256": {
       "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
       "publication-release.json": "eaf85a73c37c327f56697bfb1581e6c1c5e3ee1ceba6d4b63e0b39639d068b6e"
+    }
+  },
+  "historicalArchiveEvidenceJoinApplicability": {
+    "baseRevision": "2b4574d116bf8ac17c78ae856a351a1919bddfc3",
+    "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
+    "classification": "Joined output uses the existing exact release and read-only publication guard. Publication actions preserve their code and receipts.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "cdefb4c9a13c4488d8747d335265a5c16c2132ded121d26fbffcf234f7ed4dd0"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "9609fdcc6dcb0dbe0c3e7e96a9f7bff1b8765add66d170334d6b0a7f75a348ee"
+    },
+    "evidenceSha256": {
+      "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
+      "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0",
+      "publication-release.json": "0d19940cfb7fa4d6ae1f8a45dd0816dd25e39599589ed5a22513db4d51e4551d"
     }
   }
 }

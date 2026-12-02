@@ -5,7 +5,7 @@
     "src/controls-publication/schemas/native-artifact-plan-acceptance-3.schema.json": "193975b3153b51b9c99acb97ae4bc1cc8638e378",
     "test/migration/historical-archive-fixture.ts": "c96dc866ac034c31d4557365d1402f0635b8b21a",
     "src/migration/detached-archive-acceptance.ts": "abdf1e09847f45370728bdf137ebfaee756b39dd",
-    "src/commands/migration-historical-controllers-command.ts": "c08382f975fbd199b7946dd5c8328048846892b2",
+    "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
     "src/conformance/validate-curation-register.ts": "96f9322479687ec27e273a42f66f8511b712fbf7",
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
     "src/controls-publication/index.ts": "7ed8eb50d2a4bae918431ee6a7c97d22539f5868",
@@ -18,7 +18,7 @@
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -59,13 +59,15 @@
     ".agents/skills/native-artifact-plan/historical-preferences-view.mjs": "aea70840f1e98a3dbbb9643ad97e87914dde0498",
     ".agents/skills/native-artifact-plan/historical-preferences.cfg": "2e9bc9e2857cfeabde345aa6134bb799e7ce7af7",
     "seed-templates/70 Learning/templates/preferences.template.md": "f045d52d7b1856a8298c126324b857de271db448",
-    "src/commands/guarded-historical-projection.ts": "ee6051401a0a7a977b96cd159faf108aa740467e",
-    "src/commands/migration-historical-preferences-command.ts": "8d40b73f6ed85d6f5af046a96da8de85426a64f5",
+    "src/commands/guarded-historical-projection.ts": "18555546cbe821e3af8d1368b38691f494758aaf",
+    "src/commands/migration-historical-preferences-command.ts": "014d578961c9acf0fdba6b3159563ea913b8f14d",
     "src/contract/seed-source-template-path.ts": "d95c36deaae16686ce71a92863b2ceb15bb16446",
     "src/migration/detached-historical-archive.ts": "fd52049bfd8da22a7a098c9cf027ae24edb7a99d",
     "src/migration/historical-preferences-projection.ts": "1a8e716907476726a5f63bdfa2782d47afbf9be1",
     "src/mounted/observe-module-controls.ts": "1f8e29a6845e0428dda837c3423db6e9ac9bec1d",
-    "test/migration/historical-preferences-projection-cli.test.ts": "bc69ecd25fbc8e1d0b6dd73e063c19a5decb49c9"
+    "test/migration/historical-preferences-projection-cli.test.ts": "bc69ecd25fbc8e1d0b6dd73e063c19a5decb49c9",
+    "src/migration/historical-archive-evidence-join.ts": "9e65e0040ee5e0250437cc40f1dd962f4b41700f",
+    "test/migration/historical-archive-evidence-join-cli.test.ts": "0c6dcd85932daa8a1f93fde6613541c87c5ac817"
   },
   "files": {
     "src/naming/temporal-tokens.ts": {
@@ -128,6 +130,31 @@
       "controller-compatibility/compiled-archived-controller-proof.json": "87008af11ff36f89d2d41fb11ea77a7e15a4b2fbfd8297b191b5546fed5d3623",
       "preferences-models/historical-preferences/tlc.log": "77d8845f9eb266019bf29226beec50fff09dd129f0240dad3aec99f56ebbc9f4",
       "preferences-models/historical-preferences-ignore-overlay/tlc-exact-invariant.log": "7b89a63a59320eb31786fa07768c4150d2023dc33363383cddf1e8f40fccc1f4"
+    }
+  },
+  "historicalArchiveEvidenceJoinApplicability": {
+    "baseRevision": "2b4574d116bf8ac17c78ae856a351a1919bddfc3",
+    "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
+    "classification": "One closed accepted archive packet qualifies both existing projections. The joined Evidence IDs each bind their exact retained bytes. Protected same-lineage replay and the existing seed pin guard confirm local overlay absence and the read-only result.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/commands/guarded-historical-projection.ts": "ee6051401a0a7a977b96cd159faf108aa740467e",
+      "src/commands/migration-historical-controllers-command.ts": "c08382f975fbd199b7946dd5c8328048846892b2",
+      "src/commands/migration-historical-preferences-command.ts": "8d40b73f6ed85d6f5af046a96da8de85426a64f5"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+      "src/commands/guarded-historical-projection.ts": "18555546cbe821e3af8d1368b38691f494758aaf",
+      "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
+      "src/commands/migration-historical-preferences-command.ts": "014d578961c9acf0fdba6b3159563ea913b8f14d",
+      "src/migration/historical-archive-evidence-join.ts": "9e65e0040ee5e0250437cc40f1dd962f4b41700f",
+      "test/migration/historical-archive-evidence-join-cli.test.ts": "0c6dcd85932daa8a1f93fde6613541c87c5ac817"
+    },
+    "evidenceSha256": {
+      "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
+      "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0",
+      "archived-join-receipt.json": "8d1df2867ee3389b588b80dca2496e5df0e6e51af49f5f81deb9b94d0f8c4ec3",
+      "publication-release.json": "0d19940cfb7fa4d6ae1f8a45dd0816dd25e39599589ed5a22513db4d51e4551d"
     }
   }
 }

@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -51,6 +51,21 @@
     "evidenceSha256": {
       "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
       "guarded-yaml.log": "702653e5c50c813b6d3e5121beabb8f914750d550b8fb688a78bec4cc8f01d77"
+    }
+  },
+  "historicalArchiveEvidenceJoinApplicability": {
+    "baseRevision": "2b4574d116bf8ac17c78ae856a351a1919bddfc3",
+    "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
+    "classification": "The catalog describes a read-only archive join elsewhere. The YAML retirement path and owner retain their code.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+    },
+    "evidenceSha256": {
+      "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
+      "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0"
     }
   }
 }

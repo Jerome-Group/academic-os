@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+    "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
     "src/capabilities/command.ts": "253aad78102af129ca21027a5496c3cba384f01a",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
     "src/controls-publication/command.ts": "88a793bcacb2829b3f81222fce5642251f50e4aa"
@@ -33,6 +33,21 @@
     "evidenceSha256": {
       "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
       "preferences-capability.json": "c614137f69d26b20cb60fcdce9c244b1c16edb610f7d9f482fa8a2dae92e59e7"
+    }
+  },
+  "historicalArchiveEvidenceJoinApplicability": {
+    "baseRevision": "2b4574d116bf8ac17c78ae856a351a1919bddfc3",
+    "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
+    "classification": "The published controller action describes its optional same-packet join and governing seed template read.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+    },
+    "evidenceSha256": {
+      "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
+      "seed-input-compatibility.json": "5fb1bc5ef596010bb1e007cb27150bf16b586ceecc92d4e86f07ba1681479ef0"
     }
   }
 }

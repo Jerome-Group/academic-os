@@ -715,7 +715,7 @@ export function ownedAdmission(
   return readVerifiedAdmission(store, intent, allocation)?.admission;
 }
 
-function readVerifiedAdmission(
+export function readVerifiedAdmission(
   store: PublicationStore,
   intent: NativeIntent,
   allocation: PlanningAllocation,
@@ -779,7 +779,7 @@ function readVerifiedAdmission(
     ),
   );
   requireOwnedDestination(store, envelope.handle, destination, allocation);
-  return { admission, envelope: envelope.handle, destination };
+  return { admission, envelope: envelope.handle, destination, receipt: body };
 }
 
 export function readOwnedRetainedEvidence(

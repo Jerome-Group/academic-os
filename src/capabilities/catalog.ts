@@ -411,6 +411,25 @@ export const cliCapabilities: Capability[] = [
     });
   }),
   {
+    ...cli("controls prepare-named-placement", [], [], null, [
+      "test/controls-publication/native-named-placement-preparation.test.ts",
+    ]),
+    invocation:
+      "node dist/src/cli.js controls prepare-named-placement --request <id> --source-candidate <id> --candidate <id> --packet <private-json> --template-acceptance <private-json> --template-acceptance-sha256 <digest> --operation <ordinal> --operation-sha256 <digest> --json",
+    implementation: "src/controls-publication/command.ts",
+    prerequisites: [
+      buildPrerequisite,
+      "installed named placement signer and native source policy in a private publication catalog",
+      "same-owner admitted native copy, vacant generated candidate and exact historical plan template",
+    ],
+    reads: [
+      "bounded historical packet and exact acceptance template",
+      "current native source receipt and sealed representation, signer and policy, and private destination claims",
+    ],
+    result:
+      "Unadmitted signer-bound descriptor and rebound packet for an ordinary depth-three singleton placement, or exact refusal.",
+  },
+  {
     ...cli("module validate", [], [], null, [
       "test/controls/module-data.test.ts",
       "test/controls/module-verification.test.ts",

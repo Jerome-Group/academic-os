@@ -13,6 +13,7 @@
 #include <charconv>
 #include <cstring>
 #include <limits>
+#include <string_view>
 
 namespace publication {
 namespace {
@@ -331,6 +332,53 @@ bool sameSnapshot(const Observation& a, const Observation& b) {
   return a.object == b.object && a.stat.st_size == b.stat.st_size &&
     a.stat.st_mtimespec.tv_sec == b.stat.st_mtimespec.tv_sec && a.stat.st_mtimespec.tv_nsec == b.stat.st_mtimespec.tv_nsec &&
     a.stat.st_ctimespec.tv_sec == b.stat.st_ctimespec.tv_sec && a.stat.st_ctimespec.tv_nsec == b.stat.st_ctimespec.tv_nsec;
+}
+void requireExactDirectoryMembers(
+    const std::shared_ptr<Handle>& parent,
+    const std::vector<std::shared_ptr<Handle>>& members) {
+  constexpr size_t maximumMembers = 3;
+  if (members.size() > maximumMembers) fail("capacity-exhausted");
+  const auto before = guard(parent);
+  if (before.object.kind != "directory") fail("unsafe-ancestry");
+  std::array<ino_t, maximumMembers> inodes{};
+  std::array<bool, maximumMembers> matched{};
+  for (size_t index = 0; index < members.size(); ++index) {
+    const auto& member = members[index];
+    if (member->parent != parent) fail("unsafe-ancestry");
+    const auto value = guard(member);
+    if (value.object.device != before.object.device ||
+        value.object.volume != before.object.volume) fail("identity-changed");
+    inodes[index] = value.stat.st_ino;
+  }
+  const auto fd = openat(parent->descriptor.fd, ".",
+                        O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  syscallResult(fd);
+  DIR* raw = fdopendir(fd);
+  if (!raw) { ::close(fd); fail("io"); }
+  std::unique_ptr<DIR, decltype(&closedir)> entries(raw, closedir);
+  errno = 0;
+  while (const auto* entry = readdir(entries.get())) {
+    const std::string_view name(entry->d_name);
+    if (name == "." || name == "..") continue;
+    const auto member = std::find_if(members.begin(), members.end(),
+        [&](const auto& expected) { return expected->name == name; });
+    if (member == members.end()) fail("identity-changed");
+    const auto index = static_cast<size_t>(member - members.begin());
+    if (matched[index] || inodes[index] != entry->d_ino) fail("identity-changed");
+    matched[index] = true;
+  }
+  if (errno) syscallResult(-1);
+  for (size_t index = 0; index < members.size(); ++index) {
+    if (!matched[index]) fail("identity-changed");
+    guard(members[index]);
+  }
+  const auto after = guard(parent);
+  if (!sameSnapshot(before, after) || before.acl != after.acl ||
+      before.stat.st_nlink != after.stat.st_nlink ||
+      before.stat.st_uid != after.stat.st_uid ||
+      before.stat.st_gid != after.stat.st_gid ||
+      before.stat.st_mode != after.stat.st_mode ||
+      before.stat.st_flags != after.stat.st_flags) fail("identity-changed");
 }
 std::shared_ptr<LedgerReadSnapshot> startLedgerRead(const std::shared_ptr<Handle>& file) {
   auto initial = guard(file);

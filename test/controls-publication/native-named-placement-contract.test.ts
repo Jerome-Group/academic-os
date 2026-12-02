@@ -38,7 +38,7 @@ test("named placement requires an exact closed signed approval", () => {
       ),
       writerReleaseSha256: sha,
     },
-    acceptanceSha256: sha,
+    templateAcceptanceSha256: sha,
     packet: { byteLength: 32, byteSha256: sha },
     planSha256: sha,
     operationOrdinal: 48,
@@ -48,6 +48,7 @@ test("named placement requires an exact closed signed approval", () => {
     sourceManifestSha256: sha,
     sourceMemberOrdinal: 49,
     sourceMemberSha256: sha,
+    sourceMtimeNs: "0",
     destinationAdmissionSha256: sha,
     destinationRootClaimSha256: sha,
     destinationPath: ["Coursework", "Tutorials", "Worked example.pdf"],
@@ -100,7 +101,10 @@ test("named placement requires an exact closed signed approval", () => {
     readNamedPlacementRecord(
       encodePublication({
         ...intent,
-        binding: { ...binding, body: { ...binding.body, byteLength: 524_289 } },
+        binding: {
+          ...binding,
+          body: { ...binding.body, byteLength: 1_048_577 },
+        },
       }),
     ),
   );

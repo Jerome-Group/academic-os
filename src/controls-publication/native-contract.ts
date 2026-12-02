@@ -210,6 +210,10 @@ export interface PublicationNative {
   observe(
     handle: DirectoryHandle | RegularHandle,
   ): NativeResult<NativeObservation>;
+  requireExactDirectoryMembers?(input: {
+    parent: DirectoryHandle;
+    members: readonly (DirectoryHandle | RegularHandle)[];
+  }): NativeResult<undefined>;
   openDirectoryNoFollow(
     parent: DirectoryHandle,
     name: RawName,

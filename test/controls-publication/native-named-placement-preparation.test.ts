@@ -1,0 +1,304 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  digest,
+  encodePublication,
+  sha256,
+  thawBytes,
+} from "../../src/controls-publication/codec.js";
+import type { ApprovalBinding } from "../../src/controls-publication/generated/native-artifact-plan-acceptance-3.js";
+import {
+  parseBytes,
+  validateAcquisitionResult,
+  validateCreateResult,
+  validateNamedPlacementBinding,
+} from "../../src/controls-publication/schema.js";
+import { compileNativeArtifactPlan } from "../../src/migration/native-artifact-plan/compile.js";
+import type { SourceMember } from "../../src/migration/native-artifact-plan/input.js";
+import { compareNames } from "../../src/naming/unicode.js";
+import { artifact, request } from "../naming/fixtures.js";
+import { fixture, raw } from "./native-policy-fixture.js";
+import { publicationFixture } from "./fixtures.js";
+
+test("prepares an owner-bound ordinary named placement and refuses a shared top", {
+  skip: process.platform !== "darwin",
+  timeout: 180_000,
+}, async (t) => {
+  const f = await fixture("named-placement-preparation");
+  t.diagnostic(`Retained named placement preparation fixture ${f.root}`);
+  const host = join(f.host, "publication.mjs");
+  const extracted = join(f.extracted, "publication.mjs");
+  const original = sha256(Buffer.from("synthetic historical template"));
+  const { publicKey } = generateKeyPairSync("ed25519");
+  const key = publicKey.export({ type: "spki", format: "der" });
+  const registration = await f.run("register", {
+    ...f.registrationInput,
+    namedPlacementApprovalSpkiHex: key.toString("hex"),
+  });
+  assert.equal(registration.status, 0, JSON.stringify(registration.value));
+  const registrationDigest = registration.value.registrationDigest;
+  assert.equal(typeof registrationDigest, "string");
+  const installed = await f.run("install-native-source-policy", {
+    requestId: "named-source-policy",
+    deploymentRegistrationDigest: registrationDigest,
+    expectedPriorGeneration: null,
+    slots: [
+      {
+        sourceKey: "private-one",
+        enclosureLocatorBase64: raw(f.enclosure),
+        snapshotLocatorBase64: raw(f.source),
+      },
+    ],
+  });
+  assert.equal(installed.status, 0, JSON.stringify(installed.value));
+  const directories = [
+    "",
+    "issued",
+    "issued/originals",
+    "notes",
+    "notes/retained",
+  ];
+  for (const name of directories.slice(1))
+    await mkdir(join(f.source, name), { mode: 0o700 });
+  const filename = "Synthetic_Source_1.pdf";
+  const second = "Synthetic_Source_2.pdf";
+  const sourceBodies = [
+    [`issued/originals/${filename}`, Buffer.alloc(683_249, 5)],
+    [`notes/retained/${second}`, Buffer.alloc(57, 6)],
+  ] as const;
+  const files = [];
+  for (const [name, bytes] of sourceBodies) {
+    await writeFile(join(f.source, name), bytes, { mode: 0o600 });
+    files.push({
+      kind: "regular" as const,
+      pathHex: Buffer.from(name).toString("hex"),
+      byteLength: bytes.byteLength,
+      byteSha256: sha256(bytes),
+    });
+  }
+  const [one, two] = files;
+  assert.ok(one && two);
+  const named = one;
+  const other = two;
+  const members: SourceMember[] = directories.map((name) => ({
+    kind: "directory",
+    pathHex: Buffer.from(name).toString("hex"),
+  }));
+  members.push(one, two);
+  members.sort((a, b) => compareNames(a.pathHex, b.pathHex));
+
+  const copy = f.command([
+    host,
+    "create-native-source",
+    "--source-key",
+    "private-one",
+    "--request",
+    "named-source-acquisition",
+  ]);
+  assert.equal(copy.status, 0, copy.stdout + copy.stderr);
+  const admitted = parseBytes(
+    Buffer.from(copy.stdout),
+    validateAcquisitionResult,
+  );
+  if (admitted.kind !== "admitted") assert.fail(copy.stdout);
+  const sourceCandidateId = admitted.candidateId;
+  const created = f.command([
+    host,
+    "create-generated-candidate",
+    "--request",
+    "named-genesis",
+    "--identity",
+    f.identityPath,
+  ]);
+  assert.equal(created.status, 0, created.stdout + created.stderr);
+  const candidate = parseBytes(
+    Buffer.from(created.stdout),
+    validateCreateResult,
+  );
+  if (candidate.kind !== "created") assert.fail(created.stdout);
+  const destinationCandidateId = candidate.candidate.candidateId;
+  const { identity } = publicationFixture();
+
+  async function inputs(sharedTop: boolean) {
+    const source = {
+      rootId: original,
+      admissionSha256: original,
+      receiptSha256: original,
+      preservationPolicySha256: digest({
+        schema: "native-artifact-plan-preservation-policy/1",
+        policy: "darwin-native-provenance-accounted/1",
+      }),
+      manifestSha256: digest(members),
+      members,
+    };
+    const destination = {
+      rootId: digest("synthetic historical destination"),
+      headSha256: null,
+      occupiedPaths: [],
+    };
+    const first = artifact({
+      source: { ...artifact().source, id: `source:${digest(named)}` },
+    });
+    assert.equal(first.sequence.kind, "source");
+    const naming = {
+      ...request(
+        sharedTop
+          ? [
+              first,
+              artifact({
+                id: "artifact:two",
+                source: {
+                  ...first.source,
+                  filename: second,
+                  id: `source:${digest(other)}`,
+                },
+                sequence: { ...first.sequence, token: "2" },
+              }),
+            ]
+          : [first],
+      ),
+      module: identity,
+      targetContractVersion: 8,
+    };
+    const template = encodePublication({
+      schemaVersion: 2,
+      source,
+      destination,
+      naming,
+      retain: sharedTop
+        ? []
+        : [
+            {
+              pathHex: other.pathHex,
+              reason: "unchanged-material",
+              evidence: ["retain synthetic notes"],
+            },
+          ],
+    });
+    const compiled = compileNativeArtifactPlan(template, {
+      sourceSha256: digest(source),
+      destinationSha256: digest(destination),
+    });
+    assert.equal(compiled.outcome, "compiled", JSON.stringify(compiled));
+    const operationOrdinal = compiled.plan.operations.findIndex(
+      (op) => op.kind === "copy-regular" && op.source.pathHex === named.pathHex,
+    );
+    const operation = compiled.plan.operations[operationOrdinal];
+    assert.ok(operation?.kind === "copy-regular");
+    const approvalBinding = {
+      encoding: "academic-os-native-artifact-plan-approval/1",
+      scope: "isolated-genesis-acceptance-only",
+      requestId: "synthetic-template",
+      releaseDigest: original,
+      catalog: { hostSha256: original, ledgerClaimSha256: original },
+      packet: { byteLength: template.byteLength, byteSha256: sha256(template) },
+      planVersion: 2,
+      planSha256: compiled.planSha256,
+      module: { id: identity.module, code: identity.moduleCode },
+      source: {
+        candidateId: `native-${original}`,
+        admissionSha256: source.admissionSha256,
+        receiptSha256: source.receiptSha256,
+        copiedManifestSha256: original,
+        observationSha256: digest(source),
+      },
+      destination: {
+        candidateId: `candidate-${original}`,
+        admissionSha256: original,
+        observationSha256: original,
+        projectionSha256: digest(destination),
+        expectedHeadSha256: null,
+      },
+    } satisfies ApprovalBinding;
+    const acceptance = encodePublication({
+      schemaVersion: 3,
+      kind: "native-artifact-plan-accepted",
+      approvalBinding,
+      approvalBindingSha256: digest(approvalBinding),
+    });
+    const packetPath = join(f.root, "inputs", `packet-${sharedTop}.json`);
+    const acceptancePath = join(
+      f.root,
+      "inputs",
+      `acceptance-${sharedTop}.json`,
+    );
+    await writeFile(packetPath, template, { mode: 0o600 });
+    await writeFile(acceptancePath, acceptance, { mode: 0o600 });
+    return {
+      packetPath,
+      acceptancePath,
+      templateSha: sha256(acceptance),
+      operationOrdinal,
+      operation,
+      planSha: compiled.planSha256,
+    };
+  }
+  const solo = await inputs(false);
+  const group = await inputs(true);
+  const catalog = join(f.anchor, "academic-os-control-publication");
+  const root = join(catalog, "candidates", destinationCandidateId);
+  const originalEntries = await readdir(root);
+  const ledger = await readFile(f.ledger);
+  function prepare(
+    entry: string,
+    chosen: typeof solo,
+    pin = chosen.templateSha,
+  ) {
+    return f.command([
+      entry,
+      "prepare-named-placement",
+      "--request",
+      "one-named-placement",
+      "--candidate",
+      destinationCandidateId,
+      "--source-candidate",
+      sourceCandidateId,
+      "--packet",
+      chosen.packetPath,
+      "--template-acceptance",
+      chosen.acceptancePath,
+      "--template-acceptance-sha256",
+      pin,
+      "--operation",
+      String(chosen.operationOrdinal),
+      "--operation-sha256",
+      digest(chosen.operation),
+    ]);
+  }
+  const prepared = prepare(host, solo);
+  assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+  const result = JSON.parse(prepared.stdout);
+  assert.equal(result.kind, "named-placement-preflighted");
+  assert.equal(result.authority, "unadmitted");
+  assert.deepEqual(result.effects, []);
+  assert.ok(validateNamedPlacementBinding(result.binding));
+  assert.equal(result.bindingSha256, digest(result.binding));
+  assert.equal(result.binding.authority.registrationSha256, registrationDigest);
+  assert.equal(result.binding.authority.approvalKeySha256, sha256(key));
+  assert.equal(result.binding.sourceReceiptSha256, admitted.receipt.sha256);
+  assert.equal(result.binding.operationSha256, digest(solo.operation));
+  assert.deepEqual(
+    result.binding.destinationPath,
+    solo.operation.destinationPath.split("/"),
+  );
+  assert.notEqual(result.binding.planSha256, solo.planSha);
+  assert.equal(
+    sha256(thawBytes(result.packet)),
+    result.binding.packet.byteSha256,
+  );
+  const repeated = prepare(extracted, solo);
+  assert.equal(repeated.status, 0, repeated.stdout + repeated.stderr);
+  assert.deepEqual(JSON.parse(repeated.stdout), result);
+
+  const unbound = prepare(host, solo, original);
+  assert.equal(unbound.status, 2, unbound.stdout + unbound.stderr);
+  assert.equal(JSON.parse(unbound.stdout).code, "evidence-mismatch");
+  const shared = prepare(host, group);
+  assert.equal(shared.status, 2, shared.stdout + shared.stderr);
+  assert.equal(JSON.parse(shared.stdout).code, "unsupported-effect");
+  assert.deepEqual(await readFile(f.ledger), ledger);
+  assert.deepEqual(await readdir(root), originalEntries);
+});

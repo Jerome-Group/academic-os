@@ -34,7 +34,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "byteLength": { "type": "integer", "minimum": 1, "maximum": 524288 },
+        "byteLength": { "type": "integer", "minimum": 1, "maximum": 1048576 },
         "byteSha256": { "$ref": "#/definitions/Digest" }
       },
       "required": ["byteLength", "byteSha256"]
@@ -79,7 +79,7 @@
         },
         "requestId": { "$ref": "#/definitions/RequestId" },
         "authority": { "$ref": "#/definitions/NamedPlacementAuthority" },
-        "acceptanceSha256": { "$ref": "#/definitions/Digest" },
+        "templateAcceptanceSha256": { "$ref": "#/definitions/Digest" },
         "packet": { "$ref": "#/definitions/PacketBytes" },
         "planSha256": { "$ref": "#/definitions/Digest" },
         "operationOrdinal": { "$ref": "#/definitions/Ordinal" },
@@ -89,6 +89,11 @@
         "sourceManifestSha256": { "$ref": "#/definitions/Digest" },
         "sourceMemberOrdinal": { "$ref": "#/definitions/Ordinal" },
         "sourceMemberSha256": { "$ref": "#/definitions/Digest" },
+        "sourceMtimeNs": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^(0|-?[1-9][0-9]*)$"
+        },
         "destinationAdmissionSha256": { "$ref": "#/definitions/Digest" },
         "destinationRootClaimSha256": { "$ref": "#/definitions/Digest" },
         "destinationPath": { "$ref": "#/definitions/MemberPath" },
@@ -101,7 +106,7 @@
         "encoding",
         "requestId",
         "authority",
-        "acceptanceSha256",
+        "templateAcceptanceSha256",
         "packet",
         "planSha256",
         "operationOrdinal",
@@ -111,6 +116,7 @@
         "sourceManifestSha256",
         "sourceMemberOrdinal",
         "sourceMemberSha256",
+        "sourceMtimeNs",
         "destinationAdmissionSha256",
         "destinationRootClaimSha256",
         "destinationPath",

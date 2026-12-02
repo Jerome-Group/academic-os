@@ -28,7 +28,7 @@ export interface NamedPlacementBinding {
   encoding: "academic-os-named-artifact-placement-approval/1";
   requestId: RequestId;
   authority: NamedPlacementAuthority;
-  acceptanceSha256: Digest;
+  templateAcceptanceSha256: Digest;
   packet: PacketBytes;
   planSha256: Digest;
   operationOrdinal: Ordinal;
@@ -38,6 +38,7 @@ export interface NamedPlacementBinding {
   sourceManifestSha256: Digest;
   sourceMemberOrdinal: Ordinal;
   sourceMemberSha256: Digest;
+  sourceMtimeNs: string;
   destinationAdmissionSha256: Digest;
   destinationRootClaimSha256: Digest;
   destinationPath: MemberPath;

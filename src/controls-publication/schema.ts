@@ -46,7 +46,10 @@ import type {
 } from "./generated/publication-contract-1.js";
 import type { RuntimeConsistency } from "./generated/runtime-consistency-1.js";
 import type { NativeArtifactPlanAccepted } from "./generated/native-artifact-plan-acceptance-3.js";
-import type { NativeNamedPlacementRecord } from "./generated/native-named-placement-3.js";
+import type {
+  NamedPlacementBinding,
+  NativeNamedPlacementRecord,
+} from "./generated/native-named-placement-3.js";
 import { publicationSchemas } from "./generated/schemas.js";
 
 import { maximumInputBase64Characters, maximumInputBytes } from "./limits.js";
@@ -192,6 +195,10 @@ export const validateHistoricalArtifactPlanAcceptance =
 export const validateNativeNamedPlacementRecord =
   requiredValidator<NativeNamedPlacementRecord>(
     "urn:academic-os:native-named-placement:3",
+  );
+export const validateNamedPlacementBinding =
+  requiredValidator<NamedPlacementBinding>(
+    "urn:academic-os:native-named-placement:3#/definitions/NamedPlacementBinding",
   );
 export const validatePolicySelector = requiredValidator<PolicySelector>(
   `${nativeSchemaId}#/definitions/PolicySelector`,

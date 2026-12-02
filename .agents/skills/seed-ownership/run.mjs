@@ -75,10 +75,10 @@ try {
   const jar = tlc.jar;
   const java = process.env.JAVA ?? "java";
   const javaEnvironment = tlcJavaEnvironment(evidence);
-  const javaTemporary = `-Djava.io.tmpdir=${evidence}`;
+  const javaArgs = [`-Djava.io.tmpdir=${evidence}`, "-XX:-UsePerfData"];
   const version = await command(
     java,
-    [javaTemporary, "-version"],
+    [...javaArgs, "-version"],
     evidence,
     "java-version",
     evidence,
@@ -88,7 +88,7 @@ try {
   assert.match(version.output, /version "21\./u, "Java 21 required");
   const help = await command(
     java,
-    [javaTemporary, "-cp", jar, "tlc2.TLC", "-help"],
+    [...javaArgs, "-cp", jar, "tlc2.TLC", "-help"],
     evidence,
     "tlc-version",
     evidence,
@@ -150,7 +150,7 @@ try {
     const run = await command(
       java,
       [
-        javaTemporary,
+        ...javaArgs,
         "-XX:+UseParallelGC",
         "-Xmx1g",
         "-cp",

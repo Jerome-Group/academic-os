@@ -3,7 +3,7 @@
 The morning launcher maintains configured Modules, runs bounded repository repair and retains
 private daily evidence. The weekly model session reads current protected GitHub main, open issues
 and private repair receipts. It fixes eligible issues, retires superseded work with the reason
-recorded, and escalates decisions that require the Owner through a verified Dot destination.
+recorded, and requests genuine Owner decisions in its Codex task.
 The ordinary morning CLI leaves historical weekly GitHub review records and journals available for audit.
 
 The CLI capability index owns executable prerequisites, effects, options and verification.
@@ -23,11 +23,16 @@ fresh evidence.
 - Reuse the originating issue for bounded fixes. Require independent exact-head review, protected
   checks, merge readback and applicable combined-main and rollout evidence.
 - Close superseded or irrelevant issues with the current evidence and replacement where applicable.
-- Retain a private record of the exact issue, attempted head, uncertain effects and remaining
-  decision. Deduplicate escalations by issue and concrete decision. Record delivery only after
-  an exact readback from the verified Dot destination.
-- Keep ordinary progress in private receipts. Use a task notification only for a real blocker if
-  the Dot destination is unavailable, and keep that handoff pending.
+- Resolve routine decisions and recoverable technical failures within the workflow's authority.
+  Keep routine results, diagnostics and uncertain effects in private receipts.
+- Use the Codex task for a specific decision that genuinely requires the Owner. Name the blocker,
+  choices, recommendation and consequence. Deduplicate requests by issue and decision. Hold
+  that action until an explicit reply authorizes it, and continue independent work.
+- Set notifications to **Failed runs only**. A notification reports a run outcome and carries no approval.
+- Verify the installed schedule and configuration separately. Drive the same workflow on demand
+  through a supported task control or a repeatable entry point used by the scheduled task. Exercise
+  success, failure, recovery and uncertain outcomes with controlled inputs. Record natural
+  scheduler observations separately from acceptance.
 
 ## Historical weekly publication
 

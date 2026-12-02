@@ -163,6 +163,7 @@ export function observeHostDeployment(input: {
   return {
     registration,
     exclusions,
+    requiredPaths: distinct,
     configurations,
     roots,
     inputBindingDigest: digest({ registration, configurations, roots }),

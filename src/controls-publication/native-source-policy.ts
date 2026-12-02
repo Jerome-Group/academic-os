@@ -84,7 +84,7 @@ function installedRegistration(store: PublicationStore): {
 } {
   const settled = store
     .mixedRecords()
-    .findLast((record) => record.kind === "native-host-deployment-settled");
+    .findKind("native-host-deployment-settled", () => true, true);
   if (settled?.kind !== "native-host-deployment-settled")
     refuse(
       "unsafe-namespace",
@@ -123,9 +123,7 @@ function selectedPolicy(
 ): { selector: OwnedBlob; generation: OwnedBlob; body: PolicySelector } | null {
   const settled = store
     .mixedRecords()
-    .findLast(
-      (record) => record.kind === "native-source-policy-selector-settled",
-    );
+    .findKind("native-source-policy-selector-settled", () => true, true);
   if (settled?.kind !== "native-source-policy-selector-settled") {
     if (
       nativeValue(
@@ -162,6 +160,113 @@ function selectedPolicy(
     settled.generation,
   );
   return { selector: settled.selector, generation: settled.generation, body };
+}
+
+export function readInstalledSource(
+  store: PublicationStore,
+  sourceKey: string,
+  additionalExclusions: readonly string[],
+) {
+  const installed = installedRegistration(store);
+  const selected = selectedPolicy(store);
+  if (!selected)
+    refuse("unknown-candidate", "No claimed native source policy is selected.");
+  const generations = store.openDirectory(
+    store.namespace,
+    "native-source-policy",
+    store.directoryClaim(store.namespace, "native-source-policy"),
+  );
+  const policy = parseBytes(
+    readOwned(
+      store,
+      generations,
+      `${selected.generation.sha256}.json`,
+      selected.generation,
+    ),
+    validatePolicy,
+  );
+  if (
+    policy.deploymentRegistrationDigest !== installed.blob.sha256 ||
+    policy.hostAccountDigest !== digest(store.anchor.host)
+  )
+    refuse(
+      "root-replaced",
+      "Installed source policy account or registration binding differs.",
+    );
+  const fresh = observeHostDeployment({
+    native: store.native,
+    anchor: store.anchor,
+    request: installed.registration,
+  });
+  if (digest(fresh.registration) !== digest(installed.registration))
+    refuse(
+      "root-replaced",
+      "Claimed deployment inputs or authoritative exclusions changed.",
+    );
+  const runtimeExclusions = new Map(
+    fresh.requiredPaths.map((path) => [
+      Buffer.from(path).toString("base64"),
+      path,
+    ]),
+  );
+  for (const path of additionalExclusions) {
+    const bytes = Buffer.from(path);
+    runtimeExclusions.set(bytes.toString("base64"), bytes);
+  }
+  store.exclusions =
+    runtimeExclusions.size === fresh.requiredPaths.length
+      ? fresh.exclusions
+      : nativeValue(
+          store.native.observeExclusionRoots({
+            anchor: store.anchor,
+            requiredRepositoryAndSourcePaths: [...runtimeExclusions.values()],
+          }),
+        );
+  const slots = nativeValue(
+    store.native.observePolicySlots({
+      anchor: store.anchor,
+      slots: policy.slots.map((slot) => ({
+        enclosure: locator(slot.enclosure.locatorBase64),
+        snapshot: locator(slot.snapshot.locatorBase64),
+      })),
+    }),
+  );
+  const index = policy.slots.findIndex((slot) => slot.sourceKey === sourceKey);
+  if (index < 0)
+    refuse(
+      "unknown-candidate",
+      "Source key has no selected claimed policy slot.",
+    );
+  slots.forEach((observed, ordinal) => {
+    const retained = policy.slots[ordinal];
+    if (!retained)
+      refuse("root-replaced", "Observed policy membership differs.");
+    for (const key of ["enclosure", "snapshot"] as const) {
+      const actual = observed[key],
+        expected = retained[key],
+        endpoint = actual.components.at(-1);
+      if (
+        !endpoint ||
+        !sameObject(endpoint.object, expected.object) ||
+        expected.ancestryDigest !==
+          digest({
+            locatorBase64: actual.locatorBase64,
+            signature: actual.signature,
+          })
+      )
+        refuse("root-replaced", "Complete source policy ancestry changed.");
+    }
+  });
+  const slot = policy.slots[index];
+  if (!slot) throw new Error("Selected source slot is absent.");
+  return {
+    policy,
+    generation: selected.generation,
+    registration: installed.blob,
+    slot,
+    policyIndex: index * 2 + 1,
+    exclusionsDigest: digest(fresh.roots),
+  };
 }
 
 export async function registerHostDeployment(
@@ -204,20 +309,18 @@ export async function registerHostDeployment(
     completed(store) {
       const intent = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-host-deployment-intent" &&
-            record.request.requestId === request.requestId,
+        .findKind(
+          "native-host-deployment-intent",
+          (record) => record.request.requestId === request.requestId,
         );
       if (intent?.kind !== "native-host-deployment-intent") return undefined;
       if (digest(intent.request) !== digest(request))
         refuse("request-conflict", "Host registration request was rebound.");
       const completed = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-host-deployment-settled" &&
-            record.intentDigest === digest(intent),
+        .findKind(
+          "native-host-deployment-settled",
+          (record) => record.intentDigest === digest(intent),
         );
       if (completed?.kind !== "native-host-deployment-settled")
         return undefined;
@@ -235,10 +338,9 @@ export async function registerHostDeployment(
     validateBeforeSync(store) {
       const existing = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-host-deployment-intent" &&
-            record.request.requestId === request.requestId,
+        .findKind(
+          "native-host-deployment-intent",
+          (record) => record.request.requestId === request.requestId,
         );
       if (existing?.kind === "native-host-deployment-intent")
         retainedIntent = existing;
@@ -316,10 +418,9 @@ export async function registerHostDeployment(
         retainedIntent ??
         store
           .mixedRecords()
-          .find(
-            (record) =>
-              record.kind === "native-host-deployment-intent" &&
-              record.request.requestId === request.requestId,
+          .findKind(
+            "native-host-deployment-intent",
+            (record) => record.request.requestId === request.requestId,
           );
       let intent: HostRegistrationIntent;
       if (existing?.kind === "native-host-deployment-intent") {
@@ -335,10 +436,9 @@ export async function registerHostDeployment(
           );
         const completed = store
           .mixedRecords()
-          .find(
-            (record) =>
-              record.kind === "native-host-deployment-settled" &&
-              record.intentDigest === digest(intent),
+          .findKind(
+            "native-host-deployment-settled",
+            (record) => record.intentDigest === digest(intent),
           );
         if (completed?.kind === "native-host-deployment-settled") {
           readOriginalSelector(
@@ -435,18 +535,16 @@ function readCompletedInstallation(
 ): InstallReceipt | undefined {
   const completed = store
     .mixedRecords()
-    .find(
-      (record) =>
-        record.kind === "native-source-policy-receipt-settled" &&
-        record.scope.intentDigest === intent.scope.intentDigest,
+    .findKind(
+      "native-source-policy-receipt-settled",
+      (record) => record.scope.intentDigest === intent.scope.intentDigest,
     );
   if (completed?.kind === "native-source-policy-receipt-settled") {
     const body = store
       .mixedRecords()
-      .find(
-        (record) =>
-          record.kind === "native-source-policy-receipt-intent" &&
-          digest(record) === completed.receiptIntentDigest,
+      .findKind(
+        "native-source-policy-receipt-intent",
+        (record) => digest(record) === completed.receiptIntentDigest,
       );
     if (body?.kind !== "native-source-policy-receipt-intent")
       recover(
@@ -632,10 +730,9 @@ export async function installNativeSourcePolicy(input: {
     completed(store) {
       const intent = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-source-policy-install-intent" &&
-            record.scope.requestId === request.requestId,
+        .findKind(
+          "native-source-policy-install-intent",
+          (record) => record.scope.requestId === request.requestId,
         );
       if (intent?.kind !== "native-source-policy-install-intent")
         return undefined;
@@ -652,10 +749,9 @@ export async function installNativeSourcePolicy(input: {
         );
       const prior = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-source-policy-install-intent" &&
-            record.scope.requestId === request.requestId,
+        .findKind(
+          "native-source-policy-install-intent",
+          (record) => record.scope.requestId === request.requestId,
         );
       if (!prior) {
         if (!policy)
@@ -700,10 +796,9 @@ export async function installNativeSourcePolicy(input: {
       if (!policy) throw new Error("Policy observations are absent.");
       const existing = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-source-policy-install-intent" &&
-            record.scope.requestId === request.requestId,
+        .findKind(
+          "native-source-policy-install-intent",
+          (record) => record.scope.requestId === request.requestId,
         );
       let intent: PolicyInstallIntent;
       if (existing?.kind === "native-source-policy-install-intent") {
@@ -780,17 +875,15 @@ export async function installNativeSourcePolicy(input: {
         });
         const retainedSelector = store
           .mixedRecords()
-          .find(
-            (record) =>
-              record.kind === "native-source-policy-selector-intent" &&
-              record.scope.attemptId === scope.attemptId,
+          .findKind(
+            "native-source-policy-selector-intent",
+            (record) => record.scope.attemptId === scope.attemptId,
           );
         const earlierSelector = store
           .mixedRecords()
-          .find(
-            (record) =>
-              record.kind === "native-source-policy-selector-intent" &&
-              record.scope.intentDigest === scope.intentDigest,
+          .findKind(
+            "native-source-policy-selector-intent",
+            (record) => record.scope.intentDigest === scope.intentDigest,
           );
         const earlierSelected = store
           .mixedRecords()
@@ -978,10 +1071,9 @@ export async function retryNativeSourcePolicy(input: {
     run(store) {
       const intent = store
         .mixedRecords()
-        .find(
-          (record) =>
-            record.kind === "native-source-policy-install-intent" &&
-            record.scope.requestId === input.requestId,
+        .findKind(
+          "native-source-policy-install-intent",
+          (record) => record.scope.requestId === input.requestId,
         );
       if (intent?.kind !== "native-source-policy-install-intent")
         refuse("unknown-candidate", "Policy install request is absent.");

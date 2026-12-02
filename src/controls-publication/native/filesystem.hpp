@@ -58,6 +58,7 @@ struct DeploymentFile { PathSnapshot path; std::vector<uint8_t> bytes; };
 struct Exclusions {
   std::vector<PathSnapshot> paths;
   std::string cloudChildren;
+  size_t traversalDescriptors = 0;
 };
 struct Anchor {
   std::shared_ptr<Handle> directory;
@@ -82,11 +83,13 @@ struct LedgerReadSnapshot {
 };
 constexpr size_t maximumBytes = 64 * 1024 * 1024;
 constexpr size_t ledgerReadWindow = 64 * 1024;
+constexpr size_t maximumLedgerSlice = 256 * 1024;
 uint64_t maximumFileOffset();
 size_t checkedLength(off_t length);
 size_t checkedEnd(size_t offset, size_t length);
 std::shared_ptr<LedgerReadSnapshot> startLedgerRead(const std::shared_ptr<Handle>& file);
 std::vector<uint8_t> readLedgerWindow(const std::shared_ptr<LedgerReadSnapshot>& snapshot, const std::shared_ptr<Handle>& file, size_t offset);
+std::vector<uint8_t> readLedgerSlice(const std::shared_ptr<LedgerReadSnapshot>& snapshot, const std::shared_ptr<Handle>& file, size_t offset, size_t length);
 std::string base64(const void* bytes, size_t length);
 void requireAccount();
 void component(const std::string& value);
@@ -97,6 +100,12 @@ std::shared_ptr<Anchor> resolveAnchor();
 std::shared_ptr<Handle> openChild(const std::shared_ptr<Handle>& parent, const std::string& name, bool directory, bool writable);
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory);
 void guardInterval(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle);
+enum class AcquisitionHeadroom { available, descriptors, space };
+AcquisitionHeadroom acquisitionHeadroom(const std::shared_ptr<Anchor>& owner,
+                                        const std::shared_ptr<Handle>& destination,
+                                        const std::shared_ptr<Handle>& ledger,
+                                        size_t additionalDescriptors,
+                                        uint64_t destinationBytes, uint64_t ledgerBytes);
 void requireIdentity(const Identity& actual, const Identity& expected);
 std::vector<uint8_t> readExact(const std::shared_ptr<Handle>& handle, size_t maximum, size_t length);
 void writeExact(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& handle, const std::vector<uint8_t>& bytes, const Identity& expected, bool append, size_t expectedLength);
@@ -110,4 +119,5 @@ void requireNonoverlap(const std::shared_ptr<Anchor>& anchor, const std::shared_
 void recheckExclusions(const std::shared_ptr<Anchor>& anchor);
 DeploymentFile readDeploymentFile(const std::shared_ptr<Anchor>& anchor, const std::string& path, bool retain = true);
 std::vector<std::pair<PathSnapshot, PathSnapshot>> observePolicySlots(const std::shared_ptr<Anchor>& anchor, const std::vector<std::pair<std::string, std::string>>& slots);
+int openPolicySource(const std::shared_ptr<Anchor>& anchor, size_t index);
 }

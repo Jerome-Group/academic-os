@@ -2,6 +2,7 @@ import {
   historyName,
   requireNativeBlobLocation,
 } from "./native-blob-history.js";
+import { validateAcquisitionHistory } from "./native-source-plan.js";
 import { digest, encodePublication, sha256 } from "./codec.js";
 import { recover, refuse } from "./failure.js";
 import type {
@@ -17,6 +18,7 @@ import { type PublicationStore, sameLocation, sameObject } from "./store.js";
 export type RequestKind =
   | "candidate-reserved"
   | "publication-plan"
+  | "native-copy-intent"
   | "native-host-deployment-intent"
   | "native-source-policy-install-intent";
 export function requestIdentity(
@@ -29,6 +31,7 @@ export function requestIdentity(
     case "native-host-deployment-intent":
       return { requestId: record.request.requestId, kind: record.kind };
     case "native-source-policy-install-intent":
+    case "native-copy-intent":
       return { requestId: record.scope.requestId, kind: record.kind };
     default:
       return undefined;
@@ -40,9 +43,10 @@ export function requireRequestOwnership(
   kind: RequestKind,
 ): void {
   const records = store.mixedRecords();
-  const prior = records
-    .map(requestIdentity)
-    .find((row) => row?.requestId === requestId);
+  const priorRecord = records.find(
+    (record) => requestIdentity(record)?.requestId === requestId,
+  );
+  const prior = priorRecord && requestIdentity(priorRecord);
   if (prior) {
     if (prior.kind !== kind)
       refuse(
@@ -54,7 +58,8 @@ export function requireRequestOwnership(
   const bridge = records.some((record) =>
     record.kind === "native-host-deployment-intent"
       ? requestId === `n${digest(record)}`
-      : record.kind === "native-source-policy-install-intent"
+      : record.kind === "native-source-policy-install-intent" ||
+          record.kind === "native-copy-intent"
         ? requestId === `n${record.scope.intentDigest}`
         : false,
   );
@@ -80,7 +85,8 @@ export function requireRequestOwnership(
     records.filter(
       (record) =>
         record.kind === "native-host-deployment-intent" ||
-        record.kind === "native-source-policy-install-intent",
+        record.kind === "native-source-policy-install-intent" ||
+        record.kind === "native-copy-intent",
     ).length >= 4096
   )
     refuse("invalid-controls", "Native request catalog exceeds 4096 requests.");
@@ -119,7 +125,10 @@ export function requireRecordAdmission(
     refuse("request-conflict", "Request already has a durable intent.");
   if (record.kind === "native-host-deployment-intent")
     requireNativeBridge(store, digest(record));
-  if (record.kind === "native-source-policy-install-intent")
+  if (
+    record.kind === "native-source-policy-install-intent" ||
+    record.kind === "native-copy-intent"
+  )
     requireNativeBridge(store, record.scope.intentDigest);
 }
 
@@ -161,6 +170,7 @@ export function operationBinding(
 }
 
 export function validateMixedHistory(store: PublicationStore): void {
+  const acquisition = validateAcquisitionHistory(store);
   const events = new Map<string, MixedRecord>();
   const intents = new Map<
     string,
@@ -205,7 +215,8 @@ export function validateMixedHistory(store: PublicationStore): void {
     const requestId =
       record.kind === "native-host-deployment-intent"
         ? record.request.requestId
-        : record.kind === "native-source-policy-install-intent"
+        : record.kind === "native-source-policy-install-intent" ||
+            record.kind === "native-copy-intent"
           ? record.scope.requestId
           : record.kind === "candidate-reserved" ||
               record.kind === "publication-plan"
@@ -222,13 +233,14 @@ export function validateMixedHistory(store: PublicationStore): void {
       events.set(recordDigest, record);
       continue;
     }
-    if (record.kind === "native-copy-intent")
-      recover(
-        "journal-recovery-required",
-        "Native acquisition is not implemented by this release.",
-        record.scope.requestId,
-        recordDigest,
-      );
+    if (acquisition.has(recordDigest)) {
+      if (record.kind === "native-copy-intent")
+        requireFact(
+          ++count <= 4096,
+          "Native request catalog exceeds 4096 requests.",
+        );
+      continue;
+    }
     if (
       record.kind === "native-host-deployment-intent" ||
       record.kind === "native-source-policy-install-intent"
@@ -274,7 +286,7 @@ export function validateMixedHistory(store: PublicationStore): void {
       );
       owned(record.registration);
       registration = record.registration;
-    } else if ("scope" in record) {
+    } else if ("scope" in record && record.kind !== "native-copy-intent") {
       const intent = intents.get(record.scope.intentDigest);
       requireFact(intent, "Native record has no preceding intent.");
       requireFact(
@@ -559,7 +571,10 @@ export function validateMixedHistory(store: PublicationStore): void {
 
 export function requirePendingOrder(
   store: PublicationStore,
-  input: { requestId?: string; family?: "host-deployment" | "native-policy" },
+  input: {
+    requestId?: string;
+    family?: "host-deployment" | "native-policy" | "native-copy";
+  },
 ): void {
   validateMixedHistory(store);
   const history = store.mixedRecords();
@@ -577,6 +592,8 @@ export function requirePendingOrder(
         return [`host-deployment:${record.intentDigest}`];
       if (record.kind === "native-source-policy-receipt-settled")
         return [`native-policy:${record.scope.intentDigest}`];
+      if (record.kind === "native-source-admitted")
+        return [`native-copy:${record.scope.intentDigest}`];
       return [];
     }),
   );
@@ -611,6 +628,16 @@ export function requirePendingOrder(
         : [
             {
               family: "native-policy",
+              requestId: record.scope.requestId,
+              retainedPlanDigest: record.scope.intentDigest,
+            },
+          ];
+    if (record.kind === "native-copy-intent")
+      return settled.has(`native-copy:${record.scope.intentDigest}`)
+        ? []
+        : [
+            {
+              family: "native-copy",
               requestId: record.scope.requestId,
               retainedPlanDigest: record.scope.intentDigest,
             },

@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
+    "src/capabilities/catalog.ts": "67738bcd81a45189287200a34d790f5824dd4a12",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -57,12 +57,12 @@
     "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
     "classification": "The packaged and detached runners consume the same exact Contract 9 selected generation under the existing synthetic admission, installed release and run-owner boundaries.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/module-verification/module.ts": "4211d87d77be8e6b76d9bfd8b53568dc087dbc76",
       "test/module-verification/compile-structure.test.ts": "7366eb909ec3fbc4c1e6cd8488bd4c2964d154fd"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
       "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
       "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
@@ -86,11 +86,11 @@
     "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
     "classification": "The read-only dispatch is included in the new exact verification source release. The guarded selected-module compiler consumes current release-bound input.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
     },
     "evidenceSha256": {
@@ -103,10 +103,10 @@
     "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
     "classification": "The checked catalog describes the optional archive join. The Module Verification package and runner are byte-identical to protected main.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
@@ -119,10 +119,10 @@
     "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
     "classification": "Context qualification adds a catalog description and an existing-command branch. The independent Module Verification release bytes match the prior protected proof.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
@@ -135,10 +135,10 @@
     "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
     "classification": "Publication discovery now describes initial generated Contract 9. The independent Module Verification release anchor and package remain byte-identical to the protected base.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",

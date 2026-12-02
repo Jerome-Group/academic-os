@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
-    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
+    "src/capabilities/catalog.ts": "67738bcd81a45189287200a34d790f5824dd4a12",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -20,10 +20,10 @@
     "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
     "classification": "Capability text changes elsewhere in the catalog. YAML retirement retains its existing approval and changed-selector refusal.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-consumers.log": "7530acf851cebbfafcd8958a3fa18a03d09525c2490ea942bb97156a636d4910",
@@ -41,11 +41,11 @@
     "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
     "classification": "The new read-only route keeps the YAML retirement command and authority independent.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
     },
     "evidenceSha256": {
@@ -58,10 +58,10 @@
     "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
     "classification": "The catalog describes a read-only archive join elsewhere. The YAML retirement path and owner retain their code.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
@@ -73,10 +73,10 @@
     "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
     "classification": "The catalog advertises an archived Context read-only option. YAML retirement behavior and ownership code retain their prior scope.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
@@ -88,10 +88,10 @@
     "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
     "classification": "The catalog describes the existing publication action with an additional generated format. YAML retirement behavior and ownership code are outside this delta.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",

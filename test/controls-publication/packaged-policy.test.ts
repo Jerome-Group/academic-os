@@ -15,6 +15,10 @@ import {
   encodePublication,
   sha256,
 } from "../../src/controls-publication/codec.js";
+import {
+  validateAcquisitionInspectResult,
+  validateAcquisitionResult,
+} from "../../src/controls-publication/schema.js";
 import { fixture, raw, repository } from "./native-policy-fixture.js";
 import { bindFixtureRuntime } from "./runtime-fixture.js";
 
@@ -24,6 +28,9 @@ it("drives registration, install, update and retry from the actual produced and 
 }, async (context) => {
   const f = await fixture("produced-package");
   context.diagnostic(`Retained produced package policy fixture ${f.root}`);
+  const sourcePayload = join(f.source, "member.txt");
+  const sourceBytes = Buffer.from("packaged native source\n");
+  await writeFile(sourcePayload, sourceBytes, { mode: 0o640 });
   const produced = join(f.root, "produced"),
     extracted = join(f.root, "produced-extracted"),
     archive = join(f.root, "produced.tar.gz");
@@ -181,10 +188,67 @@ it("drives registration, install, update and retry from the actual produced and 
   );
   assert.equal(historical.status, 0, JSON.stringify(historical.value));
   assert.deepEqual(historical.value, installed.value);
-  assert.deepEqual(
-    await readFile(join(extracted, "publication.mjs")),
-    originalPublication,
+
+  const publication = join(extracted, "publication.mjs");
+  const acquisitionRequest = "packaged-acquisition";
+  const created = f.command([
+    publication,
+    "create-native-source",
+    "--request",
+    acquisitionRequest,
+    "--source-key",
+    "packaged-two",
+  ]);
+  assert.equal(created.status, 0, created.stdout + created.stderr);
+  const acquisition: unknown = JSON.parse(created.stdout);
+  assert.ok(validateAcquisitionResult(acquisition));
+  assert.equal(acquisition.kind, "admitted");
+  const receipt = acquisition.receipt;
+  const settledLedger = await readFile(f.ledger);
+  const inspection = f.command([
+    publication,
+    "inspect-native-source",
+    "--candidate",
+    acquisition.candidateId,
+  ]);
+  assert.equal(inspection.status, 0, inspection.stdout + inspection.stderr);
+  const inspected: unknown = JSON.parse(inspection.stdout);
+  assert.ok(validateAcquisitionInspectResult(inspected));
+  assert.equal(inspected.kind, "source-only");
+  assert.deepEqual(inspected.receipt, acquisition.receipt);
+  assert.deepEqual(inspected.effects, []);
+  assert.deepEqual(await readFile(f.ledger), settledLedger);
+
+  async function retry(executable: string[]) {
+    const result = f.command([
+      ...executable,
+      "retry-native-source",
+      "--request",
+      acquisitionRequest,
+    ]);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const completed: unknown = JSON.parse(result.stdout);
+    assert.ok(validateAcquisitionResult(completed));
+    assert.equal(completed.kind, "admitted");
+    assert.deepEqual(completed.receipt, receipt);
+    assert.deepEqual(await readFile(f.ledger), settledLedger);
+    return completed;
+  }
+  const packageRetry = await retry([publication]);
+  const hostRetry = await retry([join(f.host, "src/cli.js"), "controls"]);
+  assert.deepEqual(await readFile(sourcePayload), sourceBytes);
+  const copiedPayload = join(
+    f.anchor,
+    "academic-os-control-publication/native-sources",
+    acquisition.candidateId,
+    "payload/member.txt",
   );
+  assert.deepEqual(await readFile(copiedPayload), sourceBytes);
+  assert.notEqual(
+    (await stat(copiedPayload)).ino,
+    (await stat(sourcePayload)).ino,
+  );
+  assert.deepEqual(await readFile(publication), originalPublication);
   assert.deepEqual(
     await readFile(join(extracted, "host-deployment.mjs")),
     originalDeployment,
@@ -211,6 +275,13 @@ it("drives registration, install, update and retry from the actual produced and 
         retry: retried.value,
         update: update.value,
         historicalRetry: historical.value,
+        nativeAcquisition: {
+          created: acquisition,
+          inspected,
+          packageRetry,
+          hostRetry,
+          settledLedgerSha256: sha256(settledLedger),
+        },
       },
       null,
       2,

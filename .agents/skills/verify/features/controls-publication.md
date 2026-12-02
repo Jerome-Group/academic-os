@@ -8,9 +8,7 @@ fixture paths exactly as printed.
 
 The same profile drives trusted host deployment registration and native-source policy installation
 through the host and extracted deployment entrypoints. Retain the policy lifecycle, refusal and
-interruption fixture paths. These fixtures grant read permission to synthetic private snapshots;
-they do not copy payloads or admit migration sources. Registered configuration coverage remains
-explicit and does not discover undisclosed academic roots.
+interruption fixture paths. Registered configuration and private source-slot coverage are explicit.
 
 Runtime consistency fixtures modify, remove and restore actual host and extracted JavaScript,
 schema code, scanner, native addon and lockfile artifacts. A native checkpoint establishes refusal
@@ -24,16 +22,34 @@ The actual produced tar package must retain all four scanner artifacts byte-for-
 installer repeats core/header refusals, then registers, installs, updates and returns the original
 receipt on historical retry. This standalone package exposes publication and deployment, not inventory.
 
-Host deployment uses the existing closed publisher owner failures because refusal or recovery
-can precede a native installation intent. Its result fixtures validate actual unavailable,
-interrupted and restored operations without inventing a native pending scope. Native acquisition
-result types remain separate and its implementation remains unavailable.
+Host deployment uses the closed publisher owner failures because refusal or recovery can precede an
+installation intent. Native copy has its own closed outcomes. The acquisition fixtures drive the
+host CLI, loopback MCP and standalone against an installed private synthetic source. Create, inspect
+and retry from the actual extracted tar package. Retry from the host CLI and compare receipts.
+Confirm source bytes and disjoint copy identity. Compare complete representation, interruption
+results, parent barriers, immutable receipt and unchanged ledger after inspection.
+Require completed inspection and retry to read the sealed source-to-destination relation. A
+missing relation must refuse inspection. An injected read failure must reach owner recovery.
+Native inspection performs no explicit write, copy, barrier or settlement. Ordinary reads may
+advance filesystem access times. The `exact` outcome refers to equality of the required
+representation fields. Source and destination keep separate physical identities.
+Read back raw names, distinct source and destination identities, hardlinks, relative symlinks,
+mode, timestamps, ACL, flags, xattr bytes and an APFS resource fork across evidence chunks.
+An unsupported FIFO must leave the source and ledger intact with no staging.
+Require a manifest readback from the promoted destination before the acquisition returns admitted.
+Check that closing admitted scan cursors releases their filesystem descriptors immediately.
+Exercise the descriptor-limit fixture through the real CLI. Require the initial refusal to preserve
+ledger bytes and leave staging absent. An interrupted promoted copy must settle at the same
+lower limit because recovery has fewer open handles.
+Interrupt after the durable copy intent and before the first source seal. Let an ordinary read
+advance the fixture access time and require the same candidate and original sealed hash on retry.
+Run the changed-content case and require the original ledger bytes with staging absent.
 
 For publisher protocol changes, also follow [control publication](../../control-publication/SKILL.md)
 and run the local `publication-formal` profile from a clean committed checkout. Allow up to
 60 minutes for the profile, which runs the native contract suites in sequence.
-Read its nested models, compiled fault schedules, exact source bindings, actual public mutant
-failures, restored controls and child teardown. `model-only`, `bug` and `failed` are incomplete.
+Read its nested models, compiled fault schedules with ownership guards active, exact source
+bindings and child teardown. `model-only`, `bug` and `failed` are incomplete.
 Run seed proof separately. The publication runner checks the seed source binding for applicability.
 
 The public journey creates private generated candidates. Four large, complete synthetic

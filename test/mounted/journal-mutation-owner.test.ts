@@ -28,6 +28,45 @@ const preload = fileURLToPath(
   ),
 );
 
+test("existing-only ownership leaves the gate file and directory unchanged", async (t) => {
+  const stateRoot = await journalFixture(t, "existing ownership");
+  const journalPath = join(stateRoot, "journal.jsonl");
+  const ownership = join(stateRoot, "journal-ownership");
+  const target = { stateRoot, journalPath };
+  const existing = { ...target, existingOnly: true };
+
+  const missing = await withJournalMutationOwner(existing, async () =>
+    assert.fail("a missing gate must not admit a callback"),
+  );
+  assert.equal(missing.kind, "refused");
+  await assert.rejects(lstat(ownership), { code: "ENOENT" });
+  assert.deepEqual(
+    await withJournalMutationOwner(target, async () => "bootstrapped"),
+    { kind: "owned", value: "bootstrapped" },
+  );
+  const [name] = await readdir(ownership);
+  assert.ok(name && name.endsWith(".sqlite"));
+  const sidecar = join(ownership, name);
+  const snapshot = async (path: string) => {
+    const { ino, mode, size, mtimeNs, ctimeNs } = await lstat(path, {
+      bigint: true,
+    });
+    return { ino, mode, size, mtimeNs, ctimeNs };
+  };
+  const directoryBefore = await snapshot(ownership);
+  const sidecarBefore = await snapshot(sidecar);
+  assert.deepEqual(
+    await withJournalMutationOwner(existing, async () => {
+      assert.deepEqual(await readdir(ownership), [name]);
+      return "inspected";
+    }),
+    { kind: "owned", value: "inspected" },
+  );
+  assert.deepEqual(await snapshot(ownership), directoryBefore);
+  assert.deepEqual(await snapshot(sidecar), sidecarBefore);
+  assert.deepEqual(await readdir(ownership), [name]);
+});
+
 test("same-process busy close preserves the owner against another process and another journal remains independent", async (t) => {
   const root = await journalFixture(t, "same-process");
   const journalPath = join(root, "journals", "one.jsonl");
@@ -45,7 +84,7 @@ test("same-process busy close preserves the owner against another process and an
     assert.equal(
       (
         await withJournalMutationOwner(
-          { stateRoot: root, journalPath },
+          { stateRoot: root, journalPath, existingOnly: true },
           async () => assert.fail("busy callback"),
         )
       ).kind,

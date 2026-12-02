@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export async function verifySourceMap({ root, mapping }) {
+export async function verifySourceMap({
+  root,
+  mapping,
+  readSource = (path) => readFile(join(root, path)),
+}) {
   let references = 0;
   async function visit(value) {
     if (value === null || typeof value !== "object") return;
@@ -12,7 +16,7 @@ export async function verifySourceMap({ root, mapping }) {
       typeof value.symbol === "string" &&
       "sha256" in value
     ) {
-      const bytes = await readFile(join(root, value.path));
+      const bytes = await readSource(value.path);
       assert.equal(
         createHash("sha256").update(bytes).digest("hex"),
         value.sha256,

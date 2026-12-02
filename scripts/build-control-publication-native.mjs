@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdirSync, realpathSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,6 +87,7 @@ const flags = [
   "-Wall",
   "-Wextra",
   "-Werror",
+  "-Wno-deprecated-declarations",
   "-shared",
   "-undefined",
   "dynamic_lookup",
@@ -94,20 +102,54 @@ if (fixture !== undefined) {
     `-DAOS_PUBLICATION_FIXTURE_SYNC_HOME=${JSON.stringify(join(dirname(fixture), "account"))}`,
   );
 }
-flags.push(
-  ...["filesystem.cc", "exclusions.cc", "binding.cc"].map((name) =>
-    join(source, name),
-  ),
-  "-o",
-  output,
-);
-const result = spawnSync("xcrun", flags, {
-  cwd: root,
-  encoding: "utf8",
-  timeout: 120000,
-});
-if (result.status !== 0)
-  throw new Error(
-    result.error?.message ?? result.stderr ?? "Native build failed.",
+const scanTemporary = mkdtempSync(join(tmpdir(), "academic-os-native-core-"));
+try {
+  const scanObject = join(scanTemporary, "scan-core.o");
+  const scanBuild = spawnSync(
+    "xcrun",
+    [
+      "clang",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wno-deprecated-declarations",
+      "-c",
+      join(root, "src/migration/native-inventory/native/scan-core.c"),
+      "-o",
+      scanObject,
+    ],
+    { cwd: root, encoding: "utf8", timeout: 120000 },
   );
+  if (scanBuild.status !== 0)
+    throw new Error(
+      scanBuild.error?.message ??
+        scanBuild.stderr ??
+        "Shared scan core build failed.",
+    );
+  flags.push(
+    scanObject,
+    ...[
+      "filesystem.cc",
+      "exclusions.cc",
+      "source.cc",
+      "payload.cc",
+      "binding.cc",
+    ].map((name) => join(source, name)),
+    "-o",
+    output,
+  );
+  const result = spawnSync("xcrun", flags, {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  if (result.status !== 0)
+    throw new Error(
+      result.error?.message ?? result.stderr ?? "Native build failed.",
+    );
+} finally {
+  rmSync(scanTemporary, { recursive: true, force: true });
+}
 process.stdout.write(`${output}\n`);

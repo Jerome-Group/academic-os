@@ -797,21 +797,19 @@ export function reserveSuffix(
   const start = store.recordPosition(intent);
   const remainingRows =
     Number(reservation.eventCount) - (start < 0 ? 0 : history.length - start);
-  const spentBytes =
-    start < 0
-      ? 0
-      : history.slice(start).reduce(
-          (sum, row) =>
-            sum +
-            encodePublication({
-              schemaVersion: 1,
-              sequence: Number.MAX_SAFE_INTEGER,
-              previousEventByteSha256: "f".repeat(64),
-              record: row,
-            }).byteLength +
-            1,
-          0,
-        );
+  let spentBytes = 0;
+  let spentAllocation = 0;
+  if (start >= 0)
+    for (const record of history.from(start)) {
+      spentBytes +=
+        encodePublication({
+          schemaVersion: 1,
+          sequence: Number.MAX_SAFE_INTEGER,
+          previousEventByteSha256: "f".repeat(64),
+          record,
+        }).byteLength + 1;
+      spentAllocation += unsharedAllocation(record);
+    }
   const remainingBytes = Number(reservation.ledgerBytes) - spentBytes;
   if (
     !Number.isSafeInteger(remainingBytes) ||
@@ -822,13 +820,7 @@ export function reserveSuffix(
       "durability-unavailable",
       "The frozen native recovery suffix is exhausted.",
     );
-  const remainingAllocation =
-    nativePlanAllocation(intent) -
-    (start < 0
-      ? 0
-      : history
-          .slice(start)
-          .reduce((sum, row) => sum + unsharedAllocation(row), 0));
+  const remainingAllocation = nativePlanAllocation(intent) - spentAllocation;
   store.reserveCompletion({
     bytes: remainingBytes,
     rows: remainingRows,

@@ -45,6 +45,8 @@ import {
   validateNativeReceipt,
   validatePublishInput,
 } from "./schema.js";
+export { createNativeSourceService } from "./native-source.js";
+export type { NativeSourceService } from "./native-source.js";
 
 export { maximumFileBytes as maximumPublicationFileBytes } from "./limits.js";
 export { publicationRelease as currentPublicationRelease } from "./release.js";

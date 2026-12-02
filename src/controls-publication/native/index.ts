@@ -2,6 +2,22 @@ import { createRequire } from "node:module";
 import type { NativeResult, PublicationNative } from "../native-contract.js";
 
 const methods = [
+  "acquisitionHeadroomSync",
+  "expireReadOwnerSync",
+  "openAdmittedSourceSync",
+  "bindSourceSync",
+  "createPayloadExclusiveSync",
+  "openPayloadSync",
+  "observePayloadSync",
+  "copyDataSync",
+  "createAliasSync",
+  "restoreMetadataEpochSync",
+  "beginScanSync",
+  "readScanWindowSync",
+  "closeScanSync",
+  "closeSourceSync",
+  "closePayloadSync",
+  "payloadBarrierSync",
   "resolveAccountAnchor",
   "component",
   "componentBytes",

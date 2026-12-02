@@ -22,6 +22,17 @@ const publicationCliArguments = {
   "inspect-candidate":
     "--candidate <candidate-id> [--generation <generation-id>]",
 };
+const nativeSourceCommands = {
+  "create-native-source": "--request <request-id> --source-key <source-key>",
+  "retry-native-source": "--request <request-id>",
+  "inspect-native-source":
+    "(--request <request-id> | --candidate <candidate-id>)",
+};
+const nativeSourceTools = {
+  controls_create_native_source: "create-native-source",
+  controls_retry_native_source: "retry-native-source",
+  controls_inspect_native_source: "inspect-native-source",
+} satisfies Record<string, keyof typeof nativeSourceCommands>;
 
 export interface Capability {
   id: string;
@@ -39,6 +50,65 @@ export interface Capability {
   result: string;
   usage?: string[];
   options?: Record<string, string>;
+}
+
+function nativeSourceCapability(
+  operation: keyof typeof nativeSourceCommands,
+  endpoint: Pick<
+    Capability,
+    "id" | "surface" | "invocation" | "implementation" | "usage"
+  >,
+): Capability {
+  const inspect = operation === "inspect-native-source";
+  const retry = operation === "retry-native-source";
+  const sourcePrerequisites = retry
+    ? [
+        "active host deployment, source-slot policy and copy headroom for unsettled retries only",
+      ]
+    : [
+        "physically claimed host deployment and private source-slot policy",
+        "current open-file and filesystem headroom for the native copy",
+      ];
+  return {
+    ...endpoint,
+    prerequisites: [
+      replayAccountingPrerequisite,
+      "supported Darwin host and private local account anchor",
+      ...(inspect ? [] : sourcePrerequisites),
+    ],
+    reads: inspect
+      ? ["retained native request or candidate and physically owned evidence"]
+      : [
+          "installed source-slot policy, private source and retained acquisition evidence",
+          "current descriptor limits and available blocks on the held destination and ledger filesystems",
+        ],
+    writes: inspect
+      ? []
+      : [
+          "private native copy, preservation evidence, receipt and publication ledger",
+        ],
+    riskFlags: [
+      inspect ? "read-owned-native-source" : "writes-private-native-source",
+    ],
+    preview: null,
+    tests: [
+      "test/controls-publication/native-source.test.ts",
+      "test/controls-publication/native.test.ts",
+      "test/controls-publication/publication-journey.test.ts",
+    ],
+    status: "supported",
+    health: "not-observed",
+    result:
+      (endpoint.surface === "mcp"
+        ? "MCP content text contains the strict result. isError marks refusal or recovery. "
+        : "") +
+      (inspect
+        ? "Reports an absent, pending or immutable source-only candidate."
+        : "Returns an immutable migration-source receipt or explicit refusal or recovery.") +
+      (retry
+        ? " A durable intent can recover an access-time-only change before the first source seal. A settled retry reads the owned receipt without reopening the source policy or allocating a new attempt."
+        : ""),
+  };
 }
 
 function cli(
@@ -296,7 +366,7 @@ export const cliCapabilities: Capability[] = [
       ],
       writes:
         operation === "inspect-candidate"
-          ? ["existing SQLite lock-coordination metadata only"]
+          ? []
           : [
               "private generated candidates, immutable generations, retained bytes, publication ledger and receipts",
             ],
@@ -324,6 +394,19 @@ export const cliCapabilities: Capability[] = [
         "Generated candidates only. Complete module-data graph or explicit refusal/recovery. Other workflows, migration and conformance remain not-implemented. No arbitrary target admission.",
     }),
   ),
+  ...Object.keys(nativeSourceCommands).map((key) => {
+    const operation = key as keyof typeof nativeSourceCommands;
+    const arguments_ = nativeSourceCommands[operation];
+    return nativeSourceCapability(operation, {
+      id: `controls ${operation}`,
+      surface: "cli",
+      invocation: `node dist/src/cli.js controls ${operation} ${arguments_} --json`,
+      usage: [
+        `Usage: academic-os controls ${operation} ${arguments_} [--json]`,
+      ],
+      implementation: "src/controls-publication/command.ts",
+    });
+  }),
   {
     ...cli("module validate", [], [], null, [
       "test/controls/module-data.test.ts",
@@ -1286,7 +1369,7 @@ export function capabilityIndex() {
       status: "supported",
       health: "not-observed",
       result:
-        "Registered-deployment coverage and cooperating private-input permission only. Native payload copying and source admission remain unavailable.",
+        "Establishes registered-deployment coverage and private source read permission.",
     });
   actions.push({
     id: "controls publication standalone",
@@ -1309,13 +1392,27 @@ export function capabilityIndex() {
     tests: [
       "test/controls-publication/standalone-package.test.ts",
       "test/controls-publication/publication-journey.test.ts",
+      "test/controls-publication/packaged-policy.test.ts",
     ],
     status: "supported",
     health: "not-observed",
     result:
       "Standalone CLI with the host release identity and production addon. Package creation loads no publication authority or Module target.",
   });
-  for (const tool of createPublicationTools())
+  for (const tool of createPublicationTools()) {
+    const nativeOperation =
+      nativeSourceTools[tool.name as keyof typeof nativeSourceTools];
+    if (nativeOperation) {
+      actions.push(
+        nativeSourceCapability(nativeOperation, {
+          id: tool.name,
+          surface: "mcp",
+          invocation: `tools/call ${tool.name}`,
+          implementation: "src/controls-publication/tools.ts",
+        }),
+      );
+      continue;
+    }
     actions.push({
       id: tool.name,
       surface: "mcp",
@@ -1331,7 +1428,7 @@ export function capabilityIndex() {
       ],
       writes:
         tool.name === "controls_inspect_candidate"
-          ? ["existing SQLite lock-coordination metadata only"]
+          ? []
           : ["private generated candidate publication data and ledger"],
       riskFlags: ["generated-candidates-only"],
       preview: null,
@@ -1348,6 +1445,7 @@ export function capabilityIndex() {
       result:
         "MCP content text contains the strict generated result schema; isError marks refusal or recovery. Complete graph and immutable evidence or explicit refusal/recovery. No historical or live target admission.",
     });
+  }
   actions.push({
     id: "module_verification_compile",
     surface: "mcp",
@@ -1827,7 +1925,7 @@ export function capabilityIndex() {
       health: "not-observed",
       result:
         profile === "publication-formal"
-          ? "Local bounded source-bound generated control publisher model, compiled fault schedules, exact byte readbacks and eight behavioral mutants with restored controls. Native account/kernel/syscall behavior remains a runtime premise. Local only; no live admission or whole-system proof."
+          ? "Local bounded publication and native admission models with expected abstract counterexamples, guarded compiled fault schedules and exact byte readbacks. Native account and filesystem behavior remain runtime premises."
           : profile === "formal"
             ? "Local source-bound guarded seed, journal, repair and curation execution. Bounded models require expected counterexamples. Compiled schedules check contention, interruption, refusal and exact readback. Same-host canonical-state assumptions apply."
             : profile === "coverage"

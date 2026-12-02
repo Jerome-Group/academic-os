@@ -11,7 +11,7 @@
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "99277507508463ed402bfd1400304ddc32cdc5a9",
-    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
+    "src/capabilities/catalog.ts": "67738bcd81a45189287200a34d790f5824dd4a12",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -183,7 +183,7 @@
     "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
     "classification": "Context transition accepts either supported head and requires the same exact current generation, records, archives and readback before returning an unadmitted check.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/controls/read-controls.ts": "3a1d195b2cc9e535d8f21b783426d02d3f6cc990",
       "src/controls/schema-registry.ts": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5",
       "src/migration/context-review/context-transition-graph.ts": "2e8f98b01fb65a1d8049a6f482511b20627f474b",
@@ -191,7 +191,7 @@
       "test/migration/context-preview-cli.test.ts": "6e3cd6342954394d1ee9dd32ca0143092c8cdd34"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
       "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
       "src/controls/read-controls.ts": "9c4ec7edaa004e04b366cea964dedde4671a161b",
@@ -217,11 +217,11 @@
     "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
     "classification": "The new migration dispatch and discovery entries expose historical Preferences without changing record entry points or authority.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a"
     },
     "evidenceSha256": {
@@ -234,10 +234,10 @@
     "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
     "classification": "The controller action now offers an exact shared Preferences join. The existing Context, migration record and selector paths retain their code.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
@@ -267,7 +267,7 @@
     "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
     "classification": "The configured Context lifecycle retains its prior entry points. Archived qualification compares the complete archived Definition to the detached Definition, including the offering, with Contract version normalization. Exact archive custody and independently retained review then bind unadmitted Terms and Decisions with their original statuses.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/commands/migration-preview-context-command.ts": "18856d4662d8f9e42b31c025d4d7f0dc0def77b1",
       "test/migration/context-preview-cli.test.ts": "4e13c1120f5b7d67fe3f697b954073f8d82078ba"
     },
@@ -278,7 +278,7 @@
       ".agents/skills/module-record-migration/archived-context-ignore-proposal.cfg": "ab2f1626c2581d75a48d939e1c956fa3fa63f635",
       ".agents/skills/module-record-migration/archived-context-view.mjs": "a7809c91234ac3c1b6c29d4100f6090ec546d7df",
       ".agents/skills/module-record-migration/archived-context.cfg": "6c5a56932086989263bbafb3b8e4626704089cd5",
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/commands/migration-preview-context-command.ts": "4fe606c8a83a1ec266fd0f3bf381f711c2c5a700",
       "src/migration/context-review/qualify-historical-context.ts": "cf7493bd3ee6beb92c02240e75490f9b558c5ea7",
       "test/migration/context-preview-cli.test.ts": "9a8b239322a043fbf114bbf1173a018034832e94"
@@ -297,10 +297,10 @@
     "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
     "classification": "The discovery change describes a generation publication mode for generated candidates. Migration source, authority and workflow are unchanged.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",

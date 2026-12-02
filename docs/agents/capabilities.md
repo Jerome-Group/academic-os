@@ -28,7 +28,7 @@ records the local execution boundary.
 
 The `formal` profile runs bounded seed ownership models and current guarded seed, repair,
 journal and Curation schedules. It verifies exact source, private fault fixtures, repeat and readback.
-The local `publication-formal` profile runs the separate source-bound publisher model, compiled fault schedules and eight real source mutants with restored controls.
+The local `publication-formal` profile runs the source-bound publisher and native admission models, expected abstract counterexamples and compiled fault schedules with the ownership guards active.
 Use `.agents/skills/control-publication/SKILL.md` and retain its nested raw evidence. A `bug` or `model-only` outcome does not pass the gate.
 It requires Java 21, the pinned TLC jar or download access, a clean Git checkout and the exact covered source bytes recorded by the formal skill.
 The `full` profile includes the seed ownership verification. Expected syscall-race and concurrent-writer counterexamples remain product limits.

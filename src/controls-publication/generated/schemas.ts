@@ -581,6 +581,14 @@ export const publicationSchemas = [
           kind: { const: "native-copy-intent" },
           scope: { $ref: "#/definitions/Scope" },
           source: { $ref: "#/definitions/SourceBinding" },
+          sourceAccessTimesBase64: {
+            description:
+              "One big-endian signed 64-bit second and unsigned 32-bit nanosecond pair per original membership ordinal.",
+            type: "string",
+            minLength: 16,
+            maxLength: 8388608,
+            pattern: "^[A-Za-z0-9+/]+$",
+          },
           plan: { $ref: "#/definitions/PlannedEvidence" },
           reservation: { $ref: "#/definitions/Reservation" },
           releaseDigest: { $ref: "#/definitions/Digest" },
@@ -830,6 +838,12 @@ export const publicationSchemas = [
           metadataIntentDigest: { $ref: "#/definitions/Digest" },
           readback: { $ref: "#/definitions/Identity" },
           representationDigest: { $ref: "#/definitions/Digest" },
+          setterObservations: {
+            type: "string",
+            minLength: 96,
+            maxLength: 6204832,
+            pattern: "^[A-Za-z0-9+/]+={0,2}$",
+          },
         },
         required: [
           "schemaVersion",
@@ -839,6 +853,7 @@ export const publicationSchemas = [
           "metadataIntentDigest",
           "readback",
           "representationDigest",
+          "setterObservations",
         ],
         additionalProperties: false,
       },
@@ -1757,12 +1772,15 @@ export const publicationSchemas = [
               "metadata-copy",
               "raw-xattr-set",
               "raw-xattr-remove",
+              "provenance-set",
+              "provenance-remove",
               "chown",
               "chmod",
               "futimens",
               "birthtime",
               "flags",
               "object-sync",
+              "recovered-object-sync",
             ],
           },
           returnCode: {
@@ -2249,6 +2267,28 @@ export const publicationSchemas = [
         ],
         additionalProperties: false,
       },
+      OwnerFailure: {
+        type: "object",
+        properties: {
+          kind: { const: "owner-failure" },
+          failure: { $ref: "#/definitions/HostFailure" },
+        },
+        required: ["kind", "failure"],
+        additionalProperties: false,
+      },
+      AcquisitionResult: {
+        oneOf: [
+          { $ref: "#/definitions/Result" },
+          { $ref: "#/definitions/OwnerFailure" },
+        ],
+      },
+      AcquisitionInspectResult: {
+        oneOf: [
+          { $ref: "#/definitions/InspectResult" },
+          { $ref: "#/definitions/Refused" },
+          { $ref: "#/definitions/OwnerFailure" },
+        ],
+      },
     },
     anyOf: [
       { $ref: "#/definitions/Record" },
@@ -2275,6 +2315,8 @@ export const publicationSchemas = [
       { $ref: "#/definitions/HostRegistration" },
       { $ref: "#/definitions/HostPolicyResult" },
       { $ref: "#/definitions/HostRegistrationResult" },
+      { $ref: "#/definitions/AcquisitionResult" },
+      { $ref: "#/definitions/AcquisitionInspectResult" },
     ],
   },
   {

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <deque>
+#include <limits>
 #include <set>
 
 namespace publication {
@@ -79,8 +80,20 @@ ForbiddenStorage sidecarStorage(const std::shared_ptr<Anchor>& anchor) {
   }
   return result;
 }
-PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenStorage& forbidden, unsigned depth = 0);
-std::string aliasDestination(const std::string& path, const ForbiddenStorage& forbidden, unsigned depth) {
+struct TraversalDescriptors {
+  size_t limit = std::numeric_limits<size_t>::max();
+  size_t peak = 0;
+  void observe(size_t live) {
+    if (live > limit) fail("identity-changed");
+    peak = std::max(peak, live);
+  }
+};
+PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenStorage& forbidden,
+                      TraversalDescriptors& descriptors, unsigned depth = 0,
+                      size_t outerDescriptors = 0);
+std::string aliasDestination(const std::string& path, const ForbiddenStorage& forbidden,
+                             TraversalDescriptors& descriptors, unsigned depth,
+                             size_t outerDescriptors) {
   CFURLRef file = CFURLCreateFromFileSystemRepresentation(nullptr, reinterpret_cast<const UInt8*>(path.data()), path.size(), false);
   if (!file) fail("unsupported-host");
   CFErrorRef error = nullptr;
@@ -98,7 +111,8 @@ std::string aliasDestination(const std::string& path, const ForbiddenStorage& fo
   bool pathOkay = storedPath && CFGetTypeID(storedPath) == CFStringGetTypeID() && CFStringGetFileSystemRepresentation(static_cast<CFStringRef>(storedPath), reinterpret_cast<char*>(raw), sizeof raw);
   if (storedPath) CFRelease(storedPath);
   if (!pathOkay) fail("unsupported-host");
-  auto target = snapshot(reinterpret_cast<const char*>(raw), false, forbidden, depth);
+  auto target = snapshot(reinterpret_cast<const char*>(raw), false, forbidden,
+                         descriptors, depth, outerDescriptors);
   CFURLRef targetURL = CFURLCreateFromFileSystemRepresentation(nullptr, reinterpret_cast<const UInt8*>(target.resolved.data()), target.resolved.size(), true);
   if (!targetURL) fail("unsupported-host");
   auto ownedURL = std::unique_ptr<const __CFURL, decltype(&CFRelease)>(targetURL, CFRelease);
@@ -114,13 +128,16 @@ std::string aliasDestination(const std::string& path, const ForbiddenStorage& fo
   }
   return target.resolved;
 }
-PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenStorage& forbidden, unsigned depth) {
+PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenStorage& forbidden,
+                      TraversalDescriptors& descriptors, unsigned depth,
+                      size_t outerDescriptors) {
   if (path.empty() || path.front() != '/' || path.size() >= PATH_MAX || path.find('\0') != std::string::npos) fail("unsafe-ancestry");
   PathSnapshot result;
   result.path = path; result.optional = optional;
   auto pending = parts(path);
   std::vector<std::shared_ptr<Descriptor>> chain;
   auto reset = [&] {
+    descriptors.observe(outerDescriptors + chain.size() + 1);
     int fd = open("/", O_RDONLY | O_NOFOLLOW | O_DIRECTORY | O_CLOEXEC);
     syscallResult(fd);
     chain.clear(); chain.push_back(std::make_shared<Descriptor>(fd));
@@ -173,7 +190,9 @@ PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenSto
       struct { uint32_t length; uint8_t finder[32]; } information = {};
       syscallResult(getattrlistat(parent, name.c_str(), &attributes, &information, sizeof information, FSOPT_NOFOLLOW));
       if (information.length != sizeof information || !(information.finder[8] & 0x80) || before.st_size <= 0) fail("unsupported-host");
-      std::string target = aliasDestination(descriptorPath(parent) + "/" + name, forbidden, depth + links);
+      std::string target = aliasDestination(descriptorPath(parent) + "/" + name, forbidden,
+                                            descriptors, depth + links,
+                                            outerDescriptors + chain.size());
       struct stat after;
       syscallResult(fstatat(parent, name.c_str(), &after, AT_SYMLINK_NOFOLLOW));
       if (before.st_dev != after.st_dev || before.st_ino != after.st_ino || before.st_mtimespec.tv_sec != after.st_mtimespec.tv_sec || before.st_mtimespec.tv_nsec != after.st_mtimespec.tv_nsec) fail("identity-changed");
@@ -185,6 +204,7 @@ PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenSto
       continue;
     }
     if (!S_ISDIR(before.st_mode)) fail("unsupported-host");
+    descriptors.observe(outerDescriptors + chain.size() + 1);
     int fd = openat(parent, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     syscallResult(fd);
     auto entry = std::make_shared<Descriptor>(fd);
@@ -199,10 +219,12 @@ PathSnapshot snapshot(const std::string& path, bool optional, const ForbiddenSto
   result.signature += "resolved:" + identityText(result.ancestry.back());
   return result;
 }
-std::string cloudChildren(const std::string& home, const ForbiddenStorage& forbidden) {
-  auto cloud = snapshot(home + "/Library/CloudStorage", true, forbidden);
+std::string cloudChildren(const std::string& home, const ForbiddenStorage& forbidden,
+                          TraversalDescriptors& descriptors) {
+  auto cloud = snapshot(home + "/Library/CloudStorage", true, forbidden, descriptors);
   if (cloud.absent) return "absent";
   std::string path = home + "/Library/CloudStorage";
+  descriptors.observe(1);
   int fd = open(path.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
   syscallResult(fd);
   if (!(physicalIdentityFd(fd) == cloud.ancestry.back())) { ::close(fd); fail("identity-changed"); }
@@ -378,22 +400,38 @@ std::shared_ptr<Exclusions> observeExclusions(const std::shared_ptr<Anchor>& anc
   if (required.empty() || required.size() > 64) fail("unsafe-ancestry");
   auto result = std::make_shared<Exclusions>();
   auto forbidden = sidecarStorage(anchor);
-  for (const auto& path : required) result->paths.push_back(snapshot(path, false, forbidden));
+  TraversalDescriptors descriptors;
+  for (const auto& path : required)
+    result->paths.push_back(snapshot(path, false, forbidden, descriptors));
   const char* known[] = {"/Library/CloudStorage", "/Library/Mobile Documents", "/Dropbox", "/OneDrive", "/Google Drive", "/Box Sync", "/iCloud Drive"};
-  for (auto suffix : known) result->paths.push_back(snapshot(anchor->syncHome + suffix, true, forbidden));
-  result->cloudChildren = cloudChildren(anchor->syncHome, forbidden);
+  for (auto suffix : known)
+    result->paths.push_back(snapshot(anchor->syncHome + suffix, true, forbidden, descriptors));
+  result->cloudChildren = cloudChildren(anchor->syncHome, forbidden, descriptors);
+  result->traversalDescriptors = descriptors.peak;
   nonoverlap(anchor, *result);
   anchor->exclusions = result;
   return result;
 }
+int openPolicySource(const std::shared_ptr<Anchor>& anchor, size_t index) {
+  guard(anchor->directory); recheckExclusions(anchor);
+  if (index >= anchor->policyRoots.size() || index % 2 != 1) fail("unsafe-ancestry");
+  const auto& retained = anchor->policyRoots[index];
+  int fd;
+  auto fresh = policyPath(anchor, retained.path, false, &fd, retained.privateEnclosure);
+  Descriptor temporary(fd);
+  if (fresh.signature != retained.signature) fail("identity-changed");
+  sourceNonoverlap(anchor, fresh);
+  int result = dup(fd); syscallResult(result); return result;
+}
 void recheckExclusions(const std::shared_ptr<Anchor>& anchor) {
   if (!anchor->exclusions) fail("unsafe-ancestry");
   auto forbidden = sidecarStorage(anchor);
+  TraversalDescriptors descriptors{anchor->exclusions->traversalDescriptors};
   for (const auto& path : anchor->exclusions->paths) {
-    auto fresh = snapshot(path.path, path.optional, forbidden);
+    auto fresh = snapshot(path.path, path.optional, forbidden, descriptors);
     if (fresh.signature != path.signature || fresh.absent != path.absent) fail("identity-changed");
   }
-  if (cloudChildren(anchor->syncHome, forbidden) != anchor->exclusions->cloudChildren) fail("identity-changed");
+  if (cloudChildren(anchor->syncHome, forbidden, descriptors) != anchor->exclusions->cloudChildren) fail("identity-changed");
   nonoverlap(anchor, *anchor->exclusions);
   for (const auto& file : anchor->deploymentFiles) {
     auto fresh = readDeploymentFile(anchor, file.path.path, false);

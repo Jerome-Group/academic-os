@@ -15,6 +15,11 @@ import {
   sha256,
 } from "../../src/controls-publication/codec.js";
 import {
+  NativeLedgerReferences,
+  nativeBridgeReferenceAllocation,
+  nativeBridgeWrapperAllocation,
+} from "../../src/controls-publication/native-bridge-replay.js";
+import {
   maximumReplayAllocation,
   ReplayAllocation,
   requireReplayAccountingProfile,
@@ -28,6 +33,40 @@ import { fixture } from "./native-policy-fixture.js";
 import { publicationFixture } from "./fixtures.js";
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
+
+it("retains exact wide ledger offsets and digests across bounded reference blocks", () => {
+  const charges: number[] = [];
+  const references = new NativeLedgerReferences((bytes) => charges.push(bytes));
+  const expected = Array.from({ length: 17 }, (_, index) => ({
+    position: Number.MAX_SAFE_INTEGER - 1024 + index,
+    length: 1000 + index,
+    eventSha256: sha256(Buffer.from(`event-${index}`)),
+    recordSha256: sha256(Buffer.from(`record-${index}`)),
+  }));
+  for (const [index, row] of expected.entries())
+    assert.equal(
+      references.retain(
+        row.position,
+        row.length,
+        row.eventSha256,
+        row.recordSha256,
+      ),
+      index,
+    );
+  for (const [index, row] of expected.entries()) {
+    assert.deepEqual(references.get(index), row);
+    assert.equal(references.recordDigest(index), row.recordSha256);
+  }
+  assert.equal(charges.length, 2);
+  assert.ok(
+    charges.every(
+      (bytes) =>
+        bytes + nativeBridgeWrapperAllocation <=
+        nativeBridgeReferenceAllocation,
+    ),
+  );
+  assert.throws(() => references.get(17), /no retained slot/u);
+});
 
 function create(f: Fixture, requestId: string) {
   return f.command([

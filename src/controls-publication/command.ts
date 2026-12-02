@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { createPublicationService } from "./index.js";
+import {
+  createPublicationService,
+  createNativeSourceService,
+} from "./index.js";
 
 export async function runControlsPublicationCommand(
   arguments_: string[],
@@ -20,6 +23,7 @@ export async function runControlsPublicationCommand(
       generation: { type: "string" },
       "expect-absent": { type: "boolean" },
       "expected-head": { type: "string" },
+      "source-key": { type: "string" },
     },
   });
   const permitted =
@@ -36,7 +40,13 @@ export async function runControlsPublicationCommand(
           ]
         : operation === "inspect-candidate"
           ? ["json", "candidate", "generation"]
-          : [];
+          : operation === "create-native-source"
+            ? ["json", "request", "source-key"]
+            : operation === "retry-native-source"
+              ? ["json", "request"]
+              : operation === "inspect-native-source"
+                ? ["json", "request", "candidate"]
+                : [];
   if (
     !permitted.length ||
     Object.keys(values).some((key) => !permitted.includes(key))
@@ -45,6 +55,47 @@ export async function runControlsPublicationCommand(
   function required(value: string | undefined, name: string): string {
     if (!value) throw new Error(`Missing --${name}.`);
     return value;
+  }
+  if (
+    [
+      "create-native-source",
+      "retry-native-source",
+      "inspect-native-source",
+    ].includes(operation ?? "")
+  ) {
+    const native = createNativeSourceService();
+    const report =
+      operation === "create-native-source"
+        ? await native.create({
+            requestId: required(values.request, "request"),
+            sourceKey: required(values["source-key"], "source-key"),
+            expectedBinding: null,
+          })
+        : operation === "retry-native-source"
+          ? await native.retry({
+              requestId: required(values.request, "request"),
+            })
+          : values.request !== undefined && values.candidate === undefined
+            ? await native.inspect({
+                kind: "request",
+                requestId: values.request,
+              })
+            : values.candidate !== undefined && values.request === undefined
+              ? await native.inspect({
+                  kind: "candidate",
+                  candidateId: values.candidate,
+                })
+              : {
+                  kind: "refused",
+                  code: "invalid-input",
+                  evidence: [
+                    "Supply exactly one --request or --candidate selector.",
+                  ],
+                };
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    if (["refused", "recovery-required", "owner-failure"].includes(report.kind))
+      process.exitCode = 2;
+    return;
   }
   const source =
     operation === "create-generated-candidate"

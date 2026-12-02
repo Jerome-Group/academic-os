@@ -1,0 +1,28 @@
+---
+title: "Native receipt staging and settlement"
+---
+stateDiagram-v2
+  s0: A receipt slot is reserved
+  s1: A receipt staging file exists
+  s2: The staging file is owned
+  s3: An unclaimed file is retained
+  s4: The receipt reached its final name
+  s5: Final receipt identity verified
+  s6: Final receipt awaits observation
+  s7: Receipt settled
+  s8: Matching foreign receipt at the final name
+  s9: Copy admitted
+  s10: Foreign receipt refused
+  [*] --> s0
+  s0 --> s1: create a new staging file
+  s1 --> s2: record exclusive ownership
+  s1 --> s3: stop before recording ownership
+  s2 --> s4: rename the owned receipt exclusively
+  s3 --> s0: choose the next reserved slot
+  s4 --> s5: check the exact final identity
+  s4 --> s6: stop after the rename
+  s5 --> s7: record receipt settlement
+  s6 --> s5: check the exact final identity
+  s6 --> s8: replace the receipt with matching bytes
+  s7 --> s9: return the admitted source
+  s8 --> s10: check the exact final identity

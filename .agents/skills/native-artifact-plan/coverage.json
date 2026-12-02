@@ -8,17 +8,17 @@
     "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
     "src/conformance/validate-curation-register.ts": "96f9322479687ec27e273a42f66f8511b712fbf7",
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
-    "src/controls-publication/index.ts": "4e7dfe621171475bedd846852cdd933b24ebf791",
+    "src/controls-publication/index.ts": "a8993e728023c9068921147977e01938b0b6568c",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
     "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
-    "src/controls-publication/schema.ts": "8ea68e9cf19ccd55e4ece59edba3c967eb5f1c14",
-    "src/controls-publication/schemas/native-source-contract-1.schema.json": "d4fa298dc3362d47c13c4a3f6b5f68b511a1260a",
+    "src/controls-publication/schema.ts": "41b6ace4e6e38a9a2a0bf7ba1ea1db0112f182c8",
+    "src/controls-publication/schemas/native-source-contract-1.schema.json": "677ab2eb039f9def93ad672054e77944af66b593",
     "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/migration/archived-controller-projections.ts": "8ca27e71e5f644da025450eeb23cad99db8ed738",
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
+    "src/capabilities/catalog.ts": "67738bcd81a45189287200a34d790f5824dd4a12",
     "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -80,12 +80,12 @@
     "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
     "classification": "The compiled schema catalog adds a reader schema and the command catalog changes reader descriptions. The guarded native planning and review ownership rules retain their prior behavior.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/controls/generated/schemas.ts": "0c11486ec98fdc74c733b7154880be4f1aff974e",
       "src/controls/schema-registry.ts": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/controls/generated/schemas.ts": "047bc07ec203bcc9508bbba6ded6cb4b2a65b85e",
       "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
       "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
@@ -100,7 +100,7 @@
     "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
     "classification": "The exact sealed shared pin yields versioned Preferences controls and binds the absent local overlay. Both archive projections retain independently sealed acceptance, supplied bytes, read-only authority and release checks.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
       "src/commands/migration-historical-controllers-command.ts": "ecaca0802f7b9718fe77f9a264fe6c857ca08194",
       "src/migration/historical-controller-projection.ts": "1493bcb133d3db7425012fbf8cbd8ed39a6651ee"
@@ -112,7 +112,7 @@
       ".agents/skills/native-artifact-plan/historical-preferences-view.mjs": "aea70840f1e98a3dbbb9643ad97e87914dde0498",
       ".agents/skills/native-artifact-plan/historical-preferences.cfg": "2e9bc9e2857cfeabde345aa6134bb799e7ce7af7",
       "seed-templates/70 Learning/templates/preferences.template.md": "f045d52d7b1856a8298c126324b857de271db448",
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/cli.ts": "17848a5d0a7b5aafc67e79d32a1e42bf0828e29a",
       "src/commands/guarded-historical-projection.ts": "ee6051401a0a7a977b96cd159faf108aa740467e",
       "src/commands/migration-historical-controllers-command.ts": "c08382f975fbd199b7946dd5c8328048846892b2",
@@ -137,13 +137,13 @@
     "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
     "classification": "One closed accepted archive packet qualifies both existing projections. The joined Evidence IDs each bind their exact retained bytes. Protected same-lineage replay and the existing seed pin guard confirm local overlay absence and the read-only result.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/commands/guarded-historical-projection.ts": "ee6051401a0a7a977b96cd159faf108aa740467e",
       "src/commands/migration-historical-controllers-command.ts": "c08382f975fbd199b7946dd5c8328048846892b2",
       "src/commands/migration-historical-preferences-command.ts": "8d40b73f6ed85d6f5af046a96da8de85426a64f5"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c",
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
       "src/commands/guarded-historical-projection.ts": "18555546cbe821e3af8d1368b38691f494758aaf",
       "src/commands/migration-historical-controllers-command.ts": "93e8a0d24c1654325bd9bd2d2597b95643c44766",
       "src/commands/migration-historical-preferences-command.ts": "014d578961c9acf0fdba6b3159563ea913b8f14d",
@@ -162,10 +162,10 @@
     "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
     "classification": "Context qualification consumes independently retained version 3 acceptance through the existing read-only archive reader. The existing controller and Preferences compiled tests cover compatibility.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
@@ -178,12 +178,12 @@
     "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
     "classification": "The generated bundle remains empty of native effects and retains the native kind and module-file Evidence refusals. The added mode reuses the publication owner without entering the native artifact plan.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703",
-      "src/controls-publication/index.ts": "7ed8eb50d2a4bae918431ee6a7c97d22539f5868"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
+      "src/controls-publication/index.ts": "a8993e728023c9068921147977e01938b0b6568c"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd",
-      "src/controls-publication/index.ts": "4e7dfe621171475bedd846852cdd933b24ebf791"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72",
+      "src/controls-publication/index.ts": "a8993e728023c9068921147977e01938b0b6568c"
     },
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",

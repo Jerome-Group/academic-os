@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/controls-publication/index.ts": "4e7dfe621171475bedd846852cdd933b24ebf791",
+    "src/controls-publication/index.ts": "a8993e728023c9068921147977e01938b0b6568c",
     "src/controls/activity-closeout.ts": "674a24c9ec23669dbf4127ef3ad649e7f1e9489b",
     "src/controls/activity-packets.ts": "0f212b968d5053c91622316cfd9e5ad138dd69af",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",
@@ -19,10 +19,10 @@
     "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
     "classification": "The shared publication entry point retains the existing Activity mutation and settlement path. Focused Activity and selected control tests cover compatibility.",
     "previousBindings": {
-      "src/controls-publication/index.ts": "7ed8eb50d2a4bae918431ee6a7c97d22539f5868"
+      "src/controls-publication/index.ts": "a8993e728023c9068921147977e01938b0b6568c"
     },
     "currentBindings": {
-      "src/controls-publication/index.ts": "4e7dfe621171475bedd846852cdd933b24ebf791"
+      "src/controls-publication/index.ts": "a8993e728023c9068921147977e01938b0b6568c"
     },
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",

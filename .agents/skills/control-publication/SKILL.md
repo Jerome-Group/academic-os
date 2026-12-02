@@ -109,3 +109,16 @@ Read `code-model-map.json` for the eleven source-bound properties and explicit r
 Native fixtures use the OS temporary directory. Set `TMPDIR`, `TMP` and `TEMP` to the same existing private directory on a supported local filesystem before building or running. Model outputs, logs and checker state may use a separate evidence parent. Never relax private-ancestry guards to accommodate an evidence volume. The runner retains fixture paths separately from model/log paths. Inspect SQLite sidecars through metadata only.
 
 Require the source-derived 49/70 native row vectors and all six added selector-move rows. Preserve the source-profile accounting premises and finite historical replay limit. Completed output retrieval is required only after supported history loads and physically verifies. Generated retries reserve the next complete path and retained obligations, without an invented attempt ceiling. Source identity, exact scope/metadata/bytes, dependency resolution, filesystem and process behavior remain runtime obligations. No acquisition, corpus preservation, total heap/RSS, infinite completion, power-loss or malicious-bootstrap theorem follows.
+
+## Initial generated Contract 9 publication
+
+Drive the [guarded generated genesis fixture](../verify/features/controls-publication.md#initial-generated-contract-9-publication).
+Compare physical selected and pinned bytes, exact cold retry and ledger invariance
+for refusals. Read the Contract 8 successor and original replay in the same owner.
+
+Run [GeneratedContract9Genesis.tla](GeneratedContract9Genesis.tla) with
+`generated-contract9-genesis.cfg` and `generated-contract9-genesis-view.mjs`.
+Compare [generated-contract9-genesis-chart.mmd](generated-contract9-genesis-chart.mmd).
+The omission controls exercise a selected predecessor and the wrong head schema.
+This model checks one decision with three observed and expected head states.
+The guarded fixture checks actual staging, settlement and cold replay.

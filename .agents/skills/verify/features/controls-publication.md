@@ -71,3 +71,18 @@ cooperative-writer assumptions remain runtime prerequisites. History retains O(h
 records and scanning work; streaming grants neither bounded lifetime memory nor reserved disk
 space. Unbounded repeated deaths can exhaust representable counters or disk and retain recovery
 uncertainty. This profile supplies no publisher formal theorem or independent product verdict.
+
+## Initial generated Contract 9 publication
+
+Supply a complete `urn:academic-os:publication-bundle:2` bundle with
+`schemaVersion: 2` to the existing `publish-generation` action with
+`--expect-absent` on an admitted generated candidate. Read the strict
+`module-head:2`, its exact `control-generation:2` and all 18 controls through
+the current and pinned package reader. Repeat the exact request from a fresh
+process and require the original receipt and unchanged ledger bytes.
+
+Use the compiled initial-generation fixture to exercise a selected expectation,
+occupied candidate, rebound request and a version-1 Contract 8 successor and
+replay. The two bundle versions admit generated controls and exact supplied
+retained dependencies. Native Source, Artifact and module-file Evidence
+admission require their own owned custody.

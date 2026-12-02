@@ -1,13 +1,14 @@
 import type { ModuleDataGeneration } from "../controls/generated/control-generation-2.js";
-import type { SupportedModuleData as ModuleDataControl } from "../controls/generated/supported-controls.js";
-import type { ModuleHead } from "../controls/generated/module-head-1.js";
 import type { ModuleIdentity } from "../controls/generated/module-identity-1.js";
+import type { SupportedModuleData as ModuleDataControl } from "../controls/generated/supported-controls.js";
+import type { CanonicalModuleHead } from "../controls/module-head.js";
 import {
   moduleHeadPath,
   readControls,
   safeRelativePath,
 } from "../controls/read-controls.js";
 import {
+  contract9HeadSchemaId,
   headSchemaId,
   identitySchemaId,
   moduleDataGenerationSchemaId,
@@ -15,7 +16,9 @@ import {
   validateSupportedModuleData,
 } from "../controls/schema-registry.js";
 import { digest, encodePublication, freezeBytes, thawBytes } from "./codec.js";
+import { refuse } from "./failure.js";
 import type {
+  ExpectedHead,
   ModuleAggregate,
   PlannedFile,
   PublicationBundle,
@@ -160,6 +163,17 @@ export function decodeBundle(
   return bundle;
 }
 
+export function requireGeneratedBundleExpectedHead(
+  bundle: PublicationBundle,
+  expected: ExpectedHead,
+): void {
+  if (bundle.schemaVersion === 2 && expected.kind !== "absent")
+    refuse(
+      "unsupported-effect",
+      "Initial Contract 9 publication requires an absent expected head.",
+    );
+}
+
 export function generationFiles(
   bundle: PublicationBundle,
   aggregate: ModuleAggregate,
@@ -184,19 +198,30 @@ export function generationFiles(
     coverage: "module-data",
   };
   const generationBytes = freezeBytes(encodePublication(generation));
-  const head: ModuleHead = {
-    $schema: headSchemaId,
-    schemaVersion: 1,
+  const selection = {
     module: aggregate.module,
     moduleCode: aggregate.moduleCode,
-    contractVersion: 8,
     generation: {
       file: `${root}/generation.json`,
       schema: moduleDataGenerationSchemaId,
       byteSha256: generationBytes.byteSha256,
       id: generationId,
     },
-  };
+  } as const;
+  const head: CanonicalModuleHead =
+    bundle.schemaVersion === 2
+      ? {
+          ...selection,
+          $schema: contract9HeadSchemaId,
+          schemaVersion: 2,
+          contractVersion: 9,
+        }
+      : {
+          ...selection,
+          $schema: headSchemaId,
+          schemaVersion: 1,
+          contractVersion: 8,
+        };
   const files: PlannedFile[] = [
     ...bundle.controls.map(
       (control): PlannedFile => ({

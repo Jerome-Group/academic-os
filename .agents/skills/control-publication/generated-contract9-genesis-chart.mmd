@@ -1,0 +1,12 @@
+---
+title: "Initial generated Contract 9 publication"
+---
+stateDiagram-v2
+  s0: Ready
+  s1: Bundle and head observed
+  s2: Publication refused
+  s3: Generation selected
+  [*] --> s0
+  s0 --> s1: Observe exact expected and owned heads
+  s1 --> s3: Select complete generation
+  s1 --> s2: Refuse request

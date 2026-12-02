@@ -34,7 +34,7 @@ export function createPublicationTools(
       name: "controls_publish_generation",
       title: "Publish complete generated Module controls",
       description:
-        "Publish an exact complete bundle to a generated candidate with an absent or digest expectation. Other workflows remain unavailable.",
+        "Publish a complete version 1 Contract 8 bundle, or an initial version 2 Contract 9 bundle with an absent expectation, to a generated candidate.",
       inputSchema: wireSchema("PublishWireInput"),
       async call(input) {
         if (!validatePublishInput(input)) return invalid();

@@ -3,6 +3,7 @@ import {
   decodeIdentity,
   generationFiles,
   moduleAggregate,
+  requireGeneratedBundleExpectedHead,
 } from "./bundle.js";
 import {
   bootstrapCatalog,
@@ -45,8 +46,8 @@ import {
   validatePublishInput,
 } from "./schema.js";
 
-export { publicationRelease as currentPublicationRelease } from "./release.js";
 export { maximumFileBytes as maximumPublicationFileBytes } from "./limits.js";
+export { publicationRelease as currentPublicationRelease } from "./release.js";
 
 export function readHistoricalSourceReceipt(bytes: Uint8Array) {
   return parseBytes(bytes, validateNativeReceipt);
@@ -139,13 +140,13 @@ export function createPublicationService(
         const aggregate = moduleAggregate(
           decodeIdentity(Buffer.from(identity.bytes.bytesBase64, "base64")),
         );
-        generationFiles(
-          decodeBundle(input.bundleBytes, aggregate),
-          aggregate,
-          "validation-only",
-        );
+        const bundle = decodeBundle(input.bundleBytes, aggregate);
+        requireGeneratedBundleExpectedHead(bundle, input.expectedHead);
+        generationFiles(bundle, aggregate, "validation-only");
       } catch (error) {
-        return invalid(error);
+        return error instanceof PublicationFailure
+          ? error.result
+          : invalid(error);
       }
       return withPublicationOwner<PublishResult>({
         mutate: true,

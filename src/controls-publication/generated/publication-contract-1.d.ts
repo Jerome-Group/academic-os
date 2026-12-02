@@ -64,6 +64,13 @@ export type DependencyBytes =
     };
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "PublicationBundle".
+ */
+export type PublicationBundle =
+  | Contract8PublicationBundle
+  | Contract9InitialPublicationBundle;
+/**
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
  * via the `definition` "CreateResult".
  */
 export type CreateResult =
@@ -522,11 +529,25 @@ export interface ControlBytes {
 }
 /**
  * This interface was referenced by `PublicationContract`'s JSON-Schema
- * via the `definition` "PublicationBundle".
+ * via the `definition` "Contract8PublicationBundle".
  */
-export interface PublicationBundle {
+export interface Contract8PublicationBundle {
   $schema: "urn:academic-os:publication-bundle:1";
   schemaVersion: 1;
+  controls: ControlBytes[];
+  dependencies: DependencyBytes[];
+  /**
+   * @maxItems 0
+   */
+  nativeArtifactEffects: never[];
+}
+/**
+ * This interface was referenced by `PublicationContract`'s JSON-Schema
+ * via the `definition` "Contract9InitialPublicationBundle".
+ */
+export interface Contract9InitialPublicationBundle {
+  $schema: "urn:academic-os:publication-bundle:2";
+  schemaVersion: 2;
   controls: ControlBytes[];
   dependencies: DependencyBytes[];
   /**

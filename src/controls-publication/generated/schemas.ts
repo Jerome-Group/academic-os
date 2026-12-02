@@ -2579,11 +2579,41 @@ export const publicationSchemas = [
         ],
       },
       PublicationBundle: {
+        oneOf: [
+          { $ref: "#/definitions/Contract8PublicationBundle" },
+          { $ref: "#/definitions/Contract9InitialPublicationBundle" },
+        ],
+      },
+      Contract8PublicationBundle: {
         type: "object",
         additionalProperties: false,
         properties: {
           $schema: { const: "urn:academic-os:publication-bundle:1" },
           schemaVersion: { const: 1 },
+          controls: {
+            type: "array",
+            items: { $ref: "#/definitions/ControlBytes" },
+          },
+          dependencies: {
+            type: "array",
+            items: { $ref: "#/definitions/DependencyBytes" },
+          },
+          nativeArtifactEffects: { type: "array", maxItems: 0, items: false },
+        },
+        required: [
+          "$schema",
+          "schemaVersion",
+          "controls",
+          "dependencies",
+          "nativeArtifactEffects",
+        ],
+      },
+      Contract9InitialPublicationBundle: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          $schema: { const: "urn:academic-os:publication-bundle:2" },
+          schemaVersion: { const: 2 },
           controls: {
             type: "array",
             items: { $ref: "#/definitions/ControlBytes" },

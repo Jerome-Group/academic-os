@@ -21,6 +21,7 @@ import {
   capabilityIndex,
 } from "../../src/capabilities/catalog.js";
 import {
+  FULL_CHECK_PROFILE_TIMEOUT_MS,
   verificationWorkflows,
   workflowTestFiles,
 } from "../../src/capabilities/checks.js";
@@ -353,6 +354,142 @@ it("keeps the full compiled rule check out of standalone Coverage", () => {
     .parse(JSON.parse(index.stdout));
   assert.deepEqual(profiles.coverage, ["rule-evidence:check"]);
   assert.ok(profiles.full.includes("rule-coverage:check"));
+});
+
+it("gives every Full stage its own deadline after a rule coverage timeout", async () => {
+  const fixture = await mkdtemp(join(tmpdir(), "academic-full-profile-"));
+  const installation = join(fixture, "installation");
+  const scripts = [
+    "controls:check",
+    "config:check",
+    "format:check",
+    "lint",
+    "build",
+    "cheatsheet-runtime:check",
+    "learn-runtime:check",
+    "rule-coverage:check",
+    "templates:check",
+    "seed-ownership:check",
+  ];
+  const timers = join(fixture, "timers.jsonl");
+  const ruleIndex = scripts.indexOf("rule-coverage:check");
+  const expectedTimeouts = [...scripts, "synthetic"].map((script) =>
+    script === "rule-coverage:check" || script === "seed-ownership:check"
+      ? 2_700_000
+      : 480_000,
+  );
+  try {
+    await cp("dist/src", join(installation, "dist/src"), { recursive: true });
+    await symlink(
+      join(process.cwd(), "node_modules"),
+      join(installation, "node_modules"),
+      "junction",
+    );
+    await writeFile(
+      join(installation, "package.json"),
+      JSON.stringify({
+        type: "module",
+        scripts: Object.fromEntries(
+          scripts.map((script) => [script, "node stage.mjs"]),
+        ),
+      }),
+    );
+    await writeFile(
+      join(installation, "stage.mjs"),
+      `if (process.env.AOS_TEST_FULL_RULE_TIMEOUT && process.env.npm_lifecycle_event === "rule-coverage:check")
+  setTimeout(() => {}, 60_000);
+`,
+    );
+    await mkdir(join(installation, "scripts"));
+    await writeFile(
+      join(installation, "scripts/synthetic-cheatsheet-journey.mjs"),
+      "process.exit(0);\n",
+    );
+    const timerProbe = join(installation, "timer-probe.mjs");
+    await writeFile(
+      timerProbe,
+      `import { appendFileSync } from "node:fs";
+const schedule = globalThis.setTimeout;
+const cancel = globalThis.clearTimeout;
+let stage = 0, elapsed = 0, ruleTimer;
+Object.defineProperty(performance, "now", { value: () => elapsed });
+globalThis.setTimeout = (callback, delay, ...args) => {
+  if (delay < 100_000) return schedule(callback, delay, ...args);
+  appendFileSync(${JSON.stringify(timers)}, String(delay) + "\\n");
+  if (stage++ !== ${ruleIndex}) return schedule(callback, delay, ...args);
+  ruleTimer = schedule(callback, process.env.AOS_TEST_FULL_RULE_TIMEOUT ? 1_200 : delay, ...args);
+  return ruleTimer;
+};
+globalThis.clearTimeout = (timer) => {
+  if (timer === ruleTimer) elapsed = 2_700_000;
+  cancel(timer);
+};
+`,
+    );
+    assert.equal(
+      FULL_CHECK_PROFILE_TIMEOUT_MS,
+      expectedTimeouts.reduce((total, delay) => total + delay, 0),
+    );
+    for (const ruleTimesOut of [true, false]) {
+      await writeFile(timers, "");
+      const environment: NodeJS.ProcessEnv = {
+        ...process.env,
+        AOS_TEST_FULL_RULE_TIMEOUT: ruleTimesOut ? "1" : "",
+      };
+      delete environment.NODE_TEST_CONTEXT;
+      const result = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          timerProbe,
+          join(installation, "dist/src/cli.js"),
+          "capabilities",
+          "check",
+          "--profile",
+          "full",
+          "--json",
+          "--log",
+          join(fixture, ruleTimesOut ? "timeout.json" : "retry.json"),
+        ],
+        {
+          cwd: installation,
+          env: environment,
+          encoding: "utf8",
+          timeout: 60_000,
+        },
+      );
+      assert.equal(
+        result.status,
+        ruleTimesOut ? 1 : 0,
+        result.stdout + result.stderr,
+      );
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.outcome, ruleTimesOut ? "failed" : "passed");
+      assert.deepEqual(
+        report.checks.map(
+          ({ action, outcome }: { action: string; outcome: string }) => [
+            action,
+            outcome,
+          ],
+        ),
+        [
+          ...scripts.map((script) => [
+            `npm run ${script}`,
+            ruleTimesOut && script === "rule-coverage:check"
+              ? "timed-out"
+              : "passed",
+          ]),
+          ["synthetic cheatsheet journey", "passed"],
+        ],
+      );
+      assert.deepEqual(
+        (await readFile(timers, "utf8")).trim().split("\n").map(Number),
+        expectedTimeouts,
+      );
+    }
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
 });
 
 for (const { profile, script, timeoutMs } of [

@@ -1,0 +1,12 @@
+---
+title: "Full verification stage deadlines"
+---
+stateDiagram-v2
+  s0: Rule coverage running
+  s1: Seed verification next
+  s2: Cheatsheet journey next
+  s3: Every window was available
+  [*] --> s0
+  s0 --> s1: rule coverage settles
+  s1 --> s2: give seed verification its window
+  s2 --> s3: give the cheatsheet journey its window

@@ -65,6 +65,20 @@ The model covers two evidence producers, one unrelated test, and sets of observe
 The compiled profile regression checks dispatch. The Coverage and Full command receipts
 check the real inventory and evidence, including the marker parser and rule registries.
 
+Run the compiled "gives every Full stage its own deadline" case. Require a real
+fixture timeout for rule coverage, the complete ordered check list after that
+timeout, full seed and cheatsheet windows, and an ordinary successful retry.
+The repair adapter's outer timeout adds its termination allowance to the sum
+of all full-profile stage budgets.
+
+Run [FullStageDeadlines.tla](FullStageDeadlines.tla) with `full-deadlines.cfg`.
+Compare [full-deadlines-chart.mmd](full-deadlines-chart.mmd). With
+`full-shared-deadline.cfg`, require starvation counterexamples for seed verification
+and the cheatsheet journey. The model represents one sequential run with a
+single unit of previously shared time. It abstracts the earlier short checks,
+child exit status, wall clock and process teardown. The compiled case measures
+the actual scheduled deadlines and supplies a controlled elapsed clock.
+
 ## Source and bounds
 
 `runWorkflowChecks` reads a monotonic deadline before each stage. `observeProcess` records

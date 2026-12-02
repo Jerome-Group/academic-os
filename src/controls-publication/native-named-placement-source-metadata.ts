@@ -1,9 +1,13 @@
 import { digest } from "./codec.js";
 import { refuse } from "./failure.js";
-import type { NamedPlacementIntent } from "./generated/native-named-placement-3.js";
+import type {
+  NamedPlacementIntent,
+  NamedPlacementSourceMetadata,
+} from "./generated/native-named-placement-3.js";
 import type { ManifestEntry } from "./generated/native-source-contract-1.js";
 import { readNamedPlacementOperations } from "./native-named-placement-contract.js";
 import {
+  metadataSubtreeEncoding,
   placementSourceLocations,
   singletonEncoding,
 } from "./native-named-placement-members.js";
@@ -48,6 +52,23 @@ export function namedPlacementSourceMetadata(entry: ManifestEntry) {
   } as const;
 }
 
+function signedMetadata(
+  metadata: Exclude<
+    ReturnType<typeof namedPlacementSourceMetadata>,
+    { kind: "unsupported" }
+  >,
+): NamedPlacementSourceMetadata {
+  if (metadata.kind === "ordinary") return metadata;
+  return {
+    kind: metadata.kind,
+    quarantine: {
+      byteLength: Number(metadata.quarantine.byteLength),
+      sha256: metadata.quarantine.sha256,
+    },
+    lastUse: { byteLength: 16, sha256: metadata.lastUse.sha256 },
+  };
+}
+
 export function readNamedPlacementSourceMetadata(
   store: PublicationStore,
   intent: NamedPlacementIntent,
@@ -79,7 +100,7 @@ export function readNamedPlacementSourceMetadata(
     preservationPolicySha256: binding.authority.preservationPolicySha256,
   });
   const members = readNamedPlacementOperations(intent).map(
-    ({ member, operation }) => {
+    ({ member, operation }, index) => {
       const entry = manifest.entries[member.sourceMemberOrdinal];
       const rawPath = manifest.paths[member.sourceMemberOrdinal];
       if (
@@ -106,6 +127,15 @@ export function readNamedPlacementSourceMetadata(
         refuse(
           "unsupported-effect",
           "Named placement source metadata has an unsupported attribute profile.",
+        );
+      if (
+        binding.encoding === metadataSubtreeEncoding &&
+        digest(binding.members[index]?.sourceMetadata ?? null) !==
+          digest(signedMetadata(metadata))
+      )
+        refuse(
+          "evidence-mismatch",
+          "Named placement signed attribute profile differs from the sealed member.",
         );
       return {
         operationOrdinal: member.operationOrdinal,

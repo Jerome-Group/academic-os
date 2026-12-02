@@ -506,6 +506,8 @@ export function deriveNamedPlacementPreparation(
               operationSha256: memberBinding.operationSha256,
               sourceMemberOrdinal: memberBinding.sourceMemberOrdinal,
               sourceMemberSha256: memberBinding.sourceMemberSha256,
+              sourceMtimeNs: memberBinding.sourceMtimeNs,
+              destinationPath: memberBinding.destinationPath,
               metadata,
             }),
           ],

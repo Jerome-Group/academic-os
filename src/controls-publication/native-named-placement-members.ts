@@ -16,6 +16,16 @@ export const singletonEncoding =
   "academic-os-named-artifact-placement-approval/1";
 export const subtreeEncoding =
   "academic-os-named-artifact-placement-approval/2";
+export const metadataSubtreeEncoding =
+  "academic-os-named-artifact-placement-approval/3";
+
+export function requireOrdinaryPlacementRuntime(binding: PlacementBinding) {
+  if (binding.encoding === metadataSubtreeEncoding)
+    refuse(
+      "unsupported-effect",
+      "This release reads paired named placement metadata without authorizing placement or output verification.",
+    );
+}
 
 type Compiled = Extract<
   ReturnType<typeof compileNativeArtifactPlan>,
@@ -124,7 +134,7 @@ export function placementMembers(
 
 export function isDirectPlacement(binding: PlacementBinding): boolean {
   return (
-    binding.encoding === subtreeEncoding &&
+    binding.encoding !== singletonEncoding &&
     binding.members.length === 1 &&
     binding.members[0].destinationPath.length === 1
   );

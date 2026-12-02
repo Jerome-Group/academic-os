@@ -405,6 +405,194 @@
         "members"
       ]
     },
+    "NamedOrdinarySourceMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "ordinary"
+        }
+      },
+      "required": ["kind"]
+    },
+    "NamedPairedSourceMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quarantine-and-last-use"
+        },
+        "quarantine": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4096
+            },
+            "sha256": {
+              "$ref": "#/definitions/Digest"
+            }
+          },
+          "required": ["byteLength", "sha256"]
+        },
+        "lastUse": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "byteLength": {
+              "const": 16
+            },
+            "sha256": {
+              "$ref": "#/definitions/Digest"
+            }
+          },
+          "required": ["byteLength", "sha256"]
+        }
+      },
+      "required": ["kind", "quarantine", "lastUse"]
+    },
+    "NamedPlacementSourceMetadata": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/NamedOrdinarySourceMetadata"
+        },
+        {
+          "$ref": "#/definitions/NamedPairedSourceMetadata"
+        }
+      ]
+    },
+    "NamedMetadataSubtreeMember": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationOrdinal": {
+          "$ref": "#/definitions/Ordinal"
+        },
+        "operationSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceMemberOrdinal": {
+          "$ref": "#/definitions/Ordinal"
+        },
+        "sourceMemberSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceMtimeNs": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^(0|-?[1-9][0-9]*)$"
+        },
+        "destinationPath": {
+          "$ref": "#/definitions/SubtreeMemberPath"
+        },
+        "body": {
+          "$ref": "#/definitions/SubtreeMemberBytes"
+        },
+        "sourceMetadata": {
+          "$ref": "#/definitions/NamedPlacementSourceMetadata"
+        }
+      },
+      "required": [
+        "operationOrdinal",
+        "operationSha256",
+        "sourceMemberOrdinal",
+        "sourceMemberSha256",
+        "sourceMtimeNs",
+        "destinationPath",
+        "body",
+        "sourceMetadata"
+      ]
+    },
+    "NamedMetadataSubtreeBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "const": "academic-os-named-artifact-placement-approval/3"
+        },
+        "requestId": {
+          "$ref": "#/definitions/RequestId"
+        },
+        "authority": {
+          "$ref": "#/definitions/NamedPlacementAuthority"
+        },
+        "templateAcceptanceSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "packet": {
+          "$ref": "#/definitions/PacketBytes"
+        },
+        "planSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceAdmissionSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceReceiptSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "sourceManifestSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationAdmissionSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationRootClaimSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "destinationExpectation": {
+          "const": "unselected-top-level-slot-absent"
+        },
+        "destinationTop": {
+          "$ref": "#/definitions/NativePlacementComponent"
+        },
+        "priorSettlementsSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/definitions/NamedMetadataSubtreeMember"
+          },
+          "contains": {
+            "type": "object",
+            "properties": {
+              "sourceMetadata": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "quarantine-and-last-use"
+                  }
+                },
+                "required": ["kind"]
+              }
+            },
+            "required": ["sourceMetadata"]
+          }
+        }
+      },
+      "required": [
+        "encoding",
+        "requestId",
+        "authority",
+        "templateAcceptanceSha256",
+        "packet",
+        "planSha256",
+        "sourceAdmissionSha256",
+        "sourceReceiptSha256",
+        "sourceManifestSha256",
+        "destinationAdmissionSha256",
+        "destinationRootClaimSha256",
+        "destinationExpectation",
+        "destinationTop",
+        "priorSettlementsSha256",
+        "members"
+      ]
+    },
     "PlacementBinding": {
       "oneOf": [
         {
@@ -412,6 +600,9 @@
         },
         {
           "$ref": "#/definitions/NamedSubtreeBinding"
+        },
+        {
+          "$ref": "#/definitions/NamedMetadataSubtreeBinding"
         }
       ]
     },

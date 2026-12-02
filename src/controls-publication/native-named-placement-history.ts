@@ -17,6 +17,7 @@ import {
 } from "./native-named-placement-contract.js";
 import {
   placementTop,
+  requireOrdinaryPlacementRuntime,
   singletonEncoding,
 } from "./native-named-placement-members.js";
 import type { MixedRecord } from "./schema.js";
@@ -243,6 +244,7 @@ export function retainedNamedPlacementRoots(
     );
     if (intent.row.binding.destinationAdmissionSha256 !== admissionSha256)
       return [];
+    requireOrdinaryPlacementRuntime(intent.row.binding);
     const { claims } = retainedNamedPlacementSettlement(store, settled);
     return [
       {

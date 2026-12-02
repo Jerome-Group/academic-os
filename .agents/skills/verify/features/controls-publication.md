@@ -154,6 +154,13 @@ A sealed quarantine and last-use pair reports its exact lengths and digests
 as a preparation refusal. Run `native-named-placement-source-metadata` for
 the paired, incomplete, extra and ordinary signed-custody checks.
 
+The signed subtree binding for paired source metadata ends in `approval/3`.
+Read this binding under the exact catalog owner and compare every member's
+profile with its sealed native manifest. Application, retry, and current-file
+verification refuse this reader-only profile before effects. Upgrade readers
+on an affected catalog before any producer emits it. A previous strict
+decoder refuses a catalog containing the new binding.
+
 The fixture settles four groups, including a direct file and 24 five-component
 files totaling 55,305,035 bytes. It interrupts one streamed file and stops before
 and after promotion, then checks the retained prefix, signed membership, final

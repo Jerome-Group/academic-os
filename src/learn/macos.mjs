@@ -222,6 +222,15 @@ export class Buffer {
   }
 
   static from(value, encoding = "utf8") {
+    if (value instanceof Uint8Array) {
+      const data = $.NSMutableData.data;
+      for (let offset = 0; offset < value.length; offset += 8192) {
+        const chunk = value.subarray(offset, offset + 8192);
+        const text = String.fromCharCode(...chunk);
+        data.appendData($(text).dataUsingEncoding($.NSISOLatin1StringEncoding));
+      }
+      return new Buffer(data);
+    }
     if (typeof value !== "string") return value;
     if (encoding === "utf8")
       return new Buffer($(value).dataUsingEncoding($.NSUTF8StringEncoding));
@@ -258,6 +267,16 @@ export class Buffer {
 
   includes(byte) {
     return this.toString("latin1").includes(String.fromCharCode(byte));
+  }
+
+  subarray(start = 0, end = this.byteLength) {
+    const bounded = (index) =>
+      index < 0
+        ? Math.max(0, this.byteLength + index)
+        : Math.min(this.byteLength, index);
+    const offset = bounded(start);
+    const count = Math.max(0, bounded(end) - offset);
+    return new Buffer(this.data.subdataWithRange($.NSMakeRange(offset, count)));
   }
 
   toString(encoding) {
@@ -305,7 +324,8 @@ export function createHash(algorithm) {
           if (encoding !== "hex")
             throw new Error("Unsupported digest encoding.");
           const digest = $.NSMutableData.dataWithLength(32);
-          $.CC_SHA256(bytes.data.bytes, bytes.byteLength, digest.mutableBytes);
+          const input = Buffer.from(bytes);
+          $.CC_SHA256(input.data.bytes, input.byteLength, digest.mutableBytes);
           const value = smallBytes(digest);
           let hex = "";
           for (let i = 0; i < value.byteLength; i++)

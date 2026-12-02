@@ -24,6 +24,7 @@ import {
   moduleCode as canonicalModule,
 } from "../controls/fixtures.js";
 import { contract9Fixture } from "../controls/module-data-fixtures.js";
+import { verificationFixture } from "../controls/module-verification-fixtures.js";
 
 const onMac = { skip: process.platform !== "darwin" };
 const selectorName = "01 Module Records.json";
@@ -317,6 +318,47 @@ test(
     const manifest = join(module, generationPath);
     await rm(manifest);
     await refuse(/manifest differs from the selected head/u);
+  },
+);
+
+test(
+  "copied learn validates an empty fragment in a generated Verification control",
+  onMac,
+  async (t) => {
+    const { module, run, refuse } = await fixture(t, canonicalModule);
+    const install = async (fragmentSha256: string) => {
+      const controls = contract9Fixture(
+        verificationFixture(undefined, (value) => {
+          if (value.role !== "learning-records" || value.schemaVersion !== 2)
+            return value;
+          const review = value.assessments[0];
+          assert.ok(review && "recordVersion" in review);
+          const criterion = review.criteria[0];
+          assert.ok(
+            criterion?.applicability === "applies" &&
+              criterion.basis.kind === "inferred",
+          );
+          const [fragment] = criterion.basis.sources;
+          fragment.location.length = 0;
+          fragment.fragmentSha256 = fragmentSha256;
+          return value;
+        }),
+      );
+      for (const file of controls) {
+        assert.equal(file.kind, "file");
+        const path = join(module, file.path);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, file.bytes);
+      }
+    };
+    await install(sha256(new Uint8Array()));
+    const before = await snapshot(module);
+    const result = await run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).outcome, "canonical");
+    assert.deepEqual(await snapshot(module), before);
+    await install("0".repeat(64));
+    await refuse(/controls do not match the selected generation/u);
   },
 );
 

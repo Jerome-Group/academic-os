@@ -499,7 +499,7 @@ globalThis.clearTimeout = (timer) => {
 
 for (const { profile, script, timeoutMs } of [
   { profile: "coverage", script: "rule-evidence:check", timeoutMs: 900_000 },
-  { profile: "formal", script: "seed-ownership:check", timeoutMs: 900_000 },
+  { profile: "formal", script: "seed-ownership:check", timeoutMs: 2_700_000 },
   {
     profile: "publication-formal",
     script: "control-publication:check",

@@ -68,6 +68,7 @@ check the real inventory and evidence, including the marker parser and rule regi
 Run the compiled "gives every Full stage its own deadline" case. Require a real
 fixture timeout for rule coverage, the complete ordered check list after that
 timeout, full seed and cheatsheet windows, and an ordinary successful retry.
+The standalone Formal fixture must observe the same 45-minute guard deadline for Seed.
 Read back the retained report for both outcomes. The repair adapter starts Full only
 when its separately bounded bootstrap build passes. The Full process gets the sum
 of all full-profile stage budgets plus its settlement allowance.

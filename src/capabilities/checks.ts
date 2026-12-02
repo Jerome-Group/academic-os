@@ -54,6 +54,7 @@ export const FULL_CHECK_PROFILE_TIMEOUT_MS = checkProfiles.full.reduce(
 );
 
 const checkProfileTimeouts: Partial<Record<CheckProfile, number>> = {
+  formal: fullStageTimeoutMs("seed-ownership:check"),
   "publication-formal": 4 * CHECK_PROFILE_TIMEOUT_MS,
 };
 

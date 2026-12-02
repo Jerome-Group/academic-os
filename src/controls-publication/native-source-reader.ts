@@ -869,14 +869,12 @@ export function withOwnedNamedPlacementMembers<T>(
     manifestSha256: string;
   },
   run: (
-    read: (
+    openMember: (
       member: Omit<
         RetainedMemberReference,
         "sourceCandidateId" | "sourceReceiptSha256"
-      > & {
-        memberSha256: string;
-      },
-    ) => Uint8Array,
+      > & { memberSha256: string },
+    ) => RegularHandle,
   ) => T,
 ): T {
   return store.withReadHandles(() => {
@@ -886,32 +884,49 @@ export function withOwnedNamedPlacementMembers<T>(
         "evidence-mismatch",
         "Owned named placement source manifest differs.",
       );
-    return run((member) =>
-      store.withReadHandles(() => {
-        requireFileBytes(member.bytes.byteLength);
-        if (
-          digest(source.destination.entries[member.ordinal] ?? null) !==
-          member.memberSha256
-        )
-          refuse(
-            "evidence-mismatch",
-            "Owned named placement source member differs.",
-          );
-        return readSealedMember(store, source, member, true);
-      }),
-    );
+    return run((member) => {
+      if (
+        digest(source.destination.entries[member.ordinal] ?? null) !==
+        member.memberSha256
+      )
+        refuse(
+          "evidence-mismatch",
+          "Owned named placement source member differs.",
+        );
+      const { file, entry } = openSealedMember(store, source, member);
+      const observe = store.native.observeNamedPlacementFile;
+      if (!observe)
+        refuse(
+          "unsupported-host",
+          "Named source member metadata is unavailable.",
+        );
+      const observed = retainedMemberValue(observe(file));
+      const { metadata } = retainedMemberValue(store.native.observe(file));
+      if (
+        observed.modifiedNs !== entry.mtimeNs ||
+        observed.ambientProvenance !==
+          (entry.attributes.length ? "observed" : "absent") ||
+        String(metadata.uid) !== entry.uid ||
+        String(metadata.gid) !== entry.gid
+      )
+        refuseNative(
+          "source-changed",
+          "Current named source member metadata differs from the seal.",
+        );
+      store.guard();
+      return file;
+    });
   });
 }
 
-function readSealedMember(
+function openSealedMember(
   store: PublicationStore,
   source: ReturnType<typeof requireRetainedMemberAdmission>,
   reference: Omit<
     RetainedMemberReference,
     "sourceCandidateId" | "sourceReceiptSha256"
   >,
-  verifyPlacementMetadata = false,
-): Uint8Array {
+) {
   const { destination, envelope } = source;
   const entry = destination.entries[reference.ordinal];
   const path = destination.paths[reference.ordinal];
@@ -1010,6 +1025,18 @@ function readSealedMember(
     )
   )
     refuseNative("source-changed", "The sealed native member was replaced.");
+  return { file, entry };
+}
+
+function readSealedMember(
+  store: PublicationStore,
+  source: ReturnType<typeof requireRetainedMemberAdmission>,
+  reference: Omit<
+    RetainedMemberReference,
+    "sourceCandidateId" | "sourceReceiptSha256"
+  >,
+): Uint8Array {
+  const { file } = openSealedMember(store, source, reference);
   const bytes = retainedMemberValue(
     store.native.readBounded({
       file,
@@ -1022,27 +1049,6 @@ function readSealedMember(
       "source-changed",
       "Current native member bytes differ from the seal.",
     );
-  if (verifyPlacementMetadata) {
-    const observe = store.native.observeNamedPlacementFile;
-    if (!observe)
-      refuse(
-        "unsupported-host",
-        "Named source member metadata is unavailable.",
-      );
-    const observed = retainedMemberValue(observe(file));
-    const { metadata } = retainedMemberValue(store.native.observe(file));
-    if (
-      observed.modifiedNs !== entry.mtimeNs ||
-      observed.ambientProvenance !==
-        (entry.attributes.length ? "observed" : "absent") ||
-      String(metadata.uid) !== entry.uid ||
-      String(metadata.gid) !== entry.gid
-    )
-      refuseNative(
-        "source-changed",
-        "Current named source member metadata differs from the seal.",
-      );
-  }
   store.guard();
   return bytes;
 }

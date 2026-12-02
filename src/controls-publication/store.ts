@@ -872,13 +872,17 @@ export class PublicationStore {
       open: (parent, name, claim) => this.openDirectory(parent, name, claim),
     });
   }
-  stagedRegular(input: Omit<StageInput, "purpose">): {
+  stagedRegular(
+    input: Omit<StageInput, "purpose"> & {
+      purpose?: "retained-input" | "named-placement";
+    },
+  ): {
     handle: RegularHandle;
     claim: StageClaim;
     reservation: StageReservation;
   } {
     return this.stageObject(
-      { ...input, purpose: "retained-input" },
+      { ...input, purpose: input.purpose ?? "retained-input" },
       {
         create: (parent, name) =>
           nativeEffect(
@@ -1089,17 +1093,16 @@ export class PublicationStore {
       bytes: Buffer.from(bytes.bytesBase64, "base64"),
     });
   }
-  write(
+  claimFile(
     parent: DirectoryHandle,
     name: string,
     input: {
       requestId: string;
       attemptId: string;
       path: string;
-      bytes: Uint8Array;
+      planned: FileClaim["planned"];
     },
-  ): PhysicalClaim {
-    requireFileBytes(input.bytes.byteLength);
+  ): { file: RegularHandle; claim: PhysicalClaim } {
     const location = this.location(parent, name);
     const prior = this.records().find(
       (record): record is FileClaim =>
@@ -1110,8 +1113,8 @@ export class PublicationStore {
     let claim: PhysicalClaim;
     if (prior) {
       if (
-        prior.planned.byteLength !== input.bytes.byteLength ||
-        prior.planned.byteSha256 !== sha256(input.bytes)
+        prior.planned.byteLength !== input.planned.byteLength ||
+        prior.planned.byteSha256 !== input.planned.byteSha256
       )
         refuse(
           "request-conflict",
@@ -1123,7 +1126,10 @@ export class PublicationStore {
       const staged = this.records().find(
         (record): record is StageClaim =>
           record.kind === "stage-claimed" &&
-          record.purpose === "retained-input" &&
+          (record.purpose === "retained-input" ||
+            (record.purpose === "named-placement" &&
+              record.requestId === input.requestId &&
+              record.attemptId === input.attemptId)) &&
           record.stage.object.kind === "regular" &&
           sameLocation(record.stage.location, location),
       );
@@ -1158,13 +1164,32 @@ export class PublicationStore {
         attemptId: input.attemptId,
         path: input.path,
         file: claim,
-        planned: {
-          byteLength: input.bytes.byteLength,
-          byteSha256: sha256(input.bytes),
-        },
+        planned: input.planned,
       });
     }
     this.requireClaim(parent, name, claim);
+    return { file, claim };
+  }
+  write(
+    parent: DirectoryHandle,
+    name: string,
+    input: {
+      requestId: string;
+      attemptId: string;
+      path: string;
+      bytes: Uint8Array;
+    },
+  ): PhysicalClaim {
+    requireFileBytes(input.bytes.byteLength);
+    const { file, claim } = this.claimFile(parent, name, {
+      requestId: input.requestId,
+      attemptId: input.attemptId,
+      path: input.path,
+      planned: {
+        byteLength: input.bytes.byteLength,
+        byteSha256: sha256(input.bytes),
+      },
+    });
     nativeEffect(
       this.native.writeExact({
         interval: this.mutating(),

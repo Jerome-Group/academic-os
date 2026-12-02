@@ -100,6 +100,7 @@ export async function withPublicationOwner<T>(input: {
       {
         stateRoot: observed.canonicalAnchorPath,
         journalPath: join(observed.canonicalAnchorPath, ledgerName),
+        existingOnly: !input.mutate,
       },
       async () => {
         if (input.prepare)

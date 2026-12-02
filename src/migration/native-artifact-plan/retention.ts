@@ -111,16 +111,16 @@ export function planRetainedMembers(
     if (path === undefined) return undefined;
     const disposition = pending.get(source.pathHex);
     if (disposition?.reason === "mount-artifact") {
-      if (
-        source.kind !== "regular" ||
-        !isFinderIconMountArtifact({
-          name: path.slice(path.lastIndexOf("/") + 1),
+      if (source.kind !== "regular") return undefined;
+      const name = path.slice(path.lastIndexOf("/") + 1);
+      const icon =
+        isFinderIconMountArtifact({
+          name,
           isFile: true,
           size: source.byteLength,
-        }) ||
-        source.byteSha256 !== emptyByteSha256
-      )
-        return undefined;
+        }) && source.byteSha256 === emptyByteSha256;
+      const desktopStore = name === ".DS_Store" && source.byteLength >= 8;
+      if (!icon && !desktopStore) return undefined;
       operations.set(source.pathHex, {
         kind: "archive-mount-artifact",
         source,

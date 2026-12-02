@@ -10,6 +10,10 @@ import type {
   ResolvedTarget,
 } from "../mounted/index.js";
 import type { ObservationComparison } from "../observation/index.js";
+import { auditCanonicalStructure } from "../conformance/audit-canonical-structure.js";
+import type { Inventory } from "../conformance/types.js";
+import type { ModuleContract } from "../conformance/module-contract.js";
+import type { ControlRead } from "../controls/types.js";
 
 export interface JsonAuditReport {
   selectedControls?: AuditResult["selectedControls"];
@@ -39,6 +43,43 @@ export interface JsonAuditReport {
       | "contract-version-unavailable"
       | "contract-version-upgrade";
   };
+}
+
+export type CanonicalStructuralAuditReport = NonNullable<
+  ReturnType<typeof createCanonicalStructuralAuditReport>
+>;
+
+export function createCanonicalStructuralAuditReport(
+  target: ResolvedTarget,
+  read: ControlRead,
+  inventory: Inventory,
+  contract: ModuleContract,
+  mode: JsonAuditReport["mode"],
+) {
+  const result = auditCanonicalStructure(read, inventory, contract);
+  if (!result) return undefined;
+  return {
+    schemaVersion: 1 as const,
+    mode,
+    module: { code: target.module, semester: target.semester },
+    ...result,
+  };
+}
+
+export function renderHumanCanonicalStructuralAuditReport(
+  report: CanonicalStructuralAuditReport,
+): string {
+  return [
+    `Audit ${report.module.code} (${report.module.semester})`,
+    `Mode: ${report.mode}`,
+    `Outcome: ${report.outcome}; canonical structure: ${report.structuralOutcome}`,
+    `Selected generation: ${report.controlShape.head.generation.id}; inventory: ${report.inventoryProvenance.source}.`,
+    `Coverage: ${report.evaluatedRules.join(", ")}. Unavailable: ${report.unavailable.join(", ")}.`,
+    ...report.findings.flatMap((finding) => [
+      `[${finding.status}] ${finding.ruleId} ${finding.path}`,
+      ...findingDetailLines(finding),
+    ]),
+  ].join("\n");
 }
 
 export function createJsonAuditReport(
@@ -199,7 +240,7 @@ function findingDetailLines(finding: Finding, scope?: "Comparison"): string[] {
 }
 
 export function exitCodeForOutcome(
-  outcome: AuditResult["outcome"] | "operational-failure",
+  outcome: AuditResult["outcome"] | "operational-failure" | "partial",
 ): 0 | 1 | 2 | 3 {
   switch (outcome) {
     case "conformant":
@@ -207,6 +248,7 @@ export function exitCodeForOutcome(
     case "deviation":
       return 1;
     case "operational-failure":
+    case "partial":
       return 2;
     case "requires-decision":
       return 3;

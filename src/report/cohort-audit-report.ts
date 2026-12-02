@@ -1,5 +1,8 @@
 import type { CohortAuditReport } from "../cohort/types.js";
-import { renderHumanJsonAuditReport } from "./audit-report.js";
+import {
+  renderHumanCanonicalStructuralAuditReport,
+  renderHumanJsonAuditReport,
+} from "./audit-report.js";
 import { renderHumanResearchProjectAuditReport } from "./research-project-audit-report.js";
 
 export function renderHumanCohortReport(report: CohortAuditReport): string {
@@ -44,7 +47,9 @@ export function renderHumanCohortReport(report: CohortAuditReport): string {
             "Outcome: operational-failure",
             `Operational failure [${module.error.code}]: ${module.error.message}`,
           ].join("\n")
-        : renderHumanJsonAuditReport(module),
+        : module.outcome === "partial"
+          ? renderHumanCanonicalStructuralAuditReport(module)
+          : renderHumanJsonAuditReport(module),
     ]),
     ...(report.researchProjects ?? []).flatMap((project) => [
       "",

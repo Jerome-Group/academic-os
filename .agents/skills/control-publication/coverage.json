@@ -1280,7 +1280,7 @@
       ".agents/skills/control-publication/chart-settle-early.cfg": "fdc7d5ac7427c1731383aae62db35707dcf746b4cbab7fe6c644d9d7ece348ac",
       ".agents/skills/control-publication/chart.cfg": "efcbbd8535879a9e54cdd35f55fd0b54a01b3c0a6bbc8868e9d3d19a204b5c6e",
       ".agents/skills/control-publication/chart.mmd": "178b86817092263780ecdccda3ada71f887027b15cba6a7a7b122325a5a5dce1",
-      ".agents/skills/control-publication/code-model-map.json": "d2712fbe0b0c5b306a163c2b7a3d17917e7a0feceae07cde3c7192b8dc92763d",
+      ".agents/skills/control-publication/code-model-map.json": "edbbb5eff30b805b4f083b183db7f0f1bf219607e66b100684be5aa367a0276b",
       ".agents/skills/control-publication/coverage.md": "dd9cf3df5ad01a367492b3a2dbdef9e4a6c5ac3f5d7604d07f1e3555369c6db0",
       ".agents/skills/control-publication/fixture.mjs": "be26c40cf358e72bfd6976a7b249b23ffba7b5d1eabf73c018be8e84d9897b7a",
       ".agents/skills/control-publication/generated-contract9-genesis-chart.mmd": "5ab3b67ac74f37a5b200e50fb5dffab7412f1ac46e61f487a0b258beedfbfeb1",
@@ -1315,7 +1315,7 @@
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/deploy-native-source-policy.mjs": "aa29937842477c86a2e97d124749c1f59285c32634eb586097df9030041ae8cf",
       "scripts/generate-control-types.mjs": "6ecb1ec84188bc78d086e131a27bd60eb0e24b3e088192aa74c3a1c4e5ae6ea4",
-      "src/capabilities/catalog.ts": "7c8028eee07e5d40191a1fded56c2f8f2792fdd6cb1f35852817d1c95d9b1220",
+      "src/capabilities/catalog.ts": "23b4ff8abe92cd5012d49515a198af9f662a79a12cef154374241716b20a5c57",
       "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29",
       "src/commands/module-inspect-command.ts": "00d6e8f95bf24ee6d8c903e1e202acb3927ffec0bf07c24934a11202a5f99aa7",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
@@ -1500,7 +1500,7 @@
       "test/controls-publication/alias-fixture.cc": "e94d761318e33072349437cf18077a35d3f82a27e3539ad471ee56c880e8bc2d",
       "test/controls-publication/bootstrap-request.test.ts": "8b35d576c78258c944a0af1b0cb23fb58ccf14dac239e4de8880db71f6b3af30",
       "test/controls-publication/capacity.test.ts": "13f18b1eb933f05af958fe6b4c9e7abc9b520d61c8c5706e54dcc4779bd6d672",
-      "test/controls-publication/contract9-generated-genesis.test.ts": "53383f36be95cba6d14ce90e2eedf43c553e3c4189e1f1993cb4613a41aa6309",
+      "test/controls-publication/contract9-generated-genesis.test.ts": "73a357073e9e3d1dcc87450de0ab8fe92d7f87e194d8a9083e7c5872b63ec05e",
       "test/controls-publication/durability.test.ts": "1105057f6f145e163aab5bfdf4f876c3459686dee244b357dec1dfc2081974c3",
       "test/controls-publication/fixtures.ts": "29e804bbabf94c9318a554c28dcc92f9938cee98dd14d72c00d312d4d2cad449",
       "test/controls-publication/generated-pending-host.test.ts": "2c091838ce68e9b59ccdec246f7fa4bc6a32466e3319ec8f3fb8f685e1ea8cfd",
@@ -1529,7 +1529,7 @@
       "test/controls/fixtures.ts": "e41ae2d2e89f7e12025d21fdb4c5f120469f52122f3e37ca71511a4695ee3849",
       "test/controls/fragment-hash-cli.test.ts": "64cffd4c0ed75654b1c3194b6d4f923987b465d5d41bb4613d315eaf8dcdae4a",
       "test/controls/module-data-fixtures.ts": "a9b2c40d04417377137c22164c8ff16413385f15cf72abbbc54b72b37449d579",
-      "test/controls/module-inspect-cli.test.ts": "9646d9bd85a68b53aba45ddaf017ab5284aa0cf9cdf31af9ee949f3ef565c8b5",
+      "test/controls/module-inspect-cli.test.ts": "90a902a19e9e213e24d2eb2f42e3fc80260a0a209ec17220c67a2b46f5d0678a",
       "test/controls/module-verification-fixtures.ts": "5148c11f957a399152d468b94f08c04cb3a93956b48c2e10fcfe858c5032d011",
       "test/controls/module-verification.test.ts": "9b5ff968f1818ee04da88b25ddfe51cdfd78437918aea6d9745c83747bc0d95f",
       "test/migration/native-inventory-cli.test.ts": "0baddff2eb18aa6af89b6049130bad8c7a70de8cde70f3e9168a951f3d3ef0f9",
@@ -1544,7 +1544,11 @@
       "test/support/repository-fixtures.ts": "4a6b16a56448b90160e976c1114d3d0806c52f0657e8f3e2ba069dcc066c7e0a",
       ".agents/skills/control-publication/generated-contract9-ignore-native-evidence.cfg": "020743c492f5c5155222c1edfe4b3fcc9c1216689efdf8f96602522c882578e2",
       ".agents/skills/control-publication/generated-contract9-reconcile-before-qualification.cfg": "358e966ee70e28bc78282eae4b04127d5d2d518f6dad6550160ceed00b48da1e",
-      "test/controls-publication/contract9-native-evidence.test.ts": "60aeb1b23afd465cd15b224810b111bb9ae1d39c49c980ce51410bcf04893465"
+      "test/controls-publication/contract9-native-evidence.test.ts": "60aeb1b23afd465cd15b224810b111bb9ae1d39c49c980ce51410bcf04893465",
+      "src/conformance/audit-canonical-structure.ts": "f870779ac87c875e23ccf90642b9e55b796b334639eef1207c77125d30b05aca",
+      "src/cohort/run-cohort-audit.ts": "6b4063e237cb87eb787e78d96939fe5654a474b2efd4948cef92520332a79c3e",
+      "src/report/audit-report.ts": "289c696bd0a810be65e3adc65e6d2132025590827f96c7b5de0b389821a0cfc7",
+      "test/controls-publication/contract9-structural-audit.ts": "a7f37660a2ff14f27d5ae95a998d4b44f7ce5584ea21fedc4c1fe53fc3661251"
     }
   },
   "ownedNativeRetainedEvidenceApplicability": {
@@ -1552,5 +1556,10 @@
     "scope": "Initial Contract 9 retained-original Evidence using one exact private-profile native member under the same catalog. Fresh publication validates the complete graph before reconciliation. Exact retained retries reuse frozen bytes.",
     "fixture": "test/controls-publication/contract9-native-evidence.test.ts",
     "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+  },
+  "canonicalStructuralAuditApplicability": {
+    "productRevision": "c77502c5d5acdf23b3f0a8af5ce8b6afa302881a",
+    "scope": "Configured target and active cohort audit of a complete mounted Contract 9 generation. Physical path findings are scoped; no partial observation, repair plan, host admission, or full conformance authority.",
+    "fixture": "test/controls-publication/contract9-generated-genesis.test.ts"
   }
 }

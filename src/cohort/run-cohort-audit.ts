@@ -13,7 +13,10 @@ import {
   readMountedAuditHistory,
   resolveConfiguredSemesterRoots,
 } from "../mounted/index.js";
-import { createJsonAuditReport } from "../report/index.js";
+import {
+  createCanonicalStructuralAuditReport,
+  createJsonAuditReport,
+} from "../report/index.js";
 import { evaluateResearchProjectAudit } from "./evaluate-research-project-audit.js";
 import { planCohortAudit } from "./plan-cohort-audit.js";
 import type { CohortAuditReport } from "./types.js";
@@ -46,6 +49,19 @@ export async function runCohortAudit(
       const mounted = await inspectMountedModule(targetConfig, {
         controls: "any",
       });
+      if (mounted.controlRead.kind === "canonical") {
+        const canonical = createCanonicalStructuralAuditReport(
+          mounted.target,
+          mounted.controlRead,
+          mounted.inventory,
+          contract,
+          "monitoring",
+        );
+        if (canonical) {
+          modules.push(canonical);
+          continue;
+        }
+      }
       if (
         mounted.controlRead.kind !== "legacy" &&
         mounted.controlRead.kind !== "selected"
@@ -174,7 +190,7 @@ export async function runCohortAudit(
   }
   const outcome = aggregateOutcome(
     plan.selection.unresolved.length,
-    modules.map(({ outcome: moduleOutcome }) => moduleOutcome),
+    modules,
     researchSelection?.unresolved.length ?? 0,
     researchProjects?.map(({ outcome: researchOutcome }) => researchOutcome) ??
       [],
@@ -200,13 +216,18 @@ function asOperationalError(error: unknown, message: string): OperationalError {
 
 function aggregateOutcome(
   unresolvedModules: number,
-  moduleOutcomes: CohortAuditReport["modules"][number]["outcome"][],
+  modules: CohortAuditReport["modules"],
   unresolvedResearchProjects: number,
   researchOutcomes: NonNullable<
     CohortAuditReport["researchProjects"]
   >[number]["outcome"][],
 ): CohortAuditReport["outcome"] {
-  const outcomes = [...moduleOutcomes, ...researchOutcomes];
+  const outcomes = [
+    ...modules.map((module) =>
+      module.outcome === "partial" ? module.structuralOutcome : module.outcome,
+    ),
+    ...researchOutcomes,
+  ];
   if (
     unresolvedModules > 0 ||
     unresolvedResearchProjects > 0 ||
@@ -215,5 +236,8 @@ function aggregateOutcome(
     return "operational-failure";
   }
   if (outcomes.includes("requires-decision")) return "requires-decision";
-  return outcomes.includes("deviation") ? "deviation" : "conformant";
+  if (outcomes.includes("deviation")) return "deviation";
+  return modules.some(({ outcome }) => outcome === "partial")
+    ? "partial"
+    : "conformant";
 }

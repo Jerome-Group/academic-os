@@ -16,6 +16,7 @@ import {
   validateInspectResult,
   validatePublishResult,
 } from "../../src/controls-publication/schema.js";
+import { checkGeneratedContract9Audit } from "./contract9-structural-audit.js";
 import { publicationFixture } from "./fixtures.js";
 import { fixture } from "./native-policy-fixture.js";
 
@@ -133,7 +134,8 @@ test("publishes and cold-replays an initial Contract 9 generation through the gu
   const pinned = await inspect(candidate9, selected9.generationId);
   assert.deepEqual(current.selection, selected9);
   assert.deepEqual(pinned, current);
-  const portable = join(f.root, "portable", v8.identity.moduleCode);
+  const driveMount = join(f.root, "portable");
+  const portable = join(driveMount, "Modules", "Y1S1", v8.identity.moduleCode);
   for (const file of current.files) {
     const destination = join(portable, file.path);
     await mkdir(dirname(destination), { recursive: true });
@@ -169,6 +171,14 @@ test("publishes and cold-replays an initial Contract 9 generation through the gu
     ),
     true,
   );
+  await checkGeneratedContract9Audit({
+    f,
+    driveMount,
+    portable,
+    moduleCode: v8.identity.moduleCode,
+    selectedFiles: current.files,
+    contextConformance: moduleReport.contextConformance,
+  });
   assert.equal(
     current.files.filter(({ kind }) => kind === "control").length,
     18,

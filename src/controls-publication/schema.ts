@@ -108,7 +108,9 @@ export const validateInspectInput =
 export const validateBundle = validator<PublicationBundle>("PublicationBundle");
 export const validateEvent = validator<JournalEvent>("JournalEvent");
 export type MixedRecord =
-  PublicationRecord | NativeRecord | NativeNamedPlacementRecord;
+  | PublicationRecord
+  | NativeRecord
+  | NativeNamedPlacementRecord;
 export type MixedEvent = Omit<JournalEvent, "record"> & { record: MixedRecord };
 export const nativeSchemaId = "urn:academic-os:native-source-contract:1";
 ajv.addSchema({

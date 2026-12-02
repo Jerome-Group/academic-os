@@ -101,32 +101,28 @@ it("refuses enrolled generated candidate actions in an ordinary release", {
   }
 });
 
-it(
-  "requires enrollment for all named placement actions through group six",
-  {
-    skip: process.platform !== "darwin",
-  },
-  () => {
-    for (const action of ["prepare", "apply", "retry", "inspect"]) {
-      const result = spawnSync(
-        process.execPath,
-        [
-          "dist/src/cli.js",
-          "controls",
-          `${action}-enrolled-named-placement`,
-          "--group",
-          "6",
-        ],
-        { encoding: "utf8", timeout: 30_000 },
-      );
-      assert.equal(result.status, 2, result.stderr);
-      assert.deepEqual(JSON.parse(result.stdout), {
-        kind: "refused",
-        code: "no-external-catalog-enrollment",
-      });
-    }
-  },
-);
+it("requires enrollment for all named placement actions through group six", {
+  skip: process.platform !== "darwin",
+}, () => {
+  for (const action of ["prepare", "apply", "retry", "inspect"]) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        "dist/src/cli.js",
+        "controls",
+        `${action}-enrolled-named-placement`,
+        "--group",
+        "6",
+      ],
+      { encoding: "utf8", timeout: 30_000 },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      kind: "refused",
+      code: "no-external-catalog-enrollment",
+    });
+  }
+});
 
 it("refuses ambiguous or out-of-range named placement selection", () => {
   for (const args of [
@@ -170,7 +166,10 @@ it("requires an installed role for fixed Contract 9 publication", () => {
 });
 
 it("requires an installed role before reading a fixed Verification packet", () => {
-  for (const action of ["compile-enrolled-verification", "run-enrolled-verification"]) {
+  for (const action of [
+    "compile-enrolled-verification",
+    "run-enrolled-verification",
+  ]) {
     const result = spawnSync(
       process.execPath,
       ["dist/src/cli.js", "controls", action, "--input", "absent-packet.json"],

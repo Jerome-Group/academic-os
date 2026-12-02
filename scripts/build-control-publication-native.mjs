@@ -210,8 +210,9 @@ if (catalogEnrollment !== undefined) {
       )
     )
       throw new Error("Catalog enrollment input changed while reading.");
-    const { readStrictJson } =
-      await import("../dist/src/controls/strict-json.js");
+    const { readStrictJson } = await import(
+      "../dist/src/controls/strict-json.js"
+    );
     const parsed = readStrictJson(bytes, "external catalog enrollment");
     if (parsed.kind !== "read")
       throw new Error("Invalid strict catalog enrollment bytes.");
@@ -462,8 +463,13 @@ if (catalogEnrollment !== undefined) {
       "../dist/src/controls-publication/host-deployment-inputs.js"
     );
     const registration = enrollment.recipe.registration;
-    if (!validateHostRegistrationInput(registration) || registration.configurations.length !== 1)
-      throw new Error("Verification requires the fixed enrolled deployment configuration.");
+    if (
+      !validateHostRegistrationInput(registration) ||
+      registration.configurations.length !== 1
+    )
+      throw new Error(
+        "Verification requires the fixed enrolled deployment configuration.",
+      );
     const [configuration] = registration.configurations;
     locator(configuration);
     pins.VERIFICATION_DEPLOYMENT_LOCATOR = configuration;
@@ -620,8 +626,13 @@ if (catalogEnrollment !== undefined) {
       "../dist/src/controls-publication/host-deployment-inputs.js"
     );
     const registration = enrollment.recipe.registration;
-    if (!validateHostRegistrationInput(registration) || registration.configurations.length !== 1)
-      throw new Error("Publication requires the fixed enrolled deployment configuration.");
+    if (
+      !validateHostRegistrationInput(registration) ||
+      registration.configurations.length !== 1
+    )
+      throw new Error(
+        "Publication requires the fixed enrolled deployment configuration.",
+      );
     const [configuration] = registration.configurations;
     locator(configuration);
     pins.PUBLICATION_DEPLOYMENT_LOCATOR = configuration;
@@ -762,10 +773,12 @@ if (catalogEnrollment !== undefined) {
     pins.ENROLLMENT = JSON.stringify(compiled);
   }
   if (namedRole) {
-    const { validateHostRegistrationInput } =
-      await import("../dist/src/controls-publication/schema.js");
-    const { locator } =
-      await import("../dist/src/controls-publication/host-deployment-inputs.js");
+    const { validateHostRegistrationInput } = await import(
+      "../dist/src/controls-publication/schema.js"
+    );
+    const { locator } = await import(
+      "../dist/src/controls-publication/host-deployment-inputs.js"
+    );
     const registration = enrollment.recipe.registration;
     if (
       !validateHostRegistrationInput(registration) ||
@@ -778,8 +791,9 @@ if (catalogEnrollment !== undefined) {
     locator(configuration);
     pins.NAMED_DEPLOYMENT_LOCATOR = configuration;
     const { collisionKey } = await import("../dist/src/naming/unicode.js");
-    const { isSafeNativePathComponent } =
-      await import("../dist/src/naming/destinations.js");
+    const { isSafeNativePathComponent } = await import(
+      "../dist/src/naming/destinations.js"
+    );
     const { destinationCandidateId, sourceCandidateId, groups } =
       enrollment.namedPlacement;
     if (
@@ -969,16 +983,21 @@ if (catalogEnrollment !== undefined) {
   }
   if (genesis) {
     const input = enrollment.genesis;
-    const { canonicalBase64, encodePublication } =
-      await import("../dist/src/controls-publication/codec.js");
-    const { candidateBinding } =
-      await import("../dist/src/controls-publication/candidate.js");
-    const { decodeIdentity } =
-      await import("../dist/src/controls-publication/bundle.js");
-    const { validateCreateInput, validateHostRegistrationInput } =
-      await import("../dist/src/controls-publication/schema.js");
-    const { locator } =
-      await import("../dist/src/controls-publication/host-deployment-inputs.js");
+    const { canonicalBase64, encodePublication } = await import(
+      "../dist/src/controls-publication/codec.js"
+    );
+    const { candidateBinding } = await import(
+      "../dist/src/controls-publication/candidate.js"
+    );
+    const { decodeIdentity } = await import(
+      "../dist/src/controls-publication/bundle.js"
+    );
+    const { validateCreateInput, validateHostRegistrationInput } = await import(
+      "../dist/src/controls-publication/schema.js"
+    );
+    const { locator } = await import(
+      "../dist/src/controls-publication/host-deployment-inputs.js"
+    );
     const registration = enrollment.recipe.registration;
     if (
       !validateHostRegistrationInput(registration) ||

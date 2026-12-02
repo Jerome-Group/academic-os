@@ -1665,14 +1665,20 @@ export function capabilityIndex() {
         "registered catalog, admitted candidate and exact settlement prefix",
       ],
       reads: ["pinned generation bundle, selected head and owned ledger"],
-      writes: mutates ? ["initial private Contract 9 generation and receipt"] : [],
+      writes: mutates
+        ? ["initial private Contract 9 generation and receipt"]
+        : [],
       riskFlags: mutates ? ["writes-private-generated-controls"] : [],
-      preview: mutates ? "controls inspect-enrolled-contract9-generation" : null,
-      implementation: "src/controls-publication/enrolled-generated-publication.ts",
+      preview: mutates
+        ? "controls inspect-enrolled-contract9-generation"
+        : null,
+      implementation:
+        "src/controls-publication/enrolled-generated-publication.ts",
       tests: ["test/controls-publication/contract9-generated-genesis.test.ts"],
       status: "supported",
       health: "not-observed",
-      result: "Publishes or inspects the fixed initial generation using the ordinary publication owner.",
+      result:
+        "Publishes or inspects the fixed initial generation using the ordinary publication owner.",
     });
   }
   for (const action of [
@@ -1688,7 +1694,9 @@ export function capabilityIndex() {
         "separate installed Verification role bound to the selected generation",
         "exact registered catalog and private Verification evidence owner",
       ],
-      reads: ["current selected controls, physical placement custody and exact Verification release"],
+      reads: [
+        "current selected controls, physical placement custody and exact Verification release",
+      ],
       writes: runsChecks ? ["owned private Verification run evidence"] : [],
       riskFlags: runsChecks ? ["writes-verification-evidence"] : [],
       preview: runsChecks ? "controls compile-enrolled-verification" : null,
@@ -1699,7 +1707,8 @@ export function capabilityIndex() {
       ],
       status: "supported",
       health: "not-observed",
-      result: "Qualifies the fixed selection through a read-only catalog and compiles or runs its Verification kit.",
+      result:
+        "Qualifies the fixed selection through a read-only catalog and compiles or runs its Verification kit.",
     });
   }
   actions.push({

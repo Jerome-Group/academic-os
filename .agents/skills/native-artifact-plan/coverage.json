@@ -35,7 +35,7 @@
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
     "src/migration/native-artifact-plan/compile.ts": "8a6de461020d717dba3c638c2124a4999105dbc4",
     "src/migration/native-artifact-plan/input.ts": "60fc094c11c5ae0187eb185d1679c57f255369c9",
-    "src/migration/native-artifact-plan/retention.ts": "a9be4c6319f80f635a889151b076ea98efdab2ee",
+    "src/migration/native-artifact-plan/retention.ts": "8feef1f2681e9cbb9439a728e2d7863a9c332b07",
     "src/migration/read-migration-packet.ts": "5fc1c4812b5d87b639e9cbb1c9b988ee73bc6a73",
     "src/module-activity/generated/schemas.ts": "e3899999832b92cbdee4f573489d46aca451de46",
     "src/naming/artifact-metadata.ts": "de901b3872c1ed0973d57ac1094336b8f6a3a684",
@@ -50,7 +50,7 @@
     "src/naming/resolve-artifact-names.ts": "257457a309a9cbb9af585b3930d82c13b82989f0",
     "src/naming/schema-registry.ts": "b8d945aa1ccd05bdf5efaaf34b834968b93b36a6",
     "src/naming/unicode.ts": "68148f1b638881329f9a55bb6be0e72c0461ebc1",
-    "test/migration/native-artifact-plan-cli.test.ts": "636a36ad25238b997ff644aa39eb0816f2bf23bb",
+    "test/migration/native-artifact-plan-cli.test.ts": "5f4969c6f33ebc83b1f4ea482041ab6a793baf6f",
     "test/naming/fixtures.ts": "7d758c9a5409a5f663a4492fcac25b80267443cc",
     "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
     ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla": "32a9859569c4a37992512f4e85f46a5baac05fc4",
@@ -209,15 +209,16 @@
   },
   "finderDesktopArchiveApplicability": {
     "baseRevision": "4f94ad46f28c477efc9df9ab16cd5de48d09adbb",
-    "productRevision": "df59079ecf1d4d4a559e8be5f71a16e1cbe3be05",
+    "productRevision": "1a3373e7c658de3a70c3a1c47cb47f132fde6327",
     "scope": "Explicit Finder desktop metadata disposition retains the exact admitted source kind, path, length, digest and evidence in immutable custody. Legacy retain and empty Icon rules still replay. The ordinary compiler has no custody or application effects.",
     "currentBindings": {
-      "src/migration/native-artifact-plan/retention.ts": "a9be4c6319f80f635a889151b076ea98efdab2ee",
-      "test/migration/native-artifact-plan-cli.test.ts": "636a36ad25238b997ff644aa39eb0816f2bf23bb"
+      "src/migration/native-artifact-plan/retention.ts": "8feef1f2681e9cbb9439a728e2d7863a9c332b07",
+      "test/migration/native-artifact-plan-cli.test.ts": "5f4969c6f33ebc83b1f4ea482041ab6a793baf6f"
     },
     "evidenceSha256": {
-      "native-artifact-plan.tap": "3e1f75183ba7ed311ca33e4b76a96bdf893d2aef0b86f5f7bbe8ff67f1a48090",
-      "finder-current-replay.json": "d5675933ff3d8f326ed6437b86dc1e97583c60cd6d5f0f542d65f184edfca7fe"
+      "native-artifact-plan.tap": "64a9ea3a190640fbd57288856eec79412acf504c8e04aeee52afae1bc7471487",
+      "finder-current-replay.json": "d5675933ff3d8f326ed6437b86dc1e97583c60cd6d5f0f542d65f184edfca7fe",
+      "formal-replay/results.json": "a3aa0f51498fbe095269f05d707e48829758e8e6a7eb693c6b23eb2bedec2aaa"
     }
   }
 }

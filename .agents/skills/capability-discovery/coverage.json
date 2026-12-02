@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/capabilities/catalog.ts": "6080d706c12e79fcd5564442db47783c5bf08846",
+    "src/capabilities/catalog.ts": "67738bcd81a45189287200a34d790f5824dd4a12",
     "src/capabilities/command.ts": "d38344cac4b296b76258ffb1e23d0571fa831280",
     "src/commands/tasks-operate-command.ts": "9fbb79d9fe2ac00b3fd1ef9bd112a4788cc0068c",
-    "src/controls-publication/command.ts": "88a793bcacb2829b3f81222fce5642251f50e4aa"
+    "src/controls-publication/command.ts": "90e0027992c9f8548adb8271757e6df585e463f6"
   },
   "contract9ReaderApplicability": {
     "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
     "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
     "classification": "Read-only inspect, validate and compiler descriptions advertise the accepted head versions. Capability effects, health and workflow selection retain their behavior.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-consumers.log": "7530acf851cebbfafcd8958a3fa18a03d09525c2490ea942bb97156a636d4910"
@@ -25,10 +25,10 @@
     "productRevision": "f3b72c8a2296b2c9455877dc77d48e65f3a788f5",
     "classification": "Discovery adds a read-only historical Preferences projection with the governing pin, release, and acceptance prerequisites.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-compiled.log": "8ff31d6bfb28c8e730dd83ae19afabe47861be26ba6f99d27306ab1d4329a8f1",
@@ -40,10 +40,10 @@
     "productRevision": "74ae4b866745fddc6a0cb57300a75a412be79407",
     "classification": "The published controller action describes its optional same-packet join and governing seed template read.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "87036b72a30737b4ec9330b89ddbe1fe58046324"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-cli.log": "94bfa0def54793046cf6d4aa9ecf181ebdc18337a5994e5eccba6d8eefb4894b",
@@ -55,10 +55,10 @@
     "productRevision": "50a24b514c9009f612c631bcf00d345b4fa93575",
     "classification": "The existing Context action exposes a separate archived qualification mode and the independent release, acceptance and review inputs.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "29c02e1f176f5785928d0264d34442a371f3667c"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-consumers.log": "66791f6b6ba6f5ad32c97e0da374a8f08c25af4c801be0e7eb3a3f5bb1ac8572",
@@ -71,10 +71,10 @@
     "productRevision": "56424ec2824bb6b4092008942af9dd392e6ae528",
     "classification": "The existing generated publication action distinguishes the two closed bundle contracts and advertises the Contract 9 absence requirement.",
     "previousBindings": {
-      "src/capabilities/catalog.ts": "19657977c03282c6d986e40aaaad2e071f7f2703"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "currentBindings": {
-      "src/capabilities/catalog.ts": "c5d650ed1c02791ac64ae9f9e4184d81aa777bbd"
+      "src/capabilities/catalog.ts": "5b8496f500b7e3e782ea32baf89e349787e38d72"
     },
     "evidenceSha256": {
       "guarded-core.log": "ab68c5e0be9f1a1fba24a1ad26eee14866771be0ca332ccd6ccd8ed9ca40633c",

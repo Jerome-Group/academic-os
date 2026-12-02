@@ -15,6 +15,15 @@
 #include <set>
 
 namespace publication {
+std::string journalSidecarName(const std::string& anchorPath) {
+  const std::string journal = anchorPath + "/academic-os-control-publication.jsonl";
+  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256(journal.data(), static_cast<CC_LONG>(journal.size()), digest);
+  std::string key;
+  const char hex[] = "0123456789abcdef";
+  for (auto byte : digest) { key += hex[byte >> 4]; key += hex[byte & 15]; }
+  return key + ".sqlite";
+}
 namespace {
 std::string identityText(const Identity& object) { return object.kind + ":" + object.volume + ":" + object.device + ":" + object.inode + ":" + object.birth; }
 std::string signedNanoseconds(const struct timespec& value) {
@@ -66,13 +75,7 @@ ForbiddenStorage sidecarStorage(const std::shared_ptr<Anchor>& anchor) {
   Descriptor owned(fd);
   auto observed = inspectFd(fd, true, true);
   if (observed.stat.st_dev != directory.st_dev || observed.stat.st_ino != directory.st_ino) fail("identity-changed");
-  const std::string journal = anchor->path + "/academic-os-control-publication.jsonl";
-  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-  CC_SHA256(journal.data(), static_cast<CC_LONG>(journal.size()), digest);
-  std::string key;
-  const char hex[] = "0123456789abcdef";
-  for (auto byte : digest) { key += hex[byte >> 4]; key += hex[byte & 15]; }
-  key += ".sqlite";
+  const std::string key = journalSidecarName(anchor->path);
   for (const char* suffix : {"", "-journal", "-wal", "-shm"}) {
     struct stat sidecar;
     if (fstatat(fd, (key + suffix).c_str(), &sidecar, AT_SYMLINK_NOFOLLOW) == 0) result.objects.push_back(sidecar);

@@ -1,13 +1,40 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmod, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import { isAbsolute, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { writeRuntimeIntegrity } from "./build-control-publication-integrity.mjs";
 
-const [output, ...extra] = process.argv.slice(2);
-if (!output || !isAbsolute(output) || extra.length)
-  throw new Error("Supply one absolute standalone output directory.");
+const [output, option, enrollment, ...extra] = process.argv.slice(2);
+const catalogOptions = new Set([
+  "--catalog-probe-enrollment",
+  "--catalog-bootstrap-plan-enrollment",
+  "--catalog-bootstrap-enrollment",
+]);
+if (
+  !output ||
+  !isAbsolute(output) ||
+  extra.length ||
+  (option !== undefined &&
+    (!catalogOptions.has(option) || !enrollment || !isAbsolute(enrollment)))
+)
+  throw new Error(
+    "Supply an absolute standalone output directory and optional external catalog installer role with an absolute private input.",
+  );
+if (enrollment !== undefined) {
+  if (process.platform !== "darwin" || (await readdir(output)).length !== 0)
+    throw new Error(
+      "External catalog enrollment requires a new empty Darwin installation.",
+    );
+}
 const manifest = JSON.parse(
   await readFile("dist/src/controls-publication/release.json", "utf8"),
 );
@@ -25,7 +52,11 @@ if (process.platform === "darwin") {
   const native = createRequire(import.meta.url)(
     resolve("dist/src/controls-publication/native/publication-native.node"),
   );
-  if (native.nativeBoundaryVersion !== 1 || native.buildKind !== "production")
+  if (
+    native.nativeBoundaryVersion !== 1 ||
+    native.buildKind !== "production" ||
+    "externalCatalogEnrollment" in native
+  )
     throw new Error(
       "Standalone packaging requires the production native artifact.",
     );
@@ -39,6 +70,48 @@ if (process.platform === "darwin") {
       .digest("hex") !== manifest.nativeDigest
   )
     throw new Error("Publication native artifact differs from its release.");
+}
+const nativeOutput = join(output, "native", "publication-native.node");
+let releaseBytes;
+if (enrollment !== undefined) {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "scripts/build-control-publication-native.mjs",
+      option,
+      enrollment,
+      "--output",
+      nativeOutput,
+    ],
+    { encoding: "utf8", timeout: 180_000 },
+  );
+  if (result.status !== 0)
+    throw new Error(
+      result.error?.message ??
+        result.stderr ??
+        "External catalog native compilation failed.",
+    );
+  const native = createRequire(import.meta.url)(nativeOutput);
+  if (
+    native.buildKind !== "production" ||
+    typeof native.externalCatalogEnrollment !== "string" ||
+    (option === "--catalog-probe-enrollment"
+      ? typeof native.probeExternalCatalog !== "function"
+      : typeof native.observeExternalCatalogBootstrap !== "function" ||
+        (typeof native.advanceExternalCatalogBootstrap === "function") !==
+          (option === "--catalog-bootstrap-enrollment"))
+  )
+    throw new Error(
+      "External catalog native bindings differ from the installer role.",
+    );
+  releaseBytes = JSON.stringify({
+    ...manifest,
+    nativeDigest: createHash("sha256")
+      .update(await readFile(nativeOutput))
+      .digest("hex"),
+  });
+} else {
+  releaseBytes = await readFile("dist/src/controls-publication/release.json");
 }
 await mkdir(join(output, "native"), { recursive: true, mode: 0o700 });
 await writeFile(join(output, "native/package.json"), '{"type":"module"}\n');
@@ -73,16 +146,15 @@ for (const [entryPoint, filename] of [
   });
 for (const name of [
   "index.js",
-  ...(process.platform === "darwin" ? ["publication-native.node"] : []),
+  ...(process.platform === "darwin" && enrollment === undefined
+    ? ["publication-native.node"]
+    : []),
 ])
   await copyFile(
     resolve("dist/src/controls-publication/native", name),
     join(output, "native", name),
   );
-await copyFile(
-  "dist/src/controls-publication/release.json",
-  join(output, "release.json"),
-);
+await writeFile(join(output, "release.json"), releaseBytes);
 await copyFile("package-lock.json", join(output, "package-lock.json"));
 if (process.platform === "darwin") {
   for (const [source, target] of [

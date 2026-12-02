@@ -21,7 +21,7 @@ export interface ExternalStoragePolicy {
 type Plist = Record<string, unknown>;
 type PlistReader = (tool: "diskutil" | "hdiutil", args: string[]) => Plist;
 
-const systemPlistReader: PlistReader = (tool, args) => {
+export const systemPlistReader: PlistReader = (tool, args) => {
   const command =
     tool === "diskutil" ? "/usr/sbin/diskutil" : "/usr/bin/hdiutil";
   const result = spawnSync(command, args, {

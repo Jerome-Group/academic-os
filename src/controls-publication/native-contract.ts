@@ -1,13 +1,13 @@
 import type {
+  Identity,
+  SetterObservation,
+} from "./generated/native-source-contract-1.js";
+import type {
   HostIdentity,
   MetadataObservation,
   ObjectIdentity,
   PhysicalClaim,
 } from "./generated/publication-contract-1.js";
-import type {
-  Identity,
-  SetterObservation,
-} from "./generated/native-source-contract-1.js";
 
 declare const sourceRead: unique symbol;
 declare const payload: unique symbol;
@@ -37,6 +37,7 @@ declare const rawName: unique symbol;
 declare const validatedAnchor: unique symbol;
 declare const mutationInterval: unique symbol;
 declare const exclusionObservation: unique symbol;
+declare const externalCatalogLock: unique symbol;
 
 export interface DirectoryHandle {
   readonly [directoryHandle]: true;
@@ -67,6 +68,15 @@ export interface MutationInterval {
 }
 export interface ExclusionObservation {
   readonly [exclusionObservation]: true;
+}
+export interface ExternalCatalogLock {
+  readonly [externalCatalogLock]: true;
+}
+export interface EnrolledBootstrapClaims {
+  readonly anchor: ValidatedAccountAnchor;
+  readonly ledger: PhysicalClaim;
+  readonly namespace: PhysicalClaim;
+  readonly metadataSha256: string;
 }
 export interface ValidatedAccountAnchor {
   readonly [validatedAnchor]: true;
@@ -215,6 +225,16 @@ export interface PublicationNative {
     payload: PayloadCapability;
     side: "object" | "parent";
   }): NativeResult<undefined>;
+  acquireExternalCatalogLock?(): ExternalCatalogLock;
+  releaseExternalCatalogLock?(lease: ExternalCatalogLock): void;
+  observeExternalCatalogBootstrap?(
+    lease: ExternalCatalogLock,
+  ): EnrolledBootstrapClaims;
+  advanceExternalCatalogBootstrap?(
+    lease: ExternalCatalogLock,
+    starter: Uint8Array,
+    complete: boolean,
+  ): void;
   resolveAccountAnchor(): NativeResult<ValidatedAccountAnchor>;
   component(bytes: Uint8Array): NativeResult<RawName>;
   componentBytes(name: RawName): Uint8Array;

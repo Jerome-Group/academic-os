@@ -126,6 +126,8 @@ void copyNamedPlacementData(const std::shared_ptr<Interval>& interval,
 void setNamedPlacementTime(const std::shared_ptr<Interval>& interval,
                            const std::shared_ptr<Handle>& file,
                            const Identity& expected, const struct timespec& modified);
+std::shared_ptr<Anchor> realAccount();
+std::shared_ptr<Handle> privateDirectory(const std::string& path);
 std::shared_ptr<Anchor> resolveAnchor();
 std::shared_ptr<Handle> openChild(const std::shared_ptr<Handle>& parent, const std::string& name, bool directory, bool writable);
 std::shared_ptr<Handle> createChild(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Handle>& parent, const std::string& name, bool directory);
@@ -146,6 +148,7 @@ void promote(const std::shared_ptr<Interval>& interval, const std::shared_ptr<Ha
 void closeHandle(const std::shared_ptr<Handle>& handle);
 std::shared_ptr<Exclusions> observeExclusions(const std::shared_ptr<Anchor>& anchor, const std::vector<std::string>& required);
 void requireNonoverlap(const std::shared_ptr<Anchor>& anchor, const std::shared_ptr<Handle>& nameSpace, const std::shared_ptr<Exclusions>& exclusions);
+std::string journalSidecarName(const std::string& anchorPath);
 void recheckExclusions(const std::shared_ptr<Anchor>& anchor);
 DeploymentFile readDeploymentFile(const std::shared_ptr<Anchor>& anchor, const std::string& path, bool retain = true);
 std::vector<std::pair<PathSnapshot, PathSnapshot>> observePolicySlots(const std::shared_ptr<Anchor>& anchor, const std::vector<std::pair<std::string, std::string>>& slots);

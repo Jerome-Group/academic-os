@@ -1,14 +1,21 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import type { ExternalCatalogRole } from "./external-catalog.js";
 import {
-  createPublicationService,
   createNativeSourceService,
+  createPublicationService,
 } from "./index.js";
 import {
   isNamedPlacementCommand,
   runNamedPlacementCommand,
 } from "./native-named-placement-command.js";
+
+const externalCatalogActions = new Map<string, ExternalCatalogRole>([
+  ["inspect-external-catalog", "empty"],
+  ["plan-external-catalog-bootstrap", "bootstrap-plan"],
+  ["bootstrap-external-catalog", "bootstrap"],
+]);
 
 export async function runControlsPublicationCommand(
   arguments_: string[],
@@ -16,6 +23,19 @@ export async function runControlsPublicationCommand(
   const operation = arguments_[0];
   if (isNamedPlacementCommand(operation))
     return runNamedPlacementCommand(operation, arguments_.slice(1));
+  const catalogRole = externalCatalogActions.get(operation ?? "");
+  if (catalogRole !== undefined) {
+    if (
+      arguments_.slice(1).some((argument) => argument !== "--json") ||
+      arguments_.length > 2
+    )
+      throw new Error("Unsupported external catalog command arguments.");
+    const { inspectExternalCatalog } = await import("./external-catalog.js");
+    const result = await inspectExternalCatalog(catalogRole);
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+    if (result.kind === "refused") process.exitCode = 2;
+    return;
+  }
   const { values } = parseArgs({
     args: arguments_.slice(1),
     strict: true,

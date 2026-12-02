@@ -1,8 +1,16 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+  closeSync,
+  constants,
+  fstatSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
   realpathSync,
   rmSync,
 } from "node:fs";
@@ -17,12 +25,19 @@ for (let i = 0; i < args.length; i += 2) {
   const key = args[i],
     value = args[i + 1];
   if (
-    !["--fixture-anchor", "--output", "--headers"].includes(key) ||
+    ![
+      "--fixture-anchor",
+      "--catalog-probe-enrollment",
+      "--catalog-bootstrap-plan-enrollment",
+      "--catalog-bootstrap-enrollment",
+      "--output",
+      "--headers",
+    ].includes(key) ||
     value === undefined ||
     options.has(key)
   ) {
     throw new Error(
-      "Expected --fixture-anchor, --output or --headers with an absolute path.",
+      "Expected a known native build option with an absolute path.",
     );
   }
   if (!isAbsolute(value)) throw new Error(`${key} requires an absolute path.`);
@@ -68,17 +83,6 @@ if (
     "Fixture addons must stay outside the production dist directory.",
   );
 }
-mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
-if (realpathSync(dirname(output)) !== dirname(output))
-  throw new Error("Native output parent must be canonical.");
-try {
-  const existing = lstatSync(output);
-  if (!existing.isFile() || existing.nlink !== 1)
-    throw new Error("Native output must be an ordinary unshared file.");
-} catch (error) {
-  if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
-    throw error;
-}
 const source = join(root, "src/controls-publication/native");
 const flags = [
   "clang++",
@@ -101,6 +105,306 @@ if (fixture !== undefined) {
   flags.push(
     `-DAOS_PUBLICATION_FIXTURE_SYNC_HOME=${JSON.stringify(join(dirname(fixture), "account"))}`,
   );
+}
+const selectedCatalogRoles = [
+  ["empty", "--catalog-probe-enrollment"],
+  ["bootstrap-plan", "--catalog-bootstrap-plan-enrollment"],
+  ["bootstrap", "--catalog-bootstrap-enrollment"],
+].filter(([, option]) => options.has(option));
+if (selectedCatalogRoles.length > 1)
+  throw new Error("Choose one distinct external catalog role.");
+const [catalogRole, enrollmentOption] = selectedCatalogRoles[0] ?? [];
+const catalogEnrollment = options.get(enrollmentOption);
+const bootstrap = catalogRole === "bootstrap";
+const needsLock = bootstrap || catalogRole === "bootstrap-plan";
+if (catalogEnrollment !== undefined) {
+  if (
+    fixture !== undefined ||
+    !options.has("--output") ||
+    realpathSync.native(catalogEnrollment) !== catalogEnrollment
+  )
+    throw new Error(
+      "Catalog enrollment requires a separate production build and explicit output.",
+    );
+  const fd = openSync(
+    catalogEnrollment,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  let enrollment;
+  try {
+    const stat = fstatSync(fd);
+    if (
+      !stat.isFile() ||
+      stat.nlink !== 1 ||
+      stat.uid !== process.getuid() ||
+      (stat.mode & 0o7777) !== 0o600 ||
+      stat.size > 8192
+    )
+      throw new Error(
+        "Catalog enrollment input must be an ordinary private file.",
+      );
+    const bytes = Buffer.alloc(stat.size);
+    if (readSync(fd, bytes, 0, bytes.length, 0) !== bytes.length)
+      throw new Error("Incomplete catalog enrollment input.");
+    const after = fstatSync(fd);
+    const named = lstatSync(catalogEnrollment);
+    if (
+      [after, named].some((entry) =>
+        ["ino", "dev", "size", "mtimeMs", "ctimeMs"].some(
+          (key) => entry[key] !== stat[key],
+        ),
+      )
+    )
+      throw new Error("Catalog enrollment input changed while reading.");
+    const { readStrictJson } = await import(
+      "../dist/src/controls/strict-json.js"
+    );
+    const parsed = readStrictJson(bytes, "external catalog enrollment");
+    if (parsed.kind !== "read")
+      throw new Error("Invalid strict catalog enrollment bytes.");
+    enrollment = parsed.value;
+  } finally {
+    closeSync(fd);
+  }
+  const paths = ["runtime", "catalog", "mount", "backingMount", "image"];
+  const identifiers = ["account", "host", "volume", "backingVolume"];
+  if (
+    typeof enrollment !== "object" ||
+    enrollment === null ||
+    Object.keys(enrollment).length !==
+      paths.length + identifiers.length + (bootstrap ? 3 : 1) ||
+    (bootstrap &&
+      ["starterSha256", "metadataSha256"].some(
+        (key) =>
+          typeof enrollment[key] !== "string" ||
+          !/^[a-f0-9]{64}$/u.test(enrollment[key]),
+      )) ||
+    enrollment.version !== 1 ||
+    paths.some(
+      (key) =>
+        typeof enrollment[key] !== "string" ||
+        !/^\/[a-zA-Z0-9_. /-]+$/u.test(enrollment[key]) ||
+        enrollment[key].length > 1024 ||
+        realpathSync.native(enrollment[key]) !== enrollment[key],
+    ) ||
+    identifiers.some(
+      (key) =>
+        typeof enrollment[key] !== "string" ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(enrollment[key]),
+    )
+  )
+    throw new Error("Invalid fixed external catalog enrollment.");
+  const checkout = realpathSync.native(root);
+  const catalogRoots = [enrollment.catalog, enrollment.runtime];
+  const overlaps = (left, right) =>
+    left === right ||
+    left.startsWith(right + sep) ||
+    right.startsWith(left + sep);
+  if (
+    output !== join(enrollment.runtime, "native", "publication-native.node") ||
+    catalogRoots.some(
+      (path) =>
+        !path.startsWith(enrollment.mount + sep) || overlaps(path, checkout),
+    ) ||
+    overlaps(enrollment.catalog, enrollment.runtime) ||
+    [checkout, ...catalogRoots].some(
+      (path) =>
+        catalogEnrollment === path || catalogEnrollment.startsWith(path + sep),
+    )
+  )
+    throw new Error(
+      "Catalog enrollment requires separated installation, catalog and input roots.",
+    );
+  const catalog = lstatSync(enrollment.catalog, { bigint: true });
+  const runtime = lstatSync(enrollment.runtime, { bigint: true });
+  const mount = lstatSync(enrollment.mount, { bigint: true });
+  const backing = lstatSync(enrollment.backingMount, { bigint: true });
+  const image = lstatSync(enrollment.image, { bigint: true });
+  if (
+    [catalog, runtime].some(
+      (entry) =>
+        !entry.isDirectory() ||
+        entry.uid !== BigInt(process.getuid()) ||
+        (entry.mode & 0o7777n) !== 0o700n ||
+        entry.dev !== mount.dev,
+    ) ||
+    !enrollment.image.startsWith(`${enrollment.backingMount}/`) ||
+    image.dev !== backing.dev ||
+    mount.dev === backing.dev
+  )
+    throw new Error(
+      "Catalog, runtime or disk-image backing identity is invalid.",
+    );
+  let sqliteLibrary;
+  let sqlite;
+  if (needsLock) {
+    const executable = realpathSync(process.execPath);
+    const libraries = spawnSync("/usr/bin/otool", ["-L", executable], {
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    const dependencies =
+      libraries.stdout?.split("\n").flatMap((line) => {
+        const match =
+          /^\s*(\/[^\s]+\/libsqlite3(?:\.[0-9]+)?\.dylib) \(compatibility version/u.exec(
+            line,
+          );
+        return match ? [match[1]] : [];
+      }) ?? [];
+    if (libraries.status !== 0 || dependencies.length !== 1)
+      throw new Error("The installer requires the shared SQLite used by Node.");
+    sqliteLibrary = realpathSync(dependencies[0]);
+    const sqliteHeaders = join(dirname(dirname(dependencies[0])), "include");
+    if (!lstatSync(join(sqliteHeaders, "sqlite3.h")).isFile())
+      throw new Error("The linked SQLite headers are unavailable.");
+    const actual = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        "import {DatabaseSync} from 'node:sqlite'; const d=new DatabaseSync(':memory:'); process.stdout.write(d.prepare('select sqlite_source_id() as id').get().id); d.close();",
+      ],
+      { encoding: "utf8", timeout: 10_000 },
+    );
+    if (
+      actual.status !== 0 ||
+      !/^[0-9a-f :-]+$/u.test(actual.stdout) ||
+      actual.stdout.length > 140
+    )
+      throw new Error("Unable to attest installed SQLite identity.");
+    sqlite = {
+      source: actual.stdout,
+      executable,
+      library: sqliteLibrary,
+      librarySha256: createHash("sha256")
+        .update(readFileSync(sqliteLibrary))
+        .digest("hex"),
+    };
+    flags.push(
+      "-DAOS_PUBLICATION_CATALOG_LOCK",
+      `-I${sqliteHeaders}`,
+      sqliteLibrary,
+    );
+  }
+  const compiled = {
+    ...enrollment,
+    imageInode: image.ino.toString(),
+    imageBirthNs: image.birthtimeNs.toString(),
+    role: catalogRole,
+    ...(sqlite ? { sqlite } : {}),
+  };
+  const pins = {
+    ENROLLMENT: JSON.stringify(compiled),
+    RUNTIME: enrollment.runtime,
+    RUNTIME_INODE: runtime.ino.toString(),
+    RUNTIME_BIRTH: runtime.birthtimeNs.toString(),
+    PATH: enrollment.catalog,
+    MOUNT: enrollment.mount,
+    VOLUME: enrollment.volume,
+    INODE: catalog.ino.toString(),
+    BIRTH: catalog.birthtimeNs.toString(),
+    ACCOUNT: enrollment.account,
+    HOST: enrollment.host,
+  };
+  if (needsLock) {
+    const gatePath = join(enrollment.catalog, "journal-ownership");
+    const journal = join(
+      enrollment.catalog,
+      "academic-os-control-publication.jsonl",
+    );
+    const name = `${createHash("sha256").update(journal).digest("hex")}.sqlite`;
+    const sidecarPath = join(gatePath, name);
+    const gate = lstatSync(gatePath, { bigint: true });
+    const sidecar = lstatSync(sidecarPath, { bigint: true });
+    if (
+      realpathSync(gatePath) !== gatePath ||
+      !gate.isDirectory() ||
+      !sidecar.isFile() ||
+      gate.uid !== BigInt(process.getuid()) ||
+      sidecar.uid !== gate.uid ||
+      gate.dev !== catalog.dev ||
+      sidecar.dev !== gate.dev ||
+      (gate.mode & 0o7777n) !== 0o700n ||
+      (sidecar.mode & 0o7777n) !== 0o600n ||
+      sidecar.nlink !== 1n ||
+      sidecar.size !== 0n
+    )
+      throw new Error(
+        "Gate enrollment requires an existing private empty journal sidecar.",
+      );
+    flags.push("-DAOS_PUBLICATION_CATALOG_GATE");
+    Object.assign(pins, {
+      GATE_INODE: gate.ino.toString(),
+      GATE_BIRTH: gate.birthtimeNs.toString(),
+      SIDECAR_INODE: sidecar.ino.toString(),
+      SIDECAR_BIRTH: sidecar.birthtimeNs.toString(),
+    });
+  }
+  if (needsLock) {
+    const ledger = lstatSync(
+      join(enrollment.catalog, "academic-os-control-publication.jsonl"),
+      { bigint: true },
+    );
+    const namespace = lstatSync(
+      join(enrollment.catalog, "academic-os-control-publication"),
+      { bigint: true },
+    );
+    if (
+      !ledger.isFile() ||
+      !namespace.isDirectory() ||
+      ledger.uid !== catalog.uid ||
+      namespace.uid !== catalog.uid ||
+      ledger.dev !== catalog.dev ||
+      namespace.dev !== catalog.dev ||
+      (ledger.mode & 0o7777n) !== 0o600n ||
+      (namespace.mode & 0o7777n) !== 0o700n ||
+      ledger.nlink !== 1n ||
+      ledger.size !== 0n ||
+      readdirSync(join(enrollment.catalog, "academic-os-control-publication"))
+        .length
+    )
+      throw new Error(
+        "Bootstrap enrollment requires an empty private ledger and namespace.",
+      );
+    flags.push("-DAOS_PUBLICATION_CATALOG_BOOTSTRAP");
+    Object.assign(pins, {
+      LEDGER_INODE: ledger.ino.toString(),
+      LEDGER_BIRTH: ledger.birthtimeNs.toString(),
+      NAMESPACE_INODE: namespace.ino.toString(),
+      NAMESPACE_BIRTH: namespace.birthtimeNs.toString(),
+      ...(!bootstrap
+        ? {}
+        : {
+            STARTER_SHA256: enrollment.starterSha256,
+            STARTER_METADATA_SHA256: enrollment.metadataSha256,
+          }),
+    });
+  }
+  if (sqlite) {
+    Object.assign(pins, {
+      SQLITE_SOURCE: sqlite.source,
+      SQLITE_LIBRARY: sqlite.library,
+    });
+  }
+  flags.push(
+    "-DAOS_PUBLICATION_CATALOG_PROBE",
+    `-DAOS_PUBLICATION_CATALOG_UID=${process.getuid()}`,
+    ...Object.entries(pins).map(
+      ([key, value]) =>
+        `-DAOS_PUBLICATION_CATALOG_${key}=${JSON.stringify(value)}`,
+    ),
+  );
+}
+mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
+if (realpathSync(dirname(output)) !== dirname(output))
+  throw new Error("Native output parent must be canonical.");
+try {
+  const existing = lstatSync(output);
+  if (!existing.isFile() || existing.nlink !== 1)
+    throw new Error("Native output must be an ordinary unshared file.");
+} catch (error) {
+  if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
+    throw error;
 }
 const scanTemporary = mkdtempSync(join(tmpdir(), "academic-os-native-core-"));
 try {
@@ -132,10 +436,12 @@ try {
     scanObject,
     ...[
       "filesystem.cc",
+      "external-enrollment.cc",
       "exclusions.cc",
       "source.cc",
       "payload.cc",
       "binding.cc",
+      ...(needsLock ? ["catalog-lock.cc"] : []),
     ].map((name) => join(source, name)),
     "-o",
     output,

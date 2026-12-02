@@ -189,7 +189,7 @@ Observation guard(const std::shared_ptr<Handle>& handle) {
   requireIdentity(observation.object, handle->object);
   return observation;
 }
-std::shared_ptr<Anchor> resolveAnchor() {
+std::shared_ptr<Anchor> realAccount() {
   requireAccount();
   size_t length = 16384;
   std::vector<char> bytes(length);
@@ -205,23 +205,22 @@ std::shared_ptr<Anchor> resolveAnchor() {
   anchor->uid = getuid();
   anchor->home = found->pw_dir;
   anchor->syncHome = anchor->home;
-  anchor->path = anchor->home + "/Library/Application Support";
-#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
-  anchor->path = AOS_PUBLICATION_FIXTURE_ANCHOR;
-  anchor->syncHome = AOS_PUBLICATION_FIXTURE_SYNC_HOME;
-#endif
-  if (anchor->home.empty() || anchor->home.front() != '/' || anchor->path.front() != '/') fail("unsupported-host");
+  if (anchor->home.empty() || anchor->home.front() != '/') fail("unsupported-host");
   uuid_t account, host;
   struct timespec timeout = {2, 0};
   if (mbr_uid_to_uuid(getuid(), account) || gethostuuid(host, &timeout) || uuid_is_null(account) || uuid_is_null(host)) fail("unsupported-host");
   anchor->accountUuid = uuidString(account); anchor->hostUuid = uuidString(host);
+  return anchor;
+}
+std::shared_ptr<Handle> privateDirectory(const std::string& path) {
+  if (path.empty() || path.front() != '/') fail("unsupported-host");
   int rootFd = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
   syscallResult(rootFd);
   auto current = remember(rootFd, nullptr, "", false, false, true);
   size_t start = 1;
-  while (start < anchor->path.size()) {
-    size_t end = anchor->path.find('/', start);
-    std::string name = anchor->path.substr(start, end - start);
+  while (start < path.size()) {
+    size_t end = path.find('/', start);
+    std::string name = path.substr(start, end - start);
     component(name);
     int fd = openat(current->descriptor.fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     syscallResult(fd);
@@ -230,12 +229,25 @@ std::shared_ptr<Anchor> resolveAnchor() {
     if (last) break;
     start = end + 1;
   }
-  anchor->directory = current;
   guard(current);
   char canonical[PATH_MAX];
   syscallResult(fcntl(current->descriptor.fd, F_GETPATH, canonical));
-  if (anchor->path != canonical) fail("unsafe-ancestry");
+  if (path != canonical) fail("unsafe-ancestry");
+  return current;
+}
+std::shared_ptr<Anchor> resolveAnchor() {
+#ifdef AOS_PUBLICATION_CATALOG_PROBE
+  fail("unsupported-host");
+#else
+  auto anchor = realAccount();
+  anchor->path = anchor->home + "/Library/Application Support";
+#ifdef AOS_PUBLICATION_FIXTURE_ANCHOR
+  anchor->path = AOS_PUBLICATION_FIXTURE_ANCHOR;
+  anchor->syncHome = AOS_PUBLICATION_FIXTURE_SYNC_HOME;
+#endif
+  anchor->directory = privateDirectory(anchor->path);
   return anchor;
+#endif
 }
 std::shared_ptr<Handle> openChild(const std::shared_ptr<Handle>& parent, const std::string& name, bool directory, bool writable) {
   component(name); guard(parent); rejectSidecarDirectory(parent, name);

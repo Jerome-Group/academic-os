@@ -1462,6 +1462,64 @@ export function capabilityIndex() {
         "Establishes registered-deployment coverage and private source read permission.",
     });
   actions.push({
+    id: "controls inspect-external-catalog",
+    surface: "script",
+    invocation:
+      "node <enrolled-standalone>/publication.mjs inspect-external-catalog",
+    prerequisites: [
+      "trusted installer-built publication probe enrollment",
+      "canonical separately owned APFS runtime and empty catalog on verified external backing",
+    ],
+    reads: [
+      "installed release inventory",
+      "account, backing and catalog metadata",
+      "mandatory native exclusions",
+    ],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "src/controls-publication/external-catalog.ts",
+    tests: ["test/controls-publication/external-catalog.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Verifies the externally backed empty catalog without opening a gate or granting publication authority.",
+  });
+  for (const action of [
+    "plan-external-catalog-bootstrap",
+    "bootstrap-external-catalog",
+  ] as const) {
+    const planning = action === "plan-external-catalog-bootstrap";
+    actions.push({
+      id: `controls ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/publication.mjs ${action}`,
+      prerequisites: [
+        "separate installer-bound external APFS catalog role",
+        "preprovisioned private publication ledger, empty namespace and standard SQLite gate",
+        ...(planning
+          ? []
+          : ["exact preview starter and native metadata digests"]),
+      ],
+      reads: [
+        "installed release and mounted backing",
+        "standard SQLite gate and physically bound bootstrap scope",
+      ],
+      writes: planning
+        ? []
+        : ["exact canonical namespace reservation and claim in pinned ledger"],
+      riskFlags: planning ? [] : ["writes-private-catalog-bootstrap"],
+      preview: planning ? null : "controls plan-external-catalog-bootstrap",
+      implementation: "src/controls-publication/external-catalog-bootstrap.ts",
+      tests: ["test/controls-publication/external-catalog.test.ts"],
+      status: "supported",
+      health: "not-observed",
+      result: planning
+        ? "Returns the exact starter and native metadata digests under the attested gate."
+        : "Settles the fixed two-row prefix and rereads it using ordinary publication replay.",
+    });
+  }
+  actions.push({
     id: "controls publication standalone",
     surface: "script",
     invocation:

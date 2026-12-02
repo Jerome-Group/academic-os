@@ -60,6 +60,7 @@ it("plans through actual configured Operations HTTP and official MCP SDK without
     assert.ok(tool);
     assert.deepEqual(tool.inputSchema.required, ["request"]);
     const input = request();
+    input.targetContractVersion = 9;
     const reply = await client.callTool({
       name: "naming_plan",
       arguments: { request: JSON.stringify(input) },

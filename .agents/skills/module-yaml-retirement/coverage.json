@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
-    "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
     "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -14,5 +14,26 @@
     "src/mounted/module-record-owner.ts": "f97afa7ca24b1b634a9c38d8f0e57888abd091fa",
     "src/mounted/retain-exact-record.ts": "b4fca7d9246b3152650be79f1185fdeedac521c1",
     "test/migration/retire-module-yaml-cli.test.ts": "df933d2f156d720f03af83da101e2500c9eb5808"
+  },
+  "contract9ReaderApplicability": {
+    "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
+    "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
+    "classification": "Capability text changes elsewhere in the catalog. YAML retirement retains its existing approval and changed-selector refusal.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a"
+    },
+    "evidenceSha256": {
+      "guarded-consumers.log": "7530acf851cebbfafcd8958a3fa18a03d09525c2490ea942bb97156a636d4910",
+      "guarded-yaml-separate-volume.log": "7b643e738cfe49093fadeb532b988882e30a2b0cd79c2df48caf16fbca26fe27"
+    },
+    "verifiedApplicablePriorEvidence": {
+      "productRevision": "06c185d03e0a3b21ca198c5eba29e843b40c970f",
+      "evidenceSha256": {
+        "guarded-yaml-separate-volume.log": "16979cad1524d34c23cd7761f627c9c8877f4fa566e08a735a357059bf145ebe"
+      }
+    }
   }
 }

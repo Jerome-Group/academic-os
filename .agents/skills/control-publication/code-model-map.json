@@ -1590,16 +1590,16 @@
       {
         "path": "src/controls/schema-registry.ts",
         "symbol": "validateSupportedModuleData",
-        "sha256": "89d7946ef669f47b61a23e8d24677b122b3ed057fbf567c50e00a025d0110426",
-        "gitBlob": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5",
-        "symbolOccurrences": [75]
+        "sha256": "d6d3c764eff0e63fc153452984a13f2fc257534beea011f15b39138bc065e9dd",
+        "gitBlob": "cada056cd7be71a44558992478bbc92a566305f4",
+        "symbolOccurrences": [79]
       },
       {
         "path": "src/controls/read-controls.ts",
         "symbol": "candidateVerification",
-        "sha256": "7af6a892aa6181df810ca62820ef650c6700103e70ddf10a7eefb7580d8ba60f",
-        "gitBlob": "3a1d195b2cc9e535d8f21b783426d02d3f6cc990",
-        "symbolOccurrences": [266, 283, 289]
+        "sha256": "48d82416f937b9f829964e62b5d1655910916bff5153e871ee64fc54e370413e",
+        "gitBlob": "9c4ec7edaa004e04b366cea964dedde4671a161b",
+        "symbolOccurrences": [255, 272, 278]
       },
       {
         "path": "src/controls/validate-module-graph.ts",
@@ -1768,5 +1768,38 @@
       "logSha256": "6e431a7154210cb0fb3a71120da2dc7ab2c0f71c647fc24aa348dc3e298160d9"
     },
     "proofLimit": "Applicability refresh only. The existing full native proof keeps its recorded revision. No fresh native publication or mutation claim."
+  },
+  "contract9ReaderApplicability": {
+    "scope": "Exact read-only selectors and the generated Contract 8 predecessor check.",
+    "source": [
+      {
+        "path": "src/controls/module-head.ts",
+        "symbol": "export function readModuleHead",
+        "sha256": "bf0e66fd8854b5cb80c437e1b679fd28f79fff6c55dd01525598bcafa0517763",
+        "gitBlob": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+        "symbolOccurrences": [25]
+      },
+      {
+        "path": "src/controls/module-head.ts",
+        "symbol": "function checkGenerationPath",
+        "sha256": "bf0e66fd8854b5cb80c437e1b679fd28f79fff6c55dd01525598bcafa0517763",
+        "gitBlob": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+        "symbolOccurrences": [66]
+      },
+      {
+        "path": "src/controls-publication/publication-reader.ts",
+        "symbol": "requireGeneratedPublicationPredecessor",
+        "sha256": "70ac727d4512b00b8e1b613589479b9db75e6241dc80242d3f27bf9c1a02cebb",
+        "gitBlob": "f8f3036fb5e02471d4f46ecb696777f091d3e28e",
+        "symbolOccurrences": [179, 183]
+      },
+      {
+        "path": "test/controls-publication/publication.test.ts",
+        "symbol": "refuses a valid Contract 9 predecessor",
+        "sha256": "02d2fa9afc9242cc759436db999d9e7afb1ea330575e4d66013a308173027d34",
+        "gitBlob": "85054a023cb8a66e42d1dbe6ddb7041eac78caa7",
+        "symbolOccurrences": [55]
+      }
+    ]
   }
 }

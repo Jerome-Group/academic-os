@@ -4,14 +4,14 @@
     "src/commands/migration-preview-context-command.ts": "18856d4662d8f9e42b31c025d4d7f0dc0def77b1",
     "src/migration/context-preview-spans.ts": "590bf32544f668bd256f687c537108bd7c420b15",
     "src/migration/preview-module-context.ts": "3ff53825e068adbd5285c1bbb7e8f4a2c5429bbd",
-    "test/migration/context-preview-cli.test.ts": "6e3cd6342954394d1ee9dd32ca0143092c8cdd34",
+    "test/migration/context-preview-cli.test.ts": "4e13c1120f5b7d67fe3f697b954073f8d82078ba",
     "docs/module-folder-contract.md": "0569f859223a70724b89bd93fe06eba493c30d95",
     "scripts/generate-control-types.mjs": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
     "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "bdc0b81d83fb2c6308ff18e06ddde29b901c1f9a",
-    "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+    "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "1954ee9af1c0d72bb981e71f6cd9ad3197dbad7d",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
@@ -44,11 +44,11 @@
     "src/controls/authority-paths.ts": "bf22d4717f622523601b36ebb5d22383f6943956",
     "src/controls/canonical-json.ts": "990e94441e4ffce0c9632de5dcb486546d885bf4",
     "src/controls/generated/record-schemas.ts": "0236ebfda433923d2c5202cc1b2d1f69f688fdfa",
-    "src/controls/read-controls.ts": "3a1d195b2cc9e535d8f21b783426d02d3f6cc990",
+    "src/controls/read-controls.ts": "9c4ec7edaa004e04b366cea964dedde4671a161b",
     "src/controls/record-schema-registry.ts": "5809a96c1836aea817c58e228470cbe64c5cefbe",
     "src/controls/record-selection.ts": "137980271c101c63672568164f8f8d9da9fe193b",
     "src/controls/safe-relative-path.ts": "81bd95ed566f0be278dd65b75b12dbac391e6afb",
-    "src/controls/schema-registry.ts": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5",
+    "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
     "src/controls/schemas/module-json-record-1.schema.json": "5e74dd24e6275377a8f0e960923db3e8e3072809",
     "src/controls/schemas/module-record-selector-1.schema.json": "d5e283760a30c09a5823c7f2a617ec15bd2eb412",
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
@@ -118,13 +118,13 @@
     "src/migration/context-review/generated/schemas.ts": "40a74b15871c484e7e8bd6152d9ad7ed12aa69aa",
     "src/commands/migration-context-transition-command.ts": "a73fca79c5df2cd88fbb9cbc81047278acce3345",
     "src/migration/context-review/check-context-transition.ts": "dfd9dd295cea5e36f28d6af1b863f1093b78c861",
-    "src/migration/context-review/context-transition-graph.ts": "2e8f98b01fb65a1d8049a6f482511b20627f474b",
+    "src/migration/context-review/context-transition-graph.ts": "d0be2c13dfb29638caa11db416e7171f5a0a0bbc",
     "src/migration/context-review/generated/module-context-transition-plan-1.d.ts": "99f5b6e3f3b7923377bdbdce03c15e326fe03180",
     "src/migration/context-review/schemas/module-context-transition-plan-1.schema.json": "b61838d01c11901025c857f827e551dd74b4fc75",
     "src/migration/context-preview-projection.ts": "d76c6d160d79d40cca4eed524af3755839a8fbef",
     "src/cheatsheet/prepare-canonical.ts": "d908dd18c65f284e5f99c636813f4ed94b3514d1",
     "test/cheatsheet/prepare.test.ts": "f5d16cb58c7a2099bc278e0f8d347c6c3392f98a",
-    "src/mounted/read-mounted-canonical-generation.ts": "a5023d866caa38a074cfa1415521c8b8728e4039",
+    "src/mounted/read-mounted-canonical-generation.ts": "a4a6febce3108020473ca54f83bb8c67d704bae4",
     "test/controls/module-verification-fixtures.ts": "b15757d7e7a9ba545a41f58bb2265ea416b8c939",
     "src/controls/validate-module-graph.ts": "02a17e958bcc04fc1a3d55a0ccf15cba2e445936",
     "src/controls/validate-module-facts.ts": "e47534f3b1a93010118a0a1bc8af277613f66a5e",
@@ -157,6 +157,43 @@
     ".agents/skills/module-record-migration/definition-preview.cfg": "682e78c530d08c237f7bdc03a6103c19afc088e3",
     ".agents/skills/module-record-migration/definition-preview-ignore-change.cfg": "e5acc8adb81f3a360ef9935d5cab3f9d6b5dccd2",
     ".agents/skills/module-record-migration/definition-preview-view.mjs": "749791c307f8e1b696c2b0c28f3b77252013219d",
-    ".agents/skills/module-record-migration/definition-preview-chart.mmd": "d6a4cf04fecd655b685266a4b352e9a8851a4cb6"
+    ".agents/skills/module-record-migration/definition-preview-chart.mmd": "d6a4cf04fecd655b685266a4b352e9a8851a4cb6",
+    "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+    "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+    "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b"
+  },
+  "contract9ReaderApplicability": {
+    "baseRevision": "fa57ec1877eba1581c24d937813dc73b274db49b",
+    "productRevision": "72fb4a61171a3639ccdaebdfebfab761a9fcecb3",
+    "classification": "Context transition accepts either supported head and requires the same exact current generation, records, archives and readback before returning an unadmitted check.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "1ba72cf3728dec77b354a5641805ba8ca8b6a175",
+      "src/controls/read-controls.ts": "3a1d195b2cc9e535d8f21b783426d02d3f6cc990",
+      "src/controls/schema-registry.ts": "e1400e24ebbf4fcd2d3041c2f964669c0375dad5",
+      "src/migration/context-review/context-transition-graph.ts": "2e8f98b01fb65a1d8049a6f482511b20627f474b",
+      "src/mounted/read-mounted-canonical-generation.ts": "a5023d866caa38a074cfa1415521c8b8728e4039",
+      "test/migration/context-preview-cli.test.ts": "6e3cd6342954394d1ee9dd32ca0143092c8cdd34"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "d9102e173c20fe0f8a513c98544c14831a13794a",
+      "src/controls/generated/module-head-2.d.ts": "f1e80f320886e3cbdf2076376422bc518b4d0ced",
+      "src/controls/module-head.ts": "aaf1fdddbf8102fc9ffb3f8e081f3e4470c679e9",
+      "src/controls/read-controls.ts": "9c4ec7edaa004e04b366cea964dedde4671a161b",
+      "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
+      "src/controls/schemas/module-head-2.schema.json": "9f03ec0dfee2f97972fbadfc8d424385cc5b566b",
+      "src/migration/context-review/context-transition-graph.ts": "d0be2c13dfb29638caa11db416e7171f5a0a0bbc",
+      "src/mounted/read-mounted-canonical-generation.ts": "a4a6febce3108020473ca54f83bb8c67d704bae4",
+      "test/migration/context-preview-cli.test.ts": "4e13c1120f5b7d67fe3f697b954073f8d82078ba"
+    },
+    "evidenceSha256": {
+      "guarded-core.log": "828f51d8d7a2417b33465e966722693a941afdecfb165bf6cbf77cfc3c7ea7e1"
+    },
+    "verifiedApplicablePriorEvidence": {
+      "productRevision": "06c185d03e0a3b21ca198c5eba29e843b40c970f",
+      "evidenceSha256": {
+        "module-record-migration-transition-check/tlc.log": "8fded9fb3be99a964d8df1dd9ec28762829363feb83f4e62fa3a4c60d25cbeff",
+        "module-record-migration-transition-ignore-readback/tlc.log": "1f37d555fd2054ddb7d61c5945853d16f2d12d30caf1023f24b1a331610a096f"
+      }
+    }
   }
 }

@@ -10,7 +10,7 @@
 #include <string_view>
 
 namespace publication {
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
 bool policyDirectory(std::string_view name) {
   return name == "host-deployments" || name == "native-source-policy" ||
     name == "native-policy-receipts" || name == "native-policy-staging";
@@ -20,7 +20,7 @@ bool policyFile(std::string_view name) {
     name.compare(0, 9, "selector-") == 0;
 }
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
 bool genesisCatalogDirectory(std::string_view name) {
   return name == "staging" || name == "candidates" || name == "requests" || name == "receipts";
 }
@@ -50,13 +50,13 @@ void requireCatalogEntries(const std::shared_ptr<Handle>& handle,
   while (const auto* entry = readdir(directory)) {
     const std::string_view name(entry->d_name);
     if (name == "." || name == "..") continue;
-#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_POLICY_ACTIVE) || defined(AOS_PUBLICATION_CATALOG_ACQUISITION_PLAN) || defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
     if (expected.size() == 0 && (policyDirectory(name) || policyFile(name))) continue;
 #ifdef AOS_PUBLICATION_CATALOG_ACQUISITION_WRITE
     if (expected.size() == 0 && name == "native-sources") continue;
 #endif
 #endif
-#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION)
+#if defined(AOS_PUBLICATION_CATALOG_GENESIS) || defined(AOS_PUBLICATION_CATALOG_NAMED_PLACEMENT) || defined(AOS_PUBLICATION_CATALOG_PUBLICATION) || defined(AOS_PUBLICATION_CATALOG_VERIFICATION)
     if (expected.size() == 0 && (name == "native-sources" || genesisCatalogDirectory(name))) continue;
 #endif
     auto found = std::find(missing.begin(), missing.end(), name);

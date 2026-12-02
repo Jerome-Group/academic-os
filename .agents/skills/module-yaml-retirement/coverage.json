@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "docs/agents/safe-drive-testing.md": "6bcb2d677ac3ae2594a4b2ced10bf9ca1cca5671",
     "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
-    "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
+    "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/module-record-retire-yaml-command.ts": "91e437c56901807c4b7f71f3015780fb0e0d6397",
     "src/migration/module-records.ts": "8395a0ff163f7fc6bc3d0ff85878273389d19c17",
@@ -162,5 +162,16 @@
       "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9"
     },
     "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
+  },
+  "heldSelectedVerificationApplicability": {
+    "baseRevision": "5b31552d60b4e184cbabb63f596b5c9224f6b00d",
+    "classification": "Installed read-only qualification uses the ordinary held selected-catalog reader. The requested verifier owns only its separate run-evidence directory.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446"
+    },
+    "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
   }
 }

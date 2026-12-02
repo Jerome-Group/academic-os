@@ -175,6 +175,23 @@ host runs controls, naming and artifact checks and emits independent
 assessment and mathematics review requests. Workflow and build results
 identify their unmet owner prerequisites.
 
+## Fixed selected publication
+
+Install the standalone package with `--catalog-verification-enrollment`.
+Bind the registered catalog, completed ledger, selected head, receipt and
+manifest, the exact Verification release, and a separate private evidence
+directory. Use Node 24 for both commands.
+
+```sh
+node publication.mjs compile-enrolled-verification --input "$aos_snapshot"
+node publication.mjs run-enrolled-verification --input "$aos_run_packet"
+```
+
+Use the held selection as the acquisition handle. Check that a different
+receipt or head refuses before allocation. Confirm that the actual run
+observes the declared checks and that two fresh retained-evidence inspections
+agree. Compare the selected head and complete catalog ledger before and after.
+
 ## Installed individual review custody
 
 Add `--review-contexts` to the retained-run command to check separately accepted

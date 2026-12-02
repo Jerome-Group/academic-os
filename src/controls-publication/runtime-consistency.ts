@@ -7,6 +7,12 @@ import type { RuntimeArtifact } from "./generated/runtime-consistency-1.js";
 import { installedRuntimeDependencyFiles } from "./runtime-dependencies.js";
 import { parseBytes, validateRuntimeConsistency } from "./schema.js";
 
+function verificationMetadata(path: string): boolean {
+  return /^native\/verification\/dist\/src\/module-verification\/(?:release\/anchor|run-retention\/acquired-anchor)\.json$/u.test(
+    path,
+  );
+}
+
 function matchesRole(artifact: RuntimeArtifact): boolean {
   switch (artifact.role) {
     case "javascript":
@@ -27,7 +33,10 @@ function matchesRole(artifact: RuntimeArtifact): boolean {
     case "package-lock":
       return artifact.path === "package-lock.json";
     case "release-metadata":
-      return artifact.path.endsWith("/release.json");
+      return (
+        artifact.path.endsWith("/release.json") ||
+        verificationMetadata(artifact.path)
+      );
     case "package-metadata":
       return (
         artifact.path === "package.json" ||
@@ -72,6 +81,7 @@ async function installedArtifactPaths(
         );
       else if (
         /\.(?:m?js)$/u.test(entry.name) ||
+        verificationMetadata(relative(root, path)) ||
         [
           "publication-native.node",
           "scan.native",

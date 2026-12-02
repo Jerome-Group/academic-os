@@ -1675,6 +1675,33 @@ export function capabilityIndex() {
       result: "Publishes or inspects the fixed initial generation using the ordinary publication owner.",
     });
   }
+  for (const action of [
+    "compile-enrolled-verification",
+    "run-enrolled-verification",
+  ] as const) {
+    const runsChecks = action.startsWith("run-");
+    actions.push({
+      id: `controls ${action}`,
+      surface: "script",
+      invocation: `node <enrolled-standalone>/publication.mjs ${action} --input <packet>`,
+      prerequisites: [
+        "separate installed Verification role bound to the selected generation",
+        "exact registered catalog and private Verification evidence owner",
+      ],
+      reads: ["current selected controls, physical placement custody and exact Verification release"],
+      writes: runsChecks ? ["owned private Verification run evidence"] : [],
+      riskFlags: runsChecks ? ["writes-verification-evidence"] : [],
+      preview: runsChecks ? "controls compile-enrolled-verification" : null,
+      implementation: "src/commands/module-verification-enrolled-entry.ts",
+      tests: [
+        "test/controls-publication/external-catalog.test.ts",
+        "test/controls-publication/verification-acquired-run.test.ts",
+      ],
+      status: "supported",
+      health: "not-observed",
+      result: "Qualifies the fixed selection through a read-only catalog and compiles or runs its Verification kit.",
+    });
+  }
   actions.push({
     id: "controls publication standalone",
     surface: "script",

@@ -22,6 +22,8 @@ import {
 import { validateInspectInput, validateNativeInspectInput } from "./schema.js";
 import { nativeValue, type PublicationStore } from "./store.js";
 
+export type VerificationAcquisitionOwner = typeof withPublicationOwner;
+
 type Acquisition = {
   readonly owner: "module-acquisition" | "controls-publication";
   readonly handle: string;
@@ -274,7 +276,10 @@ function qualifyGenerated(
   };
 }
 
-export async function qualifyVerificationAcquisition(input: Acquisition) {
+export async function qualifyVerificationAcquisition(
+  input: Acquisition,
+  owner: VerificationAcquisitionOwner = withPublicationOwner,
+) {
   const validSelector =
     input.owner === "controls-publication"
       ? validateInspectInput({
@@ -295,8 +300,9 @@ export async function qualifyVerificationAcquisition(input: Acquisition) {
       "invalid-controls",
       "Acquisition selectors and inputs require safe owner identities and raw relative paths.",
     );
-  return withPublicationOwner({
+  return owner({
     mutate: false,
+    existingOnly: true,
     context: { exclusionPaths: [] },
     run: (store) => {
       store.guard();

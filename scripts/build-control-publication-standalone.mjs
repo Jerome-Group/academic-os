@@ -28,7 +28,9 @@ const catalogOptions = new Set([
   "--catalog-genesis-enrollment",
   "--catalog-named-placement-enrollment",
   "--catalog-publication-enrollment",
+  "--catalog-verification-enrollment",
 ]);
+const verification = option === "--catalog-verification-enrollment";
 if (
   !output ||
   !isAbsolute(output) ||
@@ -84,6 +86,7 @@ if (process.platform === "darwin") {
 const nativeOutput = join(output, "native", "publication-native.node");
 let releaseBytes;
 let generatedReleaseIdentity;
+let verificationSubject;
 if (enrollment !== undefined) {
   const result = spawnSync(
     process.execPath,
@@ -135,6 +138,10 @@ if (enrollment !== undefined) {
     throw new Error(
       "External catalog native bindings differ from the installer role.",
     );
+  if (verification)
+    verificationSubject = JSON.parse(
+      native.externalCatalogEnrollment,
+    ).verification;
   const enrolledManifest = {
     ...manifest,
     nativeDigest: createHash("sha256")
@@ -216,6 +223,55 @@ if (generatedReleaseIdentity) {
   }
 } else {
   await writeFile(releasePath, releaseBytes);
+}
+if (verification) {
+  const directory = join(
+    output,
+    "native/verification/dist/src/module-verification",
+  );
+  for (const name of ["release", "run-retention"])
+    await mkdir(join(directory, name), { recursive: true, mode: 0o700 });
+  const release = "dist/src/module-verification/release";
+  const packet = await readFile(join(release, "package.json"));
+  const anchor = await readFile(join(release, "anchor.json"));
+  const sha = createHash("sha256").update(packet).digest("hex");
+  if (
+    packet.byteLength !== verificationSubject.runtimeRelease.byteLength ||
+    sha !== verificationSubject.runtimeRelease.byteSha256 ||
+    JSON.parse(anchor).release.byteSha256 !== sha
+  )
+    throw new Error("Verification runtime differs from the installed role.");
+  await writeFile(join(directory, "release/package.json"), packet, {
+    mode: 0o600,
+    flag: "wx",
+  });
+  await writeFile(join(directory, "release/anchor.json"), anchor, {
+    mode: 0o600,
+    flag: "wx",
+  });
+  await writeFile(
+    join(directory, "run-retention/acquired-anchor.json"),
+    encodePublication({
+      protocol: "module-verification-run-owner/1",
+      scope: "held-acquisition",
+      ...verificationSubject.evidence,
+      exclusionRoots: [output],
+    }),
+    { mode: 0o600, flag: "wx" },
+  );
+  await build({
+    entryPoints: ["src/commands/module-verification-enrolled-entry.ts"],
+    outfile: join(directory, "enrolled-entry.mjs"),
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    target: "node24",
+    sourcemap: false,
+    legalComments: "inline",
+    banner: {
+      js: 'import { createRequire as verificationBundleCreateRequire } from "node:module"; const require = verificationBundleCreateRequire(import.meta.url);',
+    },
+  });
 }
 await copyFile("package-lock.json", join(output, "package-lock.json"));
 if (process.platform === "darwin") {

@@ -10,7 +10,7 @@
     "src/conformance/validate-profile.ts": "deb8691d2469a649ed32781ee04a9361082d9796",
     "src/controls-publication/index.ts": "1b0522ee120b9579149c88d9d9ed7020bb8123e5",
     "src/controls-publication/release.ts": "afcc7be7fe1b7ea04fe43a5f19f2ad8cce983ea1",
-    "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7",
+    "src/controls-publication/runtime-consistency.ts": "72d5d1efac87ae437c84d9cad769dd540c2c2ee6",
     "src/controls-publication/schema.ts": "263add260ae067016b38f7a0316939f13a412620",
     "src/controls-publication/schemas/native-source-contract-1.schema.json": "f39c0996ad5c601ef60317e081d89e4310792a17",
     "src/controls/schema-registry.ts": "cada056cd7be71a44558992478bbc92a566305f4",
@@ -18,7 +18,7 @@
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
+    "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",
@@ -273,5 +273,18 @@
       "src/controls-publication/index.ts": "1b0522ee120b9579149c88d9d9ed7020bb8123e5"
     },
     "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
+  },
+  "heldSelectedVerificationApplicability": {
+    "baseRevision": "5b31552d60b4e184cbabb63f596b5c9224f6b00d",
+    "classification": "Installed read-only qualification uses the ordinary held selected-catalog reader. The requested verifier owns only its separate run-evidence directory.",
+    "previousBindings": {
+      "src/capabilities/catalog.ts": "dfc4669f7562dae1b54f0aaaa5616d65c6824bb9",
+      "src/controls-publication/runtime-consistency.ts": "1be15035de580a2ea5990a6011a4ff1e73e88ec7"
+    },
+    "currentBindings": {
+      "src/capabilities/catalog.ts": "1714ee3bf055629f57be842ba7bcc0ed60098446",
+      "src/controls-publication/runtime-consistency.ts": "72d5d1efac87ae437c84d9cad769dd540c2c2ee6"
+    },
+    "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
   }
 }

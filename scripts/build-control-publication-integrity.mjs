@@ -37,8 +37,11 @@ async function files(root, directory) {
       else if (/\/(?:inventory-)?scan(?:-core\.[ch]|\.c)$/u.test(name))
         role = "scanner-source";
       else if (
-        name.endsWith("/release.json") &&
-        path !== join(root, "release.json")
+        (name.endsWith("/release.json") &&
+          path !== join(root, "release.json")) ||
+        /^native\/verification\/dist\/src\/module-verification\/(?:release\/anchor|run-retention\/acquired-anchor)\.json$/u.test(
+          name,
+        )
       )
         role = "release-metadata";
       else if (name.endsWith("/package.json")) role = "package-metadata";

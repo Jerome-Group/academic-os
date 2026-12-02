@@ -35,6 +35,22 @@ export async function runControlsPublicationCommand(
   arguments_: string[],
 ): Promise<void> {
   const operation = arguments_[0];
+  if (
+    operation === "compile-enrolled-verification" ||
+    operation === "run-enrolled-verification"
+  ) {
+    const [_, flag, path] = arguments_;
+    if (arguments_.length !== 3 || flag !== "--input" || !path)
+      throw new Error("Supply one verification packet with --input.");
+    const { runExternalVerification } = await import("./external-catalog.js");
+    const { report, failed } = await runExternalVerification(
+      operation === "compile-enrolled-verification" ? "compile" : "run",
+      path,
+    );
+    process.stdout.write(JSON.stringify(report) + "\n");
+    if (failed) process.exitCode = 2;
+    return;
+  }
   if (operation && Object.hasOwn(enclosedNamedActions, operation)) {
     const parsed = parseArgs({
       args: arguments_.slice(1),

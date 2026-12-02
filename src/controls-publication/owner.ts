@@ -790,3 +790,70 @@ export function enrolledPublicationOwner(scope: {
       }
     });
 }
+
+export function enrolledVerificationOwner(scope: {
+  binding: PublicationNative;
+  lease: ExternalCatalogLock;
+  enrollment: Record<string, unknown>;
+  releaseDigest: string;
+  evidenceParent: string;
+  validateScope(store: PublicationStore): void;
+}): typeof withPublicationOwner {
+  return <T>(input: OwnerInput<T>) =>
+    ownerResult(() => {
+      const { binding, enrollment, lease, releaseDigest } = scope;
+      if (
+        binding !== nativeValue(loadPublicationNative()) ||
+        !("externalCatalogEnrollment" in binding) ||
+        typeof binding.externalCatalogEnrollment !== "string" ||
+        digest(JSON.parse(binding.externalCatalogEnrollment)) !==
+          digest(enrollment) ||
+        enrollment.runtime !== runtimeDirectory ||
+        enrollment.role !== "verification" ||
+        input.mutate ||
+        input.existingOnly !== true ||
+        input.context.exclusionPaths.length ||
+        input.bootstrap ||
+        input.family ||
+        input.requestKind ||
+        input.requestId ||
+        input.completed ||
+        input.prepare ||
+        input.validateBeforeSync ||
+        !binding.observeExternalCatalogBootstrap ||
+        binding.beginExternalPublicationInterval ||
+        binding.beginExternalCatalogAcquisitionInterval ||
+        binding.beginExternalCatalogGenesisInterval ||
+        binding.beginExternalCatalogPolicyInterval ||
+        binding.beginExternalCatalogNamedPlacementInterval ||
+        binding.advanceExternalCatalogBootstrap
+      )
+        refuse(
+          "unsafe-namespace",
+          "The read-only verification owner scope differs.",
+        );
+      const { anchor } = binding.observeExternalCatalogBootstrap(lease);
+      let store: PublicationStore | undefined;
+      try {
+        const exclusions = nativeValue(
+          binding.observeExclusionRoots({
+            anchor,
+            requiredRepositoryAndSourcePaths: [
+              Buffer.from(runtimeDirectory),
+              Buffer.from(scope.evidenceParent),
+            ],
+          }),
+        );
+        store = new PublicationStore(binding, anchor, exclusions, null);
+        return runHeldStore(
+          input,
+          store,
+          releaseDigest,
+          false,
+          scope.validateScope,
+        ).value;
+      } finally {
+        if (!store) nativeValue(binding.close(anchor.directory));
+      }
+    });
+}

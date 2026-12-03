@@ -16,6 +16,12 @@ The same structured check result binds each retained output pair and its truncat
 Local agents own product verification. Hosted Organisation conformance establishes Organisation
 policy compliance only. Optional logs belong outside the repository and every academic mount.
 
+For the native local status, run the
+[Mac mini verifier](https://github.com/Jerome-Group/org/blob/main/.agents/skills/verify/features/local-verification.md)
+from a clean checkout of the reviewed pull-request head. It scans the proposed commits, checks
+formal source bindings and runs the `fast` profile. Keep the private receipt and run any
+additional profiles the changed subsystems require.
+
 Before pull-request delivery, retain relevant local quality profiles and feature journeys through
 the [project verify skill](../../.agents/skills/verify/SKILL.md). `fast` checks formatting, lint,
 build and generated schema/runtime parity. Verification-selection and rule-coverage changes

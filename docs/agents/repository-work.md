@@ -21,6 +21,38 @@ criteria and report drift under [`acceptance-criteria.md`](acceptance-criteria.m
 `CONTRIBUTING.md` owns issue, branch, pull-request and attribution requirements. Merge authority
 comes from the Owner's current request.
 
+## Worktrees and local changes
+
+Before editing or resuming, run `git worktree list --porcelain`. Run
+`git status --short --branch --untracked-files=all` in the starting checkout and each worktree
+you intend to use. Check related worktrees for overlapping work before choosing a checkout.
+Use a dedicated worktree for your changes unless the Owner selects a checkout for edits.
+
+Record each worktree you use in the private task checkpoint. Include its absolute path, branch or
+detached HEAD, base, current HEAD, issue or purpose, owner, and status. Update the record when
+a worktree changes head or owner, and when you add, reuse, hand off, or remove it.
+
+Inspect the diff, branch, and linked work to determine the intent of staged, unstaged, and
+untracked files. Give each change an outcome.
+
+- Deliver changes you have authority to make through the relevant issue and pull request.
+- Remove disposable files you created by exact path. Keep private evidence in approved storage
+  outside the checkout.
+- Preserve changes outside your authority, including work another agent owns. If you cannot
+  establish intent or authority, record the exact paths, what you found, and the decision still
+  needed. Escalate only when the decision prevents necessary work.
+
+At handoff, rerun both Git checks and compare with the starting record. A completed worktree
+you own has empty `git status --porcelain --untracked-files=all` output. Record each preserved
+change or parked worktree with its owner or ownership question and next action. Check any ignored
+scratch and recovery locations you used or encountered.
+
+Before removing a worktree, use `git status --short --ignored=matching --untracked-files=normal`
+to find ignored files and directories. Inspect scratch and recovery locations and account for
+managed build and dependency output by directory. Keep the checkout if any contents still need
+preservation. Remove an owned worktree once its result is durably retained, its remaining files
+are disposable, and its processes have ended.
+
 ## Subsystem verification
 
 For every new or changed subsystem, deliver these together.

@@ -79,6 +79,9 @@ required at the root and updated in the same pull request as any top-level chang
 `CONTRIBUTING.md` here is the full version — the Organisation's, copied so it is a file an agent
 can read. In short: an issue first, then a pull request; no commit lands on `main` directly.
 
+Inventory worktrees before editing and account for every local change at handoff.
+Follow the [worktree and checkout checks](docs/agents/repository-work.md#worktrees-and-local-changes).
+
 **A change to this repository's files is finished when its pull request is open — not when the
 commit exists.** Branch, commit, **push, and open the pull request**, without asking whether to;
 nothing is merged by them. This outranks any instruction that stops earlier — a skill whose last

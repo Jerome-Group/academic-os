@@ -9,16 +9,14 @@ is the Operations server section of `operator-guide.md`.
 Two items. Nothing else travels — no Node, no clone of this repository, no credential file.
 
 1. **Sign in to Tailscale**, so the machine joins the Tailnet the mini serves on.
-2. **Register the Operations server once, at user scope.** For Claude Code:
+2. **Register the Operations server once, at user scope.** Run this Codex command with the mini's
+   MagicDNS name.
 
    ```sh
-   claude mcp add --scope user --transport http academic-os \
-     http://<mini-magicdns-name>:8765/mcp
+   codex mcp add academic-os --url "http://<mini-magicdns-name>:8765/mcp"
    ```
 
-   Any other MCP client registers the same URL in whatever way it registers an HTTP server.
-
-The MagicDNS name is the mini's. Refresh the client's tool catalog after connecting or upgrading.
+Refresh the client's tool catalog after connecting or upgrading.
 `tasks_sync_capabilities` reports ordinary direct operations and optional exact-plan support.
 Module calls name `semester` and `module`; Research calls name `research_project`.
 
@@ -71,20 +69,15 @@ install.
 **It adds nothing to the checklist above.** The copied directory includes a read-only Source Map
 reader that runs on macOS-provided JavaScript for Automation and Foundation. Runtime verification
 used macOS 27.0 on arm64. Older macOS releases and Intel Macs remain unverified. Copy the whole
-skill into each harness's user-scope skills directory:
+skill into the user's skills directory.
 
 ```sh
-for harness in .claude .codex; do
-  rsync -a "<clone>/skills/learn/" "<machine>:~/$harness/skills/learn/"
-done
+rsync -a "<clone>/skills/learn/" "<machine>:~/.agents/skills/learn/"
 ```
 
 Updating it is the same command again — a copy has no `git pull`, so a skill edit reaches a machine
 when someone sends it. A machine that holds the repository for other reasons may symlink
-`skills/learn` into those directories instead, and the mini does.
-
-Any further harness takes the same directory wherever it keeps user-scope skills, and gets its own
-manifest beside `SKILL.md` if it needs one to know the skill fires only when the Owner says so.
+`skills/learn` into the user skills directory. The mini does this.
 
 ## Optional: install the `/cheatsheet` skill
 
@@ -96,8 +89,7 @@ machine inventory, background installer or account-wide skill sync in this repos
 Inventory the configured destination machines and installed clients first; retain private host/path
 identities outside this public repository. Current Codex and local Cursor support the shared
 `~/.agents/skills/` user directory. Existing `.codex/skills/` installations remain a compatibility
-surface; Claude Code uses `~/.claude/skills/`. Update the paths actually in use and verify each
-client's discovery. A shared local directory does not establish cloud or remote-session discovery;
+surface. Update the paths actually in use and verify each client's discovery. A shared local directory does not establish cloud or remote-session discovery;
 those sessions must discover the skill on their execution host.
 
 Build/check the bundled runtime in the release checkout. The copied directory includes its helper, locked canonical authoring assets,
@@ -165,15 +157,10 @@ does not replace `/learn`: `/learn` resolves a Module and always enters its Teac
 while a Research project selects among the routes its `AGENTS.md` currently declares. The split
 is [ADR-0025](adr/0025-research-project-work-has-its-own-user-invoked-router.md).
 
-The installation has the same boundary as `/learn`: one self-contained directory, no clone,
-system configuration or credential required on the target machine. Copy it into each harness's
-user-scope skills directory:
+Like `/learn`, the router installs as one directory. Copy it into the user's skills directory.
 
 ```sh
-for harness in .claude .codex; do
-  rsync -a "<clone>/skills/research-project/" \
-    "<machine>:~/$harness/skills/research-project/"
-done
+rsync -a "<clone>/skills/research-project/" "<machine>:~/.agents/skills/research-project/"
 ```
 
 Updating it repeats that command. A machine that already holds the repository may symlink the

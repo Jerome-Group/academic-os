@@ -34,7 +34,7 @@ Start here: `README.md`, then `AGENTS.md`.
 | Tests | Public-seam tests using synthetic temporary Module and Research-project trees, plus checks over the documents this repository ships | `test/` |
 | The boundary | Why the folders it describes are not in this repository, and what keeps them out | `docs/adr/0002-…`, `.gitignore` |
 | Issue tracker | The semester's work and this repository's own — GitHub Issues, not a file | the issue tracker |
-| Working here | Agent + contributor conventions, commit/attribution rules | `AGENTS.md` (= `CLAUDE.md`) |
+| Working here | Agent + contributor conventions, commit/attribution rules | `AGENTS.md` |
 | Contributing | How work flows here — issue first, then a pull request | `CONTRIBUTING.md` |
 | Code standards | How code is written and reviewed | `CODING_STANDARDS.md` |
 | Domain language | The glossary — this repository's ubiquitous language | `CONTEXT.md` |

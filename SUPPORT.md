@@ -8,8 +8,7 @@ Use the **Bug** form if something is behaving wrongly, and the **Task** form if 
 something to work differently. If you only want to know how something is meant to work, a Task
 with the question in the summary is fine — it will be triaged as a question, not as a feature.
 
-Before you file, read the repository's `CONTEXT.md` if it has one. It is the glossary, and most
-confusion here is vocabulary rather than behaviour.
+Before filing, check the [operator guide](docs/operator-guide.md) for the affected workflow.
 
 Two things support is **not**:
 

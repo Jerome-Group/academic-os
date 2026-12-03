@@ -13,8 +13,7 @@ profiles. They return structured status, exit codes, durations and evidence dige
 failed run's private evidence and retry the same bounded workflow after fixing its cause.
 Full retains up to 512 KiB per output stream per stage when a private log is requested.
 The same structured check result binds each retained output pair and its truncation flag by SHA-256.
-Local agents own product verification. Hosted Organisation conformance establishes Organisation
-policy compliance only. Optional logs belong outside the repository and every academic mount.
+Local agents own product verification. Keep optional logs outside the repository and academic mounts.
 
 For the native local status, run the
 [Mac mini verifier](https://github.com/Jerome-Group/org/blob/main/.agents/skills/verify/features/local-verification.md)

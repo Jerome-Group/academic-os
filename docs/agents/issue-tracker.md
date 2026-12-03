@@ -1,17 +1,13 @@
 # Issue tracker: GitHub
 
-Issues and PRDs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
+Use GitHub issues for academic work, maintenance findings and repository work that needs a durable thread. Use the `gh` CLI.
 
 ## Conventions
 
-Every issue carries exactly one **state** label and exactly one **category** label — the two axes
-in [`triage-labels.md`](triage-labels.md). Both slots are filled at creation. An issue form's
-`labels:` key does that on the web path, but `--template` supplies body text only, so on this
-path the command is what carries them.
+For a queue that already uses structured labels, follow its existing [label meanings](triage-labels.md).
+Repository delivery can start directly from a pull request.
 
-- **Create an issue**: `gh issue create --title "..." --body "..." --label needs-triage --label task`.
-  Use a heredoc for multi-line bodies. Substitute the category the issue actually is — `task`,
-  `decision` or `bug` — and a state other than `needs-triage` when you already know it.
+- **Create an issue** with `gh issue create --title "..." --body-file <path>`.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
@@ -48,7 +44,7 @@ A `wayfinder:<type>` **is** the ticket's category, so the two-axis rule applies 
 wayfinding issue carries its `wayfinder:*` label and a state, and nothing else.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label needs-triage --label wayfinder:map`.
-- **The map's Notes block**: the house default, on top of whatever this effort needs — *"Every session reads `CONTEXT.md` for the glossary and `docs/agents/workflow.md` for the route through the skills, and runs `/grilling` with `/domain-modeling` on a grilling ticket."* Standing preferences for the effort go after it; a Notes block that says only the default still says something worth saying.
+- **Map notes** record the applicable contract, evidence and local skill route for that effort.
 - **Child ticket**: `gh issue create --parent <map> --label needs-triage --label wayfinder:<type>`, where the type is one of `research`/`prototype`/`grilling`/`task`. `--parent` takes the map's plain issue number. Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: GitHub's **native issue dependencies** — the canonical, UI-visible representation. `--blocked-by <n>` added to the create above, or `gh issue edit <n> --add-blocked-by <n>` / `--add-blocking <n>` afterwards; all of them take plain issue numbers. Read the edges back with `--json blockedBy,blocking`, whose nodes carry each edge's `state`. A ticket is unblocked when every blocker is closed.
 - **Frontier query**: the map's open children, minus any with an open blocker or an assignee.

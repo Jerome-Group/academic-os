@@ -5,8 +5,7 @@ description: Verify the repository formatter after changing YAML normalization, 
 
 # Repository YAML formatting
 
-Validate every YAML file before applying the first rewrite. A late parse error or a change to the
-organisation workflow must leave earlier files available in their original form.
+Validate every YAML file before applying the first rewrite. A late parse error must leave earlier files available in their original form.
 
 ## Run
 
@@ -18,7 +17,7 @@ npm run format:check
 ```
 
 The process fixture uses a disposable Git tree. It checks comments, mapping order, an exact large
-integer, repeat formatting, an ignored file, malformed YAML, and the organisation workflow.
+integer, repeat formatting, an ignored file, and malformed YAML.
 Retain the process result and compare the fixture's bytes before and after each refusal.
 
 Copy the model, configurations and view to owned external scratch.
@@ -38,11 +37,10 @@ Restore the code and rerun the fixture and normal model.
 
 | Model step | Product code |
 | --- | --- |
-| `PlanFirstFile`, `ValidateRest` | `main` loops through `plan` for every candidate. `plan` validates the source, round trip and workflow ownership. |
+| `PlanFirstFile`, `ValidateRest` | `main` loops through `plan` for every candidate. `plan` validates the source and round trip. |
 | `ApplyBatch` | The second loop calls `apply` for each validated rewrite. |
 
-The model covers one editable file followed by a valid file, malformed file, or managed workflow
-with drift. The chart omits terminal self-loops. Byte round trips and convergence come from the
+The model covers one editable file followed by a valid or malformed file. The chart omits terminal self-loops. Byte round trips and convergence come from the
 process fixture. The model leaves out host interruption, parsing internals, and other writers.
 
 Compare the repository [source blobs](coverage.json) before relying on the proof. The Git commit

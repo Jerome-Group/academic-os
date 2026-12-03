@@ -16,7 +16,7 @@
     "test/config/configuration-boundary.test.ts": "0aeb11ed523194e267f4ed068beba5706b5aab6f2df87cee7d99dfc187067ed2",
     "test/routine/repository-repair-checkout.test.ts": "7b865c0e0814cfe3950034d137368b33aaf59a428767cba62613f5a879e2044a",
     "test/routine/repository-repair-conclusion.test.ts": "22865a23b18f45fec9d4c91db0cfacae03f55fac5cae93a73d2ade1762afe5fd",
-    "test/routine/repository-repair-protected-merge.test.ts": "06fdd9dd343ff01acc5f61c2f206e436a9955a8f1119752b1fa8bd8bcbdac033",
+    "test/routine/repository-repair-protected-merge.test.ts": "586d24d5a725f0830798157d11d7b0e533aa46885fc3cdc28a02ba122559eeff",
     "test/routine/repository-repair.test.ts": "4243848477edd1f766ee353a9c333c537165916e893e0cb52e3de81d8d748597",
     "test/support/repository-repair-hosted-state.ts": "a324c6295e675f3ebe38c97b1ad923cd6f1512586fc8355b866cdaa47f8ca952",
     "src/routine/repository-full-check-diagnostics.ts": "d10d8c8532b305715571b12e06cb65931ede210bc9b0454890053d0dca6abe3c",

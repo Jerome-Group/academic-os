@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "package.json": "a2980aa28e3cb00844c11892062ee2ae765b53a8",
-    "scripts/format-yaml.mjs": "fee5666abcf4de7906c89cc82bf9ef29e684f5f3"
+    "scripts/format-yaml.mjs": "34592c2961b86b1ad36444346164eae1cb1f1a04"
   }
 }

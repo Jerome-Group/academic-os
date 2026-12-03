@@ -1,25 +1,31 @@
 # Repository work
 
-Apply the [Poteto rules](../../AGENTS.md#poteto-mode) for design, implementation, refactoring,
-review, and verification. Keep the Organisation's mirrored guidance and policies in force.
-Use individual skills from the [Organisation skill reference](workflow.md) when they fit the task.
+Apply [Poteto mode](../../AGENTS.md#poteto-mode). Start from the relevant product contract
+and use `capabilities index` to find the actions and verification journeys. For uncertain or
+multi-session work, preserve the outcome, decisions, scope and evidence in the pull request,
+a private checkpoint or an issue.
 
-Read the relevant contract and ADRs, then use `capabilities index` to find the affected actions
-and journeys. Trace the requested outcome into code, instructions and verification.
+Load `pstack:architect` for consequential interface, state or ownership choices.
+Load the installed `mattpocock-skills:diagnosing-bugs` to isolate a defect before editing.
+Load the installed `writing-for-agents` when editing agent instructions or seeded procedures.
 
-Work from an issue with checkable acceptance criteria. For uncertain or multi-session work,
-preserve the decisions, evidence, scope and remaining questions in the issue or a linked plan.
-Resolve routine implementation choices autonomously. Ask for a material unresolved decision or
-missing authority with the concrete proposed result ready for review.
+Fix evidenced defects with a regression at the public seam. Review the exact change
+independently, then run the [Mac mini verification gate](capabilities.md) and the affected
+journeys. Use GitHub squash against protected main after required evidence passes. Read back
+the merged tree. Record issues and follow-up when they clarify the work.
 
-Use Poteto's playbook for the work. If the harness lacks the skill, apply the root rules directly.
-Load `writing-for-agents` when changing agent instructions, skills, or seeded procedures.
+## Code and checks
 
-Fix evidenced defects with a regression at the public seam. Independent review precedes the pull
-request. Resolve findings, run required checks against the exact head, tick delivered issue
-criteria and report drift under [`acceptance-criteria.md`](acceptance-criteria.md).
-`CONTRIBUTING.md` owns issue, branch, pull-request and attribution requirements. Merge authority
-comes from the Owner's current request.
+Use predictable paths, small cohesive units, explicit dependencies and small public interfaces.
+Explain persistent constraints near their owners. Use Biome and TypeScript for formatting, lint
+and type checks. Run `npm run format` to format repository YAML and Biome inputs. Keep existing
+YAML comments and mapping order. Load the [YAML format skill](../../.agents/skills/yaml-format/SKILL.md)
+for formatter changes.
+
+Keep pure conformance logic separate from filesystem and provider adapters. Use Node tests at
+public seams, including the compiled CLI, synthetic mounted fixtures and shipped document
+contracts. Turn repeatable mistakes into focused checks or clearer diagnostics. Keep required
+verification local, bounded, and actionable.
 
 ## Worktrees and local changes
 
@@ -35,7 +41,7 @@ a worktree changes head or owner, and when you add, reuse, hand off, or remove i
 Inspect the diff, branch, and linked work to determine the intent of staged, unstaged, and
 untracked files. Give each change an outcome.
 
-- Deliver changes you have authority to make through the relevant issue and pull request.
+- Deliver changes you have authority to make through a pull request.
 - Remove disposable files you created by exact path. Keep private evidence in approved storage
   outside the checkout.
 - Preserve changes outside your authority, including work another agent owns. If you cannot
@@ -72,7 +78,7 @@ For every new or changed subsystem, deliver these together.
 
 Run `node scripts/check-formal-bindings.mjs` to check ownership, charts and source bindings, then
 run the affected compiled workflow and required [capability profiles](capabilities.md). Retain the
-revision, outcomes and artifacts. Hosted Organisation conformance supplies separate policy evidence.
+revision, outcomes and artifacts. Publish the exact-head result through the native local status.
 
 At context boundaries, preserve target identities, decisions, evidence and the next executable
 step. Resume from that handoff rather than replaying completed work. An ordinary reply leaves the

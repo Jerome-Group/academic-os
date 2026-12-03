@@ -7,8 +7,10 @@ public because the system is worth copying and costs nothing to share — but it
 system. The coursework it organises lives elsewhere and never enters this repository
 ([`docs/adr/0002`](docs/adr/0002-the-contract-lives-here-and-the-coursework-does-not.md)).
 
-A [Jerome-Group](https://github.com/Jerome-Group) repository. See [`MAP.md`](MAP.md) to find your
-way around and [`AGENTS.md`](AGENTS.md) for how work is done here.
+A [Jerome-Group](https://github.com/Jerome-Group) repository. Start with the
+[operator guide](docs/operator-guide.md) for supported workflows or the
+[feature map](.agents/skills/verify/feature-map.json) for verification and source entry points.
+Read [AGENTS.md](AGENTS.md) before changing this repository.
 
 ## Status
 

@@ -1,7 +1,6 @@
 # AGENTS.md — academic-os
 
-> Canonical instruction file for AI agents (Claude Code and others) working in this repo.
-> `CLAUDE.md` is a symlink to this file, so the two can never drift.
+> Repository instructions for agents.
 
 ## What this repo is
 

@@ -30,7 +30,7 @@ between these systems.
 
 Acceptance: the producer exposes running, complete, partial and failed attempts; the consumer
 validates them and shows freshness per declared root, with honest missing/invalid evidence.
-See [the interface](../import-status-contract.md) and [ADR-0031](../adr/0031-import-health-is-a-portable-observation.md).
+See [the interface](../import-status-contract.md) and [ADR-0031](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0031-import-health-is-a-portable-observation.md).
 The receipt is not a source inventory or curation authorization.
 
 ## 2. Learning-material visibility
@@ -57,7 +57,7 @@ managed morning issues for the same cohort; unresolved failures and Owner decisi
 This is broader than overnight arrival processing. Existing Maintenance routes can reconcile
 source-backed mutable controls and references even on a day with no imports. Human decisions,
 academic authoring, pinned refresh, destructive corrections and external Task/Calendar operations
-keep their existing boundaries. [ADR-0032](../adr/0032-daily-maintenance-requires-complete-domain-evidence.md)
+keep their existing boundaries. [ADR-0032](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0032-daily-maintenance-requires-complete-domain-evidence.md)
 records the decision; [the operator guide](../operator-guide.md#morning-routine) describes artifacts
 and reporting. The existing schedule, model and timeout remain in place.
 

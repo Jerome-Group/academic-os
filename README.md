@@ -5,7 +5,7 @@ named, how the work in them is tracked, and what the semester's calendar and the
 fed from. It is
 public because the system is worth copying and costs nothing to share — but it holds only the
 system. The coursework it organises lives elsewhere and never enters this repository
-([`docs/adr/0002`](docs/adr/0002-the-contract-lives-here-and-the-coursework-does-not.md)).
+(see [the publication boundary](AGENTS.md#plan-change-and-land)).
 
 A [Jerome-Group](https://github.com/Jerome-Group) repository. Start with the
 [operator guide](docs/operator-guide.md) for supported workflows or the
@@ -244,4 +244,4 @@ that work for your degree and drop the rest. No attribution required and none ex
 
 The licence covers what is in this repository and nothing else. The coursework a module folder
 holds is not here and is not the Owner's to grant — see
-[`docs/adr/0003`](docs/adr/0003-the-system-is-mit-licensed.md) for where that line falls.
+[the historical license rationale](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0003-the-system-is-mit-licensed.md) for where that line falls.

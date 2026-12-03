@@ -5,7 +5,7 @@
     "src/migration/context-preview-spans.ts": "590bf32544f668bd256f687c537108bd7c420b15",
     "src/migration/preview-module-context.ts": "3ff53825e068adbd5285c1bbb7e8f4a2c5429bbd",
     "test/migration/context-preview-cli.test.ts": "9a8b239322a043fbf114bbf1173a018034832e94",
-    "docs/module-folder-contract.md": "8a584bc203406b6d3eb2f6bb0b285d369057ae94",
+    "docs/module-folder-contract.md": "eaec2c02b28ecbf27e2751e611964b71a46d3c14",
     "scripts/generate-control-types.mjs": "ccd92f042236f7f18a4dcbca820a1ebeaf1963b7",
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",

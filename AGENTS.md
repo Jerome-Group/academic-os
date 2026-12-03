@@ -80,20 +80,20 @@ Review the publication boundary before force-adding any ignored file.
 It routes into that module's own pinned procedure and holds no rule of its own. Say so and let the
 Owner invoke it — it fires by their hand alone, which is a decision rather than an oversight.
 
-The source is `skills/learn/`, and editing it is `docs/adr/0017-…`'s business first.
+Start with the [Teaching workspace contract](docs/module-folder-contract.md#the-teaching-workspace) and `skills/learn/`.
 
 ### `/research-project`, the Research-project router
 
 `/research-project <project identity> [-- what to work on]` reaches one synced Research-project
 folder from any directory, then yields to that folder's live router and procedures. It is separate
 from `/learn`: Research projects select among several project routes rather than one Module
-Teaching workspace. The source is `skills/research-project/`; its boundary is `docs/adr/0025-…`.
+Teaching workspace. Use `skills/research-project/` and the [project folder contract](docs/research-project-folder-contract.md).
 
 ### `/cheatsheet`, the source-led release router
 
 `/cheatsheet` resolves a Module and preparation intent, or an explicit create, revise, audit,
 verify or package-review operation. Its pinned `docs/40 Cheatsheet Procedure.md` owns conduct. The source is
-`skills/cheatsheet/`; its boundary is `docs/adr/0029-…`.
+`skills/cheatsheet/`. Use the [cheatsheet artifact contract](docs/module-folder-contract.md#cheatsheet-artifacts) for release boundaries.
 
 ### Issues and academic tasks
 
@@ -115,6 +115,11 @@ volume identity and any disk-image backing before service startup.
 
 ## Repository notes
 
+Keep language and durable decisions with the affected product contract, operator procedure or
+verification journey. Use the [operator guide](docs/operator-guide.md) for Calendar,
+Tasks, shelf operations and repair. Git history retains superseded rationale.
+
+
 **The contract is an interface, not a description.** `ntulearn` writes into the folders
 `docs/module-folder-contract.md` names, so renaming one there changes where an importer puts
 files. Read that repository's destination handling before touching the universal structure.
@@ -123,4 +128,4 @@ files. Read that repository's destination handling before touching the universal
 that path is precisely the thing being kept out of a public repository, so an automation that needs
 one reads it from a file the ignore rules cover. The installed router skills are the exceptions:
 `/learn` and `/research-project` run on machines that may hold nothing else of this system, so they
-discover a folder and write no path down. `docs/adr/0017-…` and `docs/adr/0025-…` argue each route.
+discover a folder and leave its private path in local configuration.

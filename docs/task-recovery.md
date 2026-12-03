@@ -1,6 +1,6 @@
 # Task recovery
 
-Use this procedure for a lost Task, a previous version, an interrupted restore or uncertain backup coverage. The live register and private history answer different questions: refresh answers what exists now; a snapshot preserves what was observed before a change. [ADR-0045](adr/0045-task-recovery-history-is-independent-of-the-live-register.md) owns the boundary.
+Use this procedure for a lost Task, a previous version, an interrupted restore or uncertain backup coverage. The live register and private history answer different questions: refresh answers what exists now; a snapshot preserves what was observed before a change.
 
 ## Inspect coverage
 

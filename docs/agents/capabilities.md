@@ -28,8 +28,7 @@ require `coverage`, which runs the compiled rule-evidence tests and checks forma
 Teaching and template changes require `templates`; formal covered-source
 changes require the [formal skill](../../.agents/skills/seed-ownership/SKILL.md).
 `full` runs the repository gate and seed ownership proof. Run the publication, Module activity,
-and publication formal profiles when they apply. [ADR-0047](../adr/0047-product-verification-runs-locally.md)
-records the local execution boundary.
+and publication formal profiles when they apply.
 
 The `formal` profile runs bounded seed ownership models and current guarded seed, repair,
 journal and Curation schedules. It verifies exact source, private fault fixtures, repeat and readback.
@@ -58,14 +57,14 @@ fixtures. It covers restore availability, timetable peers, later recurrence conf
 legacy refusal and zero additional recovery writes after new blockers. Supported finite rules,
 current exact Owned ownership, scalar stored enums,
 zones, exemptions and retained-resource restoration are specified in
-[`ADR 0006`](../adr/0006-google-calendar-is-the-live-authority.md#complete-availability-and-recovery).
+[the Calendar availability and recovery procedure](../operator-guide.md#availability-and-recovery-limits).
 Fixtures establish these local behaviors; they do not establish real-account recurrence parity or
 remove Google's observation/write race. The services workflow selects the Calendar CLI suite.
 
 Calendar Refresh also retains private recovery snapshots when its query binding changes. These
 remain beneath configured private state and carry their original calendar identity. The action
 maps the query-transition and snapshot-readback checks in
-`test/cli/calendar-refresh-binding-cli.test.ts`; [ADR-0043](../adr/0043-calendar-refresh-binds-query-scope-and-retains-displaced-evidence.md)
+`test/cli/calendar-refresh-binding-cli.test.ts`; [the Calendar Refresh procedure](../operator-guide.md#calendar-refresh)
 defines their recovery boundary.
 
 For authorized Module recovery, select the morning action's explicit retention, Module-only scope

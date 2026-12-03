@@ -224,6 +224,18 @@ Availability checks paths, not the contents' correctness, a student's understand
 learning completion. Use the existing Source Map and Curation routes to reconcile evidence. This
 command writes no control, history, Task or Calendar entry and runs no teaching session.
 
+## Calendar terms and authority
+
+Google Calendar owns live items. The private Calendar workspace mirrors them and stores
+unpromoted Proposals. An event occupies an interval. A milestone marks a fixed date or instant
+without claiming time. A planning marker is a provisional milestone. Cite its standing source,
+mark the title and description `Provisional`, and link the Task that will verify its date.
+
+The three Owned calendars are Academic, Commitments and Routine. Selected Observed calendars
+supply availability. Refresh retains invited events and their organiser-owned fields. Routine
+events are transparent by default. The Management horizon limits ordinary mirroring, while
+a recovery or recurrence operation may require a complete provider read.
+
 ## Calendar setup
 
 Preview the Owned-calendar topology:
@@ -260,6 +272,11 @@ Refresh uses only scheduled-read credentials. It supplies no future cutoff, keep
 and dated exceptions compact, and mirrors invitations as read-only context on the calendar where
 Google placed them. A clearly misplaced transparent recurring item remains on its actual calendar
 and is reported as a non-mutating Placement suggestion.
+
+Reuse an incremental token only for the same calendar ID, Management horizon and supported
+query shape. When the binding changes, retain and verify the displaced private mirror before
+replacing it with a complete provider read. A failed refresh keeps the old binding and data
+marked stale. Absence under a different query cannot create a tombstone or authorise a write.
 
 Repeated runs need no manual token reset. A nonzero result may still have advanced other calendars:
 read the named stale calendars and their last successful Refresh in either human or `--json`
@@ -474,6 +491,64 @@ For a `routine-migration` Proposal, Promotion moves each approved recurring mast
 Academic and Routine IDs, verifies the resulting series and exceptions, journals the batch once,
 then Refreshes. It never promotes entries listed as requiring a human decision.
 
+### Availability and recovery limits
+
+Preview and every additional Promotion write use one assessor. It resolves the actual
+master, instance or immutable future boundary, compiles the exact payloads and exception actions,
+then checks intended occurrences against each other and live availability from all Owned and
+selected visible Observed calendars. The transport writer executes that plan without choosing
+another anchor, remaining count or replay action. Stored intervals, digests and calendar counts
+are display evidence; they cannot authorize a write.
+Each preview and every additional write requires current exact `accessRole: owner` for all three
+configured Owned calendars. Missing, malformed or weaker access refuses; an old workspace role
+binding cannot authorize a formerly owned calendar. Selected Observed calendars can remain readers
+and supply availability without becoming write targets.
+
+Busy recurrence coverage supports one DAILY or WEEKLY RRULE, positive INTERVAL, finite COUNT or
+inclusive UNTIL, weekly nonordinal BYDAY/WKST and supported EXDATE values. COUNT counts base
+positions before exclusions or cancelled instances. RDATE, other rule parts, uncertain exception
+remapping and exhausted occurrence, iteration or provider-page budgets refuse the whole operation.
+There is no implicit future cutoff. Complete source inventory, including sparse cancellations,
+uses paginated stored-resource reads without the mirror's Management horizon when absence or
+mapping matters. Future scope preserves prefix events by original identity; an actual start moved
+across that boundary does not change its membership.
+
+Singular timed boundaries use exact offset instants. Recurrence and busy all-day conversion support
+UTC and Asia/Singapore, with Singapore local dates from 1982-01-01 onward. Each generated start/end
+must agree with installed Intl timezone data; the review binds the expansion engine, ICU and
+timezone-data versions. All-day ends are exclusive and use the actual calendar timezone. Other
+zones or unsupported dates refuse a busy occupancy change. A timed offset expresses an absolute
+instant; its declared zone determines the recurring wall time, including provider-normalized UTC
+representations.
+
+Cancellation, transparent milestones and structurally occupancy-preserving metadata writes do not
+require finite busy expansion. Unbounded metadata edits remain supported when geometry, recurrence,
+blocking policy and calendar conversion stay unchanged. Routine keeps its role-based warning
+policy; recurring Routine warnings cover the anchor only and do not claim complete enumeration.
+Malformed geometry still refuses before an exemption is applied.
+Future cancellation uses the exact live provider instance's master and original-start identity
+as its boundary; it does not enumerate an unbounded prefix. It trims RRULEs and removes known
+future overrides. RDATE or unknown positive recurrence lines refuse before trimming because the
+current cancellation plan cannot remove their future positions exactly.
+
+Every unjournaled legacy Proposal requires re-preview. Version 2 review evidence binds intent,
+originals, complete inventories where needed, the exact plan, coverage, calendars and relevant live
+availability. Recovery accepts only the plan's exact original state or an exact accepted prefix,
+including content and idempotency identity. Every remaining trim, move, create or replay reassesses
+availability. A refusal preserves accepted effects and performs zero additional writes. Unknown
+partial state requires reconciliation; a missing unrecorded cancellation cannot distinguish an
+accepted delete from an independent deletion and therefore requires reconciliation too. Completed
+receipts permit strict read-only verification and finalization, never repair writes.
+
+Google provides no transaction spanning these observations and writes. Another actor can change
+availability after assessment. Fixture checks establish the local request and recovery behavior;
+real-account Calendar parity requires separately authorized live verification.
+
+The CLI surface is `calendar setup`, `calendar refresh`, `calendar propose` and `calendar promote`.
+Only `calendar promote <id>` mutates events. Setup previews any calendar creation before applying
+it, and the initial Routine-series migration is one previewed Proposal rather than a special
+command.
+
 ## Tasks provision
 
 Preview one Module's Google Tasks list:
@@ -506,6 +581,18 @@ reports `bound` and leaves the register's rows alone — the persisted ID is the
 identity from then on, and a retitled list stays the same list. Two lists sharing the requested
 title are a conflict the Owner resolves in Google; a register naming a list Google no longer has fails
 rather than silently adopting a different one.
+
+### Task terms and authority
+
+A Task represents work to complete. Its do-date is a calendar day planned for doing the work.
+A Calendar milestone represents a fixed deadline. The academic target's Google Tasks list
+owns current provider state. The private Task register mirrors it and retains local provenance.
+
+A source occurrence identifies the logical work independently of its Google Task ID and title.
+An Owner dismissal cites the exact occurrence and verified alias identities, and prevents
+regeneration. A generation receipt records the verified provider snapshot, register generation,
+configuration binding and observation time. An interrupted operation retains its exact intent and
+same operation ID until provider and register readback agree. See [task recovery](task-recovery.md).
 
 ## Tasks refresh
 
@@ -1120,7 +1207,7 @@ node dist/src/cli.js curation migrate --config academic-os.config.json --apply
 Applying **appends**: each migrated item gains a line carrying contract-v4 identity, the decision
 and destination of the line it supersedes, and that line's identifier in `supersedes`. Nothing
 already written is edited, so the register stays append-only history and a second run over it plans
-nothing further — [`docs/adr/0019-…`](adr/0019-register-identity-migrates-by-superseding-and-decides-nothing-else.md).
+nothing further — [`docs/adr/0019-…`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0019-register-identity-migrates-by-superseding-and-decides-nothing-else.md).
 
 Identity moves forward only where the recorded checksum still matches the source bytes. Three kinds
 of item are reported and deliberately left alone:
@@ -1132,7 +1219,7 @@ of item are reported and deliberately left alone:
 | `unprovable` | Its standing line records no comparable checksum, or two files answer to its path | The Owner |
 
 An item the walk has already withdrawn is closed and drops out of these counts altogether, legacy
-lines and all — [`docs/adr/0020-…`](adr/0020-a-source-that-has-left-the-mirror-is-withdrawn.md).
+lines and all — [`docs/adr/0020-…`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0020-a-source-that-has-left-the-mirror-is-withdrawn.md).
 
 | Exit | Meaning |
 |---:|---|
@@ -1178,7 +1265,7 @@ node dist/src/cli.js curation rederive --config academic-os.config.json --apply
 Applying **appends** one `rederived` line per corrected source, naming the derived artifacts and
 carrying the superseded batch's identifier in `supersedes`. Nothing already written is edited, so a
 second run plans nothing further — the item's standing batch is now the `rederived` line, and that
-is not a split — [`docs/adr/0022-…`](adr/0022-a-source-cut-into-many-artifacts-is-one-rederived-decision.md).
+is not a split — [`docs/adr/0022-…`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0022-a-source-cut-into-many-artifacts-is-one-rederived-decision.md).
 
 The correction is decided per destination and not per source, because a source cut into chapters is
 often also placed whole. A destination whose bytes are the source's is a copy, and its `curated`

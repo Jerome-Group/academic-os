@@ -9,7 +9,7 @@ The earlier inspection reconciled #340 through `64dfe99bcca15c13e9c49ab385da7165
 This inspection extends through `2d000f1a79e33c0178379abe247588b682242e67`.
 `787dc825fff9379c990f0e3680492b972125799a` wraps the seed apply before observations and replaces unrestricted repair append with a bound mutation session.
 `2d000f1a79e33c0178379abe247588b682242e67` folds journal basenames in the lease key while preserving approved data identities.
-Both expand the promise intentionally under [ADR-0041](../../../docs/adr/0041-resumable-journals-have-one-mutation-owner.md).
+Both expand the promise intentionally under [ADR-0041](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0041-resumable-journals-have-one-mutation-owner.md).
 `33be90f90aefa2d0e801635d45dbab1b3757cab7` hardens repair scalar parsing, and `8c8fba5ca85cc45eef16bbeeec5579e216190c0b` verifies retained recovery during inspection.
 Those two changes do not alter the owner protocol. Parser completeness and recovery correctness remain outside its model.
 The existing seed state machine and every covered seed file except the outer wrapper are unchanged.

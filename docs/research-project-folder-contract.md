@@ -3,14 +3,14 @@
 The normative folder, naming and working contract every configured Research project follows. A
 project folder that disagrees with an applicable rule here is wrong, and a rule that is not here is
 not a rule. A Research project is the distinct aggregate recorded in
-[`docs/adr/0024`](adr/0024-research-projects-are-not-modules.md); it is not a Module and inherits no
+[`docs/adr/0024`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0024-research-projects-are-not-modules.md); it is not a Module and inherits no
 semester, module-code or NTULearn requirement.
 
 **Contract version: 3.** Increase it when a folder-conformance requirement, applicability rule or
 allowed structure changes. The initial-intake protocol has its own manifest version below and
 does not upgrade existing folders or Definitions. Rules have stable IDs. **Deterministic** rules
 are decided without judgment; **judgment** rules expose evidence for a person or agent to resolve. Project contents live outside
-this public repository under [`docs/adr/0002`](adr/0002-the-contract-lives-here-and-the-coursework-does-not.md).
+this public repository under [`docs/adr/0002`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0002-the-contract-lives-here-and-the-coursework-does-not.md).
 
 ## Seeding a research project
 

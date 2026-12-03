@@ -12,13 +12,13 @@ this contract.
 
 Rules have stable IDs. **Deterministic** rules are decided without judgment; **judgment** rules
 must expose their evidence for an agent or person to resolve. The folders live outside this
-repository — [`docs/adr/0002`](adr/0002-the-contract-lives-here-and-the-coursework-does-not.md).
+repository — [`docs/adr/0002`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0002-the-contract-lives-here-and-the-coursework-does-not.md).
 Y1S1 and Y1S2 are historical archives and change only through an explicitly approved migration.
 
 **A date is a calendar day in the offering's timezone** — `Asia/Singapore` for an NTU offering —
 written `YYYY-MM-DD` and carrying no zone marker. Every date this contract requires reads that way.
 An instant is the other thing, and the Curation register's `timestamp` is the one this contract
-asks for — [`docs/adr/0012`](adr/0012-a-date-is-a-calendar-day-and-a-stamp-is-cited-unread.md).
+asks for — [`docs/adr/0012`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0012-a-date-is-a-calendar-day-and-a-stamp-is-cited-unread.md).
 
 ## Seeding a module
 
@@ -305,7 +305,7 @@ interpolation. Seeding writes them from those templates and audit diffs them bac
 files, so a copy differing by one byte is a deviation, repaired by rewriting the copy rather than by
 editing it. The shared preferences file is pinned because it amends at the seeded set. A standing
 preference true of one module uses the optional local overlay described below —
-[`docs/adr/0027`](adr/0027-module-controls-follow-current-practice.md).
+[`docs/adr/0027`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0027-module-controls-follow-current-practice.md).
 
 Module-specific content never enters a pinned file; it belongs in `CONTEXT.md`, `docs/adr/`, the
 Profile, or the optional module-owned `70 Learning/preferences.local.md`. That overlay holds only
@@ -762,14 +762,14 @@ above it. This binds the Profile's Evidence cells, the Definition's `evidence.<k
 Task row's `provenance.source`. The Curation register is untouched: an importer line's relative
 `source_path` records where the walk saw an item, while a `user` or `-manual` line may preserve the
 absolute place the Owner supplied it. Both are observations rather than pointers —
-[`docs/adr/0014`](adr/0014-evidence-cites-ntulearn-and-never-a-path-into-it.md).
+[`docs/adr/0014`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0014-evidence-cites-ntulearn-and-never-a-path-into-it.md).
 
 **MF-CURATION-002 (judgment).** Curation preserves an importer source and creates a renamed copy in
 its canonical destination. Every source item becomes one of the decisions its schema version
 carries. What the mount writes into an importer root by itself is not a source item: the arrival
 walk passes over what MF-ROOT-003 names, so a mount artifact is neither curated nor parked and
 nothing deletes one. A park nobody could ever clear is not a park —
-[`docs/adr/0010`](adr/0010-the-shelf-migration-is-one-settled-sheet.md) settled that for the
+[`docs/adr/0010`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0010-the-shelf-migration-is-one-settled-sheet.md) settled that for the
 Textbook shelf, and an importer root asks the same question. Ambiguous placement is shown with
 evidence and left uncopied until resolved.
 
@@ -794,7 +794,7 @@ that could not finish reports a failure and withdraws nothing, and a walk findin
 sources gone at once is an ambiguity to park rather than a run of withdrawals. Precedent governs a
 withdrawal as it governs every other decision: the first in a module is the Owner's ruling, and
 later ones follow it —
-[`docs/adr/0020`](adr/0020-a-source-that-has-left-the-mirror-is-withdrawn.md).
+[`docs/adr/0020`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0020-a-source-that-has-left-the-mirror-is-withdrawn.md).
 
 A placed copy differing from a source nothing has re-issued is a **standing divergence**, and it is
 reported rather than decided. The source still hashes to what its standing line recorded and the
@@ -803,7 +803,7 @@ material rather than a question about what to curate. It takes no register line:
 decision that placed the copy still stands, and the source and the copy stay where they are. An
 arrival is the other case and parks — there new bytes upstream meet a worked-on copy, and which issue the module
 holds is the Owner's —
-[`docs/adr/0021`](adr/0021-a-note-is-told-and-a-park-is-settled.md).
+[`docs/adr/0021`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0021-a-note-is-told-and-a-park-is-settled.md).
 
 **MF-CURATION-003 (judgment).** Where a module issues material both clean and annotated, the
 annotated copy is a second curated item, sharing the clean copy's number and topic and
@@ -832,7 +832,7 @@ This is decided per destination rather than per source, because a source cut int
 also placed whole. A destination holding the source's own bytes is a copy and its `curated` line
 stands beside the `rederived` one. MF-CURATION-003 and MF-CURATION-004 govern the neighbouring shapes, where two
 sources build one or two artifacts; this one runs the other way —
-[`docs/adr/0022`](adr/0022-a-source-cut-into-many-artifacts-is-one-rederived-decision.md).
+[`docs/adr/0022`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0022-a-source-cut-into-many-artifacts-is-one-rederived-decision.md).
 
 **MF-CURATION-006 (judgment).** An update arrival that a walk decides `source-only` again appends no
 register line. Supersession records that a decision changed; a `source-only` line says the item stays
@@ -846,7 +846,7 @@ The importer's sync stamp is `source-only`: it carries no course material, and i
 rederived into a module doc, because MF-PROFILE-002 has the Profile cite that file rather than a
 value read out of it. Its standing line and its MF-IMPORTER-001 landmark are both untouched — what
 stops is the second copy of a decision already recorded —
-[`docs/adr/0023`](adr/0023-a-decision-re-reached-is-not-a-decision-recorded.md).
+[`docs/adr/0023`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0023-a-decision-re-reached-is-not-a-decision-recorded.md).
 
 The optional `Sync status.json` receipt is the same kind of importer-owned operational evidence:
 `source-only`, cited by its file name and kept out of derived module prose. Reading it for an
@@ -885,7 +885,7 @@ MH2100_Quiz_02_2026-09-14_Graded.pdf
 ```
 
 The shared naming owner also exposes read-only `module-artifact-naming/1` proposals.
-[ADR 0046](adr/0046-artifact-naming-is-evidenced-and-complete-set.md) records their separate
+[ADR 0046](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0046-artifact-naming-is-evidenced-and-complete-set.md) records their separate
 version boundary. A resolved proposal does not admit those names for a contract-7 Module or
 change the category paths above.
 
@@ -895,6 +895,15 @@ change the category paths above.
 including build output and runtime dependencies. Do not seed a module-root `build/`. Outside
 `.scratch`, create `build/` beside each compilation workspace only when LaTeX appears. Simple files sharing a directory may share its build directory; independent
 projects use independent builds. Put user-facing PDFs beside their source or in `50 Submissions`.
+
+## Audit language
+
+A deviation is a current mismatch with an applicable contract rule. Drift is a change between
+observations. An audit observation preserves inventory and conformance evidence; restoration
+requires the separately verified recovery copies in the repair procedure.
+
+A pinned control is checked against the seed source. A written control is checked against
+its own required structure. Keep target-specific facts in the target's controls.
 
 ## Auditing and lifecycle
 

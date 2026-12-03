@@ -24,7 +24,7 @@ Choose the matching journey for its commands and evidence.
 
 Full maintenance runs every listed workflow and `capabilities check --profile full`.
 Full checks cover repository checks and synthetic fixtures. They do not turn untested or live-only actions into observed behavior.
-Product verification runs locally under [ADR-0047](../../../../docs/adr/0047-product-verification-runs-locally.md).
+Product verification runs locally under [ADR-0047](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0047-product-verification-runs-locally.md).
 Hosted Organisation conformance supplies separate policy evidence.
 Run `node scripts/check-formal-bindings.mjs` from the repository root for fast source-binding
 and chart availability checks. The `coverage` and `full` profiles also run this check.

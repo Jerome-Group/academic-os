@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -26,10 +26,6 @@ test("the YAML formatter checks, writes and converges in a disposable Git tree",
 
   const data = join(root, "a-data.yaml");
   const ignored = join(root, "private.yaml");
-  const inherited = join(root, ".github/workflows/conformance.yml");
-  const workflow = "on:\n  push:\n    branches: [main]\n";
-  await mkdir(join(root, ".github/workflows"), { recursive: true });
-  await writeFile(inherited, workflow);
   await writeFile(data, editable);
   await writeFile(ignored, editable);
   await writeFile(join(root, ".gitignore"), "private.yaml\n");
@@ -47,20 +43,10 @@ test("the YAML formatter checks, writes and converges in a disposable Git tree",
   assert.equal(await readFile(data, "utf8"), editable);
   await rm(malformed);
 
-  const inheritedDrift = workflow.replace("[main]", "[ main ]");
-  await writeFile(inherited, inheritedDrift);
-  const inheritedRefused = run("--write");
-  assert.equal(inheritedRefused.status, 1);
-  assert.match(inheritedRefused.stderr, /organisation workflow/u);
-  assert.equal(await readFile(inherited, "utf8"), inheritedDrift);
-  assert.equal(await readFile(data, "utf8"), editable);
-  await writeFile(inherited, workflow);
-
   const write = run("--write");
   assert.equal(write.status, 0, write.stderr);
   assert.equal(await readFile(data, "utf8"), formatted);
   assert.equal(await readFile(ignored, "utf8"), editable);
-  assert.equal(await readFile(inherited, "utf8"), workflow);
   assert.equal(run("--check").status, 0);
   assert.equal(run("--write").status, 0);
   assert.equal(await readFile(data, "utf8"), formatted);

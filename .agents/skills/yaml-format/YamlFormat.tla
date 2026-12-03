@@ -3,7 +3,7 @@ CONSTANT WriteEarly
 
 VARIABLES phase, later, firstChanged
 vars == <<phase, later, firstChanged>>
-LaterInputs == {"Valid", "Malformed", "ManagedDrift"}
+LaterInputs == {"Valid", "Malformed"}
 
 Init ==
   /\ phase = "Ready"

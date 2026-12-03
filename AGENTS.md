@@ -10,8 +10,7 @@ semester, and the data the `homepage` repository reads. Undergraduate now, shape
 work lands in the same place.
 
 It holds the system and **not** the coursework the system organises. The module folders live on
-the RAID0 and in Drive; this repository describes them and must never contain one — that is
-`docs/adr/0002`, and it is the rule that has to hold on every commit rather than once.
+the RAID0 and in Drive; this repository describes them. Keep coursework out of every commit.
 
 - **Visibility:** public
 - **Organisation:** [Jerome-Group](https://github.com/Jerome-Group)
@@ -20,7 +19,7 @@ the RAID0 and in Drive; this repository describes them and must never contain on
 
 Use Poteto mode by default for design, coding, refactoring, review, and verification.
 Load the installed `pstack:poteto-mode` skill when available. Apply these rules in every harness.
-Individual Pocock skills can support a specific task. Organisation-owned rules still apply.
+Load the specific skill named by the task route when it applies.
 
 - Define the outcome and how to verify it. For a migration, capture the baseline and prove each
   unit before advancing. Keep a decision trail for long work.
@@ -53,62 +52,27 @@ folder that disagrees with it is wrong, and a rule that is not in it is not a ru
 to how folders are laid out is a change to that file, in the same pull request, and never a
 convention that only lives in a session.
 
-## Conventions
+## Plan, change and land
 
-- Default branch: `main`.
-- Domain glossary lives in `CONTEXT.md`; decisions are recorded as ADRs in `docs/adr/`.
-- Load the installed `writing-for-agents` skill when changing an agent-facing document,
-  skill or seeded procedure. Resolve its location from the harness's skill catalog.
-- Keep secrets out of the repo. **Never commit a token.** The conformance check scans every pull
-  request for one, and it fires after the push — so a caught credential is burned: rotate it
-  first, then clean up. The full response is in `CONTRIBUTING.md`.
-- **Nothing academic is committed.** Lecture material, tutorials, notes, submissions and graded
-  work stay in the module folders. The ignore rules in `.gitignore` refuse the file types that
-  carry them; a file they refuse that genuinely belongs here is added with `git add -f`, and the
-  pull request says why.
+Use [repository work](docs/agents/repository-work.md) to select the affected contract,
+skill and proof. Record the expected outcome before editing. Keep GitHub issues for work that
+benefits from a durable thread, including semester tasks and maintenance follow-up.
 
-## Code standards
+Inventory branches and worktrees before editing and at handoff. Give each an owner and purpose.
+Inspect local changes, preserve unfinished work, and retire owned branches and worktrees after
+protected-main delivery when no process depends on them. Follow the
+[worktree procedure](docs/agents/repository-work.md#worktrees-and-local-changes).
 
-`CODING_STANDARDS.md` is the full version: the burden is on the code, not on docs — names,
-placement and small cohesive units carry the *what*, and docs carry only the *why*. `MAP.md` is
-required at the root and updated in the same pull request as any top-level change.
+Review the exact change independently, then open a pull request. Run the
+[Mac mini verification gate](docs/agents/capabilities.md) for the reviewed head and current
+protected base. Squash through GitHub once the required status and applicable subsystem evidence
+pass. Verify the landed tree and report the remaining proof limits.
 
-## How work flows
-
-`CONTRIBUTING.md` here is the full version — the Organisation's, copied so it is a file an agent
-can read. In short: an issue first, then a pull request; no commit lands on `main` directly.
-
-Inventory worktrees before editing and account for every local change at handoff.
-Follow the [worktree and checkout checks](docs/agents/repository-work.md#worktrees-and-local-changes).
-
-**A change to this repository's files is finished when its pull request is open — not when the
-commit exists.** Branch, commit, **push, and open the pull request**, without asking whether to;
-nothing is merged by them. This outranks any instruction that stops earlier — a skill whose last
-step is "commit your work" has described the middle of the job. It reaches file changes and
-nothing else: a session that changes no file owes no pull request, and the only other thing that
-stops you is the author saying, here, that they want the commit alone.
-
-Before you stop, every acceptance criterion you satisfied is ticked on the issue and every one you
-did not is left unticked and explained — `docs/agents/acceptance-criteria.md`.
-
-## Commit & PR attribution
-
-Every commit **you write**, and every pull-request body, ends with an `Assisted-by:` trailer —
-plus a `Co-authored-by:` for a model whose vendor address is verified — as its **last,
-contiguous** lines. Wrote it yourself? Then it is `Assisted-by: none`, never no trailer at all.
-The commits GitHub writes are not yours either: the squash on `main` and the merge the **Update
-branch** button makes are the platform's text, so the check skips a merge commit and is never run
-over `main`. Both are argued in ADR-0040 and ADR-0041 **in the management hub**, whose numbering is
-not this repository's. The full rule and the verified allowlist are in `CONTRIBUTING.md`; an
-effort suffix is recorded only when one is explicitly set, and a mode (Ultracode) is never
-recorded as one.
+Keep credentials out of every commit. If a credential was pushed, rotate it first, then repair
+the history. Keep academic inputs and outputs in their own Module or Research project folders.
+Review the publication boundary before force-adding any ignored file.
 
 ## Agent skills
-
-### The route through the skills
-
-Follow [repository work](docs/agents/repository-work.md) for Poteto in Academic OS.
-The [Organisation skill reference](docs/agents/workflow.md) describes optional skill routes.
 
 ### `/learn`, the skill this repository authors
 
@@ -131,36 +95,11 @@ Teaching workspace. The source is `skills/research-project/`; its boundary is `d
 verify or package-review operation. Its pinned `docs/40 Cheatsheet Procedure.md` owns conduct. The source is
 `skills/cheatsheet/`; its boundary is `docs/adr/0029-…`.
 
-### Issue tracker
+### Issues and academic tasks
 
-GitHub Issues on this repository, via the `gh` CLI. `docs/agents/issue-tracker.md` carries the
-operations, including wayfinding (`/wayfinder` falls back to local markdown without it).
-
-This tracker is also the semester's task list, which is the one way it differs from the rest of
-the Organisation's: an issue here may be a piece of academic work rather than a change to the
-repository. Both kinds carry the same closed label set, and the difference shows in the body
-rather than in a fourteenth label.
-
-### Labels
-
-Thirteen, and the set is closed — `docs/agents/triage-labels.md`. Every issue carries exactly one
-state and one category. The hub's Terraform owns the set, so a label added here by hand is deleted
-by the next apply and one removed by hand comes back.
-
-### Acceptance criteria
-
-Ticked on the issue, never falsely; what could not be done is a not-doing line in the pull-request
-body, and the drift block has a fixed shape. See `docs/agents/acceptance-criteria.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
-
-### Dependency updates
-
-Surfaced at both ends of any session that touches a pull request — `docs/agents/dependencies.md`.
-Note its **first** merge condition: this repository auto-merges nothing until it opts in, and a
-repository with no build has not earned that.
+Use the [issue tracker](docs/agents/issue-tracker.md) for semester tasks, maintenance findings,
+or work that needs a shared record. Follow the procedure of an existing automation when it owns
+a label or issue lifecycle.
 
 ### Drive safety
 

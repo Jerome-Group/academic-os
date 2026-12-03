@@ -20,7 +20,6 @@ const parser = {
   uniqueKeys: true,
   intAsBigInt: true,
 };
-const organizationWorkflow = ".github/workflows/conformance.yml";
 
 function parse(path, source) {
   const document = parseDocument(source, parser);
@@ -43,10 +42,6 @@ async function plan(root, path) {
   const document = parse(path, source);
   const formatted = document.toString(formatting);
   if (source === formatted) return null;
-  if (path === organizationWorkflow)
-    throw new Error(
-      `${path}: format drift must be corrected in the organisation workflow`,
-    );
 
   const roundTrip = parse(path, formatted);
   const originalValues = serialize(document.toJS({ mapAsMap: true }));

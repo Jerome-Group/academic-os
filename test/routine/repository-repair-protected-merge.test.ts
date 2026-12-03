@@ -134,7 +134,7 @@ function fixture() {
   return { gh, requestLog, values };
 }
 
-test("current literal conformance-only rules admit exact protected head", async () => {
+test("a required hosted check run admits its exact protected head", async () => {
   const { gh, requestLog } = fixture();
   const state = await observeProtectedRepairPullRequest(gh, number);
   assert.ok(state);
@@ -157,6 +157,35 @@ test("current literal conformance-only rules admit exact protected head", async 
       `repos/${repo}/branches/main`,
     ],
   );
+});
+
+test("strict native local status admits only success on the current head", async (t) => {
+  const context = "local-verification";
+  for (const status of ["success", "pending", "failure"]) {
+    await t.test(status, async () => {
+      const { gh, values } = fixture();
+      const localRules = [...rules.slice(0, -1), statusRule(context)];
+      values[rulePath] = [[localRules], [localRules]];
+      values[`${ref}/check-runs?filter=latest&per_page=100`] = [
+        [{ total_count: 0, check_runs: [] }],
+      ];
+      values[`${ref}/status?per_page=100`] = [
+        [
+          {
+            sha: head,
+            total_count: 1,
+            statuses: [{ id: 1, context, state: status }],
+          },
+        ],
+      ];
+      const state = await observeProtectedRepairPullRequest(gh, number);
+      assert.ok(state);
+      assert.equal(
+        repositoryMergeReady(state, head, base),
+        status === "success",
+      );
+    });
+  }
 });
 
 test("added effective check from another page requires independent success", async (t) => {

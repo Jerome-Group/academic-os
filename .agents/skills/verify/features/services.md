@@ -65,6 +65,46 @@ Operations journeys open an owned temporary HTTP listener, call it and close it.
 Scheduler journeys use a recording launchctl adapter and inspect the plist, replacement order, rollback and retained recovery bytes.
 The installer-to-morning-runner PATH journey belongs to maintenance.
 
+## Configured client readback (live host)
+
+Use this journey when checking resident Operations from an installed caller. The
+compiled fixtures above do not establish this path. Obtain authority for one exact
+Module or Research-project target; a register read refreshes local generated state
+and may retain recovery history, although it does not mutate provider Tasks.
+
+1. Discover the installed caller's Operations registration and current tool schema.
+   Inspect its configured endpoint, transport and authentication privately. Use that
+   registration, rather than a guessed endpoint or a credential from another caller.
+   For Codex, inspect `codex mcp get academic-os --json` privately. Discover the
+   installed app-server protocol; initialize it, create an ephemeral thread in this
+   project, and invoke `mcpServer/tool/call` with that thread ID, server name, tool
+   and arguments. Close the owned session after readback. A shell HTTP request does
+   not establish Codex client success.
+   Verify required external mounts and their backing before starting or recovering
+   the resident service; follow [operational storage](../../../../docs/agents/operational-storage.md).
+2. Health-check the configured service, then call its advertised tool through the
+   caller's MCP `tools/call` path. For a Research-project, use
+   `research_tasks_read_register` with its exact `research_project` identity and the
+   authentication required by that installed registration. Discover the corresponding
+   Module tool and arguments from the same schema. Use one scoped target.
+3. Inspect the JSON-RPC envelope and tool result, including JSON text in `content`.
+   Require no protocol error, `isError: false`, `outcome: "read"` and
+   `register.freshness: "fresh"`. Retain the observed row count and dated freshness
+   evidence privately; a particular count is an observation, never a fixed assertion.
+   HTTP 200 alone does not pass: a tool failure can return 200 with `isError: true`.
+4. On failure, retain the layer, error code and missing prerequisite. Distinguish
+   unreachable transport, authentication refusal, target resolution and stale provider
+   refresh. Recheck health after a surprising result and repeat the same scoped read
+   after recovery. A direct server probe proves only that probe; record explicitly
+   when the installed caller itself could not be exercised.
+
+Retain dated evidence with client route, deployed revision when available, exact
+private target, result fields and recovery outcome. Keep keys, endpoint addresses,
+private paths, project identities and task content outside the public repository
+and chat output. Publish only sanitized outcome and proof limits. This readback
+proves the selected caller, target and observation time; it does not prove Task
+writes, every target, Calendar operations or scheduled recovery.
+
 ## Gotchas
 
 Busy recurrence checks require complete finite supported DAILY/WEEKLY expansion in UTC or Singapore; unsupported rules, zones or exhausted bounds refuse.

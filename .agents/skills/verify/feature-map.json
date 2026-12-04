@@ -23,6 +23,10 @@
         "seed-ownership"
       ]
     },
+    "local-verification": {
+      "workflows": ["discovery"],
+      "formalSkills": ["local-verification"]
+    },
     "maintenance": {
       "workflows": ["maintenance"],
       "formalSkills": [

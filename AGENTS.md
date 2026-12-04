@@ -64,7 +64,7 @@ protected-main delivery when no process depends on them. Follow the
 [worktree procedure](docs/agents/repository-work.md#worktrees-and-local-changes).
 
 Review the exact change independently, then open a pull request. Run the
-[Mac mini verification gate](docs/agents/capabilities.md) for the reviewed head and current
+[repository verification gate](docs/agents/capabilities.md) for the reviewed head and current
 protected base. Squash through GitHub once the required status and applicable subsystem evidence
 pass. Verify the landed tree and report the remaining proof limits.
 

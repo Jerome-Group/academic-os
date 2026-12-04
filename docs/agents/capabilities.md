@@ -15,11 +15,28 @@ Full retains up to 512 KiB per output stream per stage when a private log is req
 The same structured check result binds each retained output pair and its truncation flag by SHA-256.
 Local agents own product verification. Keep optional logs outside the repository and academic mounts.
 
-For the native local status, run the
-[Mac mini verifier](https://github.com/Jerome-Group/org/blob/main/.agents/skills/verify/features/local-verification.md)
-from a clean checkout of the reviewed pull-request head. It scans the proposed commits, checks
-formal source bindings and runs the `fast` profile. Keep the private receipt and run any
-additional profiles the changed subsystems require.
+For the required `local-verification` status, run this repository's
+`scripts/verify-pr.py` from a trusted protected-main tools checkout. Point it at a
+separate clean checkout of the reviewed PR head containing the current protected base.
+The runner owns the credential scan, install, build, formal bindings and `fast` profile.
+Use a fresh private evidence directory on verified RAID0. The repository
+storage launcher checks the external volume before starting.
+
+```sh
+python3 "$AOS_TOOLS/scripts/verify-pr.py" PR_NUMBER \
+  --head FULL_HEAD --base FULL_BASE --checkout "$AOS_CANDIDATE" \
+  --evidence "$AOS_EVIDENCE" --publish
+```
+
+Set `AOS_TOOLS`, `AOS_CANDIDATE` and `AOS_EVIDENCE` to absolute external paths.
+Omit `--publish` for a dry run. The gate uses its repository-owned storage
+launcher. Use `--external-run` when this host requires a verified launcher path.
+The runner requires every expected child check and rechecks the clean
+candidate before publishing success. Keep the receipt and
+run additional profiles required by the changed subsystem. The
+[local verification journey](../../.agents/skills/verify/features/local-verification.md)
+includes failure controls. Its [formal skill](../../.agents/skills/local-verification/SKILL.md)
+owns publication bounds and source bindings.
 
 Before pull-request delivery, retain relevant local quality profiles and feature journeys through
 the [project verify skill](../../.agents/skills/verify/SKILL.md). `fast` checks formatting, lint,

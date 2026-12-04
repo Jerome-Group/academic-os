@@ -21,11 +21,12 @@ Choose the matching journey for its commands and evidence.
 - [Tasks, Calendar and Operations](services.md)
 - [Teaching and cheatsheet releases](teaching.md)
 - [Maintenance and curation](maintenance.md)
+- [Repository pull-request verification](local-verification.md)
 
 Full maintenance runs every listed workflow and `capabilities check --profile full`.
 Full checks cover repository checks and synthetic fixtures. They do not turn untested or live-only actions into observed behavior.
-Product verification runs locally under [ADR-0047](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0047-product-verification-runs-locally.md).
-Hosted Organisation conformance supplies separate policy evidence.
+Product verification runs locally through the [repository delivery gate](local-verification.md).
+The repository owns its commands and required result.
 Run `node scripts/check-formal-bindings.mjs` from the repository root for fast source-binding
 and chart availability checks. The `coverage` and `full` profiles also run this check.
 When it reports drift, use the named skill to replay the runtime checks, regenerate its

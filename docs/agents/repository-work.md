@@ -10,7 +10,7 @@ Load the installed `mattpocock-skills:diagnosing-bugs` to isolate a defect befor
 Load the installed `writing-for-agents` when editing agent instructions or seeded procedures.
 
 Fix evidenced defects with a regression at the public seam. Review the exact change
-independently, then run the [Mac mini verification gate](capabilities.md) and the affected
+independently, then run the [repository verification gate](capabilities.md) and the affected
 journeys. Use GitHub squash against protected main after required evidence passes. Read back
 the merged tree. Record issues and follow-up when they clarify the work.
 
@@ -25,7 +25,9 @@ for formatter changes.
 Keep pure conformance logic separate from filesystem and provider adapters. Use Node tests at
 public seams, including the compiled CLI, synthetic mounted fixtures and shipped document
 contracts. Turn repeatable mistakes into focused checks or clearer diagnostics. Keep required
-verification local, bounded, and actionable.
+verification local, bounded, and actionable. This repository owns its checks, result validation,
+runner and evidence. Shared GitHub status utilities handle only candidate coordinates and status
+reporting. A change to a product check is delivered entirely in this repository.
 
 ## Worktrees and local changes
 

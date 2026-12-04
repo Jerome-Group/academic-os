@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "scripts/verify-pr.py": "8f8e1cb67f4f6ae65f91851fc06e217264b39cf04ae07b52fdd4fdebc469f22a",
+    "scripts/check-secrets.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
+    "scripts/github_pr_status.py": "fff4e80b2538775dbb6eb0a84a9ee6490a14f1b1c590a51b1c33eb067ff2353e",
+    "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "scripts/verify-pr.py": "265f852508e832aa4567a1986b2db347919d658a364196cd142475f6ca9a5ba3",
+    "scripts/github_pr_status.py": "fff4e80b2538775dbb6eb0a84a9ee6490a14f1b1c590a51b1c33eb067ff2353e",
+    "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d",
+    "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59"
+  }
+}

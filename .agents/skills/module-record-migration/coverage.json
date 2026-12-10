@@ -10,7 +10,7 @@
     "seed-templates/docs/10 Curation Procedure.template.md": "9dbb681a3950575c8c1aefecbcf1624853dffbd4",
     "seed-templates/docs/20 Teaching Procedure.template.md": "3d03f894fff64a83714f0ed2a8ac14d455334d70",
     "seed-templates/docs/30 Textbook Procedure.template.md": "dc5ce0fd3558140cf340007931265c082fc8d502",
-    "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "0bdcc24702660bcdf1b1be263464094705fed9ca",
+    "skills/cheatsheet/scripts/cheatsheet-tool.mjs": "f824dbfe414505c148f1886dec0215751528faa0",
     "src/capabilities/catalog.ts": "22b911d776a1771e7e8d9e4d53396c4489e39d1b",
     "src/cheatsheet/prepare.ts": "4dbe458322d4deeb4c022726792eee400bdf448a",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",

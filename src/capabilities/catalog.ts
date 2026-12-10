@@ -952,12 +952,14 @@ export const cliCapabilities: Capability[] = [
         "test/cli/audit-cli.test.ts",
         "test/cli/cohort-audit-cli.test.ts",
         "test/cli/research-project-cli.test.ts",
+        "test/mounted/research-project-authority.test.ts",
+        "test/skills/research-project-boundary.test.ts",
         "test/controls/module-inspect-cli.test.ts",
         "test/controls-publication/contract9-generated-genesis.test.ts",
       ],
     ),
     result:
-      "Mounted audits report complete selected Contract 9 Modules with partial coverage and scoped physical findings. Exit 2 denotes partial coverage alone. Cohorts keep precedence for operational failures, decisions and known deviations. The structural result leaves history, repair planning and nonstructural domain checks unavailable. Legacy and selected four-record audits retain full coverage.",
+      "Mounted audits report complete selected Contract 9 Modules with partial coverage and scoped physical findings. Exit 2 denotes partial coverage alone. Cohorts keep precedence for operational failures, decisions and known deviations. The structural result leaves history, repair planning and nonstructural domain checks unavailable. Legacy and selected four-record audits retain full coverage. Research v4 selects five strict JSON controls through the canonical JSON Definition. Present invalid JSON authority fails closed, and mixed active names report stage or retirement drift. Research v4 audits admit an optional ordinary NTULearn mirror only for a valid declared course and matching project identity. Retained v3 remains readable without an import binding. Structural audit does not prove importer configuration or live completeness.",
   },
   cli(
     "seed",

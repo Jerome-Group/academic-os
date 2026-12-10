@@ -1,6 +1,17 @@
+import { stringify } from "yaml";
 import type { ResolvedResearchProject } from "../config/index.js";
 import type { ResearchProjectContract } from "../conformance/research-project-contract.js";
-import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
+import {
+  renderResearchProjectTemplate,
+  researchProjectPaths,
+  researchProjectStructureForFormat,
+} from "../conformance/research-project-control-paths.js";
+import {
+  readResearchProjectRecordFormat,
+  validateResearchProjectDefinition,
+} from "../conformance/validate-research-project-definition.js";
+import { isRecord } from "../conformance/value-shape.js";
+import { readStrictJson } from "../controls/strict-json.js";
 import { OperationalError } from "../operational-error.js";
 import type {
   ResearchProjectInitialFile,
@@ -10,8 +21,10 @@ import type {
 } from "./types.js";
 
 const profilePath = "00 Project Admin/00 Project Profile.md";
-const definitionPath = "00 Project Admin/10 Project Definition.yaml";
+
 const callerOwnedControls = new Map<string, 1 | 2>([
+  ["00 Project Admin/20 Source Register.json", 1],
+  ["00 Project Admin/50 Deliverable Register.json", 1],
   ["00 Project Admin/20 Source Register.yaml", 1],
   ["00 Project Admin/50 Deliverable Register.yaml", 1],
   ["10 Source Materials/references.bib", 1],
@@ -34,16 +47,34 @@ export function createResearchProjectSeedPlan(input: {
   contract: ResearchProjectContract;
   initialIntake?: ResearchProjectInitialIntake;
 }): ResearchProjectSeedPlan {
+  const format = readResearchProjectRecordFormat(input.definition);
+  const definitionPath = researchProjectPaths(format).definition;
   const selectedProfile = input.target.profile ?? "generic";
   const structure = uniqueStructure([
-    ...input.contract.universalStructure,
+    ...researchProjectStructureForFormat(
+      input.contract.universalStructure,
+      format,
+    ),
     ...input.contract.profiles[selectedProfile],
   ]);
+  const selectedSeedFiles =
+    format === "legacy-yaml"
+      ? (input.contract.legacySeedFiles ?? input.contract.seedFiles)
+      : input.contract.seedFiles;
   const contents = new Map(
-    Object.entries(input.contract.seedFiles).map(([path, body]) => [
-      path,
-      body.replaceAll("{{PROJECT_NAME}}", input.target.folder),
-    ]),
+    Object.entries(selectedSeedFiles).map(([path, body]) => {
+      const selectedPath =
+        researchProjectStructureForFormat([[path, "file"]], format)[0]?.[0] ??
+        path;
+      const contents =
+        format === "legacy-yaml" && path.endsWith(".json")
+          ? stringify(JSON.parse(body), { indent: 2, lineWidth: 0 })
+          : body;
+      return [
+        selectedPath,
+        renderResearchProjectTemplate(contents, input.target.folder, format),
+      ];
+    }),
   );
   contents.set(profilePath, input.profile);
   contents.set(definitionPath, input.definition);
@@ -54,6 +85,7 @@ export function createResearchProjectSeedPlan(input: {
   const definitionBlockers = validateResearchProjectDefinition(
     input.definition,
     input.target,
+    format,
   )
     .filter(({ status }) => status !== "pass")
     .map(
@@ -66,13 +98,43 @@ export function createResearchProjectSeedPlan(input: {
     intake: input.initialIntake ?? { policyVersion: 1, files: [] },
     selectedProfile,
   });
+  if (format === "json") {
+    const metadataPaths = new Set<string>(
+      Object.values(researchProjectPaths(format)).filter((path) =>
+        path.endsWith(".json"),
+      ),
+    );
+    for (const operation of operations) {
+      if (operation.kind !== "file" || !metadataPaths.has(operation.path))
+        continue;
+      const parsed = readStrictJson(
+        Buffer.from(operation.contents ?? ""),
+        operation.path,
+      );
+      if (
+        operation.path === definitionPath &&
+        parsed.kind === "read" &&
+        (!isRecord(parsed.value) || parsed.value.contract_version !== 4)
+      ) {
+        throw new OperationalError(
+          "invalid-arguments",
+          "A canonical JSON Research seed requires contract_version 4.",
+        );
+      }
+      if (parsed.kind === "invalid")
+        throw new OperationalError(
+          "invalid-arguments",
+          `Research JSON seed control is invalid at ${operation.path}: ${parsed.diagnostics.map(({ message }) => message).join(" ")}`,
+        );
+    }
+  }
   return {
     target: {
       kind: "research-project",
       key: input.target.key,
       folder: input.target.folder,
     },
-    contractVersion: input.contract.version,
+    contractVersion: format === "legacy-yaml" ? 3 : input.contract.version,
     ...(input.initialIntake?.policyVersion === 2
       ? { intakePolicyVersion: input.initialIntake.policyVersion }
       : {}),
@@ -121,7 +183,11 @@ function initialFileOperations(input: {
       );
     }
     canonicalDestinations.add(canonical);
-    if (destination === profilePath || destination === definitionPath) {
+    if (
+      destination === profilePath ||
+      destination === researchProjectPaths("json").definition ||
+      destination === researchProjectPaths("legacy-yaml").definition
+    ) {
       throw invalidInitialFile(
         `${destination} remains controlled by the dedicated --profile and --definition flags.`,
       );

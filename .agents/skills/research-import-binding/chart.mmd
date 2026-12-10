@@ -1,0 +1,16 @@
+---
+title: "Research project NTULearn ownership"
+---
+stateDiagram-v2
+  s0: Awaiting project controls
+  s1: Definition observed
+  s2: Mirror entry observed
+  s3: Mirror refused
+  s4: No mirror present
+  s5: Optional mirror admitted
+  [*] --> s0
+  s0 --> s1: validate closed Definition and configured identity
+  s1 --> s2: inspect exact mirror path and entry kind
+  s2 --> s4: evaluate mirror ownership
+  s2 --> s5: evaluate mirror ownership
+  s2 --> s3: evaluate mirror ownership

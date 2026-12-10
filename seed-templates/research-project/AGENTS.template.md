@@ -7,14 +7,14 @@ promotion of Owner-adopted meeting work, never the default workspace or a sessio
 ## Start here
 
 Read `CONTEXT.md`, `00 Project Admin/00 Project Profile.md`,
-`00 Project Admin/10 Project Definition.yaml` and `docs/00 Structure and Naming.md` before acting.
+`00 Project Admin/10 Project Definition.json` and `docs/00 Structure and Naming.md` before acting.
 
 ## Routes
 
 - **Meeting cycle** — prepare, work or settle a meeting: `docs/20 Research Procedure.md`, the
   meeting's `Meeting.md` and `60 Templates/meeting-note.md`.
 - **Sources** — place a complete canonical work or a meeting-specific artifact:
-  `docs/10 Sources and Provenance.md` and `00 Project Admin/20 Source Register.yaml`.
+  `docs/10 Sources and Provenance.md` and `00 Project Admin/20 Source Register.json`.
 - **Learning** — work a source passage, Owner question or mathematical discussion inside the
   active meeting's `10 Learning/`:
   `docs/20 Research Procedure.md`, `60 Templates/preferences.md` and
@@ -23,11 +23,11 @@ Read `CONTEXT.md`, `00 Project Admin/00 Project Profile.md`,
   the Academic OS attempt, feedback, solutions and concepts workflow in
   `docs/20 Research Procedure.md`.
 - **Research** — only when the Owner selects and adopts meeting work, optionally promote it into
-  `70 Research/`: `docs/20 Research Procedure.md` and `00 Project Admin/40 Research Map.yaml`.
+  `70 Research/`: `docs/20 Research Procedure.md` and `00 Project Admin/40 Research Map.json`.
 - **Deliverables** — plan, draft, check or record programme output:
-  `docs/30 Deliverables Procedure.md` and `00 Project Admin/50 Deliverable Register.yaml`.
+  `docs/30 Deliverables Procedure.md` and `00 Project Admin/50 Deliverable Register.json`.
 - **Tasks** — Owner-accepted next actions and explicitly reported completion follow the
-  Tasks protocol below. The live list mirrors into `00 Project Admin/30 Task Register.yaml`;
+  Tasks protocol below. The live list mirrors into `00 Project Admin/30 Task Register.json`;
   this generated register is refreshed through the tools rather than edited by hand.
 - **Maintenance** — change structure, procedure or project language through `CONTEXT.md`, `docs/`
   and a new ADR.

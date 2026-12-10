@@ -3,12 +3,13 @@ import { requireActiveResearchProject } from "../config/index.js";
 import { firstDifference } from "../conformance/first-difference.js";
 import type { ResearchProjectControls } from "../conformance/index.js";
 import type { ResearchProjectContract } from "../conformance/research-project-contract.js";
+import { renderResearchProjectTemplate } from "../conformance/research-project-control-paths.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
 import type { ResolvedConfiguredResearchProjectRoots } from "../mounted/resolve-configured-research-project-roots.js";
 import { backupPinnedCopy } from "./backup-pinned-copy.js";
 import {
-  provePinnedCopyTarget,
   type ProvenPinnedCopyTarget,
+  provePinnedCopyTarget,
   writePinnedCopy,
 } from "./pinned-copy-io.js";
 import { openPinnedDocumentJournal } from "./pinned-document-journal.js";
@@ -58,13 +59,18 @@ export function planResearchSharedControlRefresh(input: {
   };
   const rewrites: ResearchSharedControlRewrite[] = [];
   for (const path of researchProjectSharedControlPaths) {
-    const template = input.contract.seedFiles[path];
+    const sources =
+      input.controls.recordFormat === "json"
+        ? input.contract.seedFiles
+        : (input.contract.legacySeedFiles ?? input.contract.seedFiles);
+    const template = sources[path];
     if (template === undefined) {
       throw new Error(`Research shared-control seed is missing: ${path}.`);
     }
-    const expected = template.replaceAll(
-      "{{PROJECT_NAME}}",
+    const expected = renderResearchProjectTemplate(
+      template,
       input.projectFolder,
+      input.controls.recordFormat ?? "legacy-yaml",
     );
     const copy = input.controls.sharedControls?.[path];
     const state =

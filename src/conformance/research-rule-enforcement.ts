@@ -15,6 +15,7 @@ export const researchContractRuleEnforcement = {
   "RP-DELIVERABLES-002": "judgment",
   "RP-DELIVERABLES-003": "deterministic",
   "RP-DOCS-001": "deterministic",
+  "RP-IMPORTS-001": "deterministic",
   "RP-INTEGRITY-001": "judgment",
   "RP-NAMING-001": "deterministic",
   "RP-NAMING-002": "judgment",

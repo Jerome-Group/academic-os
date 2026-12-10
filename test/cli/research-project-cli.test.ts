@@ -3,16 +3,28 @@ import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-
-import { runCli } from "../support/run-cli.js";
+import { parse } from "yaml";
+import {
+  loadLocalConfig,
+  resolveConfiguredResearchProject,
+} from "../../src/config/index.js";
+import {
+  researchProjectControlPaths,
+  researchProjectJsonControlPaths,
+} from "../../src/conformance/research-project-control-paths.js";
+import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
+import { readResearchProjectAuthority } from "../../src/mounted/research-project-authority.js";
+import { seedMountedResearchProject } from "../../src/mounted/seed-mounted-research-project.js";
+import { createResearchProjectSeedPlan } from "../../src/seed/create-research-project-seed-plan.js";
 import type { ResearchProjectInitialFile } from "../../src/seed/index.js";
 import {
   initialMeetingNote,
@@ -20,6 +32,7 @@ import {
   initialSchedulePath,
   researchMeetingInitialFiles,
 } from "../support/research-meeting-intake.js";
+import { runCli } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 
@@ -704,6 +717,304 @@ describe("academic-os research-project CLI", () => {
       );
     }
   });
+});
+
+describe("Research-project NTULearn binding through seed and audit", () => {
+  for (const profile of ["generic", "ureca"] as const) {
+    it(`seeds v4 ${profile} before its importer creates the mirror`, async () => {
+      const fixture = await setupFixture({ generic: profile === "generic" });
+      const source = (await readFile(fixture.definitionPath, "utf8")).replace(
+        "contract_version: 3",
+        "contract_version: 4",
+      );
+      const definition = `${JSON.stringify(parse(`${source}imports:\n  ntulearn:\n    course_id: _123_1\n`), null, 2)}\n`;
+      await writeFile(fixture.definitionPath, definition);
+      const seeded = await runCli(
+        "seed",
+        "--config",
+        fixture.configPath,
+        "--research-project",
+        "example-project",
+        "--profile",
+        fixture.profilePath,
+        "--definition",
+        fixture.definitionPath,
+        "--apply",
+        "--json",
+      );
+      assert.equal(seeded.exitCode, 0, seeded.stdout + seeded.stderr);
+      assert.equal(JSON.parse(seeded.stdout).outcome, "completed");
+      const auditArgs = [
+        "audit",
+        "--config",
+        fixture.configPath,
+        "--research-project",
+        "example-project",
+        "--json",
+      ];
+      const beforeSync = await runCli(...auditArgs);
+      assert.equal(
+        beforeSync.exitCode,
+        0,
+        beforeSync.stdout + beforeSync.stderr,
+      );
+      assert.equal(JSON.parse(beforeSync.stdout).contractVersion, 4);
+      assert.ok(!(await readdir(fixture.projectRoot)).includes("NTULearn"));
+      const mirror = join(fixture.projectRoot, "NTULearn");
+      await mkdir(mirror);
+      const payload = Buffer.from("Synthetic official programme notice\n");
+      await writeFile(join(mirror, "Programme Notice.txt"), payload);
+      const afterSync = await runCli(...auditArgs);
+      assert.equal(afterSync.exitCode, 0, afterSync.stdout + afterSync.stderr);
+      const report = JSON.parse(afterSync.stdout);
+      assert.equal(report.outcome, "conformant");
+      assert.equal(
+        report.findings.find(
+          (finding: { ruleId: string }) => finding.ruleId === "RP-IMPORTS-001",
+        )?.status,
+        "pass",
+      );
+      assert.deepEqual(
+        await readFile(join(mirror, "Programme Notice.txt")),
+        payload,
+      );
+      assert.equal(
+        await readFile(
+          join(
+            fixture.projectRoot,
+            "00 Project Admin/10 Project Definition.json",
+          ),
+          "utf8",
+        ),
+        definition,
+      );
+      const replay = await runCli(
+        "seed",
+        "--config",
+        fixture.configPath,
+        "--research-project",
+        "example-project",
+        "--profile",
+        fixture.profilePath,
+        "--definition",
+        fixture.definitionPath,
+        "--apply",
+        "--resume",
+        "--json",
+      );
+      assert.equal(replay.exitCode, 0, replay.stdout + replay.stderr);
+      assert.deepEqual(JSON.parse(replay.stdout).operations, []);
+      assert.deepEqual(
+        await readFile(join(mirror, "Programme Notice.txt")),
+        payload,
+      );
+      for (const replacement of ["file", "symlink"] as const) {
+        await rm(mirror, { recursive: true, force: true });
+        if (replacement === "file") await writeFile(mirror, "foreign content");
+        else await symlink(fixture.stateRoot, mirror);
+        const refused = await runCli(...auditArgs);
+        assert.equal(refused.exitCode, 1, refused.stdout + refused.stderr);
+        assert.equal(
+          JSON.parse(refused.stdout).findings.find(
+            (finding: { ruleId: string }) =>
+              finding.ruleId === "RP-IMPORTS-001",
+          )?.status,
+          "fail",
+        );
+      }
+    });
+  }
+
+  it("selects JSON at Definition cutover and audits mixed names until retirement", async () => {
+    const fixture = await seededFixture("ureca");
+    const metadata = [
+      "definition",
+      "sourceRegister",
+      "taskRegister",
+      "researchMap",
+      "deliverableRegister",
+    ] as const;
+    const originals = new Map<string, string>();
+    for (const name of metadata) {
+      const source = await readFile(
+        join(fixture.projectRoot, researchProjectControlPaths[name]),
+        "utf8",
+      );
+      originals.set(researchProjectControlPaths[name], source);
+      if (name === "definition") continue;
+      await writeFile(
+        join(fixture.projectRoot, researchProjectJsonControlPaths[name]),
+        `${JSON.stringify(parse(source), null, 2)}\n`,
+      );
+    }
+    const staged = await readResearchProjectAuthority(fixture.projectRoot);
+    assert.equal(staged.kind, "legacy-yaml");
+    const args = [
+      "audit",
+      "--config",
+      fixture.configPath,
+      "--research-project",
+      "example-project",
+      "--json",
+    ];
+    const stageAudit = await runCli(...args);
+    assert.equal(stageAudit.exitCode, 1, stageAudit.stdout + stageAudit.stderr);
+    assert.equal(
+      JSON.parse(stageAudit.stdout).findings.find(
+        (finding: { ruleId: string }) => finding.ruleId === "RP-ADMIN-001",
+      )?.status,
+      "fail",
+    );
+    const definition = parse(staged.definitionSource ?? "");
+    definition.contract_version = 4;
+    await writeFile(
+      join(fixture.projectRoot, researchProjectJsonControlPaths.definition),
+      `${JSON.stringify(definition, null, 2)}\n`,
+    );
+    assert.equal(
+      (await readResearchProjectAuthority(fixture.projectRoot)).kind,
+      "json",
+    );
+    const mixed = await runCli(...args);
+    assert.equal(mixed.exitCode, 1, mixed.stdout + mixed.stderr);
+    for (const [path, source] of originals) {
+      assert.equal(
+        await readFile(join(fixture.projectRoot, path), "utf8"),
+        source,
+      );
+      await rm(join(fixture.projectRoot, path));
+    }
+    const refresh = await runCli(
+      "pinned",
+      "refresh",
+      "--config",
+      fixture.configPath,
+      "--research-project",
+      "example-project",
+      "--apply",
+      "--json",
+    );
+    assert.equal(refresh.exitCode, 0, refresh.stdout + refresh.stderr);
+    const clean = await runCli(...args);
+    assert.equal(clean.exitCode, 0, clean.stdout + clean.stderr);
+    assert.equal(JSON.parse(clean.stdout).contractVersion, 4);
+    assert.equal(
+      await readFile(
+        join(fixture.projectRoot, researchProjectJsonControlPaths.taskRegister),
+        "utf8",
+      ),
+      '{\n  "tasks": []\n}\n',
+    );
+  });
+
+  it("fails a present mirror without a binding and preserves imported bytes", async () => {
+    const fixture = await seededFixture("ureca");
+    const mirror = join(fixture.projectRoot, "NTULearn");
+    await mkdir(mirror);
+    await writeFile(join(mirror, "Retained.txt"), "original bytes");
+    const audit = await runCli(
+      "audit",
+      "--config",
+      fixture.configPath,
+      "--research-project",
+      "example-project",
+      "--json",
+    );
+    assert.equal(audit.exitCode, 3, audit.stdout + audit.stderr);
+    const report = JSON.parse(audit.stdout);
+    assert.equal(
+      report.findings.find(
+        (finding: { ruleId: string }) => finding.ruleId === "RP-IMPORTS-001",
+      )?.status,
+      "fail",
+    );
+    assert.equal(
+      await readFile(join(mirror, "Retained.txt"), "utf8"),
+      "original bytes",
+    );
+  });
+});
+
+describe("retained v3 Research seed resume", () => {
+  for (const representation of ["JSON text", "flow YAML"] as const) {
+    it(`resumes interrupted v3 ${representation} with identical retained metadata and plan`, async () => {
+      const fixture = await setupFixture();
+      const original = await readFile(fixture.definitionPath, "utf8");
+      const source =
+        representation === "JSON text"
+          ? JSON.stringify(parse(original))
+          : "{contract_version: 3, project: {key: example-project, folder: Example Project, title: Synthetic project, status: active}, profile: ureca, evidence: {identity: owner-supplied, confirmation: unresolved}}\n";
+      await writeFile(fixture.definitionPath, source);
+      const config = await loadLocalConfig(fixture.configPath);
+      assert.ok("activeSemester" in config);
+      const plan = createResearchProjectSeedPlan({
+        target: resolveConfiguredResearchProject(config, "example-project"),
+        profile: await readFile(fixture.profilePath, "utf8"),
+        definition: source,
+        contract: await loadResearchProjectContract(),
+      });
+      assert.equal(plan.contractVersion, 3);
+      let interrupted = false;
+      await assert.rejects(
+        seedMountedResearchProject(config, plan, "apply", {
+          checkpoint: async ({ checkpoint }) => {
+            if (!interrupted && checkpoint === "during-publication") {
+              interrupted = true;
+              throw new Error("synthetic v3 retained-plan interruption");
+            }
+          },
+        }),
+        /synthetic v3 retained-plan interruption/u,
+      );
+      const args = [
+        "seed",
+        "--config",
+        fixture.configPath,
+        "--research-project",
+        "example-project",
+        "--profile",
+        fixture.profilePath,
+        "--definition",
+        fixture.definitionPath,
+        "--apply",
+      ];
+      const pending = await runCli(...args, "--json");
+      assert.equal(pending.exitCode, 1, pending.stdout + pending.stderr);
+      assert.equal(JSON.parse(pending.stdout).outcome, "safely-resumable");
+      const resumed = await runCli(...args, "--resume", "--json");
+      assert.equal(resumed.exitCode, 0, resumed.stdout + resumed.stderr);
+      assert.equal(JSON.parse(resumed.stdout).outcome, "completed");
+      const before = await readFile(
+        join(fixture.projectRoot, researchProjectControlPaths.definition),
+        "utf8",
+      );
+      const repeat = await runCli(...args, "--resume", "--json");
+      assert.equal(repeat.exitCode, 0, repeat.stdout + repeat.stderr);
+      assert.deepEqual(JSON.parse(repeat.stdout).operations, []);
+      assert.equal(
+        await readFile(
+          join(fixture.projectRoot, researchProjectControlPaths.definition),
+          "utf8",
+        ),
+        before,
+      );
+      assert.equal(before, source);
+      assert.ok(
+        !(await readdir(join(fixture.projectRoot, "00 Project Admin"))).some(
+          (name) => name.endsWith(".json"),
+        ),
+      );
+      const audit = await runCli(
+        "audit",
+        "--config",
+        fixture.configPath,
+        "--research-project",
+        "example-project",
+        "--json",
+      );
+      assert.equal(audit.exitCode, 0, audit.stdout + audit.stderr);
+    });
+  }
 });
 
 async function seededFixture(profile: "ureca" | "generic") {

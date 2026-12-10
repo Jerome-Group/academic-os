@@ -14,8 +14,9 @@ roots=(
 typeset -a emitted
 for root in "${roots[@]}"; do
   for candidate in "$root"/*(N-/); do
-    definition="$candidate/00 Project Admin/10 Project Definition.yaml"
-    [[ -f "$definition" ]] || continue
+    canonical="$candidate/00 Project Admin/10 Project Definition.json"
+    legacy="$candidate/00 Project Admin/10 Project Definition.yaml"
+    [[ -e "$canonical" || -L "$canonical" || -f "$legacy" ]] || continue
 
     resolved="${candidate:A}"
     (( ${emitted[(Ie)$resolved]} == 0 )) || continue

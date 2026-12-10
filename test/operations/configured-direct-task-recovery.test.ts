@@ -19,6 +19,7 @@ import { configuredTaskRecoveryStore } from "../../src/tasks/configured-task-rec
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
 import { createFileTaskRegisterStore } from "../../src/tasks/file-task-register-store.js";
 import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
+import { createResearchTaskRegisterStore } from "../../src/tasks/research-task-register-store.js";
 import { taskRegisterGeneration } from "../../src/tasks/task-refresh-receipt.js";
 
 const execute = promisify(execFile);
@@ -34,7 +35,11 @@ const original = {
 };
 const changedTitle = "Changed title";
 
-async function fixture(t: TestContext, kind: "module" | "research-project") {
+async function fixture(
+  t: TestContext,
+  kind: "module" | "research-project",
+  jsonResearch = false,
+) {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "aos-direct-recovery-")),
   );
@@ -61,7 +66,10 @@ async function fixture(t: TestContext, kind: "module" | "research-project") {
   const authorityPath =
     kind === "module"
       ? selectorPath
-      : join(researchRoot, "00 Project Admin/30 Task Register.yaml");
+      : join(
+          researchRoot,
+          `00 Project Admin/30 Task Register.${jsonResearch ? "json" : "yaml"}`,
+        );
   await mkdir(dirname(authorityPath), { recursive: true });
   await mkdir(stateRoot, { mode: 0o700 });
   if (kind === "module") {
@@ -107,6 +115,22 @@ async function fixture(t: TestContext, kind: "module" | "research-project") {
     );
   } else {
     await writeFile(authorityPath, JSON.stringify(originalRegister));
+    if (jsonResearch) {
+      await writeFile(
+        join(researchRoot, "00 Project Admin/10 Project Definition.json"),
+        JSON.stringify({
+          contract_version: 4,
+          project: {
+            key: "fixture",
+            folder: "Fixture project",
+            title: "Research",
+            status: "active",
+          },
+          profile: "ureca",
+          evidence: { identity: "owner-supplied", confirmation: "confirmed" },
+        }),
+      );
+    }
   }
   const config = { stateRoot, driveMount };
   await writeFile(
@@ -158,10 +182,22 @@ async function fixture(t: TestContext, kind: "module" | "research-project") {
           semester: "Y1S1",
           stateRoot,
         })
-      : createFileTaskRegisterStore(
-          researchRoot,
-          "00 Project Admin/30 Task Register.yaml",
-        )
+      : jsonResearch
+        ? createResearchTaskRegisterStore({
+            resolveRoot: async () => researchRoot,
+            stateRoot,
+            project: {
+              key: target.key,
+              folder: "Fixture project",
+              root: "Research",
+              status: "active",
+              profile: "ureca",
+            },
+          })
+        : createFileTaskRegisterStore(
+            researchRoot,
+            "00 Project Admin/30 Task Register.yaml",
+          )
     ).read();
   const listHistory = () => history.list(target);
   async function call(
@@ -312,6 +348,24 @@ test("configured direct Task writes retain the preimage before sending", async (
       );
     });
   }
+});
+
+test("configured Research Operations update the selected JSON register", async (t) => {
+  const f = await fixture(t, "research-project", true);
+  const result = await f.call("change", "observe-send");
+  assert.equal(result.failed, false, JSON.stringify(result));
+  assert.equal(result.report.outcome, "applied");
+  assert.equal((await f.providerWrites()).length, 1);
+  const register = await f.readRegister();
+  assert.equal(
+    register?.tasks.find((entry) => entry.taskId === taskId)?.title,
+    changedTitle,
+  );
+  assert.equal(
+    JSON.parse(await f.readAuthority()).tasks[0].title,
+    changedTitle,
+  );
+  assert.equal((await f.receipt.read())?.freshness, "fresh");
 });
 
 test("configured direct Task writes fail closed when preimage capture fails", async (t) => {

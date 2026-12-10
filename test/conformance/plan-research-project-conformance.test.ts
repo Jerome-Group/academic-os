@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { parse } from "yaml";
 
 import type { ResolvedResearchProject } from "../../src/config/index.js";
 import {
@@ -280,7 +281,7 @@ async function conformantInput(): Promise<{
         )
         .map(([path, body]) => [
           path,
-          body.replaceAll("{{PROJECT_NAME}}", target.folder),
+          files.get(path) ?? body.replaceAll("{{PROJECT_NAME}}", target.folder),
         ]),
     ),
   } as ResearchProjectControls;
@@ -294,3 +295,134 @@ async function conformantInput(): Promise<{
   };
   return { contract, target, inventory, controls };
 }
+
+describe("Research-project importer ownership", () => {
+  for (const profile of ["generic", "ureca"] as const) {
+    it(`admits an optional ordinary mirror for a valid ${profile} v4 project`, async () => {
+      const input = await conformantInput();
+      const controls = {
+        ...input.controls,
+        definition: JSON.stringify(
+          parse(
+            `${definition.replace("contract_version: 3", "contract_version: 4").replace("profile: ureca", `profile: ${profile}`)}imports:\n  ntulearn:\n    course_id: _123_1\n`,
+          ),
+        ),
+      };
+      const configuredTarget = { ...target };
+      if (profile === "generic") delete configuredTarget.profile;
+      for (const extra of [
+        [],
+        [
+          { path: "NTULearn", kind: "directory" as const },
+          { path: "NTULearn/Imported.pdf", kind: "file" as const },
+        ],
+      ]) {
+        const result = planResearchProjectConformance({
+          ...input,
+          target: configuredTarget,
+          controls,
+          inventory: {
+            ...input.inventory,
+            entries: [...input.inventory.entries, ...extra],
+          },
+        });
+        assert.equal(
+          result.findings.find(({ ruleId }) => ruleId === "RP-IMPORTS-001")
+            ?.status,
+          "pass",
+        );
+        assert.equal(
+          result.findings.find(
+            ({ ruleId, path }) =>
+              ruleId === "RP-ROOT-002" && path === "NTULearn",
+          )?.status,
+          undefined,
+        );
+      }
+    });
+  }
+
+  for (const kind of ["file", "symlink", "other"] as const) {
+    it(`rejects a declared mirror replaced by ${kind}`, async () => {
+      const input = await conformantInput();
+      const result = planResearchProjectConformance({
+        ...input,
+        controls: {
+          ...input.controls,
+          definition: JSON.stringify(
+            parse(
+              `${definition.replace("contract_version: 3", "contract_version: 4")}imports:\n  ntulearn:\n    course_id: _123_1\n`,
+            ),
+          ),
+        },
+        inventory: {
+          ...input.inventory,
+          entries: [...input.inventory.entries, { path: "NTULearn", kind }],
+        },
+      });
+      assert.equal(result.outcome, "deviation");
+      recordResearchFindingEvidence(result.findings, "RP-IMPORTS-001");
+    });
+  }
+
+  for (const source of [
+    definition,
+    definition.replace("contract_version: 3", "contract_version: 4"),
+    `${definition.replace("contract_version: 3", "contract_version: 4")}imports:\n  ntulearn:\n    course_id: invalid\n`,
+    `${definition.replace("contract_version: 3", "contract_version: 4").replace("folder: URECA Y2", "folder: Other")}imports:\n  ntulearn:\n    course_id: _123_1\n`,
+  ]) {
+    it(`rejects an unowned mirror for ${JSON.stringify(source)}`, async () => {
+      const input = await conformantInput();
+      const result = planResearchProjectConformance({
+        ...input,
+        controls: {
+          ...input.controls,
+          definition: source.includes("contract_version: 4")
+            ? JSON.stringify(parse(source))
+            : source,
+        },
+        inventory: {
+          ...input.inventory,
+          entries: [
+            ...input.inventory.entries,
+            { path: "NTULearn", kind: "directory" },
+          ],
+        },
+      });
+      assert.equal(
+        result.findings.find(({ ruleId }) => ruleId === "RP-IMPORTS-001")
+          ?.status,
+        "fail",
+      );
+    });
+  }
+});
+
+it("does not admit a v4 binding stored under selected legacy authority", async () => {
+  const input = await conformantInput();
+  const definition = JSON.stringify({
+    ...parse(input.controls.definition ?? ""),
+    contract_version: 4,
+    imports: { ntulearn: { course_id: "_123_1" } },
+  });
+  const result = planResearchProjectConformance({
+    ...input,
+    controls: { ...input.controls, recordFormat: "legacy-yaml", definition },
+    inventory: {
+      ...input.inventory,
+      entries: [
+        ...input.inventory.entries,
+        { path: "NTULearn", kind: "directory" },
+      ],
+    },
+  });
+  assert.equal(
+    result.findings.find(({ ruleId }) => ruleId === "RP-DEFINITION-001")
+      ?.status,
+    "fail",
+  );
+  assert.equal(
+    result.findings.find(({ ruleId }) => ruleId === "RP-IMPORTS-001")?.status,
+    "fail",
+  );
+});

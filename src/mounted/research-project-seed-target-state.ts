@@ -4,10 +4,11 @@ import type { ResolvedResearchProject } from "../config/index.js";
 import {
   planResearchProjectConformance,
   type ResearchProjectControls,
-  researchProjectControlPaths,
   type ResearchProjectInventory,
 } from "../conformance/index.js";
+import { researchProjectPaths } from "../conformance/research-project-control-paths.js";
 import { isMeetingNotePath } from "../conformance/research-project-controls/meeting-paths.js";
+import { readResearchProjectNtulearnCourseId } from "../conformance/validate-research-project-definition.js";
 import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
 import type { ResearchProjectSeedPlan } from "../seed/index.js";
@@ -74,6 +75,16 @@ export async function inspectResearchProjectSeedTarget(
       .map(({ path }) => path)
       .filter((path) => !path.includes("/")),
   );
+  const plannedDefinition = plan.operations.find(
+    ({ path }) => path === researchProjectPaths("json").definition,
+  );
+  if (
+    plannedDefinition !== undefined &&
+    readResearchProjectNtulearnCourseId(plannedDefinition.contents) !==
+      undefined
+  ) {
+    approvedRootPaths.add("NTULearn");
+  }
   const unexpectedRoots = entries
     .filter(({ path }) => !path.includes("/") && !approvedRootPaths.has(path))
     .map(({ path }) => path);
@@ -108,8 +119,14 @@ export async function auditProjectedResearchProjectSeedTarget(input: {
     });
   }
   projectedEntries.sort((left, right) => left.path.localeCompare(right.path));
+  const format = input.plan.operations.some(
+    ({ path }) => path === researchProjectPaths("json").definition,
+  )
+    ? "json"
+    : "legacy-yaml";
+  const selectedPaths = researchProjectPaths(format);
   const controlPaths = new Set<string>([
-    ...Object.values(researchProjectControlPaths),
+    ...Object.values(selectedPaths),
     ...researchProjectSharedControlPaths,
   ]);
   const contentsByPath = new Map(
@@ -125,8 +142,9 @@ export async function auditProjectedResearchProjectSeedTarget(input: {
       ]),
   );
   const controls: ResearchProjectControls = {
+    recordFormat: format,
     ...Object.fromEntries(
-      Object.entries(researchProjectControlPaths).flatMap(([name, path]) => {
+      Object.entries(selectedPaths).flatMap(([name, path]) => {
         const contents = contentsByPath.get(path);
         return contents === undefined ? [] : [[name, contents]];
       }),

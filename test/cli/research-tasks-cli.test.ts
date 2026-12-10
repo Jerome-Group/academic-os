@@ -22,6 +22,65 @@ afterEach(async () => {
 });
 
 describe("academic-os Tasks for research projects", () => {
+  it("refreshes a canonical JSON Research register through the configured CLI", async () => {
+    const fixture = await setupFixture();
+    const definitionPath = fixture.researchRegister.replace(
+      "30 Task Register.yaml",
+      "10 Project Definition.json",
+    );
+    const registerPath = fixture.researchRegister.replace(/\.yaml$/u, ".json");
+    await writeFile(
+      definitionPath,
+      JSON.stringify({
+        contract_version: 4,
+        project: {
+          key: "ureca-y2",
+          folder: "URECA Y2",
+          title: "Research",
+          status: "active",
+        },
+        profile: "ureca",
+        evidence: { identity: "owner-supplied", confirmation: "confirmed" },
+      }),
+    );
+    await writeFile(
+      registerPath,
+      JSON.stringify({ list_id: "ureca-list", tasks: [] }),
+    );
+    await writeFile(
+      fixture.providerPath,
+      JSON.stringify({
+        lists: [{ id: "ureca-list", title: "URECA Y2" }],
+        tasks: {
+          "ureca-list": [
+            { id: "read-source", title: "Read", status: "needsAction" },
+          ],
+        },
+      }),
+    );
+
+    const result = await runTasks(
+      fixture,
+      "refresh",
+      "--research-project",
+      "ureca-y2",
+      "--json",
+    );
+
+    assert.equal(result.exitCode, 0, JSON.stringify(result));
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.outcome, "refreshed");
+    assert.deepEqual(report.modules, []);
+    assert.equal(report.researchProjects[0].freshness, "fresh");
+    assert.deepEqual(JSON.parse(await readFile(registerPath, "utf8")), {
+      list_id: "ureca-list",
+      tasks: [{ task_id: "read-source", title: "Read", status: "open" }],
+    });
+    await assert.rejects(readFile(fixture.researchRegister), {
+      code: "ENOENT",
+    });
+  });
+
   it("provisions a configured research project's dedicated list and register", async () => {
     const fixture = await setupFixture();
 

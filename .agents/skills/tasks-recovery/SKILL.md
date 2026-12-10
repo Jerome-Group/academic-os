@@ -25,6 +25,18 @@ Build the CLI, then run `node .agents/skills/tasks-recovery/run-direct.mjs`. The
 Module and Research MCP fixtures read the prior provider observation back at the send boundary.
 An interrupted or unsafe capture must leave the provider untouched. The Module read also proves
 the selected Task Register advances with verified recovery history and a freshness receipt.
+The configured Research operation also updates its selected JSON Task Register and retains the
+same provider preimage and freshness receipt. Run the Research store and CLI fixtures to verify
+legacy selection before cutover, strict JSON refusal, retained annotations and stale-authority refusal:
+
+```sh
+node --test dist/test/tasks/research-task-register-store.test.js dist/test/cli/research-tasks-cli.test.js
+```
+
+Research register writes and migration use `withResearchProjectRecordOwner` with the canonical
+project root. Rechecking the Definition digest under that owner prevents a writer that observed
+legacy YAML from writing after JSON selection. The direct recovery model keeps its existing send
+boundary and bounds; authority-cutover refusal is exercised by the compiled store fixtures.
 
 Require the positive and restored fixtures to pass and the compiled mutation omitting the capture
 to fail the zero-writes assertion. Read the retained `results.json`. Run pstack `statechart` on

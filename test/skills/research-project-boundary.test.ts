@@ -85,6 +85,19 @@ describe("the research-project skill", () => {
         await realpath(project),
       ]);
 
+      await writeFile(
+        join(project, "00 Project Admin", "10 Project Definition.json"),
+        '{"contract_version":4}',
+      );
+      await rm(definition);
+      const canonical = await execFileAsync(finderPath, [
+        cloudRoot,
+        volumesRoot,
+      ]);
+      assert.deepEqual(canonical.stdout.trim().split("\n"), [
+        await realpath(project),
+      ]);
+
       const volumeOnly = await execFileAsync(finderPath, [
         join(fixture, "missing-cloud-root"),
         volumesRoot,
@@ -116,6 +129,7 @@ describe("the research-project skill", () => {
       "AGENTS.md",
       "00 Project Admin/00 Project Profile.md",
       "00 Project Admin/10 Project Definition.yaml",
+      "00 Project Admin/10 Project Definition.json",
     ]) {
       assert.match(
         text,

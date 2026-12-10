@@ -6,7 +6,7 @@ and registered programme sources say what each one requires.
 
 ## Open the requirement
 
-Start from one row in `00 Project Admin/50 Deliverable Register.yaml`. Reopen its authority in the
+Start from one row in `00 Project Admin/50 Deliverable Register.json`. Reopen its authority in the
 Source Register and verify the current programme template, format, submission route and confirmed
 Calendar milestone. A standing month window or old-year date remains provisional and creates a
 verification Task; it is not a confirmed deadline.

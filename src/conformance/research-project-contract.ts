@@ -19,10 +19,12 @@ export interface ResearchProjectContract {
   universalStructure: ResearchProjectStructure;
   profiles: Record<ResearchProjectProfile, ResearchProjectStructure>;
   seedFiles: Readonly<Record<string, string>>;
+  legacySeedFiles?: Readonly<Record<string, string>>;
 }
 
 export function researchProjectContract(
   seedFiles: Readonly<Record<string, string>>,
+  legacySeedFiles?: Readonly<Record<string, string>>,
 ): ResearchProjectContract {
   return {
     version: supportedResearchContractVersion,
@@ -35,6 +37,7 @@ export function researchProjectContract(
       ureca: urecaResearchProjectStructure,
     },
     seedFiles,
+    ...(legacySeedFiles === undefined ? {} : { legacySeedFiles }),
   };
 }
 

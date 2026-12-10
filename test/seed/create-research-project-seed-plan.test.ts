@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
+import { parse } from "yaml";
 import type { ResolvedResearchProject } from "../../src/config/index.js";
+import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import {
   researchProjectUniversalStructure,
   urecaResearchProjectStructure,
 } from "../../src/contract/research-project-structure.js";
+import { seedPlanDigest } from "../../src/mounted/seed-operation-journal.js";
 import {
   createResearchProjectSeedPlan,
   type ResearchProjectContract,
@@ -39,14 +41,19 @@ evidence:
 const profile = "# URECA Y2\n\nOwner-supplied project identity.\n";
 
 const contract: ResearchProjectContract = {
-  version: 3,
+  version: 4,
   ruleIds: ["RP-UNIVERSAL-001", "RP-PROFILE-STRUCTURE-001"],
   universalStructure: researchProjectUniversalStructure,
   profiles: { generic: [], ureca: urecaResearchProjectStructure },
   seedFiles: Object.fromEntries(
     researchProjectUniversalStructure
       .filter(([, kind]) => kind === "file")
-      .map(([path]) => [path, `Seed for {{PROJECT_NAME}} at ${path}.\n`]),
+      .map(([path]) => [
+        path,
+        path.endsWith(".json")
+          ? JSON.stringify({ seed: `Seed for {{PROJECT_NAME}} at ${path}.` })
+          : `Seed for {{PROJECT_NAME}} at ${path}.\n`,
+      ]),
   ),
 };
 
@@ -298,4 +305,41 @@ describe("createResearchProjectSeedPlan", () => {
       );
     }
   });
+});
+
+it("keeps a JSON-text v3 Definition on legacy YAML paths", () => {
+  const plan = createResearchProjectSeedPlan({
+    target,
+    definition: JSON.stringify(parse(definition)),
+    profile,
+    contract,
+  });
+  assert.equal(plan.contractVersion, 3);
+  assert.deepEqual(plan.blockers, []);
+  assert.ok(
+    plan.operations.some(
+      ({ path }) => path === "00 Project Admin/10 Project Definition.yaml",
+    ),
+  );
+  assert.ok(
+    !plan.operations.some(
+      ({ path }) => path === "00 Project Admin/10 Project Definition.json",
+    ),
+  );
+});
+
+it("retains the exact persisted v3 plan digest from a47d12e0", async () => {
+  const contract = await loadResearchProjectContract();
+  const plan = createResearchProjectSeedPlan({
+    target,
+    definition,
+    profile,
+    contract,
+  });
+  assert.equal(plan.contractVersion, 3);
+  assert.equal(plan.operations.length, 54);
+  assert.equal(
+    seedPlanDigest(plan),
+    "614fcf125a4c5e3d4f2fa75624a038c71bd134a6593f322ba1dc48f6fe17a2d3",
+  );
 });

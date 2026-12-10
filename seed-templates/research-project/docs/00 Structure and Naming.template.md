@@ -38,6 +38,13 @@
 Meeting folders live under `20 Supervisor Meetings/` from creation. Their `Meeting.md` status,
 not their location, records lifecycle state.
 
+## Programme mirror
+
+A version-4 Project Definition may declare `imports.ntulearn.course_id`. The private importer
+configuration must bind that same course to this project's `NTULearn/` directory before sync.
+The importer creates and owns that optional ordinary directory. Preserve its original mirror
+and receipts. Curate verified copies through `docs/10 Sources and Provenance.md`.
+
 ## Placement
 
 Use the first matching rule:

@@ -19,6 +19,7 @@
       "workflows": ["recovery"],
       "formalSkills": [
         "pinned-refresh",
+        "research-import-binding",
         "research-seed-intake",
         "seed-ownership"
       ]

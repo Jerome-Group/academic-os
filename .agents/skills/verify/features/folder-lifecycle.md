@@ -5,7 +5,7 @@ The CLI audits configured folders, previews changes and publishes approved contr
 ## Sub-features
 
 - Module and Research-project seeding preview before publication.
-- Five Research-project control templates use strict JSON sources; seeding derives their existing YAML paths. Active folders and caller-supplied Definition bytes remain unchanged.
+- Five Research-project controls use strict JSON in v4. A canonical JSON Definition selects all five JSON paths. Retained v3 seeding and reads keep their YAML format.
 - [Research seed intake](../../research-seed-intake/SKILL.md) checks unique policy selection and
   exact manifest payloads. Manifest v2 supports a complete Meeting intake and its schedule.
   Manifest v1 retains its original plan identity and meeting-free behavior.
@@ -41,7 +41,12 @@ file or symlink replacements fail and unrelated hidden directories still require
 The Definition regression reports a v7 folder as needing transition to requested v8; fixture
 checks do not perform the Owner-approved transition of an active Module.
 Research-project journeys check profile-derived folders, meeting-free seeding and complete manifest-v2 Meeting intake.
-The JSON seed regression checks all five original control values, deterministic YAML bytes, repeated preview plans, published register bytes and replay, then audits the published project.
+The [Research import binding skill](../../research-import-binding/SKILL.md) covers v4 optional
+NTULearn ownership. Both profiles seed before the first mirror exists and audit its ordinary
+directory afterwards. File, symlink, undeclared, malformed and wrong-project bindings refuse.
+Retained v3 controls continue through their unbound workflow. Mirror presence proves structural
+admission only. Live course completeness requires separate importer inventory and receipts.
+The JSON seed regression checks all five retained control values, deterministic JSON bytes, repeated preview plans, published register bytes and replay, then audits the published project.
 Host-required GitHub workflow and Dependabot configuration, plus skill `agents/openai.yaml` metadata, remain YAML.
 The seed ownership model begins with an approved plan; JSON conversion is covered by these runtime assertions, outside that model. Its covered ownership sources and bindings remain unchanged.
 They compare exact note, schedule and binary payload bytes after publication and replay, then audit the result through the compiled CLI.

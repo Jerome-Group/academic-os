@@ -12,16 +12,12 @@ import {
   resolveConfiguredResearchProject,
   type ResolvedResearchProject,
 } from "../config/index.js";
-import { researchTaskRegisterPath } from "../contract/research-project-structure.js";
-import { researchTaskProvenanceKeys } from "../contract/task-register.js";
 import {
   resolveConfiguredResearchProjectRoots,
   type LocalConfig,
 } from "../mounted/index.js";
-import {
-  createDeferredPathTaskRegisterStore,
-  createDeferredTaskRegisterStore,
-} from "./deferred-task-register-store.js";
+import { createDeferredTaskRegisterStore } from "./deferred-task-register-store.js";
+import { createResearchTaskRegisterStore } from "./research-task-register-store.js";
 import type {
   TaskRefreshTarget,
   TaskRegisterTarget,
@@ -119,16 +115,15 @@ function researchTaskTarget(
       key: project.key,
       title: project.taskListTitle ?? project.folder,
     }),
-    registerStore: createDeferredPathTaskRegisterStore({
+    registerStore: createResearchTaskRegisterStore({
+      project,
       resolveRoot: async () =>
         (
           await resolveConfiguredResearchProjectRoots(config, project.key, {
             requireProject: true,
           })
         ).projectRoot,
-      registerPath: researchTaskRegisterPath,
       stateRoot: config.stateRoot,
-      provenanceKeys: researchTaskProvenanceKeys,
     }),
   };
 }

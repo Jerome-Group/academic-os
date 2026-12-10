@@ -6,7 +6,7 @@ not a rule. A Research project is the distinct aggregate recorded in
 [`docs/adr/0024`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0024-research-projects-are-not-modules.md); it is not a Module and inherits no
 semester, module-code or NTULearn requirement.
 
-**Contract version: 3.** Increase it when a folder-conformance requirement, applicability rule or
+**Contract version: 4.** Increase it when a folder-conformance requirement, applicability rule or
 allowed structure changes. The initial-intake protocol has its own manifest version below and
 does not upgrade existing folders or Definitions. Rules have stable IDs. **Deterministic** rules
 are decided without judgment; **judgment** rules expose evidence for a person or agent to resolve. Project contents live outside
@@ -55,7 +55,7 @@ An approved initial intake may join that same plan through a private manifest:
 The root and each row use exactly the shown keys. Manifest `schemaVersion` selects intake policy
 `1` or `2`; unsupported versions refuse the plan. Version 1 retains its original destinations and
 plan identity, with no policy field in the plan. Version 2 adds the initial meeting schedule and records `intakePolicyVersion: 2`
-in the private plan and journal. Both policies produce folders under contract version 3.
+in the private plan and journal. Both policies produce folders under contract version 4.
 
 Manifest JSON uses unique keys, Unicode scalar strings and safe integer literals without negative
 zero. It is at most 8 MiB with at most 128 nesting levels. These limits govern the manifest,
@@ -66,8 +66,8 @@ The manifest and every source are ordinary,
 materialized files, and each source's exact bytes match its recorded SHA-256. A `utf8` source also
 decodes as strict UTF-8.
 
-Both policies accept the caller-owned seed bodies for `20 Source Register.yaml`,
-`50 Deliverable Register.yaml` and `references.bib`. Policy 2 also permits the caller-owned
+Both policies accept the caller-owned seed bodies for `20 Source Register.json`,
+`50 Deliverable Register.json` and `references.bib`. Policy 2 also permits the caller-owned
 `20 Supervisor Meetings/SCHEDULE.md` seed body. These controls require UTF-8. A complete initial
 Meeting supplies `Meeting.md` and Sources, plus Learning and Exercises each with `records/`.
 Its schedule satisfies RP-MEETINGS-001. Projected, staged and published audits inspect the supplied
@@ -101,11 +101,11 @@ home shown here:
 PROJECT_NAME/
 ├── 00 Project Admin/
 │   ├── 00 Project Profile.md
-│   ├── 10 Project Definition.yaml
-│   ├── 20 Source Register.yaml
-│   ├── 30 Task Register.yaml
-│   ├── 40 Research Map.yaml
-│   ├── 50 Deliverable Register.yaml
+│   ├── 10 Project Definition.json
+│   ├── 20 Source Register.json
+│   ├── 30 Task Register.json
+│   ├── 40 Research Map.json
+│   ├── 50 Deliverable Register.json
 │   └── 60 Contribution and AI Use.md
 ├── 10 Source Materials/
 │   ├── 10 Programme and Project/
@@ -160,8 +160,74 @@ mount artifacts rather than project content. Inventory and seeding omit and pres
 as MF-ROOT-003 does for Modules. Only a file qualifies: `.scratch/` remains required, and an
 `Icon\r` carrying bytes is content.
 
-The universal tree contains no importer. Mention of an online programme surface does not establish
-one; adding an automation-owned root requires a later contract version and an actual integration.
+### Optional programme importer
+
+**RP-IMPORTS-001 (deterministic).** A valid version-4 Definition may declare one NTULearn course
+through `imports.ntulearn.course_id`. The closed mapping has exactly these fields:
+
+```json
+{"imports": {"ntulearn": {"course_id": "_123_1"}}}
+```
+
+The course ID uses `_` followed by a positive decimal integer, `_` and a positive decimal integer,
+with no leading zeros. A URL, path or arbitrary importer option is invalid. Both programme profiles
+may declare the binding. The configured project identity and Definition must agree before its
+optional root is admitted.
+
+`NTULearn/` is an optional ordinary project-root directory owned by the configured NTULearn
+importer. It may be absent before the first sync. A file, symlink, special entry or mirror without
+a valid binding fails audit. The importer owns its complete mirror and state. Seed does not create
+that directory or place intake files inside it. Programme-specific deliverables remain derived by
+`profile`.
+
+Before first sync, independently read the private NTULearn course configuration. Require the same
+course ID and a destination equal to this exact project's `NTULearn/`. Use the existing importer
+sync and verification actions, retain their receipts and reconcile the live source inventory.
+Folder audit establishes structure and declared ownership only. The operator verifies authentication,
+configuration parity and imported completeness through the importer.
+
+Curate from the retained mirror by copying original bytes into the appropriate Source Materials
+or meeting Sources home. Verify the copy digest, retain the mirror item and register its stable
+Source ID, authenticated course/content locator, original filename and importer receipt in the
+Source Register evidence. Register and review substantive programme notices as sources. The mirror
+itself supplies no completion, submission or reading status.
+
+### Version-4 transition
+
+Version 4 uses five ordinary UTF-8 JSON controls at the named Project Admin paths. They retain
+the existing Definition, Source, Task, Research-map and Deliverable field shapes. The current
+Definition adds the optional importer binding. Strict JSON requires unique keys, Unicode scalar
+strings and safe integer literals. Every selected metadata control uses that parser.
+
+The presence of `10 Project Definition.json` selects all five JSON documents. A present malformed,
+wrong-version or nonordinary JSON Definition fails closed. A legacy YAML Definition is consulted
+only when the canonical JSON Definition is absent. Staging JSON registers alone leaves legacy
+YAML authority selected. While both file families remain at their active names, audit reports
+Project Admin drift. Consumers continue the selected family until the journalled transition
+finishes. Canonical readback compares the Definition's bytes before and after the control read.
+
+A closed version-3 YAML Definition remains readable by audit, seed and Tasks with its prior unbound
+semantics. Its audit requests migration before importer linking. A legacy seed preserves its YAML
+format. New version-4 seeds publish the five named JSON controls; they never seed a mirror.
+
+For a v3-to-v4 transition:
+
+1. Retain exact-byte backups, hashes and a complete inventory of the original controls and
+   academic artifacts in private recovery storage. Record the approved target, source hashes and
+   projected controls in the migration journal. Preserve all stable IDs, task state and history.
+2. Validate the complete projected JSON project through ordinary conformance planning. Keep its
+   Research identity and programme profile. Review any updated Profile or source evidence.
+3. Under the shared project-record owner, recheck original hashes and publish the four JSON
+   registers with exclusive, journalled creation. Keep legacy authority selected at this stage.
+4. Publish the reviewed strict JSON Definition last. Its presence is the authority cutover.
+   Re-read the selected Definition digest and every JSON control before retiring an original.
+5. Verify the retained originals independently, retire the five YAML active names into verified
+   recovery, and refresh the shared controls for JSON through supported pinned refresh. The
+   journal records each effect and exact retry identity.
+6. Audit the live project, exercise the normal research router and Tasks readback, compare every
+   preserved academic file and retain the final receipt. Configure and sync the importer only
+   after this readback passes. An interrupted transition resumes from the exact journal and
+   selected authority, with no blind overwrite or rollback.
 
 ## Project controls
 
@@ -205,21 +271,25 @@ generic seed-source template never does.
 
 ### Definition
 
-**RP-DEFINITION-001 (deterministic).** `10 Project Definition.yaml` is the closed machine authority
-for contract version, project identity, programme profile and identity-evidence status. Version 3
-retains version 2's fields with the current contract stamp:
+**RP-DEFINITION-001 (deterministic).** `10 Project Definition.json` is the closed machine authority
+for contract version, project identity, programme profile, identity-evidence status and optional
+import binding. Version 4 retains version 3's fields and permits the closed `imports` mapping above:
 
-```yaml
-contract_version: 3
-project:
-  key: example-project
-  folder: Example Project
-  title: Example project title
-  status: active
-profile: generic
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
+```json
+{
+  "contract_version": 4,
+  "project": {
+    "key": "example-project",
+    "folder": "Example Project",
+    "title": "Example project title",
+    "status": "active"
+  },
+  "profile": "generic",
+  "evidence": {
+    "identity": "owner-supplied",
+    "confirmation": "unresolved"
+  }
+}
 ```
 
 `project.key` is a lowercase stable slug, `folder` is one path segment, `title` is non-empty,
@@ -231,7 +301,8 @@ structure, inventories or research progress.
 A v1 Definition reports a migration requirement. Preview the complete meeting-centred projected
 state, preserve every historical artifact and pointer, then write the Definition last. Existing
 contents never satisfy the current contract merely because its paths happen to exist. A version-2
-folder keeps its layout and needs only reviewed acknowledgement of version 3 in the Definition.
+folder keeps its layout and needs reviewed acknowledgement of version 4 in the Definition. A
+version-3 folder follows the version-4 transition above.
 
 **RP-DEFINITION-002 (deterministic).** Definition key, folder, status and profile agree with the
 configured target; an omitted configuration profile resolves to `generic`. The declared profile
@@ -284,28 +355,36 @@ controls. Additional admin files or subdirectories require a contract change.
 
 ### Registers and human controls
 
-**RP-SOURCES-001 (deterministic).** `20 Source Register.yaml` starts as `sources: []`. Each row
+**RP-SOURCES-001 (deterministic).** `20 Source Register.json` starts as `{"sources": []}`. Each row
 has immutable `id`, `title`, `authority`, `role`, `storage`, durable `locator`, `status` and
 `evidence`; `local_file`, `related_files` and `citation_key` are optional. `storage` is `project` or
 `meeting`. Each related file has exactly `path`, relation `exact-copy` or `extract`, and use
 `meeting-source`, `study` or `exercise-reference`. A meeting-stored row requires `local_file`.
 
-```yaml
-sources:
-  - id: example-key
-    title: Example title
-    authority: primary
-    role: core
-    storage: project
-    locator: https://example.org/durable-record
-    local_file: 10 Source Materials/20 Core Sources/example.pdf
-    related_files:
-      - path: 20 Supervisor Meetings/2026-09-08 Topic/Sources/example.pdf
-        relation: exact-copy
-        use: meeting-source
-    citation_key: Example2026
-    status: reading
-    evidence: Why this classification is supported.
+```json
+{
+  "sources": [
+    {
+      "id": "example-key",
+      "title": "Example title",
+      "authority": "primary",
+      "role": "core",
+      "storage": "project",
+      "locator": "https://example.org/durable-record",
+      "local_file": "10 Source Materials/20 Core Sources/example.pdf",
+      "related_files": [
+        {
+          "path": "20 Supervisor Meetings/2026-09-08 Topic/Sources/example.pdf",
+          "relation": "exact-copy",
+          "use": "meeting-source"
+        }
+      ],
+      "citation_key": "Example2026",
+      "status": "reading",
+      "evidence": "Why this classification is supported."
+    }
+  ]
+}
 ```
 
 `authority` is `primary`, `secondary` or `generated`; `role` is `programme`, `project`, `core`,
@@ -313,8 +392,8 @@ sources:
 a canonical work, its exact meeting copies and scoped extracts. A generated aid cannot support a
 mathematical claim.
 
-**RP-TASKS-001 (deterministic).** `30 Task Register.yaml` mirrors the configured project's Google
-Tasks list and starts as `tasks: []` with no `list_id`. It follows MF-TASKS-001's row shape and
+**RP-TASKS-001 (deterministic).** `30 Task Register.json` mirrors the configured project's Google
+Tasks list and starts as `{"tasks": []}` with no `list_id`. It follows MF-TASKS-001's row shape and
 pull-owned semantics. The shared provenance remains additive: `assessment`, `source` and
 `milestone` keep their existing meanings, while Research-project work may additionally point to a
 `claim`, `meeting` or `deliverable`. A project task uses the applicable `source`, `claim`, `meeting`,
@@ -333,7 +412,7 @@ actions explicitly accepted. Push through the target-specific task operation, ve
 result, then refresh the register. Never infer completion, acceptance or a new do-date. Resolve an
 exact deadline through Calendar preview and verified promotion.
 
-**RP-RESEARCH-001 (deterministic).** `40 Research Map.yaml` starts as `threads: []`. Each row has
+**RP-RESEARCH-001 (deterministic).** `40 Research Map.json` starts as `{"threads": []}`. Each row has
 an immutable `key`, unique positive `order`, `title`, existing Questions-ledger key, coarse status
 `open`, `parked` or `closed`, Source IDs, `meeting_work` and `promoted`; optional `progress` holds
 local finer state. Meeting work names a dated `Meeting.md`, status, optional progress, and typed
@@ -342,8 +421,8 @@ Learning-unit, Exercise-set and session-record paths. Promoted paths name files 
 `70 Research/20 Research Notes/<Research-map key>/`. Every identity and path resolves. The map
 carries no task queue, deadline, proof text or live cursor.
 
-**RP-DELIVERABLES-001 (deterministic).** `50 Deliverable Register.yaml` starts as
-`deliverables: []`. Each profile-derived deliverable later carries immutable `key`, exact `folder`,
+**RP-DELIVERABLES-001 (deterministic).** `50 Deliverable Register.json` starts as
+`{"deliverables": []}`. Each profile-derived deliverable later carries immutable `key`, exact `folder`,
 `status`, `authority` and optional `milestone` pointer. A milestone is the Live Calendar provider
 identity `Academic/<event-id>`, not its title, date or Proposal ID. Status is `not-started`, `working`,
 `supervisor-review`, `ready`, `submitted` or `accepted`. It records state and evidence, not the

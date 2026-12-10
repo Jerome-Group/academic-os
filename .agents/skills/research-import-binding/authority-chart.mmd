@@ -1,0 +1,14 @@
+---
+title: "Research metadata authority"
+---
+stateDiagram-v2
+  s0: Awaiting controls
+  s1: Canonical Definition observed
+  s2: Retained YAML controls selected
+  s3: Invalid canonical authority refused
+  s4: JSON controls selected
+  [*] --> s0
+  s0 --> s1: observe canonical Definition and staged registers
+  s1 --> s2: select by canonical Definition presence and validity
+  s1 --> s3: select by canonical Definition presence and validity
+  s1 --> s4: select by canonical Definition presence and validity

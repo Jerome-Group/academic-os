@@ -21,8 +21,8 @@ Drive for directories immediately below `Modules/Research/`:
 `$HOME/Library/CloudStorage/GoogleDrive-*/My Drive/Modules/Research/*` and
 `/Volumes/*/My Drive/Modules/Research/*`.
 
-The helper keeps only directories containing `00 Project Admin/10 Project Definition.yaml`,
-resolves aliases and prints each resolved path once. Do not use the working directory or
+The helper keeps directories carrying `00 Project Admin/10 Project Definition.json` or retained
+`00 Project Admin/10 Project Definition.yaml`, resolves aliases and prints each resolved path once. Do not use the working directory or
 configuration from the system that seeded them.
 
 A machine can expose one Drive through both mount families. Compare every resolved candidate path,
@@ -32,6 +32,11 @@ so one folder reached by two aliases remains one candidate.
 
 Text before the first standalone `--` is the project identity. Text after it is the work request;
 when there is no `--`, the whole invocation is the identity and no work was supplied.
+
+Select `10 Project Definition.json` whenever that path exists. It is strict JSON and selects all
+five JSON metadata documents. An unreadable or malformed JSON Definition fails closed. Read
+`10 Project Definition.yaml` only when the JSON Definition is absent. Staged JSON registers alone
+do not change the selected authority. Mixed active-named controls require migration reconciliation.
 
 Read each candidate's Project Definition. If any Definition cannot be read or parsed, stop and name
 that candidate—the discovery set is not trustworthy. Match the invocation's project identity
@@ -50,7 +55,8 @@ Read these from the selected folder every session:
 - `AGENTS.md`
 - `CONTEXT.md`
 - `00 Project Admin/00 Project Profile.md`
-- `00 Project Admin/10 Project Definition.yaml`
+- The selected `00 Project Admin/10 Project Definition.json` or retained
+  `00 Project Admin/10 Project Definition.yaml`
 
 The first file is the live router. Follow its Start-here reads, including
 `docs/00 Structure and Naming.md` before any file operation. Remembered project rules are stale

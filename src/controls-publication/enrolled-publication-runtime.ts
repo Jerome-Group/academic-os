@@ -147,9 +147,8 @@ export async function runEnrolledPublicationRuntime(input: {
         "evidence-mismatch",
         "The exact ordered V4 settlement prefix differs.",
       );
-    let position = 0;
-    for (const row of store.mixedRecords()) {
-      if (++position <= prefixEvents) continue;
+    const history = store.mixedRecords();
+    for (const row of history.from(prefixEvents)) {
       if (row.kind === "publication-plan") {
         requirePlan(row);
         continue;
@@ -180,7 +179,7 @@ export async function runEnrolledPublicationRuntime(input: {
         "An unrelated effect follows the fixed placement prefix.",
       );
     }
-    if (position < prefixEvents)
+    if (history.length < prefixEvents)
       refuse("unsafe-namespace", "The full fixed placement prefix is absent.");
   }
 

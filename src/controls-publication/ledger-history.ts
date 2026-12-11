@@ -65,14 +65,23 @@ export class LedgerHistory implements Iterable<MixedRecord> {
     return this.find(predicate) !== undefined;
   }
 
-  *ofKind<K extends RecordKind>(
+  ofKind<K extends RecordKind>(
     kind: K,
     reverse = false,
   ): IterableIterator<RecordOf<K>> {
+    return this.ofKinds([kind], reverse);
+  }
+
+  *ofKinds<const K extends RecordKind>(
+    kinds: readonly K[],
+    reverse = false,
+  ): IterableIterator<RecordOf<K>> {
+    const selected = new Set<RecordKind>(kinds);
     const limit = this.length;
     for (let offset = 0; offset < limit; offset++) {
       const position = reverse ? limit - offset - 1 : offset;
-      if (this.kindAt(position) !== kind) continue;
+      const kind = this.kindAt(position);
+      if (kind === undefined || !selected.has(kind)) continue;
       const record = this.requireRow(position);
       if (record.kind !== kind)
         recover(

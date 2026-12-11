@@ -230,10 +230,20 @@ export const cliCapabilities: Capability[] = [
       "--land":
         "Require the exact App and selected host proofs before the protected squash.",
     },
-    reads: ["exact candidate tree, protected base and repository proof policy"],
-    writes: ["private check logs and report.json"],
-    riskFlags: ["writes-private-evidence"],
-    preview: "Runs locally with no GitHub publication.",
+    reads: [
+      "exact candidate tree, protected base and repository proof policy",
+      "current GitHub rules and revision-bound evidence for --land",
+    ],
+    writes: [
+      "private check logs and report.json",
+      "protected GitHub squash commit with --land --apply",
+    ],
+    riskFlags: [
+      "writes-private-evidence",
+      "external-write",
+      "requires-target-authorization",
+    ],
+    preview: "Verification and --land without --apply are read-only on GitHub.",
     implementation: "scripts/repository-profile.py",
     tests: ["test/capabilities/capabilities.test.ts"],
     status: "supported",

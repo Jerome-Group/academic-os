@@ -113,6 +113,13 @@ it("discovers all repository wrapper commands through help and exact lookup", ()
       entry.invocation,
       new RegExp(`^bin/academic-os ${id}( |$)`, "u"),
     );
+    if (id === "repo-verify") {
+      assert.ok(entry.options?.["--land"]);
+      assert.ok(entry.riskFlags.includes("external-write"));
+      assert.ok(
+        entry.writes.some((effect) => effect.includes("--land --apply")),
+      );
+    }
     const focused = JSON.parse(
       invoke("capabilities", "index", "--action", id, "--json"),
     );

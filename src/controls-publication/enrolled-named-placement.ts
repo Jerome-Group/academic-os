@@ -375,13 +375,12 @@ export async function runEnrolledNamedPlacement(input: {
         "root-replaced",
         "The installed source or destination admission differs.",
       );
-    let position = 0;
+    const history = store.mixedRecords();
     let nextGroup = 0;
     let intent: string | undefined;
     let ready: string | undefined;
     selectedSettlement = undefined;
-    for (const row of store.mixedRecords()) {
-      if (++position <= fixed.prefixEvents) continue;
+    for (const row of history.from(fixed.prefixEvents)) {
       const pending = fixed.groups[nextGroup];
       if (!pending)
         refuse(
@@ -426,7 +425,7 @@ export async function runEnrolledNamedPlacement(input: {
           "The approved placement ledger order differs.",
         );
     }
-    if (position < fixed.prefixEvents || groupIndex > nextGroup)
+    if (history.length < fixed.prefixEvents || groupIndex > nextGroup)
       refuse(
         "unsafe-namespace",
         "An earlier approved named placement still owns the next effect.",

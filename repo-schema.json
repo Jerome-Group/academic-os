@@ -152,7 +152,8 @@
       "protected_runtime": {
         "test/controls-publication/publication.test.ts": [
           "binds the actual complete 18-role reader and all immutable evidence bytes",
-          "refuses duplicate JSON, unsafe numbers, bad byte bindings, incomplete roles and unsupported effects"
+          "refuses duplicate JSON, unsafe numbers, bad byte bindings, incomplete roles and unsupported effects",
+          "reads only selected ledger kinds in retained order and refuses a changed kind"
         ]
       },
       "host_runtime": {

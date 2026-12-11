@@ -129,7 +129,15 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
     string,
     { requestId: string; settlementSha256: string }[]
   >();
-  for (const row of store.mixedRecords()) {
+  for (const row of store
+    .mixedRecords()
+    .ofKinds([
+      "namespace-claimed",
+      "native-host-deployment-settled",
+      "native-named-placement-intent",
+      "native-named-placement-ready",
+      "native-named-placement-settled",
+    ])) {
     if (row.kind === "namespace-claimed") {
       namespaceDigest = digest(row.namespace);
       ledgerDigest = digest(row.ledger);
@@ -217,7 +225,7 @@ export function validateNamedPlacementHistory(store: PublicationStore) {
       const prior = candidateSettlements.get(id) ?? [];
       prior.push({
         requestId: intent.binding.requestId,
-        settlementSha256: digest(row),
+        settlementSha256: store.recordDigest(row),
       });
       candidateSettlements.set(id, prior);
       completed.add(row.readySha256);
@@ -229,8 +237,10 @@ export function retainedNamedPlacementRoots(
   store: PublicationStore,
   admissionSha256: string,
 ) {
-  return store.mixedRecords().flatMap((settled) => {
-    if (settled.kind !== "native-named-placement-settled") return [];
+  const roots = [];
+  for (const settled of store
+    .mixedRecords()
+    .ofKind("native-named-placement-settled")) {
     const ready = record(
       store,
       settled.readySha256,
@@ -242,19 +252,18 @@ export function retainedNamedPlacementRoots(
       "native-named-placement-intent",
     );
     if (intent.row.binding.destinationAdmissionSha256 !== admissionSha256)
-      return [];
+      continue;
     const { claims } = retainedNamedPlacementSettlement(store, settled);
-    return [
-      {
-        top: claims.top,
-        claim: claims.root,
-        selection: {
-          requestId: intent.row.binding.requestId,
-          settlementSha256: digest(settled),
-        },
+    roots.push({
+      top: claims.top,
+      claim: claims.root,
+      selection: {
+        requestId: intent.row.binding.requestId,
+        settlementSha256: store.recordDigest(settled),
       },
-    ];
-  });
+    });
+  }
+  return roots;
 }
 
 export function namedPlacementRecord(

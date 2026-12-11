@@ -6,7 +6,7 @@
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d",
     "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
     "bin/academic-os": "e177994472bbe9c361431bc66bc583c9df96182be7a8ccc9ec71fcb137fba6ab",
-    "repo-schema.json": "ca6d8a40db6f2032b53bb45721ffc284e138dedd97a4bfd0802a86eb17185f2a",
+    "repo-schema.json": "2cc06b223cc07d922daa8ef28aa806306c6355d56f91fa4496a8c0583fc5bad6",
     "repo-model-cases.json": "46c16a68d0887719159ffecea24ea1851d465edc76877914d1c9aa7cb93ff547",
     "scripts/repository-profile.py": "9b6c06a058eb417c6119d24b0542b0c3a539409eeb1cbb099edd2cda70b67856",
     "scripts/check-repository-models.mjs": "a2e17892d1bc4ed4d3b7ed77cabd8d789cd82d7d8381f03aff6a758b67af2711",

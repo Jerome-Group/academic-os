@@ -23,9 +23,9 @@
           "path": "src/controls-publication/external-catalog.ts",
           "symbol": "await requireBackedImage(enrollment);",
           "symbolOccurrences": [
-            217, 221, 248, 289, 302, 314, 328, 341, 354, 368, 381, 400
+            217, 221, 248, 289, 302, 314, 329, 343, 357, 372, 386, 405
           ],
-          "sha256": "3735cafa16282cc6ef07cd0c001609cca0ca3ad46981dd62b96be9ca2d2649e1"
+          "sha256": "adb13321e55099f8422dcdaba45c8a7e41b8b25c0748f63d0c4e1dee788fbcd7"
         },
         {
           "path": "src/controls-publication/native/external-enrollment.cc",
@@ -49,19 +49,19 @@
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "accepts no caller-provided catalog locator",
           "symbolOccurrences": [36],
-          "sha256": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4"
+          "sha256": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120"
         },
         {
           "path": "scripts/build-control-publication-native.mjs",
           "symbol": "overlaps(path, checkout)",
-          "symbolOccurrences": [304],
-          "sha256": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf"
+          "symbolOccurrences": [305],
+          "sha256": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a"
         },
         {
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "refuses either enrolled root inside or around the build checkout",
-          "symbolOccurrences": [187],
-          "sha256": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4"
+          "symbolOccurrences": [186],
+          "sha256": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120"
         }
       ]
     },
@@ -159,14 +159,14 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "if (index++ < policyEventCount) continue;",
-          "symbolOccurrences": [617],
-          "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe"
+          "symbolOccurrences": [623],
+          "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc"
         },
         {
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "refuses enrolled native-source actions in an ordinary release",
           "symbolOccurrences": [62],
-          "sha256": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4"
+          "sha256": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120"
         }
       ]
     },
@@ -234,8 +234,8 @@
         {
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "leaves a wrong genesis standalone output empty",
-          "symbolOccurrences": [269],
-          "sha256": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4"
+          "symbolOccurrences": [268],
+          "sha256": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120"
         },
         {
           "path": "src/controls-publication/candidate.ts",
@@ -247,7 +247,7 @@
           "path": "test/controls-publication/external-catalog.test.ts",
           "symbol": "refuses enrolled generated candidate actions in an ordinary release",
           "symbolOccurrences": [83],
-          "sha256": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4"
+          "sha256": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120"
         }
       ]
     },
@@ -275,8 +275,8 @@
         {
           "path": "src/controls-publication/enrolled-named-placement.ts",
           "symbol": "groupIndex > nextGroup",
-          "symbolOccurrences": [429],
-          "sha256": "84842bd318271b8e5dfbc3409dc9839c6bc2093102c0170bb34c4c4a0c449550"
+          "symbolOccurrences": [428],
+          "sha256": "6dbaee7f606f1b084960355b32c57cda7db87fbcbcc18e95c213624de12e6c67"
         },
         {
           "path": "src/controls-publication/native-named-placement-preparation.ts",
@@ -330,7 +330,7 @@
           "path": "test/controls-publication/native-named-placement-preparation.test.ts",
           "symbol": "rechecks the signed Finder archive member before pending named placement promotion",
           "symbolOccurrences": [1577],
-          "sha256": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298"
+          "sha256": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0"
         }
       ]
     }
@@ -346,9 +346,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "withPublicationOwner",
-          "symbolOccurrences": [98, 300, 304, 465, 652, 726, 801],
-          "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
-          "gitBlob": "3efc0080a7ba36252ff1e394795a21b45c6143fd"
+          "symbolOccurrences": [101, 306, 310, 471, 658, 732, 807],
+          "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+          "gitBlob": "495dbb3003619531aad20d88b3bf6c84b462afe9"
         },
         {
           "path": "src/journal-mutation-owner.ts",
@@ -394,9 +394,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "requireRequestOwnership",
-          "symbolOccurrences": [22, 233],
-          "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
-          "gitBlob": "3efc0080a7ba36252ff1e394795a21b45c6143fd"
+          "symbolOccurrences": [22, 236],
+          "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+          "gitBlob": "495dbb3003619531aad20d88b3bf6c84b462afe9"
         },
         {
           "path": "src/controls-publication/store.ts",
@@ -467,9 +467,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "validateMixedHistory",
-          "symbolOccurrences": [23, 217],
-          "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
-          "gitBlob": "3efc0080a7ba36252ff1e394795a21b45c6143fd"
+          "symbolOccurrences": [23, 220],
+          "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+          "gitBlob": "495dbb3003619531aad20d88b3bf6c84b462afe9"
         },
         {
           "path": "src/controls-publication/native-policy-history.ts",
@@ -516,9 +516,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "completed",
-          "symbolOccurrences": [68, 210, 234, 236, 246, 247, 820],
-          "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
-          "gitBlob": "3efc0080a7ba36252ff1e394795a21b45c6143fd"
+          "symbolOccurrences": [71, 213, 237, 239, 249, 250, 826],
+          "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+          "gitBlob": "495dbb3003619531aad20d88b3bf6c84b462afe9"
         },
         {
           "path": "src/controls-publication/native-source-policy.ts",
@@ -974,9 +974,9 @@
         {
           "path": "src/controls-publication/owner.ts",
           "symbol": "publicationRelease",
-          "symbolOccurrences": [25, 145],
-          "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
-          "gitBlob": "3efc0080a7ba36252ff1e394795a21b45c6143fd"
+          "symbolOccurrences": [25, 148],
+          "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+          "gitBlob": "495dbb3003619531aad20d88b3bf6c84b462afe9"
         },
         {
           "path": "src/controls-publication/release.ts",
@@ -2595,9 +2595,9 @@
       {
         "path": "test/controls-publication/publication.test.ts",
         "symbol": "refuses a valid Contract 9 predecessor",
-        "sha256": "3b5bbd7816a293911787b3e15b53cb450d2344b5c1c0e7085c0e30494337f0e0",
-        "gitBlob": "7d0488640786521ec345fb91680118286c82ec68",
-        "symbolOccurrences": [55]
+        "sha256": "7ce315b5f8cd682839911a946226c9230cc28637bc939726dc121b19a184dd63",
+        "gitBlob": "5653e255b83d6147291bc43de6b8433afe39b223",
+        "symbolOccurrences": [57]
       }
     ]
   },
@@ -2791,8 +2791,8 @@
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
         "symbol": "const published = await publishNamed(\"named-generation\", namedBundle);",
-        "sha256": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
-        "gitBlob": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
+        "sha256": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
+        "gitBlob": "c6353e4968b90b53185a63bfe855ccae95296c6b",
         "symbolOccurrences": [1257]
       }
     ]
@@ -2846,8 +2846,8 @@
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
         "symbol": "const published = await publishNamed(\"named-generation\", namedBundle);",
-        "sha256": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
-        "gitBlob": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
+        "sha256": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
+        "gitBlob": "c6353e4968b90b53185a63bfe855ccae95296c6b",
         "symbolOccurrences": [1257]
       }
     ]
@@ -2859,9 +2859,9 @@
       {
         "path": "src/controls-publication/native-named-placement-members.ts",
         "symbol": "export function subtreeOperations",
-        "sha256": "f44c2073dcca1d12f1e1060886a040c6cefceee0d1cd24969662add91804264b",
-        "gitBlob": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb",
-        "symbolOccurrences": [150]
+        "sha256": "018e236f8dfb1bc3219845d87f002a9ae74b502cc446a92cdcd5fb9fdf05df76",
+        "gitBlob": "97a7172e7bfcce5083fb9c342887707e7e76ca8f",
+        "symbolOccurrences": [151]
       },
       {
         "path": "src/controls-publication/native-named-placement-contract.ts",
@@ -2901,15 +2901,15 @@
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
         "symbol": "after-named-placement-stream-write",
-        "sha256": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
-        "gitBlob": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
+        "sha256": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
+        "gitBlob": "c6353e4968b90b53185a63bfe855ccae95296c6b",
         "symbolOccurrences": [866]
       },
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
         "symbol": "const directSettled = directRetry();",
-        "sha256": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
-        "gitBlob": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
+        "sha256": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
+        "gitBlob": "c6353e4968b90b53185a63bfe855ccae95296c6b",
         "symbolOccurrences": [1083]
       }
     ]
@@ -2935,8 +2935,8 @@
       {
         "path": "test/controls-publication/native-named-placement-preparation.test.ts",
         "symbol": "const unsupportedPreview = f.command",
-        "sha256": "cceb5c9a13c8ea4861a527e191666af82d2182dc861bf480d0f4afb647d93298",
-        "gitBlob": "e1f99d2f1274128646bddfd3d9aac3537cb6d484",
+        "sha256": "8357b4dea5cc8f9e1954cdb8b8a552c40bd21622f4a4b2e7ee056730c3157af0",
+        "gitBlob": "c6353e4968b90b53185a63bfe855ccae95296c6b",
         "symbolOccurrences": [426]
       }
     ]
@@ -2982,9 +2982,9 @@
       {
         "path": "src/controls-publication/native-named-placement-members.ts",
         "symbol": "export function requireOrdinaryPlacementRuntime",
-        "sha256": "f44c2073dcca1d12f1e1060886a040c6cefceee0d1cd24969662add91804264b",
-        "gitBlob": "4ed12e3d6bb15c45c3a38d0b3d15363c781e52fb",
-        "symbolOccurrences": [26]
+        "sha256": "018e236f8dfb1bc3219845d87f002a9ae74b502cc446a92cdcd5fb9fdf05df76",
+        "gitBlob": "97a7172e7bfcce5083fb9c342887707e7e76ca8f",
+        "symbolOccurrences": [27]
       },
       {
         "path": "src/controls-publication/native-named-placement-source-metadata.ts",
@@ -3104,8 +3104,8 @@
       {
         "path": "src/controls-publication/enrolled-publication-runtime.ts",
         "symbol": "function validateScope",
-        "sha256": "e66530f0556cacdd764f35e5a39ac539e6b9f5214b83abcec8faccbeb3d53304",
-        "gitBlob": "3a84b5427d680efb2e6fbf2adefb278f45e4f52d",
+        "sha256": "42297d9677140503a5cac83ca6fbd398c3e401996cbbd2d2fd0e798b473149fe",
+        "gitBlob": "acd3e0b6ea49989211161c889066a145fd086e74",
         "symbolOccurrences": [107]
       },
       {
@@ -3118,9 +3118,9 @@
       {
         "path": "test/controls-publication/external-catalog.test.ts",
         "symbol": "requires an installed role for fixed Contract 9 publication",
-        "sha256": "25ee431dc149bd072cb3e9d05217282e5b7ffba82990d5a7ae29d65c6f87aae4",
-        "gitBlob": "2ea1469fc42cb93b240cfc763b98447488fc85ab",
-        "symbolOccurrences": [154]
+        "sha256": "cf42383602f4bedc481d81a5ddf7e8f3bd118f53d38ef6bc16c0dcc060e26120",
+        "gitBlob": "e0390b5602e98a1e966130a9fb1a3bbede85a282",
+        "symbolOccurrences": [150]
       }
     ]
   },
@@ -3130,16 +3130,16 @@
       {
         "path": "src/controls-publication/external-catalog.ts",
         "symbol": "export async function runExternalVerification",
-        "sha256": "3735cafa16282cc6ef07cd0c001609cca0ca3ad46981dd62b96be9ca2d2649e1",
+        "sha256": "adb13321e55099f8422dcdaba45c8a7e41b8b25c0748f63d0c4e1dee788fbcd7",
         "symbolOccurrences": [149],
-        "gitBlob": "1d3cdaeb8ba76e31a6a6918014ad742698cf7653"
+        "gitBlob": "5d7d8acb9a864f273a996eb012a578b2dd7f55ad"
       },
       {
         "path": "src/controls-publication/owner.ts",
         "symbol": "export function enrolledVerificationOwner",
-        "sha256": "d73d4a1e45582a66e253838bc57af6ad3bf06d91a2bb5ce016979aba9d6fc5fe",
-        "symbolOccurrences": [794],
-        "gitBlob": "3efc0080a7ba36252ff1e394795a21b45c6143fd"
+        "sha256": "8c7e2be0046a13aca4e64daaab3962d51f12d99c9382213036673ba1a4b244dc",
+        "symbolOccurrences": [800],
+        "gitBlob": "495dbb3003619531aad20d88b3bf6c84b462afe9"
       },
       {
         "path": "src/commands/module-verification-enrolled-entry.ts",

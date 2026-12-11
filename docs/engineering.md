@@ -79,12 +79,21 @@ For first adoption or an intentional baseline upgrade, independently review
 the canonical seed tree and obtain that exact tree locally. Read the guard
 from the protected base if present, or from the reviewed seed on first
 adoption. Add `--template-tree TREE` to the trusted invocation. Record the
-reviewed tree ID beside the exact candidate proof. Preserve existing local
-rules by moving them into the designated sections. An intentional licensing
-decision can separately supply `--license-tree TREE`, using the LICENSE
-in that independently approved tree. Use protected operator inputs for
-these options. During ordinary changes, the protected base supplies both
-the shared text and the last recorded license choice.
+reviewed tree ID beside the exact candidate proof.
+
+Start a fresh AGENTS.md from a verbatim copy of the complete approved file.
+Read the old AGENTS.md only to extract every instruction genuinely specific
+to this repository. Add those instructions only inside the new copy's
+existing repository-specific section. Review every designated insert, agent
+instruction file, and linked guide. Delete inherited common rules from
+local content, including duplicates, paraphrases, and conflicts. Exercise
+the retained procedures before delivery. The guard checks the shared text
+and file identities.
+
+An intentional licensing decision can separately supply `--license-tree TREE`,
+using the LICENSE in that independently approved tree. Use protected operator
+inputs for these options. During ordinary changes, the protected base
+supplies both the shared text and the last recorded license choice.
 
 Make the guard part of the repo's own reviewed delivery path. A mere success
 message from a candidate copy does not establish admission. Keep evidence

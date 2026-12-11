@@ -86,6 +86,13 @@ repo's recorded LICENSE choice, including absence before a choice.
 Run the template guard using protected-base code and bytes. Review shared
 baseline and license changes explicitly before applying them.
 
+During adoption, start a fresh AGENTS.md by copying the complete approved
+template file verbatim. Read the old AGENTS.md only to extract every
+instruction genuinely specific to this repository. Add those instructions
+only inside the copy's existing repository-specific section. Review agent
+instruction files at every level and their linked guides. Delete inherited
+common rules from local content.
+
 Read the [local engineering guide](docs/engineering.md) for the first
 runnable change, verification evidence, or template guard commands. Normal
 product work starts in this checkout and uses its own tools and guidance.

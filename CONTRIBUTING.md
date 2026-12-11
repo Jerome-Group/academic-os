@@ -5,13 +5,13 @@ Repository-specific notes appear at the end.
 
 ## Before you write code
 
-**Open an issue first.** Not as a formality — as the cheaper half of the work. An issue is where
-the shape of a change gets argued, and a pull request that arrives without one is a proposal and
-an implementation fused together, so disagreeing with the proposal means throwing away the
-implementation.
+**External contributors open an issue before implementing a new proposal.**
+Use the issue to agree on the change. Issues are optional for authorized
+engineering.
 
-Use the **Bug** form for behavior you can reproduce. Open a task issue to propose a
-concrete change. Use the repository's decision process for open questions about direction.
+When opening an issue, use the **Bug** form for behavior you can reproduce and
+a task issue to propose a concrete change. Use the repository's decision
+process for open questions about direction.
 
 Repositories using the shared triage labels move an issue from `needs-triage` to one of the following states.
 
@@ -23,7 +23,7 @@ Repositories using the shared triage labels move an issue from `needs-triage` to
 | `ready-for-human` | Specified, but needs a person — credentials, judgement, or a manual check. |
 | `wontfix` | Deliberately not doing this. The comment says why. |
 
-Check the issue thread to see whether someone is working on it.
+If an issue exists, check its thread to see whether someone is working on it.
 
 ## Sending a change
 
@@ -42,8 +42,8 @@ The pull request shows the target repository's required approvals and checks.
   to be one coherent change. If it is two changes, send two pull requests.
 - **Every review comment must be resolved before merge**, including your own.
 
-So: keep it small, describe *why* in the body — the diff already says what — and link the issue
-with `Closes #123`.
+Keep the change small and describe *why* in the PR body. If it closes an
+issue, link it with `Closes #123`.
 
 ## Disclosing AI assistance
 
@@ -70,10 +70,10 @@ branch-update commits. Include attribution in the PR body and each commit you au
 
 ## What gets a change rejected
 
-Not much, and none of it is about style — formatting and lint are automated so they are never a
-review topic. The recurring three are: it does something the issue did not ask for; it explains
-in a comment what the code should have said in a name; or it leaves the repository's
-feature map describing behavior that no longer exists.
+Run the target repository's formatting and lint checks where configured.
+A change can be rejected when it exceeds its agreed scope, uses a comment
+to explain what a name could convey, or leaves the repository's feature map
+describing behavior that no longer exists.
 
 ## Conduct and security
 

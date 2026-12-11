@@ -174,11 +174,11 @@ globalThis.clearTimeout = (timer) => {
       { name: "core-failure", failingStage: "core" },
       { name: "publication-failure", failingStage: "controls-publication" },
       { name: "restored" },
-      { name: "remaining", elapsed: 780_000 },
-      { name: "exhausted", elapsed: 900_000 },
+      { name: "remaining", elapsed: 1_380_000 },
+      { name: "exhausted", elapsed: 1_500_000 },
     ];
     for (const { name, failingStage = "", elapsed = 0 } of attempts) {
-      const exhausted = elapsed === 900_000;
+      const exhausted = elapsed === 1_500_000;
       const failed = failingStage !== "" || exhausted;
       await writeFile(visits, "");
       await writeFile(timers, "");
@@ -227,7 +227,7 @@ globalThis.clearTimeout = (timer) => {
       );
       assert.deepEqual(
         (await readFile(timers, "utf8")).trim().split("\n").map(Number),
-        exhausted ? [900_000] : [900_000, 900_000 - elapsed],
+        exhausted ? [1_500_000] : [1_500_000, 1_500_000 - elapsed],
       );
       if (exhausted)
         assert.deepEqual(report.checks[1], {

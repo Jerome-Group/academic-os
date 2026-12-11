@@ -56,13 +56,15 @@ class EvidenceTests(unittest.TestCase):
             validate(self.root, self.coordinates, {"owner": [case]})
 
     def test_runtime_readback_requires_executed_exact_passing_checks(self):
-        path = self.write("runtime-owner.log", "# pass 2\n")
-        argv = ["node", "--test", "dist/test/owner.test.js"]
-        result = {"argv": argv, **self.ledger(path), "exit": 0, "passed": True}
+        files = {"test/owner.test.ts": ["positive", "required refusal"]}
+        path = self.write("runtime-owner.log", "ok 1 - positive\nok 2 - required refusal\n")
+        argv = gate["runtime_command"](files)
+        result = {"argv": argv, "cases": list(files.values())[0],
+                  **self.ledger(path), "exit": 0, "passed": True}
         receipt = {**self.coordinates, "checks": {"owner": result}}
         ledger = self.write("runtime.log", receipt)
         validate = gate["verified_runtime"]
-        validate(ledger, self.coordinates, {"owner": argv})
+        validate(ledger, self.coordinates, {"owner": files})
         for variant in (
             {**receipt, "head": "d" * 40},
             {**receipt, "checks": {}},
@@ -71,15 +73,21 @@ class EvidenceTests(unittest.TestCase):
         ):
             with self.subTest(variant=variant), self.assertRaises(ValueError):
                 self.write("runtime.log", variant)
-                validate(ledger, self.coordinates, {"owner": argv})
+                validate(ledger, self.coordinates, {"owner": files})
         self.write("runtime.log", receipt)
-        self.write(path.name, "# pass 0\n# skipped 2\n")
-        with self.assertRaisesRegex(ValueError, "did not pass"):
-            validate(ledger, self.coordinates, {"owner": argv})
+        for transcript in (
+            "ok 1 - positive\nok 2 - required refusal # SKIP bad fixture\n",
+            "ok 1 - positive\n",
+            "ok 1 - positive\nok 2 - required refusal # TODO\n",
+        ):
+            self.write(path.name, transcript)
+            self.write("runtime.log", {**receipt, "checks": {"owner": {**result, **self.ledger(path)}}})
+            with self.assertRaisesRegex(ValueError, "did not pass"):
+                validate(ledger, self.coordinates, {"owner": files})
 
     def test_selection_uses_protected_and_current_source_owners(self):
         binding = self.write("coverage.json", {"sourceBlobs": {"src/current.ts": "digest"}})
-        area = {"formal": {"bindings": binding.name}, "protected_runtime": ["test/owner.test.ts"],
+        area = {"formal": {"bindings": binding.name}, "protected_runtime": {"test/owner.test.ts": ["positive"]},
                 "journey": "journey.md"}
         profile = {"subsystems": {name: area for name in ("local-verification", "owner")}}
         base_profile = json.dumps(profile)
@@ -94,6 +102,7 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(changed=changed), patch.dict(select.__globals__, {
                 "ROOT": self.root,
                 "git": lambda *args: (changed + "\0" if args[0] == "diff" else
+                                      "" if args[0] == "ls-tree" else
                                       base_profile if args[1].endswith("repo-schema.json") else prior_binding),
             }):
                 self.assertEqual(select(profile, self.coordinates["base"]), expected)

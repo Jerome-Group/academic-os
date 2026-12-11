@@ -39,9 +39,11 @@ git -C "$AOS_BASE_CHECKOUT" merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
 ```
 
 Use the [org controller setup](https://github.com/Jerome-Group/org/blob/main/.agents/skills/verify/features/verification-status.md#other-repositories-and-first-prs)
-for the offline Node archive and lockfile cache in `ORG_ACADEMIC_OS_INPUTS`. Set `JAVA` to
-the verified Java 21 executable and use the host's verified storage launcher in
-`AOS_EXTERNAL_RUN`. The project supplies the pinned TLC artifact. Keep `AOS_EVIDENCE`
+for the offline Node archive and lockfile cache in `ORG_ACADEMIC_OS_INPUTS`. Set `GITLEAKS`
+to the offline scanner executable from the version and archive digest pinned by
+[`scan-commits.sh`](../../scripts/scan-commits.sh). Set `JAVA` to the verified Java 21 executable
+and use the host storage launcher in `AOS_EXTERNAL_RUN`. The project supplies the pinned TLC
+artifact. Keep `AOS_EVIDENCE`
 absolute, private, external and new. Run after independent review of the exact head. Inject
 the App's short-lived installation token as `GH_TOKEN` through the operator's private
 credential helper for the two controller calls. Keep the token out of arguments and logs.

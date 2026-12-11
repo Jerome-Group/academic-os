@@ -196,6 +196,7 @@ export const cliCapabilities: Capability[] = [
     id: "schema",
     surface: "cli",
     invocation: "bin/academic-os schema",
+    usage: ["bin/academic-os schema"],
     prerequisites: [
       "Node >=24 and Python >=3.11",
       "Academic OS source checkout",
@@ -216,6 +217,9 @@ export const cliCapabilities: Capability[] = [
     surface: "cli",
     invocation:
       "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
+    usage: [
+      "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
+    ],
     prerequisites: [
       "clean committed checkout containing the supplied base",
       "verified external storage, Python >=3.11, Node >=24 and Java 21",
@@ -236,6 +240,9 @@ export const cliCapabilities: Capability[] = [
     surface: "cli",
     invocation:
       "bin/academic-os repo-models --output <fresh-private-directory> [--subsystem <id>]",
+    usage: [
+      "bin/academic-os repo-models --output <fresh-private-directory> [--subsystem <id>]",
+    ],
     prerequisites: [
       "clean committed checkout",
       "verified external storage, Node >=24, Python >=3.11 and Java 21",

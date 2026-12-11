@@ -30,7 +30,16 @@ import {
 const root = resolve(import.meta.dirname, "..");
 const cli = join(root, "bin/academic-os");
 
-function checkModel({ java, jar, scratch, model, config, expected, log }) {
+function checkModel({
+  java,
+  jar,
+  scratch,
+  model,
+  config,
+  expected,
+  failure_kind,
+  log,
+}) {
   const modelCopy = join(scratch, basename(model));
   copyFileSync(join(root, model), modelCopy);
   const args = [
@@ -67,8 +76,8 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
   const passed = expected
     ? expected === "deadlock"
       ? result.status === 11 && text.includes("Deadlock reached")
-      : result.status === 12 &&
-        text.includes(`Invariant ${expected} is violated`)
+      : result.status === (failure_kind === "Action property" ? 13 : 12) &&
+        text.includes(`${failure_kind ?? "Invariant"} ${expected} is violated`)
     : result.status === 0 &&
       text.includes("Model checking completed. No error has been found.") &&
       /[1-9]\d* distinct states found/u.test(text);
@@ -76,6 +85,7 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
     model,
     config,
     expected,
+    ...(failure_kind === undefined ? {} : { failure_kind }),
     passed,
     exit: result.status,
     error: result.error?.message,

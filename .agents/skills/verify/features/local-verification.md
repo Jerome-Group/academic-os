@@ -16,16 +16,18 @@ bin/academic-os repo-verify --output "$aos_report" --base "$base"
 Set `aos_report` to a new absolute directory outside the checkout. Set `JAVA` to a verified
 Java 21 executable. Compare the report's head, base and tree with Git and check each expected
 name and log digest. For the selected owners, require the exact normal and expected-failure
-model cases and a separate passing compiled runtime result from each owner.
+model cases and every named compiled runtime case from each owner. Missing, skipped, duplicate and
+failed required cases refuse the proof.
 
 The gate selects affected owners from the protected base and candidate source bindings,
 owner skill changes, feature journeys and registered tests. Gate policy changes and unbound
 code changes select every owner. The local-verification controls always run. Read the
 selection, model results and runtime commands in the retained logs.
 
-Run a separate external journey for the affected product behavior. The App sandbox has no
-network access. It exercises bounded offline runtime controls, with loopback and host-installed
-journeys driven through their feature instructions.
+Run a separate external journey for the affected product behavior. The App sandbox has no network access. Activity and Operations tests run the production
+Node HTTP parser and request handler over local in-memory streams in that sandbox. Run the
+ordinary host workflow to verify TCP listeners and keep that receipt with the reviewed head.
+Use each feature's instructions for the remaining installed or host-specific journeys.
 
 ## Controls
 

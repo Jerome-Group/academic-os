@@ -52,12 +52,14 @@ def read_model_cases(record):
             model = pointer(case["model"])
             config = pointer(case["config"])
             expected = case["expected"]
-            if (model.parent != SKILLS / name or model.suffix != ".tla"
+            if (not model.is_relative_to(SKILLS / name) or model.suffix != ".tla"
                     or config.parent != model.parent or config.suffix != ".cfg"
                     or str(config) in configs):
                 raise ValueError(f"{name} needs distinct owned model configurations")
             if expected is not None and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", expected):
                 raise ValueError(f"{name} has an invalid expected model result")
+            if "failure_kind" in case and (expected is None or case["failure_kind"] != "Action property"):
+                raise ValueError(f"{name} has an invalid model failure kind")
             configs.add(str(config))
     return supplemental
 
@@ -87,13 +89,16 @@ def profile():
         if not isinstance(argv, list) or not argv or not all(isinstance(arg, str) and arg for arg in argv):
             raise ValueError(f"{name} needs a runnable behavior command")
         runtime = area["protected_runtime"]
-        if not isinstance(runtime, list) or not runtime or len(set(runtime)) != len(runtime):
-            raise ValueError(f"{name} needs distinct protected runtime tests")
+        if not isinstance(runtime, dict) or not runtime:
+            raise ValueError(f"{name} needs named protected runtime cases")
+        runtime_names(runtime)
+        runtime_command(runtime)
         for value in runtime:
             file = pointer(value)
             if not (file.parts[0] == "test" and file.name.endswith(".test.ts")
-                    or file.parent == Path("scripts") and file.name.startswith("test_")
-                    and file.suffix == ".py"):
+                    or file.parent == Path("scripts")
+                    and (file.name.startswith("test_") and file.suffix == ".py"
+                         or file.name.endswith(".test.mjs"))):
                 raise ValueError(f"{name} needs a repository-owned runnable test: {file}")
         formal = area["formal"]
         files = [formal[key] for key in ("skill", "bindings", "model", "config", "chart")]
@@ -108,8 +113,13 @@ def profile():
             raise ValueError(f"{name} must use a distinct config for its failing control")
         if any(pointer(value).parent != SKILLS / name for value in files + formal["controls"]):
             raise ValueError(f"{name} must own its formal verification files")
-    return {**record, "expected_checks": list(CHECK_NAMES),
-            "supplemental_cases": read_model_cases(record)}
+    supplemental = read_model_cases(record)
+    registered = {area["formal"]["model"] for area in record["subsystems"].values()}
+    registered.update(case["model"] for cases in supplemental.values() for case in cases)
+    inventory = {str(file.relative_to(ROOT)) for file in (ROOT / SKILLS).rglob("*.tla")}
+    if registered != inventory:
+        raise ValueError(f"Model inventory differs: {sorted(inventory ^ registered)}")
+    return {**record, "expected_checks": list(CHECK_NAMES), "supplemental_cases": supplemental}
 
 
 def git(*args, cwd=ROOT, env=None):
@@ -171,11 +181,22 @@ def proof_selection(policy, base):
     if changed & PROOF_INPUTS:
         return sorted(current_owners)
     selected = {"local-verification"}
+    protected_bindings = [Path(path) for path in git(
+        "ls-tree", "-r", "--name-only", "-z", base, "--", str(SKILLS)).split("\0")
+        if Path(path).name in {"coverage.json", "bindings.json"}]
     known = set()
     for name, area in current_owners.items():
         binding = area["formal"]["bindings"]
         prior = prior_owners.get(name)
+        owner = SKILLS / name
         sources = bound_sources(json.loads((ROOT / binding).read_text()))
+        for filename in ("coverage.json", "bindings.json"):
+            for nested in (ROOT / owner).rglob(filename):
+                if nested.parent != ROOT / owner:
+                    sources |= bound_sources(json.loads(nested.read_text()))
+        for nested in protected_bindings:
+            if nested.is_relative_to(owner) and nested.parent != owner:
+                sources |= bound_sources(json.loads(git("show", f"{base}:{nested}")))
         if prior:
             prior_binding = prior["formal"]["bindings"]
             sources |= bound_sources(json.loads(git("show", f"{base}:{prior_binding}")))
@@ -230,8 +251,11 @@ def verified_models(directory, coordinates, cases):
             elif rule == "deadlock":
                 found = result["exit"] == 11 and "Deadlock reached" in text
             else:
-                found = result["exit"] == 12 and re.search(
-                    rf"^Error: Invariant {re.escape(rule)} is violated[.]?$", text, re.MULTILINE)
+                kind = case.get("failure_kind", "Invariant")
+                exit_code = 13 if kind == "Action property" else 12
+                found = result["exit"] == exit_code and re.search(
+                    rf"^Error: {re.escape(kind)} {re.escape(rule)} is violated[.]?$",
+                    text, re.MULTILINE)
             if not found or hashlib.sha256(raw).hexdigest() != result["sha256"]:
                 raise ValueError(f"{name} did not observe its expected model result")
             verified.append((name, log, result))
@@ -268,22 +292,40 @@ def run_models(policy, selected, coordinates, checkout, output, scratch, env, ch
                        "exit": result["exit"], "log": source.name, "sha256": result["sha256"]})
 
 
+def runtime_names(files):
+    cases = []
+    for names in files.values():
+        if not isinstance(names, list) or not names or any(
+            not isinstance(name, str) or not name or "\n" in name for name in names
+        ):
+            raise ValueError("Every protected runtime test file needs named cases")
+        cases.extend(names)
+    if len(set(cases)) != len(cases):
+        raise ValueError("Protected runtime case names must be distinct per owner")
+    return cases
+
+
 def runtime_command(files):
-    if all(file.endswith(".test.ts") for file in files):
+    if all(file.endswith((".test.ts", ".test.mjs")) for file in files):
+        pattern = "(?:" + "|".join(re.escape(case) for case in runtime_names(files)) + ")$"
         return ["node", "--test", "--test-reporter=tap", "--test-concurrency=2",
-                *[f"dist/{file.removesuffix('.ts')}.js" for file in files]]
+                "--test-name-pattern", pattern, *[
+                    f"dist/{file.removesuffix('.ts')}.js" if file.endswith(".ts") else file
+                    for file in files]]
     if all(file.endswith(".py") for file in files):
         return ["python3", "-B", "-m", "unittest", "-v", *files]
     raise ValueError("Protected runtime tests must use a single runner per owner")
 
 
-def runtime_observed(log):
+def runtime_observed(log, cases, python=False):
     output = log.read_text()
-    if re.search(r"^# pass [1-9]\d*$", output, re.MULTILINE):
-        return True
-    ran = re.search(r"^Ran ([1-9]\d*) tests? in ", output, re.MULTILINE)
-    ok = re.search(r"^OK(?: \(skipped=(\d+)\))?$", output, re.MULTILINE)
-    return bool(ran and ok and int(ran[1]) > int(ok[1] or 0))
+    for case in cases:
+        escaped = re.escape(case)
+        pattern = (rf"^{escaped} \([^\n]+\) \.\.\. ok$" if python else
+                   rf"^[ \t]*ok [1-9]\d* - {escaped}$")
+        if len(re.findall(pattern, output, re.MULTILINE)) != 1:
+            return False
+    return bool(cases)
 
 
 def run_runtime(policy, selected, coordinates, checkout, output, env, checks):
@@ -292,17 +334,20 @@ def run_runtime(policy, selected, coordinates, checkout, output, env, checks):
     for name in selected:
         files = policy["subsystems"][name]["protected_runtime"]
         command = runtime_command(files)
-        check = run_check(f"runtime-{name}", command, checkout, output,
-                          {**env, "PYTHONPATH": str(checkout / "scripts")}, runtime_observed)
-        executions[name] = {"argv": command, **check}
+        cases = runtime_names(files)
+        runtime_env = {**env, "PYTHONPATH": str(checkout / "scripts")}
+        if env.get("ORG_SANDBOX_SOURCE"):
+            runtime_env["ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT"] = "stream"
+        validator = lambda log: runtime_observed(log, cases, command[0] == "python3")
+        check = run_check(f"runtime-{name}", command, checkout, output, runtime_env, validator)
+        executions[name] = {"argv": command, "cases": cases, **check}
         checks.append(check)
     log = output / "runtime.log"
     with log.open("x") as stream:
         json.dump({**coordinates, "checks": executions}, stream, indent=2)
         stream.write("\n")
     try:
-        expected = {name: runtime_command(policy["subsystems"][name]["protected_runtime"])
-                    for name in selected}
+        expected = {name: policy["subsystems"][name]["protected_runtime"] for name in selected}
         verified_runtime(log, coordinates, expected)
     except (KeyError, TypeError, ValueError, OSError):
         checks.append(check_record("runtime", log, started, False, 1))
@@ -316,11 +361,15 @@ def verified_runtime(ledger, coordinates, expected):
         raise ValueError("Runtime evidence is stale")
     if not expected or set(report["checks"]) != set(expected):
         raise ValueError("Runtime evidence omitted a required owner")
-    for name, command in expected.items():
+    for name, files in expected.items():
+        command = runtime_command(files)
+        cases = runtime_names(files)
         check = report["checks"][name]
         log = ledger.with_name(f"runtime-{name}.log")
-        if (check["argv"] != command or check["exit"] != 0 or check["passed"] is not True
-                or check["log"] != log.name or log.is_symlink() or not runtime_observed(log)):
+        if (check["argv"] != command or check["cases"] != cases
+                or check["exit"] != 0 or check["passed"] is not True
+                or check["log"] != log.name or log.is_symlink()
+                or not runtime_observed(log, cases, command[0] == "python3")):
             raise ValueError(f"{name} runtime evidence did not pass its required check")
         with log.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != check["sha256"]:
@@ -353,6 +402,8 @@ def verify(output, base):
             env = {key: value for key, value in os.environ.items()
                    if key not in {"GH_TOKEN", "GITHUB_TOKEN", "BASH_ENV", "ENV"}}
             env.update({key: str(scratch) for key in ("TMPDIR", "TMP", "TEMP", "SQLITE_TMPDIR")})
+            env.update(AOS_EXTERNAL_WORK_ROOT=str(scratch),
+                       JAVA_TOOL_OPTIONS=f'-XX:-UsePerfData -Djava.io.tmpdir="{scratch}"')
             env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null", GIT_TERMINAL_PROMPT="0")
             git("-c", "core.hooksPath=/dev/null", "clone", "--quiet", "--no-local", "--no-checkout",
                 "--no-tags", "--", str(ROOT), str(checkout), env=env)

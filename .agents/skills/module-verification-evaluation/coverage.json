@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "src/capabilities/checks.ts": "eb53ca1c81970ef8090e52891e0ab089dac300ae55512643d71611de3e5c324f",
+    "src/capabilities/checks.ts": "c49fce6bd5dd694f99bbb2e8afc065382083e3655244990d2837d865726949f2",
     "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
     "src/controls/schemas/module-verification-1.schema.json": "3d8c8087c4da2a14cb70a78b3296a993bed67c15e26190b295717e9308507158",
     "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",

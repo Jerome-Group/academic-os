@@ -9,6 +9,6 @@
     "test/naming/naming-mcp.test.ts": "5edc1439e714f4f289d71d1f70d28477430f1da9",
     "test/operations/dispatch-mcp-message.test.ts": "0413a0dac72f9645ff6e759c2e87bbe3c0e154ab",
     "test/operations/serve-operations.test.ts": "7c4e7c7f71fb5134cdf4e672621c654f6783883e",
-    "test/support/repository-fixtures.ts": "6f0688dea1c7b5f2960beed2d3d33aec745470fb"
+    "test/support/repository-fixtures.ts": "76e42a345f4831fb9b7b691176b690fac620d9bd"
   }
 }

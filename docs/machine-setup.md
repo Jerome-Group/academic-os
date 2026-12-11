@@ -13,7 +13,7 @@ before the following commands.
 ```sh
 npm ci --ignore-scripts
 npm run build
-npm link --ignore-scripts --prefix "$AOS_CLI_PREFIX"
+npm_config_prefix="$AOS_CLI_PREFIX" npm link --ignore-scripts
 "$AOS_CLI_PREFIX/bin/academic-os" capabilities index --json
 "$AOS_CLI_PREFIX/bin/academic-os" schema
 ```

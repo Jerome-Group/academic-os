@@ -41,21 +41,31 @@ export async function checkFormalBindings() {
       diagnostics.push(`${directory}: expected one source binding manifest`);
       continue;
     }
-    const manifest = `${directory}/${manifests[0]}`;
-    const declared = parseBindings(await readFile(manifest, "utf8"));
-    if (declared === undefined) {
-      diagnostics.push(`${manifest}: invalid or empty source bindings`);
-      continue;
-    }
-    for (const [path, algorithm, expected] of declared) {
-      bindings += 1;
-      let actual = sources.get(path);
-      if (actual === undefined) {
-        actual = await sourceDigests(root, path);
-        sources.set(path, actual);
+    const nested = (await readdir(directory, { recursive: true }))
+      .filter(
+        (file) =>
+          file.includes("/") &&
+          /(?:^|\/)(coverage|bindings)\.json$/u.test(file),
+      )
+      .sort();
+    for (const manifest of [...manifests, ...nested].map(
+      (file) => `${directory}/${file}`,
+    )) {
+      const declared = parseBindings(await readFile(manifest, "utf8"));
+      if (declared === undefined) {
+        diagnostics.push(`${manifest}: invalid or empty source bindings`);
+        continue;
       }
-      if (actual[algorithm] !== expected)
-        diagnostics.push(`${manifest}: ${path} ${algorithm} binding differs`);
+      for (const [path, algorithm, expected] of declared) {
+        bindings += 1;
+        let actual = sources.get(path);
+        if (actual === undefined) {
+          actual = await sourceDigests(root, path);
+          sources.set(path, actual);
+        }
+        if (actual[algorithm] !== expected)
+          diagnostics.push(`${manifest}: ${path} ${algorithm} binding differs`);
+      }
     }
   }
   if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));

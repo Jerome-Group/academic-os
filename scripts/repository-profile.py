@@ -18,10 +18,9 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = Path(".agents/skills")
-CHECK_NAMES = (
-    "secrets", "install", "build", "formal-bindings", "fast", "capability-lookup",
-    "models", "runtime",
-)
+BASE_CHECK_NAMES = ("secrets", "install", "build", "formal-bindings", "fast", "capability-lookup")
+CHECK_NAMES = (*BASE_CHECK_NAMES, "models", "runtime")
+HOST_CHECK_NAMES = ("install", "build", "formal-bindings")
 PROOF_INPUTS = {
     "repo-schema.json", "repo-model-cases.json", "scripts/check-repository-models.mjs",
     "scripts/check-formal-bindings.mjs", "scripts/repository-profile.py",
@@ -92,18 +91,11 @@ def profile():
         argv = area["behavior"]
         if not isinstance(argv, list) or not argv or not all(isinstance(arg, str) and arg for arg in argv):
             raise ValueError(f"{name} needs a runnable behavior command")
-        runtime = area["protected_runtime"]
-        if not isinstance(runtime, dict) or not runtime:
-            raise ValueError(f"{name} needs named protected runtime cases")
-        runtime_names(runtime)
-        runtime_command(runtime)
-        for value in runtime:
-            file = pointer(value)
-            if not (file.parts[0] == "test" and file.name.endswith(".test.ts")
-                    or file.parent == Path("scripts")
-                    and (file.name.startswith("test_") and file.suffix == ".py"
-                         or file.name.endswith(".test.mjs"))):
-                raise ValueError(f"{name} needs a repository-owned runnable test: {file}")
+        validate_runtime_files(area["protected_runtime"], name)
+        if "host_runtime" in area:
+            validate_runtime_files(area["host_runtime"], name)
+            if set(runtime_names(area["host_runtime"])) & set(runtime_names(area["protected_runtime"])):
+                raise ValueError(f"{name} has overlapping host and protected runtime cases")
         formal = area["formal"]
         files = [formal[key] for key in ("skill", "bindings", "model", "config", "chart")]
         if not formal["controls"] or len(set(formal["controls"])) != len(formal["controls"]):
@@ -205,7 +197,9 @@ def proof_selection(policy, base):
             prior_binding = prior["formal"]["bindings"]
             sources |= bound_sources(json.loads(git("show", f"{base}:{prior_binding}")))
             sources.update(prior.get("protected_runtime", []))
+            sources.update(prior.get("host_runtime", {}))
         sources.update(area["protected_runtime"])
+        sources.update(area.get("host_runtime", {}))
         sources.add(area["journey"])
         known |= sources
         if not prior or changed & sources or any(
@@ -311,6 +305,20 @@ def runtime_names(files):
     return cases
 
 
+def validate_runtime_files(runtime, name):
+    if not isinstance(runtime, dict) or not runtime:
+        raise ValueError(f"{name} needs named runtime cases")
+    runtime_names(runtime)
+    runtime_command(runtime)
+    for value in runtime:
+        file = pointer(value)
+        if not (file.parts[0] == "test" and file.name.endswith(".test.ts")
+                or file.parent == Path("scripts")
+                and (file.name.startswith("test_") and file.suffix == ".py"
+                     or file.name.endswith(".test.mjs"))):
+            raise ValueError(f"{name} needs a repository-owned runnable test: {file}")
+
+
 def runtime_command(files):
     if all(file.endswith((".test.ts", ".test.mjs")) for file in files):
         pattern = "(?:" + "|".join(re.escape(case) for case in runtime_names(files)) + ")$"
@@ -334,31 +342,29 @@ def runtime_observed(log, cases, python=False):
     return bool(cases)
 
 
-def run_runtime(policy, selected, coordinates, checkout, output, env, checks):
+def run_runtime(expected, coordinates, checkout, output, env, checks, label="runtime"):
     started = time.monotonic()
     executions = {}
-    for name in selected:
-        files = policy["subsystems"][name]["protected_runtime"]
+    for name, files in expected.items():
         command = runtime_command(files)
         cases = runtime_names(files)
         runtime_env = {**env, "PYTHONPATH": str(checkout / "scripts")}
         if env.get("ORG_SANDBOX_SOURCE"):
             runtime_env["ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT"] = "stream"
         validator = lambda log: runtime_observed(log, cases, command[0] == "python3")
-        check = run_check(f"runtime-{name}", command, checkout, output, runtime_env, validator)
+        check = run_check(f"{label}-{name}", command, checkout, output, runtime_env, validator)
         executions[name] = {"argv": command, "cases": cases, **check}
         checks.append(check)
-    log = output / "runtime.log"
+    log = output / f"{label}.log"
     with log.open("x") as stream:
         json.dump({**coordinates, "checks": executions}, stream, indent=2)
         stream.write("\n")
     try:
-        expected = {name: policy["subsystems"][name]["protected_runtime"] for name in selected}
         verified_runtime(log, coordinates, expected)
     except (KeyError, TypeError, ValueError, OSError):
-        checks.append(check_record("runtime", log, started, False, 1))
+        checks.append(check_record(label, log, started, False, 1))
         raise
-    checks.append(check_record("runtime", log, started, True, 0))
+    checks.append(check_record(label, log, started, True, 0))
 
 
 def verified_runtime(ledger, coordinates, expected):
@@ -371,7 +377,7 @@ def verified_runtime(ledger, coordinates, expected):
         command = runtime_command(files)
         cases = runtime_names(files)
         check = report["checks"][name]
-        log = ledger.with_name(f"runtime-{name}.log")
+        log = ledger.with_name(f"{ledger.stem}-{name}.log")
         if (check["argv"] != command or check["cases"] != cases
                 or check["exit"] != 0 or check["passed"] is not True
                 or check["log"] != log.name or log.is_symlink()
@@ -382,7 +388,7 @@ def verified_runtime(ledger, coordinates, expected):
                 raise ValueError(f"{name} runtime log digest differs")
 
 
-def verify(output, base):
+def verify(output, base, host_runtime=False):
     policy = profile()
     head = git("rev-parse", "HEAD")
     tree = git("rev-parse", "HEAD^{tree}")
@@ -391,13 +397,18 @@ def verify(output, base):
     git("merge-base", "--is-ancestor", base, head)
     require_candidate(ROOT, head, tree)
     selected = proof_selection(policy, base)
+    areas = policy["subsystems"]
+    host_plan = {name: areas[name]["host_runtime"] for name in selected if "host_runtime" in areas[name]}
+    if host_runtime and (os.environ.get("ORG_SANDBOX_SOURCE") or not host_plan):
+        raise ValueError("Host proof needs an ordinary host checkout with selected host runtime cases")
     if not output.is_absolute() or output.resolve().is_relative_to(ROOT):
         raise ValueError("Use a new absolute output directory outside the checkout")
     output.mkdir(mode=0o700)
     output = output.resolve()
     coordinates = {"head": head, "base": base, "tree": tree}
     report = {"schema_version": 1, **coordinates, "subsystems": selected,
-              "passed": False, "checks": []}
+              "mode": "host-runtime" if host_runtime else "protected",
+              "host_runtime_required": host_plan, "passed": False, "checks": []}
     try:
         legacy_result = runpy.run_path(str(ROOT / "scripts/verify-pr.py"))["verify_result"]
         with tempfile.TemporaryDirectory(dir=output, prefix=".build-") as temporary:
@@ -428,7 +439,9 @@ def verify(output, base):
                 ["node", "--test", "dist/test/capabilities/capabilities.test.js",
                  "dist/test/cli/tasks-operate-cli.test.js"],
             )
-            for name, argv in zip(CHECK_NAMES[:-2], checks, strict=True):
+            for name, argv in zip(BASE_CHECK_NAMES, checks, strict=True):
+                if host_runtime and name not in HOST_CHECK_NAMES:
+                    continue
                 validator = (lambda log: legacy_result(json.loads(log.read_text()))) if name == "fast" else None
                 record = run_check(name, argv, checkout, output, env, validator,
                                    json_stdout=name == "fast")
@@ -436,9 +449,13 @@ def verify(output, base):
                 if not record["passed"]:
                     raise ValueError(f"{name} failed. Read {output / record['log']}")
                 require_candidate(checkout, head, tree, env)
-            run_models(policy, selected, coordinates, checkout, output, scratch, env, report["checks"])
-            require_candidate(checkout, head, tree, env)
-            run_runtime(policy, selected, coordinates, checkout, output, env, report["checks"])
+            if host_runtime:
+                run_runtime(host_plan, coordinates, checkout, output, env, report["checks"], "host-runtime")
+            else:
+                run_models(policy, selected, coordinates, checkout, output, scratch, env, report["checks"])
+                require_candidate(checkout, head, tree, env)
+                protected_plan = {name: areas[name]["protected_runtime"] for name in selected}
+                run_runtime(protected_plan, coordinates, checkout, output, env, report["checks"])
             require_candidate(checkout, head, tree, env)
         require_candidate(ROOT, head, tree)
         report["passed"] = True
@@ -456,12 +473,14 @@ def main():
     verifier = commands.add_parser("repo-verify")
     verifier.add_argument("--output", type=Path, required=True)
     verifier.add_argument("--base", required=True)
+    verifier.add_argument("--host-runtime", action="store_true",
+                          help="run the selected native host cases and retain their revision-bound evidence")
     args = parser.parse_args()
     try:
         if args.command == "schema":
             print(json.dumps(profile(), indent=2))
         else:
-            verify(args.output, args.base)
+            verify(args.output, args.base, args.host_runtime)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Repository verification refused. {error}\n")
 

@@ -8,6 +8,8 @@ description: Verify Academic OS PR proof selection, model and runtime evidence, 
 Run the [protected delivery journey](../verify/features/local-verification.md). The repository
 owns check selection and runs the compiled runtime cases and TLC. The org controller
 rechecks current GitHub coordinates, matches the protected policy and publishes the App check.
+When the report names host cases, run `repo-verify --host-runtime` and compare the exact
+case list and revision coordinates before the squash.
 
 Run `PYTHONPATH=scripts python3 -B -m unittest scripts/test_repository_profile.py scripts/test_verify_pr.py`.
 Require refusal for stale coordinates, omitted owners or cases, failed runtime checks,

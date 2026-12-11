@@ -27,7 +27,9 @@ selection, model results and runtime commands in the retained logs.
 Run a separate external journey for the affected product behavior. The App sandbox has no network access. Activity and Operations tests run the production
 Node HTTP parser and request handler over local in-memory streams in that sandbox. Run the
 ordinary host workflow to verify TCP listeners and keep that receipt with the reviewed head.
-Use each feature's instructions for the remaining installed or host-specific journeys.
+Use `repo-verify --host-runtime` for the recorded host plan. Compare its exact coordinates,
+case list and logs with the App proof before delivery. Use each feature's instructions for
+installed service observations.
 
 ## Controls
 

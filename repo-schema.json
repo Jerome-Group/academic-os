@@ -115,7 +115,11 @@
           "requires both sides and usable geometry in every column of a new dense two-sided sheet"
         ],
         "test/cheatsheet/manifest-json.test.ts": [
-          "previews exact source/candidate bytes without writes and refuses competing or surprising authority",
+          "previews exact source/candidate bytes without writes and refuses competing or surprising authority"
+        ]
+      },
+      "host_runtime": {
+        "test/cheatsheet/manifest-json.test.ts": [
           "drives current JSON verify/package while retaining exact historical YAML package bytes"
         ]
       }
@@ -149,7 +153,9 @@
         "test/controls-publication/publication.test.ts": [
           "binds the actual complete 18-role reader and all immutable evidence bytes",
           "refuses duplicate JSON, unsafe numbers, bad byte bindings, incomplete roles and unsupported effects"
-        ],
+        ]
+      },
+      "host_runtime": {
         "test/controls-publication/contract9-generated-genesis.test.ts": [
           "publishes and cold-replays an initial Contract 9 generation through the guarded package"
         ],
@@ -386,7 +392,9 @@
         "test/module-activity/module-activity.test.ts": [
           "reconstructs raw closeout evidence and exact append regions from the actual predecessor",
           "refuses metadata rebinding, unknown effects, invalid understanding and uncovered supersession"
-        ],
+        ]
+      },
+      "host_runtime": {
         "test/module-activity/journey.test.ts": [
           "drives v2 structural Module controls and generated activities through compiled CLI, HTTP MCP, recovery and extracted readers"
         ]
@@ -488,7 +496,9 @@
       "protected_runtime": {
         "test/module-verification/individual-review-contexts.test.ts": [
           "built retained-run inspection reads exact fixed individual review contexts"
-        ],
+        ]
+      },
+      "host_runtime": {
         "test/controls-publication/verification-acquired-run.test.ts": [
           "runs the exact settled Contract 9 kit under a distinct acquired evidence owner"
         ]
@@ -556,9 +566,16 @@
       },
       "protected_runtime": {
         "test/migration/retire-module-yaml-cli.test.ts": [
+          "refuses backup on the Module filesystem"
+        ]
+      },
+      "host_runtime": {
+        "test/migration/retire-module-yaml-cli.test.ts": [
           "retirement preserves every YAML byte in independent backup and mounted recovery, including historical Task lineage",
           "refuses changed YAML or selector and corrupt backup without removing originals",
-          "resumes an interrupted mounted retirement from exact independent originals"
+          "resumes an interrupted mounted retirement from exact independent originals",
+          "refuses an unproven YAML role before staging or retirement",
+          "rejects changed selector before any retirement"
         ]
       }
     },
@@ -661,13 +678,17 @@
         }
       },
       "protected_runtime": {
+        "test/migration/native-inventory.test.ts": [
+          "portable boundary refuses invalid membership, metadata payloads and changed sources",
+          "portable schema and aggregation preserve raw non-UTF8 paths and ns integers exactly",
+          "portable missing metadata, data, dataless and unknown kinds remain incomplete"
+        ]
+      },
+      "host_runtime": {
         "test/migration/native-inventory-cli.test.ts": [
           "native CLI includes all raw membership, bytes, link targets, ACL, xattrs and hardlinks without following links",
           "native CLI refuses changed source instead of returning a stale complete fingerprint",
           "native CLI refuses changed membership observed between scanner passes"
-        ],
-        "test/migration/native-inventory.test.ts": [
-          "portable boundary refuses invalid membership, metadata payloads and changed sources"
         ]
       }
     },

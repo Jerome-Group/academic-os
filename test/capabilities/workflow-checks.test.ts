@@ -12,7 +12,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { z } from "zod";
 
@@ -394,6 +394,13 @@ it("gives every Full stage its own deadline after a rule coverage timeout", asyn
         ),
       }),
     );
+    const commands = join(installation, "fixture-bin");
+    await mkdir(commands);
+    await writeFile(
+      join(commands, "npm"),
+      '#!/bin/sh\ntest "$1" = run || exit 2\nexport npm_lifecycle_event="$2"\nexec node stage.mjs\n',
+      { mode: 0o700 },
+    );
     await writeFile(
       join(installation, "stage.mjs"),
       `if (process.env.AOS_TEST_FULL_RULE_TIMEOUT && process.env.npm_lifecycle_event === "rule-coverage:check")
@@ -435,6 +442,9 @@ globalThis.clearTimeout = (timer) => {
       const log = join(fixture, ruleTimesOut ? "timeout.json" : "retry.json");
       const environment: NodeJS.ProcessEnv = {
         ...process.env,
+        PATH: [commands, dirname(process.execPath), process.env.PATH].join(
+          delimiter,
+        ),
         AOS_TEST_FULL_RULE_TIMEOUT: ruleTimesOut ? "1" : "",
       };
       delete environment.NODE_TEST_CONTEXT;

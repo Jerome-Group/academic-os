@@ -224,6 +224,10 @@ export const cliCapabilities: Capability[] = [
       "clean committed checkout containing the supplied base",
       "verified external storage, Python >=3.11, Node >=24 and Java 21",
     ],
+    options: {
+      "--host-runtime":
+        "Execute the exact selected host cases outside the App sandbox.",
+    },
     reads: ["exact candidate tree, protected base and repository proof policy"],
     writes: ["private check logs and report.json"],
     riskFlags: ["writes-private-evidence"],

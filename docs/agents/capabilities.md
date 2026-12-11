@@ -57,7 +57,22 @@ credential helper for the two controller calls. Keep the token out of arguments 
 ```
 
 Read back the proof's exact head, base, tree, selected subsystem IDs, check outcomes
-and retained log digests. A changed head or base requires fresh review and proof. For
+and retained log digests. A changed head or base requires fresh review and proof.
+If its `host_runtime_required` list is populated, run the corresponding host proof from
+a clean checkout of the same reviewed head and base. Use the verified storage launcher,
+installed system tools and a separate new private evidence directory. Set
+`AOS_YAML_BACKUP_TEST_ROOT` to a private directory on a verified external filesystem
+distinct from the host proof scratch when the plan includes YAML retirement.
+
+```sh
+"$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --base "$BASE_SHA" \
+  --host-runtime --output "$AOS_HOST_EVIDENCE"
+```
+
+Require a passing host report with the same head, base, tree and exact named host cases.
+Host proof exercises native macOS and TeX paths that require ordinary process access.
+Retain both reports with the independent review. The App binds and validates its own
+sandboxed execution and records the host plan in proof.json. For
 the explicit squash, use the authenticated owner session. Run the preflight first,
 then repeat with `--apply` after GitHub reports the PR ready and clean.
 

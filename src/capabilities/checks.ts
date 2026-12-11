@@ -322,6 +322,8 @@ export async function runWorkflowChecks(
         executable: process.execPath,
         arguments: [
           "--test",
+          "--test-reporter",
+          new URL("./workflow-test-reporter.js", import.meta.url).href,
           `--test-concurrency=${concurrency}`,
           ...stage.files,
         ],

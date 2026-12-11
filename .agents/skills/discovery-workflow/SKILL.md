@@ -22,7 +22,10 @@ Require both receipts after either staged failure, exit 1, private diagnostics, 
 selected fixture, and settled worker PIDs. The controlled clock must give publication only
 120 seconds after 1,380 seconds of core time. After 1,500 seconds of core time, require no
 publication visit and a zero-duration timeout receipt. Require both receipts and exit 0
-after restoration. For the full journey, require passed core and publication checks.
+after restoration. Inject a publication suite teardown failure after its test passes.
+Require a failed publication receipt, exit 1 and the private hook diagnostic. An
+expected TODO still allows the restored workflow to pass. For the full journey,
+require passed core and publication checks.
 
 Run [DiscoveryWorkflow.tla](DiscoveryWorkflow.tla) with [normal.cfg](normal.cfg) in owned
 external scratch. Use Java 21 and the pinned TLC artifact from [seed ownership](../seed-ownership/SKILL.md).

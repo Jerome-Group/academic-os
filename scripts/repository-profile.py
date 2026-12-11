@@ -333,6 +333,8 @@ def runtime_command(files):
 
 def runtime_observed(log, cases, python=False):
     output = log.read_text()
+    if not python and re.search(r"^[ \t]*not ok [1-9]\d* - ", output, re.MULTILINE):
+        return False
     for case in cases:
         escaped = re.escape(case)
         pattern = (rf"^{escaped} \([^\n]+\) \.\.\. ok$" if python else

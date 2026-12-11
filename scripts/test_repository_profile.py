@@ -79,6 +79,7 @@ class EvidenceTests(unittest.TestCase):
             "ok 1 - positive\nok 2 - required refusal # SKIP bad fixture\n",
             "ok 1 - positive\n",
             "ok 1 - positive\nok 2 - required refusal # TODO\n",
+            "    ok 1 - positive\n    ok 2 - required refusal\nnot ok 1 - suite teardown\n# fail 0\n",
         ):
             self.write(path.name, transcript)
             self.write("runtime.log", {**receipt, "checks": {"owner": {**result, **self.ledger(path)}}})

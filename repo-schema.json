@@ -44,7 +44,8 @@
           ".agents/skills/calendar-promotion/MissingJournal.cfg": "CompletionBindsReceiptAndMirror",
           ".agents/skills/calendar-promotion/MissingMirror.cfg": "CompletionBindsReceiptAndMirror"
         }
-      }
+      },
+      "protected_runtime": ["test/calendar/promotion-journal-ownership.test.ts"]
     },
     "capability-discovery": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
@@ -66,7 +67,11 @@
         "control_expectations": {
           ".agents/skills/capability-discovery/allow-prefix.cfg": "ExactActionOnly"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/capabilities/capabilities.test.ts",
+        "test/cli/tasks-operate-cli.test.ts"
+      ]
     },
     "cheatsheet-review": {
       "journey": ".agents/skills/verify/features/teaching.md",
@@ -92,7 +97,11 @@
           ".agents/skills/cheatsheet-review/skip-grayscale.cfg": "CurrentChecks",
           ".agents/skills/cheatsheet-review/accept-stale-review.cfg": "ExactReviewedPdf"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/cheatsheet/semantic-emphasis.test.ts",
+        "test/cheatsheet/manifest-coverage-fit.test.ts"
+      ]
     },
     "control-publication": {
       "journey": ".agents/skills/verify/features/controls-publication.md",
@@ -118,7 +127,11 @@
           ".agents/skills/control-publication/chart-ignore-expected.cfg": "ExpectedHeadBeforeSelection",
           ".agents/skills/control-publication/chart-settle-early.cfg": "SettlementHasReadbackAndReceipt"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/controls-publication/generated-pending-host.test.ts",
+        "test/controls-publication/publication.test.ts"
+      ]
     },
     "discovery-workflow": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
@@ -142,7 +155,8 @@
         "control_expectations": {
           ".agents/skills/discovery-workflow/ignore-earlier-failure.cfg": "ReliableReport"
         }
-      }
+      },
+      "protected_runtime": ["test/capabilities/workflow-checks.test.ts"]
     },
     "import-receipts": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
@@ -164,7 +178,11 @@
         "control_expectations": {
           ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresValidRecentCompletion"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/cli/imports-status-cli.test.ts",
+        "test/cli/imports-preflight-cli.test.ts"
+      ]
     },
     "launchd-installation": {
       "journey": ".agents/skills/verify/features/services.md",
@@ -190,7 +208,8 @@
           ".agents/skills/launchd-installation/ignore-unload.cfg": "ReplacementRequiresUnload",
           ".agents/skills/launchd-installation/ignore-recovery-vacancy.cfg": "RecoveryRequiresVacancy"
         }
-      }
+      },
+      "protected_runtime": ["test/launchd/install-launchd-job.test.ts"]
     },
     "learning-material-availability": {
       "journey": ".agents/skills/verify/features/teaching.md",
@@ -214,7 +233,8 @@
         "control_expectations": {
           ".agents/skills/learning-material-availability/ignore-partial.cfg": "MissingRequiresCompleteInventory"
         }
-      }
+      },
+      "protected_runtime": ["test/cli/learning-materials-cli.test.ts"]
     },
     "local-verification": {
       "journey": ".agents/skills/verify/features/local-verification.md",
@@ -225,11 +245,21 @@
         "model": ".agents/skills/local-verification/LocalVerification.tla",
         "config": ".agents/skills/local-verification/LocalVerification.cfg",
         "chart": ".agents/skills/local-verification/chart.mmd",
-        "controls": [".agents/skills/local-verification/broken.cfg"],
+        "controls": [
+          ".agents/skills/local-verification/broken.cfg",
+          ".agents/skills/local-verification/omit-models.cfg",
+          ".agents/skills/local-verification/omit-runtime.cfg"
+        ],
         "control_expectations": {
-          ".agents/skills/local-verification/broken.cfg": "FreshCleanPass"
+          ".agents/skills/local-verification/broken.cfg": "FreshCleanPass",
+          ".agents/skills/local-verification/omit-models.cfg": "CompleteModels",
+          ".agents/skills/local-verification/omit-runtime.cfg": "CompleteRuntime"
         }
-      }
+      },
+      "protected_runtime": [
+        "scripts/test_repository_profile.py",
+        "scripts/test_verify_pr.py"
+      ]
     },
     "maintenance-curation": {
       "journey": ".agents/skills/verify/features/maintenance.md",
@@ -251,7 +281,8 @@
         "control_expectations": {
           ".agents/skills/maintenance-curation/retain-bulk.cfg": "BulkRemainsObservation"
         }
-      }
+      },
+      "protected_runtime": ["test/routine/observe-maintenance-curation.test.ts"]
     },
     "module-activity": {
       "journey": ".agents/skills/verify/features/module-activity.md",
@@ -273,7 +304,8 @@
         "control_expectations": {
           ".agents/skills/module-activity/ignore-plan.cfg": "PublishedNeedsRederivedPlan"
         }
-      }
+      },
+      "protected_runtime": ["test/module-activity/module-activity.test.ts"]
     },
     "module-record-migration": {
       "journey": ".agents/skills/verify/features/module-record-migration.md",
@@ -297,7 +329,8 @@
         "control_expectations": {
           ".agents/skills/module-record-migration/ignore-destination.cfg": "CandidateHasSoleLegacyAuthority"
         }
-      }
+      },
+      "protected_runtime": ["test/migration/module-records-cli.test.ts"]
     },
     "module-verification-evaluation": {
       "journey": ".agents/skills/verify/features/module-verification.md",
@@ -325,7 +358,10 @@
           ".agents/skills/module-verification-evaluation/ignore-checker-evidence.cfg": "VerifiedCheckerEvidenceMatchesFreeze",
           ".agents/skills/module-verification-evaluation/ignore-receipt-closure.cfg": "VerifiedReceiptHasExactClosure"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/module-verification/evaluation-invocation.test.ts"
+      ]
     },
     "module-verification-run": {
       "journey": ".agents/skills/verify/features/module-verification.md",
@@ -353,7 +389,10 @@
           ".agents/skills/module-verification-run/ignore-owner-scope.cfg": "ClaimRequiresMatchingOwner",
           ".agents/skills/module-verification-run/keep-child.cfg": "ReadBackRequiresDrain"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/module-verification/individual-review-contexts.test.ts"
+      ]
     },
     "module-verification-structure": {
       "journey": ".agents/skills/verify/features/module-verification.md",
@@ -385,7 +424,10 @@
           ".agents/skills/module-verification-structure/changed-kit.cfg": "HealthyRequiresMatchingKit",
           ".agents/skills/module-verification-structure/absent-drive-authority.cfg": "DriveRequiresInstalledAuthority"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/module-verification/compile-structure.test.ts"
+      ]
     },
     "module-yaml-retirement": {
       "journey": ".agents/skills/verify/features/module-record-migration.md",
@@ -408,7 +450,8 @@
           ".agents/skills/module-yaml-retirement/ignore-backup.cfg": "RetirementRequiresIndependentBackup",
           ".agents/skills/module-yaml-retirement/ignore-empty-plan.cfg": "NoArtifactsForEmptyPlan"
         }
-      }
+      },
+      "protected_runtime": ["test/migration/retire-module-yaml-cli.test.ts"]
     },
     "morning-scheduling": {
       "journey": ".agents/skills/verify/features/maintenance.md",
@@ -434,7 +477,8 @@
           ".agents/skills/morning-scheduling/ignore-capacity.cfg": "WithinCapacity",
           ".agents/skills/morning-scheduling/report-early.cfg": "ReportAfterAllModules"
         }
-      }
+      },
+      "protected_runtime": ["test/routine/run-morning-routine.test.ts"]
     },
     "native-artifact-plan": {
       "journey": ".agents/skills/verify/features/native-artifact-plan.md",
@@ -465,7 +509,8 @@
           ".agents/skills/native-artifact-plan/ignore-retention.cfg": "CoversRetention",
           ".agents/skills/native-artifact-plan/route-control-to-module.cfg": "ArchivesControls"
         }
-      }
+      },
+      "protected_runtime": ["test/migration/native-artifact-plan-cli.test.ts"]
     },
     "native-inventory": {
       "journey": ".agents/skills/verify/features/native-inventory.md",
@@ -485,7 +530,11 @@
         "control_expectations": {
           ".agents/skills/native-inventory/accept-changed.cfg": "FingerprintRequiresEqualCompleteWalks"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/migration/native-inventory.test.ts",
+        "test/migration/native-inventory-cli.test.ts"
+      ]
     },
     "operations-dispatch": {
       "journey": ".agents/skills/verify/features/services.md",
@@ -509,7 +558,8 @@
         "control_expectations": {
           ".agents/skills/operations-dispatch/ignore-invalid-arguments.cfg": "InvocationRequiresValidRequest"
         }
-      }
+      },
+      "protected_runtime": ["test/operations/dispatch-mcp-message.test.ts"]
     },
     "pinned-refresh": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
@@ -535,7 +585,8 @@
           ".agents/skills/pinned-refresh/ignore-scope.cfg": "SelectedScopeOnly",
           ".agents/skills/pinned-refresh/skip-backup.cfg": "BackupBeforeReplacement"
         }
-      }
+      },
+      "protected_runtime": ["test/cli/pinned-refresh-cli.test.ts"]
     },
     "repository-publication-boundary": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
@@ -561,7 +612,8 @@
           ".agents/skills/repository-publication-boundary/allow-neighbor.cfg": "ExactPathOnly",
           ".agents/skills/repository-publication-boundary/skip-content.cfg": "ContentStillScanned"
         }
-      }
+      },
+      "protected_runtime": ["test/privacy/publication-boundary.test.ts"]
     },
     "repository-repair-admission": {
       "journey": ".agents/skills/verify/features/maintenance.md",
@@ -585,7 +637,8 @@
         "control_expectations": {
           ".agents/skills/repository-repair-admission/detached-repair.cfg": "DetachedBaselineNeverRepairs"
         }
-      }
+      },
+      "protected_runtime": ["test/routine/repository-repair-checkout.test.ts"]
     },
     "research-import-binding": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
@@ -611,7 +664,11 @@
           ".agents/skills/research-import-binding/ignore-binding.cfg": "MirrorRequiresBinding",
           ".agents/skills/research-import-binding/ignore-kind.cfg": "MirrorRequiresDirectory"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/conformance/validate-research-project-definition.test.ts",
+        "test/cli/research-project-cli.test.ts"
+      ]
     },
     "research-seed-intake": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
@@ -635,7 +692,10 @@
         "control_expectations": {
           ".agents/skills/research-seed-intake/ignore-digest-mismatch.cfg": "AdmissionRequiresExactSource"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/seed/load-research-project-initial-files-manifest.test.ts"
+      ]
     },
     "seed-ownership": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
@@ -657,7 +717,8 @@
         "control_expectations": {
           ".agents/skills/seed-ownership/chart-skip-claim.cfg": "ClaimBeforeStageEffect"
         }
-      }
+      },
+      "protected_runtime": ["test/cli/journal-ownership-cli.test.ts"]
     },
     "tasks-recovery": {
       "journey": ".agents/skills/verify/features/services.md",
@@ -679,7 +740,10 @@
         "control_expectations": {
           ".agents/skills/tasks-recovery/direct-missing-backup.cfg": "SendRequiresBackup"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/operations/configured-direct-task-recovery.test.ts"
+      ]
     },
     "textbook-shelf-publication": {
       "journey": ".agents/skills/verify/features/maintenance.md",
@@ -703,7 +767,8 @@
         "control_expectations": {
           ".agents/skills/textbook-shelf-publication/ignore-capture.cfg": "AppliedBindsObservedPair"
         }
-      }
+      },
+      "protected_runtime": ["test/textbooks/shelf-preservation-process.test.ts"]
     },
     "weekly-publication-recovery": {
       "journey": ".agents/skills/verify/features/maintenance.md",
@@ -727,7 +792,11 @@
         "control_expectations": {
           ".agents/skills/weekly-publication-recovery/retry-unknown.cfg": "OneSendPerIntent"
         }
-      }
+      },
+      "protected_runtime": [
+        "test/routine/weekly-publication-subprocess.test.ts",
+        "test/routine/weekly-publication-admission.test.ts"
+      ]
     },
     "yaml-format": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
@@ -746,7 +815,8 @@
         "control_expectations": {
           ".agents/skills/yaml-format/write-early.cfg": "WritesRequireValidation"
         }
-      }
+      },
+      "protected_runtime": ["test/capabilities/yaml-format.test.ts"]
     }
   }
 }

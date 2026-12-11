@@ -87,7 +87,11 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
 
 async function main() {
   const { values } = parseArgs({
-    options: { output: { type: "string" }, subsystem: { type: "string" } },
+    options: {
+      output: { type: "string" },
+      subsystem: { type: "string", multiple: true },
+      base: { type: "string" },
+    },
   });
   assert.ok(
     values.output && isAbsolute(values.output),
@@ -105,10 +109,11 @@ async function main() {
   const profile = JSON.parse(
     execFileSync(cli, ["schema"], { encoding: "utf8" }),
   );
+  const subsystemIds = values.subsystem ?? Object.keys(profile.subsystems);
   assert.ok(
-    values.subsystem === undefined ||
-      Object.hasOwn(profile.subsystems, values.subsystem),
-    "Select a subsystem listed in the schema",
+    new Set(subsystemIds).size === subsystemIds.length &&
+      subsystemIds.every((id) => Object.hasOwn(profile.subsystems, id)),
+    "Select distinct subsystems listed in the schema",
   );
   execFileSync(process.execPath, ["scripts/check-formal-bindings.mjs"], {
     cwd: root,
@@ -117,6 +122,24 @@ async function main() {
     cwd: root,
     encoding: "utf8",
   }).trim();
+  const tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
+  if (values.base !== undefined) {
+    assert.match(
+      values.base,
+      /^[a-f0-9]{40}$/u,
+      "Use a full lowercase base SHA",
+    );
+    execFileSync(
+      "git",
+      ["merge-base", "--is-ancestor", values.base, revision],
+      {
+        cwd: root,
+      },
+    );
+  }
   const status = execFileSync(
     "git",
     ["status", "--porcelain", "--untracked-files=all"],
@@ -128,6 +151,8 @@ async function main() {
   const scratch = mkdtempSync(join(output, "scratch-"));
   const results = {
     revision,
+    tree,
+    base: values.base ?? null,
     schema_version: profile.schema_version,
     proof_version: profile.proof_version,
     checks: {},
@@ -148,8 +173,8 @@ async function main() {
       evidence: scratch,
       overrideJar: process.env.TLA2TOOLS_JAR,
     }));
-    for (const [name, area] of Object.entries(profile.subsystems)) {
-      if (values.subsystem !== undefined && values.subsystem !== name) continue;
+    for (const name of subsystemIds) {
+      const area = profile.subsystems[name];
       const {
         model,
         config,
@@ -191,9 +216,11 @@ async function main() {
     if (jar) chmodSync(dirname(jar), 0o700);
     rmSync(scratch, { recursive: true, force: true });
   }
-  const passed = Object.values(results.checks)
-    .flat()
-    .every((check) => check.passed);
+  const passed =
+    Object.values(results.checks)
+      .flat()
+      .every((check) => check.passed) &&
+    Object.keys(results.checks).length === subsystemIds.length;
   process.stdout.write(`${join(output, "results.json")}\n`);
   return passed ? 0 : 1;
 }

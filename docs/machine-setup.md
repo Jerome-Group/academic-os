@@ -4,6 +4,26 @@ What a Mac needs before an agent working in a module folder can run the degree's
 The mini is the exception: it runs the Operations server rather than reaching one, and its setup
 is the Operations server section of `operator-guide.md`.
 
+## Local CLI installation
+
+From a dedicated checkout of the selected release, use Node 24 or newer and verified
+external paths for the npm prefix, build and temporary files. Run the host storage launcher
+before the following commands.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm link --ignore-scripts --prefix "$AOS_CLI_PREFIX"
+"$AOS_CLI_PREFIX/bin/academic-os" capabilities index --json
+"$AOS_CLI_PREFIX/bin/academic-os" schema
+```
+
+Compare the installed index with `bin/academic-os capabilities index --json` from a
+clean build of that same release. Use the resolved launcher from an unrelated working
+directory. Verify exact lookups for `schema`, `repo-verify` and `repo-models` before
+switching the user command to the new release. Retain the prior release and launcher
+until the installed readback passes.
+
 ## The second-machine checklist
 
 Two items. Nothing else travels — no Node, no clone of this repository, no credential file.

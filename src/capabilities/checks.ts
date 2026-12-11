@@ -5,6 +5,7 @@ import { join, sep } from "node:path";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
 const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
+const DISCOVERY_WORKFLOW_TIMEOUT_MS = 900_000;
 const DEFAULT_DIAGNOSTIC_BYTES = 16 * 1024;
 const PRIVATE_FULL_DIAGNOSTIC_BYTES = 512 * 1024;
 
@@ -294,7 +295,7 @@ export async function runWorkflowChecks(
       : [{ name: workflow, files }];
   const deadline =
     workflow === "discovery"
-      ? performance.now() + DEFAULT_PROCESS_TIMEOUT_MS
+      ? performance.now() + DISCOVERY_WORKFLOW_TIMEOUT_MS
       : undefined;
   // Recovery includes the complete mounted seed and subprocess barriers.
   const recoveryTimeoutMs = workflow === "recovery" ? 20 * 60_000 : undefined;

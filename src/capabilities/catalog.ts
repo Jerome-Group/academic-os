@@ -193,6 +193,65 @@ const moduleVerificationRunEffects = [
 
 export const cliCapabilities: Capability[] = [
   {
+    id: "schema",
+    surface: "cli",
+    invocation: "bin/academic-os schema",
+    prerequisites: [
+      "Node >=24 and Python >=3.11",
+      "Academic OS source checkout",
+    ],
+    reads: ["repository schema, feature map and formal case inventory"],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "scripts/repository-profile.py",
+    tests: ["test/capabilities/capabilities.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Returns the resolved repository profile and required check names as JSON.",
+  },
+  {
+    id: "repo-verify",
+    surface: "cli",
+    invocation:
+      "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
+    prerequisites: [
+      "clean committed checkout containing the supplied base",
+      "verified external storage, Python >=3.11, Node >=24 and Java 21",
+    ],
+    reads: ["exact candidate tree, protected base and repository proof policy"],
+    writes: ["private check logs and report.json"],
+    riskFlags: ["writes-private-evidence"],
+    preview: "Runs locally with no GitHub publication.",
+    implementation: "scripts/repository-profile.py",
+    tests: ["test/capabilities/capabilities.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Writes the candidate proof report and exits nonzero on failed or incomplete checks.",
+  },
+  {
+    id: "repo-models",
+    surface: "cli",
+    invocation:
+      "bin/academic-os repo-models --output <fresh-private-directory> [--subsystem <id>]",
+    prerequisites: [
+      "clean committed checkout",
+      "verified external storage, Node >=24, Python >=3.11 and Java 21",
+    ],
+    reads: ["registered model configurations and pinned TLC"],
+    writes: ["private model logs and results.json"],
+    riskFlags: ["writes-private-evidence"],
+    preview: null,
+    implementation: "scripts/check-repository-models.mjs",
+    tests: ["test/capabilities/capabilities.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Runs normal and expected-failure configurations and records observed exits and log digests.",
+  },
+  {
     id: "module verification kit drive",
     surface: "script",
     invocation:

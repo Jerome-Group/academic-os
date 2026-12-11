@@ -4,6 +4,20 @@
     "scripts/verify-pr.py": "265f852508e832aa4567a1986b2db347919d658a364196cd142475f6ca9a5ba3",
     "scripts/github_pr_status.py": "fff4e80b2538775dbb6eb0a84a9ee6490a14f1b1c590a51b1c33eb067ff2353e",
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d",
-    "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59"
+    "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
+    "bin/academic-os": "e177994472bbe9c361431bc66bc583c9df96182be7a8ccc9ec71fcb137fba6ab",
+    "repo-schema.json": "346603ec526a5b5bab80386c208ccafd405bbffe105c151f40857b62288cdd03",
+    "repo-model-cases.json": "75478144bfd05dfffbcb75f0d4adfc69e437e4097d88dcacbdce454662f6b6a2",
+    "scripts/repository-profile.py": "cdd663eaab6b6934f62bdbc8ab2f1d74e56a62d6423ea06bdb73d520b85d8d0c",
+    "scripts/check-repository-models.mjs": "0ae484223fa5b6d09f5bead6799bc6925d974265ea908ab52fe7c7d505de987c",
+    "scripts/check-formal-bindings.mjs": "c9d3a599fe86e91611a443c4d6a6394ab095e523230dafcc3e76766b991b16b9",
+    "scripts/test_repository_profile.py": "2f2b38a1f257c3e7271fe3ea04db88c2242167288904cc0cd5209355a49e8ac9",
+    ".agents/skills/local-verification/LocalVerification.tla": "71bc4b01b3f4a14164a426da7d7776fe6b092637586cfd56221057e74d103bf2",
+    ".agents/skills/local-verification/LocalVerification.cfg": "565eec7244b5a5d146bdf61011bfe63ba1282b7e7f2a5b52f2929a8605646732",
+    ".agents/skills/local-verification/broken.cfg": "75e95bd24edc563fe3e5726d0fd1fcdf4cbd7a9647a1bfe07d02d0243423a3b9",
+    ".agents/skills/local-verification/omit-models.cfg": "d15330692cf789c5f8b2f914989c5ea3b301b252247e3593c7d1d673042afd19",
+    ".agents/skills/local-verification/omit-runtime.cfg": "483e8ce5d7d5ac3bc04f8d2e20a437f5f797d035612eeaaa2cb7cd1b0b8e6338",
+    ".agents/skills/local-verification/chart.mmd": "4aed86ce0e75e22279d81062780a74f7f84b60b5c95998399cd955f8b109d675",
+    ".agents/skills/local-verification/view.mjs": "742f25478ec3eb4d17262129e0f59c34d9f4e588229b5e5dc5dffc487b421fab"
   }
 }

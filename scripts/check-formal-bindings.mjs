@@ -87,11 +87,21 @@ async function checkFeatureMap(skills, formalSkills) {
     featurePages,
     `${path}: feature IDs must match the journey pages`,
   );
-  for (const [name, feature] of features)
+  for (const [name, feature] of features) {
     if (!isIdList(feature?.workflows) || !isIdList(feature?.formalSkills))
       throw new Error(
         `${path}: ${name} requires distinct workflow and formal skill IDs`,
       );
+    if (
+      typeof feature.entryPoint !== "string" ||
+      !feature.entryPoint.startsWith("bin/academic-os ") ||
+      typeof feature.observation !== "string" ||
+      !feature.observation.trim()
+    )
+      throw new Error(
+        `${path}: ${name} requires an entry point and observation`,
+      );
+  }
 
   deepStrictEqual(
     features.flatMap(([, feature]) => feature.formalSkills).sort(),

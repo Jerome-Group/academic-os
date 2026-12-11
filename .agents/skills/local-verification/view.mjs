@@ -18,10 +18,10 @@ export function step(action, _from, to) {
   if (action === "Publish")
     return to.phase === "registered"
       ? "report success for current passing inputs"
-      : "refuse stale inputs or failed checks";
+      : "refuse stale, failed or incomplete evidence";
   return {
     Shift: "head or protected base moves",
-    Observe: "finish scan and repository checks",
+    Observe: "finish scan, model and runtime checks",
     Retry: "select a fresh candidate",
   }[action];
 }

@@ -15,28 +15,59 @@ Full retains up to 512 KiB per output stream per stage when a private log is req
 The same structured check result binds each retained output pair and its truncation flag by SHA-256.
 Local agents own product verification. Keep optional logs outside the repository and academic mounts.
 
-For the required `local-verification` status, run this repository's
-`scripts/verify-pr.py` from a trusted protected-main tools checkout. Point it at a
-separate clean checkout of the reviewed PR head containing the current protected base.
-The runner owns the credential scan, install, build, formal bindings and `fast` profile.
-Use a fresh private evidence directory on verified RAID0. The repository
-storage launcher checks the external volume before starting.
+## Protected pull-request verification
+
+Academic OS requires the `local-verification` GitHub App check on a current `main` base.
+Read the effective GitHub rules and match the context, integration ID and strict-base policy
+before publishing or merging.
 
 ```sh
-python3 "$AOS_TOOLS/scripts/verify-pr.py" PR_NUMBER \
-  --head FULL_HEAD --base FULL_BASE --checkout "$AOS_CANDIDATE" \
-  --evidence "$AOS_EVIDENCE" --publish
+gh api repos/Jerome-Group/academic-os/rules/branches/main \
+  --jq '.[] | select(.type == "required_status_checks") | .parameters'
 ```
 
-Set `AOS_TOOLS`, `AOS_CANDIDATE` and `AOS_EVIDENCE` to absolute external paths.
-Omit `--publish` for a dry run. The gate uses its repository-owned storage
-launcher. Use `--external-run` when this host requires a verified launcher path.
-The runner requires every expected child check and rechecks the clean
-candidate before publishing success. Keep the receipt and
-run additional profiles required by the changed subsystem. The
-[local verification journey](../../.agents/skills/verify/features/local-verification.md)
-includes failure controls. Its [formal skill](../../.agents/skills/local-verification/SKILL.md)
-owns publication bounds and source bindings.
+Prepare a clean, dedicated checkout of protected org main in `AOS_ORG` and a clean,
+dedicated Academic OS checkout in `AOS_BASE_CHECKOUT`. Check out the current protected
+Academic OS base and fetch the reviewed PR object without changing the checked-out base.
+Use full SHAs read from GitHub. The PR head must contain that base.
+
+```sh
+git -C "$AOS_BASE_CHECKOUT" fetch origin "refs/pull/$PR/head"
+test "$(git -C "$AOS_BASE_CHECKOUT" rev-parse HEAD)" = "$BASE_SHA"
+test "$(git -C "$AOS_BASE_CHECKOUT" rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+git -C "$AOS_BASE_CHECKOUT" merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
+```
+
+Use the [org controller setup](https://github.com/Jerome-Group/org/blob/main/.agents/skills/verify/features/verification-status.md#other-repositories-and-first-prs)
+for the offline Node archive and lockfile cache in `ORG_ACADEMIC_OS_INPUTS`. Set `JAVA` to
+the verified Java 21 executable and use the host's verified storage launcher in
+`AOS_EXTERNAL_RUN`. The project supplies the pinned TLC artifact. Keep `AOS_EVIDENCE`
+absolute, private, external and new. Run after independent review of the exact head. Inject
+the App's short-lived installation token as `GH_TOKEN` through the operator's private
+credential helper for the two controller calls. Keep the token out of arguments and logs.
+
+```sh
+"$AOS_EXTERNAL_RUN" "$AOS_ORG/bin/local-gate" run Jerome-Group/academic-os "$PR" \
+  --head "$HEAD_SHA" --base "$BASE_SHA" --reviewed-head "$HEAD_SHA" \
+  --app-id "$APP_ID" --target-checkout "$AOS_BASE_CHECKOUT" --output "$AOS_EVIDENCE"
+"$AOS_EXTERNAL_RUN" "$AOS_ORG/bin/local-gate" observe Jerome-Group/academic-os "$PR" \
+  --head "$HEAD_SHA" --base "$BASE_SHA" --app-id "$APP_ID" --proof "$AOS_EVIDENCE/proof.json"
+```
+
+Read back the proof's exact head, base, tree, selected subsystem IDs, check outcomes
+and retained log digests. A changed head or base requires fresh review and proof. For
+the explicit squash, use the authenticated owner session. Run the preflight first,
+then repeat with `--apply` after GitHub reports the PR ready and clean.
+
+```sh
+"$AOS_EXTERNAL_RUN" "$AOS_ORG/bin/org-agent" land academic-os "$PR" \
+  --head "$HEAD_SHA" --base "$BASE_SHA" --app-id "$APP_ID" \
+  --require local-verification --proof "$AOS_EVIDENCE/proof.json"
+```
+
+Compare the merged tree with the reviewed tree and confirm the squash parent is the
+verified base. Follow the [verification journey](../../.agents/skills/verify/features/local-verification.md)
+for local proof, failure controls and evidence limits.
 
 Before pull-request delivery, retain relevant local quality profiles and feature journeys through
 the [project verify skill](../../.agents/skills/verify/SKILL.md). `fast` checks formatting, lint,

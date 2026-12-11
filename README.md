@@ -43,13 +43,17 @@ Other platforms build the portable application and report native inventory as un
 npm ci
 npm run build
 bin/academic-os capabilities index --json
-node dist/src/cli.js capabilities health --json
-node dist/src/cli.js capabilities verify --workflow discovery --json
+bin/academic-os capabilities health --json
+bin/academic-os capabilities verify --workflow discovery --json
 npm run check
 ```
 
-`bin/academic-os schema` uses Python 3.11 or newer and lists the repository's v1 verification profile, subsystem
-journeys and formal proof commands. See the [verify skill](.agents/skills/verify/SKILL.md).
+The npm-linked `academic-os` command uses the same wrapper as `bin/academic-os`.
+Build from the release checkout before linking it and repeat the build when changing
+the selected release. See [local CLI installation](docs/machine-setup.md#local-cli-installation).
+
+`bin/academic-os schema` uses Python 3.11 or newer and lists the repository's v1 verification
+profile, subsystem journeys and formal proof commands. See the [verify skill](.agents/skills/verify/SKILL.md).
 
 The index maps features to supported actions, prerequisites, read/write effects, risk flags and
 tests. Health reports observed local readiness and names unavailable evidence. Workflow checks use

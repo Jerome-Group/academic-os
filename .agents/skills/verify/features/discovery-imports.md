@@ -50,7 +50,7 @@ Compare the single `capabilities verify` action with the full index entry. Retry
 with `--action capabilities` and require exit 2 with error code `invalid-arguments`.
 
 Require passed outcomes for verification and profile results. Help returns `indexed`; health returns `observed`.
-Discovery reports core and controls-publication checks separately under a shared 480-second
+Discovery reports core and controls-publication checks separately under a shared 900-second
 budget. A stage that cannot start within the budget reports a timeout with zero duration.
 Full grants each stage its own deadline and records every stage after a child timeout.
 Read both Discovery outcomes even when one fails. Use the

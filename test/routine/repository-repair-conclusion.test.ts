@@ -283,6 +283,7 @@ test("public controller refuses substituted publication ownership before any rem
         return { head: reviewedHead, reviewer, approved: true, findings: [] };
       },
       pullRequest: async () => conformanceReady(head, head),
+      landingProof: async () => "passed",
       merge: async () => conclusion.mergeCommit,
       merged: async () => true,
       rollout: async () => ({ postmergeVerified: true, rolledOut: true }),
@@ -516,6 +517,7 @@ for (const mode of ["no-op-comment", "lost-comment-response"])
       }),
       publish: async () => 43,
       pullRequest: async () => conformanceReady("candidate", "base"),
+      landingProof: async () => "passed",
       merge: async () => conclusion.mergeCommit,
       merged: async () => true,
       rollout: async () => ({ postmergeVerified: true, rolledOut: true }),

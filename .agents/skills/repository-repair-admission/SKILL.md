@@ -104,18 +104,22 @@ node --test dist/test/routine/repository-repair-protected-merge.test.js \
 
 The observer reads GitHub's active rules for this repository's protected `main`, with matching
 PR, base and head observations. Classic branch protection must be explicitly disabled.
-It binds the rules digest and requires successful exact-head
-checks or statuses for the observed contexts. GitHub App restrictions require verified
-check-run provenance. Unknown rules, unavailable or partial results, and moved authority
-retain the published repair for a later re-observation. The controller keeps the full local
-check and independent review gates. The provider still decides the protected squash merge.
+It binds the rules digest and requires successful exact-head checks for every
+configured hosted context, with check-run provenance where configured. A
+protected ruleset can have zero hosted checks. The controller runs the
+sandboxed portable repository proof and re-observes authority before squash.
+Failed proof, selected native cases, unknown rules, partial results and moved
+authority retain the published repair. The operator supplies any required native
+proof through the ordinary protected landing command. The provider still
+decides the protected squash merge.
 
 Run the model [ProtectedMergeAdmission.tla](ProtectedMergeAdmission.tla) with
 [protected-merge.cfg](protected-merge.cfg) and compare [its chart](protected-merge-chart.mmd).
-The two negative configurations must violate `MergeRequiresObservedPolicy` and
-`MergeRequiresRequiredChecks`. Replay each in compiled scratch by ignoring the policy
-reread or treating a missing check as successful. Require the drift and missing-check
-assertions to fail, then restore and rerun.
+The negative configurations separately violate `MergeRequiresObservedPolicy`,
+`MergeRequiresRequiredChecks` and `MergeRequiresLocalProof`. Compiled cases
+exercise a changed policy, missing or failed hosted contexts, zero contexts,
+failed local proof and native proof handoff. Replay the affected checks after
+restoring the normal gates.
 
 The model bounds one admission of a previously published repair and one observed discrepancy.
 It abstracts GitHub reads and merges. Compiled fixtures check fixed repository scope,

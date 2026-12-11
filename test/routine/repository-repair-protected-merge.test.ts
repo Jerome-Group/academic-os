@@ -159,6 +159,27 @@ test("a required hosted check run admits its exact protected head", async () => 
   );
 });
 
+test("protected squash with no hosted contexts observes exact head and base without status APIs", async () => {
+  const { gh, requestLog, values } = fixture();
+  const localRules = rules.slice(0, -1);
+  values[rulePath] = [[localRules], [localRules]];
+  const state = await observeProtectedRepairPullRequest(gh, number);
+  assert.ok(state);
+  assert.deepEqual(state.protection?.requiredChecks, []);
+  assert.equal(repositoryMergeReady(state, head, base), true);
+  assert.deepEqual(
+    requestLog.map((args) => args[1]),
+    [
+      "graphql",
+      `repos/${repo}/branches/main`,
+      rulePath,
+      rulePath,
+      "graphql",
+      `repos/${repo}/branches/main`,
+    ],
+  );
+});
+
 test("strict native local status admits only success on the current head", async (t) => {
   const context = "local-verification";
   for (const status of ["success", "pending", "failure"]) {
@@ -287,7 +308,7 @@ test("current checks require exact head, success, and the expected integration",
 test("unsupported, missing, loose and incomplete policies refuse", async (t) => {
   for (const [name, value] of [
     ["empty policy", [[]]],
-    ["no strict checks", [rules.slice(0, -1)]],
+    ["empty declared status rule", [[...rules.slice(0, -1), statusRule()]]],
     ["unknown rule", [[...rules, { type: "merge_queue" }]]],
     [
       "loose status checks",

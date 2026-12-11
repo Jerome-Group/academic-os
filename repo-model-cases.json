@@ -817,6 +817,11 @@
       "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
     },
     {
+      "config": ".agents/skills/repository-repair-admission/protected-merge-ignore-proof.cfg",
+      "expected": "MergeRequiresLocalProof",
+      "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
+    },
+    {
       "config": ".agents/skills/repository-repair-admission/protected-merge-ignore-rules.cfg",
       "expected": "MergeRequiresObservedPolicy",
       "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"

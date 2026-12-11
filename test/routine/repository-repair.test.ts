@@ -98,6 +98,7 @@ async function fixture() {
       return 2;
     },
     pullRequest: async () => state,
+    landingProof: async () => "passed",
     merge: async () => {
       calls.push("merge");
       return "a".repeat(40);
@@ -243,6 +244,58 @@ test("pending exact-head checks resume without another implementer", async () =>
     await f.close();
   }
 });
+test("scheduled repair requires current local proof even with no hosted contexts", async () => {
+  for (const outcome of [
+    "failed",
+    "native-review-required",
+    "passed",
+  ] as const) {
+    const f = await fixture();
+    try {
+      assert.ok(f.state.protection);
+      f.state.protection.requiredChecks = [];
+      f.state.checks = [];
+      f.ports.landingProof = async (candidate, head) => {
+        assert.equal(candidate.base, "base");
+        assert.equal(head, "candidate");
+        f.calls.push("landing-proof");
+        return outcome;
+      };
+      const result = await runRepositoryRepair(f.input);
+      assert.equal(result.outcome, outcome === "passed" ? "merged" : "blocked");
+      assert.equal(f.calls.includes("merge"), outcome === "passed");
+      assert.equal(
+        f.calls.indexOf("landing-proof") > f.calls.indexOf("publish"),
+        true,
+      );
+      if (outcome !== "passed")
+        assert.equal(
+          result.code,
+          outcome === "failed" ? "protected-local-proof-failed" : outcome,
+        );
+    } finally {
+      await f.close();
+    }
+  }
+});
+
+test("scheduled repair refuses a hosted rule change during the local proof", async () => {
+  const f = await fixture();
+  try {
+    assert.ok(f.state.protection);
+    const observed = f.state.protection;
+    f.ports.landingProof = async () => {
+      f.state.protection = { ...observed, rulesSha256: "changed" };
+      return "passed";
+    };
+    const result = await runRepositoryRepair(f.input);
+    assert.equal(result.code, "protected-merge-not-ready");
+    assert.equal(f.calls.includes("merge"), false);
+  } finally {
+    await f.close();
+  }
+});
+
 test("unavailable protection retains the exact published checkpoint for a read-only retry", async () => {
   const f = await fixture();
   try {
@@ -312,6 +365,14 @@ test("head/base/pending/unknown/thread failures refuse protected merge", () => {
   };
   assert.equal(repositoryMergeReady(good, "head", "base"), true);
   assert.equal(repositoryMergeReady(both, "head", "base"), true);
+  assert.equal(
+    repositoryMergeReady(
+      { ...good, protection: { ...protection, requiredChecks: [] } },
+      "head",
+      "base",
+    ),
+    true,
+  );
   for (const bad of [
     { ...good, head: "other" },
     { ...good, base: "moved" },
@@ -319,7 +380,6 @@ test("head/base/pending/unknown/thread failures refuse protected merge", () => {
     { ...good, unresolvedThreads: 1 },
     { ...good, protection: null },
     { ...good, protection: { ...protection, base: "moved" } },
-    { ...good, protection: { ...protection, requiredChecks: [] } },
     { ...good, checks: [] },
     { ...good, checks: [{ ...first, head: "other" }] },
     { ...good, checks: [{ ...first, state: "INCOMPLETE" as const }] },

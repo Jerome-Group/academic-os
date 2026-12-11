@@ -32,6 +32,7 @@ import {
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { FULL_CHECK_PROFILE_TIMEOUT_MS } from "../capabilities/checks.js";
+import { isRecord } from "../conformance/value-shape.js";
 import type {
   RepositoryCandidate,
   RepositoryCheckEvidence,
@@ -47,9 +48,10 @@ const sha = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const BOOTSTRAP_BUILD_TIMEOUT_MS = 480_000;
 const FULL_CHECK_SETTLEMENT_MS = 60_000;
+const LANDING_PROOF_TIMEOUT_MS = 25 * 60_000;
 
 export function renderRepositoryRepairPullRequest(issue: number): string {
-  return `Fix the reproduced repository verification failure with a meaningful synthetic regression.\n\nCloses #${issue}\n\nValidation: sandboxed exact-head local checks and two independent read-only reviews. Protected remote checks, postmerge verification and rollout remain separate gates.\n\n**#${issue} — Scheduled repository verification repair: 2 of 2 criteria delivered, nothing beyond the brief.**\n\nAssisted-by: GPT-6.1 Sol (medium)\nCo-authored-by: OpenAI Codex <noreply@openai.com>\n`;
+  return `Fix the reproduced repository verification failure with a meaningful synthetic regression.\n\nCloses #${issue}\n\nValidation: sandboxed exact-head local checks and two independent read-only reviews. Repository landing proof, applicable protected checks, postmerge verification and rollout remain separate gates.\n\n**#${issue} — Scheduled repository verification repair: 2 of 2 criteria delivered, nothing beyond the brief.**\n\nAssisted-by: GPT-6.1 Sol (medium)\nCo-authored-by: OpenAI Codex <noreply@openai.com>\n`;
 }
 
 export function createRepositoryRepairPorts(input: {
@@ -464,6 +466,71 @@ export function createRepositoryRepairPorts(input: {
       }
       return undefined;
     },
+    landingProof: async (candidate, head, evidence) => {
+      try {
+        const temporaryRoot = await repositoryFixtureRoot(
+          candidate.root,
+          candidate.fixtureRoot,
+        );
+        const output = join(temporaryRoot, `landing-${randomUUID()}`);
+        if ((await git(["rev-parse", "HEAD"], candidate.root)) !== head)
+          return "failed";
+        const tree = await git(["rev-parse", "HEAD^{tree}"], candidate.root);
+        const result = await runRepositoryProcess({
+          executable: input.codexPath,
+          args: repositorySandboxArguments(
+            candidate.root,
+            [
+              "bin/academic-os",
+              "repo-verify",
+              "--base",
+              candidate.base,
+              "--output",
+              output,
+            ],
+            temporaryRoot,
+          ),
+          cwd: candidate.root,
+          temporaryRoot,
+          fixtureUnixTransport: true,
+          log: join(evidence, "landing-proof.log"),
+          timeoutMs: LANDING_PROOF_TIMEOUT_MS,
+        });
+        const reportPath = join(output, "report.json");
+        if (result.code !== 0 || result.outputTruncated) return "failed";
+        const reportFile = await lstat(reportPath);
+        if (!reportFile.isFile() || reportFile.size > 1024 * 1024)
+          return "failed";
+        const bytes = await readFile(reportPath);
+        const report: unknown = JSON.parse(bytes.toString("utf8"));
+        if (
+          !isRecord(report) ||
+          report.mode !== "protected" ||
+          report.passed !== true ||
+          report.head !== head ||
+          report.base !== candidate.base ||
+          report.tree !== tree ||
+          !isRecord(report.host_runtime_required)
+        )
+          return "failed";
+        await writeFile(
+          join(evidence, "landing-proof.json"),
+          JSON.stringify({
+            head,
+            base: candidate.base,
+            tree,
+            output,
+            sha256: sha(bytes),
+          }),
+          { flag: "wx", mode: 0o600 },
+        );
+        return Object.keys(report.host_runtime_required).length > 0
+          ? "native-review-required"
+          : "passed";
+      } catch {
+        return "failed";
+      }
+    },
     merge: async (number, head) => {
       await gh([
         "pr",
@@ -520,7 +587,13 @@ export function createRepositoryRepairPorts(input: {
         candidate.fixtureRoot,
       );
       await git(["fetch", "origin", "main"]);
-      if ((await git(["rev-parse", "origin/main"])) !== merge)
+      if (
+        (await git(["rev-parse", "origin/main"])) !== merge ||
+        (await git(["rev-list", "--parents", "-n", "1", merge])) !==
+          `${merge} ${originalBase}` ||
+        (await git(["rev-parse", `${merge}^{tree}`])) !==
+          (await git(["rev-parse", "HEAD^{tree}"], candidate.root))
+      )
         return { postmergeVerified: false, rolledOut: false };
       const root = join(evidence, "merged-checkout");
       await git(["worktree", "add", "--detach", root, merge]);

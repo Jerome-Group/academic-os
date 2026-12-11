@@ -835,7 +835,12 @@
         ],
         "test/routine/repository-repair-protected-merge.test.ts": [
           "strict native local status admits only success on the current head",
+          "protected squash with no hosted contexts observes exact head and base without status APIs",
           "policy drift, exact base drift, remote head drift and unresolved conversations withhold merge"
+        ],
+        "test/routine/repository-repair.test.ts": [
+          "scheduled repair requires current local proof even with no hosted contexts",
+          "scheduled repair refuses a hosted rule change during the local proof"
         ]
       }
     },

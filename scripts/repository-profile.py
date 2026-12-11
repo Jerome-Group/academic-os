@@ -117,7 +117,7 @@ def verify(output, base):
               "passed": False, "checks": []}
     try:
         legacy_result = runpy.run_path(str(ROOT / "scripts/verify-pr.py"))["verify_result"]
-        with tempfile.TemporaryDirectory(dir=output, prefix="build-") as temporary:
+        with tempfile.TemporaryDirectory(dir=output, prefix=".build-") as temporary:
             workspace = Path(temporary)
             checkout = workspace / "checkout"
             scratch = workspace / "tmp"
@@ -150,8 +150,8 @@ def verify(output, base):
                 if not record["passed"]:
                     raise ValueError(f"{name} failed. Read {output / record['log']}")
                 require_candidate(checkout, head, tree, env)
-            require_candidate(ROOT, head, tree)
-            report["passed"] = True
+        require_candidate(ROOT, head, tree)
+        report["passed"] = True
     finally:
         with (output / "report.json").open("x") as stream:
             json.dump(report, stream, indent=2)

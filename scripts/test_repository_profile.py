@@ -36,7 +36,9 @@ class EvidenceTests(unittest.TestCase):
         source = "src/revision_property.py"
         probe = "scripts/test_revision_property.py"
         for name, data in {
-            "bin/academic-os": "# fixture entry point\n",
+            "bin/academic-os": (BINDING_CHECK.parent.parent / "bin/academic-os").read_text(),
+            "scripts/repository-profile.py": BINDING_CHECK.with_name("repository-profile.py").read_text(),
+            "package.json": '{"type":"module"}\n',
             f"{owner}/SKILL.md": "# Exact revision property\n",
             ".agents/skills/verify/SKILL.md": "# Fixture verification\n",
             ".agents/skills/verify/features/revision.md": "# Revision property\n",
@@ -53,6 +55,7 @@ class EvidenceTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(data)
+        (self.root / "bin/academic-os").chmod(0o700)
         self.write(f"{owner}/coverage.json", {"sourceHashes": {
             path: hashlib.sha256((self.root / path).read_bytes()).hexdigest()
             for path in (source, probe)
@@ -90,8 +93,10 @@ class EvidenceTests(unittest.TestCase):
     def test_stateless_property_runs_bound_cases_without_a_chart(self):
         source, area = self.stateless_fixture()
         self.write_property_policy(area)
+        admitted = subprocess.run(["bin/academic-os", "schema"], cwd=self.root,
+                                  capture_output=True, text=True, check=True, timeout=30)
+        policy = json.loads(admitted.stdout)
         with patch.dict(gate["profile"].__globals__, {"ROOT": self.root}):
-            policy = gate["profile"]()
             self.assertEqual(gate["model_cases"](policy, "revision-property"), [])
             result = subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
                                     capture_output=True, text=True, check=True, timeout=30)
@@ -122,9 +127,10 @@ class EvidenceTests(unittest.TestCase):
         self.write(formal["model"], "---- MODULE RevisionFlow ----\n====\n")
         self.write(formal["config"], "INIT Init\n")
         self.write_property_policy(area)
-        with patch.dict(gate["profile"].__globals__, {"ROOT": self.root}):
-            with self.assertRaisesRegex(ValueError, "needs a statechart for its important flow"):
-                gate["profile"]()
+        refused = subprocess.run(["bin/academic-os", "schema"], cwd=self.root,
+                                 capture_output=True, text=True, timeout=30)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("needs a statechart for its important flow", refused.stderr)
         result = subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 1)

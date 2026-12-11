@@ -37,12 +37,17 @@ The captured index supplies their current invocation and prerequisites.
 Preconditions: the parent skill's build and fresh doctor succeeded. Use synthetic importer roots, never an NTULearn live sync.
 
 ```sh
+bin/academic-os schema
+bin/academic-os capabilities index --action 'capabilities verify' --json
 node dist/src/cli.js --help > "$aos_proof/help.json"
 node dist/src/cli.js capabilities index --action "controls inspect-candidate" --json --log "$aos_proof/action.json"
 node dist/src/cli.js capabilities verify --workflow discovery --json --log "$aos_proof/discovery.json"
 node dist/src/cli.js capabilities verify --workflow imports --json --log "$aos_proof/imports.json"
 node dist/src/cli.js capabilities check --profile full --json --log "$aos_proof/full.json"
 ```
+
+Compare the single `capabilities verify` action with the full index entry. Retry
+with `--action capabilities` and require exit 2 with error code `invalid-arguments`.
 
 Require passed outcomes for verification and profile results. Help returns `indexed`; health returns `observed`.
 Discovery reports core and controls-publication checks separately under a shared 480-second

@@ -23,3 +23,20 @@ digests, and the published status identity. It establishes the executed baseline
 checks. Choose further subsystem profiles and live journeys for behavior changes.
 Use the [formal skill](../../local-verification/SKILL.md) for the model, source
 binding, failure and recovery transitions and deliberately broken control.
+
+## Schema v1 reports
+
+From a clean committed checkout on verified external storage, run
+`bin/academic-os repo-verify --output "$aos_report" --base "$base"`.
+Set `aos_report` to a new absolute directory outside the checkout.
+Require every check selected by `bin/academic-os schema` to pass with a log
+digest. Compare the report's head, base and tree with Git.
+The report runs the repository baseline and the compiled action lookup tests.
+The protected status uses the GitHub publication procedure above.
+
+Use Java 21 and run `bin/academic-os repo-models --output "$aos_models"` to
+check the models registered in `repo-schema.json`. Set `aos_models` to a new
+absolute evidence directory on verified external storage. Use `--subsystem ID`
+to select one skill. Inspect `results.json` and each model's log for its state
+count or named counterexample. Follow the skill for its runtime probes and
+additional scenarios.

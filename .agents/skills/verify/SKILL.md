@@ -55,6 +55,9 @@ After a failure, doctor again and use a fresh disposable fixture for retry; reta
 
 Read [the feature index](features/README.md), then drive the relevant feature file.
 The public commands own selection, isolation, timeout and structured outcomes.
+`bin/academic-os schema` lists the repository's schema v1 behavior commands and formal
+controls. Use [repository verification](features/local-verification.md) for proof v1
+reports and [action lookup](features/discovery-imports.md) for the first journey.
 
 ```sh
 node dist/src/cli.js capabilities verify --workflow discovery --json --log "$aos_proof/discovery.json"

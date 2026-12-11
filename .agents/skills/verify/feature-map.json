@@ -6,6 +6,8 @@
       "formalSkills": ["control-publication"]
     },
     "discovery-imports": {
+      "entryPoint": "bin/academic-os capabilities index --action 'capabilities verify' --json",
+      "observation": "One exact action matches the full index entry. Incomplete action IDs exit 2 with invalid-arguments.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",

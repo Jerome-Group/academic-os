@@ -42,11 +42,14 @@ Other platforms build the portable application and report native inventory as un
 ```sh
 npm ci
 npm run build
-node dist/src/cli.js capabilities index --json
+bin/academic-os capabilities index --json
 node dist/src/cli.js capabilities health --json
 node dist/src/cli.js capabilities verify --workflow discovery --json
 npm run check
 ```
+
+`bin/academic-os schema` lists the repository's v1 verification profile, subsystem
+journeys and formal proof commands. See the [verify skill](.agents/skills/verify/SKILL.md).
 
 The index maps features to supported actions, prerequisites, read/write effects, risk flags and
 tests. Health reports observed local readiness and names unavailable evidence. Workflow checks use

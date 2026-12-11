@@ -18,6 +18,7 @@
       "{base}"
     ]
   },
+  "supplemental_model_cases": "repo-model-cases.json",
   "subsystems": {
     "calendar-promotion": {
       "journey": ".agents/skills/verify/features/services.md",

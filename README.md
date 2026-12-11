@@ -5,7 +5,7 @@ named, how the work in them is tracked, and what the semester's calendar and the
 fed from. It is
 public because the system is worth copying and costs nothing to share — but it holds only the
 system. The coursework it organises lives elsewhere and never enters this repository
-(see [the publication boundary](AGENTS.md#plan-change-and-land)).
+(see [the publication boundary](AGENTS.md#academic-files-and-publication)).
 
 A [Jerome-Group](https://github.com/Jerome-Group) repository. Start with the
 [operator guide](docs/operator-guide.md) for supported workflows or the
@@ -43,13 +43,20 @@ Other platforms build the portable application and report native inventory as un
 npm ci
 npm run build
 bin/academic-os capabilities index --json
-node dist/src/cli.js capabilities health --json
-node dist/src/cli.js capabilities verify --workflow discovery --json
+bin/academic-os capabilities health --json
+bin/academic-os capabilities verify --workflow discovery --json
 npm run check
 ```
 
-`bin/academic-os schema` uses Python 3.11 or newer and lists the repository's v1 verification profile, subsystem
-journeys and formal proof commands. See the [verify skill](.agents/skills/verify/SKILL.md).
+The npm-linked `academic-os` command uses the same wrapper as `bin/academic-os`.
+Build from the release checkout before linking it and repeat the build when changing
+the selected release. See [local CLI installation](docs/machine-setup.md#local-cli-installation).
+
+`bin/academic-os schema` uses Python 3.11 or newer and lists the repository's v1 verification
+profile, subsystem journeys and formal proof commands. The
+[repo-local delivery procedure](docs/agents/capabilities.md) runs the protected template
+guard, verifies exact PR evidence and preflights the GitHub squash. See the
+[verify skill](.agents/skills/verify/SKILL.md) for product journeys.
 
 The index maps features to supported actions, prerequisites, read/write effects, risk flags and
 tests. Health reports observed local readiness and names unavailable evidence. Workflow checks use
@@ -221,7 +228,7 @@ node dist/src/cli.js calendar setup --config academic-os.config.json
 The primary calendar is bound as Academic and is never created or renamed. Existing Commitments
 and Routine calendars are reused. Add `--apply` only when the report previews missing secondary
 calendars; rerunning setup reuses the resulting exact IDs. Add `--json` for the versioned report.
-Install the daily private macOS Refresh from the [operator guide](docs/operator-guide.md#install-the-daily-local-refresh-macos).
+Install the periodic private macOS Refresh from the [operator guide](docs/operator-guide.md#install-periodic-local-state-refresh-macos).
 
 ## What it is for
 

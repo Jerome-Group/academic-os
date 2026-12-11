@@ -103,6 +103,11 @@ export interface RepositoryRepairPorts {
     head: string;
   }): Promise<number>;
   pullRequest(number: number): Promise<RepositoryPullRequestState | undefined>;
+  landingProof(
+    candidate: RepositoryCandidate,
+    head: string,
+    evidence: string,
+  ): Promise<"passed" | "failed" | "native-review-required">;
   merge(number: number, head: string): Promise<string>;
   merged(number: number, head: string, merge: string): Promise<boolean>;
   conclude(input: {

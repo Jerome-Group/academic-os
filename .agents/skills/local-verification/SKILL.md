@@ -1,31 +1,36 @@
 ---
 name: local-verification
-description: Verify Academic OS PR verification when changing its local runner, child checks or GitHub status publication.
+description: Verify Academic OS PR proof selection, protected template integrity, and local delivery evidence.
 ---
 
-# Repository verification status
+# Repository verification and protected squash
 
-Run `scripts/verify-pr.py` through the
-[delivery journey](../verify/features/local-verification.md). The runner owns
-Academic OS checks and result validation. Its vendored GitHub utility validates
-candidate coordinates and reports the required `local-verification` context.
+Run the [protected delivery journey](../verify/features/local-verification.md).
+The repository selects and executes the protected template check, compiled
+runtime cases and TLC. Its squash preflight rechecks local proof logs and
+current GitHub coordinates. When the portable report names host cases, compare
+the exact host case list and revision before admission.
 
-A credential finding, failed or incomplete project gate, or changed PR coordinate
-must refuse success. Run `node scripts/check-formal-bindings.mjs` and
-`python3 -B scripts/test_verify_pr.py` before the real PR journey.
+Run `PYTHONPATH=scripts python3 -B -m unittest scripts/test_repository_profile.py`.
+Require refusal for stale coordinates, omitted owners or cases, failed and
+skipped runtime checks, incomplete quality results, and the wrong invariant.
+Run the actual template guard on a disposable candidate with shared text
+changed or the common engineering guide removed. Require both refusals.
+Restore the shared files, change only a designated local section, and require
+a pass.
 
-The model covers one attempt, a monotone head or base move, scan and gate pass
-bits and a fresh retry. `Start` maps to candidate validation and pending status
-or refusal before the first check,
-`Observe` to the child commands and complete-report validation, and `Publish`
-to the final candidate check and status write. Run `LocalVerification.tla`
-with `LocalVerification.cfg`, then `broken.cfg` in distinct private metadata
-directories. Use Java 21, a verified TLC jar, `-XX:-UsePerfData` and an external
-`-Djava.io.tmpdir`. The broken control must violate `FreshCleanPass`.
-Use `view.mjs` and [the chart](chart.mmd) to read user-visible transitions.
+Run `bin/academic-os repo-models --subsystem local-verification --output "$aos_models"`
+in owned private external scratch. The normal config must satisfy
+`FreshCleanPass`, `CompleteModels`, `CompleteRuntime` and `CompleteTemplate`.
+Require `broken.cfg`, `omit-models.cfg`, `omit-runtime.cfg` and
+`omit-template.cfg` to violate those respective invariants. Render `view.mjs`
+against the normal config and compare the [chart](chart.mmd).
 
-The model describes the last read before publication. A later remote move leaves
-the result attached to the old head. GitHub enforces strict base freshness.
-Authenticated operator authority and locally reviewed tools are assumptions.
-Model checks and fixture controls require separate live status and branch-rule
-readback. Update the binding, chart and journey when the runner changes.
+The model covers one attempt, an intervening head or base change, ordinary
+check results, template, model and runtime evidence admission, and a retry.
+`Start` maps to candidate admission, `Observe` to the repository checks and
+evidence readers, and `Admit` to the repo-local protected squash preflight.
+The proof assumes custody of the local checkout and evidence. GitHub checks
+the reviewed head at squash. The merged parent and tree readback detects
+a base race at the network boundary. Refresh [coverage.json](coverage.json)
+after changing covered sources.

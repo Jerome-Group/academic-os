@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "academic-os": "dist/src/cli.js"
+    "academic-os": "bin/academic-os"
   },
   "scripts": {
     "build": "node scripts/check-control-publication-imports.mjs && node scripts/clean-build-output.mjs && tsc && node scripts/build-native-inventory.mjs && node scripts/build-control-publication-native.mjs && node scripts/build-module-verification-release.mjs && node scripts/build-control-publication-release.mjs",

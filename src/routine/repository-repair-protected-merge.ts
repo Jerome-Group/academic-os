@@ -66,15 +66,18 @@ export async function observeProtectedRepairPullRequest(
   if (protectedBase !== before.base) return undefined;
   const effectiveRules = await pages(activeRulesApi);
   const requiredChecks = parseEffectiveRules(effectiveRules);
-  const ref = `${repositoryApi}/commits/${before.head}`;
-  const runs = await pages(`${ref}/check-runs?filter=latest&per_page=100`);
-  const statuses = await pages(`${ref}/status?per_page=100`);
-  const checks = [
-    ...readCheckRows(runs, "check_runs", before.head).map(parseCheckRun),
-    ...readCheckRows(statuses, "statuses", before.head).map((row) =>
-      parseCommitStatus(row, before.head),
-    ),
-  ];
+  const checks: RepositoryHostedCheck[] = [];
+  if (requiredChecks.length > 0) {
+    const ref = `${repositoryApi}/commits/${before.head}`;
+    const runs = await pages(`${ref}/check-runs?filter=latest&per_page=100`);
+    const statuses = await pages(`${ref}/status?per_page=100`);
+    checks.push(
+      ...readCheckRows(runs, "check_runs", before.head).map(parseCheckRun),
+      ...readCheckRows(statuses, "statuses", before.head).map((row) =>
+        parseCommitStatus(row, before.head),
+      ),
+    );
+  }
 
   const rulesSha256 = digest(effectiveRules);
   if (digest(await pages(activeRulesApi)) !== rulesSha256) return undefined;
@@ -226,8 +229,7 @@ function parseEffectiveRules(value: unknown): RepositoryRequiredCheck[] {
         throw invalidObservation();
     }
   }
-  if (!protectedPullRequest || required.size === 0 || required.size > 100)
-    throw invalidObservation();
+  if (!protectedPullRequest || required.size > 100) throw invalidObservation();
   return [...required.values()];
 }
 

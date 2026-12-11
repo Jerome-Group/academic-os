@@ -5,7 +5,7 @@ export function state({ phase }) {
     new: "Candidate selected",
     running: "Repository checks running",
     observed: "Results checked",
-    registered: "Success reported",
+    admitted: "Reviewed squash admitted",
     refused: "Verification refused",
   }[phase];
 }
@@ -15,13 +15,13 @@ export function step(action, _from, to) {
     return to.phase === "running"
       ? "verify candidate and start"
       : "refuse stale inputs before checks";
-  if (action === "Publish")
-    return to.phase === "registered"
-      ? "report success for current passing inputs"
-      : "refuse stale inputs or failed checks";
+  if (action === "Admit")
+    return to.phase === "admitted"
+      ? "admit current template and passing proofs"
+      : "refuse stale, failed or incomplete evidence";
   return {
     Shift: "head or protected base moves",
-    Observe: "finish scan and repository checks",
+    Observe: "finish template, scan, model and runtime checks",
     Retry: "select a fresh candidate",
   }[action];
 }

@@ -18,7 +18,7 @@
     "src/migration/canonical-definition-preview.ts": "b5f238c2ecf4284e29fb254df4ee6246165416af",
     "src/migration/historical-controller-projection.ts": "bfad88ac26894a05c7450c803d36d0fee8bc17d2",
     "test/migration/historical-controller-projection-cli.test.ts": "ac0dade3f14ef1b45dfd0d743493dc97606aa652",
-    "src/capabilities/catalog.ts": "22b911d776a1771e7e8d9e4d53396c4489e39d1b",
+    "src/capabilities/catalog.ts": "c7152e7f2017a454dac8c54359febfa99b723b12",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/commands/migration-plan-native-artifacts-command.ts": "d940f35a2c691e7e7c3a7475a0ae5285e1d31b0e",
     "src/conformance/control-paths.ts": "d8ef611d8c4bf757a579ff9b2b4adbc5e36a4cbd",

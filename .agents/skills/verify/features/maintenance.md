@@ -85,6 +85,11 @@ The fixture starts the compiled runner under a fresh minimal scheduler environme
 It runs real `npm ci`, `npm run`, bare `node` and a bare executable outside Node's directory, whose path contains spaces and `&`.
 It checks the selected Node executable, custom command output, an unrelated inherited variable and a completed private launcher receipt.
 
+For authorized Module recovery, select the morning action's explicit retention, Module-only scope
+and paired model/effort options from the index. Retention preserves existing artifacts; scoped
+settings belong to that invocation. Verify every Module's session and journal before resolving a
+maintenance failure. A refusal or parked decision remains visible even after successful execution.
+
 ## Gotchas
 
 Repository-repair checkout fixtures use a real isolated Git remote. A fresh repair on a

@@ -30,7 +30,17 @@ import {
 const root = resolve(import.meta.dirname, "..");
 const cli = join(root, "bin/academic-os");
 
-function checkModel({ java, jar, scratch, model, config, expected, log }) {
+function checkModel({
+  java,
+  jar,
+  scratch,
+  model,
+  config,
+  expected,
+  failure_kind,
+  trace_excludes,
+  log,
+}) {
   const modelCopy = join(scratch, basename(model));
   copyFileSync(join(root, model), modelCopy);
   const args = [
@@ -67,8 +77,8 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
   const passed = expected
     ? expected === "deadlock"
       ? result.status === 11 && text.includes("Deadlock reached")
-      : result.status === 12 &&
-        text.includes(`Invariant ${expected} is violated`)
+      : result.status === (failure_kind === "Action property" ? 13 : 12) &&
+        text.includes(`${failure_kind ?? "Invariant"} ${expected} is violated`)
     : result.status === 0 &&
       text.includes("Model checking completed. No error has been found.") &&
       /[1-9]\d* distinct states found/u.test(text);
@@ -76,7 +86,11 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
     model,
     config,
     expected,
-    passed,
+    ...(failure_kind === undefined ? {} : { failure_kind }),
+    ...(trace_excludes === undefined ? {} : { trace_excludes }),
+    passed:
+      passed &&
+      (trace_excludes === undefined || !text.includes(`<${trace_excludes}(`)),
     exit: result.status,
     error: result.error?.message,
     seconds,
@@ -87,7 +101,11 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
 
 async function main() {
   const { values } = parseArgs({
-    options: { output: { type: "string" }, subsystem: { type: "string" } },
+    options: {
+      output: { type: "string" },
+      subsystem: { type: "string", multiple: true },
+      base: { type: "string" },
+    },
   });
   assert.ok(
     values.output && isAbsolute(values.output),
@@ -105,10 +123,11 @@ async function main() {
   const profile = JSON.parse(
     execFileSync(cli, ["schema"], { encoding: "utf8" }),
   );
+  const subsystemIds = values.subsystem ?? Object.keys(profile.subsystems);
   assert.ok(
-    values.subsystem === undefined ||
-      Object.hasOwn(profile.subsystems, values.subsystem),
-    "Select a subsystem listed in the schema",
+    new Set(subsystemIds).size === subsystemIds.length &&
+      subsystemIds.every((id) => Object.hasOwn(profile.subsystems, id)),
+    "Select distinct subsystems listed in the schema",
   );
   execFileSync(process.execPath, ["scripts/check-formal-bindings.mjs"], {
     cwd: root,
@@ -117,6 +136,24 @@ async function main() {
     cwd: root,
     encoding: "utf8",
   }).trim();
+  const tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
+  if (values.base !== undefined) {
+    assert.match(
+      values.base,
+      /^[a-f0-9]{40}$/u,
+      "Use a full lowercase base SHA",
+    );
+    execFileSync(
+      "git",
+      ["merge-base", "--is-ancestor", values.base, revision],
+      {
+        cwd: root,
+      },
+    );
+  }
   const status = execFileSync(
     "git",
     ["status", "--porcelain", "--untracked-files=all"],
@@ -128,40 +165,45 @@ async function main() {
   const scratch = mkdtempSync(join(output, "scratch-"));
   const results = {
     revision,
+    tree,
+    base: values.base ?? null,
     schema_version: profile.schema_version,
     proof_version: profile.proof_version,
     checks: {},
   };
   let jar;
   try {
-    const env = tlcJavaEnvironment(scratch);
-    const version = spawnSync(
-      java,
-      [`-Djava.io.tmpdir=${scratch}`, "-XX:-UsePerfData", "-version"],
-      { encoding: "utf8", env, timeout: 30_000 },
+    const propertyOwners = subsystemIds.filter(
+      (name) => profile.subsystems[name].formal.kind === "stateless",
     );
-    assert.ok(
-      version.status === 0 && /version "21[."]/u.test(version.stderr),
-      "Model verification requires Java 21",
-    );
-    ({ jar } = await preparePinnedTlc({
-      evidence: scratch,
-      overrideJar: process.env.TLA2TOOLS_JAR,
-    }));
-    for (const [name, area] of Object.entries(profile.subsystems)) {
-      if (values.subsystem !== undefined && values.subsystem !== name) continue;
-      const {
-        model,
-        config,
-        controls,
-        control_expectations: rules,
-      } = area.formal;
+    if (propertyOwners.length > 0)
+      results.property_only_owners = propertyOwners;
+    if (propertyOwners.length < subsystemIds.length) {
+      const env = tlcJavaEnvironment(scratch);
+      const version = spawnSync(
+        java,
+        [`-Djava.io.tmpdir=${scratch}`, "-XX:-UsePerfData", "-version"],
+        { encoding: "utf8", env, timeout: 30_000 },
+      );
+      assert.ok(
+        version.status === 0 && /version "21[."]/u.test(version.stderr),
+        "Model verification requires Java 21",
+      );
+      ({ jar } = await preparePinnedTlc({
+        evidence: scratch,
+        overrideJar: process.env.TLA2TOOLS_JAR,
+      }));
+    }
+    for (const name of subsystemIds) {
+      const { formal } = profile.subsystems[name];
+      results.checks[name] = [];
+      if (formal.kind === "stateless") continue;
+      const { model, config, controls, control_expectations: rules } = formal;
       const primary = [config, ...controls].map((current) => ({
         model,
         config: current,
         expected: rules[current] ?? null,
       }));
-      results.checks[name] = [];
       for (const item of [
         ...primary,
         ...(profile.supplemental_cases[name] ?? []),
@@ -191,9 +233,11 @@ async function main() {
     if (jar) chmodSync(dirname(jar), 0o700);
     rmSync(scratch, { recursive: true, force: true });
   }
-  const passed = Object.values(results.checks)
-    .flat()
-    .every((check) => check.passed);
+  const passed =
+    Object.values(results.checks)
+      .flat()
+      .every((check) => check.passed) &&
+    Object.keys(results.checks).length === subsystemIds.length;
   process.stdout.write(`${join(output, "results.json")}\n`);
   return passed ? 0 : 1;
 }

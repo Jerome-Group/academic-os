@@ -1,9 +1,18 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
-case "${1:-}" in
-  schema|repo-verify) exec python3 -B "$root/scripts/repository-profile.py" "$@" ;;
-  repo-models) shift; exec node "$root/scripts/check-repository-models.mjs" "$@" ;;
-  *) exec node "$root/dist/src/cli.js" "$@" ;;
-esac
+const [command, ...args] = process.argv.slice(2);
+const script = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+
+if (command === "schema" || command === "repo-verify" || command === "repo-models") {
+  const argv = command === "repo-models"
+    ? [process.execPath, script("scripts/check-repository-models.mjs"), ...args]
+    : ["python3", "-B", script("scripts/repository-profile.py"), command, ...args];
+  const [executable, ...arguments_] = argv;
+  const result = spawnSync(executable, arguments_, { stdio: "inherit" });
+  if (result.error) process.stderr.write(`${result.error.message}\n`);
+  process.exitCode = result.status ?? 1;
+} else {
+  await import("../dist/src/cli.js");
+}

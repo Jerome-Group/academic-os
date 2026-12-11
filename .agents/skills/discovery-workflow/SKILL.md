@@ -5,7 +5,7 @@ description: Verify changes to Discovery stages, process bounds, aggregate resul
 
 # Discovery workflow
 
-Run Discovery's core and publication stages in sequence under one 480-second budget.
+Run Discovery's core and publication stages in sequence under one 1,500-second budget.
 The workflow passes only when both checks pass. Record a timeout for any stage the budget
 prevents from starting.
 
@@ -20,9 +20,12 @@ node --test --test-name-pattern 'reports every Discovery stage' dist/test/capabi
 
 Require both receipts after either staged failure, exit 1, private diagnostics, one visit per
 selected fixture, and settled worker PIDs. The controlled clock must give publication only
-120 seconds after 360 seconds of core time. After 480 seconds of core time, require no
+120 seconds after 1,380 seconds of core time. After 1,500 seconds of core time, require no
 publication visit and a zero-duration timeout receipt. Require both receipts and exit 0
-after restoration. For the full journey, require passed core and publication checks.
+after restoration. Inject a publication suite teardown failure after its test passes.
+Require a failed publication receipt, exit 1 and the private hook diagnostic. An
+expected TODO still allows the restored workflow to pass. For the full journey,
+require passed core and publication checks.
 
 Run [DiscoveryWorkflow.tla](DiscoveryWorkflow.tla) with [normal.cfg](normal.cfg) in owned
 external scratch. Use Java 21 and the pinned TLC artifact from [seed ownership](../seed-ownership/SKILL.md).
@@ -37,7 +40,7 @@ Run [allow-expired-start.cfg](allow-expired-start.cfg). Require `BudgetAdmission
 to fail when publication starts after core exhausts the shared budget.
 In a scratch compilation, change the aggregate from every check passing to only
 the last check passing. Require the compiled regression to fail on the core failure.
-Separately give each Discovery stage a fresh 480-second timeout. Require the regression
+Separately give each Discovery stage a fresh 1,500-second timeout. Require the regression
 to fail when publication's scheduled timeout exceeds the remaining budget.
 Restore the source, rebuild, and rerun the regression and normal model.
 

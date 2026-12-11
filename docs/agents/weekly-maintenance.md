@@ -132,11 +132,21 @@ changes require ordinary reviewed repository work. Model output supplies a candi
 owns issues, commits, publication, exact-head checks and protected squash merge. Branch protection,
 fresh base, resolved review findings and threads, and every required check remain merge gates.
 The controller reads the effective rules for the exact protected `Jerome-Group/academic-os`
-main and candidate base. Require classic branch protection to be explicitly disabled.
-Require strict hosted checks, squash and conversation resolution. Verify each required context against the exact candidate head,
-including any configured GitHub App. Unavailable, partial, changed or unsupported policy
-retains the published repair for later observation. Keep full local checks and independent
-reviews alongside this hosted gate.
+main and candidate base. Require classic branch protection to be explicitly disabled
+and require protected squash and conversation resolution. When the rules declare
+hosted checks, require strict policy and successful exact-head checks from each
+configured source. A protected ruleset may declare zero hosted contexts.
+Unavailable, partial, changed or unsupported policy retains the published repair
+for later observation.
+
+The controller runs the same portable `repo-verify` entry point in the existing
+sandbox before automatic squash. Supply Java 21, a populated external npm cache,
+and the pinned offline `GITLEAKS` executable in its environment as described in
+[capability evidence](capabilities.md#protected-pull-request-verification).
+The controller rechecks protection and the exact revisions after the proof.
+When the proof selects native host cases, the controller retains the published
+PR for the operator to run host verification and the explicit landing command.
+Full scheduled diagnostics and two independent reviews still run before publication.
 
 Changed code and checks execute under the installed Codex sandbox with network disabled and temp
 variables rooted in an exclusive private fixture area alongside the checkout. Exact grants cover

@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
 import {
+  type Capability,
   capabilityIndex,
   cliCapabilities,
 } from "../../src/capabilities/catalog.js";
@@ -92,6 +93,39 @@ it("discovers commands, prerequisites, effects and feature verification without 
     JSON.parse((await runCli("--help")).stdout).actions,
     index.actions,
   );
+});
+
+it("discovers all repository wrapper commands through help and exact lookup", () => {
+  const invoke = (...arguments_: string[]) => {
+    const result = spawnSync("bin/academic-os", arguments_, {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const help: { actions: Capability[] } = JSON.parse(invoke("--help"));
+  const schema: { expected_checks: string[] } = JSON.parse(invoke("schema"));
+  assert.ok(schema.expected_checks.includes("fast"));
+  for (const id of ["schema", "repo-verify", "repo-models"]) {
+    const entry = help.actions.find((action) => action.id === id);
+    assert.ok(entry, id);
+    assert.match(
+      entry.invocation,
+      new RegExp(`^bin/academic-os ${id}( |$)`, "u"),
+    );
+    if (id === "repo-verify") {
+      assert.ok(entry.options?.["--land"]);
+      assert.ok(entry.riskFlags.includes("external-write"));
+      assert.ok(
+        entry.writes.some((effect) => effect.includes("--land --apply")),
+      );
+    }
+    const focused = JSON.parse(
+      invoke("capabilities", "index", "--action", id, "--json"),
+    );
+    assert.deepEqual(focused.actions, [entry]);
+  }
+  assert.match(invoke("repo-verify", "--help"), /--base/u);
 });
 
 it("reports complete capability usage with executable workflow names", async () => {

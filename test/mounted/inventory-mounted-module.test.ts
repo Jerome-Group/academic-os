@@ -97,7 +97,6 @@ async function metadataSnapshot(
 describe("inventoryMountedModule", () => {
   it("inventories a child tree larger than the function argument limit", async () => {
     await promisify(execFile)(process.execPath, [
-      "--experimental-test-module-mocks",
       fileURLToPath(new URL("./large-inventory-fixture.js", import.meta.url)),
     ]);
   });

@@ -83,6 +83,12 @@ for (const [name, config, spec, broken] of [
     "MergeRequiresRequiredChecks",
   ],
   [
+    "protected-merge-ignore-proof",
+    "protected-merge-ignore-proof.cfg",
+    "ProtectedMergeAdmission.tla",
+    "MergeRequiresLocalProof",
+  ],
+  [
     "protected-merge-restored",
     "protected-merge.cfg",
     "ProtectedMergeAdmission.tla",

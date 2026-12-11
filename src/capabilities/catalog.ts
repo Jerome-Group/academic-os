@@ -193,6 +193,97 @@ const moduleVerificationRunEffects = [
 
 export const cliCapabilities: Capability[] = [
   {
+    id: "schema",
+    surface: "cli",
+    invocation: "bin/academic-os schema",
+    usage: ["bin/academic-os schema"],
+    prerequisites: [
+      "Node >=24 and Python >=3.11",
+      "Academic OS source checkout",
+    ],
+    reads: ["repository schema, feature map and formal case inventory"],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "scripts/repository-profile.py",
+    tests: ["test/capabilities/capabilities.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Returns the resolved repository profile and required check names as JSON.",
+  },
+  {
+    id: "repo-verify",
+    surface: "cli",
+    invocation:
+      "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
+    usage: [
+      "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
+    ],
+    prerequisites: [
+      "clean committed checkout containing the supplied base",
+      "verified external storage, Python >=3.11, Node >=24 and Java 21",
+    ],
+    options: {
+      "--host-runtime":
+        "Execute the selected native cases on an ordinary host.",
+      "--land":
+        "Verify exact local and selected host reports before the protected squash.",
+      "--template-tree":
+        "Use the independently reviewed starter tree for adoption or an approved baseline update.",
+      "--pull-request":
+        "Select the reviewed GitHub PR for the squash preflight.",
+      "--reviewed-head": "Bind the squash to the independently reviewed head.",
+      "--local-report":
+        "Read the passing portable report and its retained check logs.",
+      "--host-report":
+        "Read the passing native report when the portable report requires it.",
+    },
+    reads: [
+      "exact candidate tree, protected base and repository proof policy",
+      "current GitHub rules and revision-bound evidence for --land",
+    ],
+    writes: [
+      "private check logs and report.json",
+      "protected GitHub squash commit with --land --apply",
+    ],
+    riskFlags: [
+      "writes-private-evidence",
+      "external-write",
+      "requires-target-authorization",
+    ],
+    preview: "Verification and --land without --apply are read-only on GitHub.",
+    implementation: "scripts/repository-profile.py",
+    tests: ["test/capabilities/capabilities.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Writes the candidate proof report and exits nonzero on failed or incomplete checks.",
+  },
+  {
+    id: "repo-models",
+    surface: "cli",
+    invocation:
+      "bin/academic-os repo-models --output <fresh-private-directory> [--subsystem <id>]",
+    usage: [
+      "bin/academic-os repo-models --output <fresh-private-directory> [--subsystem <id>]",
+    ],
+    prerequisites: [
+      "clean committed checkout",
+      "verified external storage, Node >=24, Python >=3.11 and Java 21",
+    ],
+    reads: ["registered model configurations and pinned TLC"],
+    writes: ["private model logs and results.json"],
+    riskFlags: ["writes-private-evidence"],
+    preview: null,
+    implementation: "scripts/check-repository-models.mjs",
+    tests: ["test/capabilities/capabilities.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Runs normal and expected-failure configurations and records observed exits and log digests.",
+  },
+  {
     id: "module verification kit drive",
     surface: "script",
     invocation:

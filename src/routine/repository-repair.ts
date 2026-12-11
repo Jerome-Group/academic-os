@@ -175,27 +175,44 @@ export async function runRepositoryRepair(input: {
     repairHead: string,
     reviews: RepositoryReview[],
   ): Promise<RepositoryRepairReport> {
-    const remote = await ports.pullRequest(pr);
-    if (
-      remote === undefined ||
-      !repositoryMergeReady(remote, repairHead, base)
-    ) {
+    const retain = async (
+      code: string,
+      remote: RepositoryPullRequestState | undefined,
+    ) => {
       await stage("publish-intent-resumed", { reviews });
       await stage("awaiting-checks", {
-        code: "protected-merge-not-ready",
+        code,
         reviews,
         protection: remote?.protection ?? null,
         checks: remote?.checks ?? [],
       });
       terminal = true;
       return result("blocked", {
-        code: "protected-merge-not-ready",
+        code,
         fingerprint: failureFingerprint,
         issue: repairIssue,
         pullRequest: pr,
         head: repairHead,
         evidence,
       });
+    };
+    const observed = await ports.pullRequest(pr);
+    if (!observed || !repositoryMergeReady(observed, repairHead, base))
+      return retain("protected-merge-not-ready", observed);
+    const rulesSha256 = observed.protection?.rulesSha256;
+    const proof = await ports.landingProof(candidate, repairHead, evidence);
+    if (proof !== "passed")
+      return retain(
+        proof === "failed" ? "protected-local-proof-failed" : proof,
+        observed,
+      );
+    const remote = await ports.pullRequest(pr);
+    if (
+      !remote ||
+      !repositoryMergeReady(remote, repairHead, base) ||
+      remote.protection?.rulesSha256 !== rulesSha256
+    ) {
+      return retain("protected-merge-not-ready", remote);
     }
     await stage("merge-intent", {
       head: repairHead,
@@ -537,7 +554,6 @@ export function repositoryMergeReady(
     remote.base === base &&
     protection !== null &&
     protection.base === base &&
-    protection.requiredChecks.length > 0 &&
     protection.requiredChecks.every((required) => {
       const matching = remote.checks.filter(
         (check) =>

@@ -197,7 +197,7 @@ describe("same-process publication native boundary", {
     const interval = ok(native.beginIntervalUnderHeldGate(anchor));
     fixture = { root, native, anchor, interval, handles: [], addon };
   });
-  after((context) => {
+  after(() => {
     if (fixture === undefined) return;
     fixture.native.setFixtureCheckpoint(undefined);
     ok(fixture.native.expireAndDrain(fixture.interval));
@@ -223,7 +223,7 @@ describe("same-process publication native boundary", {
         2,
       ),
     );
-    context.diagnostic(`Retained native fixture ${fixture.root}`);
+    console.info(`Retained native fixture ${fixture.root}`);
   });
   it("resolves the actual account under changed HOME/XDG/cwd without publisher writes", () => {
     const addon = resolve(
@@ -1026,24 +1026,19 @@ describe("same-process publication native boundary", {
     );
     exclusions();
   });
-  it("rejects foreign ACL grants despite 0700 and accepts safe deny entries", () => {
+  it("rejects foreign ACL grants despite 0700 and accepts safe deny entries", (context) => {
     const denied = directory("safe-deny"),
       granted = directory("foreign-allow");
-    execFileSync("chmod", [
-      "+a",
-      "everyone deny delete",
-      join(f().root, "anchor/safe-deny"),
-    ]);
+    const deniedPath = join(f().root, "anchor/safe-deny");
+    const grantedPath = join(f().root, "anchor/foreign-allow");
+    const denial = "everyone deny delete";
+    const grant = "everyone allow read";
+    execFileSync("chmod", ["+a", denial, deniedPath]);
+    context.after(() => execFileSync("chmod", ["-a", denial, deniedPath]));
     assert.equal(ok(f().native.observe(denied)).metadata.mode, 0o700);
-    execFileSync("chmod", [
-      "+a",
-      "everyone allow read",
-      join(f().root, "anchor/foreign-allow"),
-    ]);
-    assert.equal(
-      lstatSync(join(f().root, "anchor/foreign-allow")).mode & 0o777,
-      0o700,
-    );
+    execFileSync("chmod", ["+a", grant, grantedPath]);
+    context.after(() => execFileSync("chmod", ["-a", grant, grantedPath]));
+    assert.equal(lstatSync(grantedPath).mode & 0o777, 0o700);
     failed(f().native.observe(granted), "unsafe-ancestry");
   });
   it("physically resolves exclusions, rejects overlap, and rechecks aliases and absences", () => {

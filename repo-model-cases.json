@@ -119,6 +119,176 @@
       "config": ".agents/skills/control-publication/normal.cfg",
       "expected": null,
       "model": ".agents/skills/control-publication/ControlPublication.tla"
+    },
+    {
+      "model": ".agents/skills/control-publication/MixedAdmission.tla",
+      "config": ".agents/skills/control-publication/mixed-admission.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/MixedAdmission.tla",
+      "config": ".agents/skills/control-publication/mixed-broken-namespace.cfg",
+      "expected": "RequestOwnerUnique"
+    },
+    {
+      "model": ".agents/skills/control-publication/MixedAdmission.tla",
+      "config": ".agents/skills/control-publication/mixed-broken-history.cfg",
+      "expected": "ValidateCompleteHistoryBeforeEffects"
+    },
+    {
+      "model": ".agents/skills/control-publication/MixedAdmission.tla",
+      "config": ".agents/skills/control-publication/mixed-broken-pending.cfg",
+      "expected": "CompletedLookupPrecedesPending"
+    },
+    {
+      "model": ".agents/skills/control-publication/MixedAdmission.tla",
+      "config": ".agents/skills/control-publication/mixed-broken-suffix.cfg",
+      "expected": "FreshInfeasibleHasNoStarter"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeSelectorMove.tla",
+      "config": ".agents/skills/control-publication/native-selector-registration.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeSelectorMove.tla",
+      "config": ".agents/skills/control-publication/native-selector-policy.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/MixedAdmission.tla",
+      "config": ".agents/skills/control-publication/mixed-broken-expected.cfg",
+      "expected": "FrozenCallerExpectationBeforeStarter"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeSelectorMove.tla",
+      "config": ".agents/skills/control-publication/native-broken-intent.cfg",
+      "expected": "IntentBeforeSwap"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeSelectorMove.tla",
+      "config": ".agents/skills/control-publication/native-broken-location.cfg",
+      "expected": "RecordedLocationReachable"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeSelectorMove.tla",
+      "config": ".agents/skills/control-publication/native-broken-receipt.cfg",
+      "expected": "SuccessRequiresSettledReceiptGraph"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-admission.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-optional-suffix.cfg",
+      "expected": "FixedSuffixProtected"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-matching-foreign.cfg",
+      "expected": "ExactPromotionEndpoint"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-early-admission.cfg",
+      "expected": "AdmissionRequiresSettlement"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-capacity-refusal.cfg",
+      "expected": "CapacityRefusalPreservesDurableWork",
+      "failure_kind": "Action property"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-unsealed-source-digest.cfg",
+      "expected": "SourceMismatchDoesNotStage",
+      "failure_kind": "Action property"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-final-readback.cfg",
+      "expected": "AdmissionFollowsCurrentReadback",
+      "failure_kind": "Action property"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla",
+      "config": ".agents/skills/control-publication/native-copy-broken-refill.cfg",
+      "expected": "OptionalPoolNotRefilled",
+      "failure_kind": "Action property"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeReceiptSlot.tla",
+      "config": ".agents/skills/control-publication/native-receipt-slots.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeReceiptSlot.tla",
+      "config": ".agents/skills/control-publication/native-receipt-broken-reuse-unclaimed.cfg",
+      "expected": "UnclaimedIsRetained"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeReceiptSlot.tla",
+      "config": ".agents/skills/control-publication/native-receipt-broken-match-foreign.cfg",
+      "expected": "ObservationHasExactIdentity"
+    },
+    {
+      "model": ".agents/skills/control-publication/NativeReceiptSlot.tla",
+      "config": ".agents/skills/control-publication/native-receipt-broken-admit-early.cfg",
+      "expected": "AdmissionHasSettledReceipt"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-all-source-properties.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-remaining-safety.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-alias-conflicting-aggregate.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-namespace.cfg",
+      "expected": "OneOwner"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-complete.cfg",
+      "expected": "SelectedComplete"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-predecessor.cfg",
+      "expected": "PredecessorSettled"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-expected-head.cfg",
+      "expected": "ExpectedHead"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-parent-barrier.cfg",
+      "expected": "ParentBarrierBeforeUse"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-unclaimed-adoption.cfg",
+      "expected": "NoUnclaimedUse"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-same-old-head.cfg",
+      "expected": "SameOldHead",
+      "trace_excludes": "Crash"
     }
   ],
   "discovery-workflow": [
@@ -647,6 +817,11 @@
       "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
     },
     {
+      "config": ".agents/skills/repository-repair-admission/protected-merge-ignore-proof.cfg",
+      "expected": "MergeRequiresLocalProof",
+      "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
+    },
+    {
       "config": ".agents/skills/repository-repair-admission/protected-merge-ignore-rules.cfg",
       "expected": "MergeRequiresObservedPolicy",
       "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
@@ -709,6 +884,136 @@
       "config": ".agents/skills/seed-ownership/concurrent.cfg",
       "expected": "UniqueSequence",
       "model": ".agents/skills/seed-ownership/ConcurrentSeedJournal.tla"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/CurationRegisterOwnership.tla",
+      "config": ".agents/skills/seed-ownership/curation-ownership-same.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/seed-ownership/CurationRegisterOwnership.tla",
+      "config": ".agents/skills/seed-ownership/curation-ownership-independent.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/seed-ownership/CurationRegisterOwnership.tla",
+      "config": ".agents/skills/seed-ownership/curation-bypass-CurationAppendPreserved.cfg",
+      "expected": "CurationAppendPreserved"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/CurationRegisterOwnership.tla",
+      "config": ".agents/skills/seed-ownership/curation-bypass-CurationNoStaleReplacement.cfg",
+      "expected": "CurationNoStaleReplacement"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/CurationRegisterOwnership.tla",
+      "config": ".agents/skills/seed-ownership/curation-early-release-CurationAppendPreserved.cfg",
+      "expected": "CurationAppendPreserved"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/CurationRegisterOwnership.tla",
+      "config": ".agents/skills/seed-ownership/curation-early-release-CurationNoStaleReplacement.cfg",
+      "expected": "CurationNoStaleReplacement"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-claim.cfg",
+      "expected": "ClaimBeforeStageEffect"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-delete.cfg",
+      "expected": "NoForeignDeletion"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-escape.cfg",
+      "expected": "NoEscapedWriteAtGuardedBoundary"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-adopt.cfg",
+      "expected": "NoAdoptionFromPathOrBytes"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-complete.cfg",
+      "expected": "CompletionRequiresVerifiedPublicationAndCleanup"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-syscall-swaps.cfg",
+      "expected": "NoEscapedWriteAtGuardedBoundary"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/JournalMutationOwnership.tla",
+      "config": ".agents/skills/seed-ownership/journal-owner-broken-bypass.cfg",
+      "expected": "UniqueSequence"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/JournalMutationOwnership.tla",
+      "config": ".agents/skills/seed-ownership/journal-owner-broken-early-release.cfg",
+      "expected": "ExclusiveCallbacks"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/bounded.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-plan.cfg",
+      "expected": "ExactBeforeEffects"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-authority.cfg",
+      "expected": "LegacyBeforeEffects"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-module-owner.cfg",
+      "expected": "ModuleAndChangeSetOwnersBeforeWrites"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-recovery-authority.cfg",
+      "expected": "FreshLegacyBeforeRecoveryWrite"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-recovery-root.cfg",
+      "expected": "PinnedRootBeforeRecoveryWrite"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-recovery-destination.cfg",
+      "expected": "BoundDestinationBeforeRecoveryWrite"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-destination.cfg",
+      "expected": "SafeDestinationBeforeOperation"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-second-authority.cfg",
+      "expected": "FreshLegacyBeforeEachEffect"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-second-root.cfg",
+      "expected": "PinnedRootBeforeEachEffect"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-drive-binding.cfg",
+      "expected": "CompletionUsesAuditedDrive"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
+      "config": ".agents/skills/seed-ownership/repair-authority/repair-ignore-mounted-authority.cfg",
+      "expected": "CompletionRequiresLegacyMount"
     }
   ],
   "tasks-recovery": [

@@ -9,6 +9,7 @@ export async function checkFormalBindings() {
   const root = await realpath(".");
   const diagnostics = [];
   const sources = new Map();
+  const { subsystems } = JSON.parse(await readFile("repo-schema.json", "utf8"));
   const directories = (await readdir(skills, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name)
@@ -21,19 +22,23 @@ export async function checkFormalBindings() {
     const files = (await readdir(directory, { withFileTypes: true }))
       .filter((entry) => entry.isFile())
       .map(({ name }) => name);
-    if (!files.some((file) => file.endsWith(".tla"))) continue;
+    const formal = subsystems[name]?.formal;
+    const modeled = files.some((file) => file.endsWith(".tla"));
+    if (!modeled && !formal) continue;
     formalSkills.push(name);
     if (!files.includes("SKILL.md"))
       diagnostics.push(`${directory}: SKILL.md missing`);
-    if (!files.some((file) => file.endsWith("chart.mmd")))
-      diagnostics.push(`${directory}: committed statechart missing`);
-    if (
-      !files.some((file) => file.endsWith(".cfg")) ||
-      !files.some((file) => file.endsWith("view.mjs"))
-    )
-      diagnostics.push(
-        `${directory}: statechart configuration or view missing`,
-      );
+    if (formal?.kind !== "stateless") {
+      if (!(await chartExists(root, skills, formal?.chart)))
+        diagnostics.push(`${directory}: important flow statechart missing`);
+      if (!modeled || !files.some((file) => file.endsWith(".cfg")))
+        diagnostics.push(`${directory}: model or configuration missing`);
+      if (
+        formal?.chart?.startsWith(`${directory}/`) &&
+        !files.some((file) => file.endsWith("view.mjs"))
+      )
+        diagnostics.push(`${directory}: statechart view missing`);
+    }
     const manifests = ["coverage.json", "bindings.json"].filter((file) =>
       files.includes(file),
     );
@@ -41,26 +46,49 @@ export async function checkFormalBindings() {
       diagnostics.push(`${directory}: expected one source binding manifest`);
       continue;
     }
-    const manifest = `${directory}/${manifests[0]}`;
-    const declared = parseBindings(await readFile(manifest, "utf8"));
-    if (declared === undefined) {
-      diagnostics.push(`${manifest}: invalid or empty source bindings`);
-      continue;
-    }
-    for (const [path, algorithm, expected] of declared) {
-      bindings += 1;
-      let actual = sources.get(path);
-      if (actual === undefined) {
-        actual = await sourceDigests(root, path);
-        sources.set(path, actual);
+    const nested = (await readdir(directory, { recursive: true }))
+      .filter(
+        (file) =>
+          file.includes("/") &&
+          /(?:^|\/)(coverage|bindings)\.json$/u.test(file),
+      )
+      .sort();
+    for (const manifest of [...manifests, ...nested].map(
+      (file) => `${directory}/${file}`,
+    )) {
+      const declared = parseBindings(await readFile(manifest, "utf8"));
+      if (declared === undefined) {
+        diagnostics.push(`${manifest}: invalid or empty source bindings`);
+        continue;
       }
-      if (actual[algorithm] !== expected)
-        diagnostics.push(`${manifest}: ${path} ${algorithm} binding differs`);
+      for (const [path, algorithm, expected] of declared) {
+        bindings += 1;
+        let actual = sources.get(path);
+        if (actual === undefined) {
+          actual = await sourceDigests(root, path);
+          sources.set(path, actual);
+        }
+        if (actual[algorithm] !== expected)
+          diagnostics.push(`${manifest}: ${path} ${algorithm} binding differs`);
+      }
     }
   }
   if (diagnostics.length > 0) throw new Error(diagnostics.join("\n"));
   await checkFeatureMap(skills, formalSkills);
   return { formalSkills: formalSkills.length, bindings };
+}
+
+async function chartExists(root, skills, path) {
+  if (
+    typeof path !== "string" ||
+    !path.startsWith(`${skills}/`) ||
+    posix.normalize(path) !== path ||
+    !path.endsWith(".mmd")
+  )
+    return false;
+  const absolute = resolve(root, path);
+  const entry = await lstat(absolute).catch(() => undefined);
+  return entry?.isFile() && (await realpath(absolute)) === absolute;
 }
 
 async function checkFeatureMap(skills, formalSkills) {
@@ -87,11 +115,21 @@ async function checkFeatureMap(skills, formalSkills) {
     featurePages,
     `${path}: feature IDs must match the journey pages`,
   );
-  for (const [name, feature] of features)
+  for (const [name, feature] of features) {
     if (!isIdList(feature?.workflows) || !isIdList(feature?.formalSkills))
       throw new Error(
         `${path}: ${name} requires distinct workflow and formal skill IDs`,
       );
+    if (
+      typeof feature.entryPoint !== "string" ||
+      !feature.entryPoint.startsWith("bin/academic-os ") ||
+      typeof feature.observation !== "string" ||
+      !feature.observation.trim()
+    )
+      throw new Error(
+        `${path}: ${name} requires an entry point and observation`,
+      );
+  }
 
   deepStrictEqual(
     features.flatMap(([, feature]) => feature.formalSkills).sort(),

@@ -12,7 +12,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { it } from "node:test";
 import { z } from "zod";
 
@@ -109,15 +109,25 @@ it("reports every Discovery stage within the shared budget", async () => {
     for (const { directory, file, stage } of suites) {
       const folder = join(installation, "dist/test", directory);
       await mkdir(folder, { recursive: true });
+      const selectedTest = `test(${JSON.stringify(file)}, () => {
+  appendFileSync(${JSON.stringify(visits)}, JSON.stringify({pid: process.pid, file: ${JSON.stringify(file)}}) + "\\n");
+  assert.notEqual(process.env.AOS_TEST_DISCOVERY_FAILURE, ${JSON.stringify(stage)}, "private-discovery-stage-marker");
+});`;
+      const publicationSuite = `describe("publication fixture", () => {
+  ${selectedTest}
+  test("expected TODO failure", { todo: true }, () => {
+    throw new Error("expected TODO control");
+  });
+  after(() => {
+    assert.notEqual(process.env.AOS_TEST_DISCOVERY_FAILURE, "publication-hook", "private-discovery-hook-marker");
+  });
+});`;
       await writeFile(
         join(folder, file),
         `import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
-import { test } from "node:test";
-test(${JSON.stringify(file)}, () => {
-  appendFileSync(${JSON.stringify(visits)}, JSON.stringify({pid: process.pid, file: ${JSON.stringify(file)}}) + "\\n");
-  assert.notEqual(process.env.AOS_TEST_DISCOVERY_FAILURE, ${JSON.stringify(stage)}, "private-discovery-stage-marker");
-});
+import { after, describe, test } from "node:test";
+${stage === "controls-publication" ? publicationSuite : selectedTest}
 `,
       );
     }
@@ -173,13 +183,18 @@ globalThis.clearTimeout = (timer) => {
     const attempts = [
       { name: "core-failure", failingStage: "core" },
       { name: "publication-failure", failingStage: "controls-publication" },
+      { name: "publication-hook-failure", failingStage: "publication-hook" },
       { name: "restored" },
-      { name: "remaining", elapsed: 360_000 },
-      { name: "exhausted", elapsed: 480_000 },
+      { name: "remaining", elapsed: 1_380_000 },
+      { name: "exhausted", elapsed: 1_500_000 },
     ];
     for (const { name, failingStage = "", elapsed = 0 } of attempts) {
-      const exhausted = elapsed === 480_000;
-      const failed = failingStage !== "" || exhausted;
+      const exhausted = elapsed === 1_500_000;
+      const coreFails = failingStage === "core";
+      const hookFails = failingStage === "publication-hook";
+      const publicationFails =
+        failingStage === "controls-publication" || hookFails;
+      const failed = coreFails || publicationFails || exhausted;
       await writeFile(visits, "");
       await writeFile(timers, "");
       const environment: NodeJS.ProcessEnv = {
@@ -213,13 +228,13 @@ globalThis.clearTimeout = (timer) => {
         [
           {
             action: actions[0],
-            outcome: failingStage === "core" ? "failed" : "passed",
+            outcome: coreFails ? "failed" : "passed",
           },
           {
             action: actions[1],
             outcome: exhausted
               ? "timed-out"
-              : failingStage === "controls-publication"
+              : publicationFails
                 ? "failed"
                 : "passed",
           },
@@ -227,7 +242,7 @@ globalThis.clearTimeout = (timer) => {
       );
       assert.deepEqual(
         (await readFile(timers, "utf8")).trim().split("\n").map(Number),
-        exhausted ? [480_000] : [480_000, 480_000 - elapsed],
+        exhausted ? [1_500_000] : [1_500_000, 1_500_000 - elapsed],
       );
       if (exhausted)
         assert.deepEqual(report.checks[1], {
@@ -241,7 +256,14 @@ globalThis.clearTimeout = (timer) => {
       assert.ok(!result.stdout.includes(marker));
       assert.ok(!result.stdout.includes(budgetMarker));
       const diagnostics = await readFile(log, "utf8");
-      assert.equal(diagnostics.includes(marker), Boolean(failingStage));
+      assert.equal(
+        diagnostics.includes(marker),
+        failingStage === "core" || failingStage === "controls-publication",
+      );
+      const hookMarker = "private-discovery-hook-marker";
+      assert.ok(!result.stdout.includes(hookMarker));
+      assert.equal(diagnostics.includes(hookMarker), hookFails);
+      if (hookFails) assert.equal(report.checks[1]?.exitCode, 1);
       assert.equal(diagnostics.includes(budgetMarker), exhausted);
       const run = (await readFile(visits, "utf8"))
         .trim()
@@ -394,6 +416,13 @@ it("gives every Full stage its own deadline after a rule coverage timeout", asyn
         ),
       }),
     );
+    const commands = join(installation, "fixture-bin");
+    await mkdir(commands);
+    await writeFile(
+      join(commands, "npm"),
+      '#!/bin/sh\ntest "$1" = run || exit 2\nexport npm_lifecycle_event="$2"\nexec node stage.mjs\n',
+      { mode: 0o700 },
+    );
     await writeFile(
       join(installation, "stage.mjs"),
       `if (process.env.AOS_TEST_FULL_RULE_TIMEOUT && process.env.npm_lifecycle_event === "rule-coverage:check")
@@ -435,6 +464,9 @@ globalThis.clearTimeout = (timer) => {
       const log = join(fixture, ruleTimesOut ? "timeout.json" : "retry.json");
       const environment: NodeJS.ProcessEnv = {
         ...process.env,
+        PATH: [commands, dirname(process.execPath), process.env.PATH].join(
+          delimiter,
+        ),
         AOS_TEST_FULL_RULE_TIMEOUT: ruleTimesOut ? "1" : "",
       };
       delete environment.NODE_TEST_CONTEXT;

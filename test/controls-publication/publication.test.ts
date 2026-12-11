@@ -12,6 +12,8 @@ import {
   thawBytes,
 } from "../../src/controls-publication/codec.js";
 import { PublicationFailure } from "../../src/controls-publication/failure.js";
+import type { OrphanAttempt } from "../../src/controls-publication/generated/publication-contract-1.js";
+import { LedgerHistory } from "../../src/controls-publication/ledger-history.js";
 import { requireGeneratedPublicationPredecessor } from "../../src/controls-publication/publication-reader.js";
 import { headPath, moduleCode } from "../controls/fixtures.js";
 import { contract9Fixture } from "../controls/module-data-fixtures.js";
@@ -181,4 +183,56 @@ describe("publication wire bytes and complete graph", () => {
       ),
     );
   });
+});
+
+it("reads only selected ledger kinds in retained order and refuses a changed kind", () => {
+  const object = {
+    kind: "directory",
+    volumeUuid: "fixture-volume",
+    device: "1",
+    inode: "2",
+    birthtimeNs: "3",
+  } as const;
+  const retained: OrphanAttempt = {
+    schemaVersion: 1,
+    kind: "orphan-attempt",
+    requestId: "fixture-request",
+    attemptId: "fixture-first",
+    location: { parent: object, rawNameBase64: "YXR0ZW1wdA==" },
+    observedObject: object,
+    reason: "creation-without-durable-claim",
+    disposition: "retained-unadmitted",
+  };
+  const reads: number[] = [];
+  const last = { ...retained, attemptId: "fixture-last" };
+  const history = new LedgerHistory(
+    () => 539,
+    (index) => {
+      reads.push(index);
+      return index === 5 ? retained : index === 534 ? last : undefined;
+    },
+    (index) =>
+      index === 5 || index === 534
+        ? "orphan-attempt"
+        : "native-evidence-intent",
+  );
+  assert.deepEqual(
+    [...history.ofKinds(["orphan-attempt", "namespace-claimed"])],
+    [retained, last],
+  );
+  assert.deepEqual(reads, [5, 534]);
+  assert.deepEqual(
+    [...history.ofKind("orphan-attempt", true)],
+    [last, retained],
+  );
+  assert.deepEqual(reads, [5, 534, 534, 5]);
+  const inconsistent = new LedgerHistory(
+    () => 1,
+    () => retained,
+    () => "namespace-claimed",
+  );
+  assert.throws(
+    () => [...inconsistent.ofKinds(["namespace-claimed"])],
+    /another record kind/u,
+  );
 });

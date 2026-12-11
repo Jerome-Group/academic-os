@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-module-verification-release.mjs": "39e6a8441acbad1335a34f8f990e4a9b1d526e64",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/catalog.ts": "22b911d776a1771e7e8d9e4d53396c4489e39d1b",
+    "src/capabilities/catalog.ts": "c7152e7f2017a454dac8c54359febfa99b723b12",
     "src/cli.ts": "1a67ced111586cbcd2a5d439ddc9373e31538222",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/activity-preparation.ts": "5e6ebe6cde35e338955df874304334619909e621",

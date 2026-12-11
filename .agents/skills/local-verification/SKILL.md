@@ -15,7 +15,8 @@ must refuse success. Run `node scripts/check-formal-bindings.mjs` and
 `python3 -B scripts/test_verify_pr.py` before the real PR journey.
 
 The model covers one attempt, a monotone head or base move, scan and gate pass
-bits and a fresh retry. `Start` maps to candidate validation and pending status,
+bits and a fresh retry. `Start` maps to candidate validation and pending status
+or refusal before the first check,
 `Observe` to the child commands and complete-report validation, and `Publish`
 to the final candidate check and status write. Run `LocalVerification.tla`
 with `LocalVerification.cfg`, then `broken.cfg` in distinct private metadata

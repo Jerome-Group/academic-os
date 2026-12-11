@@ -74,6 +74,13 @@ def git(*args, cwd=ROOT, env=None):
     return subprocess.check_output(["git", *args], cwd=cwd, env=env, text=True, timeout=120).strip()
 
 
+def require_candidate(checkout, head, tree, env=None):
+    if (git("rev-parse", "HEAD", cwd=checkout, env=env) != head
+            or git("rev-parse", "HEAD^{tree}", cwd=checkout, env=env) != tree
+            or git("status", "--porcelain", "--untracked-files=all", cwd=checkout, env=env)):
+        raise ValueError("The candidate HEAD, tree or working files changed")
+
+
 def run_check(name, argv, checkout, output, env, validate=None):
     log = output / f"{name}.log"
     started = time.monotonic()
@@ -101,8 +108,7 @@ def verify(output, base):
     if not re.fullmatch(r"[0-9a-f]{40}", base):
         raise ValueError("Use a full lowercase base commit ID")
     git("merge-base", "--is-ancestor", base, head)
-    if git("status", "--porcelain", "--untracked-files=all"):
-        raise ValueError("Verify a clean committed candidate")
+    require_candidate(ROOT, head, tree)
     if not output.is_absolute() or output.resolve().is_relative_to(ROOT):
         raise ValueError("Use a new absolute output directory outside the checkout")
     output.mkdir(mode=0o700)
@@ -124,8 +130,7 @@ def verify(output, base):
                 "--no-tags", "--", str(ROOT), str(checkout), env=env)
             git("-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--detach", head,
                 cwd=checkout, env=env)
-            if git("rev-parse", "HEAD^{tree}", cwd=checkout) != tree:
-                raise ValueError("Candidate clone tree differs")
+            require_candidate(checkout, head, tree, env)
             install = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
             if os.environ.get("ORG_SANDBOX_SOURCE"):
                 install.append("--offline")
@@ -144,6 +149,8 @@ def verify(output, base):
                 report["checks"].append(record)
                 if not record["passed"]:
                     raise ValueError(f"{name} failed. Read {output / record['log']}")
+                require_candidate(checkout, head, tree, env)
+            require_candidate(ROOT, head, tree)
             report["passed"] = True
     finally:
         with (output / "report.json").open("x") as stream:

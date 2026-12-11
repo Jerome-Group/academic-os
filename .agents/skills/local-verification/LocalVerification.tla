@@ -10,7 +10,7 @@ Init == /\ phase = "new"
         /\ approved = FALSE
 
 Start == /\ phase = "new"
-         /\ phase' = "running"
+         /\ phase' = IF fresh THEN "running" ELSE "refused"
          /\ UNCHANGED <<fresh, cleanScan, passedGate, approved>>
 
 Shift == /\ phase \in {"new", "running", "observed"}

@@ -1,8 +1,8 @@
 {
-  "checkedProduct": "7fd17e1414945977bfe22f3043d42b0d18f4c05f",
+  "checkedProduct": "32833e0fb53a23184eef4e6fe21e3f032be7b607",
   "sourceHashes": {
     ".agents/skills/seed-ownership/repair-owner-probe.mjs": "a6c578ab15372c9a02c5bced456caf4225e739483e70292752dd99ca7ed44545",
-    "src/capabilities/catalog.ts": "696e6ea097b3400fac6e3afac3bba0454af8dc3aed8a2f005e260b1dc5f37f9a",
+    "src/capabilities/catalog.ts": "3db73ed51bdfe14fddcabee199df6a01afb1f759bd4d02b7cbde7be11ad6376c",
     "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
     "src/conformance/definition-shape.ts": "eae9bcf24697bc1999f5112ea43544bccb510d409b6b1511b1500fbb1c00fbab",
     "src/controls/authority-paths.ts": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",
@@ -34,9 +34,9 @@
   },
   "runtimeEvidence": {
     "guardedRepairPassed": 73,
-    "guardedRepairLogSha256": "4859c474869ed17334a7c7bbb2ee6cc3793d05c89b83b0915b96a2160d9489f5",
+    "guardedRepairLogSha256": "05b1bca5f74a231d8ab311244f79f714c3db079e96bf1ed218b282d564b87efc",
     "auditAndConformancePassed": 31,
-    "auditAndConformanceLogSha256": "1453246d393edf5b6c08457d710dd8fb337137b262075c8288f412a810c0324e",
+    "auditAndConformanceLogSha256": "d398f8a2b7ba896b3fc85d247338afa2bd6970637405e9db87349e833bc9172f",
     "ownerProbeResultSha256": "c32b5fd33209ac479f6bd3cb2fd64bffccda684c7731d648dd897109fc20a712",
     "repairCapabilitySha256": "af074b82e506e77b8b7980e90b10d2c0184121e12acd1fa7e88577238b6bb80e"
   }

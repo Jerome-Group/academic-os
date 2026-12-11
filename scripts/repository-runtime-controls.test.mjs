@@ -6,10 +6,12 @@ import { isAbsolute, join, relative, sep } from "node:path";
 import { test } from "node:test";
 
 function run(owner, ...args) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
   const child = spawnSync(
     process.execPath,
     [`.agents/skills/${owner}/run.mjs`, ...args],
-    { encoding: "utf8", maxBuffer: 2 * 1024 * 1024, timeout: 1_200_000 },
+    { encoding: "utf8", env, maxBuffer: 2 * 1024 * 1024, timeout: 1_200_000 },
   );
   const output = child.stdout ?? "";
   assert.equal(

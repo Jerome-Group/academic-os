@@ -19,6 +19,6 @@
     ".agents/skills/local-verification/omit-runtime.cfg": "483e8ce5d7d5ac3bc04f8d2e20a437f5f797d035612eeaaa2cb7cd1b0b8e6338",
     ".agents/skills/local-verification/chart.mmd": "4aed86ce0e75e22279d81062780a74f7f84b60b5c95998399cd955f8b109d675",
     ".agents/skills/local-verification/view.mjs": "742f25478ec3eb4d17262129e0f59c34d9f4e588229b5e5dc5dffc487b421fab",
-    "scripts/repository-runtime-controls.test.mjs": "3650fbe675737330f40dfcde02f172142501092f61d5c4648463bf381b59b067"
+    "scripts/repository-runtime-controls.test.mjs": "5cc0aa7e3ad92555880e59a85df2603ec5506f4d53cff28aecc2ae375f788d58"
   }
 }

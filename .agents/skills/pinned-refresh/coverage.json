@@ -11,6 +11,6 @@
     "src/pinned/observe-cohort-pinned-copies.ts": "c46928034776ab8161b3cb2aadbbe695178d6ad6",
     "src/pinned/pinned-copy-io.ts": "1533736dc5ff26ae1f2628d64e250407ad1318d0",
     "src/pinned/plan-pinned-document-refresh.ts": "59ba0d990a7aeec1a678eefe4cdbe94c5143271c",
-    "test/cli/pinned-refresh-cli.test.ts": "5d9dabf9d8a8b6d6cf0468575193e02663def2bf"
+    "test/cli/pinned-refresh-cli.test.ts": "300a10232dc7bd0767f4ee4b8e2156e23607739a"
   }
 }

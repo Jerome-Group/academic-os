@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -12,11 +12,16 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import {
+  type ResearchProjectRecordFormat,
+  renderResearchProjectTemplate,
+  researchProjectPaths,
+} from "../../src/conformance/research-project-control-paths.js";
+import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
+import {
   interpolateModuleCode,
   pinnedDocumentNames,
   pinnedDocumentPaths,
 } from "../../src/contract/pinned-documents.js";
-import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import { researchProjectSharedControlPaths } from "../../src/contract/research-project-structure.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 import { runCli } from "../support/run-cli.js";
@@ -34,6 +39,7 @@ async function cohortFixture(
   modules = ["CC0006", "MH2100"],
   options: {
     duplicateModules?: string[];
+    researchFormat?: ResearchProjectRecordFormat;
     researchStatus?: "active" | "inactive";
   } = {},
 ): Promise<{
@@ -64,14 +70,26 @@ async function cohortFixture(
   }
   const researchRoot = join(driveMount, "Research", "Example Project");
   const researchContract = await loadResearchProjectContract();
-  for (const path of researchProjectSharedControlPaths) {
+  const researchFormat = options.researchFormat ?? "json";
+  const researchTemplates =
+    researchFormat === "json"
+      ? researchContract.seedFiles
+      : researchContract.legacySeedFiles;
+  assert.ok(researchTemplates);
+  for (const path of [
+    ...researchProjectSharedControlPaths,
+    researchProjectPaths(researchFormat).definition,
+  ]) {
     const target = join(researchRoot, path);
+    const template: string | undefined = researchTemplates[path];
+    assert.ok(template, path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(
       target,
-      (researchContract.seedFiles[path] ?? "").replaceAll(
-        "{{PROJECT_NAME}}",
+      renderResearchProjectTemplate(
+        template,
         "Example Project",
+        researchFormat,
       ),
       "utf8",
     );
@@ -321,9 +339,15 @@ describe("academic-os pinned refresh", () => {
     }
   }
 
-  for (const stale of [false, true]) {
-    it(`keeps inactive Research ${stale ? "stale" : "current"} controls read-only`, async () => {
+  for (const [researchFormat, stale] of [
+    ["json", false],
+    ["json", true],
+    ["legacy-yaml", false],
+    ["legacy-yaml", true],
+  ] as const) {
+    it(`keeps inactive Research ${researchFormat} ${stale ? "stale" : "current"} controls read-only`, async () => {
       const fixture = await cohortFixture(undefined, {
+        researchFormat,
         researchStatus: "inactive",
       });
       const target = join(fixture.researchRoot, "AGENTS.md");
@@ -434,6 +458,7 @@ describe("academic-os pinned refresh", () => {
   it("refreshes only one Research project's shared controls with an original backup", async () => {
     const fixture = await cohortFixture();
     const target = join(fixture.researchRoot, "AGENTS.md");
+    const expected = await readFile(target, "utf8");
     await writeFile(target, "# Local stale router\n", "utf8");
 
     const preview = await runCli(
@@ -472,6 +497,7 @@ describe("academic-os pinned refresh", () => {
       .map((line) => JSON.parse(line));
     const backup = events.find(({ type }) => type === "intent")?.backup;
     assert.equal(await readFile(backup, "utf8"), "# Local stale router\n");
+    assert.equal(await readFile(target, "utf8"), expected);
   });
 
   it("names the stale copy in human output and stops without --apply", async () => {

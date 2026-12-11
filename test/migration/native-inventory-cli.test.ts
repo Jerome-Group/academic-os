@@ -134,7 +134,11 @@ test("native CLI includes all raw membership, bytes, link targets, ACL, xattrs a
     "7265736f75726365",
     file,
   ]);
-  execFileSync("/bin/chmod", ["+a", "everyone deny delete", file]);
+  const fixtureAcl = "everyone deny delete";
+  execFileSync("/bin/chmod", ["+a", fixtureAcl, file]);
+  context.after(() => {
+    execFileSync("/bin/chmod", ["-a", fixtureAcl, file]);
+  });
   execFileSync("/usr/bin/chflags", ["hidden", file]);
   const before = await lstat(file, { bigint: true });
   const a = await inventory(root);

@@ -2194,9 +2194,9 @@
       {
         "path": "test/migration/native-inventory-cli.test.ts",
         "symbol": "the synchronous scanner supports a C++ consumer",
-        "symbolOccurrences": [550],
-        "sha256": "0baddff2eb18aa6af89b6049130bad8c7a70de8cde70f3e9168a951f3d3ef0f9",
-        "gitBlob": "e1f062a781e9a163333966aab79f33e182c7722b"
+        "symbolOccurrences": [554],
+        "sha256": "cda7f653596f8b1f3f6650e118a2edcad67e9e5caabe7d8c6038d41f9ff17c64",
+        "gitBlob": "2fefc029201a11e8420825ca400b422bcfd333d7"
       },
       {
         "path": "test/migration/native-scan-core-fixture.cc",

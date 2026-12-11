@@ -15,7 +15,7 @@
     "src/migration/native-inventory/schema.ts": "5eff3f9602f4163eb5095fc370a3f6f62f782f31",
     "src/migration/native-inventory/schemas/native-inventory-1.schema.json": "23a781a90a74cc79ed59e40faae323da79b91590",
     "src/migration/native-inventory/schemas/native-scan-record-1.schema.json": "e0377985704a95cf15f8f0d7f3d53c865a6d97ac",
-    "test/migration/native-inventory-cli.test.ts": "e1f062a781e9a163333966aab79f33e182c7722b",
+    "test/migration/native-inventory-cli.test.ts": "2fefc029201a11e8420825ca400b422bcfd333d7",
     "test/migration/native-inventory.test.ts": "802bd61b6c5329a91d4a81ade8e1041d548eb856",
     "test/migration/native-scan-membership-fixture.c": "24db5416e675e65d7b05ba3a582b31408a3061e6",
     "test/support/repository-fixtures.ts": "96a1f4d9871001f649f7976697a6dd4b2a0c230d"

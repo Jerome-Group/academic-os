@@ -226,9 +226,18 @@ export const cliCapabilities: Capability[] = [
     ],
     options: {
       "--host-runtime":
-        "Execute the exact selected host cases outside the App sandbox.",
+        "Execute the selected native cases on an ordinary host.",
       "--land":
-        "Require the exact App and selected host proofs before the protected squash.",
+        "Verify exact local and selected host reports before the protected squash.",
+      "--template-tree":
+        "Use the independently reviewed starter tree for adoption or an approved baseline update.",
+      "--pull-request":
+        "Select the reviewed GitHub PR for the squash preflight.",
+      "--reviewed-head": "Bind the squash to the independently reviewed head.",
+      "--local-report":
+        "Read the passing portable report and its retained check logs.",
+      "--host-report":
+        "Read the passing native report when the portable report requires it.",
     },
     reads: [
       "exact candidate tree, protected base and repository proof policy",

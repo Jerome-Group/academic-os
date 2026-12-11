@@ -114,7 +114,7 @@ Synthetic Google state does not establish real authorization, account data or li
 The temporary HTTP service uses an injected echo tool. Task tools have separate domain tests.
 This does not prove the production resident server against Google.
 In the known TCP-denying repository sandbox, `ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT=unix` selects Unix sockets and asserts default TCP fails with `EPERM`.
-The GitHub App sandbox also denies Unix sockets. Its stream fixture exercises the production
+The restricted runner also denies Unix sockets. Its stream fixture exercises the production
 Node HTTP parser and handler without listener permission.
 Record that narrower transport evidence. Do not use the override on a normal host to bypass a failure.
 Real launchd installation, Tailnet reachability and scheduled host PATH require an authorized macOS-host pass.

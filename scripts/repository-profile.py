@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import runpy
 import shutil
 import signal
 import subprocess
@@ -18,14 +17,40 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = Path(".agents/skills")
-BASE_CHECK_NAMES = ("secrets", "install", "build", "formal-bindings", "fast", "capability-lookup")
+BASE_CHECK_NAMES = ("template", "secrets", "install", "build", "formal-bindings", "fast", "capability-lookup")
 CHECK_NAMES = (*BASE_CHECK_NAMES, "models", "runtime")
-HOST_CHECK_NAMES = ("install", "build", "formal-bindings")
+HOST_CHECK_NAMES = ("template", "install", "build", "formal-bindings")
 PROOF_INPUTS = {
     "repo-schema.json", "repo-model-cases.json", "scripts/check-repository-models.mjs",
-    "scripts/check-formal-bindings.mjs", "scripts/repository-profile.py",
+    "scripts/check-formal-bindings.mjs", "scripts/repository-profile.py", "bin/check-template",
 }
 MAX_MODEL_LOG = 512 * 1024
+REPOSITORY = "Jerome-Group/academic-os"
+TEMPLATE_GUARD = "bin/check-template"
+
+FAST_CHECKS = {
+    "format:check", "lint", "build", "cheatsheet-runtime:check",
+    "learn-runtime:check", "controls:check", "config:check",
+}
+
+
+def verify_fast_result(data):
+    if not isinstance(data, dict) or not isinstance(data.get("checks"), list):
+        return False
+    results = data["checks"]
+    if any(
+        not isinstance(row, dict) or not isinstance(row.get("action"), str)
+        for row in results
+    ):
+        return False
+    completed = {
+        row["action"].removeprefix("npm run ") for row in results
+        if row.get("outcome") == "passed" and row.get("exitCode") == 0
+    }
+    return (
+        data.get("profile") == "fast" and data.get("outcome") == "passed"
+        and len(results) == len(FAST_CHECKS) and completed == FAST_CHECKS
+    )
 
 
 def pointer(value):
@@ -73,6 +98,9 @@ def profile():
             or type(record["proof_version"]) is not int or record["proof_version"] != 1
             or record["profile"] != "formal"):
         raise ValueError("Expected repository schema v1, formal profile and proof v1")
+    baseline = record["template_baseline"]
+    if baseline["seed"] not in {"public", "private"} or not re.fullmatch(r"[0-9a-f]{40}", baseline["tree"]):
+        raise ValueError("Expected a recorded approved template baseline")
     capabilities = record["capabilities"]
     cli, feature_map, _ = (pointer(capabilities[key])
                            for key in ("cli", "feature_map", "verify_skill"))
@@ -119,7 +147,7 @@ def profile():
 
 
 def git(*args, cwd=ROOT, env=None):
-    return subprocess.check_output(["git", *args], cwd=cwd, env=env, text=True, timeout=120).strip()
+    return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=cwd, env=env, text=True, timeout=120).strip()
 
 
 def require_candidate(checkout, head, tree, env=None):
@@ -129,17 +157,18 @@ def require_candidate(checkout, head, tree, env=None):
         raise ValueError("The candidate HEAD, tree or working files changed")
 
 
-def run_check(name, argv, checkout, output, env, validate=None, json_stdout=False):
+def run_check(name, argv, checkout, output, env, validate=None, json_stdout=False, source=None):
     log = output / f"{name}.log"
     started = time.monotonic()
     with log.open("xb") as stream, tempfile.TemporaryFile(dir=output) as diagnostics:
         with subprocess.Popen(
-            argv, cwd=checkout, env=env, stdin=subprocess.DEVNULL,
+            argv, cwd=checkout, env=env, stdin=subprocess.PIPE if source is not None else subprocess.DEVNULL,
             stdout=stream, stderr=diagnostics if json_stdout else subprocess.STDOUT,
             start_new_session=True,
         ) as process:
             try:
-                exit_code = process.wait(timeout=1800)
+                process.communicate(input=source, timeout=1800)
+                exit_code = process.returncode
             except subprocess.TimeoutExpired:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
@@ -152,6 +181,30 @@ def run_check(name, argv, checkout, output, env, validate=None, json_stdout=Fals
             print(error.decode(errors="replace"), end="", file=sys.stderr)
     passed = exit_code == 0 and (validate is None or validate(log))
     return check_record(name, log, started, passed, exit_code)
+
+
+def template_command(base, head, template_tree):
+    if template_tree is not None and not re.fullmatch(r"[0-9a-f]{40}", template_tree):
+        raise ValueError("Use the full independently reviewed template tree ID")
+    reference = base
+    entry = git("ls-tree", base, "--", TEMPLATE_GUARD)
+    if not entry:
+        if template_tree is None:
+            raise ValueError("First adoption requires the independently reviewed --template-tree")
+        if git("cat-file", "-t", template_tree) != "tree":
+            raise ValueError("The approved template must be a locally available Git tree")
+        reference = template_tree
+        entry = git("ls-tree", reference, "--", TEMPLATE_GUARD)
+    if not entry.startswith("100755 blob "):
+        raise ValueError("Expected an executable guard in the protected base or approved template tree")
+    source = subprocess.check_output(
+        ["git", "--no-replace-objects", "show", f"{reference}:{TEMPLATE_GUARD}"],
+        cwd=ROOT, timeout=30,
+    )
+    command = ["python3", "-B", "-", "--base", base, "--head", head]
+    if template_tree is not None:
+        command.extend(("--template-tree", template_tree))
+    return command, source, reference
 
 
 def check_record(name, log, started, passed, exit_code):
@@ -221,8 +274,9 @@ def model_cases(policy, name):
     return [*primary, *policy["supplemental_cases"].get(name, [])]
 
 
-def verified_models(directory, coordinates, cases):
-    report = json.loads((directory / "results.json").read_text())
+def verified_models(directory, coordinates, cases, report=None):
+    if report is None:
+        report = json.loads((directory / "results.json").read_text())
     if (report["schema_version"] != 1 or report["proof_version"] != 1
             or report["revision"] != coordinates["head"] or report["base"] != coordinates["base"]
             or report["tree"] != coordinates["tree"] or set(report["checks"]) != set(cases)):
@@ -351,8 +405,6 @@ def run_runtime(expected, coordinates, checkout, output, env, checks, label="run
         command = runtime_command(files)
         cases = runtime_names(files)
         runtime_env = {**env, "PYTHONPATH": str(checkout / "scripts")}
-        if env.get("ORG_SANDBOX_SOURCE"):
-            runtime_env["ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT"] = "stream"
         validator = lambda log: runtime_observed(log, cases, command[0] == "python3")
         check = run_check(f"{label}-{name}", command, checkout, output, runtime_env, validator)
         executions[name] = {"argv": command, "cases": cases, **check}
@@ -390,8 +442,9 @@ def verified_runtime(ledger, coordinates, expected):
                 raise ValueError(f"{name} runtime log digest differs")
 
 
-def verify(output, base, host_runtime=False):
+def verify(output, base, host_runtime=False, template_tree=None):
     policy = profile()
+    require_template_baseline(policy, template_tree)
     head = git("rev-parse", "HEAD")
     tree = git("rev-parse", "HEAD^{tree}")
     if not re.fullmatch(r"[0-9a-f]{40}", base):
@@ -401,7 +454,7 @@ def verify(output, base, host_runtime=False):
     selected = proof_selection(policy, base)
     areas = policy["subsystems"]
     host_plan = {name: areas[name]["host_runtime"] for name in selected if "host_runtime" in areas[name]}
-    if host_runtime and (os.environ.get("ORG_SANDBOX_SOURCE") or not host_plan):
+    if host_runtime and not host_plan:
         raise ValueError("Host proof needs an ordinary host checkout with selected host runtime cases")
     if not output.is_absolute() or output.resolve().is_relative_to(ROOT):
         raise ValueError("Use a new absolute output directory outside the checkout")
@@ -410,9 +463,9 @@ def verify(output, base, host_runtime=False):
     coordinates = {"head": head, "base": base, "tree": tree}
     report = {"schema_version": 1, **coordinates, "subsystems": selected,
               "mode": "host-runtime" if host_runtime else "protected",
-              "host_runtime_required": host_plan, "passed": False, "checks": []}
+              "host_runtime_required": host_plan, "template_tree": template_tree,
+              "passed": False, "checks": []}
     try:
-        legacy_result = runpy.run_path(str(ROOT / "scripts/verify-pr.py"))["verify_result"]
         with tempfile.TemporaryDirectory(dir=output, prefix=".build-") as temporary:
             workspace = Path(temporary)
             checkout = workspace / "checkout"
@@ -423,15 +476,20 @@ def verify(output, base, host_runtime=False):
             env.update({key: str(scratch) for key in ("TMPDIR", "TMP", "TEMP", "SQLITE_TMPDIR")})
             env.update(AOS_EXTERNAL_WORK_ROOT=str(scratch),
                        JAVA_TOOL_OPTIONS=f'-XX:-UsePerfData -Djava.io.tmpdir="{scratch}"')
-            env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null", GIT_TERMINAL_PROMPT="0")
+            env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
+                       GIT_TERMINAL_PROMPT="0", GIT_NO_REPLACE_OBJECTS="1")
+            command, trusted_source, reference = template_command(base, head, template_tree)
+            report["template_guard"] = {"source": reference, "sha256": hashlib.sha256(trusted_source).hexdigest()}
+            template = run_check("template", command, ROOT, output, env, source=trusted_source)
+            report["checks"].append(template)
+            if not template["passed"]:
+                raise ValueError(f"Template integrity failed. Read {output / template['log']}")
             git("-c", "core.hooksPath=/dev/null", "clone", "--quiet", "--no-local", "--no-checkout",
                 "--no-tags", "--", str(ROOT), str(checkout), env=env)
             git("-c", "core.hooksPath=/dev/null", "checkout", "--quiet", "--detach", head,
                 cwd=checkout, env=env)
             require_candidate(checkout, head, tree, env)
             install = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
-            if os.environ.get("ORG_SANDBOX_SOURCE"):
-                install.append("--offline")
             checks = (
                 ["sh", "scripts/scan-commits.sh", f"{base}..{head}"],
                 install,
@@ -441,10 +499,10 @@ def verify(output, base, host_runtime=False):
                 ["node", "--test", "dist/test/capabilities/capabilities.test.js",
                  "dist/test/cli/tasks-operate-cli.test.js"],
             )
-            for name, argv in zip(BASE_CHECK_NAMES, checks, strict=True):
+            for name, argv in zip(BASE_CHECK_NAMES[1:], checks, strict=True):
                 if host_runtime and name not in HOST_CHECK_NAMES:
                     continue
-                validator = (lambda log: legacy_result(json.loads(log.read_text()))) if name == "fast" else None
+                validator = (lambda log: verify_fast_result(json.loads(log.read_text()))) if name == "fast" else None
                 record = run_check(name, argv, checkout, output, env, validator,
                                    json_stdout=name == "fast")
                 report["checks"].append(record)
@@ -478,85 +536,129 @@ def proof_bytes(path):
     return raw
 
 
-def verify_host_admission(path, coordinates, selected, expected):
+def checked_report(path, coordinates, selected, expected, mode, template_tree, required):
+    raw = proof_bytes(path)
+    report = json.loads(raw)
+    if (report["schema_version"] != 1 or report["mode"] != mode
+            or report["passed"] is not True or report["subsystems"] != selected
+            or report["host_runtime_required"] != expected or report["template_tree"] != template_tree
+            or any(report.get(key) != value for key, value in coordinates.items())):
+        raise ValueError(f"{mode} report is stale or did not pass the selected plan")
+    observed = {}
+    for check in report["checks"]:
+        name = check["name"]
+        if (name not in required or name in observed or check["passed"] is not True
+                or (check["log"], check["exit"]) != required[name]):
+            raise ValueError(f"{mode} report contains a duplicate, failed or unexpected check")
+        log = path.with_name(check["log"])
+        if log.is_symlink() or not log.is_file():
+            raise ValueError(f"Missing {mode} log: {name}")
+        with log.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != check["sha256"]:
+                raise ValueError(f"Changed {mode} log: {name}")
+        observed[name] = check
+    if set(observed) != set(required):
+        raise ValueError(f"{mode} report omitted required checks")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verify_host_admission(path, coordinates, selected, expected, template_tree=None):
     if path is None:
         if expected:
             raise ValueError("Squash admission requires the exact host runtime report")
         return None
     if not expected:
         raise ValueError("This proof has no selected host runtime cases")
-    raw = proof_bytes(path)
-    report = json.loads(raw)
-    if (report["schema_version"] != 1 or report["mode"] != "host-runtime"
-            or report["passed"] is not True or report["subsystems"] != selected
-            or report["host_runtime_required"] != expected
-            or any(report.get(key) != value for key, value in coordinates.items())):
-        raise ValueError("Host report is stale or did not pass the selected plan")
-    required = {*HOST_CHECK_NAMES, "host-runtime", *(f"host-runtime-{owner}" for owner in expected)}
-    names = set()
-    for check in report["checks"]:
-        name = check["name"]
-        if (name not in required or name in names or check["passed"] is not True
-                or check["exit"] != 0 or check["log"] != f"{name}.log"):
-            raise ValueError("Host report contains a duplicate, failed or unexpected check")
-        log = path.with_name(check["log"])
-        if log.is_symlink() or not log.is_file():
-            raise ValueError(f"Missing ordinary host log: {name}")
-        with log.open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != check["sha256"]:
-                raise ValueError(f"Changed host log: {name}")
-        names.add(name)
-    if names != required:
-        raise ValueError("Host report omitted required checks")
-    ledger = path.with_name("host-runtime.log")
-    verified_runtime(ledger, coordinates, expected)
-    return hashlib.sha256(raw).hexdigest()
+    names = {*HOST_CHECK_NAMES, "host-runtime", *(f"host-runtime-{owner}" for owner in expected)}
+    required = {name: (f"{name}.log", 0) for name in names}
+    digest = checked_report(path, coordinates, selected, expected, "host-runtime", template_tree, required)
+    verified_runtime(path.with_name("host-runtime.log"), coordinates, expected)
+    return digest
 
 
-def land(base, app_path, host_path, controller, apply):
-    raw = proof_bytes(app_path)
-    proof = json.loads(raw)
-    if proof["repository"] != "Jerome-Group/academic-os" or proof["base"] != base:
-        raise ValueError("Use the exact Academic OS App proof and protected base")
-    coordinates = {key: proof[key] for key in ("head", "base", "tree")}
-    require_candidate(ROOT, coordinates["head"], coordinates["tree"])
+def verify_portable_admission(path, coordinates, selected, host_plan, template_tree, policy):
+    cases = {name: model_cases(policy, name) for name in selected}
+    runtime = {name: policy["subsystems"][name]["protected_runtime"] for name in selected}
+    names = {*CHECK_NAMES, *(f"runtime-{owner}" for owner in runtime)}
+    required = {name: (f"{name}.log", 0) for name in names}
+    for owner, entries in cases.items():
+        for case in entries:
+            name = f"{owner}-{Path(case['config']).stem}"
+            exit_code = {None: 0, "deadlock": 11}.get(
+                case["expected"], 13 if case.get("failure_kind") == "Action property" else 12)
+            required[f"model-{name}"] = (f"{name}.log", exit_code)
+    digest = checked_report(path, coordinates, selected, host_plan, "protected", template_tree, required)
+    if not verify_fast_result(json.loads(path.with_name("fast.log").read_text())):
+        raise ValueError("Portable evidence did not pass the complete fast profile")
+    _, marker, model_ledger = path.with_name("models.log").read_text().partition("\n{")
+    if not marker:
+        raise ValueError("Portable evidence omitted the model ledger")
+    verified_models(path.parent, coordinates, cases, json.loads("{" + model_ledger))
+    verified_runtime(path.with_name("runtime.log"), coordinates, runtime)
+    return digest
+
+
+def github(endpoint):
+    return json.loads(subprocess.check_output(["gh", "api", endpoint], text=True, timeout=60))
+
+
+def require_template_baseline(policy, template_tree):
+    if template_tree is not None and policy["template_baseline"]["tree"] != template_tree:
+        raise ValueError("The candidate must record the independently reviewed template tree")
+
+
+def ready_candidate(pull, coordinates):
+    branch = github(f"repos/{REPOSITORY}/branches/main")
+    requested = github(f"repos/{REPOSITORY}/pulls/{pull}")
+    rules = github(f"repos/{REPOSITORY}/rules/branches/main")
+    if (branch["protected"] is not True or branch["commit"]["sha"] != coordinates["base"]
+            or requested["base"]["ref"] != "main" or requested["base"]["sha"] != coordinates["base"]
+            or requested["head"]["sha"] != coordinates["head"]
+            or requested["state"] != "open" or requested["draft"] or requested["mergeable_state"] != "clean"
+            or not any(rule["type"] == "pull_request"
+                       and "squash" in rule["parameters"]["allowed_merge_methods"] for rule in rules)):
+        raise ValueError("Use a ready, clean PR with the exact head and current protected squash base")
+
+
+def land(base, pull, reviewed_head, portable_path, host_path, template_tree, apply):
+    tree = git("rev-parse", "HEAD^{tree}")
+    coordinates = {"head": reviewed_head, "base": base, "tree": tree}
+    if not re.fullmatch(r"[0-9a-f]{40}", base):
+        raise ValueError("Use a full lowercase protected base commit ID")
+    if pull < 1 or not re.fullmatch(r"[0-9a-f]{40}", reviewed_head):
+        raise ValueError("Use a positive PR number and exact reviewed head")
+    require_candidate(ROOT, reviewed_head, tree)
     policy = profile()
+    require_template_baseline(policy, template_tree)
     selected = proof_selection(policy, base)
     areas = policy["subsystems"]
     host_plan = {name: areas[name]["host_runtime"] for name in selected if "host_runtime" in areas[name]}
-    report = proof["report"]
-    if (report["mode"] != "protected" or report["passed"] is not True
-            or report["subsystems"] != selected or report["host_runtime_required"] != host_plan
-            or any(report.get(key) != value for key, value in coordinates.items())
-            or set(CHECK_NAMES) - {check["name"] for check in report["checks"] if check["passed"] is True}):
-        raise ValueError("The App proof does not bind the exact protected checks and host runtime plan")
-    host_digest = verify_host_admission(host_path, coordinates, selected, host_plan)
-    controller = controller.resolve(strict=True)
-    protected = json.loads(subprocess.check_output(
-        ["gh", "api", "repos/Jerome-Group/org/branches/main"], text=True, timeout=60))
-    origins = {"https://github.com/Jerome-Group/org", "https://github.com/Jerome-Group/org.git",
-               "git@github.com:Jerome-Group/org.git"}
-    if (protected["protected"] is not True
-            or git("rev-parse", "--show-toplevel", cwd=controller) != str(controller)
-            or git("remote", "get-url", "origin", cwd=controller) not in origins
-            or git("rev-parse", "HEAD", cwd=controller) != protected["commit"]["sha"]
-            or git("status", "--porcelain", "--ignored", "--untracked-files=all", cwd=controller)):
-        raise ValueError("Use a clean controller checkout at protected org main")
-    with tempfile.TemporaryDirectory(prefix="academic-os-landing-") as temporary:
-        attestation = Path(temporary) / "proof.json"
-        attestation.write_bytes(raw)
-        attestation.chmod(0o400)
-        command = [
-            str(controller / "bin/org-agent"), "land", "academic-os", str(proof["pull_request"]),
-            "--head", coordinates["head"], "--base", base, "--app-id", str(proof["app_id"]),
-            "--require", "local-verification", "--proof", str(attestation),
-        ]
-        if apply:
-            command.append("--apply")
-        receipt = json.loads(subprocess.check_output(command, text=True, timeout=180))
-    if receipt["proof_sha256"] != hashlib.sha256(raw).hexdigest():
-        raise ValueError("The controller observed a different App proof")
-    return {**receipt, "host_proof_sha256": host_digest}
+    portable_digest = verify_portable_admission(portable_path, coordinates, selected, host_plan, template_tree, policy)
+    host_digest = verify_host_admission(host_path, coordinates, selected, host_plan, template_tree)
+    argv, guard, reference = template_command(base, reviewed_head, template_tree)
+    subprocess.run(argv, cwd=ROOT, input=guard, stdout=subprocess.PIPE, check=True, timeout=60)
+    ready_candidate(pull, coordinates)
+    result = {**coordinates, "repository": REPOSITORY, "pull_request": pull, "action": "preflight",
+              "template_tree": template_tree, "portable_proof_sha256": portable_digest,
+              "template_guard": {"source": reference, "sha256": hashlib.sha256(guard).hexdigest()},
+              "host_proof_sha256": host_digest}
+    if apply:
+        require_candidate(ROOT, reviewed_head, tree)
+        started = time.monotonic()
+        subprocess.run(
+            ["gh", "pr", "merge", str(pull), "--repo", REPOSITORY, "--squash", "--match-head-commit", reviewed_head],
+            check=True, stdout=sys.stderr, timeout=90,
+        )
+        result["merge_seconds"] = round(time.monotonic() - started, 3)
+        request = github(f"repos/{REPOSITORY}/pulls/{pull}")
+        if request["merged"] is not True or request["head"]["sha"] != reviewed_head:
+            raise ValueError("GitHub did not confirm the expected reviewed head was merged")
+        merge_commit = request["merge_commit_sha"]
+        merged = github(f"repos/{REPOSITORY}/git/commits/{merge_commit}")
+        if (merged["tree"]["sha"] != tree or [parent["sha"] for parent in merged["parents"]] != [base]):
+            raise ValueError(f"Squash {merge_commit} has a different tree or parent. Reconcile before deployment")
+        result.update(action="merged", merge_commit=merge_commit)
+    return result
 
 
 def main():
@@ -570,22 +672,27 @@ def main():
     modes.add_argument("--host-runtime", action="store_true",
                        help="run the selected native host cases and retain their revision-bound evidence")
     modes.add_argument("--land", action="store_true", help="validate evidence and preflight a protected squash")
-    verifier.add_argument("--app-proof", type=Path)
+    verifier.add_argument("--template-tree", help="independently reviewed canonical template tree")
+    verifier.add_argument("--pull-request", type=int)
+    verifier.add_argument("--reviewed-head")
+    verifier.add_argument("--local-report", type=Path)
     verifier.add_argument("--host-report", type=Path)
-    verifier.add_argument("--controller", type=Path)
     verifier.add_argument("--apply", action="store_true", help="apply the protected squash with --land")
     args = parser.parse_args()
     try:
         if args.command == "schema":
             print(json.dumps(profile(), indent=2))
         elif args.land:
-            if args.app_proof is None or args.controller is None or args.output is not None:
-                verifier.error("--land requires --app-proof and --controller")
-            print(json.dumps(land(args.base, args.app_proof, args.host_report, args.controller, args.apply), indent=2))
+            if (args.pull_request is None or args.reviewed_head is None
+                    or args.local_report is None or args.output is not None):
+                verifier.error("--land needs --pull-request, --reviewed-head and --local-report")
+            print(json.dumps(land(args.base, args.pull_request, args.reviewed_head, args.local_report,
+                                  args.host_report, args.template_tree, args.apply), indent=2))
         else:
-            if args.output is None or any((args.app_proof, args.host_report, args.controller, args.apply)):
+            if args.output is None or any((args.pull_request, args.reviewed_head,
+                                            args.local_report, args.host_report, args.apply)):
                 verifier.error("Verification requires --output. Landing inputs require --land.")
-            verify(args.output, args.base, args.host_runtime)
+            verify(args.output, args.base, args.host_runtime, args.template_tree)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Repository verification refused. {error}\n")
 

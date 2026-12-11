@@ -6,11 +6,11 @@ stateDiagram-v2
   s1: Repository checks running
   s2: Verification refused
   s3: Results checked
-  s4: Success reported
+  s4: Reviewed squash admitted
   [*] --> s0
   s0 --> s1: verify candidate and start
   s0 --> s2: refuse stale inputs before checks
-  s1 --> s3: finish scan, model and runtime checks
+  s1 --> s3: finish template, scan, model and runtime checks
   s2 --> s0: select a fresh candidate
   s3 --> s2: refuse stale, failed or incomplete evidence
-  s3 --> s4: report success for current passing inputs
+  s3 --> s4: admit current template and passing proofs

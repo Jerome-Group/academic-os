@@ -32,7 +32,7 @@
     },
     "local-verification": {
       "entryPoint": "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
-      "observation": "Writes report.json with the exact head, base and tree, each required check and its log digest. A failed or incomplete check produces a failed report and a nonzero exit.",
+      "observation": "Writes an exact head, base and tree report with the protected template check, named evidence and log digests. An omitted, failed or stale check blocks the repo-local squash preflight.",
       "workflows": ["discovery"],
       "formalSkills": ["local-verification"]
     },
@@ -56,7 +56,7 @@
     },
     "module-record-migration": {
       "entryPoint": "bin/academic-os migration records --root <module-root> --json",
-      "observation": "Returns a preview that preserves selected identity and ordered activity targets. The Discovery fixtures read back the staged generation and exercise refusal of unsafe YAML retirement.",
+      "observation": "Returns a read-only preview with exact legacy-source and canonical JSON digests, preserved Module identity and Source Map declaration order. Discovery also checks staged selection and safe YAML retirement.",
       "workflows": ["discovery"],
       "formalSkills": ["module-record-migration", "module-yaml-retirement"]
     },
@@ -72,7 +72,7 @@
     },
     "native-artifact-plan": {
       "entryPoint": "bin/academic-os migration plan-native-artifacts --input <private-json> --source-sha256 <digest> --destination-sha256 <digest> --json",
-      "observation": "Returns a migration plan or a refusal for invalid custody or conflicting placement. The Discovery fixtures compare source and destination bytes before and after.",
+      "observation": "Returns an unadmitted migration plan or refuses stale observations, invalid membership, retention or conflicting placement. The Discovery fixtures compare source and destination bytes before and after.",
       "workflows": ["discovery"],
       "formalSkills": ["native-artifact-plan"]
     },

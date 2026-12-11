@@ -94,12 +94,12 @@ class EvidenceTests(unittest.TestCase):
                "argv": gate["runtime_command"](cases), "cases": gate["runtime_names"](cases)}
         checks = [{**run}]
         ledger = self.write("host-runtime.log", {**self.coordinates, "checks": {"owner": run}})
-        for name in ("install", "build", "formal-bindings", "host-runtime"):
+        for name in ("template", "install", "build", "formal-bindings", "host-runtime"):
             path = ledger if name == "host-runtime" else self.write(f"{name}.log", "passed\n")
             checks.append({"name": name, **self.ledger(path), "exit": 0, "passed": True})
         base = {"schema_version": 1, **self.coordinates, "mode": "host-runtime",
                 "passed": True, "subsystems": ["owner"], "host_runtime_required": expected,
-                "checks": checks}
+                "template_tree": None, "checks": checks}
         verify = gate["verify_host_admission"]
         path = self.write("report.json", base)
         self.assertEqual(verify(path, self.coordinates, ["owner"], expected), self.ledger(path)["sha256"])
@@ -112,8 +112,101 @@ class EvidenceTests(unittest.TestCase):
                 verify(path, self.coordinates, ["owner"], expected)
         self.write("report.json", base)
         self.write(check_log.name, "ok 1 - retained recovery # SKIP unsupported host\n")
-        with self.assertRaisesRegex(ValueError, "Changed host log"):
+        with self.assertRaisesRegex(ValueError, "Changed host-runtime log"):
             verify(path, self.coordinates, ["owner"], expected)
+
+    def test_template_source_is_protected_base_or_reviewed_first_adoption_tree(self):
+        base, head, approved = "a" * 40, "b" * 40, "c" * 40
+        command = gate["template_command"]
+        mode = "100755 blob " + "d" * 40 + "\tbin/check-template"
+        for has_protected_guard in (False, True):
+            def git(*args):
+                if args[0] == "cat-file":
+                    return "tree"
+                return mode if has_protected_guard or args[1] == approved else ""
+            with self.subTest(protected=has_protected_guard), patch.dict(command.__globals__, {"git": git}):
+                with patch("subprocess.check_output", return_value=b"trusted guard") as read:
+                    if not has_protected_guard:
+                        with self.assertRaisesRegex(ValueError, "First adoption requires"):
+                            command(base, head, None)
+                    argv, guard, reference = command(base, head, approved)
+                    self.assertEqual((guard, reference), (b"trusted guard", base if has_protected_guard else approved))
+                    self.assertEqual(argv[-2:], ["--template-tree", approved])
+                    self.assertEqual(read.call_args.args[0][-1], f"{reference}:bin/check-template")
+
+    def test_ready_candidate_rejects_a_moved_head_or_base_before_squash(self):
+        coordinates = self.coordinates
+        branch = {"protected": True, "commit": {"sha": coordinates["base"]}}
+        request = {"base": {"ref": "main", "sha": coordinates["base"]},
+                   "head": {"sha": coordinates["head"]}, "draft": False,
+                   "state": "open", "mergeable_state": "clean"}
+        rules = [{"type": "pull_request", "parameters": {"allowed_merge_methods": ["squash"]}}]
+        admit = gate["ready_candidate"]
+        for proposed, current, valid in (
+            (request, branch, True),
+            ({**request, "head": {"sha": "d" * 40}}, branch, False),
+            (request, {**branch, "commit": {"sha": "e" * 40}}, False),
+            ({**request, "draft": True}, branch, False),
+        ):
+            with self.subTest(valid=valid), patch.dict(admit.__globals__, {
+                "github": lambda endpoint: rules if "/rules/" in endpoint else proposed if "/pulls/" in endpoint else current,
+            }):
+                if valid:
+                    admit(851, coordinates)
+                else:
+                    with self.assertRaisesRegex(ValueError, "exact head"):
+                        admit(851, coordinates)
+
+    def report(self):
+        return {
+            "profile": "fast", "outcome": "passed",
+            "checks": [
+                {"action": f"npm run {name}", "outcome": "passed", "exitCode": 0}
+                for name in sorted(gate["FAST_CHECKS"])
+            ],
+        }
+
+    def test_complete_current_report_passes(self):
+        self.assertTrue(gate["verify_fast_result"](self.report()))
+
+    def test_missing_duplicate_and_failed_checks_refuse_success(self):
+        missing = self.report()
+        missing["checks"].pop()
+        duplicate = self.report()
+        duplicate["checks"][-1] = duplicate["checks"][0]
+        failed = self.report()
+        failed["checks"][0]["exitCode"] = 1
+        for report in (missing, duplicate, failed):
+            with self.subTest(report=report):
+                self.assertFalse(gate["verify_fast_result"](report))
+
+    def test_malformed_report_refuses_success(self):
+        for report in (None, [], {}, {"checks": None}, {"checks": [None]}):
+            with self.subTest(report=report):
+                self.assertFalse(gate["verify_fast_result"](report))
+
+    def test_wrong_profile_and_failed_outer_verdict_refuse_success(self):
+        wrong = self.report()
+        wrong["profile"] = "full"
+        failed = self.report()
+        failed["outcome"] = "failed"
+        for report in (wrong, failed):
+            self.assertFalse(gate["verify_fast_result"](report))
+
+    def test_outer_zero_exit_requires_complete_project_report(self):
+        fast = self.report()
+        fast["checks"].pop()
+        checks = []
+        for name in gate["CHECK_NAMES"]:
+            log = self.write(f"{name}.log", fast if name == "fast" else "passed\n")
+            checks.append({"name": name, **self.ledger(log), "exit": 0, "passed": True})
+        path = self.write("report.json", {
+            "schema_version": 1, **self.coordinates, "mode": "protected",
+            "subsystems": [], "host_runtime_required": {}, "template_tree": None,
+            "passed": True, "checks": checks,
+        })
+        with self.assertRaisesRegex(ValueError, "complete fast profile"):
+            gate["verify_portable_admission"](path, self.coordinates, [], {}, None, {"subsystems": {}})
 
     def test_selection_uses_protected_and_current_source_owners(self):
         binding = self.write("coverage.json", {"sourceBlobs": {"src/current.ts": "digest"}})

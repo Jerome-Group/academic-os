@@ -1,24 +1,25 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "scripts/verify-pr.py": "265f852508e832aa4567a1986b2db347919d658a364196cd142475f6ca9a5ba3",
-    "scripts/github_pr_status.py": "fff4e80b2538775dbb6eb0a84a9ee6490a14f1b1c590a51b1c33eb067ff2353e",
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d",
     "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
     "bin/academic-os": "e177994472bbe9c361431bc66bc583c9df96182be7a8ccc9ec71fcb137fba6ab",
-    "repo-schema.json": "f0bcf5dbddc55df14e006e45c0f93086a8af0659c268990fa0a97301b7f0089c",
+    "repo-schema.json": "21d19e6da82c3ea309066d409eacaa09663b894e925a5d1db2bf57e71b408bd8",
     "repo-model-cases.json": "3aec1eebaa5eab9622a7bcba53242b0e53e012cc4a63f83ff2d68c89ca6ccb36",
-    "scripts/repository-profile.py": "1f79a209ddf495d739182c951b3a712005f57a3e8840ae4bafee351344d52086",
+    "scripts/repository-profile.py": "0b212fd566f5351267b9609ef2e4ec73579ed01fd103c08c936ab0fa7da06848",
     "scripts/check-repository-models.mjs": "a2e17892d1bc4ed4d3b7ed77cabd8d789cd82d7d8381f03aff6a758b67af2711",
     "scripts/check-formal-bindings.mjs": "5814706b3d0478abcb50cb88e44447e2a02f75507b2063babe89fb0c5a2bef5c",
-    "scripts/test_repository_profile.py": "3938864fde0039745c589f180514e7c0b38663ff5b151c3be971fa0b1b0be18f",
-    ".agents/skills/local-verification/LocalVerification.tla": "71bc4b01b3f4a14164a426da7d7776fe6b092637586cfd56221057e74d103bf2",
-    ".agents/skills/local-verification/LocalVerification.cfg": "565eec7244b5a5d146bdf61011bfe63ba1282b7e7f2a5b52f2929a8605646732",
-    ".agents/skills/local-verification/broken.cfg": "75e95bd24edc563fe3e5726d0fd1fcdf4cbd7a9647a1bfe07d02d0243423a3b9",
-    ".agents/skills/local-verification/omit-models.cfg": "d15330692cf789c5f8b2f914989c5ea3b301b252247e3593c7d1d673042afd19",
-    ".agents/skills/local-verification/omit-runtime.cfg": "483e8ce5d7d5ac3bc04f8d2e20a437f5f797d035612eeaaa2cb7cd1b0b8e6338",
-    ".agents/skills/local-verification/chart.mmd": "4aed86ce0e75e22279d81062780a74f7f84b60b5c95998399cd955f8b109d675",
-    ".agents/skills/local-verification/view.mjs": "742f25478ec3eb4d17262129e0f59c34d9f4e588229b5e5dc5dffc487b421fab",
-    "scripts/repository-runtime-controls.test.mjs": "5cc0aa7e3ad92555880e59a85df2603ec5506f4d53cff28aecc2ae375f788d58"
+    "scripts/test_repository_profile.py": "4b01a28c6701c729d4f5edbe8d25f4c9016d10412d200e54b5bdceb3e22235f2",
+    ".agents/skills/local-verification/LocalVerification.tla": "89aa79be4da4a92f1b81bc32faf54232630b172352573bd6548ad21475641de4",
+    ".agents/skills/local-verification/LocalVerification.cfg": "cf2ec5c23b98664a71672de03b9a4f4f559ecbfe254b5a8852bf7d7bee1166d4",
+    ".agents/skills/local-verification/broken.cfg": "9445d2706f396145d6ce83d5aaea2754eb0ef5e8c94622560da654dcb6b130d5",
+    ".agents/skills/local-verification/omit-models.cfg": "f807637706b0cc2aaf85874518d0bcb7e04a7c2caa4ee3cdfb8b595398ff985d",
+    ".agents/skills/local-verification/omit-runtime.cfg": "8a4e5873950bfa6a33085b91c35b2f273486922dd6631d7df70a6a68a0ecc37c",
+    ".agents/skills/local-verification/chart.mmd": "6d8a542de6b17150fad4c967274b6ea71d6486e39d3cb634e1f74115b1c1dc76",
+    ".agents/skills/local-verification/view.mjs": "69ba771f5beb4b56743d234e79db46fdc08998b20ab3f9087d350fb1316bbf4b",
+    "scripts/repository-runtime-controls.test.mjs": "5cc0aa7e3ad92555880e59a85df2603ec5506f4d53cff28aecc2ae375f788d58",
+    "bin/check-template": "7f2b6f745556d1c5300573fcf1c9ba35da6a77c1ed2a5efc2b78f05ce546b305",
+    "docs/engineering.md": "55f0d63f4a7b689a88c76d446ea628b2cca46bc42044b7e76812c970f240c254",
+    ".agents/skills/local-verification/omit-template.cfg": "4dc59af6600629cfd0bc2b5561db4c17c9727d579aeebcd60a032fa3b301f5f4"
   }
 }

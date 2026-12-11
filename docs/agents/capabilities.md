@@ -17,77 +17,67 @@ Local agents own product verification. Keep optional logs outside the repository
 
 ## Protected pull-request verification
 
-Academic OS requires the `local-verification` GitHub App check on a current `main` base.
-Read the effective GitHub rules and match the context, integration ID and strict-base policy
-before publishing or merging.
+Use a clean checkout at the exact reviewed PR head. Read the head and protected
+main base from GitHub and verify the checkout contains that base. Fetch again
+and rerun the affected proof when either revision moves.
+
+Run Node 24 or later, Python 3.11 or later, Git and Java 21. Supply the pinned
+offline Gitleaks executable from [scan-commits.sh](../../scripts/scan-commits.sh)
+in `GITLEAKS`, and set `JAVA` to the Java 21 executable when it is outside PATH.
+The repository supplies its pinned TLC artifact. On the Mac mini use the
+verified launcher in `AOS_EXTERNAL_RUN` and new private external evidence
+directories. Host YAML retirement cases need `AOS_YAML_BACKUP_TEST_ROOT` on a
+different verified external filesystem from the proof scratch.
+
+During first adoption or an approved baseline upgrade, fetch the exact
+reviewed seed commit into this checkout's Git objects. Compare its tree with
+the independently approved tree and pass it as `--template-tree` in both
+proof lanes and at landing. The template guard runs from that tree when the
+protected base has no guard. During ordinary changes the guard and common
+baseline are read directly from the protected base.
 
 ```sh
-gh api repos/Jerome-Group/academic-os/rules/branches/main \
-  --jq '.[] | select(.type == "required_status_checks") | .parameters'
+git fetch --no-tags --no-write-fetch-head "$SEED_REMOTE" "$SEED_COMMIT:refs/adoption/reviewed-template"
+test "$(git rev-parse "$SEED_COMMIT^{tree}")" = "$APPROVED_TEMPLATE_TREE"
 ```
 
-Prepare a clean, dedicated checkout of protected org main in `AOS_ORG` and a clean,
-dedicated Academic OS checkout in `AOS_BASE_CHECKOUT`. Check out the current protected
-Academic OS base and fetch the reviewed PR object without changing the checked-out base.
-Use full SHAs read from GitHub. The PR head must contain that base.
-
-```sh
-git -C "$AOS_BASE_CHECKOUT" fetch origin "refs/pull/$PR/head"
-test "$(git -C "$AOS_BASE_CHECKOUT" rev-parse HEAD)" = "$BASE_SHA"
-test "$(git -C "$AOS_BASE_CHECKOUT" rev-parse FETCH_HEAD)" = "$HEAD_SHA"
-git -C "$AOS_BASE_CHECKOUT" merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
-```
-
-Use the [org controller setup](https://github.com/Jerome-Group/org/blob/main/.agents/skills/verify/features/verification-status.md#other-repositories-and-first-prs)
-for the offline Node archive and lockfile cache in `ORG_ACADEMIC_OS_INPUTS`. Set `GITLEAKS`
-to the offline scanner executable from the version and archive digest pinned by
-[`scan-commits.sh`](../../scripts/scan-commits.sh). Set `JAVA` to the verified Java 21 executable
-and use the host storage launcher in `AOS_EXTERNAL_RUN`. The project supplies the pinned TLC
-artifact. Keep `AOS_EVIDENCE`
-absolute, private, external and new. Run after independent review of the exact head. Inject
-the App's short-lived installation token as `GH_TOKEN` through the operator's private
-credential helper for the two controller calls. Keep the token out of arguments and logs.
-
-```sh
-"$AOS_EXTERNAL_RUN" "$AOS_ORG/bin/local-gate" run Jerome-Group/academic-os "$PR" \
-  --head "$HEAD_SHA" --base "$BASE_SHA" --reviewed-head "$HEAD_SHA" \
-  --app-id "$APP_ID" --target-checkout "$AOS_BASE_CHECKOUT" --output "$AOS_EVIDENCE"
-"$AOS_EXTERNAL_RUN" "$AOS_ORG/bin/local-gate" observe Jerome-Group/academic-os "$PR" \
-  --head "$HEAD_SHA" --base "$BASE_SHA" --app-id "$APP_ID" --proof "$AOS_EVIDENCE/proof.json"
-```
-
-Read back the proof's exact head, base, tree, selected subsystem IDs, check outcomes
-and retained log digests. A changed head or base requires fresh review and proof.
-If its `host_runtime_required` list is populated, run the corresponding host proof from
-a clean checkout of the same reviewed head and base. Use the verified storage launcher,
-installed system tools and a separate new private evidence directory. Set
-`AOS_YAML_BACKUP_TEST_ROOT` to a private directory on a verified external filesystem
-distinct from the host proof scratch when the plan includes YAML retirement.
+Set `TEMPLATE_ARGS=(--template-tree "$APPROVED_TEMPLATE_TREE")` for that
+adoption. Use `TEMPLATE_ARGS=()` during ordinary work.
 
 ```sh
 "$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --base "$BASE_SHA" \
-  --host-runtime --output "$AOS_HOST_EVIDENCE"
+  --output "$AOS_LOCAL_EVIDENCE" "${TEMPLATE_ARGS[@]}"
 ```
 
-Require a passing host report with the same head, base, tree and exact named host cases.
-Host proof exercises native macOS and TeX paths that require ordinary process access.
-Retain both reports with the independent review. The App binds its sandboxed execution
-and records the host plan. The Academic OS squash command requires the passing host report
-and checks its exact case ledger and log digests before calling the protected controller.
+Read the report's exact head, base, tree, protected template guard source and
+digest, subsystem selection, model outcomes, runtime verdicts and log digests.
+If it lists host cases, use the same reviewed checkout and supply the native
+report at landing.
 
-Use the authenticated owner session and run from the reviewed head. Include
-`--host-report "$AOS_HOST_EVIDENCE/report.json"` when the App proof records host cases.
-Run the preflight first, then repeat with `--apply` when GitHub reports the PR ready and clean.
+```sh
+"$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --base "$BASE_SHA" \
+  --host-runtime --output "$AOS_HOST_EVIDENCE" "${TEMPLATE_ARGS[@]}"
+```
+
+Review the exact PR independently and resolve review threads. When GitHub
+reports the PR ready and clean, use the authenticated owner session to run
+the preflight. Add `--host-report "$AOS_HOST_EVIDENCE/report.json"` when the
+portable report lists host cases.
 
 ```sh
 "$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --land --base "$BASE_SHA" \
-  --app-proof "$AOS_EVIDENCE/proof.json" --host-report "$AOS_HOST_EVIDENCE/report.json" \
-  --controller "$AOS_ORG"
+  --pull-request "$PR" --reviewed-head "$HEAD_SHA" \
+  --local-report "$AOS_LOCAL_EVIDENCE/report.json" \
+  --host-report "$AOS_HOST_EVIDENCE/report.json" "${TEMPLATE_ARGS[@]}"
 ```
 
-Compare the merged tree with the reviewed tree and confirm the squash parent is the
-verified base. Follow the [verification journey](../../.agents/skills/verify/features/local-verification.md)
-for local proof, failure controls and evidence limits.
+The command checks the exact reports, verifies their retained logs, reruns the
+trusted template guard and reads current GitHub protection. Repeat with
+`--apply` for the explicit protected squash. GitHub enforces the applicable
+required checks and review rules. Read back the resulting tree and squash
+parent before deploying. Follow the
+[verification journey](../../.agents/skills/verify/features/local-verification.md)
+for evidence and failure controls.
 
 Before pull-request delivery, retain relevant local quality profiles and feature journeys through
 the [project verify skill](../../.agents/skills/verify/SKILL.md). `fast` checks formatting, lint,

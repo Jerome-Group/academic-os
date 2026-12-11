@@ -53,7 +53,10 @@ Build from the release checkout before linking it and repeat the build when chan
 the selected release. See [local CLI installation](docs/machine-setup.md#local-cli-installation).
 
 `bin/academic-os schema` uses Python 3.11 or newer and lists the repository's v1 verification
-profile, subsystem journeys and formal proof commands. See the [verify skill](.agents/skills/verify/SKILL.md).
+profile, subsystem journeys and formal proof commands. The
+[repo-local delivery procedure](docs/agents/capabilities.md) runs the protected template
+guard, verifies exact PR evidence and preflights the GitHub squash. See the
+[verify skill](.agents/skills/verify/SKILL.md) for product journeys.
 
 The index maps features to supported actions, prerequisites, read/write effects, risk flags and
 tests. Health reports observed local readiness and names unavailable evidence. Workflow checks use

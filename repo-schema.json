@@ -305,7 +305,13 @@
     },
     "local-verification": {
       "journey": ".agents/skills/verify/features/local-verification.md",
-      "behavior": ["python3", "-B", "scripts/test_verify_pr.py"],
+      "behavior": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "scripts/test_repository_profile.py"
+      ],
       "formal": {
         "skill": ".agents/skills/local-verification/SKILL.md",
         "bindings": ".agents/skills/local-verification/coverage.json",
@@ -315,12 +321,14 @@
         "controls": [
           ".agents/skills/local-verification/broken.cfg",
           ".agents/skills/local-verification/omit-models.cfg",
-          ".agents/skills/local-verification/omit-runtime.cfg"
+          ".agents/skills/local-verification/omit-runtime.cfg",
+          ".agents/skills/local-verification/omit-template.cfg"
         ],
         "control_expectations": {
           ".agents/skills/local-verification/broken.cfg": "FreshCleanPass",
           ".agents/skills/local-verification/omit-models.cfg": "CompleteModels",
-          ".agents/skills/local-verification/omit-runtime.cfg": "CompleteRuntime"
+          ".agents/skills/local-verification/omit-runtime.cfg": "CompleteRuntime",
+          ".agents/skills/local-verification/omit-template.cfg": "CompleteTemplate"
         }
       },
       "protected_runtime": {
@@ -328,11 +336,11 @@
           "test_model_readback_requires_exact_run_inventory_verdict_and_log",
           "test_runtime_readback_requires_executed_exact_passing_checks",
           "test_selection_uses_protected_and_current_source_owners",
-          "test_squash_refuses_missing_stale_failed_or_changed_host_evidence"
-        ],
-        "scripts/test_verify_pr.py": [
+          "test_squash_refuses_missing_stale_failed_or_changed_host_evidence",
           "test_missing_duplicate_and_failed_checks_refuse_success",
-          "test_outer_zero_exit_requires_complete_project_report"
+          "test_outer_zero_exit_requires_complete_project_report",
+          "test_template_source_is_protected_base_or_reviewed_first_adoption_tree",
+          "test_ready_candidate_rejects_a_moved_head_or_base_before_squash"
         ]
       }
     },
@@ -1060,5 +1068,9 @@
         ]
       }
     }
+  },
+  "template_baseline": {
+    "seed": "public",
+    "tree": "729dccf5c9a108ab2c4fe4b2a9e1e2cefe592647"
   }
 }

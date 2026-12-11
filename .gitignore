@@ -13,6 +13,7 @@
 # Env / secrets
 .env
 .env.*
+!.env.example
 *.local
 academic-os.config.json
 credentials.json

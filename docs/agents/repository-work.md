@@ -26,8 +26,9 @@ Keep pure conformance logic separate from filesystem and provider adapters. Use 
 public seams, including the compiled CLI, synthetic mounted fixtures and shipped document
 contracts. Turn repeatable mistakes into focused checks or clearer diagnostics. Keep required
 verification local, bounded, and actionable. This repository owns its checks, result validation,
-runner and evidence. Shared GitHub status utilities handle only candidate coordinates and status
-reporting. A change to a product check is delivered entirely in this repository.
+
+runner and evidence. The repo-owned squash route reads current GitHub protection and verifies
+the retained reports. A change to a product check is delivered entirely in this repository.
 
 ## Worktrees and local changes
 
@@ -80,7 +81,7 @@ For every new or changed subsystem, deliver these together.
 
 Run `node scripts/check-formal-bindings.mjs` to check ownership, charts and source bindings, then
 run the affected compiled workflow and required [capability profiles](capabilities.md). Retain the
-revision, outcomes and artifacts. Publish the exact-head result through the native local status.
+revision, outcomes and artifacts. Use the exact-head reports at squash preflight.
 
 At context boundaries, preserve target identities, decisions, evidence and the next executable
 step. Resume from that handoff rather than replaying completed work. An ordinary reply leaves the

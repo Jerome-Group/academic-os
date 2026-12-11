@@ -1,7 +1,7 @@
 ------------------------- MODULE LocalVerification -------------------------
-CONSTANTS TrustStale, IgnoreModels, IgnoreRuntime
-VARIABLES phase, fresh, cleanScan, passedGate, modelProof, runtimeProof, approved
-vars == <<phase, fresh, cleanScan, passedGate, modelProof, runtimeProof, approved>>
+CONSTANTS TrustStale, IgnoreModels, IgnoreRuntime, IgnoreTemplate
+VARIABLES phase, fresh, cleanScan, passedGate, modelProof, runtimeProof, templateProof, approved
+vars == <<phase, fresh, cleanScan, passedGate, modelProof, runtimeProof, templateProof, approved>>
 Evidence == {"current", "stale", "missing", "failed"}
 
 Init == /\ phase = "new"
@@ -10,31 +10,34 @@ Init == /\ phase = "new"
         /\ passedGate = FALSE
         /\ modelProof = "missing"
         /\ runtimeProof = "missing"
+        /\ templateProof = FALSE
         /\ approved = FALSE
 
 Start == /\ phase = "new"
          /\ phase' = IF fresh THEN "running" ELSE "refused"
-         /\ UNCHANGED <<fresh, cleanScan, passedGate, modelProof, runtimeProof, approved>>
+         /\ UNCHANGED <<fresh, cleanScan, passedGate, modelProof, runtimeProof, templateProof, approved>>
 
 Shift == /\ phase \in {"new", "running", "observed"}
          /\ fresh
          /\ fresh' = FALSE
-         /\ UNCHANGED <<phase, cleanScan, passedGate, modelProof, runtimeProof, approved>>
+         /\ UNCHANGED <<phase, cleanScan, passedGate, modelProof, runtimeProof, templateProof, approved>>
 
 Observe == /\ phase = "running"
            /\ cleanScan' \in BOOLEAN
            /\ passedGate' \in BOOLEAN
            /\ modelProof' \in Evidence
            /\ runtimeProof' \in Evidence
+           /\ templateProof' \in BOOLEAN
            /\ phase' = "observed"
            /\ UNCHANGED <<fresh, approved>>
 
-Publish == /\ phase = "observed"
+Admit ==   /\ phase = "observed"
            /\ approved' = cleanScan /\ passedGate /\ (fresh \/ TrustStale)
                           /\ (modelProof = "current" \/ IgnoreModels)
                           /\ (runtimeProof = "current" \/ IgnoreRuntime)
-           /\ phase' = IF approved' THEN "registered" ELSE "refused"
-           /\ UNCHANGED <<fresh, cleanScan, passedGate, modelProof, runtimeProof>>
+                          /\ (templateProof \/ IgnoreTemplate)
+           /\ phase' = IF approved' THEN "admitted" ELSE "refused"
+           /\ UNCHANGED <<fresh, cleanScan, passedGate, modelProof, runtimeProof, templateProof>>
 
 Retry == /\ phase = "refused"
          /\ phase' = "new"
@@ -43,10 +46,12 @@ Retry == /\ phase = "refused"
          /\ passedGate' = FALSE
          /\ modelProof' = "missing"
          /\ runtimeProof' = "missing"
+         /\ templateProof' = FALSE
          /\ UNCHANGED approved
 
-Next == Start \/ Shift \/ Observe \/ Publish \/ Retry
+Next == Start \/ Shift \/ Observe \/ Admit \/ Retry
 FreshCleanPass == approved => fresh /\ cleanScan /\ passedGate
 CompleteModels == approved => modelProof = "current"
 CompleteRuntime == approved => runtimeProof = "current"
+CompleteTemplate == approved => templateProof
 =============================================================================

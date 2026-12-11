@@ -24,3 +24,12 @@ commit, not a backport.
 
 Test against anything but your own copy. There is no bug bounty, and there is no scenario in
 which running an automated scanner against a live Jerome Group service is helpful.
+
+## Repository-specific instructions
+
+<!-- repository-specific:start -->
+
+Keep coursework, credentials and provider state in private evidence. Follow the
+[Drive test isolation procedure](docs/agents/safe-drive-testing.md) for checks that
+can create or modify Drive resources.
+<!-- repository-specific:end -->

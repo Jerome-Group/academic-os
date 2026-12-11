@@ -466,20 +466,123 @@ def verify(output, base, host_runtime=False):
     print(output / "report.json")
 
 
+def proof_bytes(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Use an ordinary proof JSON file")
+    with path.open("rb") as stream:
+        raw = stream.read(1024 * 1024 + 1)
+    if len(raw) > 1024 * 1024:
+        raise ValueError("Proof JSON exceeds the 1 MiB limit")
+    return raw
+
+
+def verify_host_admission(path, coordinates, selected, expected):
+    if path is None:
+        if expected:
+            raise ValueError("Squash admission requires the exact host runtime report")
+        return None
+    if not expected:
+        raise ValueError("This proof has no selected host runtime cases")
+    raw = proof_bytes(path)
+    report = json.loads(raw)
+    if (report["schema_version"] != 1 or report["mode"] != "host-runtime"
+            or report["passed"] is not True or report["subsystems"] != selected
+            or report["host_runtime_required"] != expected
+            or any(report.get(key) != value for key, value in coordinates.items())):
+        raise ValueError("Host report is stale or did not pass the selected plan")
+    required = {*HOST_CHECK_NAMES, "host-runtime", *(f"host-runtime-{owner}" for owner in expected)}
+    names = set()
+    for check in report["checks"]:
+        name = check["name"]
+        if (name not in required or name in names or check["passed"] is not True
+                or check["exit"] != 0 or check["log"] != f"{name}.log"):
+            raise ValueError("Host report contains a duplicate, failed or unexpected check")
+        log = path.with_name(check["log"])
+        if log.is_symlink() or not log.is_file():
+            raise ValueError(f"Missing ordinary host log: {name}")
+        with log.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != check["sha256"]:
+                raise ValueError(f"Changed host log: {name}")
+        names.add(name)
+    if names != required:
+        raise ValueError("Host report omitted required checks")
+    ledger = path.with_name("host-runtime.log")
+    verified_runtime(ledger, coordinates, expected)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def land(base, app_path, host_path, controller, apply):
+    raw = proof_bytes(app_path)
+    proof = json.loads(raw)
+    if proof["repository"] != "Jerome-Group/academic-os" or proof["base"] != base:
+        raise ValueError("Use the exact Academic OS App proof and protected base")
+    coordinates = {key: proof[key] for key in ("head", "base", "tree")}
+    require_candidate(ROOT, coordinates["head"], coordinates["tree"])
+    policy = profile()
+    selected = proof_selection(policy, base)
+    areas = policy["subsystems"]
+    host_plan = {name: areas[name]["host_runtime"] for name in selected if "host_runtime" in areas[name]}
+    report = proof["report"]
+    if (report["mode"] != "protected" or report["passed"] is not True
+            or report["subsystems"] != selected or report["host_runtime_required"] != host_plan
+            or any(report.get(key) != value for key, value in coordinates.items())
+            or set(CHECK_NAMES) - {check["name"] for check in report["checks"] if check["passed"] is True}):
+        raise ValueError("The App proof does not bind the exact protected checks and host runtime plan")
+    host_digest = verify_host_admission(host_path, coordinates, selected, host_plan)
+    controller = controller.resolve(strict=True)
+    protected = json.loads(subprocess.check_output(
+        ["gh", "api", "repos/Jerome-Group/org/branches/main"], text=True, timeout=60))
+    origins = {"https://github.com/Jerome-Group/org", "https://github.com/Jerome-Group/org.git",
+               "git@github.com:Jerome-Group/org.git"}
+    if (protected["protected"] is not True
+            or git("rev-parse", "--show-toplevel", cwd=controller) != str(controller)
+            or git("remote", "get-url", "origin", cwd=controller) not in origins
+            or git("rev-parse", "HEAD", cwd=controller) != protected["commit"]["sha"]
+            or git("status", "--porcelain", "--ignored", "--untracked-files=all", cwd=controller)):
+        raise ValueError("Use a clean controller checkout at protected org main")
+    with tempfile.TemporaryDirectory(prefix="academic-os-landing-") as temporary:
+        attestation = Path(temporary) / "proof.json"
+        attestation.write_bytes(raw)
+        attestation.chmod(0o400)
+        command = [
+            str(controller / "bin/org-agent"), "land", "academic-os", str(proof["pull_request"]),
+            "--head", coordinates["head"], "--base", base, "--app-id", str(proof["app_id"]),
+            "--require", "local-verification", "--proof", str(attestation),
+        ]
+        if apply:
+            command.append("--apply")
+        receipt = json.loads(subprocess.check_output(command, text=True, timeout=180))
+    if receipt["proof_sha256"] != hashlib.sha256(raw).hexdigest():
+        raise ValueError("The controller observed a different App proof")
+    return {**receipt, "host_proof_sha256": host_digest}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("schema")
     verifier = commands.add_parser("repo-verify")
-    verifier.add_argument("--output", type=Path, required=True)
+    verifier.add_argument("--output", type=Path)
     verifier.add_argument("--base", required=True)
-    verifier.add_argument("--host-runtime", action="store_true",
-                          help="run the selected native host cases and retain their revision-bound evidence")
+    modes = verifier.add_mutually_exclusive_group()
+    modes.add_argument("--host-runtime", action="store_true",
+                       help="run the selected native host cases and retain their revision-bound evidence")
+    modes.add_argument("--land", action="store_true", help="validate evidence and preflight a protected squash")
+    verifier.add_argument("--app-proof", type=Path)
+    verifier.add_argument("--host-report", type=Path)
+    verifier.add_argument("--controller", type=Path)
+    verifier.add_argument("--apply", action="store_true", help="apply the protected squash with --land")
     args = parser.parse_args()
     try:
         if args.command == "schema":
             print(json.dumps(profile(), indent=2))
+        elif args.land:
+            if args.app_proof is None or args.controller is None or args.output is not None:
+                verifier.error("--land requires --app-proof and --controller")
+            print(json.dumps(land(args.base, args.app_proof, args.host_report, args.controller, args.apply), indent=2))
         else:
+            if args.output is None or any((args.app_proof, args.host_report, args.controller, args.apply)):
+                verifier.error("Verification requires --output. Landing inputs require --land.")
             verify(args.output, args.base, args.host_runtime)
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Repository verification refused. {error}\n")

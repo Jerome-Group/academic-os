@@ -227,6 +227,8 @@ export const cliCapabilities: Capability[] = [
     options: {
       "--host-runtime":
         "Execute the exact selected host cases outside the App sandbox.",
+      "--land":
+        "Require the exact App and selected host proofs before the protected squash.",
     },
     reads: ["exact candidate tree, protected base and repository proof policy"],
     writes: ["private check logs and report.json"],

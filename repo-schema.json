@@ -326,7 +326,8 @@
         "scripts/test_repository_profile.py": [
           "test_model_readback_requires_exact_run_inventory_verdict_and_log",
           "test_runtime_readback_requires_executed_exact_passing_checks",
-          "test_selection_uses_protected_and_current_source_owners"
+          "test_selection_uses_protected_and_current_source_owners",
+          "test_squash_refuses_missing_stale_failed_or_changed_host_evidence"
         ],
         "scripts/test_verify_pr.py": [
           "test_missing_duplicate_and_failed_checks_refuse_success",

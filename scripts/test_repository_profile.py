@@ -85,6 +85,35 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "did not pass"):
                 validate(ledger, self.coordinates, {"owner": files})
 
+    def test_squash_refuses_missing_stale_failed_or_changed_host_evidence(self):
+        cases = {"test/host.test.ts": ["retained recovery"]}
+        expected = {"owner": cases}
+        check_log = self.write("host-runtime-owner.log", "ok 1 - retained recovery\n")
+        run = {"name": "host-runtime-owner", **self.ledger(check_log), "exit": 0, "passed": True,
+               "argv": gate["runtime_command"](cases), "cases": gate["runtime_names"](cases)}
+        checks = [{**run}]
+        ledger = self.write("host-runtime.log", {**self.coordinates, "checks": {"owner": run}})
+        for name in ("install", "build", "formal-bindings", "host-runtime"):
+            path = ledger if name == "host-runtime" else self.write(f"{name}.log", "passed\n")
+            checks.append({"name": name, **self.ledger(path), "exit": 0, "passed": True})
+        base = {"schema_version": 1, **self.coordinates, "mode": "host-runtime",
+                "passed": True, "subsystems": ["owner"], "host_runtime_required": expected,
+                "checks": checks}
+        verify = gate["verify_host_admission"]
+        path = self.write("report.json", base)
+        self.assertEqual(verify(path, self.coordinates, ["owner"], expected), self.ledger(path)["sha256"])
+        with self.assertRaisesRegex(ValueError, "requires the exact host runtime report"):
+            verify(None, self.coordinates, ["owner"], expected)
+        for variant in ({**base, "base": "e" * 40}, {**base, "passed": False},
+                        {**base, "host_runtime_required": {}}, {**base, "checks": checks[1:]}):
+            with self.subTest(variant=variant), self.assertRaises(ValueError):
+                self.write("report.json", variant)
+                verify(path, self.coordinates, ["owner"], expected)
+        self.write("report.json", base)
+        self.write(check_log.name, "ok 1 - retained recovery # SKIP unsupported host\n")
+        with self.assertRaisesRegex(ValueError, "Changed host log"):
+            verify(path, self.coordinates, ["owner"], expected)
+
     def test_selection_uses_protected_and_current_source_owners(self):
         binding = self.write("coverage.json", {"sourceBlobs": {"src/current.ts": "digest"}})
         area = {"formal": {"bindings": binding.name}, "protected_runtime": {"test/owner.test.ts": ["positive"]},

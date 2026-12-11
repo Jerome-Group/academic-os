@@ -71,15 +71,18 @@ distinct from the host proof scratch when the plan includes YAML retirement.
 
 Require a passing host report with the same head, base, tree and exact named host cases.
 Host proof exercises native macOS and TeX paths that require ordinary process access.
-Retain both reports with the independent review. The App binds and validates its own
-sandboxed execution and records the host plan in proof.json. For
-the explicit squash, use the authenticated owner session. Run the preflight first,
-then repeat with `--apply` after GitHub reports the PR ready and clean.
+Retain both reports with the independent review. The App binds its sandboxed execution
+and records the host plan. The Academic OS squash command requires the passing host report
+and checks its exact case ledger and log digests before calling the protected controller.
+
+Use the authenticated owner session and run from the reviewed head. Include
+`--host-report "$AOS_HOST_EVIDENCE/report.json"` when the App proof records host cases.
+Run the preflight first, then repeat with `--apply` when GitHub reports the PR ready and clean.
 
 ```sh
-"$AOS_EXTERNAL_RUN" "$AOS_ORG/bin/org-agent" land academic-os "$PR" \
-  --head "$HEAD_SHA" --base "$BASE_SHA" --app-id "$APP_ID" \
-  --require local-verification --proof "$AOS_EVIDENCE/proof.json"
+"$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --land --base "$BASE_SHA" \
+  --app-proof "$AOS_EVIDENCE/proof.json" --host-report "$AOS_HOST_EVIDENCE/report.json" \
+  --controller "$AOS_ORG"
 ```
 
 Compare the merged tree with the reviewed tree and confirm the squash parent is the

@@ -2,7 +2,7 @@
   "checkedProduct": "32833e0fb53a23184eef4e6fe21e3f032be7b607",
   "sourceHashes": {
     ".agents/skills/seed-ownership/repair-owner-probe.mjs": "a6c578ab15372c9a02c5bced456caf4225e739483e70292752dd99ca7ed44545",
-    "src/capabilities/catalog.ts": "c923ea86086257d019278ba29e9b9f2c2c33a41fb670215aab1caa6033031f04",
+    "src/capabilities/catalog.ts": "f85bd41013ea094cad4bc4d394a5e4172b5d78e8117a253d82ff293fdb94661b",
     "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
     "src/conformance/definition-shape.ts": "eae9bcf24697bc1999f5112ea43544bccb510d409b6b1511b1500fbb1c00fbab",
     "src/controls/authority-paths.ts": "d808ccf4b812e85b8e9318b6a6e6a6420ecc80372d9a7e6b572e9b8e4987aa13",

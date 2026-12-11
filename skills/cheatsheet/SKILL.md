@@ -12,8 +12,10 @@ module's pinned procedure; follow that procedure when this route and it differ.
 
 ## 1. Find the module
 
-For an assessment-only request, run `scripts/find-candidates.zsh` from the working directory. It
-identifies a Module from its local controls. An explicit Module code selects the two standard Drive
+For an assessment-only request, run the installed skill's
+`scripts/find-candidates.zsh` by absolute path with the caller's working
+directory as its cwd. It identifies a Module from its local controls. An
+explicit Module code selects the two standard Drive
 mounts and deduplicates resolved paths. Ask when there is no candidate or several distinct matches.
 State the resolved folder.
 

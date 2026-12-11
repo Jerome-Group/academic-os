@@ -77,6 +77,11 @@ boxed results at native 4 pt. For second-pass procedure changes and mutation rep
 A package CLI fixture checks exact 16 MiB binary source bytes and provenance.
 Publication function tests check partial evidence and preservation of concurrent bytes.
 
+Native cross-unit exercise selection uses `learning exercise --root <module-root> --target <block>
+--json`. It validates the Source Map, exact unit references, ordinary materialized source files
+and SHA-256 bytes, and returns the tutorial pattern without writing coverage. Its CLI regression
+is `test/cli/learning-exercise-cli.test.ts`; generated `module activity` remains a distinct surface.
+
 ## Gotchas
 
 Fit observations distinguish measured, manual and unknown evidence; fixture inputs remain synthetic.

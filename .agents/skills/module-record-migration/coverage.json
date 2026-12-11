@@ -99,7 +99,7 @@
     "test/migration/textbook-stage-cli.test.ts": "f4db44be54a456017dfda4cf2bc5805cb7f4b933",
     "test/mounted/inspect-mounted-module.test.ts": "67d619e6fb82634c2cbe1eaaf13defc120f2ae7b",
     "test/tasks/selected-task-register-store.test.ts": "5d9896de459c7cf25fce28b237f3ccd4c50059f3",
-    "skills/cheatsheet/SKILL.md": "15d57c1985d7e0396e77d511a9352ad66c15c02e",
+    "skills/cheatsheet/SKILL.md": "4ec4404890f0f7fcb43e2215dd39474d7b8603c6",
     "skills/cheatsheet/scripts/find-candidates.zsh": "3dd86d8acb2f09b68459da6b44dea383504fd6e9",
     "test/skills/cheatsheet-boundary.test.ts": "da24ea78f5a502db5a7b4557658e620dff258412",
     "src/commands/module-workspace-command.ts": "5b6898dc07333f2c401302db3db209e0b0d83451",

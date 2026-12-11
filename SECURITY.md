@@ -29,7 +29,7 @@ which running an automated scanner against a live Jerome Group service is helpfu
 
 <!-- repository-specific:start -->
 
-Keep coursework, credentials and provider state in private evidence. Follow the
+Keep coursework and provider state in private evidence. Follow the
 [Drive test isolation procedure](docs/agents/safe-drive-testing.md) for checks that
 can create or modify Drive resources.
 <!-- repository-specific:end -->

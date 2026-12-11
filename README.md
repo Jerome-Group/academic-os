@@ -5,7 +5,7 @@ named, how the work in them is tracked, and what the semester's calendar and the
 fed from. It is
 public because the system is worth copying and costs nothing to share — but it holds only the
 system. The coursework it organises lives elsewhere and never enters this repository
-(see [the publication boundary](AGENTS.md#plan-change-and-land)).
+(see [the publication boundary](AGENTS.md#academic-files-and-publication)).
 
 A [Jerome-Group](https://github.com/Jerome-Group) repository. Start with the
 [operator guide](docs/operator-guide.md) for supported workflows or the
@@ -228,7 +228,7 @@ node dist/src/cli.js calendar setup --config academic-os.config.json
 The primary calendar is bound as Academic and is never created or renamed. Existing Commitments
 and Routine calendars are reused. Add `--apply` only when the report previews missing secondary
 calendars; rerunning setup reuses the resulting exact IDs. Add `--json` for the versioned report.
-Install the daily private macOS Refresh from the [operator guide](docs/operator-guide.md#install-the-daily-local-refresh-macos).
+Install the periodic private macOS Refresh from the [operator guide](docs/operator-guide.md#install-periodic-local-state-refresh-macos).
 
 ## What it is for
 

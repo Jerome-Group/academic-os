@@ -105,6 +105,23 @@ and chat output. Publish only sanitized outcome and proof limits. This readback
 proves the selected caller, target and observation time; it does not prove Task
 writes, every target, Calendar operations or scheduled recovery.
 
+Calendar propose/promote map to both their existing CLI suites and
+`test/cli/calendar-occupancy-cli.test.ts`. That suite drives the compiled CLI through the production
+Google adapter with independently specified finite dates, stored exceptions and paginated provider
+fixtures. It covers restore availability, timetable peers, later recurrence conflicts, exact scope,
+legacy refusal and zero additional recovery writes after new blockers. Supported finite rules,
+current exact Owned ownership, scalar stored enums,
+zones, exemptions and retained-resource restoration are specified in
+[the Calendar availability and recovery procedure](../../../../docs/operator-guide.md#availability-and-recovery-limits).
+Fixtures establish these local behaviors; they do not establish real-account recurrence parity or
+remove Google's observation/write race. The services workflow selects the Calendar CLI suite.
+
+Calendar Refresh also retains private recovery snapshots when its query binding changes. These
+remain beneath configured private state and carry their original calendar identity. The action
+maps the query-transition and snapshot-readback checks in
+`test/cli/calendar-refresh-binding-cli.test.ts`; [the Calendar Refresh procedure](../../../../docs/operator-guide.md#calendar-refresh)
+defines their recovery boundary.
+
 ## Gotchas
 
 Busy recurrence checks require complete finite supported DAILY/WEEKLY expansion in UTC or Singapore; unsupported rules, zones or exhausted bounds refuse.

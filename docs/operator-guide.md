@@ -64,9 +64,10 @@ node scripts/authorize-google-credentials.mjs \
   --output "$HOME/.config/academic-os/tasks-write.credentials.json"
 ```
 
-A refresh token carries the scopes it was granted, so widening a credential means running the
-helper again rather than editing the config. `tasks provision --apply` is the only path that uses
-the write credential.
+A refresh token carries the scopes it was granted. Run the helper again to
+change scopes. Provision apply, Tasks writes through the CLI and Operations,
+and direct Tasks recovery use `tasks.credentials.interactiveWrite` in an
+Owner-authorized session.
 
 The Operations server needs no credentials of its own: it runs the same task operations on the
 mini under the same pair.
@@ -77,12 +78,13 @@ credentials. Actual appends need `cc` plus native exclusive rename, atomic excha
 sync support on Darwin or Linux. Preview and no-op runs need no compiler. Apply retains index
 captures on the Shelf and durable run intent in private state.
 
-`routine morning` uses `routine.codexPath` for Module passes and `routine.ghPath` for repository
-repair. Both are absolute paths because the LaunchAgent starts with a minimal `PATH`. The
-Codex CLI ships inside the ChatGPT desktop app at
-`/Applications/ChatGPT.app/Contents/Resources/codex`; `~/.local/bin/codex` may still point at a
-standalone `Codex.app` that no longer exists, so name the binary rather than the symlink. It uses the Tasks scheduled-read credential and nothing else of its own; `gh` uses whatever
-login `gh auth status` reports on the mini.
+`routine morning` uses `routine.codexPath` for Module passes and `routine.ghPath`
+for repository repair. Set both to absolute executable paths. The LaunchAgent
+starts with a minimal `PATH`. Locate the current Codex executable with
+`command -v codex`, resolve any symlink, and run the configured executable
+with `--version` before installation. The routine uses the Tasks scheduled-read
+credential. Repository repair uses the login reported by `gh auth status`
+for the configured GitHub CLI.
 
 Set `routine.moduleConcurrency` to an integer from 1 through 4 to cap active Module sessions.
 The default is 1. The prelude runs once before any Module starts, and repository repair and
@@ -875,10 +877,14 @@ The order is fixed and every step is isolated from the next. First the determini
 importer health at a 24-hour maximum age, Shelf catch-up's clean appends and parks, then every
 cohort module's Task register pulled from its live list. Non-current importer evidence is visible
 independently of the model's report and defers withdrawal decisions. Then one headless Codex
-session per module, in sequence, each running that module's Maintenance route and existing seeded
-procedures in its own folder. A session that fails or breaks becomes a failure line and the next module starts. Sessions have no elapsed-time limit; a log that stops accepting output or closing fails the session. A private routine/run.lock excludes overlapping runs. If interrupted, inspect the lock and any detached session process before removing the exact lock; never clear it while a writer remains. Manual
-same-day reruns preserve separate attempt artifacts. The routine never compiles LaTeX, never
-creates a task, and never writes to Google.
+session per Module runs that Module's Maintenance route in its own folder.
+`routine.moduleConcurrency` caps parallel sessions at 1–4 and defaults to 1.
+Failures are retained in the report. Sessions have no elapsed-time limit. A log
+that stops accepting output or closing fails its session. Private
+`routine/run.lock` excludes overlapping runs. After
+interruption, check the lock and detached session processes before removing the
+exact lock. Same-day reruns retain separate attempts. The routine leaves LaTeX
+compilation and Google Tasks or Calendar writes to their own routes.
 
 When a valid first pass leaves only safely repairable deterministic findings, the controller can
 give it one fresh correction attempt before writing the private report. Both attempts preserve separate artifacts. Invalid journals, importer/preflight
@@ -1303,13 +1309,9 @@ The importer rewrites its sync stamp on every run, so the walk decides the item 
 MF-CURATION-006, appends nothing — which is what makes movement in the morning report's `Superseded`
 bucket mean a decision changed.
 
-This rule lives in `seed-templates/docs/10 Curation Procedure.template.md`, so it governs nothing in
-the cohort until **Pinned refresh** above has rewritten every module's copy. Run that once this is
-merged:
-
-```bash
-node dist/src/cli.js pinned refresh --config academic-os.config.json --apply
-```
+This rule lives in `seed-templates/docs/10 Curation Procedure.template.md`.
+Use [Pinned refresh](#pinned-refresh) for a Module whose selected procedure
+still needs the change.
 
 Two things to know about what it changes:
 
@@ -1385,20 +1387,22 @@ removed from the mount only after their device, inode, timestamp, size and SHA-2
 and their byte recovery verifies. A complete repair writes its curation events, re-inventories the
 module and reruns contract conformance.
 
-For the historical rollout, operate MH1100 first and CC0015 second. Do not begin the other fourteen
-Y1S1/Y1S2 modules until both pilots have completed and passed a fresh migration audit. Google-native
-files are recovered as recorded exports subject to Drive export limits; the additional Drive copy
-is mutable and therefore is not itself immutable or WORM storage.
+Google-native files are recovered as recorded exports subject to Drive export
+limits. The ID-mapped Drive recovery copy remains mutable. The separate byte
+snapshot supplies the read-only recovery record.
 
 ## Operate safely
 
-- Preview is non-mutating; apply requires the explicit flag.
+- Preview leaves the named live target unchanged. Some previews retain a
+  private plan, report or proposal. Use the operation's explicit apply flag
+  for writes to the target.
 - Calendar setup preview never mutates Google; apply may create only missing secondary Owned
   calendars.
 - Calendar refresh uses only read-only event authority and never mutates Google.
 - Calendar propose uses only read-only authority and writes only private Proposal state.
-- Tasks refresh is pull-only; the task operations are the one Tasks path that writes to Google, and
-  they run in session under the interactive-write credential, never unattended.
+- Tasks refresh is pull-only. Provision apply, Tasks operations and direct
+  Tasks recovery write under the interactive-write credential in an
+  Owner-authorized session. Scheduled refresh and maintenance use scheduled-read.
 - Audit has no repair path and no write-capable Drive API dependency.
 - A contract change edits the applicable Module or Research-project folder contract; repair
   resolves only an approved deviation and cannot change either contract.
@@ -1412,7 +1416,9 @@ is mutable and therefore is not itself immutable or WORM storage.
   said, never where anything sits.
 - A walk that re-reaches the decision already standing appends nothing, so movement in the morning
   report's `Superseded` bucket means a decision changed.
-- Run `npm run check`, `npm run rule-coverage:check` and `npm run privacy:check` before publication.
+- For contract-rule changes, use the [rule evidence profile](agents/capabilities.md#profile-selection).
+  For publication-boundary changes, run `npm run privacy:check` with the
+  [publication skill](../.agents/skills/repository-publication-boundary/SKILL.md).
 - Follow `docs/agents/safe-drive-testing.md` before any Drive write or integration test.
 
 ## Retire converted Module YAML

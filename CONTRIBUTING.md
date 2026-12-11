@@ -93,15 +93,14 @@ repository's scanner exception process.
 
 <!-- repository-specific:start -->
 
-Read [AGENTS.md](AGENTS.md) and the [repository procedure](docs/agents/repository-work.md)
-for owner-authorized engineering. Reserve durable issues for questions, bugs and follow-up.
-Check the [operator guide](docs/operator-guide.md) before filing. Use Bug for incorrect behavior
-and Task for requests or usage questions. Support is best effort from one maintainer.
-Report vulnerabilities privately through [SECURITY.md](SECURITY.md).
+For Calendar, Tasks, Textbook Shelf and repair, check the
+[Academic OS operator guide](docs/operator-guide.md) before filing. Support
+is best effort. Owner-authorized work follows [AGENTS.md](AGENTS.md).
+[@jerome-queck](https://github.com/jerome-queck) owns scope and access.
+Keep coursework, provider state and private fixtures out of issue text,
+logs and patches. Exercise Drive changes through the
+[isolated test procedure](docs/agents/safe-drive-testing.md).
 
-[@jerome-queck](https://github.com/jerome-queck) owns scope and access. Record product
-decisions near the affected contract or operational procedure. Protect coursework, credentials
-and private fixtures in commits, logs and issue text. Run the
-[repo-local delivery checks](docs/agents/capabilities.md) from verified storage against
-the reviewed PR head and current protected base.
+Use the [Academic OS delivery gate](docs/agents/capabilities.md) from verified
+storage for the reviewed PR head and protected base.
 <!-- repository-specific:end -->

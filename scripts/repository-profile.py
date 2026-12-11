@@ -30,6 +30,30 @@ def pointer(value):
     return path
 
 
+def read_model_cases(record):
+    path = pointer(record["supplemental_model_cases"])
+    supplemental = json.loads((ROOT / path).read_text())
+    if not isinstance(supplemental, dict) or set(supplemental) - set(record["subsystems"]):
+        raise ValueError("Supplemental cases must belong to registered subsystems")
+    for name, cases in supplemental.items():
+        if not isinstance(cases, list) or not cases:
+            raise ValueError(f"{name} needs a nonempty supplemental case list")
+        formal = record["subsystems"][name]["formal"]
+        configs = {formal["config"], *formal["controls"]}
+        for case in cases:
+            model = pointer(case["model"])
+            config = pointer(case["config"])
+            expected = case["expected"]
+            if (model.parent != SKILLS / name or model.suffix != ".tla"
+                    or config.parent != model.parent or config.suffix != ".cfg"
+                    or str(config) in configs):
+                raise ValueError(f"{name} needs distinct owned model configurations")
+            if expected is not None and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", expected):
+                raise ValueError(f"{name} has an invalid expected model result")
+            configs.add(str(config))
+    return supplemental
+
+
 def profile():
     record = json.loads((ROOT / "repo-schema.json").read_text())
     if (type(record["schema_version"]) is not int or record["schema_version"] != 1
@@ -67,7 +91,8 @@ def profile():
             raise ValueError(f"{name} must use a distinct config for its failing control")
         if any(pointer(value).parent != SKILLS / name for value in files + formal["controls"]):
             raise ValueError(f"{name} must own its formal verification files")
-    return {**record, "expected_checks": list(CHECK_NAMES)}
+    return {**record, "expected_checks": list(CHECK_NAMES),
+            "supplemental_cases": read_model_cases(record)}
 
 
 def git(*args, cwd=ROOT, env=None):

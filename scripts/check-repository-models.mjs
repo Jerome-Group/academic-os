@@ -65,11 +65,15 @@ function checkModel({ java, jar, scratch, model, config, expected, log }) {
   const output = readFileSync(log);
   const text = output.toString("utf8");
   const passed = expected
-    ? result.status === 12 && text.includes(`Invariant ${expected} is violated`)
+    ? expected === "deadlock"
+      ? result.status === 11 && text.includes("Deadlock reached")
+      : result.status === 12 &&
+        text.includes(`Invariant ${expected} is violated`)
     : result.status === 0 &&
       text.includes("Model checking completed. No error has been found.") &&
       /[1-9]\d* distinct states found/u.test(text);
   return {
+    model,
     config,
     expected,
     passed,
@@ -152,18 +156,27 @@ async function main() {
         controls,
         control_expectations: rules,
       } = area.formal;
+      const primary = [config, ...controls].map((current) => ({
+        model,
+        config: current,
+        expected: rules[current] ?? null,
+      }));
       results.checks[name] = [];
-      for (const current of [config, ...controls]) {
+      for (const item of [
+        ...primary,
+        ...(profile.supplemental_cases[name] ?? []),
+      ]) {
         const temporary = mkdtempSync(join(scratch, "model-"));
-        const log = join(output, `${name}-${basename(current, ".cfg")}.log`);
+        const log = join(
+          output,
+          `${name}-${basename(item.config, ".cfg")}.log`,
+        );
         results.checks[name].push(
           checkModel({
+            ...item,
             java,
             jar,
             scratch: temporary,
-            model,
-            config: current,
-            expected: rules[current] ?? null,
             log,
           }),
         );

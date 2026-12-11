@@ -1,0 +1,721 @@
+{
+  "control-publication": [
+    {
+      "config": ".agents/skills/control-publication/external-catalog-bootstrap-ignore-pin.cfg",
+      "expected": "NoReplacementEffects",
+      "model": ".agents/skills/control-publication/ExternalCatalogBootstrap.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-bootstrap.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/ExternalCatalogBootstrap.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-generated-genesis-ignore-fence.cfg",
+      "expected": "NoStaleGenesisEffects",
+      "model": ".agents/skills/control-publication/ExternalCatalogGeneratedGenesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-generated-genesis-ignore-target.cfg",
+      "expected": "NoForeignGenesisEffects",
+      "model": ".agents/skills/control-publication/ExternalCatalogGeneratedGenesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-generated-genesis.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/ExternalCatalogGeneratedGenesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-named-placement-ignore-donor.cfg",
+      "expected": "NoChangedDonorPlacementEffect",
+      "model": ".agents/skills/control-publication/ExternalCatalogNamedPlacement.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-named-placement-ignore-finder.cfg",
+      "expected": "NoChangedFinderPromotion",
+      "model": ".agents/skills/control-publication/ExternalCatalogNamedPlacement.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-named-placement-ignore-order.cfg",
+      "expected": "NoOutOfOrderPlacementEffect",
+      "model": ".agents/skills/control-publication/ExternalCatalogNamedPlacement.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-named-placement.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/ExternalCatalogNamedPlacement.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-preflight-ignore-identity.cfg",
+      "expected": "OnlyPinnedCatalogObserved",
+      "model": ".agents/skills/control-publication/ExternalCatalogPreflight.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-preflight.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/ExternalCatalogPreflight.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-source-admission-ignore-captured-scope.cfg",
+      "expected": "NoUnpinnedPolicyEffects",
+      "model": ".agents/skills/control-publication/ExternalCatalogSourceAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-source-admission-ignore-prefix.cfg",
+      "expected": "NoStalePrefixEffects",
+      "model": ".agents/skills/control-publication/ExternalCatalogSourceAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/external-catalog-source-admission.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/ExternalCatalogSourceAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-genesis.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-ignore-genesis.cfg",
+      "expected": "Contract9RequiresGenesis",
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-ignore-named-placements.cfg",
+      "expected": "LatestBundleRequiresOwnedPlacements",
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-ignore-native-evidence.cfg",
+      "expected": "Contract9RequiresOwnedEvidence",
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-ignore-older-bundle-fence.cfg",
+      "expected": "OlderBundlesRespectNamedPlacements",
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-reconcile-before-qualification.cfg",
+      "expected": "QualificationBeforeEarlierSettlement",
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/generated-contract9-wrong-head.cfg",
+      "expected": "SelectorMatchesBundle",
+      "model": ".agents/skills/control-publication/GeneratedContract9Genesis.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/native-copy-chart.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/NativeCopyAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/native-receipt-chart.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/NativeReceiptSlot.tla"
+    },
+    {
+      "config": ".agents/skills/control-publication/normal.cfg",
+      "expected": null,
+      "model": ".agents/skills/control-publication/ControlPublication.tla"
+    }
+  ],
+  "discovery-workflow": [
+    {
+      "config": ".agents/skills/discovery-workflow/allow-expired-start.cfg",
+      "expected": "BudgetAdmission",
+      "model": ".agents/skills/discovery-workflow/DiscoveryWorkflow.tla"
+    },
+    {
+      "config": ".agents/skills/discovery-workflow/coverage-drop-producer.cfg",
+      "expected": "CoverageSelectsProducers",
+      "model": ".agents/skills/discovery-workflow/CoverageSelection.tla"
+    },
+    {
+      "config": ".agents/skills/discovery-workflow/coverage-narrow-full.cfg",
+      "expected": "FullRetainsInventory",
+      "model": ".agents/skills/discovery-workflow/CoverageSelection.tla"
+    },
+    {
+      "config": ".agents/skills/discovery-workflow/coverage-normal.cfg",
+      "expected": null,
+      "model": ".agents/skills/discovery-workflow/CoverageSelection.tla"
+    },
+    {
+      "config": ".agents/skills/discovery-workflow/full-deadlines.cfg",
+      "expected": null,
+      "model": ".agents/skills/discovery-workflow/FullStageDeadlines.tla"
+    },
+    {
+      "config": ".agents/skills/discovery-workflow/full-shared-deadline.cfg",
+      "expected": "SeedReceivesWindow",
+      "model": ".agents/skills/discovery-workflow/FullStageDeadlines.tla"
+    }
+  ],
+  "learning-material-availability": [
+    {
+      "config": ".agents/skills/learning-material-availability/authority-ignore-selected.cfg",
+      "expected": "SelectedNeverFallsBack",
+      "model": ".agents/skills/learning-material-availability/SourceMapAuthority.tla"
+    },
+    {
+      "config": ".agents/skills/learning-material-availability/authority.cfg",
+      "expected": null,
+      "model": ".agents/skills/learning-material-availability/SourceMapAuthority.tla"
+    }
+  ],
+  "maintenance-curation": [
+    {
+      "config": ".agents/skills/maintenance-curation/delivery.cfg",
+      "expected": null,
+      "model": ".agents/skills/maintenance-curation/PromptDelivery.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/duplicate-delivery.cfg",
+      "expected": "AssignmentExactlyOnce",
+      "model": ".agents/skills/maintenance-curation/PromptDelivery.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/historical-ignore-digest.cfg",
+      "expected": "ReuseNeedsExactBytes",
+      "model": ".agents/skills/maintenance-curation/HistoricalCurationKeys.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/historical.cfg",
+      "expected": null,
+      "model": ".agents/skills/maintenance-curation/HistoricalCurationKeys.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/selected-allow-generated-child.cfg",
+      "expected": "GeneratedAuthorityIsReadOnly",
+      "model": ".agents/skills/maintenance-curation/SelectedMaintenance.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/selected-ignore-after.cfg",
+      "expected": "VerifiedBasis",
+      "model": ".agents/skills/maintenance-curation/SelectedMaintenance.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/selected-ignore-before.cfg",
+      "expected": "FreshDispatch",
+      "model": ".agents/skills/maintenance-curation/SelectedMaintenance.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/selected-ignore-generated-readback.cfg",
+      "expected": "CurrentGeneratedReport",
+      "model": ".agents/skills/maintenance-curation/SelectedMaintenance.tla"
+    },
+    {
+      "config": ".agents/skills/maintenance-curation/selected.cfg",
+      "expected": null,
+      "model": ".agents/skills/maintenance-curation/SelectedMaintenance.tla"
+    }
+  ],
+  "module-record-migration": [
+    {
+      "config": ".agents/skills/module-record-migration/activation-ignore-source.cfg",
+      "expected": "SelectionBindsCurrentSource",
+      "model": ".agents/skills/module-record-migration/RecordActivation.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/activation-skip-retention.cfg",
+      "expected": "SelectionRequiresRetention",
+      "model": ".agents/skills/module-record-migration/RecordActivation.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/activation.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/RecordActivation.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/archived-context-ignore-definition.cfg",
+      "expected": "ProjectionRequiresDetachedDefinition",
+      "model": ".agents/skills/module-record-migration/ArchivedContextQualification.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/archived-context-ignore-proposal.cfg",
+      "expected": "ProjectionRequiresExactReview",
+      "model": ".agents/skills/module-record-migration/ArchivedContextQualification.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/archived-context.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/ArchivedContextQualification.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/canonical-context-conformance.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/CanonicalContextConformance.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/canonical-context-equate-audit.cfg",
+      "expected": "ScopedContextDoesNotGrantFullAudit",
+      "model": ".agents/skills/module-record-migration/CanonicalContextConformance.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/canonical-context-ignore-inventory.cfg",
+      "expected": "StructuralAuditRequiresMountedCoverage",
+      "model": ".agents/skills/module-record-migration/CanonicalContextConformance.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/canonical-context-record-partial-history.cfg",
+      "expected": "PartialAuditDoesNotRecordHistory",
+      "model": ".agents/skills/module-record-migration/CanonicalContextConformance.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/canonical-context-trust-version.cfg",
+      "expected": "ContextRequiresValidatedSelection",
+      "model": ".agents/skills/module-record-migration/CanonicalContextConformance.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/cheatsheet-ignore-input-readback.cfg",
+      "expected": "PreparationBindsCurrentInputs",
+      "model": ".agents/skills/module-record-migration/CanonicalCheatsheetPreparation.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/cheatsheet-readback.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/CanonicalCheatsheetPreparation.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-preview-drop-span.cfg",
+      "expected": "PreviewCoversEveryByte",
+      "model": ".agents/skills/module-record-migration/ContextPreview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-preview-ignore-change.cfg",
+      "expected": "PreviewRequiresCurrentInputs",
+      "model": ".agents/skills/module-record-migration/ContextPreview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-preview.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/ContextPreview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-review-ignore-approval.cfg",
+      "expected": "ReviewRequiresProposedDecisions",
+      "model": ".agents/skills/module-record-migration/ContextReview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-review-ignore-drift.cfg",
+      "expected": "ReviewRequiresCurrentInputs",
+      "model": ".agents/skills/module-record-migration/ContextReview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-review-ignore-spans.cfg",
+      "expected": "ReviewCoversEverySpan",
+      "model": ".agents/skills/module-record-migration/ContextReview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/context-review.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/ContextReview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/definition-preview-ignore-change.cfg",
+      "expected": "PreviewRequiresEqualObservations",
+      "model": ".agents/skills/module-record-migration/CanonicalDefinitionPreview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/definition-preview.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/CanonicalDefinitionPreview.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/offering-ignore-term.cfg",
+      "expected": "AdmissionNeedsConfiguredTerm",
+      "model": ".agents/skills/module-record-migration/ConfiguredOffering.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/offering.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/ConfiguredOffering.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/proposal-grant-authority.cfg",
+      "expected": "ProposalIsUnadmitted",
+      "model": ".agents/skills/module-record-migration/ContextRecordProposal.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/proposal-ignore-coverage.cfg",
+      "expected": "ProposalRequiresCompleteCoverage",
+      "model": ".agents/skills/module-record-migration/ContextRecordProposal.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/proposal-ignore-review.cfg",
+      "expected": "ProposalRequiresCurrentReview",
+      "model": ".agents/skills/module-record-migration/ContextRecordProposal.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/proposal.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/ContextRecordProposal.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/selection-ignore-canonical.cfg",
+      "expected": "CanonicalHeadMustStayCurrent",
+      "model": ".agents/skills/module-record-migration/RecordSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/selection-ignore-change.cfg",
+      "expected": "SelectorMustStayCurrent",
+      "model": ".agents/skills/module-record-migration/RecordSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/selection-ignore-term.cfg",
+      "expected": "ConfiguredTermMustMatch",
+      "model": ".agents/skills/module-record-migration/RecordSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/selection.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/RecordSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/stage-ignore-source.cfg",
+      "expected": "ReceiptBindsCurrentSource",
+      "model": ".agents/skills/module-record-migration/TextbookStage.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/stage-skip-candidate.cfg",
+      "expected": "ReceiptHasEveryArtifact",
+      "model": ".agents/skills/module-record-migration/TextbookStage.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/stage.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/TextbookStage.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/task-selection-ignore-change.cfg",
+      "expected": "SelectionRequiresCapturedAuthority",
+      "model": ".agents/skills/module-record-migration/TaskRegisterSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/task-selection-skip-candidate.cfg",
+      "expected": "SelectionRequiresDurableCandidate",
+      "model": ".agents/skills/module-record-migration/TaskRegisterSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/task-selection.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/TaskRegisterSelection.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/transition-check.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/ContextTransitionCheck.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/transition-grant-authority.cfg",
+      "expected": "CheckIsUnadmitted",
+      "model": ".agents/skills/module-record-migration/ContextTransitionCheck.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/transition-ignore-archives.cfg",
+      "expected": "CheckRequiresExactArchives",
+      "model": ".agents/skills/module-record-migration/ContextTransitionCheck.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/transition-ignore-readback.cfg",
+      "expected": "CheckRequiresCurrentReadback",
+      "model": ".agents/skills/module-record-migration/ContextTransitionCheck.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/transition-ignore-records.cfg",
+      "expected": "CheckRequiresExactRecords",
+      "model": ".agents/skills/module-record-migration/ContextTransitionCheck.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/update-drop-history.cfg",
+      "expected": "SelectionBound",
+      "model": ".agents/skills/module-record-migration/SelectedRecordUpdate.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/update-ignore-selector.cfg",
+      "expected": "SelectionBound",
+      "model": ".agents/skills/module-record-migration/SelectedRecordUpdate.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/update-skip-candidate.cfg",
+      "expected": "SelectionRetained",
+      "model": ".agents/skills/module-record-migration/SelectedRecordUpdate.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/update.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/SelectedRecordUpdate.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/workspace-ignore-change.cfg",
+      "expected": "CreateRequiresCurrent",
+      "model": ".agents/skills/module-record-migration/WorkspaceCompletion.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/workspace-receipt-early.cfg",
+      "expected": "ReceiptRequiresReadback",
+      "model": ".agents/skills/module-record-migration/WorkspaceCompletion.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/workspace-skip-intent.cfg",
+      "expected": "CreateRequiresIntent",
+      "model": ".agents/skills/module-record-migration/WorkspaceCompletion.tla"
+    },
+    {
+      "config": ".agents/skills/module-record-migration/workspace.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-record-migration/WorkspaceCompletion.tla"
+    }
+  ],
+  "module-verification-evaluation": [
+    {
+      "config": ".agents/skills/module-verification-evaluation/circular-reads.cfg",
+      "expected": "deadlock",
+      "model": ".agents/skills/module-verification-evaluation/EvaluationInvocation.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-evaluation/custody-ignore-file.cfg",
+      "expected": "AcceptedPrivateFile",
+      "model": ".agents/skills/module-verification-evaluation/EvaluationCustody.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-evaluation/custody-ignore-release.cfg",
+      "expected": "AcceptedQualifiedSnapshot",
+      "model": ".agents/skills/module-verification-evaluation/EvaluationCustody.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-evaluation/custody-ignore-selector.cfg",
+      "expected": "AcceptedQualifiedSnapshot",
+      "model": ".agents/skills/module-verification-evaluation/EvaluationCustody.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-evaluation/custody.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-verification-evaluation/EvaluationCustody.tla"
+    }
+  ],
+  "module-verification-run": [
+    {
+      "config": ".agents/skills/module-verification-run/ordinary-checker-ignore-assumptions.cfg",
+      "expected": "UsesAcceptedAssumptions",
+      "model": ".agents/skills/module-verification-run/OrdinaryChecker.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/ordinary-checker-ignore-checker.cfg",
+      "expected": "UsesCheckerClosure",
+      "model": ".agents/skills/module-verification-run/OrdinaryChecker.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/ordinary-checker-ignore-correspondence.cfg",
+      "expected": "UsesSeparateCorrespondence",
+      "model": ".agents/skills/module-verification-run/OrdinaryChecker.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/ordinary-checker-ignore-target.cfg",
+      "expected": "UsesExactTarget",
+      "model": ".agents/skills/module-verification-run/OrdinaryChecker.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/ordinary-checker.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-verification-run/OrdinaryChecker.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/readiness-ignore-coverage.cfg",
+      "expected": "ReadyCompleteCoverage",
+      "model": ".agents/skills/module-verification-run/CandidateReadiness.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/readiness-ignore-evaluation.cfg",
+      "expected": "ReadyExactEvaluation",
+      "model": ".agents/skills/module-verification-run/CandidateReadiness.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/readiness-ignore-reviews.cfg",
+      "expected": "ReadySeparateReviews",
+      "model": ".agents/skills/module-verification-run/CandidateReadiness.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/readiness-ignore-run.cfg",
+      "expected": "ReadyExactRun",
+      "model": ".agents/skills/module-verification-run/CandidateReadiness.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/readiness-ignore-strength.cfg",
+      "expected": "ReadyRequiredStrength",
+      "model": ".agents/skills/module-verification-run/CandidateReadiness.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/readiness.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-verification-run/CandidateReadiness.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/retained-ignore-evidence.cfg",
+      "expected": "VerifiedExact",
+      "model": ".agents/skills/module-verification-run/RetainedRun.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/retained-ignore-owner.cfg",
+      "expected": "VerifiedOwned",
+      "model": ".agents/skills/module-verification-run/RetainedRun.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/retained-ignore-settlement.cfg",
+      "expected": "VerifiedSettled",
+      "model": ".agents/skills/module-verification-run/RetainedRun.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/retained.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-verification-run/RetainedRun.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/review-contexts-ignore-owner.cfg",
+      "expected": "VerifiedFixedOwner",
+      "model": ".agents/skills/module-verification-run/ReviewContexts.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/review-contexts-ignore-run.cfg",
+      "expected": "VerifiedOriginalRun",
+      "model": ".agents/skills/module-verification-run/ReviewContexts.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/review-contexts-ignore-tuple.cfg",
+      "expected": "VerifiedExactTuple",
+      "model": ".agents/skills/module-verification-run/ReviewContexts.tla"
+    },
+    {
+      "config": ".agents/skills/module-verification-run/review-contexts.cfg",
+      "expected": null,
+      "model": ".agents/skills/module-verification-run/ReviewContexts.tla"
+    }
+  ],
+  "native-artifact-plan": [
+    {
+      "config": ".agents/skills/native-artifact-plan/grant-authority.cfg",
+      "expected": "GrantsNoAuthority",
+      "model": ".agents/skills/native-artifact-plan/ArtifactPlan.tla"
+    },
+    {
+      "config": ".agents/skills/native-artifact-plan/historical-controllers-ignore-custody.cfg",
+      "expected": "RequiresCustody",
+      "model": ".agents/skills/native-artifact-plan/HistoricalControllerProjection.tla"
+    },
+    {
+      "config": ".agents/skills/native-artifact-plan/historical-controllers.cfg",
+      "expected": null,
+      "model": ".agents/skills/native-artifact-plan/HistoricalControllerProjection.tla"
+    },
+    {
+      "config": ".agents/skills/native-artifact-plan/historical-preferences-ignore-overlay.cfg",
+      "expected": "RequiresOverlayAbsence",
+      "model": ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla"
+    },
+    {
+      "config": ".agents/skills/native-artifact-plan/historical-preferences.cfg",
+      "expected": null,
+      "model": ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla"
+    }
+  ],
+  "repository-repair-admission": [
+    {
+      "config": ".agents/skills/repository-repair-admission/full-diagnostics-public.cfg",
+      "expected": "RawDiagnosticsStayPrivate",
+      "model": ".agents/skills/repository-repair-admission/FullDiagnostics.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/full-diagnostics-repeat.cfg",
+      "expected": "OneFullInvocation",
+      "model": ".agents/skills/repository-repair-admission/FullDiagnostics.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/full-diagnostics-unbound.cfg",
+      "expected": "FailureRequiresMatchingDiagnostics",
+      "model": ".agents/skills/repository-repair-admission/FullDiagnostics.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/full-diagnostics.cfg",
+      "expected": null,
+      "model": ".agents/skills/repository-repair-admission/FullDiagnostics.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/protected-merge-ignore-checks.cfg",
+      "expected": "MergeRequiresRequiredChecks",
+      "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/protected-merge-ignore-rules.cfg",
+      "expected": "MergeRequiresObservedPolicy",
+      "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/protected-merge.cfg",
+      "expected": null,
+      "model": ".agents/skills/repository-repair-admission/ProtectedMergeAdmission.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/tracking-ignore-authority.cfg",
+      "expected": "AdvanceRequiresDedicatedFreshMain",
+      "model": ".agents/skills/repository-repair-admission/DedicatedCheckout.tla"
+    },
+    {
+      "config": ".agents/skills/repository-repair-admission/tracking.cfg",
+      "expected": null,
+      "model": ".agents/skills/repository-repair-admission/DedicatedCheckout.tla"
+    }
+  ],
+  "research-import-binding": [
+    {
+      "config": ".agents/skills/research-import-binding/authority.cfg",
+      "expected": null,
+      "model": ".agents/skills/research-import-binding/AuthoritySelection.tla"
+    },
+    {
+      "config": ".agents/skills/research-import-binding/fallback-invalid.cfg",
+      "expected": "InvalidNeverFallsBack",
+      "model": ".agents/skills/research-import-binding/AuthoritySelection.tla"
+    },
+    {
+      "config": ".agents/skills/research-import-binding/select-staged.cfg",
+      "expected": "StagingDoesNotSelect",
+      "model": ".agents/skills/research-import-binding/AuthoritySelection.tla"
+    }
+  ],
+  "seed-ownership": [
+    {
+      "config": ".agents/skills/seed-ownership/absent.cfg",
+      "expected": null,
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla"
+    },
+    {
+      "config": ".agents/skills/seed-ownership/journal-owner-independent.cfg",
+      "expected": null,
+      "model": ".agents/skills/seed-ownership/JournalMutationOwnership.tla"
+    },
+    {
+      "config": ".agents/skills/seed-ownership/journal-owner-same.cfg",
+      "expected": null,
+      "model": ".agents/skills/seed-ownership/JournalMutationOwnership.tla"
+    },
+    {
+      "config": ".agents/skills/seed-ownership/partial.cfg",
+      "expected": null,
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla"
+    },
+    {
+      "config": ".agents/skills/seed-ownership/concurrent.cfg",
+      "expected": "UniqueSequence",
+      "model": ".agents/skills/seed-ownership/ConcurrentSeedJournal.tla"
+    }
+  ],
+  "tasks-recovery": [
+    {
+      "config": ".agents/skills/tasks-recovery/Recovery.cfg",
+      "expected": null,
+      "model": ".agents/skills/tasks-recovery/Recovery.tla"
+    }
+  ]
+}

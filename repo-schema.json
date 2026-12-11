@@ -759,7 +759,7 @@
         "test/cli/pinned-refresh-cli.test.ts": [
           "refreshes and verifies only AGENTS.md in a selected historical semester",
           "previews a stale copy without writing, then rewrites it on apply",
-          "refreshes only one Research project",
+          "refreshes only one Research project's shared controls with an original backup",
           "closes refused refreshes with an incomplete message"
         ]
       }

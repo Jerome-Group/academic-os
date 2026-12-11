@@ -911,6 +911,46 @@
       "expected": "CurationNoStaleReplacement"
     },
     {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-claim.cfg",
+      "expected": "ClaimBeforeStageEffect"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-delete.cfg",
+      "expected": "NoForeignDeletion"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-escape.cfg",
+      "expected": "NoEscapedWriteAtGuardedBoundary"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-adopt.cfg",
+      "expected": "NoAdoptionFromPathOrBytes"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-broken-complete.cfg",
+      "expected": "CompletionRequiresVerifiedPublicationAndCleanup"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/SeedOwnership.tla",
+      "config": ".agents/skills/seed-ownership/seed-syscall-swaps.cfg",
+      "expected": "NoEscapedWriteAtGuardedBoundary"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/JournalMutationOwnership.tla",
+      "config": ".agents/skills/seed-ownership/journal-owner-broken-bypass.cfg",
+      "expected": "UniqueSequence"
+    },
+    {
+      "model": ".agents/skills/seed-ownership/JournalMutationOwnership.tla",
+      "config": ".agents/skills/seed-ownership/journal-owner-broken-early-release.cfg",
+      "expected": "ExclusiveCallbacks"
+    },
+    {
       "model": ".agents/skills/seed-ownership/repair-authority/RepairAuthority.tla",
       "config": ".agents/skills/seed-ownership/repair-authority/bounded.cfg",
       "expected": null

@@ -6,12 +6,12 @@
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d",
     "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
     "bin/academic-os": "e177994472bbe9c361431bc66bc583c9df96182be7a8ccc9ec71fcb137fba6ab",
-    "repo-schema.json": "eee262ca07b146fce0cac3518fa27c9b969d9bcdaa7fb7f0da47ce73d89f9beb",
-    "repo-model-cases.json": "458746962e53fc1310ff11912435b6bc36303e9f23d68b914de555e4a58fe6ee",
-    "scripts/repository-profile.py": "cf83d6a0312df5cc22e114842033221272e13a40cde5c7b28f8d737fe2697107",
-    "scripts/check-repository-models.mjs": "10d0cc0f7085d713d2c558b126bb1c03a17daa39af1b119bbdca2a0bac2d2922",
+    "repo-schema.json": "5ccc616aceea52505273be4ae3ccf539ac6a13ddda98f42eb4ebe089ace120c0",
+    "repo-model-cases.json": "46c16a68d0887719159ffecea24ea1851d465edc76877914d1c9aa7cb93ff547",
+    "scripts/repository-profile.py": "0a86c9b9450c3fc1c81906bfdaaa86503ed66581529ca4e09b4da9d6fc408808",
+    "scripts/check-repository-models.mjs": "a2e17892d1bc4ed4d3b7ed77cabd8d789cd82d7d8381f03aff6a758b67af2711",
     "scripts/check-formal-bindings.mjs": "5814706b3d0478abcb50cb88e44447e2a02f75507b2063babe89fb0c5a2bef5c",
-    "scripts/test_repository_profile.py": "c25d15b2387cfa8e2956b6d5f25076707eac78b773389329969648f2ca8e921e",
+    "scripts/test_repository_profile.py": "b611197fc7f70cf742a50e89e6921042c575fe79ed54712b34c725fcfd46ac84",
     ".agents/skills/local-verification/LocalVerification.tla": "71bc4b01b3f4a14164a426da7d7776fe6b092637586cfd56221057e74d103bf2",
     ".agents/skills/local-verification/LocalVerification.cfg": "565eec7244b5a5d146bdf61011bfe63ba1282b7e7f2a5b52f2929a8605646732",
     ".agents/skills/local-verification/broken.cfg": "75e95bd24edc563fe3e5726d0fd1fcdf4cbd7a9647a1bfe07d02d0243423a3b9",
@@ -19,6 +19,6 @@
     ".agents/skills/local-verification/omit-runtime.cfg": "483e8ce5d7d5ac3bc04f8d2e20a437f5f797d035612eeaaa2cb7cd1b0b8e6338",
     ".agents/skills/local-verification/chart.mmd": "4aed86ce0e75e22279d81062780a74f7f84b60b5c95998399cd955f8b109d675",
     ".agents/skills/local-verification/view.mjs": "742f25478ec3eb4d17262129e0f59c34d9f4e588229b5e5dc5dffc487b421fab",
-    "scripts/repository-runtime-controls.test.mjs": "33b8d3b3625b367bebbafd4e64f1c924b7e5616bec251d9cfd4cd1f7aafdf02f"
+    "scripts/repository-runtime-controls.test.mjs": "3650fbe675737330f40dfcde02f172142501092f61d5c4648463bf381b59b067"
   }
 }

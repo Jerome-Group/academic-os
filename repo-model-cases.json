@@ -238,6 +238,57 @@
       "model": ".agents/skills/control-publication/NativeReceiptSlot.tla",
       "config": ".agents/skills/control-publication/native-receipt-broken-admit-early.cfg",
       "expected": "AdmissionHasSettledReceipt"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-all-source-properties.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-remaining-safety.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-alias-conflicting-aggregate.cfg",
+      "expected": null
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-namespace.cfg",
+      "expected": "OneOwner"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-complete.cfg",
+      "expected": "SelectedComplete"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-predecessor.cfg",
+      "expected": "PredecessorSettled"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-expected-head.cfg",
+      "expected": "ExpectedHead"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-parent-barrier.cfg",
+      "expected": "ParentBarrierBeforeUse"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-unclaimed-adoption.cfg",
+      "expected": "NoUnclaimedUse"
+    },
+    {
+      "model": ".agents/skills/control-publication/ControlPublication.tla",
+      "config": ".agents/skills/control-publication/publisher-broken-same-old-head.cfg",
+      "expected": "SameOldHead",
+      "trace_excludes": "Crash"
     }
   ],
   "discovery-workflow": [

@@ -6,14 +6,15 @@ import { join } from "node:path";
 import { duplexPair } from "node:stream";
 import { startOperationsServer } from "../../src/operations/serve-operations.js";
 
+const transportMode = process.env.ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT;
 export const repositorySandboxFixture =
-  process.env.ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT === "unix";
+  transportMode === "unix" || transportMode === "stream";
 
 export async function startOperationsHttpFixture(
   options: Parameters<typeof startOperationsServer>[0],
   start = startOperationsServer,
 ) {
-  if (process.env.ACADEMIC_OS_REPOSITORY_FIXTURE_TRANSPORT === "stream")
+  if (transportMode === "stream")
     return await startStreamFixture(options, start);
   if (!repositorySandboxFixture) return { ...(await start(options)), fetch };
 

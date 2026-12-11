@@ -155,6 +155,9 @@
         ],
         "test/controls-publication/runtime-consistency.test.ts": [
           "binds complete actual host and extracted artifact sets and refuses missing, modified or omitted bytes before account owner entry"
+        ],
+        "scripts/repository-runtime-controls.test.mjs": [
+          "replays ownership, exact head, parent barriers and interrupted publication recovery"
         ]
       }
     },

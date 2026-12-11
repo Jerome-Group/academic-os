@@ -256,7 +256,7 @@
       "test/support/journal-seed-fixture.ts": "3740459fee7ce610d1c4f4a7a6218a19308afe318463cc384430fa33b9296ba4",
       "test/support/maintenance-process-fixture.ts": "a06a7e48185f665460bd82e30b1d603d610b97951e48da7a4cf9082442c44854",
       "test/support/memory-repair-journal.ts": "5175fb79ae486b230bebf07f683447fc045f5554dc178f64e0126e60d325e5c1",
-      "test/support/repository-fixtures.ts": "d9798f89ff61c8d61283b50d4e8f7a628f4d4161209786577fc226688c3a1b6a",
+      "test/support/repository-fixtures.ts": "93a4d80684fbad69a0609640a1822a31fd128825116a216e0b65b5d40bbe3b69",
       "test/support/repository-repair-hosted-state.ts": "a324c6295e675f3ebe38c97b1ad923cd6f1512586fc8355b866cdaa47f8ca952",
       "test/support/research-meeting-intake.ts": "bc30826b3e12e9714ee6782ae5fef095a162cf060e0da9598296a19f1b7e56f1",
       "test/support/review-calendar-proposal-fixture.ts": "78e89c1df02ea39f4e6c46b2be887ffc1499ff8085cf7cee6ce1bbb6071f7f1b",

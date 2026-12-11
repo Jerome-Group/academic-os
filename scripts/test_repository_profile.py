@@ -90,11 +90,16 @@ class EvidenceTests(unittest.TestCase):
         area = {"formal": {"bindings": binding.name}, "protected_runtime": {"test/owner.test.ts": ["positive"]},
                 "journey": "journey.md"}
         profile = {"subsystems": {name: area for name in ("local-verification", "owner")}}
+        nested = ".agents/skills/owner/nested/coverage.json"
+        nested_path = self.root / nested
+        nested_path.parent.mkdir(parents=True)
+        nested_path.write_text(json.dumps({"sourceHashes": {"src/nested.ts": "digest"}}))
         base_profile = json.dumps(profile)
         prior_binding = json.dumps({"sourceBlobs": {"src/previous.ts": "digest"}})
         select = gate["proof_selection"]
         for changed, expected in (
             ("src/previous.ts", ["local-verification", "owner"]),
+            ("src/nested.ts", ["local-verification", "owner"]),
             ("docs/guide.md", ["local-verification"]),
             ("repo-schema.json", ["local-verification", "owner"]),
             ("src/unmapped.ts", ["local-verification", "owner"]),

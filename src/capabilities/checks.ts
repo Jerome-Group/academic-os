@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import { join, sep } from "node:path";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
 const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
 const DISCOVERY_WORKFLOW_TIMEOUT_MS = 1_500_000;
+const DISCOVERY_TEST_CONCURRENCY = 6;
 const DEFAULT_DIAGNOSTIC_BYTES = 16 * 1024;
 const PRIVATE_FULL_DIAGNOSTIC_BYTES = 512 * 1024;
 
@@ -299,6 +301,10 @@ export async function runWorkflowChecks(
       : undefined;
   // Recovery includes the complete mounted seed and subprocess barriers.
   const recoveryTimeoutMs = workflow === "recovery" ? 20 * 60_000 : undefined;
+  const concurrency =
+    workflow === "discovery"
+      ? Math.min(availableParallelism(), DISCOVERY_TEST_CONCURRENCY)
+      : 4;
   const results: ProcessEvidence[] = [];
   for (const stage of stages) {
     const action = `synthetic workflow ${stage.name}`;
@@ -314,7 +320,11 @@ export async function runWorkflowChecks(
       await observeProcess({
         action,
         executable: process.execPath,
-        arguments: ["--test", "--test-concurrency=4", ...stage.files],
+        arguments: [
+          "--test",
+          `--test-concurrency=${concurrency}`,
+          ...stage.files,
+        ],
         cwd: root,
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
       }),

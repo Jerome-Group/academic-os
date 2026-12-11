@@ -38,6 +38,7 @@ function checkModel({
   config,
   expected,
   failure_kind,
+  trace_excludes,
   log,
 }) {
   const modelCopy = join(scratch, basename(model));
@@ -86,7 +87,10 @@ function checkModel({
     config,
     expected,
     ...(failure_kind === undefined ? {} : { failure_kind }),
-    passed,
+    ...(trace_excludes === undefined ? {} : { trace_excludes }),
+    passed:
+      passed &&
+      (trace_excludes === undefined || !text.includes(`<${trace_excludes}(`)),
     exit: result.status,
     error: result.error?.message,
     seconds,

@@ -60,6 +60,10 @@ def read_model_cases(record):
                 raise ValueError(f"{name} has an invalid expected model result")
             if "failure_kind" in case and (expected is None or case["failure_kind"] != "Action property"):
                 raise ValueError(f"{name} has an invalid model failure kind")
+            if "trace_excludes" in case and (expected is None or not re.fullmatch(
+                r"[A-Za-z][A-Za-z0-9_]*", case["trace_excludes"]
+            )):
+                raise ValueError(f"{name} has an invalid excluded model trace action")
             configs.add(str(config))
     return supplemental
 
@@ -256,7 +260,9 @@ def verified_models(directory, coordinates, cases):
                 found = result["exit"] == exit_code and re.search(
                     rf"^Error: {re.escape(kind)} {re.escape(rule)} is violated[.]?$",
                     text, re.MULTILINE)
-            if not found or hashlib.sha256(raw).hexdigest() != result["sha256"]:
+            excluded_action = case.get("trace_excludes")
+            if (not found or (excluded_action and f"<{excluded_action}(" in text)
+                    or hashlib.sha256(raw).hexdigest() != result["sha256"]):
                 raise ValueError(f"{name} did not observe its expected model result")
             verified.append((name, log, result))
     return verified

@@ -12,7 +12,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { isRecord } from "../../src/conformance/value-shape.js";
 import {
@@ -122,48 +122,45 @@ import {isPublicationNative} from ${JSON.stringify(join(repository, "src/control
 export function loadPublicationNative(){const value=createRequire(import.meta.url)('./native/publication-native.node');if(!isPublicationNative(value)||value.buildKind!=='fixture')throw Error('Fixture addon required');if(existsSync(${JSON.stringify(checkpoint)})){const fault=JSON.parse(readFileSync(${JSON.stringify(checkpoint)},'utf8'));let count=0;value.setFixtureCheckpoint((edge)=>{if(edge!==fault.edge)return;if(fault.kind){let last;try{last=JSON.parse(readFileSync(${JSON.stringify(ledger)},'utf8').trimEnd().split('\\n').at(-1));}catch{return;}if(last.record.kind!==fault.kind)return;if(fault.purpose&&last.record.sealed?.planned.purpose!==fault.purpose)return;}if(++count!==(fault.occurrence??1))return;writeFileSync(${JSON.stringify(join(root, "fault-hit.json"))},JSON.stringify({pid:process.pid,edge,kind:fault.kind}));if(fault.action==='kill')process.kill(process.pid,'SIGKILL');if(fault.action==='stop'){process.kill(process.pid,'SIGSTOP');return;}throw Error('Injected native policy interruption');});}return {kind:'ok',value};}
 `,
   );
-  for (const directory of [host, extracted]) {
-    for (const [sourceFile, output] of [
-      ["host-deployment.ts", "host-deployment.mjs"],
-      ["standalone.ts", "publication.mjs"],
-    ]) {
-      await build({
-        entryPoints: [
-          join(repository, "src/controls-publication", sourceFile ?? ""),
-        ],
-        outfile: join(directory, output ?? ""),
-        bundle: true,
-        platform: "node",
-        format: "esm",
-        target: "node24",
-        banner: {
-          js: 'import {createRequire as bundleRequire} from "node:module";const require=bundleRequire(import.meta.url);',
+  const publication = join(repository, "src/controls-publication");
+  const bundles = await build({
+    entryPoints: {
+      "host-deployment": join(publication, "host-deployment.ts"),
+      publication: join(publication, "standalone.ts"),
+    },
+    outdir: host,
+    outExtension: { ".js": ".mjs" },
+    write: false,
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    target: "node24",
+    banner: {
+      js: 'import {createRequire as bundleRequire} from "node:module";const require=bundleRequire(import.meta.url);',
+    },
+    plugins: [
+      {
+        name: "fixture-only-account",
+        setup(plugin) {
+          plugin.onResolve({ filter: /\.\/native\/index\.js$/ }, (args) =>
+            args.importer.endsWith("/owner.ts") ? { path: loader } : undefined,
+          );
         },
-        plugins: [
-          {
-            name: "fixture-only-account",
-            setup(plugin) {
-              plugin.onResolve({ filter: /\.\/native\/index\.js$/ }, (args) =>
-                args.importer.endsWith("/owner.ts")
-                  ? { path: loader }
-                  : undefined,
-              );
-            },
-          },
-        ],
-      });
-    }
-    const manifest: unknown = JSON.parse(
-      await readFile("dist/src/controls-publication/release.json", "utf8"),
-    );
-    assert.ok(isRecord(manifest));
-    await writeFile(
-      join(directory, "release.json"),
-      encodePublication({
-        ...manifest,
-        nativeDigest: sha256(await readFile(addon)),
-      }),
-    );
+      },
+    ],
+  });
+  const manifest: unknown = JSON.parse(
+    await readFile("dist/src/controls-publication/release.json", "utf8"),
+  );
+  assert.ok(isRecord(manifest));
+  const release = encodePublication({
+    ...manifest,
+    nativeDigest: sha256(await readFile(addon)),
+  });
+  for (const directory of [host, extracted]) {
+    for (const bundle of bundles.outputFiles)
+      await writeFile(join(directory, basename(bundle.path)), bundle.contents);
+    await writeFile(join(directory, "release.json"), release);
     await bindFixtureRuntime(directory, directory);
   }
   await copyFile(

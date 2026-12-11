@@ -33,7 +33,7 @@
     "src/controls-publication/verification-acquisition.ts": "fc51a4f39ad41105b14274fce7dc8a8792b54ce1",
     "src/module-verification/templates/acquired-scope.template.md": "06252a56259910c3f8d67808bffd94662fcf7266",
     "src/module-verification/templates/synthetic-scope.template.md": "959a06623ccc421ebe11094376bcaec10b873c7d",
-    "test/controls-publication/native-policy-fixture.ts": "cb6aa9abbaa2870c9f300a9502c8f469392c1071",
+    "test/controls-publication/native-policy-fixture.ts": "683bddc2b28a9021b6148d35735595c12d30fee5",
     "test/controls-publication/verification-acquisition.test.ts": "5afca5602657a64e0e18eae973f15500823846e9",
     "src/controls-publication/publication-reader.ts": "c62de25cb76831a7602abfa4ba3d72b53ba21d94",
     "src/controls-publication/native-named-placement.ts": "a3c71c21dae39969365816d888918f8ac4fa946a",

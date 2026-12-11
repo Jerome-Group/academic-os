@@ -12,7 +12,7 @@
     "test/module-activity/journey.ts": "82aa90e4afab2f58420c07902b35bdd39fc72f1c",
     "test/module-activity/module-activity.test.ts": "b6a715449ec99ca225ca69e6afa4a8ec59770241",
     "test/module-activity/transport-compatibility.test.ts": "1aa5f3e46f29468dd9d7a5cbede225d96f68b9ac",
-    "test/support/repository-fixtures.ts": "76e42a345f4831fb9b7b691176b690fac620d9bd"
+    "test/support/repository-fixtures.ts": "96a1f4d9871001f649f7976697a6dd4b2a0c230d"
   },
   "initialGeneratedContract9Applicability": {
     "baseRevision": "dff1aa16524c2b4522917289a135bc9965904507",

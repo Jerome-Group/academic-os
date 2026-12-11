@@ -18,6 +18,6 @@
     "test/migration/native-inventory-cli.test.ts": "e1f062a781e9a163333966aab79f33e182c7722b",
     "test/migration/native-inventory.test.ts": "802bd61b6c5329a91d4a81ade8e1041d548eb856",
     "test/migration/native-scan-membership-fixture.c": "24db5416e675e65d7b05ba3a582b31408a3061e6",
-    "test/support/repository-fixtures.ts": "76e42a345f4831fb9b7b691176b690fac620d9bd"
+    "test/support/repository-fixtures.ts": "96a1f4d9871001f649f7976697a6dd4b2a0c230d"
   }
 }

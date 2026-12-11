@@ -15,6 +15,11 @@ Full retains up to 512 KiB per output stream per stage when a private log is req
 The same structured check result binds each retained output pair and its truncation flag by SHA-256.
 Local agents own product verification. Keep optional logs outside the repository and academic mounts.
 
+On macOS, supply `ACADEMIC_OS_VERIFICATION_NODE24` with the absolute path of
+a verified Node 24 executable when running Discovery under newer Node. The
+native acquisition and embedded compiler cases require Node 24. A Discovery
+run without that executable reports their skips.
+
 ## Protected pull-request verification
 
 Use a clean checkout at the exact reviewed PR head. Read the head and protected
@@ -87,6 +92,15 @@ Teaching and template changes require `templates`; formal covered-source
 changes require the [formal skill](../../.agents/skills/seed-ownership/SKILL.md).
 `full` runs the repository gate and seed ownership proof. Run the publication, Module activity,
 and publication formal profiles when they apply.
+
+In the repository schema, a flow owner supplies a statechart. Several owners
+can reference the same important flow chart. A stateless owner sets
+`formal.kind` to `stateless` and lists `sources`, `positive` and
+`negative_control` in `formal.properties`. Bind those source files and their
+runtime test files in the owner's manifest. Register both named cases in
+`protected_runtime` so the ordinary proof executes them. The negative case
+must exercise the expected property refusal. `repo-models` reports stateless
+owners separately from executed model cases.
 
 The `formal` profile runs bounded seed ownership models and current guarded seed, repair,
 journal and Curation schedules. It verifies exact source, private fault fixtures, repeat and readback.

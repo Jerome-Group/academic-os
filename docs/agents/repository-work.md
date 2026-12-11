@@ -72,11 +72,12 @@ For every new or changed subsystem, deliver these together.
    Extend the [verify skill](../../.agents/skills/verify/SKILL.md) and its feature instructions with
    the real journey, assertions and evidence limits. Use pstack's create or maintain verification
    skill. For rendered outputs, inspect the result as well as checking the underlying data.
-3. Maintain a dedicated formal skill and source-bound statechart for the subsystem. Use pstack's
-   create-formal-verification-skill and statechart to fill a gap. Model a concrete failure with
-   explicit bounds and link the behavior to compiled probes. Register the owner under its feature.
-4. Load the owning formal skill before changing the subsystem. Update the model and regenerate the
-   chart when behavior changes. For every covered source change, replay compiled cases and
+3. Maintain a dedicated formal skill and source-bound runnable suite for the subsystem. Model a
+   concrete failure with explicit bounds and link it to compiled probes. Chart important flows and
+   reference a shared flow chart from each owner when it applies. A stateless property can use
+   executable positive and negative cases. Register the owner under its feature.
+4. Load the owning formal skill before changing the subsystem. Update the affected proof and
+   regenerate any changed flow chart. For every covered source change, replay compiled cases and
    deliberate failures, restore the pass, and refresh the source binding.
 
 Run `node scripts/check-formal-bindings.mjs` to check ownership, charts and source bindings, then

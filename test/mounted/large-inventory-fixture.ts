@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import * as filesystem from "node:fs/promises";
+import filesystem from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { join, resolve } from "node:path";
 import { mock } from "node:test";
 
@@ -13,16 +14,15 @@ const metadata = (directory: boolean) => ({
   mtime: new Date(0),
 });
 
-mock.module("node:fs/promises", {
-  exports: {
-    ...filesystem,
-    readdir: async (path: string) =>
-      path === root
-        ? [{ name: "large" }]
-        : Array.from({ length: count }, (_, index) => ({ name: `f${index}` })),
-    lstat: async (path: string) => metadata(path === join(root, "large")),
-  },
-});
+mock.method(filesystem, "readdir", async (path: string) =>
+  path === root
+    ? [{ name: "large" }]
+    : Array.from({ length: count }, (_, index) => ({ name: `f${index}` })),
+);
+mock.method(filesystem, "lstat", async (path: string) =>
+  metadata(path === join(root, "large")),
+);
+syncBuiltinESMExports();
 
 const { inventoryDirectory } = await import(
   "../../src/mounted/inventory-mounted-module.js"

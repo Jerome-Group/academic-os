@@ -340,7 +340,9 @@
           "test_missing_duplicate_and_failed_checks_refuse_success",
           "test_outer_zero_exit_requires_complete_project_report",
           "test_template_source_is_protected_base_or_reviewed_first_adoption_tree",
-          "test_ready_candidate_rejects_a_moved_head_or_base_before_squash"
+          "test_ready_candidate_rejects_a_moved_head_or_base_before_squash",
+          "test_stateless_property_runs_bound_cases_without_a_chart",
+          "test_important_flow_without_a_chart_is_refused"
         ]
       }
     },

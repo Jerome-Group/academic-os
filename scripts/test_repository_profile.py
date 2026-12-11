@@ -3,14 +3,17 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 
 gate = runpy.run_path(str(Path(__file__).with_name("repository-profile.py")))
+BINDING_CHECK = Path(__file__).resolve().with_name("check-formal-bindings.mjs")
 
 
 class EvidenceTests(unittest.TestCase):
@@ -27,6 +30,115 @@ class EvidenceTests(unittest.TestCase):
 
     def ledger(self, log):
         return {"log": log.name, "sha256": hashlib.sha256(log.read_bytes()).hexdigest()}
+
+    def stateless_fixture(self):
+        owner = ".agents/skills/revision-property"
+        source = "src/revision_property.py"
+        probe = "scripts/test_revision_property.py"
+        for name, data in {
+            "bin/academic-os": "# fixture entry point\n",
+            f"{owner}/SKILL.md": "# Exact revision property\n",
+            ".agents/skills/verify/SKILL.md": "# Fixture verification\n",
+            ".agents/skills/verify/features/revision.md": "# Revision property\n",
+            source: "def matches(candidate, reviewed):\n    return candidate == reviewed\n",
+            probe: (
+                "import unittest\nfrom src.revision_property import matches\n"
+                "class RevisionProperty(unittest.TestCase):\n"
+                "    def test_accepts_exact_revision(self):\n"
+                "        self.assertTrue(matches('approved', 'approved'))\n"
+                "    def test_rejects_changed_revision(self):\n"
+                "        self.assertFalse(matches('changed', 'approved'))\n"
+            ),
+        }.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(data)
+        self.write(f"{owner}/coverage.json", {"sourceHashes": {
+            path: hashlib.sha256((self.root / path).read_bytes()).hexdigest()
+            for path in (source, probe)
+        }})
+        self.write(".agents/skills/verify/feature-map.json", {"schemaVersion": 1, "features": {
+            "revision": {"formalSkills": ["revision-property"], "workflows": ["revision"],
+                         "entryPoint": "bin/academic-os revision", "observation": "Compares exact revisions."},
+        }})
+        area = {
+            "journey": ".agents/skills/verify/features/revision.md",
+            "behavior": ["bin/academic-os", "revision"],
+            "formal": {
+            "kind": "stateless", "skill": f"{owner}/SKILL.md", "bindings": f"{owner}/coverage.json",
+            "properties": {"sources": [source], "positive": "test_accepts_exact_revision",
+                           "negative_control": "test_rejects_changed_revision"},
+        }, "protected_runtime": {probe: ["test_accepts_exact_revision", "test_rejects_changed_revision"]}}
+        return source, area
+
+    def write_property_policy(self, area):
+        self.write("repo-model-cases.json", {})
+        return self.write("repo-schema.json", {
+            "schema_version": 1, "proof_version": 1, "profile": "formal",
+            "template_baseline": {"seed": "public", "tree": "a" * 40},
+            "capabilities": {"cli": "bin/academic-os",
+                             "feature_map": ".agents/skills/verify/feature-map.json",
+                             "verify_skill": ".agents/skills/verify/SKILL.md"},
+            "verification_adapter": {
+                "schema": ["bin/academic-os", "schema"],
+                "verify": ["bin/academic-os", "repo-verify", "--output", "{output}", "--base", "{base}"],
+            },
+            "supplemental_model_cases": "repo-model-cases.json",
+            "subsystems": {"revision-property": area},
+        })
+
+    def test_stateless_property_runs_bound_cases_without_a_chart(self):
+        source, area = self.stateless_fixture()
+        self.write_property_policy(area)
+        with patch.dict(gate["profile"].__globals__, {"ROOT": self.root}):
+            policy = gate["profile"]()
+            self.assertEqual(gate["model_cases"](policy, "revision-property"), [])
+            result = subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
+                                    capture_output=True, text=True, check=True, timeout=30)
+            self.assertIn("1 formal skills and 2 source bindings match.", result.stdout)
+            runtime = {"revision-property": area["protected_runtime"]}
+            passed = self.root / "passed"
+            passed.mkdir()
+            gate["run_runtime"](runtime, self.coordinates, self.root, passed, os.environ, [])
+            proof = json.loads((passed / "runtime.log").read_text())
+            self.assertEqual(proof["checks"]["revision-property"]["cases"],
+                             ["test_accepts_exact_revision", "test_rejects_changed_revision"])
+            self.write(source, "def matches(candidate, reviewed):\n    return True\n")
+            failed = self.root / "failed"
+            failed.mkdir()
+            with self.assertRaisesRegex(ValueError, "did not pass its required check"):
+                gate["run_runtime"](runtime, self.coordinates, self.root, failed, os.environ, [])
+            transcript = (failed / "runtime-revision-property.log").read_text()
+            self.assertIn("test_rejects_changed_revision", transcript)
+            self.assertIn("AssertionError: True is not false", transcript)
+
+    def test_important_flow_without_a_chart_is_refused(self):
+        _, area = self.stateless_fixture()
+        formal = area["formal"]
+        formal["kind"] = "flow"
+        formal.pop("properties")
+        formal["model"] = ".agents/skills/revision-property/RevisionFlow.tla"
+        formal["config"] = ".agents/skills/revision-property/normal.cfg"
+        self.write(formal["model"], "---- MODULE RevisionFlow ----\n====\n")
+        self.write(formal["config"], "INIT Init\n")
+        self.write_property_policy(area)
+        with patch.dict(gate["profile"].__globals__, {"ROOT": self.root}):
+            with self.assertRaisesRegex(ValueError, "needs a statechart for its important flow"):
+                gate["profile"]()
+        result = subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("important flow statechart missing", result.stderr)
+        formal["chart"] = ".agents/skills/verify/shared-flow.mmd"
+        formal["controls"] = [".agents/skills/revision-property/broken.cfg"]
+        formal["control_expectations"] = {formal["controls"][0]: "ExactRevision"}
+        self.write(formal["chart"], "stateDiagram-v2\n  [*] --> Observe\n")
+        self.write(formal["controls"][0], "INVARIANT ExactRevision\n")
+        self.write_property_policy(area)
+        with patch.dict(gate["profile"].__globals__, {"ROOT": self.root}):
+            self.assertEqual(gate["profile"]()["subsystems"]["revision-property"]["formal"]["chart"], formal["chart"])
+        subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
+                       capture_output=True, text=True, check=True, timeout=30)
 
     def test_model_readback_requires_exact_run_inventory_verdict_and_log(self):
         case = {"model": "Model.tla", "config": "broken.cfg", "expected": "Denied"}

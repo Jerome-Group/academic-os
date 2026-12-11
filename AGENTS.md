@@ -120,11 +120,11 @@ Load the specific skill named by the task route when it applies.
   Get independent review of the exact change before opening its pull request.
 - Exercise the real entry point and inspect its result. Retain empirical results and inspect
   rendered output when relevant. Report proof limits and unresolved discrepancies.
-- Give every subsystem a dedicated formal verification skill and a source-bound statechart. Each
-  pull request that adds or changes a subsystem maintains its agent CLI, feature map entry, and
-  real-entry verification journey alongside its formal skill and statechart. Update the model and
-  chart when behavior changes. Replay compiled cases and failure controls, refresh source
-  bindings, and run the drift check.
+- Give every subsystem a dedicated formal skill, source bindings and a runnable suite with a
+  deliberate failure control. Chart important flows, including those shared by several owners.
+  Stateless properties can use executable checks. Each subsystem change maintains its agent CLI,
+  feature map entry, real-entry journey and affected proof. Update affected models and charts,
+  replay compiled cases and controls, refresh source bindings, and run the drift check.
 
 See [repository work](docs/agents/repository-work.md) for the steps and verification commands.
 

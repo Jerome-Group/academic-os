@@ -71,6 +71,8 @@ def read_model_cases(record):
         if not isinstance(cases, list) or not cases:
             raise ValueError(f"{name} needs a nonempty supplemental case list")
         formal = record["subsystems"][name]["formal"]
+        if formal.get("kind") == "stateless":
+            raise ValueError(f"{name} registers executable properties instead of model cases")
         configs = {formal["config"], *formal["controls"]}
         for case in cases:
             model = pointer(case["model"])
@@ -124,8 +126,34 @@ def profile():
             validate_runtime_files(area["host_runtime"], name)
             if set(runtime_names(area["host_runtime"])) & set(runtime_names(area["protected_runtime"])):
                 raise ValueError(f"{name} has overlapping host and protected runtime cases")
-        formal = area["formal"]
-        files = [formal[key] for key in ("skill", "bindings", "model", "config", "chart")]
+        validate_formal_owner(name, area)
+    supplemental = read_model_cases(record)
+    registered = {area["formal"]["model"] for area in record["subsystems"].values()
+                  if area["formal"].get("kind") != "stateless"}
+    registered.update(case["model"] for cases in supplemental.values() for case in cases)
+    inventory = {str(file.relative_to(ROOT)) for file in (ROOT / SKILLS).rglob("*.tla")}
+    if registered != inventory:
+        raise ValueError(f"Model inventory differs: {sorted(inventory ^ registered)}")
+    return {**record, "expected_checks": list(CHECK_NAMES), "supplemental_cases": supplemental}
+
+
+def validate_formal_owner(name, area):
+    formal = area["formal"]
+    owner = SKILLS / name
+    kind = formal.get("kind", "flow")
+    files = [formal["skill"], formal["bindings"]]
+    if "chart" in formal:
+        chart = pointer(formal["chart"])
+        if chart.suffix != ".mmd" or not chart.is_relative_to(SKILLS):
+            raise ValueError(f"{name} needs a Mermaid statechart")
+    if kind == "stateless":
+        if any(key in formal for key in ("model", "config", "controls", "control_expectations")):
+            raise ValueError(f"{name} must register its stateless proof as executable properties")
+        validate_properties(name, formal, area["protected_runtime"])
+    elif kind == "flow":
+        if "chart" not in formal:
+            raise ValueError(f"{name} needs a statechart for its important flow")
+        files += [formal["model"], formal["config"], *formal["controls"]]
         if not formal["controls"] or len(set(formal["controls"])) != len(formal["controls"]):
             raise ValueError(f"{name} needs distinct model controls")
         if set(formal["controls"]) != set(formal["control_expectations"]):
@@ -135,15 +163,36 @@ def profile():
             raise ValueError(f"{name} has an invalid expected invariant")
         if formal["config"] in formal["controls"]:
             raise ValueError(f"{name} must use a distinct config for its failing control")
-        if any(pointer(value).parent != SKILLS / name for value in files + formal["controls"]):
-            raise ValueError(f"{name} must own its formal verification files")
-    supplemental = read_model_cases(record)
-    registered = {area["formal"]["model"] for area in record["subsystems"].values()}
-    registered.update(case["model"] for cases in supplemental.values() for case in cases)
-    inventory = {str(file.relative_to(ROOT)) for file in (ROOT / SKILLS).rglob("*.tla")}
-    if registered != inventory:
-        raise ValueError(f"Model inventory differs: {sorted(inventory ^ registered)}")
-    return {**record, "expected_checks": list(CHECK_NAMES), "supplemental_cases": supplemental}
+    else:
+        raise ValueError(f"{name} has an unknown formal proof kind")
+    if any(pointer(value).parent != owner for value in files):
+        raise ValueError(f"{name} must own its formal verification files")
+
+
+def validate_properties(name, formal, runtime):
+    properties = formal["properties"]
+    if not isinstance(properties, dict) or set(properties) != {"sources", "positive", "negative_control"}:
+        raise ValueError(f"{name} needs sources, a positive property and a negative control")
+    covered = properties["sources"]
+    if (not isinstance(covered, list) or not covered
+            or not all(isinstance(path, str) and path for path in covered)
+            or len(set(covered)) != len(covered)):
+        raise ValueError(f"{name} needs distinct source paths for its property")
+    registered = {case: file for file, cases in runtime.items() for case in cases}
+    positive = properties["positive"]
+    negative = properties["negative_control"]
+    if (not isinstance(positive, str) or not isinstance(negative, str)
+            or positive == negative or positive not in registered or negative not in registered):
+        raise ValueError(f"{name} needs both property cases in protected runtime")
+    test_files = {registered[positive], registered[negative]}
+    declared = set(covered)
+    if declared & set(runtime):
+        raise ValueError(f"{name} must bind property sources separately from runtime fixtures")
+    bound = bound_sources(json.loads((ROOT / pointer(formal["bindings"])).read_text()))
+    for value in declared | test_files:
+        pointer(value)
+        if value not in bound:
+            raise ValueError(f"{name} has an unbound property source or fixture: {value}")
 
 
 def git(*args, cwd=ROOT, env=None):
@@ -251,6 +300,10 @@ def proof_selection(policy, base):
             sources |= bound_sources(json.loads(git("show", f"{base}:{prior_binding}")))
             sources.update(prior.get("protected_runtime", []))
             sources.update(prior.get("host_runtime", {}))
+            if "chart" in prior["formal"]:
+                sources.add(prior["formal"]["chart"])
+        if "chart" in area["formal"]:
+            sources.add(area["formal"]["chart"])
         sources.update(area["protected_runtime"])
         sources.update(area.get("host_runtime", {}))
         sources.add(area["journey"])
@@ -266,6 +319,8 @@ def proof_selection(policy, base):
 
 def model_cases(policy, name):
     formal = policy["subsystems"][name]["formal"]
+    if formal.get("kind") == "stateless":
+        return []
     primary = [
         {"model": formal["model"], "config": config,
          "expected": formal["control_expectations"].get(config)}

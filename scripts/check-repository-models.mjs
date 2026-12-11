@@ -173,34 +173,37 @@ async function main() {
   };
   let jar;
   try {
-    const env = tlcJavaEnvironment(scratch);
-    const version = spawnSync(
-      java,
-      [`-Djava.io.tmpdir=${scratch}`, "-XX:-UsePerfData", "-version"],
-      { encoding: "utf8", env, timeout: 30_000 },
+    const propertyOwners = subsystemIds.filter(
+      (name) => profile.subsystems[name].formal.kind === "stateless",
     );
-    assert.ok(
-      version.status === 0 && /version "21[."]/u.test(version.stderr),
-      "Model verification requires Java 21",
-    );
-    ({ jar } = await preparePinnedTlc({
-      evidence: scratch,
-      overrideJar: process.env.TLA2TOOLS_JAR,
-    }));
+    if (propertyOwners.length > 0)
+      results.property_only_owners = propertyOwners;
+    if (propertyOwners.length < subsystemIds.length) {
+      const env = tlcJavaEnvironment(scratch);
+      const version = spawnSync(
+        java,
+        [`-Djava.io.tmpdir=${scratch}`, "-XX:-UsePerfData", "-version"],
+        { encoding: "utf8", env, timeout: 30_000 },
+      );
+      assert.ok(
+        version.status === 0 && /version "21[."]/u.test(version.stderr),
+        "Model verification requires Java 21",
+      );
+      ({ jar } = await preparePinnedTlc({
+        evidence: scratch,
+        overrideJar: process.env.TLA2TOOLS_JAR,
+      }));
+    }
     for (const name of subsystemIds) {
-      const area = profile.subsystems[name];
-      const {
-        model,
-        config,
-        controls,
-        control_expectations: rules,
-      } = area.formal;
+      const { formal } = profile.subsystems[name];
+      results.checks[name] = [];
+      if (formal.kind === "stateless") continue;
+      const { model, config, controls, control_expectations: rules } = formal;
       const primary = [config, ...controls].map((current) => ({
         model,
         config: current,
         expected: rules[current] ?? null,
       }));
-      results.checks[name] = [];
       for (const item of [
         ...primary,
         ...(profile.supplemental_cases[name] ?? []),

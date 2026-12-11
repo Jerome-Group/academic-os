@@ -23,7 +23,9 @@ checkout with no separate seed checkout.
 
 Changed covered paths choose their formal owners. Shared verification inputs
 and unowned code changes select all owners. The local-verification model and
-controls always run. Read each required named TLC counterexample, compiled case
+controls always run. An explicitly stateless owner supplies its bound positive
+and negative property cases through protected runtime. Read each required
+named TLC counterexample, compiled case
 and ledger digest. A success count with a missing required case fails.
 
 When `host_runtime_required` lists cases, run `--host-runtime` with the same

@@ -226,7 +226,9 @@ async function fixture(t: TestContext, ignored = false) {
         timeout: 30_000,
       },
     );
-    assert.equal(stderr, "");
+    const sqliteWarning =
+      /^\(node:\d+\) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n\(Use `node --trace-warnings \.\.\.` to show where the warning was created\)\n/mu;
+    assert.equal(stderr.replace(sqliteWarning, ""), "");
     const response = object(JSON.parse(stdout));
     assert.equal(response.error, undefined);
     const result = object(response.result);

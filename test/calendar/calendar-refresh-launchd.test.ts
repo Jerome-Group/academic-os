@@ -99,7 +99,7 @@ describe("calendar Refresh LaunchAgent", () => {
     const result = await runProcess(
       process.execPath,
       [installerPath, "--config", fixture.configPath, "--dry-run"],
-      { TZ: "Asia/Singapore" },
+      { HOME: fixture.root, TZ: "Asia/Singapore" },
     );
 
     assert.equal(result.exitCode, 0, JSON.stringify(result));

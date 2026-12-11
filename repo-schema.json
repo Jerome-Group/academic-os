@@ -1,0 +1,751 @@
+{
+  "schema_version": 1,
+  "profile": "formal",
+  "proof_version": 1,
+  "capabilities": {
+    "cli": "bin/academic-os",
+    "feature_map": ".agents/skills/verify/feature-map.json",
+    "verify_skill": ".agents/skills/verify/SKILL.md"
+  },
+  "verification_adapter": {
+    "schema": ["bin/academic-os", "schema"],
+    "verify": [
+      "bin/academic-os",
+      "repo-verify",
+      "--output",
+      "{output}",
+      "--base",
+      "{base}"
+    ]
+  },
+  "subsystems": {
+    "calendar-promotion": {
+      "journey": ".agents/skills/verify/features/services.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "services",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/calendar-promotion/SKILL.md",
+        "bindings": ".agents/skills/calendar-promotion/bindings.json",
+        "model": ".agents/skills/calendar-promotion/Promotion.tla",
+        "config": ".agents/skills/calendar-promotion/Promotion.cfg",
+        "chart": ".agents/skills/calendar-promotion/chart.mmd",
+        "controls": [
+          ".agents/skills/calendar-promotion/MissingJournal.cfg",
+          ".agents/skills/calendar-promotion/MissingMirror.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/calendar-promotion/MissingJournal.cfg": "CompletionBindsReceiptAndMirror",
+          ".agents/skills/calendar-promotion/MissingMirror.cfg": "CompletionBindsReceiptAndMirror"
+        }
+      }
+    },
+    "capability-discovery": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "index",
+        "--action",
+        "capabilities verify",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/capability-discovery/SKILL.md",
+        "bindings": ".agents/skills/capability-discovery/coverage.json",
+        "model": ".agents/skills/capability-discovery/CapabilityLookup.tla",
+        "config": ".agents/skills/capability-discovery/normal.cfg",
+        "chart": ".agents/skills/capability-discovery/chart.mmd",
+        "controls": [".agents/skills/capability-discovery/allow-prefix.cfg"],
+        "control_expectations": {
+          ".agents/skills/capability-discovery/allow-prefix.cfg": "ExactActionOnly"
+        }
+      }
+    },
+    "cheatsheet-review": {
+      "journey": ".agents/skills/verify/features/teaching.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "teaching",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/cheatsheet-review/SKILL.md",
+        "bindings": ".agents/skills/cheatsheet-review/coverage.json",
+        "model": ".agents/skills/cheatsheet-review/CheatsheetReview.tla",
+        "config": ".agents/skills/cheatsheet-review/CheatsheetReview.cfg",
+        "chart": ".agents/skills/cheatsheet-review/chart.mmd",
+        "controls": [
+          ".agents/skills/cheatsheet-review/skip-grayscale.cfg",
+          ".agents/skills/cheatsheet-review/accept-stale-review.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/cheatsheet-review/skip-grayscale.cfg": "CurrentChecks",
+          ".agents/skills/cheatsheet-review/accept-stale-review.cfg": "ExactReviewedPdf"
+        }
+      }
+    },
+    "control-publication": {
+      "journey": ".agents/skills/verify/features/controls-publication.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "discovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/control-publication/SKILL.md",
+        "bindings": ".agents/skills/control-publication/coverage.json",
+        "model": ".agents/skills/control-publication/PublicationBoundary.tla",
+        "config": ".agents/skills/control-publication/chart.cfg",
+        "chart": ".agents/skills/control-publication/chart.mmd",
+        "controls": [
+          ".agents/skills/control-publication/chart-ignore-expected.cfg",
+          ".agents/skills/control-publication/chart-settle-early.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/control-publication/chart-ignore-expected.cfg": "ExpectedHeadBeforeSelection",
+          ".agents/skills/control-publication/chart-settle-early.cfg": "SettlementHasReadbackAndReceipt"
+        }
+      }
+    },
+    "discovery-workflow": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "discovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/discovery-workflow/SKILL.md",
+        "bindings": ".agents/skills/discovery-workflow/coverage.json",
+        "model": ".agents/skills/discovery-workflow/DiscoveryWorkflow.tla",
+        "config": ".agents/skills/discovery-workflow/normal.cfg",
+        "chart": ".agents/skills/discovery-workflow/chart.mmd",
+        "controls": [
+          ".agents/skills/discovery-workflow/ignore-earlier-failure.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/discovery-workflow/ignore-earlier-failure.cfg": "ReliableReport"
+        }
+      }
+    },
+    "import-receipts": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "imports",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/import-receipts/SKILL.md",
+        "bindings": ".agents/skills/import-receipts/coverage.json",
+        "model": ".agents/skills/import-receipts/ImportReceiptFreshness.tla",
+        "config": ".agents/skills/import-receipts/normal.cfg",
+        "chart": ".agents/skills/import-receipts/chart.mmd",
+        "controls": [".agents/skills/import-receipts/ignore-freshness.cfg"],
+        "control_expectations": {
+          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresValidRecentCompletion"
+        }
+      }
+    },
+    "launchd-installation": {
+      "journey": ".agents/skills/verify/features/services.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "services",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/launchd-installation/SKILL.md",
+        "bindings": ".agents/skills/launchd-installation/coverage.json",
+        "model": ".agents/skills/launchd-installation/LaunchdReplacement.tla",
+        "config": ".agents/skills/launchd-installation/normal.cfg",
+        "chart": ".agents/skills/launchd-installation/chart.mmd",
+        "controls": [
+          ".agents/skills/launchd-installation/ignore-unload.cfg",
+          ".agents/skills/launchd-installation/ignore-recovery-vacancy.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/launchd-installation/ignore-unload.cfg": "ReplacementRequiresUnload",
+          ".agents/skills/launchd-installation/ignore-recovery-vacancy.cfg": "RecoveryRequiresVacancy"
+        }
+      }
+    },
+    "learning-material-availability": {
+      "journey": ".agents/skills/verify/features/teaching.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "teaching",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/learning-material-availability/SKILL.md",
+        "bindings": ".agents/skills/learning-material-availability/coverage.json",
+        "model": ".agents/skills/learning-material-availability/LearningMaterialAvailability.tla",
+        "config": ".agents/skills/learning-material-availability/normal.cfg",
+        "chart": ".agents/skills/learning-material-availability/chart.mmd",
+        "controls": [
+          ".agents/skills/learning-material-availability/ignore-partial.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/learning-material-availability/ignore-partial.cfg": "MissingRequiresCompleteInventory"
+        }
+      }
+    },
+    "local-verification": {
+      "journey": ".agents/skills/verify/features/local-verification.md",
+      "behavior": ["python3", "-B", "scripts/test_verify_pr.py"],
+      "formal": {
+        "skill": ".agents/skills/local-verification/SKILL.md",
+        "bindings": ".agents/skills/local-verification/coverage.json",
+        "model": ".agents/skills/local-verification/LocalVerification.tla",
+        "config": ".agents/skills/local-verification/LocalVerification.cfg",
+        "chart": ".agents/skills/local-verification/chart.mmd",
+        "controls": [".agents/skills/local-verification/broken.cfg"],
+        "control_expectations": {
+          ".agents/skills/local-verification/broken.cfg": "FreshCleanPass"
+        }
+      }
+    },
+    "maintenance-curation": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/maintenance-curation/SKILL.md",
+        "bindings": ".agents/skills/maintenance-curation/coverage.json",
+        "model": ".agents/skills/maintenance-curation/CurationHandoff.tla",
+        "config": ".agents/skills/maintenance-curation/normal.cfg",
+        "chart": ".agents/skills/maintenance-curation/chart.mmd",
+        "controls": [".agents/skills/maintenance-curation/retain-bulk.cfg"],
+        "control_expectations": {
+          ".agents/skills/maintenance-curation/retain-bulk.cfg": "BulkRemainsObservation"
+        }
+      }
+    },
+    "module-activity": {
+      "journey": ".agents/skills/verify/features/module-activity.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "module-activity",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/module-activity/SKILL.md",
+        "bindings": ".agents/skills/module-activity/coverage.json",
+        "model": ".agents/skills/module-activity/ActivityCloseout.tla",
+        "config": ".agents/skills/module-activity/normal.cfg",
+        "chart": ".agents/skills/module-activity/chart.mmd",
+        "controls": [".agents/skills/module-activity/ignore-plan.cfg"],
+        "control_expectations": {
+          ".agents/skills/module-activity/ignore-plan.cfg": "PublishedNeedsRederivedPlan"
+        }
+      }
+    },
+    "module-record-migration": {
+      "journey": ".agents/skills/verify/features/module-record-migration.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "discovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/module-record-migration/SKILL.md",
+        "bindings": ".agents/skills/module-record-migration/coverage.json",
+        "model": ".agents/skills/module-record-migration/RecordPreview.tla",
+        "config": ".agents/skills/module-record-migration/normal.cfg",
+        "chart": ".agents/skills/module-record-migration/chart.mmd",
+        "controls": [
+          ".agents/skills/module-record-migration/ignore-destination.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/module-record-migration/ignore-destination.cfg": "CandidateHasSoleLegacyAuthority"
+        }
+      }
+    },
+    "module-verification-evaluation": {
+      "journey": ".agents/skills/verify/features/module-verification.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "module-verification",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/module-verification-evaluation/SKILL.md",
+        "bindings": ".agents/skills/module-verification-evaluation/coverage.json",
+        "model": ".agents/skills/module-verification-evaluation/EvaluationInvocation.tla",
+        "config": ".agents/skills/module-verification-evaluation/normal.cfg",
+        "chart": ".agents/skills/module-verification-evaluation/chart.mmd",
+        "controls": [
+          ".agents/skills/module-verification-evaluation/ignore-context-identity.cfg",
+          ".agents/skills/module-verification-evaluation/ignore-checker-evidence.cfg",
+          ".agents/skills/module-verification-evaluation/ignore-receipt-closure.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/module-verification-evaluation/ignore-context-identity.cfg": "VerifiedContextMatchesLaunch",
+          ".agents/skills/module-verification-evaluation/ignore-checker-evidence.cfg": "VerifiedCheckerEvidenceMatchesFreeze",
+          ".agents/skills/module-verification-evaluation/ignore-receipt-closure.cfg": "VerifiedReceiptHasExactClosure"
+        }
+      }
+    },
+    "module-verification-run": {
+      "journey": ".agents/skills/verify/features/module-verification.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "module-verification",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/module-verification-run/SKILL.md",
+        "bindings": ".agents/skills/module-verification-run/coverage.json",
+        "model": ".agents/skills/module-verification-run/VerificationRun.tla",
+        "config": ".agents/skills/module-verification-run/normal.cfg",
+        "chart": ".agents/skills/module-verification-run/chart.mmd",
+        "controls": [
+          ".agents/skills/module-verification-run/ignore-admission.cfg",
+          ".agents/skills/module-verification-run/ignore-owner-scope.cfg",
+          ".agents/skills/module-verification-run/keep-child.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/module-verification-run/ignore-admission.cfg": "ClaimRequiresAdmission",
+          ".agents/skills/module-verification-run/ignore-owner-scope.cfg": "ClaimRequiresMatchingOwner",
+          ".agents/skills/module-verification-run/keep-child.cfg": "ReadBackRequiresDrain"
+        }
+      }
+    },
+    "module-verification-structure": {
+      "journey": ".agents/skills/verify/features/module-verification.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "module-verification",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/module-verification-structure/SKILL.md",
+        "bindings": ".agents/skills/module-verification-structure/coverage.json",
+        "model": ".agents/skills/module-verification-structure/StructuralKit.tla",
+        "config": ".agents/skills/module-verification-structure/normal.cfg",
+        "chart": ".agents/skills/module-verification-structure/chart.mmd",
+        "controls": [
+          ".agents/skills/module-verification-structure/caller-fixture.cfg",
+          ".agents/skills/module-verification-structure/stale-acquisition.cfg",
+          ".agents/skills/module-verification-structure/unsettled-publication.cfg",
+          ".agents/skills/module-verification-structure/changed-kit.cfg",
+          ".agents/skills/module-verification-structure/absent-drive-authority.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/module-verification-structure/caller-fixture.cfg": "KitRequiresInstalledFixture",
+          ".agents/skills/module-verification-structure/stale-acquisition.cfg": "KitRequiresExactAcquisition",
+          ".agents/skills/module-verification-structure/unsettled-publication.cfg": "PublicationKitRequiresSettledSelection",
+          ".agents/skills/module-verification-structure/changed-kit.cfg": "HealthyRequiresMatchingKit",
+          ".agents/skills/module-verification-structure/absent-drive-authority.cfg": "DriveRequiresInstalledAuthority"
+        }
+      }
+    },
+    "module-yaml-retirement": {
+      "journey": ".agents/skills/verify/features/module-record-migration.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/migration/retire-module-yaml-cli.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/module-yaml-retirement/SKILL.md",
+        "bindings": ".agents/skills/module-yaml-retirement/coverage.json",
+        "model": ".agents/skills/module-yaml-retirement/RetireYaml.tla",
+        "config": ".agents/skills/module-yaml-retirement/normal.cfg",
+        "chart": ".agents/skills/module-yaml-retirement/chart.mmd",
+        "controls": [
+          ".agents/skills/module-yaml-retirement/ignore-backup.cfg",
+          ".agents/skills/module-yaml-retirement/ignore-empty-plan.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/module-yaml-retirement/ignore-backup.cfg": "RetirementRequiresIndependentBackup",
+          ".agents/skills/module-yaml-retirement/ignore-empty-plan.cfg": "NoArtifactsForEmptyPlan"
+        }
+      }
+    },
+    "morning-scheduling": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/morning-scheduling/SKILL.md",
+        "bindings": ".agents/skills/morning-scheduling/coverage.json",
+        "model": ".agents/skills/morning-scheduling/MorningScheduling.tla",
+        "config": ".agents/skills/morning-scheduling/normal.cfg",
+        "chart": ".agents/skills/morning-scheduling/chart.mmd",
+        "controls": [
+          ".agents/skills/morning-scheduling/ignore-capacity.cfg",
+          ".agents/skills/morning-scheduling/report-early.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/morning-scheduling/ignore-capacity.cfg": "WithinCapacity",
+          ".agents/skills/morning-scheduling/report-early.cfg": "ReportAfterAllModules"
+        }
+      }
+    },
+    "native-artifact-plan": {
+      "journey": ".agents/skills/verify/features/native-artifact-plan.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/migration/native-artifact-plan-cli.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/native-artifact-plan/SKILL.md",
+        "bindings": ".agents/skills/native-artifact-plan/coverage.json",
+        "model": ".agents/skills/native-artifact-plan/ArtifactPlan.tla",
+        "config": ".agents/skills/native-artifact-plan/normal.cfg",
+        "chart": ".agents/skills/native-artifact-plan/chart.mmd",
+        "controls": [
+          ".agents/skills/native-artifact-plan/ignore-source.cfg",
+          ".agents/skills/native-artifact-plan/ignore-destination.cfg",
+          ".agents/skills/native-artifact-plan/ignore-members.cfg",
+          ".agents/skills/native-artifact-plan/ignore-naming.cfg",
+          ".agents/skills/native-artifact-plan/ignore-retention.cfg",
+          ".agents/skills/native-artifact-plan/route-control-to-module.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/native-artifact-plan/ignore-source.cfg": "BindsSource",
+          ".agents/skills/native-artifact-plan/ignore-destination.cfg": "BindsDestination",
+          ".agents/skills/native-artifact-plan/ignore-members.cfg": "CoversMembers",
+          ".agents/skills/native-artifact-plan/ignore-naming.cfg": "ResolvesNames",
+          ".agents/skills/native-artifact-plan/ignore-retention.cfg": "CoversRetention",
+          ".agents/skills/native-artifact-plan/route-control-to-module.cfg": "ArchivesControls"
+        }
+      }
+    },
+    "native-inventory": {
+      "journey": ".agents/skills/verify/features/native-inventory.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/migration/native-inventory.test.js",
+        "dist/test/migration/native-inventory-cli.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/native-inventory/SKILL.md",
+        "bindings": ".agents/skills/native-inventory/coverage.json",
+        "model": ".agents/skills/native-inventory/InventoryAdmission.tla",
+        "config": ".agents/skills/native-inventory/normal.cfg",
+        "chart": ".agents/skills/native-inventory/chart.mmd",
+        "controls": [".agents/skills/native-inventory/accept-changed.cfg"],
+        "control_expectations": {
+          ".agents/skills/native-inventory/accept-changed.cfg": "FingerprintRequiresEqualCompleteWalks"
+        }
+      }
+    },
+    "operations-dispatch": {
+      "journey": ".agents/skills/verify/features/services.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "services",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/operations-dispatch/SKILL.md",
+        "bindings": ".agents/skills/operations-dispatch/coverage.json",
+        "model": ".agents/skills/operations-dispatch/OperationsDispatch.tla",
+        "config": ".agents/skills/operations-dispatch/normal.cfg",
+        "chart": ".agents/skills/operations-dispatch/chart.mmd",
+        "controls": [
+          ".agents/skills/operations-dispatch/ignore-invalid-arguments.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/operations-dispatch/ignore-invalid-arguments.cfg": "InvocationRequiresValidRequest"
+        }
+      }
+    },
+    "pinned-refresh": {
+      "journey": ".agents/skills/verify/features/folder-lifecycle.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "recovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/pinned-refresh/SKILL.md",
+        "bindings": ".agents/skills/pinned-refresh/coverage.json",
+        "model": ".agents/skills/pinned-refresh/PinnedRefresh.tla",
+        "config": ".agents/skills/pinned-refresh/normal.cfg",
+        "chart": ".agents/skills/pinned-refresh/chart.mmd",
+        "controls": [
+          ".agents/skills/pinned-refresh/ignore-scope.cfg",
+          ".agents/skills/pinned-refresh/skip-backup.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/pinned-refresh/ignore-scope.cfg": "SelectedScopeOnly",
+          ".agents/skills/pinned-refresh/skip-backup.cfg": "BackupBeforeReplacement"
+        }
+      }
+    },
+    "repository-publication-boundary": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "check",
+        "--profile",
+        "privacy",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/repository-publication-boundary/SKILL.md",
+        "bindings": ".agents/skills/repository-publication-boundary/coverage.json",
+        "model": ".agents/skills/repository-publication-boundary/RepositoryPublicationBoundary.tla",
+        "config": ".agents/skills/repository-publication-boundary/normal.cfg",
+        "chart": ".agents/skills/repository-publication-boundary/chart.mmd",
+        "controls": [
+          ".agents/skills/repository-publication-boundary/allow-neighbor.cfg",
+          ".agents/skills/repository-publication-boundary/skip-content.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/repository-publication-boundary/allow-neighbor.cfg": "ExactPathOnly",
+          ".agents/skills/repository-publication-boundary/skip-content.cfg": "ContentStillScanned"
+        }
+      }
+    },
+    "repository-repair-admission": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/repository-repair-admission/SKILL.md",
+        "bindings": ".agents/skills/repository-repair-admission/coverage.json",
+        "model": ".agents/skills/repository-repair-admission/RepositoryRepairAdmission.tla",
+        "config": ".agents/skills/repository-repair-admission/normal.cfg",
+        "chart": ".agents/skills/repository-repair-admission/chart.mmd",
+        "controls": [
+          ".agents/skills/repository-repair-admission/detached-repair.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/repository-repair-admission/detached-repair.cfg": "DetachedBaselineNeverRepairs"
+        }
+      }
+    },
+    "research-import-binding": {
+      "journey": ".agents/skills/verify/features/folder-lifecycle.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "recovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/research-import-binding/SKILL.md",
+        "bindings": ".agents/skills/research-import-binding/coverage.json",
+        "model": ".agents/skills/research-import-binding/ImportBinding.tla",
+        "config": ".agents/skills/research-import-binding/normal.cfg",
+        "chart": ".agents/skills/research-import-binding/chart.mmd",
+        "controls": [
+          ".agents/skills/research-import-binding/ignore-binding.cfg",
+          ".agents/skills/research-import-binding/ignore-kind.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/research-import-binding/ignore-binding.cfg": "MirrorRequiresBinding",
+          ".agents/skills/research-import-binding/ignore-kind.cfg": "MirrorRequiresDirectory"
+        }
+      }
+    },
+    "research-seed-intake": {
+      "journey": ".agents/skills/verify/features/folder-lifecycle.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "recovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/research-seed-intake/SKILL.md",
+        "bindings": ".agents/skills/research-seed-intake/coverage.json",
+        "model": ".agents/skills/research-seed-intake/ResearchSeedIntake.tla",
+        "config": ".agents/skills/research-seed-intake/normal.cfg",
+        "chart": ".agents/skills/research-seed-intake/chart.mmd",
+        "controls": [
+          ".agents/skills/research-seed-intake/ignore-digest-mismatch.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/research-seed-intake/ignore-digest-mismatch.cfg": "AdmissionRequiresExactSource"
+        }
+      }
+    },
+    "seed-ownership": {
+      "journey": ".agents/skills/verify/features/folder-lifecycle.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "recovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/seed-ownership/SKILL.md",
+        "bindings": ".agents/skills/seed-ownership/coverage.json",
+        "model": ".agents/skills/seed-ownership/SeedPublicationBoundary.tla",
+        "config": ".agents/skills/seed-ownership/chart.cfg",
+        "chart": ".agents/skills/seed-ownership/chart.mmd",
+        "controls": [".agents/skills/seed-ownership/chart-skip-claim.cfg"],
+        "control_expectations": {
+          ".agents/skills/seed-ownership/chart-skip-claim.cfg": "ClaimBeforeStageEffect"
+        }
+      }
+    },
+    "tasks-recovery": {
+      "journey": ".agents/skills/verify/features/services.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "services",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/tasks-recovery/SKILL.md",
+        "bindings": ".agents/skills/tasks-recovery/coverage.json",
+        "model": ".agents/skills/tasks-recovery/DirectRecovery.tla",
+        "config": ".agents/skills/tasks-recovery/DirectRecovery.cfg",
+        "chart": ".agents/skills/tasks-recovery/direct-chart.mmd",
+        "controls": [".agents/skills/tasks-recovery/direct-missing-backup.cfg"],
+        "control_expectations": {
+          ".agents/skills/tasks-recovery/direct-missing-backup.cfg": "SendRequiresBackup"
+        }
+      }
+    },
+    "textbook-shelf-publication": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/textbook-shelf-publication/SKILL.md",
+        "bindings": ".agents/skills/textbook-shelf-publication/coverage.json",
+        "model": ".agents/skills/textbook-shelf-publication/ShelfPublication.tla",
+        "config": ".agents/skills/textbook-shelf-publication/normal.cfg",
+        "chart": ".agents/skills/textbook-shelf-publication/chart.mmd",
+        "controls": [
+          ".agents/skills/textbook-shelf-publication/ignore-capture.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/textbook-shelf-publication/ignore-capture.cfg": "AppliedBindsObservedPair"
+        }
+      }
+    },
+    "weekly-publication-recovery": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/weekly-publication-recovery/SKILL.md",
+        "bindings": ".agents/skills/weekly-publication-recovery/coverage.json",
+        "model": ".agents/skills/weekly-publication-recovery/WeeklyPublicationRecovery.tla",
+        "config": ".agents/skills/weekly-publication-recovery/normal.cfg",
+        "chart": ".agents/skills/weekly-publication-recovery/chart.mmd",
+        "controls": [
+          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg": "OneSendPerIntent"
+        }
+      }
+    },
+    "yaml-format": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/capabilities/yaml-format.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/yaml-format/SKILL.md",
+        "bindings": ".agents/skills/yaml-format/coverage.json",
+        "model": ".agents/skills/yaml-format/YamlFormat.tla",
+        "config": ".agents/skills/yaml-format/normal.cfg",
+        "chart": ".agents/skills/yaml-format/chart.mmd",
+        "controls": [".agents/skills/yaml-format/write-early.cfg"],
+        "control_expectations": {
+          ".agents/skills/yaml-format/write-early.cfg": "WritesRequireValidation"
+        }
+      }
+    }
+  }
+}

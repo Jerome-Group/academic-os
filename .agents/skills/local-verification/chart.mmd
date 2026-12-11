@@ -1,8 +1,16 @@
+---
+title: "Academic OS pull-request verification"
+---
 stateDiagram-v2
-    [*] --> Candidate
-    Candidate --> Running: exact protected base and clean head
-    Running --> Observed: scan and local gate finish
-    Observed --> Registered: matching head and base with all checks green
-    Observed --> Refused: stale candidate, scanner finding, or failed check
-    Refused --> Candidate: verify fresh inputs
-    Registered --> [*]
+  s0: Candidate selected
+  s1: Repository checks running
+  s2: Verification refused
+  s3: Results checked
+  s4: Success reported
+  [*] --> s0
+  s0 --> s1: verify candidate and start
+  s0 --> s2: refuse stale inputs before checks
+  s1 --> s3: finish scan and repository checks
+  s2 --> s0: select a fresh candidate
+  s3 --> s2: refuse stale inputs or failed checks
+  s3 --> s4: report success for current passing inputs

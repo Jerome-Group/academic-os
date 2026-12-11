@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+case "${1:-}" in
+  schema|repo-verify) exec python3 -B "$root/scripts/repository-profile.py" "$@" ;;
+  repo-models) shift; exec node "$root/scripts/check-repository-models.mjs" "$@" ;;
+  *) exec node "$root/dist/src/cli.js" "$@" ;;
+esac

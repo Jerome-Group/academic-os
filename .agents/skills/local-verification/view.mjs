@@ -10,12 +10,18 @@ export function state({ phase }) {
   }[phase];
 }
 
-export function step(action) {
+export function step(action, _from, to) {
+  if (action === "Start")
+    return to.phase === "running"
+      ? "verify candidate and start"
+      : "refuse stale inputs before checks";
+  if (action === "Publish")
+    return to.phase === "registered"
+      ? "report success for current passing inputs"
+      : "refuse stale inputs or failed checks";
   return {
-    Start: "verify candidate and start",
     Shift: "head or protected base moves",
     Observe: "finish scan and repository checks",
-    Publish: "check freshness and report result",
     Retry: "select a fresh candidate",
   }[action];
 }

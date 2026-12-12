@@ -9,6 +9,18 @@ sending. A failed capture parks the request before it reaches Google. Ordinary
 Module and Research-project register reads also capture history before publishing
 their refreshed registers. Direct snapshots have no exact-plan operation receipt.
 
+A pull keeps a disposable `task-pull-*.hint` under private state, separate from
+the receipt. Losing the hint costs one inventory scan. It binds one verified
+snapshot to the journal directory identity and nanosecond change times.
+A stable rescan updates this hint even when the snapshot remains identical.
+For an unchanged pull, the store rereads that one snapshot and checks its checksum,
+age and full projected contents under the existing writer lock. A journal directory
+change invalidates cached source mappings because every operation publishes by rename.
+Missing or expired snapshots and changed inputs take the ordinary capture path.
+Damaged selected evidence leaves the register stale. New captures and explicit history
+inspection check the inventory. An unchanged pull does not audit unrelated history.
+Provider writes always use the existing full capture path.
+
 Read the configured target's history with `tasks recovery --config <private-config> --target <configured-key> --json`. Read an exact historical version with `--snapshot <snapshot-id>` and keep that content private. The report also exposes current lifecycle revision and the last refresh receipt; obtain a fresh provider token through the ordinary register refresh before planning a restore.
 
 Check the selected version's capture time, target/list, exact original Task ID, provider status, local provenance, source occurrence and native-timing coverage. A snapshot's `live` rows are historical provider observations; its `register` is the local state observed before publication and can be stale. An ID absent from historical provider rows has no proved provider recovery state. A deleted provider row or a register-only title cannot prove what should be recreated. Expired snapshots report unavailable; do not substitute a title match.

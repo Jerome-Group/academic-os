@@ -22,7 +22,8 @@ Record the transport exercised. Use the default transport on a normal host.
 ## Evidence
 
 Check provider and local readback. Failed recovery capture must leave provider Tasks
-unchanged. For the bundled Emmy producer, require both mapped suites to run without
+unchanged. Inspect the refresh receipt and verify recovery after a missing or
+damaged snapshot. For the bundled Emmy producer, require both mapped suites to run without
 skips. Retain the producer revision and manifest digest.
 [Producer provenance](../../../../vendor/emmy-planning/9235befe/UPSTREAM.md)
 

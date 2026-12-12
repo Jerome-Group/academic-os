@@ -455,23 +455,40 @@ export async function hasOtherSentTaskCompletion(
   );
 }
 
+async function historyDirectory(stateRoot: string) {
+  const directory = join(stateRoot, "task-operations");
+  const info = await lstat(directory, { bigint: true }).catch(
+    (error: unknown) => {
+      if (hasCode(error, "ENOENT")) return undefined;
+      throw error;
+    },
+  );
+  if (info === undefined) return undefined;
+  if (
+    !info.isDirectory() ||
+    info.isSymbolicLink() ||
+    Number(info.uid) !== process.getuid?.() ||
+    (info.mode & 0o777n) !== 0o700n
+  )
+    throw new Error("Unsafe task creation history storage.");
+  return { directory, info };
+}
+
+// Every journal publication renames a new file into this private directory.
+export async function creationHistoryRevision(stateRoot: string) {
+  const entry = await historyDirectory(stateRoot);
+  if (!entry) return "absent";
+  const { dev, ino, ctimeNs, mtimeNs } = entry.info;
+  return [dev, ino, ctimeNs, mtimeNs].join("/");
+}
+
 async function readTaskOperationHistory(
   stateRoot: string,
   input: { target: Pick<TaskTargetIdentity, "kind" | "key">; listId: string },
 ): Promise<TaskOperationJournalRecord[]> {
-  const directory = join(stateRoot, "task-operations");
-  const info = await lstat(directory).catch((error: unknown) => {
-    if (hasCode(error, "ENOENT")) return undefined;
-    throw error;
-  });
-  if (info === undefined) return [];
-  if (
-    !info.isDirectory() ||
-    info.isSymbolicLink() ||
-    info.uid !== process.getuid?.() ||
-    (info.mode & 0o777) !== 0o700
-  )
-    throw new Error("Unsafe task creation history storage.");
+  const entry = await historyDirectory(stateRoot);
+  if (!entry) return [];
+  const { directory } = entry;
   const records: TaskOperationJournalRecord[] = [];
   for (const name of (await readdir(directory))
     .filter((name) => /^[a-f0-9]{64}\.json$/u.test(name))

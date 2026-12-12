@@ -1,22 +1,25 @@
-export const title = "Morning Module session scheduling";
-
-export function state({ phase, active, completed }) {
-  if (phase === "Prelude") return "Shared prelude";
-  if (phase === "Reported")
-    return completed.length === 3
-      ? "Report published"
-      : "Report published early";
-  if (completed.length === 3) return "Every Module finished";
-  if (active.length === 0) return "Ready for Module work";
-  return `${active.length} Module sessions active`;
-}
-
-const steps = {
-  Begin: "finish the prelude",
-  Start: "start the next configured Module",
-  Finish: "record a Module outcome",
-  Report: "publish the cohort report",
-  Done: "return the report",
+export const title = "Daily records and due work";
+const names = {
+  Start: "Check record fingerprints",
+  Read: "Validate current files",
+  Reuse: "Reuse recent records",
+  Observed: "Valid records",
+  Gap: "Missing or invalid records",
+  Checked: "Check open work against today's date",
+  Reported: "Report due work",
+  Incomplete: "Report a gap",
 };
-
-export const step = (action) => steps[action];
+export function state({ phase }) {
+  return names[phase];
+}
+export function step(action, from, to) {
+  if (action === "Check")
+    return to.cached ? "unchanged" : "new, changed or expired";
+  if (action === "Read")
+    return to.phase === "Gap" ? "cannot verify" : "read succeeds";
+  if (action === "Review") return "evaluate the current date";
+  if (action === "Publish") return "write the private report";
+  return from.phase === "Checked"
+    ? "retry after interruption"
+    : "start another morning";
+}

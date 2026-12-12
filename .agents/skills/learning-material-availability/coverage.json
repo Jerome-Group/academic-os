@@ -1,19 +1,17 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/commands/learning-materials-command.ts": "739845dd9879438c2663396a3a94a1ab6de268c7",
-    "src/conformance/source-map.ts": "575cc186359e06b923b6ea37ceea8543c48caff3",
+    "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
+    "src/commands/learning-materials-command.ts": "83bcc02814e2ae4b05f7790a9ce1e7f089a89497",
+    "src/conformance/source-map.ts": "b058366fa2d812fb0bf753e66c35db234f338e72",
+    "src/learn/macos.mjs": "45421925c419b02a36ff30fe02fd227dd80a29b4",
+    "src/learn/source-map.mjs": "55b2c4029c7b5944ad465685a6d38916b13f6c31",
     "src/learning-materials/assess-learning-materials.ts": "96c0141a0616213df31348aec1f4598d3a68d5bf",
-    "src/learning-materials/run-learning-materials.ts": "236361c8f6c24e2f89d84c7a31a26acfc96ea069",
-    "src/learning-materials/types.ts": "193bae8eb89a4f005bfa90d0012bce18efcbe840",
-    "test/cli/learning-materials-cli.test.ts": "d6392ec069444c78d07086124720276a9666460d",
-    "test/learning-materials/assess-learning-materials.test.ts": "1ed656f44dbc5fec988d700f99e0cd85383136b2",
-    "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
-    "test/migration/selected-consumers.test.ts": "13cd537e69e381bb1026cb2081624752912915bf",
-    "src/mounted/read-module-control-view.ts": "f8b8a0dbd7f5e8f857dd7ba45dacbee233f78f80",
-    "src/mounted/read-selected-control.ts": "8bb3ae20f9a69a343df2790b5aa2af2e0177456d",
-    "src/conformance/selected-control-authority.ts": "648242bc8e3cbd153723acf9b93d83f86d07c612",
-    "src/commands/learning-exercise-command.ts": "fdfc413057831b5d4f4dcc8a3a4180c1292382a8",
-    "test/cli/learning-exercise-cli.test.ts": "03d881c1ed51c95cf204be2af9b8099c82d891ae"
+    "src/learning-materials/run-learning-materials.ts": "f056e18fac47610486674da370c69a06bd562848",
+    "src/learning-materials/types.ts": "4ee760acefabac25b5226f89cdf0e14c2e64cda8",
+    "test/cli/learning-exercise-cli.test.ts": "6872a59300e5e112dc8c226d2932f84668f38fef",
+    "test/cli/learning-materials-cli.test.ts": "7a3cd231628c23d56fb9f4dd8a7c77daa2aa9580",
+    "test/learning-materials/assess-learning-materials.test.ts": "52b510223d2027a24b264e5b161affa242e5964d",
+    "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68"
   }
 }

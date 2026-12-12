@@ -1,6 +1,6 @@
 ---
 name: textbook-shelf-publication
-description: Verify Textbook Shelf exchange and exact-run reconciliation after changes to the native move, publication journal, preservation or recovery.
+description: Verify Textbook Shelf index publication and exact-run reconciliation after changes to the native index exchange, publication journal, preservation or recovery.
 ---
 
 # Textbook Shelf publication
@@ -31,8 +31,9 @@ Run pstack `/statechart` with [ShelfPublication.tla](ShelfPublication.tla), `nor
 
 `applyShelfRows` journals exact identities before native exchange. `observeShelfRun` compares
 the canonical and captured pair, book metadata and root before it decides; it never calls a
-move. The model covers one existing index, one proposal and one uncertain exchange, with book
-evidence abstracted as matching or unavailable. The compiled fixtures also cover changed
+move. Catch-up publishes only the index. Reconciliation still observes any source and final names in
+historical journals. The model covers an existing index, a proposal and one uncertain exchange,
+with book evidence abstracted as stable, moved or unavailable. The compiled fixtures also cover changed
 inodes, raw hashes, the native helper, process signals and preservation under fresh retry.
 Check real provider synchronization and filesystem durability independently.
 

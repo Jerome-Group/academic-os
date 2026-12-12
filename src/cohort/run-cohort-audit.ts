@@ -13,10 +13,7 @@ import {
   readMountedAuditHistory,
   resolveConfiguredSemesterRoots,
 } from "../mounted/index.js";
-import {
-  createCanonicalStructuralAuditReport,
-  createJsonAuditReport,
-} from "../report/index.js";
+import { createJsonAuditReport } from "../report/index.js";
 import { evaluateResearchProjectAudit } from "./evaluate-research-project-audit.js";
 import { planCohortAudit } from "./plan-cohort-audit.js";
 import type { CohortAuditReport } from "./types.js";
@@ -46,31 +43,8 @@ export async function runCohortAudit(
   const modules: CohortAuditReport["modules"] = [];
   for (const targetConfig of plan.targets) {
     try {
-      const mounted = await inspectMountedModule(targetConfig, {
-        controls: "any",
-      });
-      if (mounted.controlRead.kind === "canonical") {
-        const canonical = createCanonicalStructuralAuditReport(
-          mounted.target,
-          mounted.controlRead,
-          mounted.inventory,
-          contract,
-          "monitoring",
-        );
-        if (canonical) {
-          modules.push(canonical);
-          continue;
-        }
-      }
-      if (
-        mounted.controlRead.kind !== "legacy" &&
-        mounted.controlRead.kind !== "selected"
-      )
-        throw new OperationalError(
-          "invalid-target",
-          "Canonical conformance audit is unavailable.",
-        );
-      const { target, inventory, controls, selectedControls } = mounted;
+      const mounted = await inspectMountedModule(targetConfig);
+      const { target, inventory, controls } = mounted;
       const history = await readMountedAuditHistory(target);
       const result = planModuleConformance({
         contract,
@@ -81,7 +55,6 @@ export async function runCohortAudit(
         },
         inventory,
         controls,
-        ...(selectedControls === undefined ? {} : { selectedControls }),
         ...(history.previous === undefined
           ? {}
           : { priorObservation: history.previous }),
@@ -223,9 +196,7 @@ function aggregateOutcome(
   >[number]["outcome"][],
 ): CohortAuditReport["outcome"] {
   const outcomes = [
-    ...modules.map((module) =>
-      module.outcome === "partial" ? module.structuralOutcome : module.outcome,
-    ),
+    ...modules.map((module) => module.outcome),
     ...researchOutcomes,
   ];
   if (
@@ -237,7 +208,5 @@ function aggregateOutcome(
   }
   if (outcomes.includes("requires-decision")) return "requires-decision";
   if (outcomes.includes("deviation")) return "deviation";
-  return modules.some(({ outcome }) => outcome === "partial")
-    ? "partial"
-    : "conformant";
+  return "conformant";
 }

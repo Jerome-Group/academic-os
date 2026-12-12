@@ -1,21 +1,13 @@
 {
   "schemaVersion": 1,
   "features": {
-    "controls-publication": {
-      "entryPoint": "bin/academic-os controls inspect-candidate --candidate <candidate-id> --json",
-      "observation": "Returns the retained candidate or a refusal for an invalid selector. The Discovery publication stage covers selected-generation readback, ownership and interrupted settlement with disposable candidates.",
-      "workflows": ["discovery"],
-      "formalSkills": ["control-publication"]
-    },
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Discovery checks command routing, configuration, naming and control publication. Imports covers absent, stale, malformed and fresh receipts.",
+      "observation": "Checks CLI and Operations agreement on four Module records, exact action lookup, private configuration, and status across declared import destinations.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
-        "artifact-naming",
         "capability-discovery",
         "configuration",
-        "discovery-workflow",
         "import-receipts",
         "repository-publication-boundary",
         "yaml-format"
@@ -23,7 +15,7 @@
     },
     "folder-lifecycle": {
       "entryPoint": "bin/academic-os capabilities verify --workflow recovery --json",
-      "observation": "Recovery checks synthetic Drive pagination, both AGENTS-only seed layouts, retired path findings, pinned refresh, audit comparison and repair refusals.",
+      "observation": "Checks additive seed and exact readback of four Module records, crash recovery, pinned refresh, synthetic Drive pagination and comparison across audits.",
       "workflows": ["recovery"],
       "formalSkills": [
         "audit-observations",
@@ -42,49 +34,13 @@
     },
     "maintenance": {
       "entryPoint": "bin/academic-os capabilities verify --workflow maintenance --json",
-      "observation": "Reports a passed journey after the private routine fixtures inspect dispatch, check-only results, retained curation and interrupted publication recovery.",
+      "observation": "Rechecks local due work after clock changes and cache loss. Separate fixtures exercise repository admission and shelf recovery.",
       "workflows": ["maintenance"],
       "formalSkills": [
-        "maintenance-curation",
         "morning-scheduling",
         "repository-repair-admission",
-        "textbook-shelf-publication",
-        "weekly-publication-recovery"
+        "textbook-shelf-publication"
       ]
-    },
-    "module-activity": {
-      "entryPoint": "bin/academic-os module activity prepare --input <packet.json> --json",
-      "observation": "Returns the prepared activity and exact input fingerprint, or refuses invalid input. The module-activity workflow checks submit, close and repeat readback.",
-      "workflows": ["module-activity"],
-      "formalSkills": ["module-activity"]
-    },
-    "module-record-migration": {
-      "entryPoint": "bin/academic-os migration records --root <module-root> --json",
-      "observation": "Returns a read-only preview with exact legacy-source and canonical JSON digests, preserved Module identity and Source Map declaration order. Discovery also checks staged selection and safe YAML retirement.",
-      "workflows": ["discovery"],
-      "formalSkills": ["module-record-migration", "module-yaml-retirement"]
-    },
-    "module-verification": {
-      "entryPoint": "bin/academic-os capabilities verify --workflow module-verification --json",
-      "observation": "Reports compilation, installed fixture execution, receipt readback and refusal of mismatched packet, custody and run identity.",
-      "workflows": ["module-verification"],
-      "formalSkills": [
-        "module-verification-evaluation",
-        "module-verification-run",
-        "module-verification-structure"
-      ]
-    },
-    "native-artifact-plan": {
-      "entryPoint": "bin/academic-os migration plan-native-artifacts --input <private-json> --source-sha256 <digest> --destination-sha256 <digest> --json",
-      "observation": "Returns an unadmitted migration plan or refuses stale observations, invalid membership, retention or conflicting placement. The Discovery fixtures compare source and destination bytes before and after.",
-      "workflows": ["discovery"],
-      "formalSkills": ["native-artifact-plan"]
-    },
-    "native-inventory": {
-      "entryPoint": "bin/academic-os migration inventory --root <physical-root> --json",
-      "observation": "A stable complete walk yields a fingerprint. Unsupported platforms report incomplete. Changed sources and root aliases are refused. Neither exposes a fingerprint.",
-      "workflows": ["discovery"],
-      "formalSkills": ["native-inventory"]
     },
     "services": {
       "entryPoint": "bin/academic-os capabilities verify --workflow services --json",

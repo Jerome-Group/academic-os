@@ -31,18 +31,18 @@ describe("controlPaths", () => {
       [
         ["00 Module Profile.md", "00 Module Admin/00 Module Profile.md"],
         [
-          "10 Module Definition.yaml",
-          "00 Module Admin/10 Module Definition.yaml",
+          "10 Module Definition.json",
+          "00 Module Admin/10 Module Definition.json",
         ],
         [
           "20 Curation Register.jsonl",
           "00 Module Admin/20 Curation Register.jsonl",
         ],
-        ["30 Task Register.yaml", "00 Module Admin/30 Task Register.yaml"],
-        ["40 Source Map.yaml", "00 Module Admin/40 Source Map.yaml"],
+        ["30 Task Register.json", "00 Module Admin/30 Task Register.json"],
+        ["40 Source Map.json", "00 Module Admin/40 Source Map.json"],
         [
-          "50 Textbook Register.yaml",
-          "00 Module Admin/50 Textbook Register.yaml",
+          "50 Textbook Register.json",
+          "00 Module Admin/50 Textbook Register.json",
         ],
         ["AGENTS.md", "AGENTS.md"],
       ],

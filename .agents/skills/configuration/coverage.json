@@ -2,13 +2,17 @@
   "schemaVersion": 1,
   "sourceHashes": {
     "scripts/generate-config-types.mjs": "3ade91c999f7ea39b9dcdc7776c75a8b26aee9bf893f5263fe0c62d4f0c67ce6",
-    "src/config/generated/configuration-1.d.ts": "64fcdc033094e7d874051ec48e040877b291895288522c418a950c5741e6a6c3",
-    "src/config/generated/schema.ts": "0ee1e835f7c11a121e39ab65cd53bb330c6c545c053aed0a173dd235f9f0be51",
-    "src/config/parse-config.ts": "8e55ea78726c308d5ada64e4a76aa1d0ac89351b7dc0f26536bf081b9939e323",
-    "src/config/schemas/configuration-1.schema.json": "4e8f42467294b6f65e87e596695ffc907f891186ba75c92632adb070c6d41ce3",
-    "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
-    "test/config/configuration-boundary.test.ts": "5150187e61c1a00255220eec19b18bb51fe7f6699b4399b9866a60e0ad4e2ab0",
     "scripts/setup-calendar-local.sh": "3ba0b7a18b33cb9ad40b002e1f2aaf4e751a5272cb5c15e212f0c5f79be9c0f7",
-    "test/config/configuration-cli.test.ts": "df37c9de1136fd74722a37fbe863d9023023acd2ddd603df082c19aafd860a8c"
+    "src/config/generated/configuration-1.d.ts": "b4ab4a27558e3b2419c0c6a61f3db454a8bc0b887723ba17c1b0236812ee4af6",
+    "src/config/generated/schema.ts": "74c897558c9000025244145f8f8f01ec1845683c8499c957ef1da32057acde5f",
+    "src/config/load-local-config.ts": "3f3e2bca4f822691142101ede35615bec551268717c2286958f2ab44400ccdd5",
+    "src/config/parse-config.ts": "8e55ea78726c308d5ada64e4a76aa1d0ac89351b7dc0f26536bf081b9939e323",
+    "src/config/resolve-state-root.ts": "5ccb7ef1995d77ae513bc67d2ba6388a18f845f0e421af965c2d6a2adea2d148",
+    "src/config/schemas/configuration-1.schema.json": "e4050101a0f3ed3bd3f16f3ea8ce85b6a4adb61ff7a5e579980bdb4218c6301b",
+    "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
+    "src/mounted/resolve-configured-roots.ts": "5d64f1d468471cf5bfa46beb210644034fe9f87ba67fe38901ddd6a84556113a",
+    "src/mounted/resolve-target.ts": "49d0c793fd7fb28363372c068e0a3da9a3cf088db45d8bc0031239131c42c67e",
+    "test/config/configuration-boundary.test.ts": "d0b36d51e197ce127c5f3c5e4d07c771e3a5f8e488cfc4dee5c7d36175cc7d3f",
+    "test/config/configuration-cli.test.ts": "d4e269bd3df21a67b8acebf004a7431665b2e36dbf7360d69ed3d84075e0e322"
   }
 }

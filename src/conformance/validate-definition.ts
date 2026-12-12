@@ -1,4 +1,4 @@
-import { readControlDocument } from "./control-document.js";
+import { readModuleRecord } from "./control-document.js";
 
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
@@ -21,9 +21,7 @@ export function isCompatibleContractVersion(
   version: unknown,
   requestedVersion: number = supportedContractVersion,
 ): boolean {
-  return (
-    version === requestedVersion || (requestedVersion === 9 && version === 8)
-  );
+  return version === requestedVersion;
 }
 
 export type {
@@ -107,7 +105,7 @@ export function validateDefinition(
     return {
       findings: [
         failedControl("MF-DEFINITION-001", definitionPath, [
-          "The YAML root is not a mapping.",
+          "The JSON root is not an object.",
         ]),
       ],
       importerRoots: declaredImporterRoots(undefined),
@@ -235,7 +233,7 @@ function parseDefinitionSource(source: string): {
   value: unknown;
   errors: string[];
 } {
-  const parsed = readControlDocument(source);
+  const parsed = readModuleRecord(source);
   return "problems" in parsed
     ? { value: undefined, errors: parsed.problems }
     : { value: parsed.value, errors: [] };

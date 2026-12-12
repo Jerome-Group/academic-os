@@ -331,6 +331,23 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "complete fast profile"):
             gate["verify_portable_admission"](path, self.coordinates, [], {}, None, {"subsystems": {}})
 
+    def test_removing_an_owner_requires_retiring_or_rebinding_its_implementation(self):
+        (self.root / "src").mkdir()
+        self.write("src/live.ts", "export const live = true;")
+        self.write("current.json", {"sourceHashes": {"src/other.ts": "digest"}})
+        current = {"subsystems": {"keeper": {"formal": {"bindings": "current.json"}}}}
+        base = {"subsystems": {"old": {"formal": {"bindings": "prior.json"}}}}
+        select = gate["proof_selection"]
+        def git(*args):
+            return ("repo-schema.json" if args[0] == "diff" else
+                    json.dumps(base if args[1].endswith("repo-schema.json")
+                               else {"sourceHashes": {"src/live.ts": "digest"}}))
+        with patch.dict(select.__globals__, {"ROOT": self.root, "git": git}):
+            with self.assertRaisesRegex(ValueError, "live sources"):
+                select(current, self.coordinates["base"])
+            self.write("current.json", {"sourceHashes": {"src/live.ts": "digest"}})
+            self.assertEqual(select(current, self.coordinates["base"]), ["keeper"])
+
     def test_selection_uses_protected_and_current_source_owners(self):
         binding = self.write("coverage.json", {"sourceBlobs": {"src/current.ts": "digest"}})
         area = {"formal": {"bindings": binding.name}, "protected_runtime": {"test/owner.test.ts": ["positive"]},

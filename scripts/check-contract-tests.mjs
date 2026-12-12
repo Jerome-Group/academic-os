@@ -5,7 +5,7 @@ export async function runPassingTests(files) {
   delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(
     process.execPath,
-    ["--test", "--test-concurrency=4", ...files],
+    ["--test", "--test-concurrency=2", ...files],
     { env, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
   if (result.status !== 0) {

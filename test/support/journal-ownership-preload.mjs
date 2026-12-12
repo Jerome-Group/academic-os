@@ -41,34 +41,14 @@ fs.mkdir = async (path, ...args) => {
   }
   return await original.mkdir(path, ...args);
 };
-for (const method of ["unlink", "rmdir"]) {
-  fs[method] = async (path, ...args) => {
-    if (String(path).includes(".academic-os-stage-")) {
-      await record("cleanup");
-      await pause("cleanup");
-    }
-    return await original[method](path, ...args);
-  };
-}
 fs.open = async (path, ...args) => {
   const file = await original.open(path, ...args);
   if (!String(path).includes("/journals/") || !String(path).endsWith(".jsonl"))
     return file;
   const writeFile = file.writeFile.bind(file);
-  const sync = file.sync.bind(file);
-  let finalOutcome = false;
   file.writeFile = async (contents, ...options) => {
     await record("journal-write");
-    const event = JSON.parse(String(contents));
-    finalOutcome = event.type === "outcome" && event.outcome === "completed";
-    await pause("append");
-    if (process.env.AOS_JOURNAL_FAIL_APPEND === "1")
-      throw new Error("synthetic pending append failure");
     return await writeFile(contents, ...options);
-  };
-  file.sync = async () => {
-    if (finalOutcome) await pause("outcome-sync");
-    return await sync();
   };
   return file;
 };

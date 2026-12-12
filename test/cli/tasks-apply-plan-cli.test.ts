@@ -14,6 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
+import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
 const roots: string[] = [];
@@ -33,12 +35,9 @@ async function fixture() {
   const moduleRoot = join(driveMount, "Semester", "MH2100");
   await mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true });
   await mkdir(stateRoot, { mode: 0o700 });
-  const registerPath = join(
-    moduleRoot,
-    "00 Module Admin",
-    "30 Task Register.yaml",
-  );
-  await writeFile(registerPath, "list_id: fixture-list\ntasks: []\n");
+  const registerPath = join(moduleRoot, taskRegisterPath);
+  await writeTaskModuleDefinition(moduleRoot, "MH2100");
+  await writeFile(registerPath, '{"list_id":"fixture-list","tasks":[]}\n');
   const configPath = join(root, "config.json");
   await writeFile(
     configPath,
@@ -120,9 +119,9 @@ test("compiled exact-plan CLI persists identity/provenance, refreshes its receip
     1,
   );
   const register = await readFile(f.registerPath, "utf8");
-  assert.match(register, /task_id: created-1/u);
-  assert.match(register, /source: fixture-source/u);
-  assert.doesNotMatch(register, /notes:/u);
+  assert.match(register, /"task_id": "created-1"/u);
+  assert.match(register, /"source": "fixture-source"/u);
+  assert.doesNotMatch(register, /"notes":/u);
   const status = await f.run("status");
   assert.equal(status.exitCode, 0, status.stdout + status.stderr);
   const receipt = JSON.parse(status.stdout).targets[0].receipt;
@@ -269,7 +268,7 @@ test("configured lifecycle recording failure preserves known remote identity and
   );
   assert.match(
     await readFile(f.registerPath, "utf8"),
-    /source: fixture-source/u,
+    /"source": "fixture-source"/u,
   );
 });
 
@@ -345,7 +344,7 @@ test("known-ID create recovery retains its source when another client completes 
   assert.equal(state.entries[0].disposition, "completed");
   assert.match(
     await readFile(f.registerPath, "utf8"),
-    /source: fixture-source/u,
+    /"source": "fixture-source"/u,
   );
   const final = JSON.parse(await readFile(f.providerPath, "utf8"));
   assert.equal(

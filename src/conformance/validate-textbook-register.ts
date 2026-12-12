@@ -7,7 +7,7 @@ import {
   extractionKeys,
   shelfOwnedKeys,
 } from "../contract/textbook-register.js";
-import { readControlDocument } from "./control-document.js";
+import { readModuleRecord } from "./control-document.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";
@@ -29,7 +29,7 @@ export function validateTextbookRegister(
       `No readable control exists at ${registerPath}.`,
     ]);
   }
-  const parsed = readControlDocument(source);
+  const parsed = readModuleRecord(source);
   if ("problems" in parsed) {
     return failedControl("MF-TEXTBOOK-003", registerPath, parsed.problems);
   }

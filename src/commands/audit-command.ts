@@ -5,11 +5,9 @@ import {
 } from "../cohort/index.js";
 import {
   type AcademicConfig,
-  type LoadedConfig,
   loadLocalConfig,
   requireLocalConfig,
 } from "../config/index.js";
-import { canonicalContextConformance } from "../conformance/canonical-context-conformance.js";
 import {
   planModuleConformance,
   type ResearchProjectInventory,
@@ -29,18 +27,16 @@ import {
   readMountedAuditHistory,
 } from "../mounted/index.js";
 import {
-  createCanonicalStructuralAuditReport,
   createJsonAuditReport,
   exitCodeForOutcome,
   renderHumanAuditReport,
-  renderHumanCanonicalStructuralAuditReport,
   renderHumanCohortReport,
   renderHumanResearchProjectAuditReport,
 } from "../report/index.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 const usage =
-  "Usage: academic-os audit --config <path> [--semester <semester> --module <module> [--migration] | --research-project <key>] [--inventory mounted|drive-api] [--json]";
+  "Usage: academic-os audit --config <path> [--semester <semester> --module <module> | --research-project <key>] [--inventory mounted|drive-api] [--json]";
 
 export async function runAuditCommand(
   arguments_: string[],
@@ -79,7 +75,6 @@ export async function runAuditCommand(
           parsed.module ?? "",
         )
       : requireLocalConfig(config);
-  requireMigrationTarget(config, parsed);
   await runTargetAudit(targetConfig, parsed, json);
 }
 
@@ -108,55 +103,7 @@ async function runTargetAudit(
   parsed: ReturnType<typeof parseAuditArguments>,
   json: boolean,
 ): Promise<void> {
-  const mounted = await inspectMountedModule(config, { controls: "any" });
-  const mode = parsed.migration ? "migration" : "target";
-  if (
-    mounted.controlRead.kind === "canonical" &&
-    mounted.controlRead.shape.head.contractVersion === 9 &&
-    mounted.controlRead.coverage === "validated-module-data" &&
-    parsed.inventory === "mounted"
-  ) {
-    const report = createCanonicalStructuralAuditReport(
-      mounted.target,
-      mounted.controlRead,
-      mounted.inventory,
-      await loadModuleContract(),
-      mode,
-    );
-    if (report) {
-      process.stdout.write(
-        json
-          ? `${JSON.stringify(report, null, 2)}\n`
-          : `${renderHumanCanonicalStructuralAuditReport(report)}\n`,
-      );
-      process.exitCode = exitCodeForOutcome(report.outcome);
-      return;
-    }
-  }
-  if (
-    mounted.controlRead.kind !== "legacy" &&
-    mounted.controlRead.kind !== "selected"
-  ) {
-    const read = mounted.controlRead;
-    const contextConformance =
-      read.kind === "canonical" ? canonicalContextConformance(read) : undefined;
-    const refusal = {
-      outcome: "unsupported-controls",
-      controlShape: read.shape,
-      coverage: read.coverage,
-      diagnostics: read.diagnostics,
-      ...(contextConformance ? { contextConformance } : {}),
-      remediation:
-        "Run academic-os module inspect for supported read-only controls. Canonical structural audit requires a complete Contract 9 selection and mounted inventory.",
-    };
-    process.stdout.write(
-      json
-        ? `${JSON.stringify(refusal, null, 2)}\n`
-        : `${refusal.outcome}: ${refusal.remediation} ${read.diagnostics.map((item) => `${item.code} at ${item.path}: ${item.message}`).join(" ")}\n${contextConformance ? "The selected Terms and Decisions supply domain context.\n" : ""}`,
-    );
-    process.exitCode = 2;
-    return;
-  }
+  const mounted = await inspectMountedModule(config);
   const inventory =
     parsed.inventory === "drive-api"
       ? await readDriveInventory(config)
@@ -172,9 +119,6 @@ async function runTargetAudit(
     },
     inventory,
     controls,
-    ...(mounted.selectedControls === undefined
-      ? {}
-      : { selectedControls: mounted.selectedControls }),
     ...(history.previous === undefined
       ? {}
       : { priorObservation: history.previous }),
@@ -187,27 +131,15 @@ async function runTargetAudit(
     historyDiagnostics: history.diagnostics,
   });
   process.stdout.write(
-    json
-      ? `${JSON.stringify({ ...createJsonAuditReport(target, result, recorded, mode), controlShape: mounted.controlRead.shape, controlReadCoverage: mounted.controlRead.coverage }, null, 2)}\n`
-      : `${renderHumanAuditReport(target, result, recorded, mode)}\nControl shape: ${mounted.controlRead.kind}; ${mounted.controlRead.kind === "legacy" ? `schema=${JSON.stringify(mounted.controlRead.shape.declared.schemaVersion)}; contract=${JSON.stringify(mounted.controlRead.shape.declared.contractVersion)}` : `authority=${JSON.stringify(mounted.controlRead.shape)}`}; coverage=${mounted.controlRead.coverage}.\n`,
+    (json
+      ? JSON.stringify(
+          createJsonAuditReport(target, result, recorded, "target"),
+          null,
+          2,
+        )
+      : renderHumanAuditReport(target, result, recorded, "target")) + "\n",
   );
   process.exitCode = exitCodeForOutcome(result.outcome);
-}
-
-function requireMigrationTarget(
-  config: LoadedConfig,
-  parsed: ReturnType<typeof parseAuditArguments>,
-): void {
-  if (
-    parsed.migration &&
-    (!("activeSemester" in config) ||
-      config.semesters[parsed.semester ?? ""]?.status !== "past")
-  ) {
-    throw new OperationalError(
-      "invalid-arguments",
-      "Migration mode requires an explicitly configured past-semester target.",
-    );
-  }
 }
 
 function parseAuditArguments(arguments_: string[]): {
@@ -215,7 +147,6 @@ function parseAuditArguments(arguments_: string[]): {
   semester?: string;
   module?: string;
   researchProject?: string;
-  migration: boolean;
   inventory: "mounted" | "drive-api";
 } {
   const { values, flags } = parseArgumentTokens({
@@ -228,7 +159,7 @@ function parseAuditArguments(arguments_: string[]): {
       "--research-project",
       "--inventory",
     ],
-    booleanFlags: ["--migration", "--json"],
+    booleanFlags: ["--json"],
     usage,
   });
   const configPath = values.get("--config");
@@ -239,9 +170,7 @@ function parseAuditArguments(arguments_: string[]): {
   if (
     configPath === undefined ||
     (semester === undefined) !== (module === undefined) ||
-    (flags.has("--migration") && semester === undefined) ||
     (researchProject !== undefined && semester !== undefined) ||
-    (researchProject !== undefined && flags.has("--migration")) ||
     !["mounted", "drive-api"].includes(inventory)
   ) {
     throw new OperationalError("invalid-arguments", usage);
@@ -251,7 +180,6 @@ function parseAuditArguments(arguments_: string[]): {
     ...(semester === undefined ? {} : { semester }),
     ...(module === undefined ? {} : { module }),
     ...(researchProject === undefined ? {} : { researchProject }),
-    migration: flags.has("--migration"),
     inventory: inventory as "mounted" | "drive-api",
   };
 }

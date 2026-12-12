@@ -4,9 +4,7 @@ import {
   interpolateModuleCode,
   pinnedDocumentNames,
 } from "../../src/contract/pinned-documents.js";
-import { seededSourceMap } from "./learning-workspace.js";
 import { testModuleContract } from "./module-contract.js";
-import { seededTaskRegister } from "./task-register.js";
 import { seededTextbookRegister } from "./textbook-register.js";
 
 export function validModuleControls(): ModuleControls {
@@ -45,30 +43,10 @@ Multivariable calculus.
 | --- | --- | --- |
 | None | None | None |
 `,
-    definition: `schema_version: 2
-contract_version: 8
-module: {code: MH2100, title: Calculus III}
-offering: {academic_year: 2026-2027, semester: 1, status: active}
-structure:
-  tutorials: {layout: flat}
-  assessments:
-    quizzes: {enabled: true, evidence: [assessment-profile]}
-    tests: {enabled: false}
-    assignments: {enabled: false}
-  projects: {enabled: false}
-  labs: {enabled: false}
-  resource_categories: []
-sources:
-  ntulearn:
-    - {role: primary, destination: NTULearn, evidence: [course-site]}
-evidence:
-  assessment-profile: {source: NTULearn assessment profile, checked_at: 2026-08-11}
-  course-site: {source: NTULearn course site, checked_at: 2026-08-11}
-exceptions: []
-`,
+    definition: editModuleDefinition(),
     curationRegister: "",
-    taskRegister: seededTaskRegister,
-    sourceMap: seededSourceMap,
+    taskRegister: JSON.stringify({ tasks: [] }),
+    sourceMap: JSON.stringify({ units: [] }),
     textbookRegister: seededTextbookRegister,
     ...Object.fromEntries(
       pinnedDocumentNames.map((name) => [
@@ -82,42 +60,99 @@ exceptions: []
   };
 }
 
-export function contextualModuleDefinition(
-  source = validModuleControls().definition ?? "",
+function definitionFixture() {
+  return {
+    schema_version: 2,
+    contract_version: 9,
+    module: { code: "MH2100", title: "Calculus III" },
+    offering: { academic_year: "2026-2027", semester: 1, status: "active" },
+    structure: {
+      tutorials: { layout: "flat" },
+      assessments: {
+        quizzes: { enabled: true, evidence: ["assessment-profile"] },
+        tests: { enabled: false },
+        assignments: { enabled: false },
+      },
+      projects: { enabled: false },
+      labs: { enabled: false },
+      resource_categories: [],
+    },
+    sources: {
+      ntulearn: [
+        { role: "primary", destination: "NTULearn", evidence: ["course-site"] },
+      ],
+    },
+    evidence: {
+      "assessment-profile": {
+        source: "NTULearn assessment profile",
+        checked_at: "2026-08-11",
+      },
+      "course-site": {
+        source: "NTULearn course site",
+        checked_at: "2026-08-11",
+      },
+    },
+    exceptions: [],
+  };
+}
+
+export function editModuleDefinition(
+  edit?: (definition: ReturnType<typeof definitionFixture>) => unknown,
+  source?: string,
 ): string {
-  return source
-    .replace(
-      "tutorials: {layout: flat}",
-      "tutorials: {layout: grouped, groups: [CC0001, CC0002], evidence: [course-site]}",
-    )
-    .replace(
-      /quizzes: \{enabled: (?:false|true, evidence: \[assessment-profile\])\}/u,
-      "quizzes: {enabled: true, evidence: [assessment-profile]}",
-    )
-    .replace(
-      "tests: {enabled: false}",
-      "tests: {enabled: true, evidence: [assessment-profile]}",
-    )
-    .replace(
-      "assignments: {enabled: false}",
-      "assignments: {enabled: true, evidence: [assessment-profile]}",
-    )
-    .replace(
-      "projects: {enabled: false}",
-      "projects: {enabled: true, evidence: [course-site]}",
-    )
-    .replace(
-      "labs: {enabled: false}",
-      "labs: {enabled: true, evidence: [course-site]}",
-    )
-    .replace(
-      "resource_categories: []",
-      "resource_categories: [{name: 10 Formula Sheets, evidence: [course-site]}]",
-    )
-    .replace(
-      "- {role: primary, destination: NTULearn, evidence: [course-site]}",
-      "- {role: primary, destination: NTULearn, evidence: [course-site]}\n    - {role: tutorials, destination: NTULearn_Tutorial, evidence: [course-site]}",
-    );
+  const definition: ReturnType<typeof definitionFixture> =
+    source === undefined ? definitionFixture() : JSON.parse(source);
+  return `${JSON.stringify(edit === undefined ? definition : edit(definition), null, 2)}\n`;
+}
+
+export const flatModuleDefinition = editModuleDefinition((definition) => ({
+  ...definition,
+  structure: {
+    ...definition.structure,
+    assessments: {
+      ...definition.structure.assessments,
+      quizzes: { enabled: false },
+    },
+  },
+}));
+
+export function contextualModuleDefinition(source?: string): string {
+  const offeringEvidence = ["course-site"];
+  const assessmentEvidence = ["assessment-profile"];
+  return editModuleDefinition(
+    (definition) => ({
+      ...definition,
+      structure: {
+        tutorials: {
+          layout: "grouped",
+          groups: ["CC0001", "CC0002"],
+          evidence: offeringEvidence,
+        },
+        assessments: {
+          quizzes: { enabled: true, evidence: assessmentEvidence },
+          tests: { enabled: true, evidence: assessmentEvidence },
+          assignments: { enabled: true, evidence: assessmentEvidence },
+        },
+        projects: { enabled: true, evidence: offeringEvidence },
+        labs: { enabled: true, evidence: offeringEvidence },
+        resource_categories: [
+          { name: "10 Formula Sheets", evidence: offeringEvidence },
+        ],
+      },
+      sources: {
+        ...definition.sources,
+        ntulearn: [
+          ...definition.sources.ntulearn,
+          {
+            role: "tutorials",
+            destination: "NTULearn_Tutorial",
+            evidence: offeringEvidence,
+          },
+        ],
+      },
+    }),
+    source,
+  );
 }
 
 export function moduleControlContents(

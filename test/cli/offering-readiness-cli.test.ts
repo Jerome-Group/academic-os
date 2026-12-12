@@ -66,19 +66,27 @@ async function fixture(modules = ["MH2100"]) {
     join(config.driveMount, "Modules/Y2S1", code);
   for (const code of modules) {
     const controls = validModuleControls();
-    controls.taskRegister = "list_id: synthetic-list\ntasks: []\n";
-    controls.sourceMap = `units:
-  Week 10:
-    topics: [Integration]
-    lectures: [10 Learning Materials/10 Lecture Materials/${code}_Lecture_10.pdf]
-    textbook: []
-    tutorials: []
-  Week 02:
-    topics: [Limits]
-    lectures: [10 Learning Materials/10 Lecture Materials/${code}_Lecture_02.pdf]
-    textbook: []
-    tutorials: []
-`;
+    controls.taskRegister = JSON.stringify({
+      list_id: "synthetic-list",
+      tasks: [],
+    });
+    controls.sourceMap = JSON.stringify({
+      units: ["10", "02"].map((week, i) => ({
+        unit: "Week " + week,
+        source: {
+          topics: [i ? "Limits" : "Integration"],
+          lectures: [
+            "10 Learning Materials/10 Lecture Materials/" +
+              code +
+              "_Lecture_" +
+              week +
+              ".pdf",
+          ],
+          textbook: [],
+          tutorials: [],
+        },
+      })),
+    });
     for (const [path, source] of moduleControlContents(controls)) {
       await mkdir(dirname(join(moduleRoot(code), path)), { recursive: true });
       await writeFile(
@@ -122,13 +130,13 @@ it("retains invalid learning evidence for colliding identities in readiness", as
       assert.deepEqual(module.checks.learningMaterials.evidence.units, []);
       assert.match(
         module.checks.learningMaterials.evidence.problems.join(" "),
-        /YAML mapping keys/u,
+        /repeated|duplicate|more than once|unique|appears twice/iu,
       );
     }
   }
 });
 
-it("retains both complete Date-merge and raw-alias payloads in compiled readiness evidence", async () => {
+it("retains ordered complete unit payloads in compiled readiness evidence", async () => {
   const target = await fixture();
   await writeFile(
     join(target.moduleRoot(), moduleControlPaths.sourceMap),
@@ -289,7 +297,7 @@ it("keeps simultaneous control, import, material and binding findings with exist
   );
   await writeFile(
     join(target.moduleRoot(), moduleControlPaths.taskRegister),
-    "tasks: []\n",
+    '{"tasks":[]}',
   );
   await writeFile(
     join(target.moduleRoot(), "NTULearn/Sync status.json"),
@@ -405,7 +413,7 @@ it("keeps malformed Source Maps independent of unbound Tasks and failed imports"
   );
   await writeFile(
     join(target.moduleRoot(), moduleControlPaths.taskRegister),
-    "list_id: null\ntasks: []\n",
+    '{"list_id":null,"tasks":[]}',
   );
   await writeFile(
     join(target.moduleRoot(), "NTULearn/Sync status.json"),
@@ -426,10 +434,10 @@ it("keeps malformed Source Maps independent of unbound Tasks and failed imports"
 it("validates the complete Task Register before accepting a local list ID", async () => {
   const target = await fixture();
   for (const source of [
-    "list_id: synthetic-list\n",
-    "list_id: synthetic-list\ntasks: [{title: invalid, status: invented}]\n",
-    "list_id: '  '\ntasks: []\n",
-    "list_id: 42\ntasks: []\n",
+    '{"list_id":"synthetic-list"}',
+    '{"list_id":"synthetic-list","tasks":[{"title":"invalid","status":"invented"}]}',
+    '{"list_id":"  ","tasks":[]}',
+    '{"list_id":42,"tasks":[]}',
   ]) {
     await writeFile(
       join(target.moduleRoot(), moduleControlPaths.taskRegister),

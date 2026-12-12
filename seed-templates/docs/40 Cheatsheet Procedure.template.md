@@ -8,13 +8,12 @@ Keep coursework and evidence private to the Module.
 The `/cheatsheet` route supplies `cheatsheet-tool.mjs`. Run `schema` before creating evidence;
 use its current command and measurement schemas. Commands name this Module root and the
 module-relative `support/<artifact-id>/manifest.json`; no repository configuration is needed.
-For create/revise, execute the installed skill's `references/verification-skills.md` at the named
-steps. It routes the shared Module verifier and the sheet-specific formal skill.
 
 ## 1. Resolve assessment context and enumerate sources
 
 Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`.
-Use its control paths and digests to read the authoritative Profile, Definition and Source Map.
+Use its control paths and digests to read the Profile, `10 Module Definition.json` and
+`40 Source Map.json` in `00 Module Admin/`.
 Use the source inventory alongside the Source Map in declaration order, including tutorial roles
 and missing solutions. Traverse the Module's assessment notices, teaching material, importer
 mirror, tutorials, papers and solutions, learning records and existing sheets. Follow relevant
@@ -383,24 +382,15 @@ Freeze the PDF SHA-256 before review. Reviewers independent of authoring assess 
    clearances, voids and every continuation.
 6. **Portability:** inspect the fresh isolated build, recorded inputs and release correspondence.
 
-Run the Module driver and this sheet's formal skill. Retain the statechart model, report, chart
-and mutation/restored-run evidence in support. Bind the driver and both print reviews to the
-current PDF hash and corresponding source, fit and build evidence.
-
-Retain each verdict with its scope, reviewer provenance and exact PDF hash. A mechanical pass cannot
-stand in for a mathematical or visual pass. A targeted mutation must fail for its intended semantic
-reason, with the failure inspected; a missing file, wrong build or unrelated prerequisite failure is
-not that evidence. Restore original bytes and re-establish passing evidence afterward.
-
-Completion: every required gate passed for the exact frozen release, or the handoff names each
-unavailable/pending gate without declaring review passed. Any edit invalidates affected evidence
-and requires the current bytes to be frozen and reviewed again.
+Retain each verdict with its scope, reviewer, PDF hash and corresponding source, fit and
+build evidence. Report any missing mathematical or visual review before handing off.
+When a revision changes the PDF, repeat review against the new digest.
 
 ## 6. Package and hand off
 
 Run `package-review` with a fresh destination. It packages the release pair, manifest, coverage,
 authoritative fragments where applicable, exact cited source bytes/provenance, checksums and isolated
-compile instructions; it validates those bytes and compiles them in isolation before publication.
+compile instructions; it validates those bytes and compiles them in isolation before release.
 Retain the exact review/build evidence alongside the release and identify it in the handoff.
 
 The exclusively created destination retains its identity claim. After failure, inspect the partial

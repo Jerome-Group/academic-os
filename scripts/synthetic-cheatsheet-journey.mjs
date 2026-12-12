@@ -4,11 +4,6 @@ import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { encodeCheatsheetManifestJson } from "../dist/src/cheatsheet/manifest-json.js";
-import {
-  recordSelectorPath,
-  selectedRecordReferences,
-} from "../dist/src/controls/record-selection.js";
-import { line } from "../dist/src/migration/record-activation-plan.js";
 import { createModuleSeedPlan } from "../dist/src/seed/create-module-seed-plan.js";
 import { loadModuleContract } from "../dist/src/contract/load-module-contract.js";
 const workspace = await mkdtemp(
@@ -27,26 +22,39 @@ Q2: Differentiate sin(x^2); explain composition and the chain rule.
 Q3: Explain why |x| has no derivative at zero using one-sided difference quotients.
 Authority: synthetic issued assessment notice dated 2026-10-02; no actual exam permission asserted.`;
 const contract = await loadModuleContract();
-const definition = `schema_version: 2
-contract_version: ${contract.version}
-module: {code: MH2100, title: Synthetic calculus}
-offering: {academic_year: 2026-2027, semester: 1, status: active}
-structure:
-  tutorials: {layout: flat}
-  assessments:
-    quizzes: {enabled: false}
-    tests: {enabled: false}
-    assignments: {enabled: false}
-  projects: {enabled: false}
-  labs: {enabled: false}
-  resource_categories: []
-sources:
-  ntulearn:
-    - {role: primary, destination: NTULearn, evidence: [synthetic-notice]}
-evidence:
-  synthetic-notice: {source: synthetic issued notice, checked_at: 2026-10-02}
-exceptions: []
-`;
+const definition = JSON.stringify({
+  schema_version: 2,
+  contract_version: contract.version,
+  module: { code: "MH2100", title: "Synthetic calculus" },
+  offering: { academic_year: "2026-2027", semester: 1, status: "active" },
+  structure: {
+    tutorials: { layout: "flat" },
+    assessments: {
+      quizzes: { enabled: false },
+      tests: { enabled: false },
+      assignments: { enabled: false },
+    },
+    projects: { enabled: false },
+    labs: { enabled: false },
+    resource_categories: [],
+  },
+  sources: {
+    ntulearn: [
+      {
+        role: "primary",
+        destination: "NTULearn",
+        evidence: ["synthetic-notice"],
+      },
+    ],
+  },
+  evidence: {
+    "synthetic-notice": {
+      source: "synthetic issued notice",
+      checked_at: "2026-10-02",
+    },
+  },
+  exceptions: [],
+});
 const profile = `# MH2100 — Synthetic calculus
 ## Offering
 | Field | Value | Evidence |
@@ -98,31 +106,21 @@ await writeFile(
   join(root, annotatedPath),
   "# Synthetic annotated lecture\nCheck the domain before cancelling.\n",
 );
-const selectorFile = join(root, recordSelectorPath);
-const selector = JSON.parse(await readFile(selectorFile, "utf8"));
-const sourceMap = line({
-  kind: "source-map",
-  record: {
-    units: [
-      {
-        unit: "Unit 1",
-        source: {
-          topics: ["Derivative", "Chain rule"],
-          lectures: [issuedPath],
-          textbook: [],
-          tutorials: [],
-        },
+const mapPath = "00 Module Admin/40 Source Map.json";
+const sourceMap = JSON.stringify({
+  units: [
+    {
+      unit: "Unit 1",
+      source: {
+        topics: ["Derivative", "Chain rule"],
+        lectures: [issuedPath],
+        textbook: [],
+        tutorials: [],
       },
-    ],
-  },
-  schemaVersion: 1,
+    },
+  ],
 });
-selector.records["source-map"] = hash(sourceMap);
-const selection = selectedRecordReferences(selector).find(
-  ({ kind }) => kind === "source-map",
-);
-await writeFile(join(root, selection.path), sourceMap);
-await writeFile(selectorFile, line(selector));
+await writeFile(join(root, mapPath), sourceMap);
 const runtime =
   process.env.CHEATSHEET_RUNTIME_PATH ??
   join(process.cwd(), "skills/cheatsheet/scripts/cheatsheet-tool.mjs");
@@ -144,18 +142,15 @@ const prepare = command("prepare", [
   "midterm",
 ]);
 if (
-  !prepare.selectedControls?.records.some(
-    ({ path, sha256 }) =>
-      path === selection.path && sha256 === selection.digest,
+  !prepare.controls.some(
+    ({ path, sha256 }) => path === mapPath && sha256 === hash(sourceMap),
   ) ||
   !prepare.candidates.some(
     ({ path, sha256, unit }) =>
       path === issuedPath && sha256 === hash(source) && unit === "Unit 1",
   )
 )
-  throw new Error(
-    "Preparation missed the selected Source Map and issued source.",
-  );
+  throw new Error("Preparation missed the Source Map and issued source.");
 if (!prepare.inventory.unmappedFiles.includes(annotatedPath))
   throw new Error("Preparation missed an unmapped annotated lecture.");
 if (

@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { afterEach, it } from "node:test";
 
-import { sessionSpawnOptions } from "../../src/routine/index.js";
+import { codexSearchDirectories } from "../../src/routine/codex-search-path.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -66,39 +66,26 @@ async function fixture(layout: "nested" | "flat" | "wrapper" = "nested") {
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 
-function productionOptions(input: Fixture) {
-  const previous = process.env.PATH;
-  process.env.PATH = input.inheritedPath;
-  try {
-    return sessionSpawnOptions({
-      codexPath: input.codexPath,
-      moduleRoot: input.root,
-    });
-  } finally {
-    if (previous === undefined) delete process.env.PATH;
-    else process.env.PATH = previous;
-  }
+function searchPath(input: Fixture) {
+  return [...codexSearchDirectories(input.codexPath), input.inheritedPath].join(
+    delimiter,
+  );
 }
 
 for (const layout of ["nested", "flat", "wrapper"] as const) {
-  it(`runs the search helper through production spawn options with a ${layout} installation and hermetic PATH`, async () => {
+  it(`runs the search helper through repository repair search directories with a ${layout} installation and hermetic PATH`, async () => {
     const input = await fixture(layout);
-    const options = productionOptions(input);
+    const path = searchPath(input);
     const result = spawnSync("rg", ["--version"], {
-      ...options,
+      env: { PATH: path },
       timeout: 1000,
       encoding: "utf8",
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, "synthetic-search-helper\n");
-    assert.equal(options.env.PATH?.split(delimiter)[0], input.helperDirectory);
-    assert.ok(
-      options.env.PATH?.split(delimiter).includes(dirname(input.codexPath)),
-    );
-    assert.equal(
-      options.env.PATH?.split(delimiter).at(-1),
-      input.inheritedPath,
-    );
+    assert.equal(path.split(delimiter)[0], input.helperDirectory);
+    assert.ok(path.split(delimiter).includes(dirname(input.codexPath)));
+    assert.equal(path.split(delimiter).at(-1), input.inheritedPath);
   });
 }
 
@@ -219,13 +206,13 @@ for (const [name, change] of invalidEvidence) {
     const input = await fixture();
     await change(input);
     await executable(join(input.packageRoot, "rg"));
-    const options = productionOptions(input);
+    const path = searchPath(input);
     assert.equal(
-      options.env.PATH,
+      path,
       [dirname(input.codexPath), input.inheritedPath].join(delimiter),
     );
     const result = spawnSync("rg", ["--version"], {
-      ...options,
+      env: { PATH: path },
       encoding: "utf8",
     });
     assert.equal(
@@ -239,9 +226,6 @@ it("does not search arbitrary ancestors for package metadata", async () => {
   const input = await fixture();
   const codexPath = join(input.packageRoot, "unrelated", "codex");
   await executable(codexPath);
-  const options = productionOptions({ ...input, codexPath });
-  assert.equal(
-    options.env.PATH,
-    [dirname(codexPath), input.inheritedPath].join(delimiter),
-  );
+  const path = searchPath({ ...input, codexPath });
+  assert.equal(path, [dirname(codexPath), input.inheritedPath].join(delimiter));
 });

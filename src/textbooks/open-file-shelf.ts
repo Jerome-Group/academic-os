@@ -7,7 +7,6 @@ import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { createFileShelfReader } from "./file-shelf-reader.js";
 import { readShelfIndexDocument } from "./file-shelf-index-store.js";
 import { planShelfCatchUp } from "./plan-shelf-catch-up.js";
-import { planShelfMigration } from "./plan-shelf-migration.js";
 import { observeShelfRun } from "./reconcile-shelf-run.js";
 import { identity, requireShelfRoot } from "./shelf-file-observation.js";
 import {
@@ -18,11 +17,8 @@ import {
 } from "./shelf-run-journal.js";
 import type {
   FileShelf,
-  ShelfApprovedRow,
   ShelfCatchUpReport,
-  ShelfMigrationReport,
   ShelfMutationEvidence,
-  ShelfReview,
 } from "./types.js";
 
 export async function openFileShelf(input: {
@@ -51,53 +47,14 @@ export async function openFileShelf(input: {
   );
   const reader = createFileShelfReader(shelfRoot);
 
-  async function run(
-    mode: "apply" | "preview",
-    operation: "migrate" | "catch-up",
-    review?: ShelfReview,
-  ): Promise<ShelfMigrationReport | ShelfCatchUpReport> {
+  async function catchUp({
+    mode,
+  }: {
+    mode: "apply" | "preview";
+  }): Promise<ShelfCatchUpReport> {
     const plan = async () => {
       await requireShelfRoot(shelfRoot, expectedRoot);
       const current = await readShelfIndexDocument(shelfRoot);
-      if (operation === "migrate") {
-        if (review === undefined)
-          throw new Error("Migration requires a settled review.");
-        const migration = await planShelfMigration({
-          reader,
-          index: current.index,
-          review,
-        });
-        const report: ShelfMigrationReport = {
-          schemaVersion: 1,
-          command: "textbooks migrate",
-          outcome:
-            migration.blockers.length > 0
-              ? "requires-decision"
-              : mode === "preview"
-                ? "previewed"
-                : "migrated",
-          index: "not-written",
-          counts: {
-            ...migration.counts,
-            renames: migration.renames.length,
-            appends: migration.appends.length,
-            blockers: migration.blockers.length,
-          },
-          renames: migration.renames,
-          appends: migration.appends.map(({ key, entry }) => ({
-            key,
-            file: entry.file,
-          })),
-          blockers: migration.blockers,
-        };
-        return {
-          report,
-          rows: migration.rows,
-          listing: migration.listing,
-          current,
-          blocked: migration.blockers.length > 0,
-        };
-      }
       const catchUp = await planShelfCatchUp({ reader, index: current.index });
       const report: ShelfCatchUpReport = {
         schemaVersion: 1,
@@ -122,16 +79,9 @@ export async function openFileShelf(input: {
       };
       return {
         report,
-        rows: catchUp.appends.map(
-          (append): ShelfApprovedRow => ({
-            kind: "append",
-            source: append.entry.file,
-            ...append,
-          }),
-        ),
+        appends: catchUp.appends,
         listing: catchUp.listing,
         current,
-        blocked: false,
       };
     };
     if (mode === "preview") return (await plan()).report;
@@ -144,8 +94,6 @@ export async function openFileShelf(input: {
           const observation = await observeShelfRun(previous, journal);
           if (observation.state === "partial")
             return failureReport(
-              operation,
-              "refused",
               journal,
               ["An unresolved Shelf run fences every new apply."],
               observation,
@@ -157,15 +105,13 @@ export async function openFileShelf(input: {
           });
         }
         const planned = await plan();
-        if (planned.blocked || planned.report.counts.appends === 0)
-          return planned.report;
+        if (planned.appends.length === 0) return planned.report;
         const result = await applyShelfRows({
           shelfRoot,
           stateRoot,
           root: expectedRoot,
           journal,
-          operation,
-          rows: planned.rows,
+          appends: planned.appends,
           listing: planned.listing,
           current: planned.current,
         });
@@ -184,23 +130,12 @@ export async function openFileShelf(input: {
       },
     );
     if (owned.kind === "refused")
-      return failureReport(operation, "refused", journalPath, [owned.evidence]);
+      return failureReport(journalPath, [owned.evidence]);
     return owned.value;
   }
 
   return {
-    async migrate(request) {
-      const report = await run(request.mode, "migrate", request.review);
-      if (report.command !== "textbooks migrate")
-        throw new Error("Unexpected Shelf migration report.");
-      return report;
-    },
-    async catchUp(request) {
-      const report = await run(request.mode, "catch-up");
-      if (report.command !== "textbooks catch-up")
-        throw new Error("Unexpected Shelf catch-up report.");
-      return report;
-    },
+    catchUp,
     async reconcile({ runId }) {
       const run = (await readShelfRuns(journalPath)).get(runId);
       if (run === undefined || run.shelfRoot !== shelfRoot)
@@ -211,39 +146,23 @@ export async function openFileShelf(input: {
 }
 
 function failureReport(
-  operation: "migrate" | "catch-up",
-  outcome: "refused",
   journal: string,
   reasons: string[],
   recovery?: ShelfMutationEvidence["recovery"],
-): ShelfMigrationReport | ShelfCatchUpReport {
-  const mutation: ShelfMutationEvidence = {
-    journal,
-    captures: [],
-    renamed: [],
-    reasons,
-    ...(recovery === undefined ? {} : { recovery }),
+): ShelfCatchUpReport {
+  return {
+    schemaVersion: 1,
+    command: "textbooks catch-up",
+    outcome: "refused",
+    index: "not-written",
+    mutation: {
+      journal,
+      captures: [],
+      reasons,
+      ...(recovery === undefined ? {} : { recovery }),
+    },
+    counts: { books: 0, indexed: 0, appends: 0, parked: 0 },
+    appends: [],
+    parked: [],
   };
-  return operation === "migrate"
-    ? {
-        schemaVersion: 1,
-        command: "textbooks migrate",
-        outcome,
-        index: "not-written",
-        mutation,
-        counts: { books: 0, renames: 0, appends: 0, blockers: 0 },
-        renames: [],
-        appends: [],
-        blockers: reasons,
-      }
-    : {
-        schemaVersion: 1,
-        command: "textbooks catch-up",
-        outcome,
-        index: "not-written",
-        mutation,
-        counts: { books: 0, indexed: 0, appends: 0, parked: 0 },
-        appends: [],
-        parked: [],
-      };
 }

@@ -1,3 +1,4 @@
+import { readStrictJson } from "../controls/strict-json.js";
 import {
   isAlias,
   isPair,
@@ -15,18 +16,25 @@ type MappingKey =
   | { kind: "merge"; pair: Pair }
   | { kind: "entry"; nativeKey: unknown; propertyKey: string };
 type ControlRead<T> = { problems: string[] } | { value: T };
-type NativeEntries = readonly (readonly [string, unknown])[];
-type EntriesOf = (record: Record<string, unknown>) => NativeEntries;
+export function readModuleRecord(source: string): ControlRead<unknown> {
+  if (!source.isWellFormed())
+    return {
+      problems: ["JSON control contains an unpaired Unicode surrogate."],
+    };
+  const result = readStrictJson(
+    new TextEncoder().encode(source),
+    "Module record",
+  );
+  return result.kind === "read"
+    ? { value: result.value }
+    : {
+        problems: result.diagnostics.map(
+          ({ message }) => `JSON parser reported: ${message}`,
+        ),
+      };
+}
 
-export function readControlDocument(source: string): ControlRead<unknown>;
-export function readControlDocument<T>(
-  source: string,
-  project: (value: unknown, entriesOf: EntriesOf) => ControlRead<T>,
-): ControlRead<T>;
-export function readControlDocument<T>(
-  source: string,
-  project?: (value: unknown, entriesOf: EntriesOf) => ControlRead<T>,
-): ControlRead<unknown> {
+export function readControlDocument(source: string): ControlRead<unknown> {
   try {
     const document = parseDocument(source, {
       prettyErrors: false,
@@ -77,11 +85,11 @@ export function readControlDocument<T>(
       else projections.set(map, projection.value);
     }
     if (problems.length > 0) return { problems };
-    const { value, entriesOf } = nativeRecords(document, projections);
+    const value = nativeRecords(document, projections);
     if (hasCircularValues(value)) {
       return { problems: ["YAML controls must not contain circular values."] };
     }
-    return project ? project(value, entriesOf) : { value };
+    return { value };
   } catch (error) {
     return {
       problems: [
@@ -191,8 +199,7 @@ function recordProperties(
 function nativeRecords(
   document: ControlDocument,
   projections: ReadonlyMap<YAMLMap, ReadonlyMap<string, unknown>>,
-): { value: unknown; entriesOf: EntriesOf } {
-  const entries = new WeakMap<object, NativeEntries>();
+): unknown {
   const restore: Array<() => void> = [];
   try {
     for (const [map, properties] of projections) {
@@ -209,10 +216,6 @@ function nativeRecords(
               "Native YAML record and declared properties disagree.",
             );
           }
-          entries.set(
-            value,
-            [...properties.keys()].map((key) => [key, value[key]]),
-          );
         }
         return value;
       };
@@ -221,16 +224,7 @@ function nativeRecords(
         else Reflect.deleteProperty(map, "toJSON");
       });
     }
-    const value: unknown = document.toJS();
-    return {
-      value,
-      entriesOf(record) {
-        const ordered = entries.get(record);
-        if (ordered === undefined)
-          throw new Error("Native YAML record has no declared property order.");
-        return ordered;
-      },
-    };
+    return document.toJS();
   } finally {
     for (const undo of restore) undo();
   }

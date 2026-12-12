@@ -1,6 +1,8 @@
 import { taskProvenanceKeys, taskStatuses } from "../contract/task-register.js";
+import type { TaskRegister } from "../tasks/types.js";
+import { readTaskRegisterValue } from "../tasks/task-register-value.js";
 import { isDoDate } from "../tasks/do-date.js";
-import { readControlDocument } from "./control-document.js";
+import { readModuleRecord } from "./control-document.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";
@@ -14,20 +16,29 @@ export function validateTaskRegister(
   source: string | undefined,
   importerRoots: readonly string[] = ["NTULearn"],
 ): Finding {
+  return inspectTaskRegister(source, importerRoots).finding;
+}
+
+export function inspectTaskRegister(
+  source: string | undefined,
+  importerRoots: readonly string[],
+): {
+  finding: Finding;
+  valid?: { register: TaskRegister; value: Record<string, unknown> };
+} {
+  const failed = (problems: string[]) => ({
+    finding: failedControl("MF-TASKS-001", registerPath, problems),
+  });
   if (source === undefined) {
-    return failedControl("MF-TASKS-001", registerPath, [
-      `No readable control exists at ${registerPath}.`,
-    ]);
+    return failed([`No readable control exists at ${registerPath}.`]);
   }
-  const parsed = readControlDocument(source);
+  const parsed = readModuleRecord(source);
   if ("problems" in parsed) {
-    return failedControl("MF-TASKS-001", registerPath, parsed.problems);
+    return failed(parsed.problems);
   }
   const value = parsed.value;
   if (!isRecord(value) || !Array.isArray(value.tasks)) {
-    return failedControl("MF-TASKS-001", registerPath, [
-      "Task register requires a tasks sequence, empty at seed.",
-    ]);
+    return failed(["Task register requires a tasks sequence, empty at seed."]);
   }
   const rows = value.tasks;
   const listId = value.list_id ?? undefined;
@@ -35,15 +46,25 @@ export function validateTaskRegister(
     ...listIdProblems(listId, rows.length),
     ...rows.flatMap((row, index) => rowProblems(row, index + 1, importerRoots)),
   ];
-  return problems.length === 0
-    ? controlFinding(
-        "MF-TASKS-001",
-        registerPath,
-        "pass",
-        `Task register mirrors ${rows.length} task${rows.length === 1 ? "" : "s"} of ${listIdEvidence(listId)}.`,
-        "The register carries the mirrored fields and the provenance the live list cannot.",
-      )
-    : failedControl("MF-TASKS-001", registerPath, problems);
+  if (problems.length) return failed(problems);
+  let register: TaskRegister;
+  try {
+    register = readTaskRegisterValue(value, registerPath, taskProvenanceKeys);
+  } catch {
+    return failed([
+      "Check Task IDs for duplicates or empty values and remove unsupported provenance fields.",
+    ]);
+  }
+  return {
+    valid: { register, value },
+    finding: controlFinding(
+      "MF-TASKS-001",
+      registerPath,
+      "pass",
+      `Task register mirrors ${rows.length} task${rows.length === 1 ? "" : "s"} of ${listIdEvidence(listId)}.`,
+      "The register carries the mirrored fields and the provenance the live list cannot.",
+    ),
+  };
 }
 
 function listIdProblems(listId: unknown, rows: number): string[] {

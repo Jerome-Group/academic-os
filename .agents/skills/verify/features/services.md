@@ -43,8 +43,10 @@ recovery history. Verify the external mount and backing before resident service 
    app-server protocol, create an ephemeral project thread, and use
    `mcpServer/tool/call` with that thread, server, tool, and arguments.
 2. Health-check the service. Call `research_tasks_read_register` with the exact
-   `research_project` identity, or discover the equivalent Module tool from the
-   same schema. Use the configured authentication.
+   `research_project` identity, or `tasks_read_register` with the configured
+   `semester` and `module`. Check Tailnet reachability and the scheduled Google
+   reader separately. Module pulls use the direct JSON Task Register. Research
+   uses its own project records.
 3. Read the envelope and JSON in `content`. Require no protocol error, `isError: false`,
    `outcome: "read"`, and `register.freshness: "fresh"`. Retain the observed row count
    and date. HTTP 200 can carry a tool failure.

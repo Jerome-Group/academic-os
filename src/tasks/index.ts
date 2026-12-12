@@ -11,7 +11,6 @@ export {
 } from "./configured-task-targets.js";
 export { createDeferredTaskRegisterStore } from "./deferred-task-register-store.js";
 export { isDoDate } from "./do-date.js";
-export { createFileTaskRegisterStore } from "./file-task-register-store.js";
 export type {
   TasksHttpRequest,
   TasksRequester,

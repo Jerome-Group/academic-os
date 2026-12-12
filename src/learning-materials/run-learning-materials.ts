@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import { planCohortAudit } from "../cohort/index.js";
 import type { AcademicConfig } from "../config/index.js";
-import { selectedAuthorityText } from "../conformance/selected-control-authority.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
-import { inspectMountedModule, OperationalError } from "../mounted/index.js";
+import { inventoryMountedModule } from "../mounted/inventory-mounted-module.js";
+import { readSafeFile } from "../mounted/read-safe-file.js";
+import { OperationalError } from "../operational-error.js";
 import { assessLearningMaterials } from "./assess-learning-materials.js";
 import type {
   LearningMaterialsAssessment,
@@ -16,47 +18,22 @@ export async function runLearningMaterials(
   const modules: LearningMaterialsReport["modules"] = [];
   for (const targetConfig of plan.targets) {
     try {
-      const mounted = await inspectMountedModule(targetConfig, {
-        controls: "any",
-      });
-      if (
-        mounted.controlRead.kind !== "legacy" &&
-        mounted.controlRead.kind !== "selected"
+      const { target, inventory } = await inventoryMountedModule(targetConfig);
+      const path = moduleControlPaths.sourceMap;
+      const sourceMap = inventory.entries.some(
+        (entry) => entry.path === path && entry.kind === "file",
       )
-        throw new OperationalError(
-          "invalid-target",
-          "Learning materials does not support this native control authority.",
-        );
-      const selected = mounted.selectedControls;
-      const sourceMap =
-        selected !== undefined ||
-        mounted.inventory.entries.some(
-          ({ path, kind }) =>
-            path === moduleControlPaths.sourceMap && kind === "file",
-        )
-          ? mounted.controls.sourceMap
-          : undefined;
-      const assessment = assessLearningMaterials(sourceMap, mounted.inventory);
-      assessment.problems = assessment.problems.map((problem) =>
-        selectedAuthorityText(problem, selected),
-      );
-      const reference = selected?.records.find(
-        ({ kind }) => kind === "source-map",
-      );
+        ? await readSafeFile(target.moduleRoot, path.split("/"), "Source Map")
+        : undefined;
+      const assessment = assessLearningMaterials(sourceMap, inventory);
       modules.push({
-        ...(selected === undefined
-          ? {}
-          : {
-              sourceMap: {
-                kind: "selected" as const,
-                selectorPath: selected.selectorPath,
-                selectorSha256: selected.selectorSha256,
-                record:
-                  reference === undefined
-                    ? null
-                    : { path: reference.path, sha256: reference.sha256 },
+        sourceMap:
+          sourceMap === undefined
+            ? null
+            : {
+                path,
+                sha256: createHash("sha256").update(sourceMap).digest("hex"),
               },
-            }),
         module: {
           semester: targetConfig.semester,
           module: targetConfig.module,

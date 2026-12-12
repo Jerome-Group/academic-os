@@ -9,7 +9,7 @@ description: Verify Academic OS CLI, Operations and authored workflows through t
 
 Run from the repository root with Node 24 or later under the required host launcher.
 Use a dedicated checkout for each concurrent build because the build replaces `dist/`.
-On macOS, confirm `/usr/bin/xcrun clang` before building the native adapter.
+On macOS, verify Xcode Command Line Tools for native file operations.
 
 ```sh
 aos_proof="$(mktemp -d "${TMPDIR:?Use the verified temporary root}/academic-os-proof.XXXXXX")"
@@ -35,22 +35,18 @@ observation. After failure, doctor again and retry with a new owned fixture.
 bin/academic-os capabilities health --json --log "$aos_proof/health.json" > /dev/null
 ```
 
-Require passed Node and npm results. On macOS, the compiler result establishes
-rebuild readiness. An already built bound inventory adapter can run without it.
-Teaching release verification and the coverage and full profiles require TeX
+Require passed Node and npm results. Teaching release verification and the coverage and full profiles require TeX
 and Poppler. Check those tool results and the Teaching journey's additional
 prerequisites. Health observes tools. Verify credentials, provider access,
 scheduler state, and document quality independently.
 
-Before full or formal verification, use the [formal skill](../seed-ownership/SKILL.md)
-for the clean committed checkout, covered-source hashes, Java 21, and pinned TLC.
+Use Java 21 and the repository’s pinned TLC for formal verification.
 
 ## Drive
 
 Choose the journey from the [feature index](features/README.md).
 Use `actions[].tests` in the capability index to find mapped assertions.
-Use the mapped CLI, service, or shipped runtime entry point. For maintenance,
-use every mapped workflow and `capabilities check --profile full`.
+Use the mapped CLI, service, or shipped runtime entry point. Use `npm run check` once for broad integration or scheduled repository maintenance.
 For exact PR proof, follow [repository verification](features/local-verification.md).
 
 ## Evidence

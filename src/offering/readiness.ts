@@ -1,11 +1,7 @@
 import { planCohortAudit, type CohortSelection } from "../cohort/index.js";
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
-import {
-  selectedAuthorityFinding,
-  selectedAuthorityText,
-} from "../conformance/selected-control-authority.js";
 import { auditModuleControls } from "../conformance/audit-module-controls.js";
-import { readControlDocument } from "../conformance/control-document.js";
+import { readModuleRecord } from "../conformance/control-document.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { AuditResult, Finding } from "../conformance/types.js";
 import { validateDefinition } from "../conformance/validate-definition.js";
@@ -50,7 +46,6 @@ type NextAction = {
 
 interface ModuleReadiness {
   module: ConfiguredModule;
-  selectedControls?: MountedAuditInputResult["selectedControls"];
   outcome: Readiness;
   checks: {
     controls: ReadinessCheck<AuditResult>;
@@ -94,19 +89,9 @@ export async function runOfferingReadiness(input: {
       observedAt: input.observedAt,
       maxAgeHours: input.maxAgeHours,
     });
-    let selectedControls: MountedAuditInputResult["selectedControls"];
     let mountedChecks: Omit<ModuleReadiness["checks"], "imports">;
     try {
-      const mounted = await inspectMountedModule(config, { controls: "any" });
-      selectedControls = mounted.selectedControls;
-      if (
-        mounted.controlRead.kind !== "legacy" &&
-        mounted.controlRead.kind !== "selected"
-      )
-        throw new OperationalError(
-          "invalid-target",
-          "Canonical readiness is unavailable.",
-        );
+      const mounted = await inspectMountedModule(config);
       mountedChecks = {
         controls: assessControls(mounted, contract),
         learningMaterials: assessMaterials(mounted),
@@ -130,7 +115,6 @@ export async function runOfferingReadiness(input: {
       outcome,
       checks,
       nextActions: nextActions(checks),
-      ...(selectedControls === undefined ? {} : { selectedControls }),
     });
   }
   return {
@@ -178,9 +162,6 @@ function assessControls(
         moduleCode: mounted.target.module,
         semester: mounted.target.semester,
         controls: mounted.controls,
-        ...(mounted.selectedControls === undefined
-          ? {}
-          : { selectedControls: mounted.selectedControls }),
       },
       contract.value,
     );
@@ -203,18 +184,13 @@ function assessMaterials(
   mounted: MountedAuditInputResult,
 ): ReadinessCheck<LearningMaterialsAssessment> {
   try {
-    const sourceMap =
-      mounted.selectedControls !== undefined ||
-      mounted.inventory.entries.some(
-        ({ path, kind }) =>
-          path === moduleControlPaths.sourceMap && kind === "file",
-      )
-        ? mounted.controls.sourceMap
-        : undefined;
+    const sourceMap = mounted.inventory.entries.some(
+      ({ path, kind }) =>
+        path === moduleControlPaths.sourceMap && kind === "file",
+    )
+      ? mounted.controls.sourceMap
+      : undefined;
     const evidence = assessLearningMaterials(sourceMap, mounted.inventory);
-    evidence.problems = evidence.problems.map((problem) =>
-      selectedAuthorityText(problem, mounted.selectedControls),
-    );
     const status =
       evidence.outcome === "available"
         ? "ready"
@@ -237,10 +213,7 @@ function assessTasks(
       mounted.target.semester,
     );
     const source = mounted.controls.taskRegister;
-    const validation = selectedAuthorityFinding(
-      validateTaskRegister(source, definition.importerRoots),
-      mounted.selectedControls,
-    );
+    const validation = validateTaskRegister(source, definition.importerRoots);
     const base = {
       source: "local-register",
       liveFreshness: "unverified",
@@ -253,7 +226,7 @@ function assessTasks(
         evidence: { ...base, binding: "invalid" },
       };
     }
-    const parsed = readControlDocument(source);
+    const parsed = readModuleRecord(source);
     if (!("value" in parsed) || !isRecord(parsed.value)) {
       return {
         kind: "observed",

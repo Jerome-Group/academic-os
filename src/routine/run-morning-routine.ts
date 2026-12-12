@@ -1,438 +1,230 @@
-import type { ConfiguredModule, RoutineConfig } from "../config/index.js";
-import { isQuietMaintenanceCoverage } from "./maintenance-domains.js";
-import { planRetentionPurge } from "./plan-retention-purge.js";
-import { renderMorningReport } from "./render-morning-report.js";
-import type { RepositoryRepairReport } from "./repository-repair-types.js";
-import { failedModulePass, routineFailure } from "./routine-failure.js";
-import type {
-  ModulePassReport,
-  ModuleSessionPort,
-  MorningIssueReport,
-  MorningPreludePort,
-  MorningRoutineReport,
-  MorningRunEvidence,
-  PreludeStepName,
-  PreludeStepReport,
-  RetentionPurge,
-  RoutineArtifactStore,
-  WeeklyDiscussionPort,
-  WeeklyRepositorySummary,
-} from "./types.js";
+import { join } from "node:path";
+import { sha256 } from "../checksum.js";
+import { planCohortAudit } from "../cohort/index.js";
 import {
-  beginWeeklyObservation,
-  offeringWeekStart,
-  reconcileWeeklyIssue,
-} from "./weekly-review.js";
+  type AcademicConfig,
+  resolveConfiguredResearchProjects,
+  resolveStateRoot,
+} from "../config/index.js";
+import { writtenControlPaths } from "../conformance/control-paths.js";
+import { researchProjectPaths } from "../conformance/research-project-control-paths.js";
+import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
+import { assertNoRegisterHold } from "../tasks/recoverable-register-file.js";
+import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
+import type {
+  TaskRefreshTarget,
+  TaskRegisterTarget,
+} from "../tasks/refresh-task-registers.js";
+import {
+  resolveTarget,
+  resolveConfiguredResearchProjectRoots,
+} from "../mounted/index.js";
+import {
+  readModuleTasks,
+  readStudyRecords,
+  taskRecords,
+  studyRecords,
+} from "../mounted/module-records.js";
+import {
+  readResearchProjectAuthority,
+  researchProjectFormat,
+} from "../mounted/research-project-authority.js";
+import {
+  configuredTaskTarget,
+  configuredResearchProjectTaskTarget,
+} from "../tasks/configured-task-targets.js";
+import type { TaskRegister } from "../tasks/types.js";
+import { writeFileAtomically } from "../write-file-atomically.js";
+import { fileStamp, withMorningIndex } from "./morning-index.js";
+import { offeringCalendarDay } from "./offering-calendar-day.js";
+
+function taskSummary(register: TaskRegister) {
+  return {
+    listId: register.listId ?? null,
+    generation: taskRegisterGeneration(register),
+    open: register.tasks
+      .filter((task) => task.status === "open")
+      .map(({ title, doDate }) => ({ title, doDate })),
+  };
+}
+
+async function requireRecentPull(
+  target: TaskRegisterTarget | TaskRefreshTarget,
+  summary: ReturnType<typeof taskSummary>,
+  now: Date,
+) {
+  const receipt = await target.receiptStore?.read();
+  if (
+    receipt?.freshness !== "fresh" ||
+    receipt.generation !== summary.generation ||
+    receipt.configBinding !== target.configBinding ||
+    receipt.listId !== summary.listId ||
+    Date.parse(receipt.observedAt) > now.getTime() ||
+    now.getTime() - Date.parse(receipt.observedAt) > 60 * 60_000
+  )
+    throw new Error(
+      "Task provider freshness unknown. Run tasks refresh. Due work shown from the local register.",
+    );
+}
+
+async function stamps(root: string, paths: string[]) {
+  return (await Promise.all(paths.map((path) => fileStamp(root, path)))).join(
+    ",",
+  );
+}
 
 export async function runMorningRoutine(
-  input: {
-    date: string;
-    cohort: string;
-    modules: readonly ConfiguredModule[];
-    moduleConcurrency?: RoutineConfig["moduleConcurrency"];
-    prelude: MorningPreludePort;
-    session: ModuleSessionPort;
-    artifacts: RoutineArtifactStore;
-    weeklyRepository?: WeeklyRepositorySummary;
-    repositoryRepair?: () => Promise<RepositoryRepairReport>;
-    weeklyRepositoryHistory?: (
-      weekStart: string,
-    ) => Promise<WeeklyRepositorySummary>;
-    run?: MorningRunEvidence;
-  } & (
-    | { issue: WeeklyDiscussionPort; weeklyStateRoot: string }
-    | { issue?: undefined; weeklyStateRoot?: undefined }
-  ),
-): Promise<MorningRoutineReport> {
-  const basis =
-    input.issue === undefined
-      ? undefined
-      : await beginWeeklyObservation({
-          issue: input.issue,
-          stateRoot: input.weeklyStateRoot,
-          date: input.date,
-          cohort: input.cohort,
-          moduleCodes: input.modules.map(({ module }) => module),
-          scope: input.run?.scope ?? "monitoring-cohort",
-        }).then(
-          (observation) => ({ kind: "ready" as const, observation }),
-          (error: unknown) => ({
-            kind: "failed" as const,
-            failure: routineFailure(error, "weekly-basis-failed"),
-          }),
+  config: AcademicConfig,
+  now = new Date(),
+  rebuild = false,
+) {
+  const stateRoot = await resolveStateRoot(config);
+  const date = offeringCalendarDay(now);
+  const { targets, selection } = planCohortAudit(config);
+  return withMorningIndex(stateRoot, now, rebuild, async (index, directory) => {
+    const changed = new Set<string>();
+    const decisions: string[] = [];
+    const due: Array<{ target: string; date: string; title: string }> = [];
+    const gaps = selection.unresolved.map(
+      ({ semester, module, reason }) => `${semester}/${module} · ${reason}`,
+    );
+    let covered = 0;
+    async function check(name: string, read: () => Promise<void>) {
+      try {
+        await read();
+      } catch (error) {
+        gaps.push(
+          `${name} · ${error instanceof Error ? error.message : "Unable to check local records."}`,
         );
-  const prelude = [
-    await preludeStep("import-status", () => input.prelude.inspectImports()),
-    await preludeStep("textbook-shelf-catch-up", () =>
-      input.prelude.catchUpShelf(),
-    ),
-    await preludeStep("task-register-pull", () =>
-      input.prelude.pullTaskRegisters(),
-    ),
-  ];
-  const modules = await runModulePasses(
-    input.session,
-    input.modules,
-    input.moduleConcurrency ?? 1,
-  );
-  const repositoryRepair = await runRepositoryRepair(input.repositoryRepair);
-  let repository =
-    input.weeklyRepository ??
-    (repositoryRepair === undefined
-      ? undefined
-      : weeklyRepairSummary(repositoryRepair));
-  if (input.run?.scope === "modules-only") repository = undefined;
-  if (
-    basis !== undefined &&
-    input.run?.scope !== "modules-only" &&
-    input.weeklyRepositoryHistory !== undefined
-  ) {
-    try {
-      const history = await input.weeklyRepositoryHistory(
-        offeringWeekStart(input.date),
-      );
-      const merged = new Map(
-        history.merged.map((fix) => [`${fix.pullRequest}:${fix.commit}`, fix]),
-      );
-      for (const fix of repository?.merged ?? [])
-        merged.set(`${fix.pullRequest}:${fix.commit}`, fix);
-      repository = {
-        pendingIssueNumbers: [
-          ...new Set([
-            ...(history.pendingIssueNumbers ?? []),
-            ...(repository?.pendingIssueNumbers ?? []),
-          ]),
-        ],
-        pendingPullRequestNumbers: [
-          ...new Set([
-            ...(history.pendingPullRequestNumbers ?? []),
-            ...(repository?.pendingPullRequestNumbers ?? []),
-          ]),
-        ],
-        merged: [...merged.values()],
-        unresolved: Math.max(history.unresolved, repository?.unresolved ?? 0),
-        awaiting: Math.max(history.awaiting, repository?.awaiting ?? 0),
-      };
-    } catch {
-      repository = {
-        pendingIssueNumbers: repository?.pendingIssueNumbers ?? [],
-        pendingPullRequestNumbers: repository?.pendingPullRequestNumbers ?? [],
-        merged: repository?.merged ?? [],
-        unresolved: Math.max(1, repository?.unresolved ?? 0),
-        awaiting: Math.max(1, repository?.awaiting ?? 0),
-      };
+      }
     }
-  }
-  const purge =
-    input.run?.retention === "retained"
-      ? { sessions: [], reports: [] }
-      : await purgeExpiredArtifacts(input.artifacts, input.date);
-  const text = renderMorningReport({
-    date: input.date,
-    prelude,
-    modules,
-    purge,
-    ...(repositoryRepair === undefined ? {} : { repositoryRepair }),
-  });
-  const report = await writtenReport(input.artifacts, input.date, text);
-  const needsOwner =
-    report === null ||
-    morningNeedsOwner(prelude, modules) ||
-    (input.run?.scope !== "modules-only" &&
-      prelude.some(({ outcome }) => outcome === "skipped"));
-  const issue: MorningIssueReport =
-    basis === undefined || input.issue === undefined
-      ? {
-          outcome: "not-needed",
-          number: null,
-          actionable:
-            needsOwner ||
-            (repository?.unresolved ?? 0) > 0 ||
-            (repository?.awaiting ?? 0) > 0,
-        }
-      : basis.kind === "failed"
-        ? { outcome: "failed", number: null, failure: basis.failure }
-        : await reconcileWeeklyIssue({
-            observation: basis.observation,
-            stateRoot: input.weeklyStateRoot,
-            issue: input.issue,
-            ...(repository === undefined ? {} : { repository }),
-            summary: {
-              targets: modules.length,
-              preludePending: prelude.filter(
-                (step) =>
-                  step.parked > 0 ||
-                  step.failure !== undefined ||
-                  step.outcome === "skipped",
-              ).length,
-              parked: modules.reduce(
-                (n, module) => n + module.parked.length,
-                0,
+    async function reportTasks(
+      target: string,
+      source: TaskRegisterTarget | TaskRefreshTarget,
+      observed: { changed: boolean; value: ReturnType<typeof taskSummary> },
+    ) {
+      covered++;
+      if (observed.changed) changed.add(target);
+      for (const task of observed.value.open) {
+        if (!task.doDate)
+          decisions.push(`${target} · Set a do date for ${task.title}`);
+        else if (task.doDate <= date)
+          due.push({ target, date: task.doDate, title: task.title });
+      }
+      if (config.tasks) await requireRecentPull(source, observed.value, now);
+    }
+    for (const target of targets) {
+      const name = `${target.semester}/${target.module}`;
+      await check(name, async () => {
+        const { moduleRoot: root } = await resolveTarget(target);
+        await check(name, async () => {
+          const observed = await index.observe(
+            `tasks/2/${name}/${root}`,
+            () =>
+              stamps(
+                root,
+                taskRecords.map((role) => writtenControlPaths[role]),
               ),
-              failures: modules.reduce(
-                (n, module) => n + module.failures.length,
-                0,
-              ),
-              verifiedMaintenance: modules.reduce(
-                (n, module) =>
-                  n +
-                  module.maintenance.filter(
-                    (entry) => entry.status === "maintained",
-                  ).length,
-                0,
-              ),
-              checkedMaintenance: modules.reduce(
-                (n, module) =>
-                  n +
-                  module.maintenance.filter(
-                    (entry) => entry.status === "checked",
-                  ).length,
-                0,
-              ),
-              verifiedControlWrites: modules.reduce(
-                (n, module) => n + module.docWrites.length,
-                0,
-              ),
-              awaitingMaintenance: modules.reduce(
-                (n, module) =>
-                  n +
-                  module.maintenance.filter(
-                    (entry) =>
-                      entry.status !== "checked" &&
-                      entry.status !== "maintained" &&
-                      entry.status !== "not-applicable",
-                  ).length,
-                0,
-              ),
+            async () => {
+              const { definition, tasks, register } = await readModuleTasks(
+                root,
+                target.module,
+                target.semester,
+              );
+              return {
+                digest: sha256(definition.sha256 + tasks.sha256),
+                value: taskSummary(register),
+              };
             },
-            needsOwner,
+          );
+          await reportTasks(
+            name,
+            configuredTaskTarget(config, target),
+            observed,
+          );
+          await assertNoRegisterHold(
+            stateRoot,
+            root,
+            writtenControlPaths.taskRegister,
+          );
+        });
+        const study = await index.observe(
+          `study/1/${name}/${root}`,
+          () =>
+            stamps(
+              root,
+              studyRecords.map((role) => writtenControlPaths[role]),
+            ),
+          async () => {
+            const { map, textbooks } = await readStudyRecords(
+              root,
+              target.module,
+            );
+            return {
+              digest: sha256(map.sha256 + textbooks.sha256),
+              value: null,
+            };
+          },
+        );
+        if (study.changed) changed.add(name);
+      });
+    }
+    for (const project of resolveConfiguredResearchProjects(config)) {
+      if (project.status !== "active") continue;
+      const name = `Research/${project.key}`;
+      await check(name, async () => {
+        const { projectRoot: root } =
+          await resolveConfiguredResearchProjectRoots(config, project.key, {
+            requireProject: true,
           });
-  return {
-    schemaVersion: 2,
-    command: "routine morning",
-    outcome:
-      basis === undefined && report === null
-        ? "unreported"
-        : morningOutcome(issue),
-    date: input.date,
-    prelude,
-    modules,
-    purge,
-    report,
-    issue,
-    ...(repositoryRepair === undefined ? {} : { repositoryRepair }),
-    ...(input.run === undefined ? {} : { run: input.run }),
-  };
-}
-
-async function runModulePasses(
-  session: ModuleSessionPort,
-  modules: readonly ConfiguredModule[],
-  concurrency: NonNullable<RoutineConfig["moduleConcurrency"]>,
-): Promise<ModulePassReport[]> {
-  const identities = new Set(
-    modules.map(({ semester, module }) => `${semester}/${module}`),
-  );
-  const limit = identities.size === modules.length ? concurrency : 1;
-  const pending = modules.entries();
-  const reports: ModulePassReport[] = [];
-  const workers = Array.from(
-    { length: Math.min(limit, modules.length) },
-    async () => {
-      for (const [index, module] of pending)
-        reports[index] = await modulePass(session, module);
-    },
-  );
-  await Promise.all(workers);
-  return reports;
-}
-
-async function preludeStep(
-  step: PreludeStepName,
-  run: () => Promise<PreludeStepReport>,
-): Promise<PreludeStepReport> {
-  try {
-    return await run();
-  } catch (error) {
-    return {
-      step,
-      outcome: "failed",
-      parked: 0,
-      detail: [],
-      failure: routineFailure(error, "prelude-failed"),
+        const kind = await researchProjectFormat(root);
+        const paths = researchProjectPaths(kind);
+        const source = configuredResearchProjectTaskTarget(config, project.key);
+        const observed = await index.observe(
+          `project/2/${JSON.stringify(project)}/${root}`,
+          async () => {
+            if ((await researchProjectFormat(root)) !== kind)
+              throw new Error("Research record format changed.");
+            return stamps(root, [paths.definition, paths.taskRegister]);
+          },
+          async () => {
+            const authority = await readResearchProjectAuthority(root);
+            const findings = validateResearchProjectDefinition(
+              authority.definitionSource,
+              project,
+              authority.kind,
+            );
+            const problems = findings.filter((f) => f.status !== "pass");
+            if (problems.length)
+              throw new Error(problems.map((row) => row.evidence).join(" "));
+            const register = await source.registerStore.read();
+            if (!register) throw new Error("Research Task Register missing.");
+            return {
+              digest: sha256(
+                JSON.stringify([authority.definitionSha256, register]),
+              ),
+              value: taskSummary(register),
+            };
+          },
+        );
+        await reportTasks(name, source, observed);
+        await assertNoRegisterHold(stateRoot, root, paths.taskRegister);
+      });
+    }
+    const report = {
+      date,
+      observedAt: now.toISOString(),
+      covered,
+      changed: [...changed],
+      due: due.sort((a, b) => a.date.localeCompare(b.date)),
+      decisions,
+      gaps,
+      work: index.work,
     };
-  }
-}
-
-async function modulePass(
-  session: ModuleSessionPort,
-  module: ConfiguredModule,
-): Promise<ModulePassReport> {
-  try {
-    return await session.run(module);
-  } catch (error) {
-    return {
-      ...module,
-      artifacts: "none",
-      ...failedModulePass(error, "session-failed"),
-    };
-  }
-}
-
-async function writtenReport(
-  artifacts: RoutineArtifactStore,
-  date: string,
-  text: string,
-): Promise<string | null> {
-  try {
-    return await artifacts.writeReport({ date, text });
-  } catch {
-    return null;
-  }
-}
-
-async function purgeExpiredArtifacts(
-  artifacts: RoutineArtifactStore,
-  today: string,
-): Promise<RetentionPurge> {
-  const plan = planRetentionPurge({
-    today,
-    sessionDates: await listed(() => artifacts.listSessionDates()),
-    reportDates: await listed(() => artifacts.listReportDates()),
+    await writeFileAtomically(
+      join(directory, "latest.json"),
+      `${JSON.stringify(report, null, 2)}\n`,
+    );
+    return report;
   });
-  return {
-    sessions: await removed(plan.sessions, (date) =>
-      artifacts.removeSession(date),
-    ),
-    reports: await removed(plan.reports, (date) =>
-      artifacts.removeReport(date),
-    ),
-  };
-}
-
-async function listed(read: () => Promise<string[]>): Promise<string[]> {
-  try {
-    return await read();
-  } catch {
-    return [];
-  }
-}
-
-async function removed(
-  dates: readonly string[],
-  remove: (date: string) => Promise<void>,
-): Promise<string[]> {
-  const purged: string[] = [];
-  for (const date of dates) {
-    try {
-      await remove(date);
-      purged.push(date);
-    } catch {}
-  }
-  return purged;
-}
-
-// A park is a question and a failure is work that did not happen. Completed maintenance and
-// document updates remain in the local report; they do not make more work for the Owner.
-function morningNeedsOwner(
-  prelude: readonly PreludeStepReport[],
-  modules: readonly ModulePassReport[],
-): boolean {
-  return (
-    prelude.some((step) => step.parked > 0 || step.failure !== undefined) ||
-    modules.some(
-      (module) =>
-        (module.canonicalStructuralOutcome === undefined
-          ? !isQuietMaintenanceCoverage(module.maintenance)
-          : module.canonicalStructuralOutcome !== "conformant") ||
-        module.parked.length > 0 ||
-        module.failures.length > 0,
-    )
-  );
-}
-
-function morningOutcome(
-  issue: MorningIssueReport,
-): MorningRoutineReport["outcome"] {
-  if (issue.outcome !== "failed" && issue.actionable === false) {
-    return "quiet";
-  }
-  return issue.outcome === "failed" ? "unreported" : "reported";
-}
-
-async function runRepositoryRepair(
-  run: (() => Promise<RepositoryRepairReport>) | undefined,
-): Promise<RepositoryRepairReport | undefined> {
-  if (run === undefined) return undefined;
-  try {
-    return await run();
-  } catch {
-    return {
-      schemaVersion: 1,
-      outcome: "blocked",
-      code: "repository-repair-unavailable",
-      modelAttestation: "unverified",
-    };
-  }
-}
-export function weeklyRepairSummary(
-  report: RepositoryRepairReport,
-): WeeklyRepositorySummary {
-  const merged: WeeklyRepositorySummary["merged"] = [];
-  if (
-    Number.isSafeInteger(report.pullRequest) &&
-    (report.pullRequest ?? 0) > 0 &&
-    report.mergeCommit !== undefined &&
-    /^[a-f0-9]{40}$/u.test(report.mergeCommit)
-  ) {
-    merged.push({
-      pullRequest: report.pullRequest as number,
-      ...(Number.isSafeInteger(report.issue) && (report.issue ?? 0) > 0
-        ? { originIssue: report.issue as number }
-        : {}),
-      commit: report.mergeCommit,
-      verification:
-        report.postmergeVerification === "passed"
-          ? "verified"
-          : report.postmergeVerification === "blocked"
-            ? "failed"
-            : "awaiting",
-      rollout:
-        report.rolloutVerification === "passed"
-          ? "verified"
-          : report.rolloutVerification === "blocked"
-            ? "failed"
-            : "awaiting",
-    });
-  }
-  const pending =
-    report.outcome !== "healthy" &&
-    (report.outcome !== "merged" ||
-      report.postmergeVerification !== "passed" ||
-      report.rolloutVerification !== "passed");
-  return {
-    pendingIssueNumbers:
-      pending && Number.isSafeInteger(report.issue) && (report.issue ?? 0) > 0
-        ? [report.issue as number]
-        : [],
-    pendingPullRequestNumbers:
-      pending &&
-      Number.isSafeInteger(report.pullRequest) &&
-      (report.pullRequest ?? 0) > 0
-        ? [report.pullRequest as number]
-        : [],
-    merged,
-    unresolved:
-      report.outcome === "blocked" || report.outcome === "unchanged" ? 1 : 0,
-    awaiting:
-      report.outcome === "busy" ||
-      (report.outcome === "merged" &&
-        (merged.length === 0 ||
-          merged.some(
-            (fix) =>
-              fix.verification !== "verified" || fix.rollout !== "verified",
-          )))
-        ? 1
-        : 0,
-  };
 }

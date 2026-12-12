@@ -22,7 +22,7 @@ from [seed ownership](../seed-ownership/SKILL.md).
 
 ```sh
 node --test dist/test/routine/repository-repair-checkout.test.js
-node --test dist/test/cli/routine-morning-cli.test.js dist/test/config/configuration-boundary.test.js
+node --test dist/test/routine/run-morning-routine.test.js dist/test/config/configuration-boundary.test.js
 node .agents/skills/repository-repair-admission/run.mjs
 ```
 

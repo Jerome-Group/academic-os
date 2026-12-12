@@ -19,7 +19,10 @@ import { fileURLToPath } from "node:url";
 
 import type { AcademicConfig } from "../../src/config/index.js";
 import type { ImportPreflightReport } from "../../src/imports/index.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  validModuleControls,
+  editModuleDefinition,
+} from "../fixtures/module-controls.js";
 
 const cliPath = fileURLToPath(new URL("../../src/cli.js", import.meta.url));
 const ownedRoots: string[] = [];
@@ -91,19 +94,19 @@ async function definition(
   await mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true });
   for (const root of roots)
     await mkdir(join(moduleRoot, root), { recursive: true });
-  const source = (validModuleControls().definition ?? "")
-    .replaceAll("MH2100", moduleRoot.split("/").at(-1) ?? "MH2100")
-    .replace(
-      "    - {role: primary, destination: NTULearn, evidence: [course-site]}",
-      roots
-        .map(
-          (destination, index) =>
-            `    - {role: ${index === 0 ? "primary" : "tutorials"}, destination: ${destination}, evidence: [course-site]}`,
-        )
-        .join("\n"),
-    );
+  const source = editModuleDefinition((value) => ({
+    ...value,
+    module: { ...value.module, code: moduleRoot.split("/").at(-1) },
+    sources: {
+      ntulearn: roots.map((destination, index) => ({
+        destination,
+        role: index === 0 ? "primary" : "tutorials",
+        evidence: ["course-site"],
+      })),
+    },
+  }));
   await writeFile(
-    join(moduleRoot, "00 Module Admin", "10 Module Definition.yaml"),
+    join(moduleRoot, "00 Module Admin", "10 Module Definition.json"),
     source,
   );
 }
@@ -644,7 +647,7 @@ it("preserves healthy Module findings beside invalid Definitions and unresolved 
   );
   await definition(invalidRoot);
   await writeFile(
-    join(invalidRoot, "00 Module Admin", "10 Module Definition.yaml"),
+    join(invalidRoot, "00 Module Admin", "10 Module Definition.json"),
     "sources: {ntulearn: [{destination: ../unsafe}]}\n",
   );
   await writeFile(target.configPath, JSON.stringify(target.config));
@@ -810,12 +813,12 @@ it("refuses symlinked Definition components and non-file controls", async () => 
   ]) {
     const target = await fixture();
     const admin = join(target.moduleRoot, "00 Module Admin");
-    const path = join(admin, "10 Module Definition.yaml");
+    const path = join(admin, "10 Module Definition.json");
     if (component === "admin") {
       const outside = join(target.root, "outside-admin");
       await mkdir(outside);
       await writeFile(
-        join(outside, "10 Module Definition.yaml"),
+        join(outside, "10 Module Definition.json"),
         await readFile(path),
       );
       await rm(admin, { recursive: true });

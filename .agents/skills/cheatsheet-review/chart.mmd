@@ -2,16 +2,16 @@
 title: "Cheatsheet release review"
 ---
 stateDiagram-v2
-  s0: Draft needs checks
-  s1: Checks in progress
-  s2: Draft checked
-  s3: PDF frozen
+  s0: Draft
+  s1: PDF frozen
+  s2: Checks in progress
+  s3: Review checks complete
   s4: Review recorded
   [*] --> s0
-  s0 --> s1: inspect color or run the Module verification skill or check measured layout or check this sheet's statechart or inspect grayscale or check methods and priorities
+  s0 --> s1: freeze the PDF
   s1 --> s0: edit and rebuild
-  s1 --> s2: check methods and priorities or check measured layout or check this sheet's statechart or inspect grayscale or inspect color or run the Module verification skill
+  s1 --> s2: verify the isolated build or inspect color or check measured layout or inspect grayscale or check methods and priorities
   s2 --> s0: edit and rebuild
-  s2 --> s3: freeze the PDF
+  s2 --> s3: check methods and priorities or check measured layout or inspect grayscale or inspect color or verify the isolated build
   s3 --> s0: edit and rebuild
   s3 --> s4: record review

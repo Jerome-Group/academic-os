@@ -2,12 +2,12 @@
 
 Use the [repository delivery procedure](../../../../docs/agents/capabilities.md) and
 a clean checkout at the reviewed head. Select the exact protected base. Use the
-external launcher and a fresh private output directory.
+external launcher and a fresh absolute private path outside the checkout.
 
 ## Drive
 
 ```sh
-bin/academic-os repo-verify --base "$aos_base" --output "$aos_portable"
+"$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --base "$aos_base" --output "$aos_portable"
 ```
 
 Read `report.json` and its named evidence at the retained paths. Check the head, base,

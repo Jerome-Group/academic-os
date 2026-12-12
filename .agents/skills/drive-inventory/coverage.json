@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "sourceHashes": {
     ".agents/skills/drive-inventory/DriveInventory.tla": "4859cf5cbc72a2d5a28cea4e660d7a0160cf8f37c8a8159188ebe8c84674be7d",
+    ".agents/skills/drive-inventory/chart.mmd": "9e50fcaf8f5a8253117b4dbe0b70ddfd0c2a78ccc92a19953093b120f8e03b44",
     ".agents/skills/drive-inventory/normal.cfg": "2a9a86cbc9977f4b78f8183e6363ccdb8c44fcd46e3a68ec659cefac6974257d",
     ".agents/skills/drive-inventory/trust-partial.cfg": "588a027cf4d4b0ee9311bd9d8f3bb751ffbebfa42b17a615ded95cd66d086d7c",
     ".agents/skills/drive-inventory/view.mjs": "9e2b1f0a1214ef81e6353144feeec2e9308c7b2926232e83332758f6431fa60b",
@@ -14,9 +15,10 @@
     "src/drive/list-drive-tree.ts": "f22b4b0551a62c3817d3b89550ca0c604b7b2de54f6211607099838a9e83d691",
     "src/drive/normalize-drive-inventory.ts": "61ae71daf00dc8ca95cb5114a02c61059dbe58afd8f41d2a20ce17b50df5a611",
     "src/drive/types.ts": "69eac0f5aba613fd54292b41d2fe93ea95a0cd8783a1443e96cb6745fe14ee77",
+    "src/mounted/is-contained-by.ts": "a5816fbb55aa4957f2a25655c1603d0d5768b469d537cc5334551564e5863761",
+    "src/mounted/types.ts": "93a9108768a67a412cbece8df36d835ad82586255abb4bf61e7e5296babd7209",
     "src/provider-page-token.ts": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49",
     "test/drive/adapter-contract.test.ts": "24e5bf44d7111add6542aa76458d202a964a0b2d923f62199ced65e2f6148926",
-    "test/drive/inventory-drive-module.test.ts": "31609f8c01d830706dd471693c1ff3559279ff4140e116b3fd5329c263756d6f",
-    ".agents/skills/drive-inventory/chart.mmd": "9e50fcaf8f5a8253117b4dbe0b70ddfd0c2a78ccc92a19953093b120f8e03b44"
+    "test/drive/inventory-drive-module.test.ts": "31609f8c01d830706dd471693c1ff3559279ff4140e116b3fd5329c263756d6f"
   }
 }

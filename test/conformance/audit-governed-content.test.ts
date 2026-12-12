@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parse, stringify } from "yaml";
 
 import { auditModule, type Inventory } from "../../src/conformance/index.js";
 import {
   contextualModuleDefinition,
+  editModuleDefinition,
+  flatModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
@@ -16,11 +17,6 @@ import {
 import { testModuleContract } from "../fixtures/module-contract.js";
 
 const modifiedAt = "2026-08-11T00:00:00.000Z";
-const vanillaDefinition = (validModuleControls().definition ?? "").replace(
-  "quizzes: {enabled: true, evidence: [assessment-profile]}",
-  "quizzes: {enabled: false}",
-);
-
 function inventory(): Inventory {
   return {
     moduleCode: "MH2100",
@@ -48,7 +44,7 @@ function add(
   });
 }
 
-function audit(target: Inventory, definition = vanillaDefinition) {
+function audit(target: Inventory, definition = flatModuleDefinition) {
   const controls = validModuleControls();
   controls.definition = definition;
   return auditModule(
@@ -79,8 +75,11 @@ describe("auditModule governed content", () => {
     );
   });
 
-  it("returns Definition findings when YAML alias resolution fails", () => {
-    const result = audit(inventory(), "module: *missing\n");
+  it("refuses YAML as a Module Definition", () => {
+    const result = audit(
+      inventory(),
+      "schema_version: 2\ncontract_version: 9\n",
+    );
     assert.ok(
       result.findings.some(
         ({ ruleId, status }) =>
@@ -89,27 +88,40 @@ describe("auditModule governed content", () => {
     );
   });
 
-  it("returns findings for circular control values", () => {
+  it("returns Definition findings for duplicate JSON fields", () => {
     const result = audit(
       inventory(),
-      "schema_version: 2\ncontract_version: 8\nevidence: &e {self: *e}\n",
+      '{"schema_version":2,"contract_version":9,"contract_version":8}',
     );
     assert.ok(
       result.findings.some(
         ({ ruleId, status, evidence }) =>
           ruleId === "MF-DEFINITION-001" &&
           status === "fail" &&
-          evidence.includes("circular"),
+          evidence.includes("Duplicate object key"),
       ),
     );
   });
 
   it("does not treat inherited object properties as declared evidence", () => {
-    const definition = parse(vanillaDefinition);
-    definition.sources.ntulearn[0].evidence = ["__proto__"];
-    definition.structure.projects = { enabled: true, evidence: ["__proto__"] };
-    definition.evidence = {};
-    const result = audit(inventory(), stringify(definition));
+    const definition = editModuleDefinition(
+      (value) => ({
+        ...value,
+        sources: {
+          ntulearn: value.sources.ntulearn.map((root) => ({
+            ...root,
+            evidence: ["__proto__"],
+          })),
+        },
+        structure: {
+          ...value.structure,
+          projects: { enabled: true, evidence: ["__proto__"] },
+        },
+        evidence: {},
+      }),
+      flatModuleDefinition,
+    );
+    const result = audit(inventory(), definition);
     assert.ok(
       result.findings.some(
         ({ ruleId, status, evidence }) =>
@@ -205,9 +217,19 @@ describe("auditModule governed content", () => {
 
   it("uses declared module-specific tutorial groups without opening deeper structure", () => {
     const target = inventory();
-    const definition = vanillaDefinition.replace(
-      "tutorials: {layout: flat}",
-      "tutorials: {layout: grouped, groups: [provider-group_a], evidence: [course-site]}",
+    const definition = editModuleDefinition(
+      (value) => ({
+        ...value,
+        structure: {
+          ...value.structure,
+          tutorials: {
+            layout: "grouped",
+            groups: ["provider-group_a"],
+            evidence: ["course-site"],
+          },
+        },
+      }),
+      flatModuleDefinition,
     );
     add(target, "20 Tutorials/provider-group_a");
     add(target, "20 Tutorials/provider-group_a/Week 01");
@@ -366,9 +388,21 @@ describe("auditModule governed content", () => {
 
   it("preserves declared importer descendants and classifies undeclared roots [MF-CURATION-002] [MF-IMPORTER-001]", () => {
     const target = inventory();
-    const definition = vanillaDefinition.replace(
-      "- {role: primary, destination: NTULearn, evidence: [course-site]}",
-      "- {role: primary, destination: NTULearn, evidence: [course-site]}\n    - {role: tutorials, destination: NTULearn_Tutorial, evidence: [course-site]}",
+    const definition = editModuleDefinition(
+      (value) => ({
+        ...value,
+        sources: {
+          ntulearn: [
+            ...value.sources.ntulearn,
+            {
+              role: "tutorials",
+              destination: "NTULearn_Tutorial",
+              evidence: ["course-site"],
+            },
+          ],
+        },
+      }),
+      flatModuleDefinition,
     );
     add(target, "NTULearn_Tutorial");
     add(target, "NTULearn_Tutorial/(raw)/slides FINAL.PDF", "file");

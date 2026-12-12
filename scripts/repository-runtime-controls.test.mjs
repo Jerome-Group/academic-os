@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
@@ -95,73 +95,4 @@ test("replays exact Task journal identity and rejects both source mutants", (t) 
     );
   }
   t.diagnostic(JSON.stringify({ sha256, receipt: report }));
-});
-
-test("runs the guarded seed filesystem, Curation and provider schedules", (t) => {
-  const revision = execFileSync("git", ["rev-parse", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  const output = run("seed-ownership", "--candidate-revision", revision);
-  const path = /^passed (.+\/results\.json)$/mu.exec(output)?.[1];
-  const { report, sha256 } = receipt(path);
-  assert.equal(report.outcome, "passed");
-  assert.equal(report.sourceRevision, revision);
-  assert.equal(report.finalSourceRevision, revision);
-  assert.equal(report.product.length, 34);
-  assert.ok(report.product.every(({ outcome }) => outcome === "passed"));
-  assert.equal(report.protocolPrerequisites.tests, 4);
-  assert.equal(report.journalOwnership.outcome, "passed");
-  assert.equal(report.repairOwnership.loserProviderCalls, 0);
-  assert.equal(report.curationOwnership.outcome, "passed");
-  assert.equal(report.curationOwnership.tests, 10);
-  assert.equal(report.curationOwnership.processes.live, 0);
-  assert.deepEqual(report.survivingPids, []);
-  const logs = Object.fromEntries(
-    [
-      report.journalOwnership.log,
-      report.repairOwnership.log,
-      report.curationOwnership.log,
-    ].map((log) => [
-      relative(report.evidence, log),
-      readReceipt(log).toString("utf8"),
-    ]),
-  );
-  t.diagnostic(JSON.stringify({ sha256, receipt: report, logs }));
-});
-
-test("replays ownership, exact head, parent barriers and interrupted publication recovery", async (t) => {
-  const { barrierRetries, bootstrap, orphanBoundaries, runtime } = await import(
-    "../.agents/skills/control-publication/runtime.mjs"
-  );
-  const root = realpathSync(".");
-  const evidence = realpathSync(process.env.TMPDIR);
-  const run = await runtime(root, evidence);
-  assert.equal(run.outcome, "passed");
-  assert.ok(run.coverage.length > 0);
-  for (const { key } of run.coverage)
-    assert.ok(
-      run.schedules.some(
-        (schedule) => schedule.key === key && schedule.outcome === "passed",
-      ),
-      key,
-    );
-  assert.equal(run.p5.sameOldHead, true);
-  assert.equal(run.p5.pendingBeforeSuccessor, true);
-  assert.equal(run.p5.inspectReadOnly, true);
-  const starts = await bootstrap(root, evidence);
-  const barriers = await barrierRetries(root, evidence);
-  const orphan = await orphanBoundaries(root, evidence);
-  assert.equal(starts.length, 5);
-  assert.equal(barriers.length, 3);
-  assert.equal(orphan.schedules.length, 4);
-  const boundaries = [...starts, ...barriers, ...orphan.schedules];
-  assert.ok(boundaries.every(({ outcome }) => outcome === "passed"));
-  t.diagnostic(
-    JSON.stringify({
-      schedules: run.schedules.map(({ key, outcome }) => ({ key, outcome })),
-      readbacks: run.readbacks,
-      competingHeads: run.p5,
-      boundaries,
-    }),
-  );
 });

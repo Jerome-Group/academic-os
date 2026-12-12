@@ -97,12 +97,7 @@ export interface LearningMaterialsAssessment {
 export interface ModuleLearningMaterialsReport {
   module: ConfiguredModule;
   outcome: LearningMaterialsAssessment["outcome"];
-  sourceMap?: {
-    kind: "selected";
-    selectorPath: string;
-    selectorSha256: string;
-    record: { path: string; sha256: string } | null;
-  };
+  sourceMap?: { path: string; sha256: string } | null;
   assessment?: LearningMaterialsAssessment;
   error?: { code: string; message: string };
 }

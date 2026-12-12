@@ -64,7 +64,6 @@ export interface ModuleControlAuditInput {
   moduleCode: string;
   semester: string;
   controls: ModuleControls;
-  selectedControls?: import("../mounted/read-selected-control.js").SelectedControlEvidence;
 }
 
 export interface ModuleAuditInput extends ModuleControlAuditInput {
@@ -97,7 +96,6 @@ export interface Finding {
 }
 
 export interface AuditResult {
-  selectedControls?: import("../mounted/read-selected-control.js").SelectedControlEvidence;
   outcome: "conformant" | "deviation" | "requires-decision";
   findings: Finding[];
 }

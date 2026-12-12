@@ -1,5 +1,4 @@
 import { Ajv } from "ajv";
-import { measureActivityWire } from "../controls/index.js";
 import { OperationalError } from "../operational-error.js";
 import { isJsonObject } from "./json-object.js";
 import { readToolArguments, toolInputSchema } from "./tool-arguments.js";
@@ -64,29 +63,6 @@ export function createMcpDispatcher(input: {
         id,
         await route(message.method, message.params, id),
       );
-      const selected =
-        message.method === "tools/call" &&
-        isJsonObject(message.params) &&
-        typeof message.params.name === "string"
-          ? tools.get(message.params.name)
-          : undefined;
-      if (
-        selected &&
-        "maximumResponseBytes" in selected &&
-        selected.maximumResponseBytes !== undefined
-      ) {
-        try {
-          measureActivityWire(response, selected.maximumResponseBytes);
-        } catch (error) {
-          return failure(
-            null,
-            INVALID_REQUEST,
-            error instanceof Error
-              ? error.message
-              : "Response exceeds its packet limit.",
-          );
-        }
-      }
       return response;
     } catch (error) {
       if (error instanceof UnknownMethod) {

@@ -1,15 +1,16 @@
+import { writtenControlPaths } from "../conformance/control-paths.js";
 import { artifactHomes } from "./artifact-homes.js";
 
 export const moduleAgentMetadataDirectory = ".agents";
 
 export const universalStructurePaths = [
   ["00 Module Admin", "directory"],
-  ["00 Module Admin/00 Module Profile.md", "file"],
-  ["00 Module Admin/10 Module Definition.yaml", "file"],
-  ["00 Module Admin/20 Curation Register.jsonl", "file"],
-  ["00 Module Admin/30 Task Register.yaml", "file"],
-  ["00 Module Admin/40 Source Map.yaml", "file"],
-  ["00 Module Admin/50 Textbook Register.yaml", "file"],
+  [writtenControlPaths.profile, "file"],
+  [writtenControlPaths.definition, "file"],
+  [writtenControlPaths.curationRegister, "file"],
+  [writtenControlPaths.taskRegister, "file"],
+  [writtenControlPaths.sourceMap, "file"],
+  [writtenControlPaths.textbookRegister, "file"],
   ["10 Learning Materials", "directory"],
   [artifactHomes.lecture, "directory"],
   ["10 Learning Materials/20 Textbook Chapters", "directory"],

@@ -89,10 +89,7 @@ test("shipped routers and settlement procedures reach the served direct Task too
   ] as const) {
     for (const operation of ["read_register", "create", "change", "complete"]) {
       const tool = `${prefix}_${operation}`;
-      assert.ok(
-        router.includes("`" + tool + "`"),
-        `Missing direct tool: ${tool}`,
-      );
+      assert.ok(router.includes(`\`${tool}\``), `Missing direct tool: ${tool}`);
     }
     assert.doesNotMatch(router, /\bplan_json\b/u);
   }

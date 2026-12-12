@@ -1,56 +1,20 @@
 ---
 name: seed-ownership
-description: Check seed, repair journal, and curation register ownership after changes to their mutation callbacks, identity keys, persistence, cleanup, or interruption recovery.
+description: Verify exclusive staging, publication, readback and interrupted seed recovery.
 ---
 
-# Check seed ownership
+# Seed ownership
 
-A retry must preserve unrelated academic files and previously confirmed register
-appends. Exercise both Module and Research seeds with synthetic folders only.
+Use the [external fixture setup](../verify/SKILL.md) and a compiled checkout.
+Run `node --test --test-concurrency=1 dist/test/cli/seed-cli.test.js dist/test/cli/journal-ownership-cli.test.js`.
+Check that the losing writer changes nothing, the winning writer reads its
+publication back, and a stopped writer keeps ownership until process death.
+The repeated seed must preserve the published files.
 
-## Run
-
-Use a clean committed checkout, Node 24 or newer and a Java 21 JDK. Set `JAVA`
-to the executable. The runner verifies its [offline TLC bytes](vendor/README.md).
-Use the [private fixture setup](../verify/SKILL.md).
-
-```sh
-npm run seed-ownership:check
-node --test dist/test/cli/seed-cli.test.js
-```
-
-Read the printed `results.json` and failed child logs. Require `passed` with the
-guarded filesystem, competing owner, repair and curation schedules. Inspect the
-preserved foreign bytes, losing writer refusals, provider call counts, register and
-journal readbacks and child exits. Check fresh JSON selection and historical YAML
-resume through the seed CLI. Model-only results leave runtime evidence outstanding.
-
-## Read the claim
-
-[Source and bounds](coverage.md) · [Curation](curation-coverage.md) ·
-[Repair authority](repair-authority/coverage.md) · [Source hashes](coverage.json)
-
-Compare [seed publication](chart.mmd) with `SeedPublicationBoundary.tla`, `chart.cfg`
-and `seed-chart-view.mjs` using Pstack statechart. The claim bypass must violate
-`ClaimBeforeStageEffect`. Inspect the syscall-swap and uncontrolled-writer traces
-as limits on the safety claim. Kernel exclusion and process-death release require
-the real process fixtures.
-
-## Maintain
-
-Compare changed callbacks, keys, roots and persistence steps against the guarded
-bytes. Keep separate filesystem awaits visible. Replay refusal, retry and readback
-before advancing `guardedRun`. Source hashes survive squashing. Match the current
-product independently of historical proof.
-
-`--product-root` selects a separate committed product checkout. Use
-`--evidence-parent` for a private directory beneath the temporary root. For changed
-sources use `npm run seed-ownership:check -- --candidate-revision <full-product-HEAD>`.
-After a pass, record the captured hashes and revision, commit the binding, and run
-the ordinary command. Check [parent ownership](repair-authority/coverage.md#parent-ownership-applicability)
-when repair callers change.
-
-For sandbox changes, build first. Run `node .agents/skills/seed-ownership/java-temp-probe.mjs`
-and `node --test .agents/skills/seed-ownership/tlc-toolchain.test.mjs`. Keep the
-owned extraction root private. Require outside writes, listening and outbound
-connections to fail. The optional `TLC_OLD_JAR` exercises old-tool refusal.
+Run `bin/academic-os repo-models --subsystem seed-ownership --output "$new_output"`.
+Compare [the chart](chart.mmd) with `SeedPublicationBoundary.tla`, `chart.cfg`
+and `seed-chart-view.mjs`. Require `chart-skip-claim.cfg` to break
+`ClaimBeforeStageEffect`. The bounded model follows one stage and records
+whether ownership and readback succeeded. The compiled process tests cover
+same-host exclusion and recovery. Concurrent external edits and provider
+durability remain outside the model.

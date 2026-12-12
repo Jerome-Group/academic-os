@@ -7,16 +7,15 @@ import {
 } from "../../src/conformance/index.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  editModuleDefinition,
+  flatModuleDefinition,
+  validModuleControls,
+} from "../fixtures/module-controls.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
 
 function controls(): ModuleControls {
-  const result = validModuleControls();
-  result.definition = (result.definition ?? "").replace(
-    "quizzes: {enabled: true, evidence: [assessment-profile]}",
-    "quizzes: {enabled: false}",
-  );
-  return result;
+  return { ...validModuleControls(), definition: flatModuleDefinition };
 }
 
 function audit(
@@ -49,9 +48,17 @@ function audit(
 
 function declareImporter(controls: ModuleControls, destination: string): void {
   if (destination === "NTULearn") return;
-  controls.definition = (controls.definition ?? "").replace(
-    "    - {role: primary, destination: NTULearn, evidence: [course-site]}",
-    `    - {role: primary, destination: NTULearn, evidence: [course-site]}\n    - {role: supplementary, destination: ${destination}, evidence: [course-site]}`,
+  controls.definition = editModuleDefinition(
+    (value) => ({
+      ...value,
+      sources: {
+        ntulearn: [
+          ...value.sources.ntulearn,
+          { role: "supplementary", destination, evidence: ["course-site"] },
+        ],
+      },
+    }),
+    controls.definition,
   );
 }
 
@@ -60,7 +67,7 @@ describe("Module audit input contracts", () => {
     const input = controls();
     declareImporter(input, "ProviderMirror");
     const imported = ["NTULearn", "ProviderMirror"].flatMap((root) =>
-      ["00 Module Profile.md", "AGENTS.md", "40 Source Map.yaml"].map(
+      ["00 Module Profile.md", "AGENTS.md", "40 Source Map.json"].map(
         (name) => `${root}/Week 01/${name}`,
       ),
     );
@@ -80,11 +87,14 @@ describe("Module audit input contracts", () => {
   });
 
   it("rejects non-scalar Definition enums before deriving Tutorial context", () => {
-    for (const layout of ["[flat]", "[grouped]", "{value: grouped}"]) {
+    for (const layout of [["flat"], ["grouped"], { value: "grouped" }]) {
       const input = controls();
-      input.definition = (input.definition ?? "").replace(
-        "layout: flat",
-        `layout: ${layout}`,
+      input.definition = editModuleDefinition(
+        (value) => ({
+          ...value,
+          structure: { ...value.structure, tutorials: { layout } },
+        }),
+        input.definition,
       );
       const result = audit(input);
       assert.ok(
@@ -94,19 +104,22 @@ describe("Module audit input contracts", () => {
             status === "fail" &&
             evidence.includes("structure.tutorials.layout"),
         ),
-        layout,
+        JSON.stringify(layout),
       );
     }
     for (const status of [
-      "[active]",
-      "[past]",
-      "[future]",
-      "{value: active}",
+      ["active"],
+      ["past"],
+      ["future"],
+      { value: "active" },
     ]) {
       const input = controls();
-      input.definition = (input.definition ?? "").replace(
-        "status: active",
-        `status: ${status}`,
+      input.definition = editModuleDefinition(
+        (value) => ({
+          ...value,
+          offering: { ...value.offering, status },
+        }),
+        input.definition,
       );
       assert.ok(
         audit(input).findings.some(
@@ -115,7 +128,7 @@ describe("Module audit input contracts", () => {
             status === "fail" &&
             evidence.includes("offering.status"),
         ),
-        status,
+        JSON.stringify(status),
       );
     }
   });
@@ -123,16 +136,22 @@ describe("Module audit input contracts", () => {
   it("retains scalar offering states and requires grouped Tutorial evidence", () => {
     for (const status of ["active", "past", "future"]) {
       const input = controls();
-      input.definition = (input.definition ?? "").replace(
-        "status: active",
-        `status: ${status}`,
+      input.definition = editModuleDefinition(
+        (value) => ({
+          ...value,
+          offering: { ...value.offering, status },
+        }),
+        input.definition,
       );
       assert.equal(audit(input).outcome, "conformant", status);
     }
     const input = controls();
-    input.definition = (input.definition ?? "").replace(
-      "layout: flat",
-      "layout: grouped",
+    input.definition = editModuleDefinition(
+      (value) => ({
+        ...value,
+        structure: { ...value.structure, tutorials: { layout: "grouped" } },
+      }),
+      input.definition,
     );
     const finding = audit(input).findings.find(
       ({ ruleId, status }) =>
@@ -223,11 +242,29 @@ describe("Module audit input contracts", () => {
           "| Academic year | 2026-2027 | Definition |",
           `| Academic year | 2026-2027 | ${citation} |`,
         );
-        input.definition = (input.definition ?? "").replace(
-          "source: NTULearn course site",
-          `source: ${citation}`,
+        input.definition = editModuleDefinition(
+          (value) => ({
+            ...value,
+            evidence: {
+              ...value.evidence,
+              "course-site": {
+                ...value.evidence["course-site"],
+                source: citation,
+              },
+            },
+          }),
+          input.definition,
         );
-        input.taskRegister = `list_id: synthetic-list\ntasks:\n  - title: Read the notice\n    status: open\n    provenance:\n      source: ${citation}\n`;
+        input.taskRegister = JSON.stringify({
+          list_id: "synthetic-list",
+          tasks: [
+            {
+              title: "Read the notice",
+              status: "open",
+              provenance: { source: citation },
+            },
+          ],
+        });
         const result = audit(input);
         for (const [rule, status] of [
           ["MF-PROFILE-002", "requires-decision"],
@@ -258,11 +295,29 @@ describe("Module audit input contracts", () => {
           "| Academic year | 2026-2027 | Definition |",
           `| Academic year | 2026-2027 | ${citation} |`,
         );
-        input.definition = (input.definition ?? "").replace(
-          "source: NTULearn course site",
-          `source: ${citation}`,
+        input.definition = editModuleDefinition(
+          (value) => ({
+            ...value,
+            evidence: {
+              ...value.evidence,
+              "course-site": {
+                ...value.evidence["course-site"],
+                source: citation,
+              },
+            },
+          }),
+          input.definition,
         );
-        input.taskRegister = `list_id: synthetic-list\ntasks:\n  - title: Read the notice\n    status: open\n    provenance:\n      source: ${citation}\n`;
+        input.taskRegister = JSON.stringify({
+          list_id: "synthetic-list",
+          tasks: [
+            {
+              title: "Read the notice",
+              status: "open",
+              provenance: { source: citation },
+            },
+          ],
+        });
         assert.equal(
           audit(input, [], root === "NTULearn" ? [] : [root]).outcome,
           "conformant",

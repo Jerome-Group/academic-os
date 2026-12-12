@@ -13,21 +13,39 @@ Read [AGENTS.md](AGENTS.md) and [the contribution guide](CONTRIBUTING.md) before
 
 ## Discover and verify capabilities
 
-Use Node 24 or later. On macOS, rebuilding native inventory requires Xcode Command Line Tools.
-On other platforms, the portable CLI reports native inventory as unsupported.
+Use Node 24 or later. On macOS, install Xcode Command Line Tools for the native file operations.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run build
 bin/academic-os capabilities index --json
 bin/academic-os capabilities health --json
 bin/academic-os capabilities verify --workflow discovery --json
-npm run check
 ```
 
 See [local CLI installation](docs/machine-setup.md#local-cli-installation) for linking a selected
 release. `bin/academic-os schema` uses Python 3.11 or newer. See the
 [verify skill](.agents/skills/verify/SKILL.md) for evidence and fixture limits.
+
+Use `npm run check` for the full offline test suite. See the
+[verification profile](docs/agents/capabilities.md#verification-profile) for focused checks.
+
+## Open a Module
+
+Each semester uses the same four JSON files in `00 Module Admin`. Inspect the
+Definition, Task Register, ordered Source Map and Textbook Register together.
+
+```sh
+bin/academic-os module inspect --root "$module_root" --json
+bin/academic-os routine morning --config "$config" --json
+```
+
+Morning checks the active Modules and active Research projects separately.
+It stores reusable observations in private local SQLite. Use `--rebuild` to
+refresh them from the academic records. Open items are evaluated against
+the current Singapore date even when their registers have not changed.
+Morning displays local due work even if a study record is unreadable. When Tasks is
+configured it also checks the last verified pull. See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
 ## Contracts
 

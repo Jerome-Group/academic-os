@@ -15,10 +15,10 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test, type TestContext } from "node:test";
 import { promisify } from "node:util";
-import { parse } from "yaml";
 
 import { sha256, sha256Bytes } from "../../src/checksum.js";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { emmyPlanningTestSources } from "../support/emmy-planning-source.js";
 import { createEmmyPlanningProcess } from "../../src/operations/emmy-planning-process.js";
 import { isJsonObject } from "../../src/operations/json-object.js";
@@ -57,7 +57,11 @@ async function fixture(t: TestContext, ignored = false) {
   await mkdir(stateRoot, { mode: 0o700 });
   await mkdir(privateRoot, { mode: 0o700 });
   const registerPath = join(moduleRoot, taskRegisterPath);
-  await writeFile(registerPath, "list_id: list-one\ntasks: []\n");
+  await writeTaskModuleDefinition(moduleRoot, target.title);
+  await writeFile(
+    registerPath,
+    JSON.stringify({ list_id: "list-one", tasks: [] }),
+  );
   const planning = {
     releaseRoot: await realpath(releasePath),
     privateRoot,
@@ -380,7 +384,7 @@ test("serialized real producer completion retains exact packet, refuses stale/re
   assert.equal(tasks.find((row) => row.id === originalId)?.status, "completed");
   assert.equal(tasks.find((row) => row.id === decoyId)?.status, "needsAction");
   const rows = objects(
-    object(parse(await readFile(f.registerPath, "utf8"))).tasks,
+    object(JSON.parse(await readFile(f.registerPath, "utf8"))).tasks,
   );
   assert.equal(
     rows.find((row) => row.task_id === originalId)?.status,

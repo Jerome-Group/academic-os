@@ -13,11 +13,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { promisify } from "node:util";
-import { sha256 } from "../../src/checksum.js";
-import { encodeCanonicalJson } from "../../src/controls/canonical-json.js";
+import { taskRegisterPath } from "../../src/contract/task-register.js";
 import { configuredTaskRecoveryStore } from "../../src/tasks/configured-task-recovery.js";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
-import { createFileTaskRegisterStore } from "../../src/tasks/file-task-register-store.js";
+import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
 import { createResearchTaskRegisterStore } from "../../src/tasks/research-task-register-store.js";
 import { taskRegisterGeneration } from "../../src/tasks/task-refresh-receipt.js";
@@ -59,13 +58,9 @@ async function fixture(
     list_id: listId,
     tasks: [{ task_id: taskId, status: "open", title: "Older register title" }],
   };
-  const selectorPath = join(
-    moduleRoot,
-    "00 Module Admin/01 Module Records.json",
-  );
   const authorityPath =
     kind === "module"
-      ? selectorPath
+      ? join(moduleRoot, taskRegisterPath)
       : join(
           researchRoot,
           `00 Project Admin/30 Task Register.${jsonResearch ? "json" : "yaml"}`,
@@ -73,46 +68,8 @@ async function fixture(
   await mkdir(dirname(authorityPath), { recursive: true });
   await mkdir(stateRoot, { mode: 0o700 });
   if (kind === "module") {
-    async function seed(role: string, record: unknown) {
-      const bytes = `${encodeCanonicalJson({ kind: role, record, schemaVersion: 1 })}\n`;
-      const digest = sha256(bytes);
-      const path = join(
-        moduleRoot,
-        ".academic-os/module-records",
-        role,
-        `${digest}.json`,
-      );
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, bytes);
-      return digest;
-    }
-    await writeFile(
-      selectorPath,
-      `${encodeCanonicalJson({
-        identity: {
-          academicYear: "2025-2026",
-          code: target.title,
-          semester: 1,
-        },
-        kind: "module-record-selector",
-        records: {
-          definition: await seed("definition", {
-            contract_version: 3,
-            module: { code: target.title, title: "Synthetic module" },
-            offering: {
-              academic_year: "2025-2026",
-              semester: 1,
-              status: "active",
-            },
-            schema_version: 2,
-          }),
-          "source-map": null,
-          "task-register": await seed("task-register", originalRegister),
-          "textbook-register": null,
-        },
-        schemaVersion: 1,
-      })}\n`,
-    );
+    await writeTaskModuleDefinition(moduleRoot, target.title);
+    await writeFile(authorityPath, JSON.stringify(originalRegister));
   } else {
     await writeFile(authorityPath, JSON.stringify(originalRegister));
     if (jsonResearch) {
@@ -182,22 +139,17 @@ async function fixture(
           semester: "Y1S1",
           stateRoot,
         })
-      : jsonResearch
-        ? createResearchTaskRegisterStore({
-            resolveRoot: async () => researchRoot,
-            stateRoot,
-            project: {
-              key: target.key,
-              folder: "Fixture project",
-              root: "Research",
-              status: "active",
-              profile: "ureca",
-            },
-          })
-        : createFileTaskRegisterStore(
-            researchRoot,
-            "00 Project Admin/30 Task Register.yaml",
-          )
+      : createResearchTaskRegisterStore({
+          resolveRoot: async () => researchRoot,
+          stateRoot,
+          project: {
+            key: target.key,
+            folder: "Fixture project",
+            root: "Research",
+            status: "active",
+            profile: "ureca",
+          },
+        })
     ).read();
   const listHistory = () => history.list(target);
   async function call(
@@ -350,7 +302,7 @@ test("configured direct Task writes retain the preimage before sending", async (
   }
 });
 
-test("configured Research Operations update the selected JSON register", async (t) => {
+test("configured Research Operations update the canonical JSON register", async (t) => {
   const f = await fixture(t, "research-project", true);
   const result = await f.call("change", "observe-send");
   assert.equal(result.failed, false, JSON.stringify(result));
@@ -433,7 +385,7 @@ test("configured direct Task writes park if the provider list changes during cap
   }
 });
 
-test("configured Module register reads retain private selected history and refresh receipts", async (t) => {
+test("configured Module register reads retain private Task history and refresh receipts", async (t) => {
   const f = await fixture(t, "module");
   const before = await f.readAuthority();
   const result = await f.call("read_register");

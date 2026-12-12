@@ -1,6 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  validModuleControls,
+  flatModuleDefinition,
+} from "../fixtures/module-controls.js";
 
 export async function journalSeedFixture(
   root: string,
@@ -43,7 +46,10 @@ export async function journalSeedFixture(
     }),
   );
   const profile = join(root, "profile.md");
-  const definition = join(root, "definition.yaml");
+  const definition = join(
+    root,
+    kind === "module" ? "definition.json" : "definition.yaml",
+  );
   const controls = validModuleControls();
   await writeFile(
     profile,
@@ -52,10 +58,7 @@ export async function journalSeedFixture(
   await writeFile(
     definition,
     kind === "module"
-      ? (controls.definition ?? "").replace(
-          "quizzes: {enabled: true, evidence: [assessment-profile]}",
-          "quizzes: {enabled: false}",
-        )
+      ? flatModuleDefinition
       : `contract_version: 3
 project:
   key: example-project

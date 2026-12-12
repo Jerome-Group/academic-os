@@ -2,25 +2,25 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { validateSourceMap } from "../../src/conformance/index.js";
-import { seededSourceMap } from "../fixtures/learning-workspace.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
 
-const populated = `units:
-  Unit One:
-    topics:
-      - Partial derivatives
-    lectures:
-      - 10 Learning Materials/10 Lecture Materials/MH2100_Partial_Derivatives.pdf
-    textbook:
-      - 10 Learning Materials/20 Textbook Chapters/MH2100_Stewart_Chapter_14.pdf
-    tutorials:
-      - 20 Tutorials/MH2100_Sheet_One.pdf
-`;
+const unit = {
+  topics: ["Partial derivatives"],
+  lectures: [
+    "10 Learning Materials/10 Lecture Materials/MH2100_Partial_Derivatives.pdf",
+  ],
+  textbook: [
+    "10 Learning Materials/20 Textbook Chapters/MH2100_Stewart_Chapter_14.pdf",
+  ],
+  tutorials: ["20 Tutorials/MH2100_Sheet_One.pdf"],
+};
+const map = (source: unknown = unit) =>
+  JSON.stringify({ units: [{ unit: "Unit One", source }] });
 
 describe("validateSourceMap", () => {
   it("accepts the seeded empty map and a populated one [MF-LEARNING-002]", () => {
-    const seeded = validateSourceMap(seededSourceMap);
-    const declared = validateSourceMap(populated);
+    const seeded = validateSourceMap('{"units":[]}');
+    const declared = validateSourceMap(map());
 
     assert.equal(seeded.status, "pass");
     assert.match(seeded.evidence, /declares 0 Lecture-units/u);
@@ -30,41 +30,53 @@ describe("validateSourceMap", () => {
   });
 
   it("accepts strict tutorial blocks without flattening their source evidence", () => {
-    const structured = `units:
-  Unit One:
-    topics: [Generic topic]
-    lectures: []
-    textbook: []
-    tutorials:
-      - block: Block A
-        exercises: Exercises 1-2
-        sources:
-          - file: 20 Tutorials/Generic Questions.pdf
-            locator: pages 1-2
-            role: questions
-          - file: 20 Tutorials/Generic Solutions.pdf
-            locator: solutions 1-2
-            role: solutions
-            missing: [Exercise 2]
-`;
+    const structured = map({
+      ...unit,
+      tutorials: [
+        {
+          block: "Block A",
+          exercises: "Exercises 1-2",
+          sources: [
+            {
+              file: "20 Tutorials/Generic Questions.pdf",
+              locator: "pages 1-2",
+              role: "questions",
+            },
+            {
+              file: "20 Tutorials/Generic Solutions.pdf",
+              locator: "solutions 1-2",
+              role: "solutions",
+              missing: ["Exercise 2"],
+            },
+          ],
+        },
+      ],
+    });
 
     assert.equal(validateSourceMap(structured).status, "pass");
   });
 
   it("accepts the typed current unit extensions and rejects malformed values", () => {
-    const extended = populated.replace(
-      "    topics:",
-      `    teaching_weeks: [1, 2]\n    supplementary_materials: [10 Learning Materials/10 Lecture Materials/Generic Recap.pdf]\n    past_papers: [30 Assessments/20 Tests/Generic Questions.pdf]\n    practice_tests: [30 Assessments/20 Tests/Generic Mock.pdf]\n    historical_reference: [90 Resources/00 Unclassified/Generic Reference.pdf]\n    topics:`,
-    );
-    assert.equal(validateSourceMap(extended).status, "pass");
+    const extended = {
+      ...unit,
+      teaching_weeks: [1, 2],
+      supplementary_materials: [
+        "10 Learning Materials/10 Lecture Materials/Generic Recap.pdf",
+      ],
+      past_papers: ["30 Assessments/20 Tests/Generic Questions.pdf"],
+      practice_tests: ["30 Assessments/20 Tests/Generic Mock.pdf"],
+      historical_reference: [
+        "90 Resources/00 Unclassified/Generic Reference.pdf",
+      ],
+    };
+    assert.equal(validateSourceMap(map(extended)).status, "pass");
 
     const malformed = validateSourceMap(
-      extended
-        .replace("teaching_weeks: [1, 2]", "teaching_weeks: [1, 1]")
-        .replace(
-          "30 Assessments/20 Tests/Generic Mock.pdf",
-          "../Generic Mock.pdf",
-        ),
+      map({
+        ...extended,
+        teaching_weeks: [1, 1],
+        practice_tests: ["../Generic Mock.pdf"],
+      }),
     );
     assert.equal(malformed.status, "fail");
     assert.match(
@@ -78,22 +90,24 @@ describe("validateSourceMap", () => {
   });
 
   it("rejects malformed tutorial blocks and unknown machine fields", () => {
-    const malformed = `units:
-  Unit One:
-    topics: []
-    lectures: []
-    textbook: []
-    tutorials:
-      - block: ''
-        exercises: ''
-        sources:
-          - file: /external/questions.pdf
-            locator: ''
-            role: ''
-            missing: []
-            guess: true
-`;
-
+    const malformed = map({
+      ...unit,
+      tutorials: [
+        {
+          block: "",
+          exercises: "",
+          sources: [
+            {
+              file: "/external/questions.pdf",
+              locator: "",
+              role: "",
+              missing: [],
+              guess: true,
+            },
+          ],
+        },
+      ],
+    });
     const finding = validateSourceMap(malformed);
     assert.equal(finding.status, "fail");
     assert.match(finding.evidence, /requires a non-empty block/u);
@@ -105,10 +119,7 @@ describe("validateSourceMap", () => {
     assert.match(finding.evidence, /unknown field "guess"/u);
 
     const unknownUnitField = validateSourceMap(
-      populated.replace(
-        "    tutorials:",
-        "    inferred_mastery: true\n    tutorials:",
-      ),
+      map({ ...unit, inferred_mastery: true }),
     );
     assert.equal(unknownUnitField.status, "fail");
     assert.match(
@@ -118,7 +129,9 @@ describe("validateSourceMap", () => {
   });
 
   it("rejects misplaced target fields at the document root", () => {
-    const finding = validateSourceMap("units: {}\npast_papers: [paper.pdf]\n");
+    const finding = validateSourceMap(
+      '{"units":[],"past_papers":["paper.pdf"]}',
+    );
     assert.equal(finding.status, "fail");
     assert.match(
       finding.evidence,
@@ -128,8 +141,8 @@ describe("validateSourceMap", () => {
 
   it("reports an absent, unparseable, or shapeless map", () => {
     const absent = validateSourceMap(undefined);
-    const unparseable = validateSourceMap("units: [\n");
-    const shapeless = validateSourceMap("lectures: []\n");
+    const unparseable = validateSourceMap('{"units": [');
+    const shapeless = validateSourceMap('{"lectures":[]}');
 
     assert.deepEqual(
       [absent, unparseable, shapeless].map(({ ruleId, status, path }) => ({
@@ -140,26 +153,21 @@ describe("validateSourceMap", () => {
       Array.from({ length: 3 }, () => ({
         ruleId: "MF-LEARNING-002",
         status: "fail",
-        path: "00 Module Admin/40 Source Map.yaml",
+        path: "00 Module Admin/40 Source Map.json",
       })),
     );
     assert.match(absent.evidence, /No readable control/u);
-    assert.match(unparseable.evidence, /YAML parser reported/u);
-    assert.match(shapeless.evidence, /requires a units mapping/u);
+    assert.match(unparseable.evidence, /JSON parser reported/u);
+    assert.match(shapeless.evidence, /requires a units array/u);
   });
 
   it("reports a unit missing a sequence, an empty entry, and an escaping path", () => {
     const missingSequence = validateSourceMap(
-      "units:\n  Unit One:\n    topics: []\n    lectures: []\n    textbook: []\n",
+      map({ ...unit, tutorials: undefined }),
     );
-    const emptyEntry = validateSourceMap(
-      populated.replace("      - Partial derivatives\n", "      - ''\n"),
-    );
+    const emptyEntry = validateSourceMap(map({ ...unit, topics: [""] }));
     const escaping = validateSourceMap(
-      populated.replace(
-        "      - 20 Tutorials/MH2100_Sheet_One.pdf\n",
-        "      - ../MH8888/20 Tutorials/Sheet.pdf\n",
-      ),
+      map({ ...unit, tutorials: ["../MH8888/20 Tutorials/Sheet.pdf"] }),
     );
 
     assert.equal(missingSequence.status, "fail");

@@ -749,8 +749,7 @@ test("critical normative/safety/check implementation and mirrored tests remain o
     "test/support/repository-repair-hosted-state.ts",
     "scripts/check-contract-rule-coverage.mjs",
     "test/contract/a.test.ts",
-    "src/routine/codex-module-session.ts",
-    "test/routine/write-journal.test.ts",
+    "src/routine/run-morning-routine.ts",
   ])
     assert.equal(eligibleRepositoryRepairPaths([path]), false, path);
 });

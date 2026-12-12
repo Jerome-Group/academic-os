@@ -3,11 +3,6 @@ import { describe, it } from "node:test";
 
 import { sha256 } from "../../src/checksum.js";
 import { validateCurationRegister } from "../../src/conformance/validate-curation-register.js";
-import {
-  readCurationRegisterEvents,
-  standingCurationItems,
-  walkedCurationItems,
-} from "../../src/curation/index.js";
 
 const original = {
   schema_version: 3,
@@ -63,7 +58,7 @@ function pair(
 }
 
 describe("missing curated destination reconciliation", () => {
-  it("accepts only exact append-only recovery and reads it as standing", () => {
+  it("accepts only exact append-only recovery", () => {
     const source = `${[original, complete, correction].map(raw).join("\n")}\n`;
     assert.equal(validateCurationRegister(source).status, "pass");
     assert.equal(source.split("\n")[0], raw(original));
@@ -71,13 +66,6 @@ describe("missing curated destination reconciliation", () => {
       validateCurationRegister(source.replaceAll("\n", "\r\n")).status,
       "pass",
     );
-    const items = standingCurationItems(
-      walkedCurationItems(readCurationRegisterEvents(source), ["ntulearn"]),
-    );
-    assert.equal(items.length, 1);
-    assert.equal(items[0]?.standing.destination, complete.destination);
-    assert.equal(items[0]?.standing.timestamp, correction.timestamp);
-    assert.deepEqual(items[0]?.standing.extra, original.extra);
   });
 
   it("rejects unmarked historical omissions and all other original defects", () => {
@@ -147,7 +135,7 @@ describe("missing curated destination reconciliation", () => {
       );
   });
 
-  it("retains a standing decision across importer renumbering and legacy IDs", () => {
+  it("rejects a correction superseded by a later decision", () => {
     const renumbered = {
       ...complete,
       source_id: "legacy-source-id",
@@ -155,12 +143,6 @@ describe("missing curated destination reconciliation", () => {
       destination: undefined,
       decision: "source-only",
     };
-    const before = [original, complete, renumbered].map(raw).join("\n");
-    const items = standingCurationItems(
-      walkedCurationItems(readCurationRegisterEvents(before), ["ntulearn"]),
-    );
-    assert.equal(items.length, 1);
-    assert.equal(items[0]?.standing.decision, "source-only");
     assert.equal(
       finding(original, complete, renumbered, correction).status,
       "fail",

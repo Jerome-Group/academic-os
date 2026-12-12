@@ -25,10 +25,10 @@ Compare the output with [chart.mmd](chart.mmd).
 
 ## Coverage and mutations
 
-- `CurrentChecks` models the source, fit, driver, formal and two print passes in the pinned
-  Cheatsheet Procedure. It tracks two PDF revisions, six observations in any order, and one edit
+- `CurrentChecks` models the source, fit, isolated build and two print passes in the pinned
+  Cheatsheet Procedure. It tracks two PDF revisions, five observations after freeze, and one edit
   before or after freeze. An edit clears the observations. Set `SkipGrayscale = TRUE` in scratch
-  to see freeze succeed without the grayscale pass. Replay the missing-cue risk by replacing the
+  to see acceptance succeed without the grayscale pass. Replay the missing-cue risk by replacing the
   shared preamble's `\uline{#2}` with `#2` in a scratch copy of the fixture layout. The compiled
   PDF fixture must fail on the statement underline even though the label remains bold.
 - `ExactReviewedPdf` models `parseCheatsheetManifest` rejecting a passed review whose digest
@@ -62,8 +62,8 @@ the Module and owns fresh mounted-write preconditions. The review model still bi
 the compiled manifest fixture supplies JSON syntax, path and byte-preservation evidence.
 
 Run `node scripts/synthetic-cheatsheet-journey.mjs` to check the shipped helper against a seeded
-Module with a selected Source Map and no Admin YAML. Require the issued source digest and the
-selected Source Map path and digest in preparation, canonical JSON in the audit, and the same
+Module with a direct JSON Source Map. Require the issued source digest and the
+reported Source Map path and digest in preparation, canonical JSON in the audit, and the same
 manifest bytes in the review package. The separate historical layout controls retain explicit
 compatibility mode.
 

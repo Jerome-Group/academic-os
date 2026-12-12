@@ -7,11 +7,7 @@ if (( $# == 0 )); then
   candidate="${PWD:A}"
   while [[ "$candidate" != / ]]; do
     if [[ -f "$candidate/docs/40 Cheatsheet Procedure.md" &&
-          ( -f "$candidate/00 Module Admin/10 Module Definition.yaml" ||
-            -e "$candidate/00 Module Admin/01 Module Records.json" ||
-            -L "$candidate/00 Module Admin/01 Module Records.json" ||
-            -e "$candidate/00 Module Admin/00 Module.json" ||
-            -L "$candidate/00 Module Admin/00 Module.json" ) ]]; then
+          -f "$candidate/00 Module Admin/10 Module Definition.json" ]]; then
       print -r -- "$candidate"
       exit 0
     fi
@@ -36,7 +32,8 @@ candidates=(
 
 typeset -a emitted
 for candidate in "${candidates[@]}"; do
-  [[ -f "$candidate/docs/40 Cheatsheet Procedure.md" ]] || continue
+  [[ -f "$candidate/docs/40 Cheatsheet Procedure.md" &&
+     -f "$candidate/00 Module Admin/10 Module Definition.json" ]] || continue
   resolved="${candidate:A}"
   (( ${emitted[(Ie)$resolved]} == 0 )) || continue
   emitted+=("$resolved")

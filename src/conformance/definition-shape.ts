@@ -50,25 +50,7 @@ export function validateDefinitionShape(
   value: Record<string, unknown>,
   identity: ValidatedDefinition | undefined,
 ): string[] {
-  return validateDefinitionFields(
-    value,
-    identity,
-    declaredImporterRoots(value.sources),
-  );
-}
-
-export function validateArchivedDefinitionShape(
-  value: Record<string, unknown>,
-  identity: ValidatedDefinition,
-): string[] {
-  return validateDefinitionFields(value, identity, undefined);
-}
-
-function validateDefinitionFields(
-  value: Record<string, unknown>,
-  identity: ValidatedDefinition | undefined,
-  currentCitationRoots: readonly string[] | undefined,
-): string[] {
+  const currentCitationRoots = declaredImporterRoots(value.sources);
   return [
     ...validateDeclaredFields(value),
     ...validatePortableValues(value),
@@ -469,7 +451,7 @@ function citationRepair(source: string): string {
 
 function validateEvidence(
   value: unknown,
-  currentCitationRoots: readonly string[] | undefined,
+  currentCitationRoots: readonly string[],
 ): string[] {
   if (!isRecord(value)) return ["evidence must be a mapping."];
   const problems: string[] = [];
@@ -485,10 +467,7 @@ function validateEvidence(
       );
       continue;
     }
-    if (
-      currentCitationRoots &&
-      citesImporterInterior(item.source, currentCitationRoots)
-    ) {
+    if (citesImporterInterior(item.source, currentCitationRoots)) {
       problems.push(
         `evidence.${name}.source walks into the importer's interior; cite ${citationRepair(item.source)}.`,
       );

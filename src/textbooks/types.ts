@@ -71,74 +71,6 @@ export interface ShelfCatchUpReport {
   parked: ParkedShelfBook[];
 }
 
-export interface SweptShelfBook {
-  file: string;
-  sha256: string;
-  key?: string;
-  settle?: ShelfParkReason;
-  note?: string;
-}
-
-export interface ShelfSweep {
-  counts: { books: number; indexed: number; settle: number };
-  books: SweptShelfBook[];
-}
-
-export interface ShelfReviewBook {
-  file: string;
-  sha256: string;
-  rename?: string;
-  key?: string;
-  division?: string;
-}
-
-export interface ShelfReview {
-  books: ShelfReviewBook[];
-}
-
-export interface ShelfRename {
-  from: string;
-  to: string;
-}
-
-export interface ShelfMigrationPlan {
-  listing: string[];
-  counts: { books: number };
-  rows: ShelfApprovedRow[];
-  renames: ShelfRename[];
-  appends: ShelfIndexAppend[];
-  blockers: string[];
-}
-
-export interface ShelfMigrationReport {
-  schemaVersion: 1;
-  command: "textbooks migrate";
-  outcome:
-    | "migrated"
-    | "previewed"
-    | "requires-decision"
-    | "refused"
-    | "partial";
-  index: ShelfIndexOutcome;
-  mutation?: ShelfMutationEvidence;
-  counts: {
-    books: number;
-    renames: number;
-    appends: number;
-    blockers: number;
-  };
-  renames: ShelfRename[];
-  appends: Array<{ key: string; file: string }>;
-  blockers: string[];
-}
-
-export interface ShelfApprovedRow {
-  kind: "append" | "indexed";
-  source: string;
-  key: string;
-  entry: ShelfIndexEntry;
-}
-
 export type ShelfIndexOutcome =
   | "written"
   | "not-written"
@@ -149,7 +81,6 @@ export interface ShelfMutationEvidence {
   runId?: string;
   journal: string;
   captures: string[];
-  renamed: ShelfRename[];
   reasons: string[];
   recovery?: ShelfRunObservation;
 }
@@ -166,10 +97,6 @@ export interface ShelfRunObservation {
 }
 
 export interface FileShelf {
-  migrate(input: {
-    review: ShelfReview;
-    mode: "preview" | "apply";
-  }): Promise<ShelfMigrationReport>;
   catchUp(input: { mode: "preview" | "apply" }): Promise<ShelfCatchUpReport>;
   reconcile(input: { runId: string }): Promise<ShelfRunObservation>;
 }

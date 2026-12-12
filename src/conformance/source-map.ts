@@ -1,4 +1,4 @@
-import { readControlDocument } from "./control-document.js";
+import { readModuleRecord } from "./control-document.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";
@@ -64,33 +64,6 @@ export type SourceMapRead =
       readonly finding: Finding;
     };
 
-export function jsonSourceMapUnitOrder(
-  record: Record<string, unknown>,
-): readonly string[] | undefined {
-  if (
-    !Array.isArray(record.units) ||
-    undeclaredFields(record, ["units", "exercise_sets"], "Source Map").length >
-      0
-  )
-    return undefined;
-  const units = new Set<string>();
-  for (const entry of record.units) {
-    if (
-      !isRecord(entry) ||
-      Object.keys(entry).length !== 2 ||
-      typeof entry.unit !== "string" ||
-      units.has(entry.unit) ||
-      unitProblems(entry.unit, entry.source).length > 0
-    )
-      return undefined;
-    units.add(entry.unit);
-  }
-  const order = [...units];
-  return exerciseSetProblems(record.exercise_sets, order).length === 0
-    ? order
-    : undefined;
-}
-
 export function readSourceMap(source: string | undefined): SourceMapRead {
   const invalid = (problems: string[]): SourceMapRead => ({
     kind: "invalid",
@@ -99,35 +72,36 @@ export function readSourceMap(source: string | undefined): SourceMapRead {
   if (source === undefined) {
     return invalid([`No readable control exists at ${sourceMapPath}.`]);
   }
-  const parsed = readControlDocument(source, (value, entriesOf) => {
-    if (!isRecord(value) || !isRecord(value.units))
-      return {
-        problems: ["Source Map requires a units mapping, empty at seed."],
-      };
-    const problems = [
-      ...undeclaredFields(value, ["units", "exercise_sets"], "Source Map"),
-      ...exerciseSetProblems(value.exercise_sets, Object.keys(value.units)),
-      ...Object.entries(value.units).flatMap(([key, unit]) =>
-        unitProblems(key, unit),
-      ),
-    ];
-    if (problems.length > 0) return { problems };
-    const units = entriesOf(value.units).map(([unit, source]) => ({
-      unit,
-      source,
-    })) as readonly SourceMapUnitEntry[];
-    return {
-      value: {
-        units,
-        exerciseSets: (value.exercise_sets ??
-          []) as readonly SourceMapExerciseSet[],
-      },
-    };
-  });
-  if ("problems" in parsed) {
-    return invalid(parsed.problems);
-  }
-  const { units, exerciseSets } = parsed.value;
+  const parsed = readModuleRecord(source);
+  if ("problems" in parsed) return invalid(parsed.problems);
+  const value = parsed.value;
+  if (!isRecord(value) || !Array.isArray(value.units))
+    return invalid(["Source Map requires a units array, empty at seed."]);
+  const names = new Set<string>();
+  const problems = [
+    ...undeclaredFields(value, ["units", "exercise_sets"], "Source Map"),
+    ...value.units.flatMap((entry, index): string[] => {
+      if (
+        !isRecord(entry) ||
+        Object.keys(entry).length !== 2 ||
+        typeof entry.unit !== "string" ||
+        !Object.hasOwn(entry, "source")
+      )
+        return [
+          `Unit entry ${index + 1} requires a name and a Source Map unit.`,
+        ];
+      const { unit, source: unitSource } = entry;
+      if (names.has(unit))
+        return [`Unit ${JSON.stringify(unit)} occurs more than once.`];
+      names.add(unit);
+      return unitProblems(unit, unitSource);
+    }),
+    ...exerciseSetProblems(value.exercise_sets, [...names]),
+  ];
+  if (problems.length > 0) return invalid(problems);
+  const units = value.units as readonly SourceMapUnitEntry[];
+  const exerciseSets = (value.exercise_sets ??
+    []) as readonly SourceMapExerciseSet[];
   return {
     kind: "valid",
     units,

@@ -5,11 +5,6 @@ can update private observations or mirrors. Keep failed evidence outside
 the repository and academic mounts. A tool's presence does not establish
 provider access or a completed maintenance pass.
 
-On macOS, supply `ACADEMIC_OS_VERIFICATION_NODE24` with the absolute path of
-a verified Node 24 executable when running Discovery or Module Verification
-under newer Node. The native acquisition and embedded compiler cases require
-Node 24. A run without that executable reports their skips.
-
 ## Protected pull-request verification
 
 Read the input revisions with `gh pr view "$PR" --json headRefOid,baseRefOid`.
@@ -20,8 +15,7 @@ offline Gitleaks executable from [scan-commits.sh](../../scripts/scan-commits.sh
 in `GITLEAKS`, and set `JAVA` to the Java 21 executable when it is outside PATH.
 The repository supplies its pinned TLC artifact. On the Mac mini use the
 verified launcher in `AOS_EXTERNAL_RUN` and new private external evidence
-directories. Host YAML retirement cases need `AOS_YAML_BACKUP_TEST_ROOT` on a
-different verified external filesystem from the proof scratch.
+directories. The host-only cheatsheet case needs the local TeX and PDF tools.
 
 For ordinary work set `TEMPLATE_ARGS=()`. For an approved baseline upgrade,
 fetch the reviewed seed, independently confirm its tree against the approved
@@ -70,11 +64,7 @@ runtime test files in the owner's manifest. Register both named cases in
 must exercise the expected property refusal. `repo-models` reports stateless
 owners separately from executed model cases.
 
-## Formal profiles
-
-For [seed ownership](../../.agents/skills/seed-ownership/SKILL.md) and
-[publication](../../.agents/skills/control-publication/SKILL.md) preserve the
-nested receipts. A publication outcome of `bug` or `model-only` is incomplete.
+## Scope
 
 Keep coursework and provider state out of fixture and public logs. Follow
 [Drive safety](safe-drive-testing.md) for live writes and integration tests.
@@ -82,3 +72,14 @@ Teaching release review binds observations to the rendered PDF's exact digest.
 
 For [scheduled repair](weekly-maintenance.md), inspect read-only status and
 private receipts before running a separate check-only diagnosis.
+
+## Verification profile
+
+The owner approved lightweight verification on 12 December 2026. Run the
+[feature](../../.agents/skills/verify/features/README.md) you changed. For delivery,
+`repo-verify` selects the affected subsystems from the protected and proposed
+files and runs their bound models or properties and named runtime checks.
+Retiring an owner selects all remaining subsystems and checks for orphaned
+implementation files. Use `npm run check` for broad integration and the weekly
+repository check. It already runs the compiled tests and template journey.
+Keep live provider and installed-host evidence separate.

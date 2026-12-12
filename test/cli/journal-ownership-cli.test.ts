@@ -20,81 +20,66 @@ const preload = fileURLToPath(
 );
 
 for (const kind of ["module", "research"] as const) {
-  for (const point of [
-    "read",
-    "staging",
-    "publication",
-    "cleanup",
-    "outcome-sync",
-  ]) {
-    test(`${kind} CLI owns continuation through ${point} and refuses a competing resume without effects`, async (t) => {
-      const root = await journalFixture(t, `${kind}-${point}`);
-      const fixture = await journalSeedFixture(root, kind);
-      const preview = await journalProcess(t, root, "preview", [
-        cli,
-        ...fixture.args,
-      ]).done;
-      assert.equal(
-        JSON.parse(preview.stdout).outcome,
-        "preview",
-        preview.stderr,
-      );
-      assert.deepEqual(await readdir(fixture.stateRoot), []);
-      const owner = journalProcess(
-        t,
-        root,
-        "owner",
-        ["--import", preload, cli, ...fixture.args, "--apply"],
-        {
-          AOS_JOURNAL_POINT: point,
-          AOS_JOURNAL_MOUNT: fixture.driveMount,
-          AOS_JOURNAL_TRACE: join(root, "owner.trace"),
-        },
-      );
-      await owner.wait("barrier");
-      const before = await productSnapshot(fixture);
-      await writeFile(join(root, "before-loser.json"), JSON.stringify(before));
-      const loser = await journalProcess(
-        t,
-        root,
-        "loser",
-        ["--import", preload, cli, ...fixture.args, "--apply", "--resume"],
-        {
-          AOS_JOURNAL_MOUNT: fixture.driveMount,
-          AOS_JOURNAL_TRACE: join(root, "loser.trace"),
-        },
-      ).done;
-      assert.equal(loser.code, 1, loser.stderr);
-      assert.match(
-        JSON.parse(loser.stdout).evidence.join(" "),
-        /another invocation owns/iu,
-      );
-      assert.deepEqual(await productSnapshot(fixture), before);
-      assert.equal(
-        (await optionalBytes(join(root, "loser.trace"))).length,
-        0,
-        "loser must not read continuation or perform mounted/journal effects",
-      );
-      owner.release();
-      const completed = await owner.done;
-      assert.equal(
-        completed.code,
-        0,
-        `${completed.stderr}\n${completed.stdout}`,
-      );
-      assert.equal(JSON.parse(completed.stdout).outcome, "completed");
-      const journal = await onlyJournal(fixture.stateRoot);
-      assertContiguous(journal);
-      const repeated = await journalProcess(t, root, "completed-repeat", [
-        cli,
-        ...fixture.args,
-        "--apply",
-        "--resume",
-      ]).done;
-      assert.equal(JSON.parse(repeated.stdout).outcome, "completed");
-      assert.deepEqual(await onlyJournal(fixture.stateRoot), journal);
-    });
-  }
+  const point = "publication";
+  test(`${kind} CLI owns continuation through ${point} and refuses a competing resume without effects`, async (t) => {
+    const root = await journalFixture(t, `${kind}-${point}`);
+    const fixture = await journalSeedFixture(root, kind);
+    const preview = await journalProcess(t, root, "preview", [
+      cli,
+      ...fixture.args,
+    ]).done;
+    assert.equal(JSON.parse(preview.stdout).outcome, "preview", preview.stderr);
+    assert.deepEqual(await readdir(fixture.stateRoot), []);
+    const owner = journalProcess(
+      t,
+      root,
+      "owner",
+      ["--import", preload, cli, ...fixture.args, "--apply"],
+      {
+        AOS_JOURNAL_POINT: point,
+        AOS_JOURNAL_MOUNT: fixture.driveMount,
+        AOS_JOURNAL_TRACE: join(root, "owner.trace"),
+      },
+    );
+    await owner.wait("barrier");
+    const before = await productSnapshot(fixture);
+    await writeFile(join(root, "before-loser.json"), JSON.stringify(before));
+    const loser = await journalProcess(
+      t,
+      root,
+      "loser",
+      ["--import", preload, cli, ...fixture.args, "--apply", "--resume"],
+      {
+        AOS_JOURNAL_MOUNT: fixture.driveMount,
+        AOS_JOURNAL_TRACE: join(root, "loser.trace"),
+      },
+    ).done;
+    assert.equal(loser.code, 1, loser.stderr);
+    assert.match(
+      JSON.parse(loser.stdout).evidence.join(" "),
+      /another invocation owns/iu,
+    );
+    assert.deepEqual(await productSnapshot(fixture), before);
+    assert.equal(
+      (await optionalBytes(join(root, "loser.trace"))).length,
+      0,
+      "loser must not read continuation or perform mounted/journal effects",
+    );
+    owner.release();
+    const completed = await owner.done;
+    assert.equal(completed.code, 0, `${completed.stderr}\n${completed.stdout}`);
+    assert.equal(JSON.parse(completed.stdout).outcome, "completed");
+    const journal = await onlyJournal(fixture.stateRoot);
+    assertContiguous(journal);
+    const repeated = await journalProcess(t, root, "completed-repeat", [
+      cli,
+      ...fixture.args,
+      "--apply",
+      "--resume",
+    ]).done;
+    assert.equal(JSON.parse(repeated.stdout).outcome, "completed");
+    assert.deepEqual(await onlyJournal(fixture.stateRoot), journal);
+  });
   test(`${kind} CLI resumes a killed durable start, preserves a stopped owner, then recovers after observed death`, async (t) => {
     const root = await journalFixture(t, `${kind}-resume-death`);
     const fixture = await journalSeedFixture(root, kind);

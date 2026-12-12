@@ -2,28 +2,28 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { validateTaskRegister } from "../../src/conformance/index.js";
-import { seededTaskRegister } from "../fixtures/task-register.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
 
-const provisioned = `list_id: MDkxMjM0
-tasks:
-  - task_id: bGl2ZS0x
-    title: Read the Week 03 notes
-    do_date: 2026-08-21
-    status: open
-    notes: Chapter 14 first
-    provenance:
-      assessment: Midterm
-      source: NTULearn/Course.md
-      milestone: Midterm week
-  - title: Draft the summary
-    status: cancelled
-`;
+const firstTask = {
+  task_id: "bGl2ZS0x",
+  title: "Read the Week 03 notes",
+  do_date: "2026-08-21",
+  status: "open",
+  notes: "Chapter 14 first",
+  provenance: {
+    assessment: "Midterm",
+    source: "NTULearn/Course.md",
+    milestone: "Midterm week",
+  },
+};
+const secondTask = { title: "Draft the summary", status: "cancelled" };
+const register = (first: unknown = firstTask, second: unknown = secondTask) =>
+  JSON.stringify({ list_id: "MDkxMjM0", tasks: [first, second] });
 
 describe("validateTaskRegister", () => {
   it("accepts the seeded skeleton and a provisioned register [MF-TASKS-001]", () => {
-    const seeded = validateTaskRegister(seededTaskRegister);
-    const mirrored = validateTaskRegister(provisioned);
+    const seeded = validateTaskRegister('{"tasks":[]}');
+    const mirrored = validateTaskRegister(register());
 
     assert.equal(seeded.status, "pass");
     assert.match(
@@ -37,10 +37,13 @@ describe("validateTaskRegister", () => {
 
   it("reports a provenance source that walks into the importer's interior", () => {
     const numbered = validateTaskRegister(
-      provisioned.replace(
-        "source: NTULearn/Course.md",
-        "source: NTULearn/03 Lectures/slides.pdf",
-      ),
+      register({
+        ...firstTask,
+        provenance: {
+          ...firstTask.provenance,
+          source: "NTULearn/03 Lectures/slides.pdf",
+        },
+      }),
     );
 
     assert.equal(numbered.status, "fail");
@@ -49,8 +52,8 @@ describe("validateTaskRegister", () => {
 
   it("reports an absent, unparseable, or shapeless register", () => {
     const absent = validateTaskRegister(undefined);
-    const unparseable = validateTaskRegister("tasks: [\n");
-    const shapeless = validateTaskRegister("list_id: MDkxMjM0\n");
+    const unparseable = validateTaskRegister('{"tasks": [');
+    const shapeless = validateTaskRegister('{"list_id":"MDkxMjM0"}');
 
     assert.deepEqual(
       [absent, unparseable, shapeless].map(({ ruleId, status, path }) => ({
@@ -61,22 +64,22 @@ describe("validateTaskRegister", () => {
       Array.from({ length: 3 }, () => ({
         ruleId: "MF-TASKS-001",
         status: "fail",
-        path: "00 Module Admin/30 Task Register.yaml",
+        path: "00 Module Admin/30 Task Register.json",
       })),
     );
     assert.match(absent.evidence, /No readable control/u);
-    assert.match(unparseable.evidence, /YAML parser reported/u);
+    assert.match(unparseable.evidence, /JSON parser reported/u);
     assert.match(shapeless.evidence, /requires a tasks sequence/u);
   });
 
   it("reports a register holding rows without the list they mirror", () => {
     const unnamed = validateTaskRegister(
-      "tasks:\n  - title: Read the notes\n    status: open\n",
+      JSON.stringify({ tasks: [firstTask] }),
     );
     const blankHeader = validateTaskRegister(
-      "list_id:\ntasks:\n  - title: Read the notes\n    status: open\n",
+      JSON.stringify({ list_id: null, tasks: [firstTask] }),
     );
-    const empty = validateTaskRegister('list_id: ""\ntasks: []\n');
+    const empty = validateTaskRegister('{"list_id":"","tasks":[]}');
 
     for (const finding of [unnamed, blankHeader]) {
       assert.equal(finding.status, "fail");
@@ -91,10 +94,10 @@ describe("validateTaskRegister", () => {
 
   it("reports a do-date carrying a time of day", () => {
     const timed = validateTaskRegister(
-      provisioned.replace("do_date: 2026-08-21", "do_date: 2026-08-21T09:00"),
+      register({ ...firstTask, do_date: "2026-08-21T09:00" }),
     );
     const undated = validateTaskRegister(
-      provisioned.replace("do_date: 2026-08-21", "do_date: next Friday"),
+      register({ ...firstTask, do_date: "next Friday" }),
     );
 
     assert.equal(timed.status, "fail");
@@ -105,7 +108,7 @@ describe("validateTaskRegister", () => {
 
   it("mirrors an empty title rather than reporting the module for Google's", () => {
     const emptyTitle = validateTaskRegister(
-      provisioned.replace("title: Draft the summary", 'title: ""'),
+      register(firstTask, { ...secondTask, title: "" }),
     );
 
     assert.equal(emptyTitle.status, "pass");
@@ -113,13 +116,16 @@ describe("validateTaskRegister", () => {
 
   it("reports an unknown status, a titleless row, and malformed provenance", () => {
     const status = validateTaskRegister(
-      provisioned.replace("status: cancelled", "status: deferred"),
+      register(firstTask, { ...secondTask, status: "deferred" }),
     );
     const titleless = validateTaskRegister(
-      provisioned.replace("title: Draft the summary", "task_id: bGl2ZS0y"),
+      register(firstTask, { status: "cancelled", task_id: "bGl2ZS0y" }),
     );
     const provenance = validateTaskRegister(
-      provisioned.replace("      assessment: Midterm", "      assessment: 7"),
+      register({
+        ...firstTask,
+        provenance: { ...firstTask.provenance, assessment: 7 },
+      }),
     );
 
     assert.equal(status.status, "fail");

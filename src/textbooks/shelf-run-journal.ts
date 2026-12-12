@@ -10,7 +10,12 @@ import {
   type ShelfFileObservation,
   type ShelfIdentity,
 } from "./shelf-file-observation.js";
-import type { ShelfApprovedRow } from "./types.js";
+import type { ShelfIndexAppend } from "./types.js";
+
+interface ShelfJournalRow extends ShelfIndexAppend {
+  kind: "append" | "indexed";
+  source: string;
+}
 
 export interface ShelfPublication {
   operation: "exclusive" | "exchange";
@@ -24,7 +29,7 @@ export interface ShelfRun {
   shelfRoot: string;
   root: ShelfIdentity;
   operation: "migrate" | "catch-up";
-  books: Array<{ row: ShelfApprovedRow; observation: ShelfFileObservation }>;
+  books: Array<{ row: ShelfJournalRow; observation: ShelfFileObservation }>;
   activeBook: string | null;
   listing: string[];
   initialIndex: ShelfFileObservation | null;
@@ -203,7 +208,7 @@ function isName(value: unknown): value is string {
     return false;
   }
 }
-function isRow(value: unknown): value is ShelfApprovedRow {
+function isRow(value: unknown): value is ShelfJournalRow {
   if (
     !isRecord(value) ||
     !isLiteral(value.kind, ["append", "indexed"]) ||

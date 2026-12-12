@@ -64,8 +64,8 @@
       "ureca-y2": "replace-with-drive-folder-id"
     }
   },
-  "repair": {
-    "driveRecoveryRootId": "replace-with-dedicated-recovery-root-id",
-    "snapshotRoot": "/path/on/separate-volume/to/academic-os-recovery"
+  "ntulearn": {
+    "coursesPath": "/path/to/ntulearn-courses.json",
+    "schedulePath": "/path/to/ntulearn-schedule.json"
   }
 }

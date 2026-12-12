@@ -2,20 +2,12 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { TestContext } from "node:test";
-import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
-import { syntheticMaintenanceCoverage } from "../fixtures/maintenance-coverage.js";
-import {
-  moduleControlContents,
-  validModuleControls,
-} from "../fixtures/module-controls.js";
-import { universalPaths } from "../fixtures/universal-structure.js";
-
 export async function maintenanceProcessFixture(
   t: TestContext,
   input: {
-    runner: "repository" | "module" | "check-budget";
+    runner: "repository" | "check-budget";
     behavior: "normal" | "success" | "ignore-term" | "descendant" | "volume";
     logFault?:
       | "open"
@@ -28,7 +20,6 @@ export async function maintenanceProcessFixture(
       | "finish-stall";
     timeoutMs?: number;
     startupDelayMs?: number;
-    preflightDelayMs?: number;
     unavailable?: boolean;
   },
 ) {
@@ -41,8 +32,6 @@ export async function maintenanceProcessFixture(
   const pidFiles = [join(root, "child.pid"), join(root, "descendant.pid")];
   const marker = join(root, "effect");
   const log = join(root, "repository.log");
-  const badLog = join(root, "bad-log");
-  await mkdir(badLog);
   if (input.logFault === "open") await writeFile(log, "original log\n");
   const executable = join(root, "fake-codex.mjs");
   const descendantCode = `
@@ -66,10 +55,6 @@ if (${JSON.stringify(input.runner)} === 'check-budget') {
 } else {
 const behavior = ${JSON.stringify(input.behavior)};
 const waitForDescendantOutput = behavior === 'descendant' && ${input.logFault === "write"};
-if (behavior === 'success' || behavior === 'volume') {
-  const result = process.argv[process.argv.indexOf('--output-last-message')+1];
-  if (process.argv.includes('--output-last-message')) writeFileSync(result,${JSON.stringify(JSON.stringify({ maintenance: syntheticMaintenanceCoverage(), curated: [], rederived: [], superseded: [], withdrawn: [], parked: [], docWrites: [], failures: [], noted: [] }))});
-}
 if (behavior === 'ignore-term' || behavior === 'descendant') process.on('SIGTERM', () => {});
 if (behavior === 'descendant') {
   const stdio = ['ignore', 'inherit', 'inherit'];
@@ -106,46 +91,11 @@ if (behavior === 'ignore-term' || behavior === 'descendant') {
     { mode: 0o700 },
   );
   assert.equal(spawnSync(executable, ["--warm"], { timeout: 5000 }).status, 0);
-  const moduleRoot = join(root, "Drive", "Modules", "Y2S1", "MH2100");
   const stateRoot = join(root, "State");
   const checkout = join(root, "checkout");
   const fixtureRoot = join(root, "fixture");
   await mkdir(checkout);
   await mkdir(fixtureRoot, { mode: 0o700 });
-  if (input.runner === "module") {
-    const controls = moduleControlContents(validModuleControls());
-    for (const [relative, kind] of [
-      ...universalPaths,
-      ...learningWorkspacePaths,
-    ]) {
-      const path = join(moduleRoot, relative);
-      await mkdir(kind === "directory" ? path : dirname(path), {
-        recursive: true,
-      });
-      if (kind !== "directory")
-        await writeFile(path, controls.get(relative) ?? "fixture\n");
-    }
-    await mkdir(join(moduleRoot, "30 Assessments", "10 Quizzes"));
-    await writeFile(
-      join(moduleRoot, "NTULearn", "Sync status.json"),
-      JSON.stringify({
-        schemaVersion: 1,
-        producer: "ntulearn",
-        status: "complete",
-        startedAt: "2026-08-22T21:00:00.000Z",
-        finishedAt: "2026-08-22T21:05:00.000Z",
-        lastSuccessfulAt: "2026-08-22T21:05:00.000Z",
-        counts: {
-          downloaded: 0,
-          skipped: 0,
-          markdown: 0,
-          uncopied: 0,
-          failures: 0,
-        },
-        unread: [],
-      }),
-    );
-  }
   const exercisesExpiry =
     input.behavior === "ignore-term" ||
     input.logFault === "paused-stall" ||
@@ -155,10 +105,6 @@ if (behavior === 'ignore-term' || behavior === 'descendant') {
   const runner = join(root, "runner.mjs");
   const repositoryApi = new URL(
     "../../src/routine/repository-repair-process.js",
-    import.meta.url,
-  ).href;
-  const moduleApi = new URL(
-    "../../src/routine/codex-module-session.js",
     import.meta.url,
   ).href;
   await writeFile(
@@ -173,8 +119,7 @@ let maxBuffered = 0, backpressureEvents = 0;
 let processStarted, releaseLog;
 const streams = [];
 fs.createWriteStream = (path, options) => {
-  if (!String(path).endsWith('session.log') && !String(path).endsWith('repository.log')) return original(path,options);
-  if (fault === 'open' && String(path).endsWith('session.log')) return original(${JSON.stringify(badLog)},{...options,flags:'w'});
+  if (!String(path).endsWith('repository.log')) return original(path,options);
   processStarted = performance.now();
   process.send?.({kind:"fixture-ready"});
   const stream = original(path,options);
@@ -206,25 +151,17 @@ fs.createWriteStream = (path, options) => {
 process.on("message",message=>{if(message?.kind==="release-log")releaseLog?.();});
 syncBuiltinESMExports();
 const {runRepositoryProcess} = await import(${JSON.stringify(repositoryApi)});
-const {createCodexModuleSession} = await import(${JSON.stringify(moduleApi)});
 const {createRepositoryRepairPorts} = await import(${JSON.stringify(new URL("../../src/routine/repository-repair-adapters.js", import.meta.url).href)});
 await new Promise(resolve => setTimeout(resolve, ${input.startupDelayMs ?? 0}));
 const started = performance.now();
 let result;
 try {
   if (${JSON.stringify(input.runner)} === 'repository') result = await runRepositoryProcess({executable:${JSON.stringify(input.unavailable ? join(root, "missing") : executable)},args:[],cwd:${JSON.stringify(root)},log:${JSON.stringify(log)},timeoutMs:${repositoryTimeoutMs}});
-  else if (${JSON.stringify(input.runner)} === 'check-budget') {
+  else {
     const originalTimeout = globalThis.setTimeout;
     globalThis.setTimeout = (callback,delay,...args)=>originalTimeout(callback,delay > 100000 ? delay/1000 : delay,...args);
     const ports = createRepositoryRepairPorts({repositoryRoot:${JSON.stringify(checkout)},privateStateRoot:${JSON.stringify(stateRoot)},codexPath:${JSON.stringify(executable)},ghPath:'/unavailable-fixture-gh'});
     result = await ports.checks({root:${JSON.stringify(checkout)},fixtureRoot:${JSON.stringify(fixtureRoot)},branch:'codex/fixture',base:'fixture'},${JSON.stringify(join(root, "checks"))});
-  } else {
-    const originalTimeout = globalThis.setTimeout;
-    const shortenStall = fault === 'paused-stall' || fault === 'finish-stall';
-    globalThis.setTimeout = (callback,delay,...args)=>originalTimeout(callback,shortenStall && delay === 30000 ? 250 : delay,...args);
-    let clocks = 0;
-    const session = createCodexModuleSession({config:${JSON.stringify({ driveMount: join(root, "Drive"), stateRoot, activeSemester: "Y2S1", semesters: { Y2S1: { root: "Modules/Y2S1", status: "active", modules: ["MH2100"] } } })},codexPath:${JSON.stringify(input.unavailable ? join(root, "missing") : executable)},date:'2026-08-23',sessionSettings:{model:'gpt-6.1-sol',reasoningEffort:'xhigh'},clock:()=>{ if (clocks === 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,${input.preflightDelayMs ?? 0}); return new Date(Date.parse('2026-08-22T22:00:00.000Z') + (clocks++ === 0 ? 0 : 1200000-${input.timeoutMs ?? 250})); }});
-    result = await session.run({semester:'Y2S1',module:'MH2100'});
   }
 } catch(error) {result = {error:{message:error.message,code:error.code}};}
 await writeFile(${JSON.stringify(join(root, "result.json"))},JSON.stringify({elapsedMs:performance.now()-started,processElapsedMs:processStarted === undefined ? undefined : performance.now()-processStarted,result,maxBuffered,backpressureEvents,streams:streams.map(stream=>({closed:stream.closed,destroyed:stream.destroyed,writableFinished:stream.writableFinished,length:stream.writableLength})),activeTimeouts:process.getActiveResourcesInfo().filter(name=>name==='Timeout').length}));
@@ -328,8 +265,6 @@ process.exit(0);
           code?: number;
           passed?: boolean;
           output?: string;
-          failures?: Array<{ code: string; message: string }>;
-          artifacts?: string;
         };
         activeTimeouts: number;
         maxBuffered: number;

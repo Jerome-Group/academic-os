@@ -38,3 +38,13 @@ Install only from a clean reviewed revision after the existing morning routine a
 Rollback reinstalls the retained source/build and identical services without removing new recovery history, restore claims or lifecycle mappings. Do not rewind real provider state or private journals. Existing task-plan/1 clients need no schema migration. Future restore clients must negotiate this separate schema and explicit native timing limitations.
 
 The [Google Tasks resource](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks) exposes a date but no scheduling time. [Task insertion](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/insert) creates a new Task and cannot recreate Docs/Chat assignments. Assignment source IDs are retained as evidence; their recreation is unsupported.
+
+## Interrupted register write
+
+Stop the affected writer. Match the ID inside its `stateRoot/task-register-backups/*.lock`
+with the private JSON journal. Compare the visible register, the original backup
+and any `capturePath` beside the register to the recorded hashes. A competing edit
+can be in the capture. Preserve it and reconcile the affected rows before removing
+that capture and the exact lock. Verify the visible register and its Definition,
+then use a pull-only refresh. A missing verification receipt does not establish
+that the exchange failed. Never repeat a provider write to repair a local register.

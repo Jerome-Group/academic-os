@@ -18,7 +18,7 @@ export const shelfHash = (text: string) =>
 const executeFile = promisify(execFile);
 
 export async function shelfProcessFixture(
-  input: { existingIndex?: boolean; migration?: boolean } = {},
+  input: { existingIndex?: boolean } = {},
 ) {
   const root = await mkdtemp(join(tmpdir(), "academic-os-shelf-process-"));
   const driveMount = join(root, "drive");
@@ -29,41 +29,24 @@ export async function shelfProcessFixture(
   await mkdir(shelfRoot);
   await mkdir(stateRoot);
   await mkdir(control);
-  await writeFile(
-    join(shelfRoot, input.migration === true ? "old.pdf" : shelfBook),
-    "approved book",
-  );
+  await writeFile(join(shelfRoot, shelfBook), "approved book");
   if (input.existingIndex === true)
     await writeFile(
       join(shelfRoot, "00 Index.yaml"),
       "# Owner\nowner: retained\nbooks: {}\n",
     );
   const request = join(root, "request.json");
-  await writeFile(
-    request,
-    JSON.stringify({
-      shelfRoot,
-      stateRoot,
-      operation: input.migration === true ? "migrate" : "catch-up",
-      review: {
-        books: [
-          {
-            file: "old.pdf",
-            rename: shelfBook,
-            key: "Axler",
-            sha256: shelfHash("approved book"),
-          },
-        ],
-      },
-    }),
-  );
+  await writeFile(request, JSON.stringify({ shelfRoot, stateRoot }));
   const runner = join(root, "runner.mjs");
   const api = new URL("../../src/textbooks/index.js", import.meta.url).href;
-  const routineApi = new URL("../../src/routine/index.js", import.meta.url)
-    .href;
   await writeFile(
     runner,
-    `import {readFile} from 'node:fs/promises';\nimport {openFileShelf} from ${JSON.stringify(api)};\nimport {createCohortPrelude} from ${JSON.stringify(routineApi)};\nconst r=JSON.parse(await readFile(process.argv[2],'utf8'));\nconst shelf=await openFileShelf(r);\nconst mode=r.mode??'apply';\nconst report=r.operation==='prelude'?await createCohortPrelude({driveMount:${JSON.stringify(driveMount)},stateRoot:r.stateRoot,textbooks:{shelfRoot:'shelf'},activeSemester:'Y1S1',semesters:{}}).catchUpShelf():r.operation==='migrate'?await shelf.migrate({review:r.review,mode}):await shelf.catchUp({mode});\nprocess.stdout.write(JSON.stringify(report));\n`,
+    `import { readFile } from 'node:fs/promises';
+import { openFileShelf } from ${JSON.stringify(api)};
+const request = JSON.parse(await readFile(process.argv[2], 'utf8'));
+const shelf = await openFileShelf(request);
+process.stdout.write(JSON.stringify(await shelf.catchUp({ mode: request.mode ?? 'apply' })));
+`,
   );
   const preload = join(root, "preload.mjs");
   await writeFile(preload, preloadSource);
@@ -210,7 +193,7 @@ export async function compileShelfInterposer(
   return binary;
 }
 
-const preloadSource = String.raw`
+const preloadSource = `
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import cp from 'node:child_process';
@@ -250,7 +233,7 @@ fsp.open=async(path,...args)=>{
 };
 const realSpawn=cp.spawn.bind(cp);
 cp.spawn=(binary,args,options)=>{
- if(String(binary).endsWith('/shelf-native')&&process.env.SHELF_TEST_INTERPOSER){
+ if(String(binary).endsWith('/native-rename')&&process.env.SHELF_TEST_INTERPOSER){
   options={...options,env:{...(options?.env??process.env),[process.platform==='darwin'?'DYLD_INSERT_LIBRARIES':'LD_PRELOAD']:process.env.SHELF_TEST_INTERPOSER}};
  }
  const child=realSpawn(binary,args,options);
@@ -280,7 +263,7 @@ cp.spawn=(binary,args,options)=>{
 syncBuiltinESMExports();
 `;
 
-const interposerSource = String.raw`
+const interposerSource = `
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <fcntl.h>

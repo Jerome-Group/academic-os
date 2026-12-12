@@ -1,21 +1,8 @@
 # Curation Procedure
 
-For a Module with `00 Module Admin/01 Module Records.json`, read the exact selected
-records through `migration read-records --root <module-root> --json`. For Definition,
-ordered Source Map or Textbook changes, prepare a canonical JSON record envelope in
-private scratch. Use `module records preview` then `module records apply` with the same
-`--config`, `--semester`, `--module`, `--role`, `--candidate`,
-`--expected-selector-sha256` and `--candidate-sha256`. Proceed only for an Owner-authorized
-content change. Preserve other roles; Textbook append keeps every existing extraction in
-order. Keep retained YAML and immutable history. Task records use the provider-aware Task
-writer. When no record selector exists, follow the legacy YAML steps below.
-
-Everything an importer has left for MODULE_CODE, decided and recorded. One pass walks each importer
-root in full, gives every item it finds a line in `00 Module Admin/20 Curation Register.jsonl`, and
-copies out the files that belong in the module's own directories under their curated names.
-
-One procedure, whatever invoked it: an unattended morning pass and an ad-hoc "curate" run the same
-steps against the same register. The Owner being present changes one thing, said where it applies.
+Walk the importer roots declared in `00 Module Admin/10 Module Definition.json`. Copy
+attachments into MODULE_CODE where precedent applies and append decisions to
+`00 Module Admin/20 Curation Register.jsonl`.
 
 Read `docs/00 Structure and Naming.md` first. Destinations and curated names are its rules; this
 procedure decides which of them an item gets.
@@ -120,7 +107,7 @@ against the source it names, whether or not anything arrived. A copy differing f
 has re-issued — its source still hashes to what the line recorded, and the copy was annotated,
 graded or edited after it was placed — is a fact about the module's own material rather than a
 question about what to curate. Report it with both digests and leave the source and the copy
-where they are. It takes no line, because the `curated` decision that placed the copy still stands. The morning run
+where they are. It takes no line, because the `curated` decision that placed the copy still stands. The next pass
 reports it in `noted`; a session with the Owner present says it and moves past. The update arrival
 above is the other case, and that one parks. The walk is over `curated` lines: a `rederived` line
 closed its item and named what the work produced, so it owes no comparison and reports no
@@ -133,7 +120,7 @@ mirror and the item is closed. That line says that and only that. Whatever the i
 stays exactly where it is, and a `withdrawn` line supersedes nothing, so the line that placed the
 copy remains the record of where the item went. A withdrawn item is settled for every later pass, so
 a pass that still finds nothing leaves it alone — which is how a source that is never coming back
-stops being reported every morning.
+stops being reported on each pass.
 
 **Withdraw only from a walk that completed.** Every importer root the Module Definition declares was
 read end to end, or there is no withdrawal to write. A root that would not read, or an importer that
@@ -270,5 +257,4 @@ parked item is left exactly as it is — nothing copied, nothing renamed — wit
 line whose evidence names what was ambiguous about it.
 
 Open `requires-decision` items are the first thing the next pass presents: in the session when the
-Owner is present, in the run's report when not. One odd file is a question waiting, and the morning
-around it is still curated.
+Owner is present, in the run's report when not. Continue other items.

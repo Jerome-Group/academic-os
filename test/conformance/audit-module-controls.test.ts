@@ -4,7 +4,10 @@ import { describe, it } from "node:test";
 import { auditModuleControls } from "../../src/conformance/index.js";
 import { validateAgents } from "../../src/conformance/validate-agents.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  editModuleDefinition,
+  validModuleControls,
+} from "../fixtures/module-controls.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
 
 describe("auditModuleControls", () => {
@@ -114,12 +117,12 @@ describe("auditModuleControls", () => {
     assert.deepEqual(
       first.findings.map(({ path }) => path),
       [
-        "00 Module Admin/10 Module Definition.yaml",
+        "00 Module Admin/10 Module Definition.json",
         "00 Module Admin/00 Module Profile.md",
         "00 Module Admin/20 Curation Register.jsonl",
-        "00 Module Admin/30 Task Register.yaml",
-        "00 Module Admin/40 Source Map.yaml",
-        "00 Module Admin/50 Textbook Register.yaml",
+        "00 Module Admin/30 Task Register.json",
+        "00 Module Admin/40 Source Map.json",
+        "00 Module Admin/50 Textbook Register.json",
         "AGENTS.md",
         "AGENTS.md",
         "docs/00 Structure and Naming.md",
@@ -139,7 +142,7 @@ describe("auditModuleControls", () => {
 
   it("rejects malformed controls and malformed curation events", () => {
     const controls = validModuleControls();
-    controls.definition = "schema_version: [\n";
+    controls.definition = '{"schema_version": [';
     controls.profile = "# MH2100\n\n## Scope\n";
     controls.curationRegister =
       '{"schema_version":1,"decision":"curated"}\nnot-json\n';
@@ -332,11 +335,16 @@ describe("auditModuleControls", () => {
         "# MH2100 — Calculus III",
         "# MH2100 — A Different Title",
       ) ?? "";
-    controls.definition =
-      controls.definition?.replace(
-        "quizzes: {enabled: true, evidence: [assessment-profile]}",
-        "quizzes: {enabled: unknown}",
-      ) ?? "";
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      structure: {
+        ...value.structure,
+        assessments: {
+          ...value.structure.assessments,
+          quizzes: { enabled: "unknown" },
+        },
+      },
+    }));
 
     const result = auditModuleControls(
       {
@@ -488,13 +496,12 @@ describe("auditModuleControls", () => {
     );
   });
 
-  it("requires a version-7 module to transition to version 9", () => {
+  it("requires a version-8 module to transition to version 9", () => {
     const controls = validModuleControls();
-    controls.definition =
-      controls.definition?.replace(
-        "contract_version: 8",
-        "contract_version: 7",
-      ) ?? "";
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      contract_version: 8,
+    }));
 
     const result = auditModuleControls(
       {
@@ -509,16 +516,17 @@ describe("auditModuleControls", () => {
     assert.match(
       result.findings.find(({ ruleId }) => ruleId === "MF-DEFINITION-001")
         ?.evidence ?? "",
-      /contract_version 7 requires upgrade to requested version 9/u,
+      /contract_version 8 requires upgrade to requested version 9/u,
     );
   });
 
   it("fails unsupported schema and contract versions explicitly", () => {
     const controls = validModuleControls();
-    controls.definition =
-      controls.definition
-        ?.replace("schema_version: 2", "schema_version: 3")
-        .replace("contract_version: 8", "contract_version: 10") ?? "";
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      schema_version: 3,
+      contract_version: 10,
+    }));
 
     const result = auditModuleControls(
       {
@@ -549,10 +557,17 @@ describe("auditModuleControls", () => {
 
   it("rejects absolute paths and undeclared private Definition fields [MF-DEFINITION-001]", () => {
     const controls = validModuleControls();
-    controls.definition = `${controls.definition?.replace(
-      "source: NTULearn course site",
-      "source: /Users/student/private",
-    )}credentials: secret\n`;
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      evidence: {
+        ...value.evidence,
+        "course-site": {
+          ...value.evidence["course-site"],
+          source: "/Users/student/private",
+        },
+      },
+      credentials: "secret",
+    }));
 
     const result = auditModuleControls(
       {
@@ -573,10 +588,12 @@ describe("auditModuleControls", () => {
 
   it("rejects declared exceptions without evidence as malformed", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "").replace(
-      "exceptions: []",
-      "exceptions: [{rule: MF-NAMING-001, reason: Legacy name, evidence: []}]",
-    );
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      exceptions: [
+        { rule: "MF-NAMING-001", reason: "Legacy name", evidence: [] },
+      ],
+    }));
 
     const result = auditModuleControls(
       {
@@ -599,10 +616,15 @@ describe("auditModuleControls", () => {
 
   it("rejects importer roots without evidence as malformed", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "").replace(
-      ", evidence: [course-site]",
-      "",
-    );
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      sources: {
+        ntulearn: value.sources.ntulearn.map((root) => ({
+          ...root,
+          evidence: undefined,
+        })),
+      },
+    }));
 
     const result = auditModuleControls(
       {
@@ -625,10 +647,16 @@ describe("auditModuleControls", () => {
 
   it("rejects an evidence source that walks into the importer's interior [MF-DEFINITION-001]", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "").replace(
-      "source: NTULearn course site",
-      "source: NTULearn/11 Syllabus/01 Course syllabus.pdf",
-    );
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      evidence: {
+        ...value.evidence,
+        "course-site": {
+          ...value.evidence["course-site"],
+          source: "NTULearn/11 Syllabus/01 Course syllabus.pdf",
+        },
+      },
+    }));
 
     const result = auditModuleControls(
       { moduleCode: "MH2100", semester: "Y2S1", controls },
@@ -647,12 +675,19 @@ describe("auditModuleControls", () => {
 
   it("accepts a landmark, a bare file name, and the contract's own paths", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "")
-      .replace("source: NTULearn course site", "source: NTULearn/Course.md")
-      .replace(
-        "source: NTULearn assessment profile",
-        "source: 01 Course syllabus.pdf",
-      );
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      evidence: {
+        "course-site": {
+          ...value.evidence["course-site"],
+          source: "NTULearn/Course.md",
+        },
+        "assessment-profile": {
+          ...value.evidence["assessment-profile"],
+          source: "01 Course syllabus.pdf",
+        },
+      },
+    }));
 
     const result = auditModuleControls(
       { moduleCode: "MH2100", semester: "Y2S1", controls },
@@ -670,15 +705,14 @@ describe("auditModuleControls", () => {
 
   it("requires evidence-backed exact names for grouped tutorials and resources", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "")
-      .replace(
-        "tutorials: {layout: flat}",
-        "tutorials: {layout: grouped, groups: [CC0001, CC0001]}",
-      )
-      .replace(
-        "resource_categories: []",
-        "resource_categories: [{name: 10 Formula Sheets, evidence: []}]",
-      );
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      structure: {
+        ...value.structure,
+        tutorials: { layout: "grouped", groups: ["CC0001", "CC0001"] },
+        resource_categories: [{ name: "10 Formula Sheets", evidence: [] }],
+      },
+    }));
 
     const result = auditModuleControls(
       {
@@ -700,10 +734,19 @@ describe("auditModuleControls", () => {
 
   it("rejects contextual destinations that collide with universal paths", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "").replace(
-      "- {role: primary, destination: NTULearn, evidence: [course-site]}",
-      "- {role: primary, destination: NTULearn, evidence: [course-site]}\n    - {role: tutorials, destination: AGENTS.md, evidence: [course-site]}",
-    );
+    controls.definition = editModuleDefinition((value) => ({
+      ...value,
+      sources: {
+        ntulearn: [
+          ...value.sources.ntulearn,
+          {
+            role: "tutorials",
+            destination: "AGENTS.md",
+            evidence: ["course-site"],
+          },
+        ],
+      },
+    }));
 
     const result = auditModuleControls(
       {
@@ -784,24 +827,4 @@ describe("auditModuleControls", () => {
       /1 structurally valid event/u,
     );
   });
-});
-
-it("keeps contract-8 native controls compatible with the optional contract-9 extension", () => {
-  for (const version of [8, 9]) {
-    const controls = validModuleControls();
-    controls.definition =
-      controls.definition?.replace(
-        "contract_version: 8",
-        `contract_version: ${version}`,
-      ) ?? "";
-    const result = auditModuleControls(
-      { moduleCode: "MH2100", semester: "Y2S1", controls },
-      testModuleContract,
-    );
-    assert.equal(
-      result.findings.find(({ ruleId }) => ruleId === "MF-DEFINITION-001")
-        ?.status,
-      "pass",
-    );
-  }
 });

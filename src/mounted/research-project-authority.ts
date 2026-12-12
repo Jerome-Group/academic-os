@@ -18,9 +18,9 @@ export interface ResearchProjectAuthority {
   definitionSha256: string | undefined;
 }
 
-export async function readResearchProjectAuthority(
+export async function researchProjectFormat(
   projectRoot: string,
-): Promise<ResearchProjectAuthority> {
+): Promise<ResearchProjectRecordFormat> {
   const admin = await optionalMetadata(join(projectRoot, "00 Project Admin"));
   if (admin !== undefined && !admin.isDirectory()) {
     throw new OperationalError(
@@ -31,7 +31,12 @@ export async function readResearchProjectAuthority(
   const canonical = await optionalMetadata(
     join(projectRoot, researchProjectJsonControlPaths.definition),
   );
-  const kind = canonical === undefined ? "legacy-yaml" : "json";
+  return canonical === undefined ? "legacy-yaml" : "json";
+}
+export async function readResearchProjectAuthority(
+  projectRoot: string,
+): Promise<ResearchProjectAuthority> {
+  const kind = await researchProjectFormat(projectRoot);
   const paths = researchProjectPaths(kind);
   const definitionSource = await readResearchProjectControl(
     projectRoot,

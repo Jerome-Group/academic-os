@@ -1,25 +1,15 @@
 # MODULE_CODE
 
-Use `pstack:poteto-mode` for planning, implementation, review and verification.
-Define the academic outcome and how to check it. Take the smallest reversible step.
-Own routine decisions. Ask the Owner about academic judgment, original work,
-material risk or an unresolved choice that changes the result.
+Use `pstack:poteto-mode`. Define the academic result and its check. Ask the Owner about
+academic judgment, original work and material risk.
 
 ## Start here
 
-Read `00 Module Admin/00 Module Profile.md` for local terms, placement rules and
-sources. Before creating, moving or naming files, read `docs/00 Structure and Naming.md`.
+Read `00 Module Admin/00 Module Profile.md` for local rules and sources. Before creating,
+moving or naming files, read `docs/00 Structure and Naming.md`.
 
-Use the selected records for this Module. Stop on conflicting authorities, a missing
-required role or a digest mismatch.
-
-- With `00 Module Admin/00 Module.json`, run `academic-os module inspect --root . --json`.
-  Follow the validated generation and its selected Terms and Decisions when present.
-- With `00 Module Admin/01 Module Records.json`, use `/learn`'s installed Source Map reader
-  for Teaching and `academic-os migration read-records --root . --json` for other reads.
-  For authorized Definition, Source Map or Textbook Register edits, preview then apply
-  through `academic-os module records` using identical selector and candidate digests.
-- Without either selector, use the legacy paths in the structure guide.
+Read the four JSON controls at the paths in the structure guide. For Teaching, use the
+installed `/learn` reader for `00 Module Admin/40 Source Map.json`.
 
 ## Routes
 
@@ -35,7 +25,7 @@ required role or a digest mismatch.
 - **Assessments** — Place graded artifacts in `30 Assessments/`. For worked solutions and
   past papers, follow `docs/20 Teaching Procedure.md`.
 - **Projects/Labs** — Use the declared workspaces under `40 Projects and Labs/`.
-- **Maintenance** — Check `docs/00 Structure and Naming.md` and the Profile before repair.
+- **Maintenance** — Use `docs/00 Structure and Naming.md` to check structure and placement.
 
 ### Tasks protocol
 
@@ -56,10 +46,9 @@ outside the contract. Only the Owner can confirm understanding or authorship.
 
 ## Verify the result
 
-Use `academic-os capabilities index --action "<action id>" --json` for prerequisites
-and evidence. Reread the changed record or artifact. Match the Module, path or provider
-ID and intended result. Check rendered pages against the source. Report what passed
-and what still needs evidence.
+Validate record edits with `academic-os module inspect --root <module> --json` and compare the
+returned digests to the intended files. Verify the changed artifact or provider ID. Check
+rendered pages against their sources and name unresolved results.
 
 ## Module-specific instructions
 

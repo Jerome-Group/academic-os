@@ -4,6 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
+import { taskRegisterPath } from "../../src/contract/task-register.js";
+import {
+  seededTaskRegister,
+  writeTaskModuleDefinition,
+} from "../fixtures/task-register.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
@@ -62,10 +67,10 @@ describe("academic-os tasks provision", () => {
     assert.equal(report.list.action, "created");
     assert.equal(report.list.listId, "created-1");
     assert.equal(report.register, "written");
-    assert.equal(
-      await readRegisterText(fixture),
-      "list_id: created-1\ntasks: []\n",
-    );
+    assert.deepEqual(JSON.parse(await readRegisterText(fixture)), {
+      list_id: "created-1",
+      tasks: [],
+    });
 
     const provider = await readProvider(fixture);
     const created = provider.requests.filter(({ method }) => method === "POST");
@@ -117,10 +122,10 @@ describe("academic-os tasks provision", () => {
     const report = JSON.parse(result.stdout);
     assert.equal(report.list.action, "adopted");
     assert.equal(report.list.listId, "module-list");
-    assert.equal(
-      await readRegisterText(fixture),
-      "list_id: module-list\ntasks: []\n",
-    );
+    assert.deepEqual(JSON.parse(await readRegisterText(fixture)), {
+      list_id: "module-list",
+      tasks: [],
+    });
     assert.ok(
       (await readProvider(fixture)).requests.every(
         ({ method }) => method === "GET",
@@ -133,16 +138,17 @@ describe("academic-os tasks provision", () => {
     const provider = await readProvider(fixture);
     provider.lists = [{ id: "module-list", title: "MH2100" }];
     await writeProvider(fixture, provider);
-    const existing = [
-      "list_id: module-list",
-      "tasks:",
-      "  - title: Read the notes",
-      "    do_date: 2026-08-21",
-      "    status: open",
-      "    provenance:",
-      "      assessment: Midterm",
-      "",
-    ].join("\n");
+    const existing = JSON.stringify({
+      list_id: "module-list",
+      tasks: [
+        {
+          title: "Read the notes",
+          do_date: "2026-08-21",
+          status: "open",
+          provenance: { assessment: "Midterm" },
+        },
+      ],
+    });
     await writeFile(fixture.registerPath, existing);
 
     const result = await runTasksProvision(fixture, "--apply", "--json");
@@ -161,7 +167,7 @@ describe("academic-os tasks provision", () => {
     const provider = await readProvider(fixture);
     provider.lists = [{ id: "module-list", title: "MH2100" }];
     await writeProvider(fixture, provider);
-    const seeded = "# Seeded before the list existed.\ntasks: []\n";
+    const seeded = seededTaskRegister;
     await writeFile(fixture.registerPath, seeded);
 
     const preview = await runTasksProvision(fixture, "--json");
@@ -177,10 +183,10 @@ describe("academic-os tasks provision", () => {
     assert.equal(report.list.action, "adopted");
     assert.equal(report.list.listId, "module-list");
     assert.equal(report.register, "written");
-    assert.equal(
-      await readRegisterText(fixture),
-      "# Seeded before the list existed.\ntasks: []\nlist_id: module-list\n",
-    );
+    assert.deepEqual(JSON.parse(await readRegisterText(fixture)), {
+      list_id: "module-list",
+      tasks: [],
+    });
   });
 
   it("refuses a duplicated title and a register whose list Google no longer has", async () => {
@@ -200,15 +206,18 @@ describe("academic-os tasks provision", () => {
     assert.equal(duplicatedReport.error.code, "ambiguous-target");
     assert.equal(await readRegisterOrUndefined(fixture), undefined);
 
-    await writeFile(fixture.registerPath, "list_id: retired-list\ntasks: []\n");
+    await writeFile(
+      fixture.registerPath,
+      '{"list_id":"retired-list","tasks":[]}\n',
+    );
     const retired = await runTasksProvision(fixture, "--apply", "--json");
 
     assert.equal(retired.exitCode, 2, JSON.stringify(retired));
     assert.equal(JSON.parse(retired.stdout).error.code, "missing-target");
-    assert.equal(
-      await readRegisterText(fixture),
-      "list_id: retired-list\ntasks: []\n",
-    );
+    assert.deepEqual(JSON.parse(await readRegisterText(fixture)), {
+      list_id: "retired-list",
+      tasks: [],
+    });
   });
 });
 
@@ -230,6 +239,7 @@ async function setupFixture(): Promise<TasksFixture> {
     mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true }),
     mkdir(stateRoot),
   ]);
+  await writeTaskModuleDefinition(moduleRoot, "MH2100");
   const configPath = join(root, "academic-os.config.json");
   const readCredential = join(root, "tasks-read.credentials.json");
   const writeCredential = join(root, "tasks-write.credentials.json");
@@ -260,7 +270,7 @@ async function setupFixture(): Promise<TasksFixture> {
     configPath,
     providerPath,
     readCredential,
-    registerPath: join(moduleRoot, "00 Module Admin", "30 Task Register.yaml"),
+    registerPath: join(moduleRoot, taskRegisterPath),
     writeCredential,
   };
 }

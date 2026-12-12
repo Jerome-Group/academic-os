@@ -1,4 +1,4 @@
-import { Document, isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { type Document, isMap, isScalar, isSeq, parseDocument } from "yaml";
 
 import { OperationalError } from "../operational-error.js";
 import { readShelfFile } from "./shelf-file-observation.js";

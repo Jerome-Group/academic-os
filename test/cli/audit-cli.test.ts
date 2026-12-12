@@ -19,6 +19,7 @@ import type { ObservationComparison } from "../../src/observation/index.js";
 import type { HistoryDiagnostic } from "../../src/mounted/types.js";
 import {
   moduleControlContents,
+  editModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
@@ -150,11 +151,20 @@ describe("academic-os audit", () => {
     const controls = validModuleControls();
     await mkdir(join(moduleRoot, "ProviderMirror"));
     await writeFile(
-      join(moduleRoot, "00 Module Admin/10 Module Definition.yaml"),
-      (controls.definition ?? "").replace(
-        "    - {role: primary, destination: NTULearn, evidence: [course-site]}",
-        "    - {role: primary, destination: NTULearn, evidence: [course-site]}\n    - {role: supplementary, destination: ProviderMirror, evidence: [course-site]}",
-      ),
+      join(moduleRoot, "00 Module Admin/10 Module Definition.json"),
+      editModuleDefinition((value) => ({
+        ...value,
+        sources: {
+          ntulearn: [
+            ...value.sources.ntulearn,
+            {
+              role: "supplementary",
+              destination: "ProviderMirror",
+              evidence: ["course-site"],
+            },
+          ],
+        },
+      })),
     );
     for (const root of ["NTULearn", "ProviderMirror"]) {
       for (const { citation, status } of [
@@ -265,13 +275,13 @@ describe("academic-os audit", () => {
     const definitionPath = join(
       moduleRoot,
       "00 Module Admin",
-      "10 Module Definition.yaml",
+      "10 Module Definition.json",
     );
     await writeFile(
       definitionPath,
       (validModuleControls().definition ?? "").replace(
-        "schema_version: 2",
-        "schema_version: 3",
+        '"schema_version": 2',
+        '"schema_version": 3',
       ),
     );
     const futureControl = await runCli(
@@ -439,7 +449,7 @@ describe("academic-os audit", () => {
     assert.deepEqual(firstReport.observation, {
       schemaVersion: 1,
       ruleSetVersion: 2,
-      contractVersion: 8,
+      contractVersion: 9,
       reportProvenance: {
         producer: "@jerome-group/academic-os",
         producerVersion: "0.1.0",
@@ -519,13 +529,13 @@ describe("academic-os audit", () => {
     const definitionPath = join(
       moduleRoot,
       "00 Module Admin",
-      "10 Module Definition.yaml",
+      "10 Module Definition.json",
     );
     await writeFile(
       definitionPath,
       (validModuleControls().definition ?? "").replace(
-        "contract_version: 8",
-        "contract_version: 7",
+        '"contract_version": 9',
+        '"contract_version": 7',
       ),
     );
     const changedContract = await runCli(
@@ -537,7 +547,7 @@ describe("academic-os audit", () => {
     const changedReport = JSON.parse(changedContract.stdout) as JsonReport;
     assert.equal(changedReport.comparison.basis, "contract-version-changed");
     assert.deepEqual(changedReport.comparison.contractChange, {
-      from: 8,
+      from: 9,
       to: 7,
     });
     assert.deepEqual(changedReport.comparison.new, []);

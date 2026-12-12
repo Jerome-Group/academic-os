@@ -1,4 +1,4 @@
-export const taskRegisterPath = "00 Module Admin/30 Task Register.yaml";
+export const taskRegisterPath = "00 Module Admin/30 Task Register.json";
 
 export const taskStatuses = ["open", "completed", "cancelled"] as const;
 

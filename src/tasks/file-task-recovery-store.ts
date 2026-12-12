@@ -6,11 +6,18 @@ import {
   open,
   readdir,
   realpath,
-  rename,
   unlink,
 } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
-import { writeFileAtomically } from "../write-file-atomically.js";
+import {
+  hasCode,
+  maximumFileBytes,
+  publish,
+  readPrivateFile,
+  readPullHint,
+  requireDirectory,
+  syncDirectory,
+} from "./task-recovery-files.js";
 import { sha256 } from "../checksum.js";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import {
@@ -39,7 +46,6 @@ const defaultRetention: TaskRecoveryRetention = {
   maxAgeDays: 90,
   maxBytes: 64 * 1024 * 1024,
 };
-const maximumFileBytes = 64 * 1024 * 1024;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const snapshotPattern = /^([0-9a-f-]+)\.json$/u;
@@ -158,15 +164,11 @@ export function createFileTaskRecoveryStore(input: {
           history && captured.reason === "refresh"
             ? await history.revision()
             : undefined;
-        const hintPath = join(
-          input.stateRoot,
-          `task-pull-${sha256(canonical([captured.target.kind, captured.target.key]))}.hint`,
-        );
         const hint =
           revision === undefined
-            ? ""
-            : await readPrivateFile(hintPath, 128).catch(() => "");
-        const previousSnapshotId = hint.split(" ")[0];
+            ? undefined
+            : await readPullHint(input.stateRoot, captured.target, revision);
+        const previousSnapshotId = hint?.snapshotId;
         const prior =
           previousSnapshotId && uuidPattern.test(previousSnapshotId)
             ? await readSnapshot(directory, previousSnapshotId).catch(
@@ -185,12 +187,10 @@ export function createFileTaskRecoveryStore(input: {
           withinAge(prior.snapshot, capturedAt, retention.maxAgeDays)
             ? prior
             : undefined;
-        const stamp = (id: string, digest: string) =>
-          `${id} ${sha256(canonical([id, digest, revision]))}`;
         if (history) {
           const saved =
             reusable &&
-            hint === stamp(reusable.snapshot.snapshotId, reusable.contentDigest)
+            hint?.matches(reusable.snapshot.snapshotId, reusable.contentDigest)
               ? reusable.snapshot.sources
               : undefined;
           snapshot.sources = (saved ?? (await history.read())).map(
@@ -203,76 +203,12 @@ export function createFileTaskRecoveryStore(input: {
             );
         }
         const digest = contentDigest(snapshot);
-        const remember = async (selected: TaskRecoverySnapshot) => {
-          const next = stamp(selected.snapshotId, digest);
-          if (revision !== undefined && hint !== next)
-            await writeFileAtomically(hintPath, next, 0o600).catch(
-              () => undefined,
-            );
-          return structuredClone(selected);
-        };
-        if (reusable?.contentDigest === digest)
-          return remember(reusable.snapshot);
-        let inventory = await readInventory(directory);
-        const cutoff =
-          Date.parse(capturedAt) - retention.maxAgeDays * 86_400_000;
-        const duplicate = inventory.snapshots.find(
-          (item) =>
-            item.contentDigest === digest &&
-            item.snapshot.capturedAt <= capturedAt &&
-            Date.parse(item.snapshot.capturedAt) >= cutoff,
-        );
-        const selected = duplicate?.snapshot ?? snapshot;
-        const bytes = snapshotBytes(selected);
-        const candidate = {
-          snapshot: selected,
-          bytes: Buffer.byteLength(bytes),
-          contentDigest: digest,
-        };
-        const plannedInventory = (): RecoveryInventory => ({
-          ...inventory,
-          snapshots: duplicate
-            ? inventory.snapshots
-            : [...inventory.snapshots, candidate],
-        });
-        let obsolete = retentionPlan(
-          plannedInventory(),
-          retention,
-          capturedAt,
-          selected.snapshotId,
-        );
-        if (
-          inventory.snapshots.length + inventory.temporaryCount >
-            retention.maxSnapshots ||
-          inventory.auxiliaryBytes +
-            inventory.snapshots.reduce((total, item) => total + item.bytes, 0) >
-            retention.maxBytes
-        ) {
-          const interruptedPruning = retentionPlan(
-            inventory,
-            retention,
-            capturedAt,
-            selected.snapshotId,
-          );
-          await pruneSnapshots(directory, interruptedPruning);
-          inventory = await readInventory(directory);
-          obsolete = retentionPlan(
-            plannedInventory(),
-            retention,
-            capturedAt,
-            selected.snapshotId,
-          );
-        }
-        if (!duplicate) {
-          await publish(directory, `${selected.snapshotId}.json`, bytes);
-          const verified = await readSnapshot(directory, selected.snapshotId);
-          if (canonical(verified.snapshot) !== canonical(selected))
-            throw new Error(
-              "Task recovery publication failed readback verification.",
-            );
-        }
-        await pruneSnapshots(directory, obsolete);
-        return remember(selected);
+        const selected =
+          reusable?.contentDigest === digest
+            ? reusable.snapshot
+            : await storeSnapshot(directory, snapshot, digest, retention);
+        await hint?.remember(selected.snapshotId, digest);
+        return structuredClone(selected);
       });
     },
     async read(snapshotId) {
@@ -395,43 +331,72 @@ export function createFileTaskRecoveryStore(input: {
   return store;
 }
 
-async function requireDirectory(path: string): Promise<void> {
-  const info = await lstat(path);
-  if (
-    !info.isDirectory() ||
-    info.isSymbolicLink() ||
-    info.uid !== process.getuid?.() ||
-    (info.mode & 0o7777) !== 0o700
-  )
-    throw new Error(
-      "Task recovery needs private ordinary directories owned by the current user.",
-    );
-}
-
-async function readPrivateFile(
-  path: string,
-  limit = maximumFileBytes,
-): Promise<string> {
-  const file = await open(
-    path,
-    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+async function storeSnapshot(
+  directory: string,
+  snapshot: TaskRecoverySnapshot,
+  digest: string,
+  retention: TaskRecoveryRetention,
+) {
+  const { capturedAt } = snapshot;
+  let inventory = await readInventory(directory);
+  const cutoff = Date.parse(capturedAt) - retention.maxAgeDays * 86_400_000;
+  const duplicate = inventory.snapshots.find(
+    (item) =>
+      item.contentDigest === digest &&
+      item.snapshot.capturedAt <= capturedAt &&
+      Date.parse(item.snapshot.capturedAt) >= cutoff,
   );
-  try {
-    const info = await file.stat();
-    if (
-      !info.isFile() ||
-      info.nlink !== 1 ||
-      info.uid !== process.getuid?.() ||
-      (info.mode & 0o7777) !== 0o600 ||
-      info.size > limit
-    )
-      throw new Error("Unsafe or oversized Task recovery file.");
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      await file.readFile(),
+  const selected = duplicate?.snapshot ?? snapshot;
+  const bytes = snapshotBytes(selected);
+  const candidate = {
+    snapshot: selected,
+    bytes: Buffer.byteLength(bytes),
+    contentDigest: digest,
+  };
+  const plannedInventory = (): RecoveryInventory => ({
+    ...inventory,
+    snapshots: duplicate
+      ? inventory.snapshots
+      : [...inventory.snapshots, candidate],
+  });
+  let obsolete = retentionPlan(
+    plannedInventory(),
+    retention,
+    capturedAt,
+    selected.snapshotId,
+  );
+  if (
+    inventory.snapshots.length + inventory.temporaryCount >
+      retention.maxSnapshots ||
+    inventory.auxiliaryBytes +
+      inventory.snapshots.reduce((total, item) => total + item.bytes, 0) >
+      retention.maxBytes
+  ) {
+    const interruptedPruning = retentionPlan(
+      inventory,
+      retention,
+      capturedAt,
+      selected.snapshotId,
     );
-  } finally {
-    await file.close();
+    await pruneSnapshots(directory, interruptedPruning);
+    inventory = await readInventory(directory);
+    obsolete = retentionPlan(
+      plannedInventory(),
+      retention,
+      capturedAt,
+      selected.snapshotId,
+    );
   }
+  if (!duplicate) {
+    await publish(directory, `${selected.snapshotId}.json`, bytes);
+    const verified = await readSnapshot(directory, selected.snapshotId);
+    if (canonical(verified.snapshot) !== canonical(selected))
+      throw new Error(
+        "Task recovery publication failed readback verification.",
+      );
+  }
+  await pruneSnapshots(directory, obsolete);
+  return selected;
 }
 
 async function readSnapshot(
@@ -674,53 +639,6 @@ async function pruneSnapshots(
     await unlink(join(directory, `${item.snapshot.snapshotId}.json`));
   }
   if (obsolete.length > 0) await syncDirectory(directory);
-}
-
-async function publish(
-  directory: string,
-  name: string,
-  bytes: string,
-): Promise<void> {
-  if (Buffer.byteLength(bytes) > maximumFileBytes)
-    throw new Error(
-      "Task recovery snapshot exceeds its private storage limit.",
-    );
-  const temporary = join(directory, `.capture-${randomUUID()}.tmp`);
-  const file = await open(temporary, "wx", 0o600);
-  try {
-    await file.writeFile(bytes, "utf8");
-    await file.sync();
-  } finally {
-    await file.close();
-  }
-  try {
-    const destination = join(directory, name);
-    try {
-      await lstat(destination);
-      throw new Error("An immutable Task recovery publication already exists.");
-    } catch (error) {
-      if (!hasCode(error, "ENOENT")) throw error;
-    }
-    await rename(temporary, destination);
-    await syncDirectory(directory);
-    if ((await readPrivateFile(destination)) !== bytes)
-      throw new Error(
-        "Task recovery publication failed readback verification.",
-      );
-  } finally {
-    await unlink(temporary).catch((error: unknown) => {
-      if (!hasCode(error, "ENOENT")) throw error;
-    });
-  }
-}
-
-async function syncDirectory(path: string): Promise<void> {
-  const directory = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
-  try {
-    await directory.sync();
-  } finally {
-    await directory.close();
-  }
 }
 
 function projectCapture(value: unknown): TaskRecoveryCapture & {
@@ -1002,7 +920,4 @@ function sameTarget(
   right: Pick<TaskTargetIdentity, "kind" | "key">,
 ): boolean {
   return left.kind === right.kind && left.key === right.key;
-}
-function hasCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

@@ -12,7 +12,7 @@
     "src/tasks/configured-task-recovery.ts": "d426ded8fc177eba78d446e5d7459d003301582b3c92b49bf797a9a12a5114a4",
     "src/tasks/configured-task-targets.ts": "e7e3356f283ec8cf02dbf3b911a50f733a5d10c9fad596bacfebb180277bdfdb",
     "src/tasks/deferred-task-register-store.ts": "6fa2c33a08bc19ac0beee45e8b30d1ac195a216a5e38030d983a79445dbf24be",
-    "src/tasks/file-task-recovery-store.ts": "eaaa4fbbe88cf13980438fd0130ecc029b76f57e5dff4d5bc457bfa6f4b22777",
+    "src/tasks/file-task-recovery-store.ts": "64f3c5a3b6654d3bec2cc835602bf930f54d7db8f31925262e69231280098369",
     "src/tasks/google-tasks-client.ts": "50ec2c440100b6e1ef50a462fe11fb46ac5cd2def6ec846d7dc5122c2b0a75c5",
     "src/tasks/json-task-register-store.ts": "91af30e4e75fa9d0a44f2b1da045038d8457e0aa24227f1abbfe17339dc25b54",
     "src/tasks/legacy-research-task-register-store.ts": "b2679bb381bafddb43c02ce1bd26e74ec9af96637a7bb1a0621b2deb1475edeb",
@@ -39,7 +39,8 @@
     "test/cli/tasks-refresh-cli.test.ts": "525c112b32f51b1219b3d93385000076ea58e9fe9817c07de637cac61d51b864",
     "test/tasks/file-task-recovery-store.test.ts": "a60a9bf7194937cf66561f965ef281f884737af88eb86edc03da81777092e2e9",
     "src/write-file-atomically.ts": "173489f0c151b34e0f6df90f13f2c0c8e473e517a35618507252612f69fcd61e",
-    "test/tasks/task-operation-journal-file.test.ts": "873214c4aaf1a2a29a5ecf76f03c6c64cf506374b356bcf2577f166fe4aa3f17"
+    "test/tasks/task-operation-journal-file.test.ts": "873214c4aaf1a2a29a5ecf76f03c6c64cf506374b356bcf2577f166fe4aa3f17",
+    "src/tasks/task-recovery-files.ts": "975158ef51b8793bec9f3e51312c678de899aba807dddb9e0a25314e13d82cc6"
   },
   "sourceBlobs": {
     "scripts/repository-runtime-controls.test.mjs": "67a5bea507f03abf2f27e598ee8e6464c9a5d3e4",

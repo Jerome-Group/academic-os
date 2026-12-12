@@ -933,10 +933,8 @@ node dist/src/cli.js pinned refresh --config academic-os.config.json \
   --research-project example-project
 ```
 
-That previews only the shared router, procedures and blank Markdown templates. It leaves project
-context, registers, meeting prose, records, mathematics, preferences and locally adapted LaTeX
-unchanged. Inactive projects permit preview only. Add `--apply` for an active project only after
-reviewing every difference.
+Only the shared router, procedures and blank Markdown templates can change. Inactive projects
+permit preview only. Review every difference before applying to an active project.
 
 ```bash
 node dist/src/cli.js pinned refresh --config academic-os.config.json
@@ -961,6 +959,18 @@ Follow the [mounted-write procedure](agents/safe-drive-testing.md#prove-a-mounte
 An unresolved target blocks the full apply. For a `partially-rewritten` run, read the exact
 completed writes in `stateRoot/journals/pinned-documents/<run>.jsonl` and retain the verified
 originals under `stateRoot/backups/pinned-documents/<run>/`.
+
+### Existing Module and Research folders
+
+Pinned refresh leaves retired instructions in place. Before replacing shared files, back up the
+originals, local instructions and directory metadata outside Drive. Verify the backup independently.
+Keep current local rules and evidence in the Profile, subject terms in the glossary and preferences
+in the local teaching overlay or Research preferences. Preserve historical records unchanged.
+
+After refresh, verify the replacements on the mount and in Drive. Recheck the exact bytes and
+directory listing before moving retired paths reported by `MF-AGENTS-002` or `RP-AGENTS-002`
+to private recovery. Stop on any unexpected entry or edit. Read back the recovery copy, check
+absence on both sides, then rerun `audit` and the scoped refresh preview.
 
 ## Curation register identity
 

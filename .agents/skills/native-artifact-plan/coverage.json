@@ -73,7 +73,7 @@
     ".agents/skills/native-artifact-plan/historical-preferences-ignore-closing.cfg": "723807170c25b4fa9125a004d5b4aed82cc2f31f",
     ".agents/skills/native-artifact-plan/ignore-tree.cfg": "9bc7054d258aa3bb6a461690df45ae60bbb81ed5",
     ".agents/skills/native-artifact-plan/view.mjs": "30bf01a72136b52b9364b5c1215bb6af0f605c57",
-    "src/contract/instruction-paths.ts": "b5cbc8e4b0abda9eb5a23c3e1310cf1731f82791"
+    "src/contract/instruction-paths.ts": "57724744335e84d2ced73afba746221080e50a77"
   },
   "files": {
     "src/naming/temporal-tokens.ts": {

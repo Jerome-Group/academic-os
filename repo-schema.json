@@ -1112,6 +1112,8 @@
           "policy drift, exact base drift, remote head drift and unresolved conversations withhold merge"
         ],
         "test/routine/repository-repair.test.ts": [
+          "an interrupted Full child blocks repair despite a complete failure report and outer exit 1",
+          "scope restrictions and exact sandbox argv preserve critical boundaries",
           "interrupted baseline stays private and a completed retry can repair",
           "scheduled repair requires current local proof even with no hosted contexts",
           "scheduled repair refuses a hosted rule change during the local proof"

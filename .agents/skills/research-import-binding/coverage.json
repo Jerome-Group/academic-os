@@ -12,7 +12,7 @@
     "src/mounted/research-project-seed-target-state.ts": "1f84c23a4f86ed3a89e9417e1f52cff5a8485086",
     "test/mounted/research-project-authority.test.ts": "6165a1ab1c5e21e26afd5d72da4a33003cf9ca29",
     "test/conformance/validate-research-project-definition.test.ts": "ad1741828ee616f2ab8b3fffb66bc045ad3d6c89",
-    "test/conformance/plan-research-project-conformance.test.ts": "66d3323ccf68fdbf02563bfeb7cb8c3032745ebf",
+    "test/conformance/plan-research-project-conformance.test.ts": "b3aa5b0df39109cb8f8d72ccec76eee66e98ecc7",
     "test/cli/research-project-cli.test.ts": "475f6a0bee1cc6ec265945d25f0bfaa8bbe4e05b",
     "skills/research-project/scripts/find-candidates.zsh": "7024713e7acfb37b4df867d60939bf4735892e0f",
     "test/skills/research-project-boundary.test.ts": "ed8ae427eead58980b4576eb994c696f927e1b40",

@@ -44,7 +44,7 @@ export function eligibleRepositoryRepairPaths(
         !/(?:^|\/)(?:check-[^/]+|build-cheatsheet-skill-runtime|compile-seed-templates)\.[cm]?[jt]s$/u.test(
           path,
         ) &&
-        !/(?:auth|credential|security|sandbox|permissions|safe-drive|repository-repair|codex-module-session|maintenance-safety|write-journal|morning-session-prompt|module-maintenance-work-order|session-settings|cohort-prelude|run-morning-routine|render-public-morning-report|weekly-review|file-weekly-evidence)/iu.test(
+        !/(?:auth|credential|security|sandbox|permissions|safe-drive|google-user-requester|repository-full-check-diagnostics|repository-repair|codex-module-session|maintenance-safety|write-journal|morning-session-prompt|module-maintenance-work-order|session-settings|cohort-prelude|run-morning-routine|render-public-morning-report|weekly-review|file-weekly-evidence)/iu.test(
           path,
         ) &&
         /^(?:src\/|test\/|scripts\/|docs\/agents\/capabilities\.md$)/u.test(
@@ -397,12 +397,17 @@ export async function runRepositoryRepair(input: {
           checks: baseline.actions.map((x) => ({
             action: x.action,
             exitCode: x.exitCode,
+            childInterrupted: x.childInterrupted,
             signature: x.failureSignature ?? x.outputSha256,
           })),
         }),
       )
       .digest("hex");
-    if (baseline.actions.some((action) => action.exitCode === null)) {
+    if (
+      baseline.actions.some(
+        (action) => action.exitCode === null || action.childInterrupted,
+      )
+    ) {
       await stage("blocked", { code: "checks-interrupted", baseline });
       terminal = true;
       return result("blocked", {

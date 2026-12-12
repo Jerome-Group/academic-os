@@ -192,6 +192,6 @@
     ".agents/skills/module-record-migration/activation.cfg": "976198148f454380ce08fee50273116f1da776c8",
     ".agents/skills/module-record-migration/transition-check-chart.mmd": "ad77bd91d00a392f34c50690a346bcb13f3ea0a8",
     ".agents/skills/module-record-migration/transition-check-view.mjs": "ca8b6ba15673e6a448be352bb2cdf9f6c8edf34f",
-    "src/contract/instruction-paths.ts": "b5cbc8e4b0abda9eb5a23c3e1310cf1731f82791"
+    "src/contract/instruction-paths.ts": "57724744335e84d2ced73afba746221080e50a77"
   }
 }

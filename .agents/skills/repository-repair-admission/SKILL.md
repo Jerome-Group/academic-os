@@ -9,7 +9,8 @@ A clean detached release may check an isolated candidate at freshly fetched `ori
 Full repair needs a mutable `main` checkout because rollout advances and rebuilds that checkout.
 A detached release with failing checks stops before issue creation, model dispatch or publication.
 Existing publication resume also requires a mutable checkout and retains its original receipt on refusal.
-An interrupted baseline retains private evidence and stops before repair dispatch.
+A timeout, unavailable stage or signal inside Full blocks dispatch even when the wrapper exits 1.
+Retain the nested result with the private baseline.
 An unavailable resume observation retains the same receipt and identifiers for the next attempt.
 
 ## Run
@@ -79,13 +80,13 @@ the Git operation as atomic. The dedicated checkout assumes exclusive cooperatin
 ## Bounds and source mapping
 
 The finite model chooses main, detached or mutable feature branch; clean/dirty, current/stale,
-passed/failed/interrupted baseline, and a fresh run or pending publication. Pending publication considers
+passed, failed or interrupted baseline (wrapper or child), and a fresh run or pending publication. Pending publication considers
 main and detached only. The CLI resolves the configured absolute `repositoryCheckout` or its own
 release location before the first model step. The compiled CLI fixture observes the configured
 path for scheduled and direct check-only runs. Modules-only runs omit the repository step. `Observe` maps to `snapshot` and
 the controller's publication-resume guard;
 `ResumeUnavailable` maps to a failed snapshot read before the existing checkpoint can change;
-`Check` maps to owned candidate creation/checking and the interrupted-exit refusal; `Authorize` maps to the detached refusal;
+`Check` maps to owned candidate creation/checking and `retainFullCheckDiagnostics` and interrupted-check refusal; `Authorize` maps to the detached refusal;
 `Mutate` abstracts issue/model/publication effects or existing protected publication resume.
 Terminal self-loops are omitted from the chart.
 

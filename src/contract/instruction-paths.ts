@@ -1,5 +1,9 @@
 export const historicalContextPath = "CONTEXT.md";
-export const retiredInstructionFiles = ["CLAUDE.md", historicalContextPath];
+export const retiredInstructionFiles = [
+  "AGENTS.override.md",
+  "CLAUDE.md",
+  historicalContextPath,
+];
 export const retiredInstructionDirectory = "docs/adr";
 
 const retiredPaths = new Set(

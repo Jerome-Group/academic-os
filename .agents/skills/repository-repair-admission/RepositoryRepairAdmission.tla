@@ -4,7 +4,7 @@ VARIABLES phase, branch, clean, current, baseline, pending, receipt
 vars == <<phase, branch, clean, current, baseline, pending, receipt>>
 Init == /\ phase = "Observed"
         /\ branch \in {"main", "detached", "feature"}
-        /\ clean \in BOOLEAN /\ current \in BOOLEAN /\ baseline \in {"passed", "failed", "interrupted"}
+        /\ clean \in BOOLEAN /\ current \in BOOLEAN /\ baseline \in {"passed", "failed", "interrupted", "childInterrupted"}
         /\ pending \in BOOLEAN /\ (pending => branch # "feature")
         /\ receipt = "original"
 Observe == /\ phase = "Observed"
@@ -15,9 +15,10 @@ Observe == /\ phase = "Observed"
 ResumeUnavailable == /\ phase = "Observed" /\ pending
                      /\ phase' = "Unavailable"
                      /\ UNCHANGED <<branch, clean, current, baseline, pending, receipt>>
+Interrupted == baseline \in {"interrupted", "childInterrupted"}
 Check == /\ phase = "Candidate"
          /\ phase' = CASE baseline = "passed" -> "Healthy"
-                     [] baseline = "interrupted" /\ ~AllowInterruptedRepair -> "Interrupted"
+                     [] Interrupted /\ ~AllowInterruptedRepair -> "Interrupted"
                      [] OTHER -> "FailedBaseline"
          /\ UNCHANGED <<branch, clean, current, baseline, pending, receipt>>
 Authorize == /\ phase = "FailedBaseline"
@@ -32,7 +33,7 @@ Next == Observe \/ ResumeUnavailable \/ Check \/ Authorize \/ Mutate \/ Done
 DetachedBaselineNeverRepairs == branch = "detached" => phase \notin {"RepairReady", "RepairEffects"}
 BaselineRequiresExactCleanMain == phase \in {"Candidate", "Healthy", "FailedBaseline", "Interrupted"} =>
                                  clean /\ current /\ branch \in {"main", "detached"}
-InterruptedBaselineNeverRepairs == (~pending /\ baseline = "interrupted") =>
+InterruptedBaselineNeverRepairs == (~pending /\ Interrupted) =>
                                    phase \notin {"RepairReady", "RepairEffects"}
 MutableFeatureRefused == branch = "feature" => phase \in {"Observed", "Refused"}
 DetachedResumePreservesReceipt == ((pending /\ branch = "detached") \/ phase = "Unavailable") =>

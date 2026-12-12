@@ -24,6 +24,7 @@ export interface RepositoryCheckEvidence {
     outputSha256: string;
     failureSignature?: string;
     outputTruncated?: boolean;
+    childInterrupted?: true;
   }[];
 }
 

@@ -15,7 +15,7 @@ export const state = ({ phase }) => states[phase];
 const steps = {
   Observe: "admit exact baseline or existing mutable repair",
   ResumeUnavailable: "retain the original publication receipt",
-  Check: "read candidate checks",
+  Check: "check process exit and nested Full results",
   Authorize: "select repair capability",
   Mutate: "perform repair effects",
   Done: "complete",

@@ -1,3 +1,5 @@
+import { resolveConfiguredAuditTarget } from "../cohort/plan-cohort-audit.js";
+import { resolveTarget } from "../mounted/resolve-target.js";
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
 import { optionalLstat } from "../mounted/seed-file.js";
 import {
@@ -138,8 +140,12 @@ export async function curate(
             .verified,
           input,
         );
-      const { route, entry, attemptId } = await current();
-      const { root, target, course } = route;
+      const [semester, code, extra] = input.target.split("/");
+      if (!semester || !code || extra !== undefined)
+        throw new Error("Expected a configured Module target.");
+      const { moduleRoot: root } = await resolveTarget(
+        resolveConfiguredAuditTarget(config, semester, code),
+      );
       const register = await resolveSafeFile(
         root,
         paths.curationRegister.split("/"),
@@ -149,17 +155,31 @@ export async function curate(
       const prior = moduleDecisions(before).find(
         (d) => d.key === input.edition,
       );
+      const { destination } = input;
+      if (prior) {
+        if (prior.destination !== destination || !prior.digest)
+          throw new Error("This edition already has a different decision.");
+        if (destination)
+          await verifyBytes(
+            root,
+            { relativePath: destination, sha256: prior.digest, bytes: null },
+            "academic-copy",
+          );
+        // The importer may already have moved on. Clearing a proven capture
+        // does not publish anything or authorize another placement.
+        if (!(await finishPrior(register, before, input))) await current();
+        return { outcome: "unchanged", edition: input.edition, gaps: [] };
+      }
+      const { route, entry, attemptId } = await current();
+      if (route.root !== root)
+        throw new Error("Module root changed before placement.");
+      const { course } = route;
       const definition = () =>
         readSafeFile(root, paths.definition.split("/"), "Module Definition");
       const approved = await definition();
-      const destination = input.destination;
-      if (prior && prior.destination !== destination)
-        throw new Error("This edition already has a different decision.");
       await verifyBytes(course.destination, entry);
       if (destination) {
-        const code = target.split("/")[1];
         if (
-          !code ||
           entry.kind !== "attachment" ||
           extname(entry.relativePath).toLowerCase() !== extname(destination)
         )
@@ -167,16 +187,6 @@ export async function curate(
             "Only an attachment with a matching extension can be placed.",
           );
         checkDestination(destination, code, approved);
-        if (prior)
-          await verifyBytes(
-            root,
-            { ...entry, relativePath: destination },
-            "academic-copy",
-          );
-      }
-      if (prior) {
-        await finishPrior(register, before, input.edition);
-        return { outcome: "unchanged", edition: input.edition, gaps: [] };
       }
       const confirm = async () => {
         const next = await current();

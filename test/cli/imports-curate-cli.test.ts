@@ -336,6 +336,12 @@ it("protects the register from a short stage and recovers both sides of an inter
   assert.equal(await readFile(f.register, "utf8"), "");
   const next = await readFile(pending, "utf8");
   assert.equal(validateCurationRegister(next).status, "pass");
+  const schedule = await readFile(f.schedulePath);
+  await rm(f.schedulePath);
+  assert.equal((await f.apply()).exitCode, 2);
+  assert.equal(await readFile(f.register, "utf8"), "");
+  assert.equal(await readFile(pending, "utf8"), next);
+  await writeFile(f.schedulePath, schedule);
   const readback = await runCli(
     "routine",
     "morning",
@@ -354,7 +360,15 @@ it("protects the register from a short stage and recovers both sides of an inter
   assert.equal(await readFile(f.register, "utf8"), next);
   assert.equal(await readFile(pending, "utf8"), "");
   await rm(f.index);
+  await rm(f.schedulePath);
+  const placed = await readFile(f.copy);
+  await writeFile(f.copy, "new annotation");
+  assert.equal((await f.apply()).exitCode, 2);
+  assert.equal(await readFile(pending, "utf8"), "");
+  assert.equal(await readFile(f.copy, "utf8"), "new annotation");
+  await writeFile(f.copy, placed);
   const retry = await f.apply();
+  assert.equal(retry.exitCode, 0, retry.stdout + retry.stderr);
   assert.equal(JSON.parse(retry.stdout).outcome, "unchanged");
   assert.equal(await readFile(f.register, "utf8"), next);
   await assert.rejects(stat(pending), { code: "ENOENT" });

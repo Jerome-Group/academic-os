@@ -81,8 +81,10 @@ The private SQLite writer serializes commands using the same state root.
 The CLI stages the complete register plus one line, rechecks the evidence
 and exchanges the two files. A short write leaves the original in place.
 After interruption, retry the same decision. The CLI verifies an existing
-copy or decision and can finish either side of the exchange. Avoid editing
-the register concurrently. On conflict, keep the register and the adjacent
+copy or decision. Before the swap it still requires current import evidence.
+After the swap, it can verify the exact register pair and recorded copy
+locally, even if the importer has moved on. Avoid editing the register
+concurrently. On conflict, keep the register and the adjacent
 `.curation-exchange`. Compare both and preserve unique edits before clearing
 the hold. A database rebuild cannot resolve the conflict.
 

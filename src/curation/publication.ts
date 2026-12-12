@@ -147,16 +147,29 @@ function appendedRow(before: string, after: string) {
 export async function finishPrior(
   register: string,
   current: string,
-  edition: string,
+  input: {
+    edition: string;
+    evidence: string;
+    decision: string;
+    destination?: string | undefined;
+  },
 ) {
   const pending = exchangePath(register);
-  if (!(await optionalLstat(pending))) return;
+  if (!(await optionalLstat(pending))) return false;
+  await ordinary(register);
   const id = await ordinary(pending);
   const before = await readNoFollow(pending);
   moduleDecisions(before);
-  if (appendedRow(before, current).source_id !== `ntulearn:edition:${edition}`)
+  const row = appendedRow(before, current);
+  if (
+    row.source_id !== `ntulearn:edition:${input.edition}` ||
+    row.decision !== input.decision ||
+    row.evidence !== input.evidence ||
+    row.destination !== input.destination
+  )
     throw conflict();
   await clearCapture(register, before, current, id);
+  return true;
 }
 
 export async function appendIfUnchanged(

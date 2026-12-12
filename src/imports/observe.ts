@@ -43,7 +43,7 @@ function requireEvidence(
 
 export async function verifyBytes(
   root: string,
-  entry: Pick<Edition, "relativePath" | "bytes" | "sha256">,
+  entry: Pick<Edition, "relativePath" | "sha256"> & { bytes: number | null },
   purpose: "mirror" | "academic-copy" = "mirror",
 ) {
   const path = await resolveSafeFile(
@@ -63,7 +63,9 @@ export async function verifyBytes(
         "The academic copy shares an inode with another file. Keep an independent copy.",
       );
     requireEvidence(
-      info.isFile() && info.size === entry.bytes,
+      info.isFile() &&
+        (info.size === entry.bytes ||
+          (purpose === "academic-copy" && entry.bytes === null)),
       "Source bytes differ from the manifest.",
     );
     const hash = createHash("sha256");

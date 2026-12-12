@@ -14,15 +14,10 @@ import { hashSource } from "./hash-source.js";
 
 const registerPath = writtenControlPaths.curationRegister;
 
-// One module's share of a register append: which register, which sources the new lines will name,
-// and the exact JSON each adds. Both curation passes reduce to this, which is why the proving below
-// is written once — a rule of `docs/agents/safe-drive-testing.md` that has to be fixed in two
-// places is a rule that will one day be fixed in one.
 export interface PendingRegisterAppend {
   module: string;
   semester: string;
   observedSha256: string;
-  // Module-relative, and re-hashed immediately before the write against the digest the plan built.
   sources: ReadonlyArray<{ location: string; sha256: string }>;
   artifacts: ReadonlyArray<{ location: string; sha256: string | undefined }>;
   lines: readonly string[];
@@ -33,16 +28,10 @@ export interface RegisterAppendRoots {
   moduleRoots: ReadonlyMap<string, string>;
 }
 
-export interface RegisterAppendOutcome {
+interface RegisterAppendOutcome {
   appended: number;
   written: Set<string>;
-  // Populated when nothing was written at all: the whole proving pass finishes before any register
-  // is touched, so one file that moved under the preview refuses the run rather than leaving a
-  // cohort half-written.
   refusals: string[];
-  // Populated when a write failed after earlier ones landed. No rollback can unwrite them without
-  // holding every original, so the run stops and says how far it got.
-  stopped?: { module: string; evidence: string };
 }
 
 export async function appendProvedRegisterLines(input: {
@@ -134,7 +123,6 @@ export async function appendProvedRegisterLines(input: {
         appended,
         written,
         refusals: [`${pending.module} ${registerPath}: ${evidence}`],
-        stopped: { module: pending.module, evidence },
       };
     }
     written.add(pending.module);
@@ -181,8 +169,6 @@ async function unprovedInputs(
   return refusals;
 }
 
-// The append, and the reading that proves it landed. A register whose bytes are not the ones
-// intended is not an append that half-worked; it is one this run cannot claim, so it refuses.
 async function writeRegister(
   pending: PendingRegisterAppend,
   target: string,
@@ -205,8 +191,6 @@ async function writeRegister(
     : "the register did not arrive intact.";
 }
 
-// Rules 1 to 3: the target resolves inside its own module folder on the Drive mount, it is an
-// ordinary file the caller owns, and its bytes still hash to what the preview read.
 async function proveRegister(
   pending: PendingRegisterAppend,
   roots: RegisterAppendRoots,
@@ -243,10 +227,6 @@ async function proveRegister(
   return { target: resolved, current };
 }
 
-// Append-only: every line already in the register is reproduced exactly as it was read, and the new
-// lines follow it. A file whose last line was never terminated gets its newline here, so the append
-// starts a line rather than extending one; a file already using CRLF keeps its own endings and
-// gains LF ones, which every reader of this format splits on either way.
 function appendedRegister(current: string, lines: readonly string[]): string {
   const history =
     current === "" || current.endsWith("\n") ? current : `${current}\n`;

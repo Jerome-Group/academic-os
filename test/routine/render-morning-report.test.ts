@@ -61,7 +61,12 @@ describe("the morning report's fixed format", () => {
               evidence: "the register cites nothing like it",
             },
           ],
-          docWrites: [{ file: "CONTEXT.md", summary: "minted a term" }],
+          docWrites: [
+            {
+              file: "00 Module Admin/00 Module Profile.md",
+              summary: "clarified a term",
+            },
+          ],
           failures: [],
           noted: [
             {
@@ -122,7 +127,7 @@ describe("the morning report's fixed format", () => {
         "- Parked — 1",
         "  - source/odd.zip — no precedent; evidence: the register cites nothing like it",
         "- Doc writes — 1",
-        "  - CONTEXT.md — minted a term",
+        "  - 00 Module Admin/00 Module Profile.md — clarified a term",
         "- Failures — 0",
         "- Noted — 1",
         "  - source/worked-handout.pdf — The placed copy has diverged from its source and holds its ground.",

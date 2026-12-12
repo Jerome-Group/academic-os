@@ -29,6 +29,16 @@ const env = {
   SQLITE_TMPDIR: evidence,
 };
 const source = "src/calendar/promote-calendar-proposal.ts";
+const cases = {
+  create:
+    "Refreshes, creates once, rereads, journals once, and Refreshes again",
+  missingMirror:
+    "does not report success when post-Refresh omits the verified event",
+  cancel:
+    "cancels exactly once, retains a tombstone, retries safely, and explicitly restores",
+  missingTombstone:
+    "keeps cancellation blocked when final Refresh omits its tombstone",
+};
 const binding = JSON.parse(readFileSync(join(skill, "bindings.json"), "utf8"));
 assert.equal(binding.schemaVersion, 1);
 const receipt = {
@@ -80,38 +90,24 @@ try {
   cpSync(join(root, "node_modules"), join(scratch, "node_modules"), {
     recursive: true,
   });
-  const testPath = join(scratch, "test/cli/calendar-promote-cli.test.ts");
-  const testSource = readFileSync(testPath, "utf8");
-  const anchor =
-    '    assert.equal((await readProposal(fixture)).status, "ready");';
-  const offset = testSource.indexOf(
-    'it("does not report success when post-Refresh',
-  );
-  const at = testSource.indexOf(anchor, offset);
-  assert.ok(at > offset);
-  const extra = `
-    const journal = (await readFile(join(fixture.calendarRoot, "promotions.jsonl"), "utf8")).trim().split("\\n").map(line => JSON.parse(line));
-    assert.equal(journal.length, 1);
-    assert.equal(journal[0].proposalId, "proposal-ready");
-    assert.equal((await readProvider(fixture)).requests.filter(({ method }) => method === "POST").length, 1);
-`;
-  writeFileSync(
-    testPath,
-    testSource.slice(0, at) + extra + testSource.slice(at),
-  );
   const tsc = join(root, "node_modules/typescript/bin/tsc");
   const build = (label) => run(label, process.execPath, [tsc]);
-  const test = (label, expected = 0) =>
-    run(
+  const test = (label, names = Object.values(cases), expected = 0) => {
+    const log = run(
       label,
       process.execPath,
       [
         "--test",
-        "--test-name-pattern=Refreshes, creates once|does not report success when post-Refresh",
+        "--test-reporter=tap",
+        `--test-name-pattern=${names.join("|")}`,
         "dist/test/cli/calendar-promote-cli.test.js",
       ],
       expected,
     );
+    assert.match(log, new RegExp(`^# tests ${names.length}$`, "mu"));
+    assert.match(log, /^# skipped 0$/mu);
+    return log;
+  };
   run("baseline-build", "npm", ["run", "build"]);
   test("baseline-cli");
   const original = readFileSync(join(scratch, source), "utf8");
@@ -120,18 +116,26 @@ try {
       "missing-mirror",
       "verifiedEvents.some(",
       "verifiedEvents.slice(0, 0).some(",
+      cases.missingMirror,
     ],
     [
       "missing-journal",
       "? await input.journal.appendOnce({",
       "? await (async (_receipt: unknown) => true)({",
+      cases.create,
+    ],
+    [
+      "missing-tombstone",
+      "!mirror.tombstones.some(\n        ({ event }) => event.id === proposal.sourceItem.eventId,\n      )",
+      "mirror.tombstones.length === 0",
+      cases.missingTombstone,
     ],
   ];
-  for (const [name, before, after] of mutants) {
+  for (const [name, before, after, testName] of mutants) {
     assert.equal(original.split(before).length, 2, "unique source mutation");
     writeFileSync(join(scratch, source), original.replace(before, after));
     build(`${name}-build`);
-    const log = test(`${name}-cli`, 1);
+    const log = test(`${name}-cli`, [testName], 1);
     assert.match(log, /ERR_ASSERTION|ENOENT/);
     writeFileSync(join(scratch, source), original);
   }
@@ -151,7 +155,13 @@ try {
   );
   run("java-settings", java, ["-XshowSettings:properties", "-version"]);
   cpSync(join(skill, "Promotion.tla"), join(evidence, "Promotion.tla"));
-  for (const name of ["Promotion", "MissingMirror", "MissingJournal"]) {
+  const modelCases = {
+    Promotion: null,
+    MissingMirror: "CompletionBindsReceiptAndMirror",
+    MissingJournal: "CompletionBindsReceiptAndMirror",
+    MissingTombstone: "CancellationBindsTombstone",
+  };
+  for (const [name, invariant] of Object.entries(modelCases)) {
     cpSync(join(skill, `${name}.cfg`), join(evidence, `${name}.cfg`));
     const log = run(
       `tlc-${name}`,
@@ -169,14 +179,14 @@ try {
         join(evidence, `${name}.cfg`),
         join(evidence, "Promotion.tla"),
       ],
-      name === "Promotion" ? 0 : 12,
+      invariant === null ? 0 : 12,
       evidence,
     );
     assert.match(
       log,
-      name === "Promotion"
+      invariant === null
         ? /No error has been found/
-        : /Invariant CompletionBindsReceiptAndMirror is violated/,
+        : new RegExp(`Invariant ${invariant} is violated`),
     );
   }
   receipt.outcome = "PASS";

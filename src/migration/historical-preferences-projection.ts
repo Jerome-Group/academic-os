@@ -1,7 +1,6 @@
 import { Ajv } from "ajv";
 import { learningWorkspaceRoot } from "../contract/learning-workspace.js";
 import { pinnedDocumentPaths } from "../contract/pinned-documents.js";
-import type { PublicationBundle } from "../controls-publication/index.js";
 import {
   canonicalBase64,
   digest,
@@ -19,6 +18,7 @@ import {
   validateModuleData,
 } from "../controls/schema-registry.js";
 import { readStrictJson } from "../controls/strict-json.js";
+import type { PublicationBundle } from "../controls-publication/index.js";
 import {
   type HistoricalArchivePacket,
   historicalArchivePacketFields,
@@ -96,7 +96,7 @@ export function projectHistoricalPreferences(input: {
       byteSha256: bytes.byteSha256,
     },
     citation:
-      "Byte-exact seeded teaching preferences governed by ADR-0015 and ADR-0027",
+      "Archived teaching preferences verified against the shared seed bytes",
     content: { kind: "known", value: bytes.byteSha256, evidence: references },
     checked: {
       kind: "unknown",

@@ -2,23 +2,32 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  validateWriteJournal,
   type ModulePassOutcome,
+  validateWriteJournal,
 } from "../../src/routine/index.js";
 import { syntheticMaintenanceCoverage } from "../fixtures/maintenance-coverage.js";
 
 describe("the mounted-write journal", () => {
   it("accepts exact adjacent pairs and requires a pair for every reported action", () => {
     const outcome = emptyOutcome();
-    outcome.docWrites.push({ file: "CONTEXT.md", summary: "updated fact" });
+    outcome.docWrites.push({
+      file: "00 Module Admin/00 Module Profile.md",
+      summary: "updated fact",
+    });
     const journal = validateWriteJournal({
-      contents: pair("write-context", "CONTEXT.md", "replace-file"),
+      contents: pair(
+        "write-profile",
+        "00 Module Admin/00 Module Profile.md",
+        "replace-file",
+      ),
       outcome,
       changedPaths: [],
     });
 
     assert.equal(journal.valid, true, JSON.stringify(journal.failures));
-    assert.deepEqual(journal.completedPaths, ["CONTEXT.md"]);
+    assert.deepEqual(journal.completedPaths, [
+      "00 Module Admin/00 Module Profile.md",
+    ]);
   });
 
   it("rejects malformed, unpaired, traversing, and unjournalled action records", () => {
@@ -54,10 +63,11 @@ describe("the mounted-write journal", () => {
   });
 
   it("turns a refused or failed paired operation into a visible failure", () => {
-    const contents = pair("refused", "CONTEXT.md", "replace-file").replace(
-      '"outcome":"completed"',
-      '"outcome":"refused"',
-    );
+    const contents = pair(
+      "refused",
+      "00 Module Admin/00 Module Profile.md",
+      "replace-file",
+    ).replace('"outcome":"completed"', '"outcome":"refused"');
     const journal = validateWriteJournal({
       contents,
       outcome: emptyOutcome(),

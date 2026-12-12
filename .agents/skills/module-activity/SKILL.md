@@ -17,19 +17,22 @@ Activity workflow, then read its actual CLI and HTTP MCP results alongside the l
 node dist/src/cli.js capabilities verify --workflow module-activity --json
 ```
 
-Require identical `changed-frozen-plan-before.jsonl` and `changed-frozen-plan-after.jsonl`.
-The request changes the plan's reported session status while keeping a schema-valid packet.
-Require refusal from plan rederivation before selection. Preserve the subsequent real interruption
-after selector movement and before receipt, same-request recovery, later selection and replay.
+Require byte-equal before and after ledger snapshots for the old-release CLOSE and the
+schema-valid changed plan. The fixture produces the old plan through SUBMIT under a
+different synthetic release. CLOSE must refuse it with `release-conflict` before rederivation.
+After the selector rename interruption, stale B must return `stale-head` while leaving
+A's original receipt already settled. Read `stale-b-a-receipt.json` and both ledger snapshots
+before checking A's later replay with B current.
 
-Run pstack `/statechart` with [ActivityCloseout.tla](ActivityCloseout.tla), `normal.cfg` and
+Run pstack statechart with [ActivityCloseout.tla](ActivityCloseout.tla), `normal.cfg` and
 `view.mjs`. Compare [chart.mmd](chart.mmd). `ignore-plan.cfg` must break
-`PublishedNeedsRederivedPlan`.
+`PublishedNeedsRederivedPlan`. `ignore-release.cfg` must break `RederivationRequiresActiveRelease`.
 
-In an isolated compiled checkout of the same source, bypass only the comparison between
-`digest(verified)` and `digest(plan)` in `createModuleActivityService.close`. The changed-plan
-CLI journey must fail its refusal check. Restore exact bytes and rerun. Keep the fixture's
-synthetic anchor and package evidence at their original external paths.
+In an isolated compiled checkout, bypass only the CLOSE release guard and require the
+release-conflict assertion to fail. Separately move publication reconciliation after
+plan freezing and require the immediate receipt assertion to fail. The changed-plan
+control bypasses the final plan digest comparison. Restore exact bytes and rerun.
+Retain the fixture's synthetic anchor and package evidence at their external paths.
 
 ## Source and bounds
 
@@ -37,10 +40,11 @@ synthetic anchor and package evidence at their original external paths.
 | --- | --- |
 | Read the plan | `parseActivityInput` checks the complete packet. `activityRelease` binds the real installed checker release. |
 | Rederive | `freezeActivityPlan` calls `deriveActivityCloseout`, validates the generated bundle and checks the predecessor transition. Close compares the entire plan digest before `publication.publish`. |
-| Settle and replay | The publication service settles the selected original receipt, and the Module Activity route returns it alongside the independently current generation. The compiled journey checks both IDs. |
+| Settle and replay | The publication service settles the selected original receipt before freezing a later request. Module Activity returns the original receipt alongside the independently current generation. The compiled journey checks both IDs. |
 
+Product sources were checked at `6171c328a644d008fca653efcd7f62969a1c9c1a`.
 The model begins after preparation and distinguishes exact, changed and old-release plans.
-It bounds one selection, one interruption boundary and one later selection. The native synthetic
+It bounds one selection, one interruption, one stale request and one later selection. The native synthetic
 journey checks actual process effects and retained bytes. Academic claims, live provider writes
 and authenticated teaching are outside this proof.
 

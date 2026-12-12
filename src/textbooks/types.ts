@@ -5,9 +5,6 @@ export interface ParsedShelfBook {
   solutions: boolean;
 }
 
-// The Shelf index owns every book-level fact, keyed by the immutable Book key. `division` — the
-// book's own word for how it divides itself — is the one fact no filename carries, so an entry the
-// catch-up appends has none until the Owner reads it off the book and records it.
 export interface ShelfIndexEntry {
   file: string;
   title: string;
@@ -26,8 +23,6 @@ export interface ShelfIndexAppend {
   entry: ShelfIndexEntry;
 }
 
-// Reading the shelf is two operations because the second is expensive over a Drive mount: a
-// catch-up lists every book but takes the bytes of only those the index does not already name.
 export interface ShelfReader {
   listBooks(): Promise<string[]>;
   checksum(file: string): Promise<string>;
@@ -76,10 +71,6 @@ export interface ShelfCatchUpReport {
   parked: ParkedShelfBook[];
 }
 
-// One row of the review sheet as the sweep leaves it. `key` is the default the sweep derived and
-// the Owner may override; a settleable book has none, because deriving one would be the sweep
-// answering the question it is asking. What it must settle is one of the catch-up's own three
-// parks — the same three decisions, named the same way, taken here once instead of daily.
 export interface SweptShelfBook {
   file: string;
   sha256: string;
@@ -93,11 +84,6 @@ export interface ShelfSweep {
   books: SweptShelfBook[];
 }
 
-// The review sheet once the Owner has settled it: the shelf as it stands, the filename each book
-// should end up carrying, and the Book key the index will hold it under. `division` is asked of
-// nobody — no filename carries it and reading 59 books is not one review pass (ADR-0009) — but the
-// sheet is the one place the Owner is already looking, so a word they know goes in rather than
-// waiting for the first cut to park.
 export interface ShelfReviewBook {
   file: string;
   sha256: string;
@@ -115,8 +101,6 @@ export interface ShelfRename {
   to: string;
 }
 
-// Blockers rather than throws: one preview names everything the Owner has left to settle, so the
-// review is one pass rather than one round trip per problem.
 export interface ShelfMigrationPlan {
   listing: string[];
   counts: { books: number };

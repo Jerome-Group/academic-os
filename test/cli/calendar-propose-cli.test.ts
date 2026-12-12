@@ -2364,7 +2364,6 @@ describe("academic-os calendar propose", () => {
     assert.equal(report.proposal.itemKind, "timed-milestone");
     assert.equal(report.proposal.relevantAvailabilityVersion.interval, null);
     assert.deepEqual(report.conflicts, []);
-    // Pinned alongside the conflicts, so a conflict demoted to a warning still fails this.
     assert.deepEqual(report.warnings, []);
   });
 

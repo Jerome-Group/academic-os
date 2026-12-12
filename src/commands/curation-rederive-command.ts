@@ -57,10 +57,6 @@ function parseRederiveArguments(arguments_: string[]): {
   return { configPath, apply: flags.has("--apply") };
 }
 
-// The same ladder `curation migrate` uses, for the same reasons: a refusal, a half-finished run, an
-// unreadable module and a malformed register all exit 2; splits still to correct exit 1, so a
-// preview that found work is a failing command until somebody applies it; items only the Owner or a
-// curation walk can settle exit 3.
 function exitCodeForRederivation(
   report: CurationRederivationReport,
 ): 0 | 1 | 2 | 3 {
@@ -105,9 +101,6 @@ function renderModule(module: CurationRederivationReport["modules"][number]) {
   ];
 }
 
-// What the correction retires, what it leaves standing, and what it could not read — all three,
-// because a `derived` list shorter than the batch it supersedes is the one thing a reader of the
-// preview would otherwise have to count for themselves.
 function renderRederivation(
   correction: CurationRederivationReport["modules"][number]["rederivations"][number],
 ) {

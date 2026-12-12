@@ -96,20 +96,16 @@ export async function runCapabilitiesCommand(
   if (log !== undefined) await validateLogDestination(log);
   let result: object;
   if (operation === "index") {
-    const index = capabilityIndex();
     const actionId = values.get("--action");
-    const actions =
-      actionId === undefined
-        ? index.actions
-        : index.actions.filter(({ id }) => id === actionId);
-    if (actionId !== undefined && actions.length === 0)
+    const index = capabilityIndex(actionId);
+    if (actionId !== undefined && index.actions.length === 0)
       throw new OperationalError(
         "invalid-arguments",
         "Unknown action ID. Read capabilities index --json for exact IDs.",
       );
     result = {
       ...index,
-      actions: await indexActions(actions),
+      actions: await indexActions(index.actions),
       profiles: checkProfiles,
       workflows: verificationWorkflows,
       exitCodes: {

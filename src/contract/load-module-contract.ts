@@ -23,7 +23,6 @@ import {
   type PinnedDocumentBodies,
 } from "./pinned-documents.js";
 
-// Three levels up because this file runs compiled, from `dist/src/contract/`.
 const seedTemplateRoot = new URL("../../../seed-templates/", import.meta.url);
 
 export async function loadModuleContract(): Promise<ModuleContract> {
@@ -51,10 +50,6 @@ async function readPinnedDocuments(): Promise<PinnedDocumentBodies> {
   return Object.fromEntries(bodies) as PinnedDocumentBodies;
 }
 
-// Read from the directory rather than from a list, so a template added there reaches the next
-// seeded module without a second edit. A `.tex` a module then edits is not audited back — the
-// files MF-LEARNING-001 names have to be there, and that is all it asks. `preferences.md` is the
-// one that is also read back, which it is as a pinned document rather than as a workspace file.
 async function readLearningWorkspaceFiles(): Promise<LearningWorkspaceFiles> {
   const root = fileURLToPath(
     new URL(`${learningWorkspaceRoot}/`, seedTemplateRoot),

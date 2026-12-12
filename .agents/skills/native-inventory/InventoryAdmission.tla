@@ -11,6 +11,13 @@ CheckAdapter == /\ phase = "AwaitingAdapter" /\ bound' \in BOOLEAN
                 /\ phase' = IF bound' THEN "AdapterBound" ELSE "Unavailable"
                 /\ UNCHANGED <<observations, fingerprint>>
 
+RejectRoot == /\ phase = "AdapterBound" /\ phase' = "Refused"
+              /\ UNCHANGED <<bound, observations, fingerprint>>
+
+InvalidOutput == /\ phase \in {"AdapterBound", "FirstObserved", "CompareWalks"}
+                 /\ phase' = "Refused"
+                 /\ UNCHANGED <<bound, observations, fingerprint>>
+
 FirstWalk == /\ phase = "AdapterBound" /\ phase' = "FirstObserved"
              /\ UNCHANGED <<bound, observations, fingerprint>>
 
@@ -26,7 +33,7 @@ Report == /\ phase = "CompareWalks"
           /\ UNCHANGED <<bound, observations>>
 
 Done == phase \in {"Unavailable", "Observed", "Refused", "Incomplete"} /\ UNCHANGED vars
-Next == CheckAdapter \/ FirstWalk \/ SecondWalk \/ Report \/ Done
+Next == CheckAdapter \/ RejectRoot \/ InvalidOutput \/ FirstWalk \/ SecondWalk \/ Report \/ Done
 FingerprintRequiresBoundAdapter == ~fingerprint \/ bound
 FingerprintRequiresEqualCompleteWalks == ~fingerprint \/ observations = "equal"
 =============================================================================

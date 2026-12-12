@@ -28,8 +28,6 @@ describe("the run's one-line summary of a module pass", () => {
     );
   });
 
-  // The bug this pins: a decision the register gained but the terminal line never learned to count,
-  // so a morning that closed a departed source reported nothing at the operator's screen.
   it("says so when the morning withdrew something", () => {
     assert.match(
       renderModulePassSummary({

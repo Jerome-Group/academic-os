@@ -18,14 +18,9 @@ Run the compiled regression, then the [public Discovery journey](../verify/featu
 node --test --test-name-pattern 'reports every Discovery stage' dist/test/capabilities/workflow-checks.test.js
 ```
 
-Require both receipts after either staged failure, exit 1, private diagnostics, one visit per
-selected fixture, and settled worker PIDs. The controlled clock must give publication only
-120 seconds after 1,380 seconds of core time. After 1,500 seconds of core time, require no
-publication visit and a zero-duration timeout receipt. Require both receipts and exit 0
-after restoration. Inject a publication suite teardown failure after its test passes.
-Require a failed publication receipt, exit 1 and the private hook diagnostic. An
-expected TODO still allows the restored workflow to pass. For the full journey,
-require passed core and publication checks.
+Inspect the core and publication receipts and child exits. The controlled clock
+exercises expiry before core, partial time remaining and publication expiry.
+Check failure and restored success, including a post-test teardown failure.
 
 Run [DiscoveryWorkflow.tla](DiscoveryWorkflow.tla) with [normal.cfg](normal.cfg) in owned
 external scratch. Use Java 21 and the pinned TLC artifact from [seed ownership](../seed-ownership/SKILL.md).
@@ -37,7 +32,7 @@ pstack `/statechart` and its compatible pinned TLC release. Compare the generate
 Run [ignore-earlier-failure.cfg](ignore-earlier-failure.cfg). Require `ReliableReport`
 to fail after a failed core check and a passed publication check.
 Run [allow-expired-start.cfg](allow-expired-start.cfg). Require `BudgetAdmission`
-to fail when publication starts after core exhausts the shared budget.
+to fail when either stage starts without remaining time.
 In a scratch compilation, change the aggregate from every check passing to only
 the last check passing. Require the compiled regression to fail on the core failure.
 Separately give each Discovery stage a fresh 1,500-second timeout. Require the regression

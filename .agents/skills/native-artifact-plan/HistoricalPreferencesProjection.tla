@@ -5,7 +5,7 @@ VARIABLES observed, phase, authority
 vars == <<observed, phase, authority>>
 
 Init ==
-  /\ observed \in [packet : BOOLEAN, archive : BOOLEAN, pin : BOOLEAN,
+  /\ observed \in [packet : BOOLEAN, installed : BOOLEAN, archive : BOOLEAN, pin : BOOLEAN,
                   overlay : BOOLEAN, closingRead : BOOLEAN]
   /\ phase = "packet"
   /\ authority = "none"
@@ -17,7 +17,8 @@ Check(before, after) ==
   /\ UNCHANGED observed
 
 Next ==
-  \/ Check("packet", "archive")
+  \/ Check("packet", "installed")
+  \/ Check("installed", "archive")
   \/ Check("archive", "pin")
   \/ Check("pin", "overlay")
   \/ Check("overlay", "closingRead")
@@ -29,7 +30,7 @@ Spec == Init /\ [][Next]_vars
 
 BindsPacket == phase = "projected" => observed.packet
 BindsArchive == phase = "projected" => observed.archive
-BindsGoverningPin == phase = "projected" => observed.pin
+BindsGoverningPin == phase = "projected" => observed.installed /\ observed.pin
 RequiresOverlayAbsence == phase = "projected" => observed.overlay
 ConfirmsReadback == phase = "projected" => observed.closingRead
 GrantsNoAuthority == phase = "projected" => authority = "unadmitted"

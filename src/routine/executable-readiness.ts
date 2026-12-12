@@ -6,7 +6,6 @@ export interface RoutineExecutableReadiness {
   status: "ready" | "missing" | "not-executable" | "unavailable";
 }
 
-// Read-only installation evidence: no process invocation, provider access or config repair.
 export async function inspectRoutineExecutables(config: {
   codexPath: string;
   ghPath: string;

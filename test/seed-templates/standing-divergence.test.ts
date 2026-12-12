@@ -4,9 +4,6 @@ import { describe, it } from "node:test";
 
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
-// The pass follows the pinned procedure rather than code this repository runs, so the shipped text
-// is the whole of this rule. #192 is what its absence cost: two mornings met the same unchanged
-// divergence and reported it differently, because the procedure named only the arrival beside it.
 const curationProcedure =
   "seed-templates/docs/10 Curation Procedure.template.md";
 const contract = "docs/module-folder-contract.md";

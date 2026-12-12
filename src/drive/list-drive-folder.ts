@@ -1,3 +1,4 @@
+import { checkedNextPageToken } from "../provider-page-token.js";
 import type { InventoryDiagnostic } from "../conformance/index.js";
 import type {
   DriveFile,
@@ -36,16 +37,16 @@ export async function listDriveFolder(
       });
       return files;
     }
-    pageToken = page.nextPageToken;
-    if (pageToken !== undefined && seenPageTokens.has(pageToken)) {
+    try {
+      pageToken = checkedNextPageToken(page.nextPageToken, seenPageTokens);
+    } catch {
       diagnostics.push({
         kind: "pagination-failure",
         severity: "error",
-        evidence: `Drive repeated pagination token ${pageToken} for parent ${parentId} after page ${completedPages}.`,
+        evidence: `Drive returned an invalid or repeated pagination token for parent ${parentId} after page ${completedPages}.`,
       });
       return files;
     }
-    if (pageToken !== undefined) seenPageTokens.add(pageToken);
   } while (pageToken !== undefined);
   return files;
 }

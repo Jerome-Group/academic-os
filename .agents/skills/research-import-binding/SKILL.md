@@ -41,17 +41,25 @@ Definition cutover. Mixed active filenames produce structural drift while consum
 selected authority. The controls reader compares Definition kind and digest again before return.
 The router discovers both families and uses the same precedence. A v4 Definition stored at the
 legacy YAML path fails selected-format validation and grants no mirror. V3 flow YAML and JSON text
-remain legacy records. The v3 seed uses contractVersion 3 and exact versioned compatibility
-bodies from `seed-templates/research-project-v3/`, preserving the prior persisted plan digest.
-The compiled v3 resume journey interrupts publication, resumes through the public CLI and
-repeats without rewriting metadata. Its independent baseline digest comes from the pre-v4 compiler.
+remain legacy records. Compare the v3 operations outside the revised guidance with the
+pre-v4 baseline. Resume only an unchanged plan. A changed layout must leave the staged
+files and journal intact. Repeat a completed resume and check that metadata stayed unchanged.
 
 Run `AuthoritySelection.tla` with `authority.cfg` and `authority-view.mjs`, then compare
 [authority-chart.mmd](authority-chart.mmd). `fallback-invalid.cfg` must violate
 `InvalidNeverFallsBack`; `select-staged.cfg` must violate `StagingDoesNotSelect`.
-The mounted authority fixture checks actual precedence, exact source/digest readback, strict JSON
-refusals and retained legacy bytes. In an owned compiled copy, force legacy selection even with a
-canonical Definition present. Its expected JSON authority assertion must fail. Restore and rerun.
+`ignore-closing-kind.cfg` and `ignore-closing-digest.cfg` must each violate
+`ReturnedControlsRequireStableAuthority`.
+
+`ObserveClosing` runs after the selected control reads and represents the reread of the Definition
+in `readResearchProjectControls`. `CheckClosing` checks its kind and SHA-256 before returning.
+The mounted fixture changes kind with identical Definition bytes, then changes valid JSON bytes
+without changing kind in a separate schedule. It injects each change during inventory
+iteration, after the selected record reads. Each schedule must refuse.
+
+In an owned compiled copy, force legacy selection with a canonical Definition present, then
+independently bypass the kind and digest comparisons. Each corresponding assertion must fail.
+Restore and rerun the original cases.
 
 ## Source and bounds
 
@@ -62,11 +70,12 @@ canonical Definition present. Its expected JSON authority assertion must fail. R
 | Settle | `importMirrorFinding` requires the binding and ordinary directory. Root placement admits that declared name only. |
 
 The import model covers six Definition outcomes and four mirror states for one audit. It abstracts
-JSON/YAML parsing, filesystem enumeration and byte hashing. The authority model bounds three
-canonical Definition states and one staged-register Boolean. It abstracts interrupted publication
-and reports no crash durability or shared-owner guarantee. Compiled tests exercise those validators
-and the public seed/audit CLI. It proves no importer configuration parity, authenticated provider
-freshness, content completeness, curation or concurrent-write safety. Live verification compares
-the private importer course ID and exact destination, then reads its inventory and receipts.
+JSON/YAML parsing, filesystem enumeration and byte hashing. The authority model covers one read,
+three initial canonical Definition states, staged-register presence and independently changed
+closing kind and digest. The chart hides terminal stutter. It cannot detect a change restored
+before the closing observation, or establish stability of other files, crash durability or shared
+ownership. The compiled authority fixtures were checked against product revision
+`6171c328a644d008fca653efcd7f62969a1c9c1a`. Live verification compares the private importer course
+ID and exact destination, then reads its inventory and receipts.
 
 Refresh [coverage.json](coverage.json), this model and its chart with covered source changes.

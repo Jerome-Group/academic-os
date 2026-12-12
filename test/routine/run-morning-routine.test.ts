@@ -535,7 +535,12 @@ describe("the morning's issue policy", () => {
         passes: {
           AB1234: {
             ...quietPass,
-            docWrites: [{ file: "CONTEXT.md", summary: "minted a term" }],
+            docWrites: [
+              {
+                file: "00 Module Admin/00 Module Profile.md",
+                summary: "clarified a term",
+              },
+            ],
           },
         },
       }),
@@ -633,7 +638,6 @@ it("retained mode never lists or removes expired artifacts and reports requested
       removeReport: refuse,
     },
   });
-  // Override directly: the synthetic store's collection helpers otherwise return fixture arrays.
   morning.artifacts.listSessionDates = refuse;
   morning.artifacts.listReportDates = refuse;
   const run = {

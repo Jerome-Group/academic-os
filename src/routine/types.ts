@@ -11,15 +11,11 @@ export interface RoutineFailure {
   message: string;
 }
 
-// The prelude's steps report the same shape so the report renders them identically and the
-// wrapper decides on them identically: what it did, what it left for the Owner, why it stopped.
 export type PreludeStepName =
   | "import-status"
   | "textbook-shelf-catch-up"
   | "task-register-pull";
 
-// Each prelude operation keeps its own outcome vocabulary; `failed` is the wrapper's for a step
-// that never got far enough to produce a report.
 export type PreludeStepOutcome =
   | ImportStatusReport["outcome"]
   | ShelfCatchUpReport["outcome"]
@@ -40,7 +36,6 @@ export interface CuratedItem {
   destination: string;
 }
 
-// Only a `curated` decision named a destination, so only a line superseding one can repeat it.
 export interface SupersededItem {
   item: string;
   destination?: string;
@@ -51,8 +46,6 @@ export interface RederivedItem {
   derived: string[];
 }
 
-// The source this item was decided from has left the importer mirror, so the item is closed. It
-// says nothing about the copy the item placed, which stays exactly where the decision put it.
 export interface WithdrawnItem {
   item: string;
   evidence: string;
@@ -64,9 +57,6 @@ export interface ParkedItem {
   evidence: string;
 }
 
-// A fact about the module that is correct now and stays correct. It carries no `evidence` because
-// evidence exists to let the Owner settle something, and a note asks them to settle nothing — the
-// note states the fact in full and is read rather than actioned.
 export interface NotedItem {
   item: string;
   note: string;
@@ -77,9 +67,6 @@ export interface DocWrite {
   summary: string;
 }
 
-// What one module's session reports back — the curation decisions it took, the module docs it
-// wrote unattended, the failures it hit, and what it observed without owing the Owner a decision.
-// A session that dies reports failures and nothing else.
 export interface ModulePassOutcome {
   canonicalStructuralOutcome?: AuditResult["outcome"];
   maintenance: MaintenanceCoverage;
@@ -145,8 +132,6 @@ export interface MorningRoutineReport {
   run?: MorningRunEvidence;
 }
 
-// The prelude names its steps rather than returning a list, so the wrapper's order is the
-// wrapper's — visible where the run is assembled instead of inside whatever runs the steps.
 export interface MorningPreludePort {
   inspectImports(): Promise<PreludeStepReport>;
   catchUpShelf(): Promise<PreludeStepReport>;
@@ -157,8 +142,6 @@ export interface ModuleSessionPort {
   run(module: ConfiguredModule): Promise<ModulePassReport>;
 }
 
-// Dates are the whole of the store's vocabulary: the routine writes one report per calendar day and
-// purges by day, so nothing here can reach an artifact that is not the routine's own.
 export interface RoutineArtifactStore {
   writeReport(input: { date: string; text: string }): Promise<string>;
   listSessionDates(): Promise<string[]>;

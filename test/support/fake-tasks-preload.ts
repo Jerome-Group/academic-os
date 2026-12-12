@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 
-import { GoogleAuth } from "google-auth-library";
+import { GoogleUserRequester } from "../../src/google-user-requester.js";
 
 interface FakeTaskList {
   id: string;
@@ -43,11 +43,6 @@ interface RequestOptions {
   params?: unknown;
 }
 
-interface GoogleAuthState {
-  keyFilename?: string;
-  scopes?: string | string[];
-}
-
 const statePath = process.env.ACADEMIC_OS_FAKE_TASKS_STATE;
 if (statePath === undefined) {
   throw new Error("ACADEMIC_OS_FAKE_TASKS_STATE is required.");
@@ -55,9 +50,9 @@ if (statePath === undefined) {
 
 const listsUrl = "https://tasks.googleapis.com/tasks/v1/users/@me/lists";
 
-const prototype = GoogleAuth.prototype as unknown as {
+const prototype = GoogleUserRequester.prototype as unknown as {
   request(
-    this: GoogleAuthState,
+    this: GoogleUserRequester,
     options: RequestOptions,
   ): Promise<{ data: unknown }>;
 };
@@ -68,18 +63,13 @@ prototype.request = async function (options) {
     ...(state.requests ?? []),
     {
       ...(options.data === undefined ? {} : { body: options.data }),
-      ...(this.keyFilename === undefined
-        ? {}
-        : { credential: this.keyFilename }),
+      credential: this.credentialPath,
       method: options.method ?? "GET",
       ...(options.params === undefined ? {} : { params: options.params }),
-      scopes:
-        typeof this.scopes === "string" ? [this.scopes] : (this.scopes ?? []),
+      scopes: this.scopes,
       ...(options.url === undefined ? {} : { url: options.url }),
     },
   ];
-  // Every request is recorded before it can fail, so a parked operation is still readable at the
-  // seam as a push that was attempted.
   await writeFile(statePath, `${JSON.stringify(state)}\n`);
 
   if (options.method === "GET" && options.url === listsUrl) {

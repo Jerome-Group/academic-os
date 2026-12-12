@@ -15,8 +15,6 @@ import type {
   PinnedRefreshPlan,
 } from "./types.js";
 
-// What every module of a cohort owes each pinned document, decided from bytes already read. Pure,
-// so the preview a run shows and the rewrites it would make are the same object.
 export function planPinnedDocumentRefresh(input: {
   modules: readonly ObservedModuleCopies[];
   pinnedDocuments: PinnedDocumentBodies;

@@ -1,24 +1,12 @@
 # The module folder contract
 
-The normative folder and naming contract every module folder follows. A folder that disagrees
-with an applicable rule here is wrong, and a rule that is not here is not a rule. One surface
-outside a module folder is governed too, and it is the only one: the shared Textbook shelf at
-`Modules/Textbooks`, which every module cuts its chapters from.
+**Folder contract 10** governs Module layout, shared instructions and the Textbook shelf at
+`Modules/Textbooks`. The Definition still uses data contract 9, with version 8 compatibility.
+The Curation Register uses schema 3. Updating folder guidance leaves record versions unchanged.
 
-**Contract version: 9.** Increase it when a normative requirement, applicability rule or allowed
-structure changes. Editorial clarification and repaired citations do not change it. Definition and
-Curation-register schema versions advance independently; the register remains at version 3 under
-this contract.
-
-Rules have stable IDs. **Deterministic** rules are decided without judgment; **judgment** rules
-must expose their evidence for an agent or person to resolve. The folders live outside this
-repository — [`docs/adr/0002`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0002-the-contract-lives-here-and-the-coursework-does-not.md).
-Y1S1 and Y1S2 are historical archives and change only through an explicitly approved migration.
-
-**A date is a calendar day in the offering's timezone** — `Asia/Singapore` for an NTU offering —
-written `YYYY-MM-DD` and carrying no zone marker. Every date this contract requires reads that way.
-An instant is the other thing, and the Curation register's `timestamp` is the one this contract
-asks for — [`docs/adr/0012`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0012-a-date-is-a-calendar-day-and-a-stamp-is-cited-unread.md).
+Keep academic work outside this repository. Change historical Y1S1 and Y1S2 folders only in
+an explicitly approved migration. For an NTU offering, use `YYYY-MM-DD` in `Asia/Singapore` for a
+calendar date. Record instants such as a curation timestamp with their time and zone.
 
 ## Seeding a module
 
@@ -56,9 +44,7 @@ before inventory or writes.
 
 **MF-UNIVERSAL-001 (deterministic).** A Module with selected records contains the shared tree below.
 Legacy Module record paths are listed in [Module controls](#module-controls).
-The `CONTEXT.md` path becomes optional when the selected native Contract 9 generation passes
-complete canonical validation, including its Terms and Decisions. Every other supported control
-form requires the path, including native Contract 8, the four-record selector and legacy YAML.
+In a validated native generation, the selected record paths replace their legacy counterparts.
 
 ```text
 MODULE_CODE/
@@ -94,15 +80,12 @@ MODULE_CODE/
 ├── .scratch/
 ├── NTULearn/
 ├── AGENTS.md
-├── CLAUDE.md
-├── CONTEXT.md
 └── docs/
     ├── 00 Structure and Naming.md
     ├── 10 Curation Procedure.md
     ├── 20 Teaching Procedure.md
     ├── 30 Textbook Procedure.md
-    ├── 40 Cheatsheet Procedure.md
-    └── adr/
+    └── 40 Cheatsheet Procedure.md
 ```
 
 **MF-ROOT-002 (deterministic).** Loose academic contents at module root are errors. An unknown root
@@ -268,71 +251,30 @@ distinguished from folder drift.
 
 ### Agent and domain controls
 
-**MF-AGENTS-001 (deterministic).** `AGENTS.md` is the module's router, and it is fully local: it
-carries no git, GitHub, pull-request, generic coding-standard or repository workflow. The current
-form begins with the exact Module code and follows with Start here, Routes, Domain language,
-Safety, Verify the result, and Updating these instructions, in that order. The legacy form
-begins with What this folder is and continues through those same sections without Verify the result.
+**MF-AGENTS-001 (deterministic).** `AGENTS.md` begins with the Module code. Start here, Routes,
+Safety, Verify the result and Module-specific instructions follow in order. Point to
+`pstack:poteto-mode` and the Module Profile. Give Curation, Teaching, Cheatsheets, Tutorials,
+Textbooks, Tasks, Assessments, Projects/Labs and Maintenance a route to the owning procedure or
+file. Keep repository workflows in Academic OS.
 
-Routes are these nine, each a bullet opening with its area in bold and pointing at the procedure
-or file the work runs by:
+**MF-AGENTS-002 (deterministic).** `AGENTS.md` is the sole root instruction file.
+The [audit](../src/contract/instruction-paths.ts) flags retired instruction paths.
+Keep specific naming and placement instructions and their sources in the Profile's Scope.
+For a fully validated native data contract 9 generation, use its selected Terms and Decisions.
+Structural validation alone does not authorize a write.
 
-```text
-Curation  Teaching  Cheatsheets  Tutorials  Textbooks  Tasks  Assessments  Projects/Labs  Maintenance
-```
+**MF-AGENTS-003 (judgment).** Own routine reversible work under the request. Ask the Owner
+about material risk, changes of direction and academic judgment. Keep individual placements in
+the Curation Register and subject vocabulary in `70 Learning/GLOSSARY.md`.
 
-Where the Markdown Context requirement applies, Domain language points at `CONTEXT.md` for the
-module's organisational terms and `docs/adr/` for its standing decisions. Read both before
-classifying, naming or organising content. With a validated complete native Contract 9 generation,
-read the selected Terms and Decisions for domain context.
+**MF-AGENTS-004 (deterministic).** `AGENTS.md`, five procedures in `docs/` and
+`70 Learning/templates/preferences.md` match their [seed sources](../seed-templates/) byte
+for byte after `MODULE_CODE` substitution. Preserve useful local text before a scoped refresh.
+Keep confirmed teaching preferences specific to the Module in `70 Learning/preferences.local.md`.
+Read this optional overlay after the shared preferences. Seeding and refresh leave it alone.
 
-**MF-AGENTS-002 (deterministic).** `CLAUDE.md` contains exactly a `# Claude Code` heading followed
-by `Read \`AGENTS.md\` completely before working in this module folder.` It never contains an
-independent rule copy. Required AGENTS pointers resolve.
-
-**MF-AGENTS-003 (judgment).** Before writing, a route names the files and identified sections, rows,
-stable keys or append positions it will edit. Authorization for the requested task persists through
-its routine reversible steps. Ask only when an unresolved choice materially changes the result;
-show the concrete proposed wording or operation then. Unattended, a run writes `CONTEXT.md` and
-`docs/adr/` directly only with the domain-modeling discipline loaded and its tests applied, and
-surfaces every such write in its report; precedent is its only resolver, and an ambiguity without
-precedent parks.
-
-**MF-AGENTS-004 (deterministic).** `AGENTS.md`, the five `docs/` procedure files and
-`70 Learning/templates/preferences.md` are pinned: each module's copy is byte-identical to this
-repository's canonical seed-source template in `seed-templates/`, modulo `MODULE_CODE`
-interpolation. Seeding writes them from those templates and audit diffs them back against the same
-files, so a copy differing by one byte is a deviation, repaired by rewriting the copy rather than by
-editing it. The shared preferences file is pinned because it amends at the seeded set. A standing
-preference true of one module uses the optional local overlay described below —
-[`docs/adr/0027`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0027-module-controls-follow-current-practice.md).
-
-Module-specific content never enters a pinned file; it belongs in `CONTEXT.md`, `docs/adr/`, the
-Profile, or the optional module-owned `70 Learning/preferences.local.md`. That overlay holds only
-standing teaching preferences for this module, is created only from actual Owner evidence, and is
-read after the shared preferences. It is not seeded, pinned or inferred from one session.
-
-**MF-CONTEXT-001 (deterministic).** Where required, `CONTEXT.md` is a glossary of the module's
-organisational terms — what its material is called, and how that changes where a file goes or what
-it is named. Seed its module heading, purpose and `## Language`, inventing no terms. Add a term
-only after an ambiguity has been resolved. A new term appends; an existing meaning is amended in
-place as the deliberate point of the change, never as a side effect of other work. The file keeps
-no superseded entry.
-
-In a validated complete native Contract 9 generation, the selected Terms and Decisions supply
-domain context. An existing `CONTEXT.md` may be kept as historical material. The Context
-applicability check reads the selected head and its validated generation and leaves retained files
-in place. Its scope is read-only structural validation. Host admission requires its own verified
-authority and evidence.
-
-**MF-DOCS-001 (deterministic).** General documentation belongs in `docs/`, which holds the five
-pinned procedure files and `docs/adr/`. Every module contains `docs/adr/`, even when it is empty.
-An ADR records a standing rule this contract does not force, whose reversal would strand the
-records built on it; a decision that touches one item once is a register line instead. ADRs are
-numbered module-locally from `0001` and are append-only: an ADR is never edited, and a change of
-mind is a new ADR superseding it. A per-item decision applying one cites it from its register
-line's `evidence` field. Active tasks, deadlines and session journals are not current-state
-authority.
+**MF-DOCS-001 (deterministic).** Seed the five procedures listed in the universal tree under
+`docs/`. Keep active tasks, deadlines and session records in their owning systems.
 
 **MF-ADMIN-001 (deterministic).** Module Admin has no subdirectories. Additional flat admin files
 require a decision.
@@ -711,8 +653,7 @@ uses its exact five children; contents beneath them may nest:
 allows nesting beneath them. Resources requires `00 Unclassified` and allows Definition-declared
 additional categories, each declared by exact `name` with evidence. Projects/Labs workspace
 children allow nesting. The interiors of `docs`, `.scratch` and every declared importer root are
-outside structural enforcement, except that `docs` holds the pinned procedure files and `adr/`
-that MF-UNIVERSAL-001 names. Disposable builds inside `.scratch` follow MF-LATEX-001. `70 Learning`
+open below the required paths. Apply MF-AGENTS-002 and MF-DOCS-001 to `docs/`. Disposable builds inside `.scratch` follow MF-LATEX-001. `70 Learning`
 is enforced as deep as MF-LEARNING-001 reaches and open below it.
 
 ## Daily Module maintenance
@@ -761,17 +702,13 @@ path into the interior records the item's position, and a position moves wheneve
 above it. This binds the Profile's Evidence cells, the Definition's `evidence.<key>.source` and a
 Task row's `provenance.source`. The Curation register is untouched: an importer line's relative
 `source_path` records where the walk saw an item, while a `user` or `-manual` line may preserve the
-absolute place the Owner supplied it. Both are observations rather than pointers —
-[`docs/adr/0014`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0014-evidence-cites-ntulearn-and-never-a-path-into-it.md).
+absolute place the Owner supplied it. Both are observations rather than pointers.
 
 **MF-CURATION-002 (judgment).** Curation preserves an importer source and creates a renamed copy in
 its canonical destination. Every source item becomes one of the decisions its schema version
 carries. What the mount writes into an importer root by itself is not a source item: the arrival
 walk passes over what MF-ROOT-003 names, so a mount artifact is neither curated nor parked and
-nothing deletes one. A park nobody could ever clear is not a park —
-[`docs/adr/0010`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0010-the-shelf-migration-is-one-settled-sheet.md) settled that for the
-Textbook shelf, and an importer root asks the same question. Ambiguous placement is shown with
-evidence and left uncopied until resolved.
+nothing deletes one. Show ambiguous placements with evidence and leave them uncopied until resolved.
 
 An Owner-authorized unattended work order may delegate additive placement in existing approved
 folders. Use the current source, Module context and relevant precedents to choose the canonical
@@ -793,8 +730,7 @@ read, or an importer that half-ran, leaves a mirror missing sources the site sti
 that could not finish reports a failure and withdraws nothing, and a walk finding many standing
 sources gone at once is an ambiguity to park rather than a run of withdrawals. Precedent governs a
 withdrawal as it governs every other decision: the first in a module is the Owner's ruling, and
-later ones follow it —
-[`docs/adr/0020`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0020-a-source-that-has-left-the-mirror-is-withdrawn.md).
+later ones follow it.
 
 A placed copy differing from a source nothing has re-issued is a **standing divergence**, and it is
 reported rather than decided. The source still hashes to what its standing line recorded and the
@@ -802,8 +738,7 @@ copy was annotated, graded or edited after it was placed, so this is a fact abou
 material rather than a question about what to curate. It takes no register line: the `curated`
 decision that placed the copy still stands, and the source and the copy stay where they are. An
 arrival is the other case and parks — there new bytes upstream meet a worked-on copy, and which issue the module
-holds is the Owner's —
-[`docs/adr/0021`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0021-a-note-is-told-and-a-park-is-settled.md).
+holds is the Owner's.
 
 **MF-CURATION-003 (judgment).** Where a module issues material both clean and annotated, the
 annotated copy is a second curated item, sharing the clean copy's number and topic and
@@ -831,8 +766,7 @@ is not reported as diverging.
 This is decided per destination rather than per source, because a source cut into artifacts is often
 also placed whole. A destination holding the source's own bytes is a copy and its `curated` line
 stands beside the `rederived` one. MF-CURATION-003 and MF-CURATION-004 govern the neighbouring shapes, where two
-sources build one or two artifacts; this one runs the other way —
-[`docs/adr/0022`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0022-a-source-cut-into-many-artifacts-is-one-rederived-decision.md).
+sources build one or two artifacts; this one runs the other way.
 
 **MF-CURATION-006 (judgment).** An update arrival that a walk decides `source-only` again appends no
 register line. Supersession records that a decision changed; a `source-only` line says the item stays
@@ -845,8 +779,7 @@ arrival's.
 The importer's sync stamp is `source-only`: it carries no course material, and its content is not
 rederived into a module doc, because MF-PROFILE-002 has the Profile cite that file rather than a
 value read out of it. Its standing line and its MF-IMPORTER-001 landmark are both untouched — what
-stops is the second copy of a decision already recorded —
-[`docs/adr/0023`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0023-a-decision-re-reached-is-not-a-decision-recorded.md).
+stops is the second copy of a decision already recorded.
 
 The optional `Sync status.json` receipt is the same kind of importer-owned operational evidence:
 `source-only`, cited by its file name and kept out of derived module prose. Reading it for an
@@ -885,8 +818,7 @@ MH2100_Quiz_02_2026-09-14_Graded.pdf
 ```
 
 The shared naming owner also exposes read-only `module-artifact-naming/1` proposals.
-[ADR 0046](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0046-artifact-naming-is-evidenced-and-complete-set.md) records their separate
-version boundary. A resolved proposal does not admit those names for a contract-7 Module or
+A resolved proposal does not admit those names for a contract-7 Module or
 change the category paths above.
 
 ## LaTeX builds
@@ -921,11 +853,9 @@ proposal the user accepts. Historical migration findings are enabled explicitly 
 their target.
 
 **MF-TRANSITION-001 (judgment).** A folder whose Definition lags the current contract version
-reaches it by **transition**, one module at a time. An agent diffs the current structure against
-what the folder holds and drafts where each module-local item the pinned structure cannot keep is
-re-homed — organisational terms to `CONTEXT.md`, standing rules to `docs/adr/`, module facts to the
-Profile — then shows the Owner the diff and the plan together; their yes on that module is the
-approval to apply it. Transition writes the control files this repository authors and moves
+reaches it by **transition**, one module at a time. Compare the current structure with the target. Keep local facts and actionable instructions
+in the Profile. Confirm the scope and preserve originals before changing files.
+Transition writes the control files this repository authors and moves
 documents; it reads academic contents and leaves them where they are, so it binds no recovery
 snapshot and no Drive-ID inventory — that evidence is repair's, proportionate to relocating real
 coursework. Every write follows `docs/agents/safe-drive-testing.md`. The Definition's

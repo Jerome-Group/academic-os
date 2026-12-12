@@ -279,7 +279,6 @@ async function modulePass(
   }
 }
 
-// The private report is the ordinary morning's retained record.
 async function writtenReport(
   artifacts: RoutineArtifactStore,
   date: string,
@@ -319,8 +318,6 @@ async function listed(read: () => Promise<string[]>): Promise<string[]> {
   }
 }
 
-// A removal that fails is left off the summary rather than reported as done; tomorrow's pass sees
-// the same expired date and tries again, which is the routine's answer to every transient failure.
 async function removed(
   dates: readonly string[],
   remove: (date: string) => Promise<void>,

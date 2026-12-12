@@ -5,7 +5,7 @@ import type {
 } from "../conformance/index.js";
 
 export const researchObservationSchemaVersion = 1 as const;
-export const researchRuleSetVersion = 1 as const;
+export const researchRuleSetVersion = 2 as const;
 
 export interface ResearchObservationTarget {
   kind: "research-project";

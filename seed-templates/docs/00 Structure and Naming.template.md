@@ -1,5 +1,7 @@
 # Structure and Naming
 
+Folder contract 10.
+
 Where a file goes in the MODULE_CODE folder, what it is called, and what may move once it is
 there. Every route in `AGENTS.md` presumes these rules; work that cannot satisfy one parks.
 
@@ -45,15 +47,12 @@ MODULE_CODE/
 ├── .scratch/
 ├── NTULearn/
 ├── AGENTS.md
-├── CLAUDE.md
-├── CONTEXT.md
 └── docs/
     ├── 00 Structure and Naming.md
     ├── 10 Curation Procedure.md
     ├── 20 Teaching Procedure.md
     ├── 30 Textbook Procedure.md
-    ├── 40 Cheatsheet Procedure.md
-    └── adr/
+    └── 40 Cheatsheet Procedure.md
 ```
 
 | Directory | What it is for |
@@ -67,7 +66,7 @@ MODULE_CODE/
 | `90 Resources/` | Reference material that is not teaching material; `00 Unclassified/` holds what has no declared category. |
 | `.scratch/` | Disposable working files, including build output and runtime dependencies. Nothing durable lives here. |
 | `NTULearn/` | The importer's mirror — read-only, and the source curation copies out of. |
-| `docs/` | The five pinned procedure docs and this module's own ADRs. |
+| `docs/` | The five shared procedures. |
 
 The JSON selector names immutable Definition, Source Map, Task and Textbook records in
 `.academic-os/module-records/`. Read them through the authority route in `AGENTS.md`.
@@ -165,9 +164,9 @@ Work this list in order and stop at the first line that answers.
 - **Registers change only through their procedures.** The Curation register is append-only history:
   a later event supersedes an earlier one and both lines stay. The Task register is current state,
   refreshed by its own pull.
-- **Records and ADRs supersede rather than disappear.** A Learning record is replaced by a new
-  record naming the one it supersedes; a module ADR is replaced by a new ADR. Both stay readable
-  where they are.
+- **Supersede Learning records** with a new record that names its predecessor. Keep both readable.
+- **Clarify recurring ambiguities** in the Profile’s Scope. State what to do and cite the source.
+  Record individual placements in the Curation Register.
 - **A placed copy that has diverged holds its ground.** An annotated, graded or otherwise edited
   copy stops an incoming update: park it.
 - **A misnamed or misplaced curated file is a correction, not routine work.** It contradicts what a

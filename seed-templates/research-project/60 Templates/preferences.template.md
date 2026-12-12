@@ -65,8 +65,7 @@ and the difference is worth stating once. `GLOSSARY.md` is where that language a
 A session ends when the unit is finished. What is worth another pass is written down where the
 Owner will find it, and going back to it is theirs to start - nothing here schedules.
 
-## Where a new preference goes
+## Changing preferences
 
-A preference this file does not carry is learned the way the rest were - the Owner says it in a
-session. Put it back to them as exact wording, and their yes makes it a change to the seeded set.
-A preference true of this project alone belongs in its `CONTEXT.md`.
+Confirm the wording with the Owner. Keep project-specific preferences here. Propose changes to
+shared defaults in Academic OS.

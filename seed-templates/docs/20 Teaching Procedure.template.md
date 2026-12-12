@@ -277,7 +277,7 @@ verified, and every unresolved item is named.
 
 ## Workspace references
 
-`GLOSSARY.md` holds subject language; `CONTEXT.md` holds organisational language.
+`GLOSSARY.md` holds subject language. Define local naming and placement terms in the Module Profile.
 `RESOURCES.md` holds external references with their use. `REVISIT.md` is the accepted revisit list;
 it schedules nothing.
 

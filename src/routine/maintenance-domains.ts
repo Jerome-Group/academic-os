@@ -94,7 +94,6 @@ export const MAINTENANCE_DOMAINS = [
       "MF-AUDIT-001",
       "MF-AUDIT-002",
       "MF-AUDIT-003",
-      "MF-CONTEXT-001",
       "MF-DOCS-001",
       "MF-SEED-001",
       "MF-SEED-002",

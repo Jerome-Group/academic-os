@@ -27,9 +27,6 @@ export function toolInputSchema(
   };
 }
 
-// Every argument this surface takes is a string, so the parse is one shape check per declared
-// field and a refusal of anything undeclared: a misspelt argument that fell through would push a
-// change to the live list with the half the caller meant silently missing.
 export function readToolArguments(
   tool: OperationTool,
   arguments_: unknown,

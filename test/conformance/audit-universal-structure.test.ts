@@ -21,6 +21,34 @@ function conformantInventory(): Inventory {
 }
 
 describe("auditUniversalStructure", () => {
+  it("rejects retired instruction files and the decision directory [MF-AGENTS-002]", () => {
+    for (const path of [
+      "AGENTS.override.md",
+      "Agents.OVERRIDE.md",
+      "CLAUDE.md",
+      "CONTEXT.md",
+      "docs/adr",
+      "Context.md",
+    ]) {
+      const inventory = conformantInventory();
+      inventory.entries.push({
+        path,
+        kind: path.includes("/") ? "directory" : "file",
+      });
+      const { findings } = auditUniversalStructure(inventory);
+      assert.ok(
+        findings.some(
+          (item) =>
+            item.ruleId === "MF-AGENTS-002" &&
+            item.status === "fail" &&
+            item.path === path,
+        ),
+        path,
+      );
+      recordFindingEvidence(findings, "MF-AGENTS-002");
+    }
+  });
+
   it("accepts optional ordinary module-root tool metadata without requiring its contents", () => {
     const inventory = conformantInventory();
     inventory.entries.push(
@@ -41,6 +69,35 @@ describe("auditUniversalStructure", () => {
       result.findings.some(({ path }) => path === ".agents"),
       false,
     );
+  });
+
+  it("detects every missing or wrong-kind universal entry at its own path", () => {
+    for (const [path, expected] of universalPaths) {
+      for (const kind of [
+        undefined,
+        "file",
+        "directory",
+        "other",
+        "symlink",
+      ] as const) {
+        if (kind === expected) continue;
+        const inventory = conformantInventory();
+        inventory.entries = inventory.entries.filter(
+          (item) => item.path !== path,
+        );
+        if (kind) inventory.entries.push({ path, kind });
+        const { findings } = auditUniversalStructure(inventory);
+        assert.ok(
+          findings.some(
+            (item) =>
+              item.path === path &&
+              item.ruleId === "MF-UNIVERSAL-001" &&
+              item.status === "fail",
+          ),
+          `${path} as ${kind ?? "absent"}`,
+        );
+      }
+    }
   });
 
   it("rejects a wrong-kind tooling root and keeps unknown hidden roots open for decision", () => {

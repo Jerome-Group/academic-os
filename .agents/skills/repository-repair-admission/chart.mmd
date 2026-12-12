@@ -8,17 +8,19 @@ stateDiagram-v2
   s3: Mutable repair checkout required
   s4: Repair authorized
   s5: Resume observation unavailable#59; receipt retained
-  s6: Baseline failed
-  s7: Healthy baseline
-  s8: Repair publication or resume
+  s6: Baseline interrupted, evidence retained
+  s7: Baseline failed
+  s8: Healthy baseline
+  s9: Repair publication or resume
   [*] --> s0
   s0 --> s1: admit exact baseline or existing mutable repair
   s0 --> s2: admit exact baseline or existing mutable repair
   s0 --> s3: admit exact baseline or existing mutable repair
   s0 --> s5: retain the original publication receipt
   s0 --> s4: admit exact baseline or existing mutable repair
-  s2 --> s6: read candidate checks
-  s2 --> s7: read candidate checks
-  s4 --> s8: perform repair effects
-  s6 --> s3: select repair capability
-  s6 --> s4: select repair capability
+  s2 --> s6: check process exit and nested Full results
+  s2 --> s7: check process exit and nested Full results
+  s2 --> s8: check process exit and nested Full results
+  s4 --> s9: perform repair effects
+  s7 --> s3: select repair capability
+  s7 --> s4: select repair capability

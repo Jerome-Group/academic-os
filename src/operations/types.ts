@@ -1,5 +1,3 @@
-// One named string argument a tool takes. The table of them is the whole of what a tool declares
-// about its input, so the schema clients read and the parse the tool runs can never disagree.
 export interface OperationToolField {
   name: string;
   description: string;
@@ -14,9 +12,6 @@ export interface OperationToolResult {
   failed: boolean;
 }
 
-// A served operation: what it is called, what it takes, and what running it does. Nothing here
-// names tasks — the server carries whatever tools it is given, so a later surface joins it by
-// adding to that list rather than by reopening the server.
 export interface OperationTool {
   name: string;
   title: string;

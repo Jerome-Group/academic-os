@@ -7,8 +7,18 @@ stateDiagram-v2
   s2: Retained YAML controls selected
   s3: Invalid canonical authority refused
   s4: JSON controls selected
+  s5: Closing authority matches
+  s6: Closing authority differs
+  s7: Changed authority refused
+  s8: Controls returned
   [*] --> s0
   s0 --> s1: observe canonical Definition and staged registers
   s1 --> s2: select by canonical Definition presence and validity
   s1 --> s3: select by canonical Definition presence and validity
   s1 --> s4: select by canonical Definition presence and validity
+  s2 --> s5: read selected controls and recheck Definition
+  s2 --> s6: read selected controls and recheck Definition
+  s4 --> s5: read selected controls and recheck Definition
+  s4 --> s6: read selected controls and recheck Definition
+  s5 --> s8: return controls from matching authority
+  s6 --> s7: refuse changed Definition kind or digest

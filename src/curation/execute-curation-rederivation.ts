@@ -119,9 +119,6 @@ function correctedModuleCounts(
   };
 }
 
-// After a run that stopped part-way, `rederiving` has to mean what is still owed rather than what
-// the plan started with — the modules already appended to are counted as the settled they now are,
-// and a reader can tell how much is left.
 function correctedCounts(
   plan: CurationRederivationPlan,
   corrected: ReadonlySet<string>,

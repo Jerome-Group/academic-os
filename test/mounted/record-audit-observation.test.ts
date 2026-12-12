@@ -109,6 +109,15 @@ describe("recordMountedAuditObservation", () => {
     const target = await mountedTarget();
     const first = await record(target, deviation, "2026-08-11T01:00:00.000Z");
     const historyDirectory = dirname(first.observationPath);
+    assert.equal(first.observation.ruleSetVersion, 2);
+    await writeFile(
+      join(historyDirectory, "prior-rules.json"),
+      JSON.stringify({
+        ...first.observation,
+        ruleSetVersion: 1,
+        findings: [{ ruleId: "MF-CONTEXT-001" }],
+      }),
+    );
     const incompatible = {
       ...first.observation,
       observedAt: "2026-08-11T03:00:00.000Z",
@@ -134,6 +143,7 @@ describe("recordMountedAuditObservation", () => {
     assert.deepEqual(result.historyDiagnostics.map(({ kind }) => kind).sort(), [
       "corrupt-history",
       "corrupt-history",
+      "incompatible-history",
       "incompatible-history",
     ]);
   });

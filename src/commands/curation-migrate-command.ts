@@ -57,9 +57,6 @@ function parseMigrateArguments(arguments_: string[]): {
   return { configPath, apply: flags.has("--apply") };
 }
 
-// A refusal, a half-finished run, an unreadable module and a register too malformed to append to
-// all exit 2. Lines still to migrate exit 1, so a preview that found work is a failing command
-// until somebody applies it. Items only the Owner or a curation walk can settle exit 3.
 function exitCodeForMigration(report: CurationIdentityReport): 0 | 1 | 2 | 3 {
   if (
     report.outcome === "refused" ||

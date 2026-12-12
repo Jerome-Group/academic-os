@@ -9,8 +9,6 @@ const learningWorkspaceRule = {
     "The Teaching workspace is seeded into every module folder, used or not.",
 } as const;
 
-// The activity areas and their contents, and nothing below them: a Lecture-unit folder, a tutorial
-// folder or a past paper is outside every required path here, so it produces no finding at all.
 export function auditLearningWorkspace(
   inventory: Inventory,
   expectedWorkspace: ReadonlyArray<

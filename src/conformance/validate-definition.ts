@@ -65,7 +65,6 @@ export function readDefinitionImporterRoots(
   );
 }
 
-// The integration key a register line records, paired with the folders that source writes into.
 export function readDefinitionImporterSources(
   source: string | undefined,
 ): DeclaredImporterSource[] {

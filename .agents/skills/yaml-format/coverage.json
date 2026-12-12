@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "package.json": "72d3196880e5f1639e02f2e0767f60eb95b24bc8",
-    "scripts/format-yaml.mjs": "34592c2961b86b1ad36444346164eae1cb1f1a04"
+    "package.json": "169bd229ae095e1b5c61f4e5a777d6e3248ca23b",
+    "scripts/format-yaml.mjs": "34592c2961b86b1ad36444346164eae1cb1f1a04",
+    "test/capabilities/yaml-format.test.ts": "f948ce380b50d284e45d946b47e7adc8446b09fe"
   }
 }

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "scripts/generate-config-types.mjs": "3ade91c999f7ea39b9dcdc7776c75a8b26aee9bf893f5263fe0c62d4f0c67ce6",
+    "src/config/generated/configuration-1.d.ts": "64fcdc033094e7d874051ec48e040877b291895288522c418a950c5741e6a6c3",
+    "src/config/generated/schema.ts": "0ee1e835f7c11a121e39ab65cd53bb330c6c545c053aed0a173dd235f9f0be51",
+    "src/config/parse-config.ts": "8e55ea78726c308d5ada64e4a76aa1d0ac89351b7dc0f26536bf081b9939e323",
+    "src/config/schemas/configuration-1.schema.json": "4e8f42467294b6f65e87e596695ffc907f891186ba75c92632adb070c6d41ce3",
+    "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
+    "test/config/configuration-boundary.test.ts": "5150187e61c1a00255220eec19b18bb51fe7f6699b4399b9866a60e0ad4e2ab0",
+    "scripts/setup-calendar-local.sh": "3ba0b7a18b33cb9ad40b002e1f2aaf4e751a5272cb5c15e212f0c5f79be9c0f7",
+    "test/config/configuration-cli.test.ts": "df37c9de1136fd74722a37fbe863d9023023acd2ddd603df082c19aafd860a8c"
+  }
+}

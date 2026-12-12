@@ -23,8 +23,6 @@ import type {
   TaskRegisterTarget,
 } from "./refresh-task-registers.js";
 
-// Every Tasks caller — commands, the morning prelude and the Operations server — resolves target
-// identity to the same register store here rather than rebuilding that mapping at each entry point.
 export function configuredTaskTarget(
   config: AcademicConfig,
   module: ConfiguredModule,

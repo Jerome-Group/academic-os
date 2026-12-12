@@ -75,7 +75,6 @@ export function constructionFor(
     throw new Error(
       "Construction provenance is only valid for self-contained authority.",
     );
-  // Parsed manifests use camelCase; the runtime boundary remains validated in manifest.ts.
   const candidate = mapping(authoring.construction, "authoring.construction");
   return parseCheatsheetConstruction({
     ...candidate,

@@ -15,13 +15,12 @@ const displacedPaths = new Set<string>([
   moduleControlPaths.sourceMap,
   moduleControlPaths.taskRegister,
   moduleControlPaths.textbookRegister,
-  moduleControlPaths.context,
 ]);
 const structuralRules: readonly ContractRuleId[] = [
   "MF-UNIVERSAL-001",
   "MF-ROOT-002",
   "MF-LEARNING-001",
-  "MF-CONTEXT-001",
+  "MF-AGENTS-002",
 ];
 
 export function auditCanonicalStructure(
@@ -66,7 +65,6 @@ export function auditCanonicalStructure(
     ...auditUniversalStructure(inventory, importerRoots, [...required])
       .findings,
     ...auditLearningWorkspace(inventory, contract.learningWorkspace),
-    ...contextConformance.findings,
   ].filter(({ ruleId }) => applicable.has(ruleId));
   return {
     outcome: "partial" as const,

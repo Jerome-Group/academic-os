@@ -1,11 +1,18 @@
+---
+title: "Bootstrap an external catalog under the pinned owner"
+---
 stateDiagram-v2
-    [*] --> Empty
-    state "Pinned empty ledger" as Empty
-    state "Durable namespace reservation" as Reserved
-    state "Torn namespace claim prefix" as Torn
-    state "Canonical two-row ledger" as Claimed
-    Empty --> Reserved : attested SQLite owner appends reservation
-    Reserved --> Torn : process stops during claim
-    Reserved --> Claimed : attested owner appends claim and replays
-    Torn --> Claimed : cold retry appends exact missing bytes
-    Claimed --> Claimed : same bytes on replay
+  s0: Pinned empty ledger
+  s1: Catalog replaced, further appends blocked
+  s2: Namespace reservation durable
+  s3: Canonical two-row ledger
+  s4: Partial claim retained
+  [*] --> s0
+  s0 --> s1: Another catalog takes its place
+  s0 --> s2: Bootstrap owner appends reservation
+  s2 --> s3: Owner appends claim
+  s2 --> s1: Another catalog takes its place
+  s2 --> s4: Process stops during claim
+  s3 --> s1: Another catalog takes its place
+  s4 --> s1: Another catalog takes its place
+  s4 --> s3: New owner completes missing bytes

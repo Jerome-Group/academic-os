@@ -592,6 +592,19 @@ describe("academic-os calendar promote", () => {
     assert.equal(retry.exitCode, 3, JSON.stringify(retry));
     assert.equal(JSON.parse(retry.stdout).outcome, "blocked");
     assert.equal((await readProposal(fixture)).status, "ready");
+    const journal = await readFile(
+      join(fixture.calendarRoot, "promotions.jsonl"),
+      "utf8",
+    );
+    const receipts = journal.trim().split("\n");
+    assert.equal(receipts.length, 1);
+    assert.equal(JSON.parse(receipts[0] ?? "").proposalId, "proposal-ready");
+    assert.equal(
+      (await readProvider(fixture)).requests.filter(
+        ({ method }) => method === "POST",
+      ).length,
+      1,
+    );
   });
 
   it("patches only intended fields, preserves provider data, and becomes stale after a live edit", async () => {
@@ -1146,6 +1159,7 @@ describe("academic-os calendar promote", () => {
     const mirrorPath = join(fixture.calendarRoot, "mirrors", "academic.json");
     const mirror = JSON.parse(await readFile(mirrorPath, "utf8"));
     assert.equal(mirror.items.length, 0);
+    assert.equal(mirror.tombstones[0].event.id, "owned-event");
     assert.equal(mirror.tombstones[0].event.summary, "Original title");
 
     await writeFile(
@@ -1193,6 +1207,57 @@ describe("academic-os calendar promote", () => {
       provider.requests.filter(({ method }) => method === "POST").length,
       1,
     );
+  });
+
+  it("keeps cancellation blocked when final Refresh omits its tombstone", async () => {
+    const fixture = await setupCancellationFixture();
+    const mirrorPath = join(fixture.calendarRoot, "mirrors", "academic.json");
+    const before = JSON.parse(await readFile(mirrorPath, "utf8"));
+    const unrelatedTombstone = {
+      access: "owned",
+      deletedAt: "2026-08-19T20:00:00.000Z",
+      event: { ...before.items[0].event, id: "previously-deleted-event" },
+    };
+    before.tombstones.push(unrelatedTombstone);
+    await writeFile(mirrorPath, `${JSON.stringify(before)}\n`);
+    await mutateProvider(fixture, (provider) => {
+      provider.omitDeletedFromIncremental = true;
+    });
+
+    for (const attempt of ["first", "retry"]) {
+      const result = await runPromote(fixture, "proposal-cancel", "--json");
+      assert.equal(result.exitCode, 3, `${attempt}: ${JSON.stringify(result)}`);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.outcome, "blocked");
+      assert.equal(
+        report.reason,
+        "Cancellation is not retained in the refreshed Calendar tombstones.",
+      );
+      assert.equal((await readProposal(fixture)).status, "ready");
+    }
+
+    const provider = await readProvider(fixture);
+    assert.deepEqual(provider.events["academic-id"], []);
+    assert.deepEqual(
+      provider.requests
+        .filter(({ method }) => method === "DELETE")
+        .map(({ url }) => url),
+      [
+        "https://www.googleapis.com/calendar/v3/calendars/academic-id/events/owned-event",
+      ],
+    );
+    const mirror = JSON.parse(await readFile(mirrorPath, "utf8"));
+    assert.equal(mirror.freshness, "fresh");
+    assert.deepEqual(mirror.tombstones, [unrelatedTombstone]);
+    const journal = await readFile(
+      join(fixture.calendarRoot, "promotions.jsonl"),
+      "utf8",
+    );
+    const receipts = journal.trim().split("\n");
+    assert.equal(receipts.length, 1);
+    const receipt = JSON.parse(receipts[0] ?? "");
+    assert.equal(receipt.proposalId, "proposal-cancel");
+    assert.equal(receipt.eventId, "owned-event");
   });
 
   it("honours manual deletion precedence without issuing another delete", async () => {
@@ -2185,6 +2250,7 @@ async function readProvider(fixture: Fixture): Promise<{
   incrementalEvents: Record<string, Record<string, unknown[]>>;
   ignoredPatches?: string[];
   omitCreatedFromIncremental?: boolean;
+  omitDeletedFromIncremental?: boolean;
   reverseRecurrenceOnPatch?: string[];
   patchFailures?: string[];
   requests: Array<{

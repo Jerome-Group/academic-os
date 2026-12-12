@@ -113,9 +113,6 @@ function migratedModuleCounts(
   };
 }
 
-// After a run that stopped part-way, `migrating` has to mean what is still owed rather than what
-// the plan started with — the modules already appended to are counted as the contract-v4 they now
-// carry, and a reader can tell how much is left.
 function migratedCounts(
   plan: CurationIdentityPlan,
   migrated: ReadonlySet<string>,

@@ -30,8 +30,6 @@ describe("the seeded procedure's re-reached decision", () => {
     );
   });
 
-  // The join table is where the walk is routed, and its old row sent every update arrival to a
-  // superseding line. A rule the table contradicts is a rule the pass meets second.
   it("routes an update arrival by whether the decision changed", async () => {
     const text = await procedure();
 
@@ -45,8 +43,6 @@ describe("the seeded procedure's re-reached decision", () => {
     );
   });
 
-  // Scoping by the headline rather than by a carve-out is what closes the gap: a blanket "a decision
-  // re-reached takes no line" reads as silencing a rederived item whose artifacts were worked again.
   it("keeps every decision but source-only appending", async () => {
     const text = await procedure();
 
@@ -63,8 +59,6 @@ describe("the seeded procedure's re-reached decision", () => {
     }
   });
 
-  // A morning that decided the stamp and recorded nothing must also say nothing, or the silence is
-  // traded for a line in a report bucket instead of one in the register.
   it("reports nothing about a stamp it decided and did not record", async () => {
     const text = await procedure();
 
@@ -112,7 +106,6 @@ describe("the seeded procedure's re-reached decision", () => {
     });
   });
 
-  // MF-IMPORTER-001's landmark is what the ticket required survive, and it is untouched.
   it("leaves the stamp citable as a landmark", async () => {
     const text = await readFile(contract, "utf8");
 

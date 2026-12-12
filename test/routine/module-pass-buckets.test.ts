@@ -11,9 +11,6 @@ import {
 import { failedModulePass } from "../../src/routine/routine-failure.js";
 import { syntheticMaintenanceCoverage } from "../fixtures/maintenance-coverage.js";
 
-// The one place the pass's buckets are written down as a list. Every copy in the source is checked
-// against it below, because a bucket the schema gained and one renderer never learned to print is
-// the failure this repository has already shipped once.
 const buckets = [
   "maintenance",
   "curated",
@@ -38,8 +35,6 @@ const empty: ModulePassOutcome = {
   noted: [],
 };
 
-// `docWrites` reads as "Doc writes" in the report and "doc writes" at the terminal, so both titles
-// come from the key rather than from a second list that could disagree with it.
 function words(bucket: string): string {
   return bucket.replace(/(?<=[a-z])(?=[A-Z])/gu, " ").toLowerCase();
 }

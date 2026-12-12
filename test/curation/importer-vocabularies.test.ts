@@ -10,7 +10,6 @@ import {
   walkedCurationItems,
 } from "../../src/curation/index.js";
 
-// A real Definition, in the shape the cohort's actually take.
 const definition = [
   "sources:",
   "  ntulearn:",
@@ -18,7 +17,6 @@ const definition = [
   "",
 ].join("\n");
 
-// A real register line: `integration` is the key under `sources`, never the destination folder.
 const register = `${JSON.stringify({
   schema_version: 2,
   source_id: "1DriveFileIdentifier",

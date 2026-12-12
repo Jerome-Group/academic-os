@@ -17,12 +17,6 @@ import type {
   WithdrawnItem,
 } from "./types.js";
 
-// The result file records the session's claims beside the wrapper's independent checks. A file it
-// cannot read at all is a failed pass rather than an empty one — the morning never reports silence it did not
-// earn. One unreadable entry is the smaller claim and gets the smaller answer: it is dropped and
-// named in `failures`, and the buckets around it stand. The work a pass reports has already
-// happened on the mount, so discarding seven good buckets over an eighth bad line reports a module
-// as idle that has just rewritten its own docs.
 export function readModulePassOutcome(contents: string): ModulePassOutcome {
   let value: unknown;
   try {
@@ -181,8 +175,6 @@ interface ReadBucket<Entry> {
   dropped: RoutineFailure[];
 }
 
-// A malformed bucket costs only that bucket; a malformed entry costs only itself. Work already
-// completed and reported in the other buckets remains visible.
 function readable<Entry>(
   value: unknown,
   key: string,

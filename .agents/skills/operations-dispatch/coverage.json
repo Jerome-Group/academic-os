@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/operations/dispatch-mcp-message.ts": "69b97276239081a86e093f5d11d6231f4e8b53c1",
+    "src/operations/dispatch-mcp-message.ts": "bbc04487c4be6989c4bd034ef525ace17ada0a14",
     "src/operations/json-object.ts": "42f0aac35c86e703501ed38530c6245c6c34a1e4",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
-    "src/operations/tool-arguments.ts": "d48764c0d64e7ae0a3c8e4a453dab2a0e7057fbb",
-    "src/operations/types.ts": "9cd94b8f9d9ed436950a62713424de2273b646ad",
+    "src/operations/tool-arguments.ts": "007c7f3e4aa2401570515f02f159448bcd0db7a8",
+    "src/operations/types.ts": "f9e03c29268c65cf2af87b9810fc3e3c10759bd9",
     "test/naming/naming-mcp.test.ts": "5edc1439e714f4f289d71d1f70d28477430f1da9",
     "test/operations/dispatch-mcp-message.test.ts": "0413a0dac72f9645ff6e759c2e87bbe3c0e154ab",
     "test/operations/serve-operations.test.ts": "7c4e7c7f71fb5134cdf4e672621c654f6783883e",
-    "test/support/repository-fixtures.ts": "96a1f4d9871001f649f7976697a6dd4b2a0c230d"
+    "test/support/repository-fixtures.ts": "96a1f4d9871001f649f7976697a6dd4b2a0c230d",
+    "test/operations/task-client-instructions.test.ts": "e488eb99b0d39d7f6615f40b7b23008c6c814ce6"
   }
 }

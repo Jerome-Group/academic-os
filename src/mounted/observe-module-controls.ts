@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { Inventory } from "../conformance/types.js";
 import { moduleHeadPath } from "../controls/authority-paths.js";
-import type { ControlObservation } from "../controls/types.js";
 import { safeRelativePath } from "../controls/safe-relative-path.js";
+import type { ControlObservation } from "../controls/types.js";
 import { isContainedBy } from "./is-contained-by.js";
 
 export async function observeModuleControls(
@@ -24,7 +24,7 @@ export async function observeModuleControls(
         /^70 Learning\/(?:templates\/preferences|MISSION|NOTES|REVISIT|GLOSSARY|RESOURCES)\.md$/u.test(
           entry.path,
         ) ||
-        /^docs\/(?:adr\/)?[^/]+\.md$/u.test(entry.path),
+        /^docs\/[^/]+\.md$/u.test(entry.path),
     )
     .map((entry) => entry.path);
   const present = new Set(inventory.entries.map((entry) => entry.path));

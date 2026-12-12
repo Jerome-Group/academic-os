@@ -286,8 +286,6 @@ test("known-ID create recovery retains its source when another client completes 
   const current = JSON.parse(await readFile(f.providerPath, "utf8"));
   delete current.taskReadbackFailures;
   await writeFile(f.providerPath, JSON.stringify(current));
-  // A separate native client completes the exact provider ID and records its terminal source
-  // receipt. This proves original-create recovery, independent of the completion producer.
   const native = await promisify(execFile)(
     process.execPath,
     [

@@ -78,7 +78,7 @@ export async function runModuleInspectCommand(
   process.stdout.write(
     json
       ? `${JSON.stringify(report, null, 2)}\n`
-      : `${report.outcome}: ${report.kind}; coverage=${report.coverage}\n${read.kind === "selected" ? `Selected authority: ${read.selectedControls.selectorPath}; SHA256 ${read.selectedControls.selectorSha256}.\n${read.selectedControls.records.map(({ kind, path, sha256 }) => `${kind}: ${path}; SHA256 ${sha256}`).join("\n")}\n` : ""}${read.kind === "canonical" && read.readiness.verification ? "verification: not-implemented; structural validation only.\n" : ""}${contextConformance ? "The selected Terms and Decisions supply domain context. CONTEXT.md is optional.\n" : ""}${report.diagnostics.map((item) => `${item.code} ${item.path}${item.pointer}: ${item.message} ${item.remediation}`).join("\n")}\n`,
+      : `${report.outcome}: ${report.kind}; coverage=${report.coverage}\n${read.kind === "selected" ? `Selected authority: ${read.selectedControls.selectorPath}; SHA256 ${read.selectedControls.selectorSha256}.\n${read.selectedControls.records.map(({ kind, path, sha256 }) => `${kind}: ${path}; SHA256 ${sha256}`).join("\n")}\n` : ""}${read.kind === "canonical" && read.readiness.verification ? "verification: not-implemented; structural validation only.\n" : ""}${contextConformance ? "The selected Terms and Decisions supply domain context.\n" : ""}${report.diagnostics.map((item) => `${item.code} ${item.path}${item.pointer}: ${item.message} ${item.remediation}`).join("\n")}\n`,
   );
   process.exitCode = refused ? 2 : 0;
 }

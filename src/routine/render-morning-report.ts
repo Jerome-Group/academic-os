@@ -18,9 +18,6 @@ const preludeStepTitles: Record<PreludeStepName, string> = {
   "task-register-pull": "Task register pull",
 };
 
-// Every section and every bucket is present on every morning, empty or not: a reader comparing two
-// mornings is comparing the same document, and a missing heading means the run stopped, not that the
-// heading had nothing to say.
 export function renderMorningReport(input: {
   date: string;
   prelude: readonly PreludeStepReport[];

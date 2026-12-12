@@ -9,6 +9,7 @@
     "src/mounted/observe-module-import-status.ts": "6b8e290984482e47d7d8317683c99d9e45ca633c",
     "test/cli/imports-status-cli.test.ts": "02b2d7d30c3e25f03662cffe1ac0730800bb4dc8",
     "test/imports/import-status-receipt.test.ts": "af09f27c674487ff81b1807c662aa89cd57b7f5b",
-    "test/imports/run-import-status.test.ts": "8a663ad10b7bc83f88765e38fe1dc62b2040b62b"
+    "test/imports/run-import-status.test.ts": "8a663ad10b7bc83f88765e38fe1dc62b2040b62b",
+    "test/cli/imports-preflight-cli.test.ts": "bdb9ce68dae921a0fcd7fe8fbe46310b6c49ff87"
   }
 }

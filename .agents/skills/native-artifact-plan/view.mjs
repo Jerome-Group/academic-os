@@ -3,9 +3,10 @@ export const title = "Native artifact plan compilation";
 const descriptions = {
   source: "Check source observation",
   destination: "Check distinct destination and occupancy",
+  tree: "Validate raw membership and parents",
   retention: "Check reserved controls and retained paths",
   classification: "Check classification coverage",
-  naming: "Resolve the complete naming set",
+  naming: "Resolve names and confirm complete output",
   compiled: "Emit an unadmitted plan",
   refused: "Refuse the packet",
 };

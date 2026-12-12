@@ -1,16 +1,16 @@
+import { retainFullCheckDiagnostics } from "./repository-full-check-diagnostics.js";
+import {
+  concludeRepositoryRepairIssue,
+  deliverRepositoryRepairAcceptance,
+  renderRepositoryRepairIssue,
+} from "./repository-repair-issue.js";
 import {
   repositoryDiagnosticSignature,
   repositoryFixtureRoot,
   repositorySandboxArguments,
   runRepositoryProcess,
 } from "./repository-repair-process.js";
-import { retainFullCheckDiagnostics } from "./repository-full-check-diagnostics.js";
 import { runRepositoryRepairSession } from "./repository-repair-session.js";
-import {
-  concludeRepositoryRepairIssue,
-  deliverRepositoryRepairAcceptance,
-  renderRepositoryRepairIssue,
-} from "./repository-repair-issue.js";
 
 export { renderRepositoryRepairIssue } from "./repository-repair-issue.js";
 
@@ -33,16 +33,15 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { FULL_CHECK_PROFILE_TIMEOUT_MS } from "../capabilities/checks.js";
 import { isRecord } from "../conformance/value-shape.js";
+import {
+  observeProtectedRepairPullRequest,
+  repairRepository,
+} from "./repository-repair-protected-merge.js";
 import type {
   RepositoryCandidate,
   RepositoryCheckEvidence,
   RepositoryRepairPorts,
 } from "./repository-repair-types.js";
-
-import {
-  observeProtectedRepairPullRequest,
-  repairRepository,
-} from "./repository-repair-protected-merge.js";
 
 const sha = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
@@ -149,7 +148,7 @@ export function createRepositoryRepairPorts(input: {
       );
       const diagnostics =
         r.code === 0
-          ? { complete: true, summary: "" }
+          ? { complete: true, interrupted: false, summary: "" }
           : await retainFullCheckDiagnostics(
               privateLog,
               join(evidence, "full-check-diagnostics.json"),
@@ -158,6 +157,7 @@ export function createRepositoryRepairPorts(input: {
       actions.push({
         action: "check",
         exitCode: r.code,
+        ...(diagnostics.interrupted ? { childInterrupted: true as const } : {}),
         outputSha256: r.digest,
         outputTruncated: r.outputTruncated || !diagnostics.complete,
         failureSignature: repositoryDiagnosticSignature(

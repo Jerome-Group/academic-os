@@ -1,7 +1,5 @@
 import type { ModulePassOutcome, RoutineFailure } from "./types.js";
 
-// Every step of a morning turns a throw into a line the Owner reads, and the line says which step
-// broke: the caller supplies the code, because "a session failed" is a lie about a shelf catch-up.
 export function routineFailure(
   error: unknown,
   fallbackCode: string,

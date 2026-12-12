@@ -20,11 +20,6 @@ const storageRunner = fileURLToPath(
   ),
 );
 
-// The argument shape every LaunchAgent installer here takes: one config path to install against,
-// a preview that installs nothing, and a removal. The plist itself comes from `src/launchd/`; this
-// is the command line around it, shared so a new scheduled job is a job description rather than
-// another copy of the same parser.
-
 export function parseInstallerArguments(arguments_, usage) {
   let configPath;
   let storagePolicyPath;
@@ -86,9 +81,6 @@ export function requireLaunchdUid(surface) {
   return uid;
 }
 
-// Every installer takes the same two paths through this: a removal that needs only the job's name,
-// or a plan built from the job's own description. What each one then prints — a resident server and
-// a silent daily job owe the operator different sentences — stays with the installer.
 export async function planOrRemoveLaunchdJob(input) {
   const arguments_ = parseInstallerArguments(
     process.argv.slice(2),

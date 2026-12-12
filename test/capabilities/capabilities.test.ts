@@ -144,6 +144,25 @@ it("reports complete capability usage with executable workflow names", async () 
     ]);
 });
 
+it("selects each exact catalog ID without changing its metadata", () => {
+  const { actions } = capabilityIndex();
+  for (const action of actions)
+    assert.deepEqual(capabilityIndex(action.id).actions, [action], action.id);
+});
+
+it("excludes unknown IDs and every non-action prefix", () => {
+  const ids = new Set(capabilityIndex().actions.map(({ id }) => id));
+  const unknown = new Set(["not-an-action"]);
+  for (const id of ids) {
+    for (let end = 0; end < id.length; end++) {
+      const prefix = id.slice(0, end);
+      if (!ids.has(prefix)) unknown.add(prefix);
+    }
+  }
+  for (const id of unknown)
+    assert.deepEqual(capabilityIndex(id).actions, [], id);
+});
+
 it("returns the same action entry through focused and full discovery", async () => {
   const full = await runCli("capabilities", "index", "--json");
   assert.equal(full.exitCode, 0, full.stdout);
@@ -168,6 +187,7 @@ it("returns the same action entry through focused and full discovery", async () 
   for (const args of [
     ["index", "--action", "controls"],
     ["index", "--action", ""],
+    ["index", "--action", "not-an-action"],
     ["health", "--action", "controls inspect-candidate"],
   ]) {
     const refused = await runCli("capabilities", ...args, "--json");

@@ -5,7 +5,7 @@ VARIABLES observed, phase, authority, controlDestination
 vars == <<observed, phase, authority, controlDestination>>
 
 Init ==
-  /\ observed \in [source : BOOLEAN, destination : BOOLEAN, retention : BOOLEAN,
+  /\ observed \in [source : BOOLEAN, destination : BOOLEAN, tree : BOOLEAN, retention : BOOLEAN,
                   classification : BOOLEAN, naming : BOOLEAN]
   /\ phase = "source"
   /\ authority = "none"
@@ -26,7 +26,8 @@ Check(before, after) ==
 
 Next ==
   \/ Check("source", "destination")
-  \/ Check("destination", "retention")
+  \/ Check("destination", "tree")
+  \/ Check("tree", "retention")
   \/ Check("retention", "classification")
   \/ Check("classification", "naming")
   \/ Check("naming", "compiled")
@@ -38,7 +39,7 @@ Spec == Init /\ [][Next]_vars
 BindsSource == phase = "compiled" => observed.source
 BindsDestination == phase = "compiled" => observed.destination
 CoversRetention == phase = "compiled" => observed.retention
-CoversMembers == phase = "compiled" => observed.classification
+CoversMembers == phase = "compiled" => observed.tree /\ observed.classification
 ResolvesNames == phase = "compiled" => observed.naming
 GrantsNoAuthority == phase = "compiled" => authority = "unadmitted"
 ArchivesControls == phase = "compiled" => controlDestination = "archive"

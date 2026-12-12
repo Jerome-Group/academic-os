@@ -23,8 +23,6 @@ import type {
   PlannedCurationMigration,
 } from "./types.js";
 
-// What every module's register owes contract-v4 identity, decided from bytes already read. Pure, so
-// the preview a run shows and the lines it would append are the same strings.
 export function planCurationIdentityMigration(input: {
   modules: readonly ObservedModuleRegister[];
   now: string;
@@ -88,9 +86,7 @@ function planModule(
   const closed = closedCurationKeys(walked);
   const open = (item: CurationItem): boolean => !closed.has(item.key);
   const items = standing.filter(open);
-  // Notation is read from every standing line the register holds, closed ones included: a withdrawn
-  // item is still a line whose digest this register wrote in its own way.
-  const notation = registerNotation(standing);
+  const notation = standingChecksumNotation(standing);
   const counts = emptyCounts();
   const migrations: PlannedCurationMigration[] = [];
   const discrepancies: CurationDiscrepancy[] = [];
@@ -133,10 +129,6 @@ type DecidedItem =
       evidence: string;
     };
 
-// Identity is carried forward only where the recorded checksum proves the standing decision was
-// made about the bytes now on the mount. Source bytes that differ are an update arrival, which is a
-// decision about where the item's content should go, and this pass has no business making one — it
-// leaves the line alone so the curation walk decides it once, in the open.
 function decideItem(
   item: CurationItem,
   observed: ObservedModuleRegister,
@@ -178,9 +170,6 @@ function observedDigest(
   return recorded.algorithm === "md5" ? source.md5 : source.sha256;
 }
 
-// The superseding line is the standing event with its identity fields replaced, so the decision,
-// the destination and every other field the module settled are carried forward exactly rather than
-// re-derived. The register stays append-only: nothing already written is touched.
 function migration(
   item: CurationItem,
   decided: Extract<DecidedItem, { state: "migrating" }>,
@@ -190,9 +179,6 @@ function migration(
   const checksum = renderChecksum("sha256", decided.source.sha256, notation);
   const event = {
     ...item.standing,
-    // Today's schema, because this is an event written today. Version 1 lines stay history exactly
-    // as they stand; that is a rule about not rewriting them, not a licence to write new ones under
-    // a version the vocabulary has moved past.
     schema_version: 3,
     source_id: item.unnumberedPath,
     source_path: decided.source.sourcePath,
@@ -214,10 +200,7 @@ function migration(
   };
 }
 
-// Whatever notation the register's own contract-v4 lines use is what a new one uses, because the
-// arrival walk joins on the recorded string. A register with none yet takes the bare digest the
-// seeded Curation Procedure's example writes.
-function registerNotation(
+function standingChecksumNotation(
   items: readonly CurationItem[],
 ): RecordedChecksum["notation"] {
   return items.some(

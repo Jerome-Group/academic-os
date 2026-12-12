@@ -87,9 +87,6 @@ export async function refreshTaskTargets(input: {
   return reports;
 }
 
-// One target's pull, and the whole of what a task operation refreshes with once its push is
-// verified: the same merge, the same conflict rules, the same stale report when the list is
-// unreachable.
 export async function refreshTaskRegister(
   target: TaskRefreshTarget,
   reader: TaskRefreshReader,

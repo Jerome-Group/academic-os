@@ -1,21 +1,9 @@
 # Scheduled maintenance and repair
 
-The morning launcher maintains configured Modules, runs bounded repository repair and retains
-private daily evidence. The weekly model session reads current protected GitHub main, open issues
-and private repair receipts. It fixes eligible issues, retires superseded work with the reason
-recorded, and requests genuine Owner decisions in its Codex task.
-The ordinary morning CLI leaves historical weekly GitHub review records and journals available for audit.
-
-The CLI capability index owns executable prerequisites, effects, options and verification.
-Discover `routine morning`, `routine repository-repair` and `routine repository-status` there.
-Module-only recovery excludes repository repair and shared-shelf writes. Its private report
-identifies the exact scoped run.
-
-Both morning scopes refuse unresolved configured cohort selection before state creation, prelude,
-Module sessions or repository repair. Correct the semester and Module mappings named
-with their reasons in the error before retrying. An explicitly empty active Module list remains
-supported and contributes zero Module targets. Repository repair conclusions require their own
-fresh evidence.
+The [morning routine](../operator-guide.md#morning-routine) keeps private reports.
+A Module-only recovery leaves the repository and shared shelf alone. Resolve
+cohort mapping errors before retrying. An explicitly empty active list is valid.
+Verify the actual installed schedule separately from a manual invocation.
 
 ## Weekly model session
 
@@ -36,53 +24,11 @@ fresh evidence.
 
 ## Historical weekly publication
 
-The following describes records produced by the historical weekly publisher.
-
-`Weekly maintenance review <Monday date>` has a static introduction and Owner notes. Each immutable
-review comment has these fixed sections:
-
-| Section | Evidence it carries |
-| --- | --- |
-| Overview/Coverage | Observed exact scopes, pending scopes, and stale observations |
-| Merged repository fixes | PR number, merge commit, combined-main verification, and rollout verification |
-| Verified maintenance | Evidenced maintenance, checks, and control writes. Details remain private |
-| Unresolved work | Pending work and evidence-unknown predecessor references |
-| Awaiting verification | Missing observations and conflicting or unverified work |
-| Verification limits | Bounds of the observed evidence |
-| Included publications | Exact observation identities and source comment permalinks |
-| Prior Owner notes | Links to predecessor discussions with original Owner text |
-
-Read the as-of date and included publications when interpreting a review. Later comments can add
-facts. A quiet unchanged status within the same week keeps its earlier public as-of date. Daily
-private evidence still updates. New positive maintenance or control-write receipts, changed status,
-fresh reconciliation, and a new week produce a review comment.
-
-Keep merge facts throughout the week, including fixes discovered after interrupted publication.
-Read-only GitHub discovery supplies exact PR and commit facts. Missing verification remains awaiting
-and cannot erase a prior positive receipt. Same-day reruns use maxima per exact scope. Their totals
-count evidenced entries and writes, not distinct defects. Concurrent different scopes combine.
-Contradictory observations remain awaiting until fresh work observes both predecessor heads.
-Module-only recovery cannot clear repository observations or broader coverage.
-
-The current anchor closes only after a fresh complete monitoring-cohort observation supplies
-explicit repository evidence and the combined view has no actionable work. Missing repository
-input, incomplete coverage, stale or conflicting observations, unknown predecessors, pending
-references, and unverified merges retain the open anchor. A green check alone cannot discharge
-retained repository identities.
-
-Closing an open anchor forces an immutable resolution review, even when its ordinary status is
-unchanged. The private close intent binds that exact publication, numeric anchor, observation
-identities, unknown predecessors, reduced-view digest, and observation ticket. Immediately before
-the state-only close, reread the history and require the same facts. Report `closed` only after
-exact CLOSED readback and a durable receipt. Resolution applies to observed machine evidence.
-Owner notes are not resolved implicitly. Later actionable evidence reopens the same anchor.
-An unchanged quiet closed anchor adds no duplicate review or state write.
-
-Owner body text and comments stay untouched. Rollover links prior notes in their source issue.
-Before retiring a predecessor, retain complete observed body and comment snapshots privately,
-verify successor publication, append and verify the fixed transfer comment, then close with a
-state-only request and verify the closed state. Predecessor closure records transfer, not resolution.
-Legacy state without an exact private publication receipt remains evidence-unknown.
+The morning CLI no longer publishes weekly reviews. Preserve the original
+anchor, Owner notes, transfer snapshots and comments outside report retention.
+Transfer links to a successor do not establish resolution. Treat missing,
+edited, conflicting or unverified observations as pending. Never infer
+repository coverage from a Module-only run or close on a green check alone.
 
 The private publication journal belongs to the configured state root, including retained runs.
 Keep its intents, receipts, and original comment bytes outside ordinary report retention. A failed
@@ -94,51 +40,22 @@ transfer meaning and cannot become resolution proof. Do not delete the journal t
 A changed publisher or repository identity, edited or missing known publication, incomplete page,
 or exceeded bound requires reconciliation before publication.
 
-The complete historical scan is bounded to 500 observations, 10,000 raw issue records or comments,
-and 100 pages per provider listing. Raw issue records include pull requests. Discussion text and the
-private journal each have a 32 MiB bound. Before the first remote mutation, admit the observed
-history plus every known planned anchor, review, resolution, transfer and state change. Reserve encoded
-journal intent, readback and receipt bytes, and a possible additional provider page per new record. Quiet
-reuse requires no new-record page headroom.
-
-Provider pagination follows only the authenticated repository's owner/name or numeric repository
-path, preserving service cursors and fixed listing parameters. Later concurrent growth, changed page
-layout or unused response metadata can exceed a read budget after an effect. Stop further writes,
-preserve exact evidence and unresolved intents, and reconcile. A read refusal never permits an
-automatic repost.
-
-Closed anchors remain observed, including private-bound anchors with edited
-titles. Numeric provider creator IDs authenticate publisher records. Copied outsider markers confer
-no ownership. These checks do not distinguish privileged edits by another user of the same account.
-A successful enumeration is an as-of observation, not an atomic provider snapshot or a sealed log.
+If provider pagination, identity or capacity checks fail, stop writes and
+reconcile from the original evidence. An enumeration is a point-in-time
+observation. A copied marker alone conveys no authority. Privileged edits by
+the same account are indistinguishable.
 
 ## Daily repository repair
 
-Green repository checks dispatch zero model workers. A new evidenced check failure permits one
-bounded Sol/medium implementer and two independent Sol/medium reviewers in isolated checkouts.
-Repeated unchanged failures reuse checkpoints rather than consuming another set of workers.
-Pending required checks are re-observed without repeating implementation or review.
-Check-only runs retain separate observations and leave repair checkpoints and attempted-failure
-fingerprints intact. The status operation reads the latest normal repair checkpoint; a diagnostic
-check does not replace a pending PR or claim that a repair was attempted.
-Healthy diagnostics may retire an owned unchanged checkout containing only dependency/build output.
-Rendered synthetic artifacts stay in a separate private fixture area. Unexpected checkout files,
-failed checks and model-used checkouts preserve the checkout and its evidence. Cleanup refusal is
-separate from check success; storage improvements require an actual measurement.
+Use check-only for diagnostics. Its observations are separate from normal
+repair checkpoints. Keep failed or model-used checkouts and unexpected files
+with their evidence. An interrupted baseline cannot establish a defect.
 
 Eligible repairs stay within the controller's public code/test allowlist and add a synthetic
 regression. Dependency, workflow, security, credential, normative contract, skill and controller
 changes require ordinary reviewed repository work. Model output supplies a candidate; the controller
 owns issues, commits, publication, exact-head checks and protected squash merge. Branch protection,
 fresh base, resolved review findings and threads, and every required check remain merge gates.
-The controller reads the effective rules for the exact protected `Jerome-Group/academic-os`
-main and candidate base. Require classic branch protection to be explicitly disabled
-and require protected squash and conversation resolution. When the rules declare
-hosted checks, require strict policy and successful exact-head checks from each
-configured source. A protected ruleset may declare zero hosted contexts.
-Unavailable, partial, changed or unsupported policy retains the published repair
-for later observation.
-
 The controller runs the same portable `repo-verify` entry point in the existing
 sandbox before automatic squash. Supply Java 21, a populated external npm cache,
 and the pinned offline `GITLEAKS` executable in its environment as described in
@@ -177,17 +94,7 @@ This repair authority covers repository code. Existing Module Maintenance still 
 source-backed upkeep. Live course recovery, structural cleanup, pinned refresh, actual academic
 authoring and external Task/Calendar writes retain their separate target-specific authority.
 
-## Completion evidence
-
-Use the mapped synthetic lifecycle, controller and CLI tests, full repository checks and independent
-review against the exact head. `rule-coverage:check` runs every compiled test, including privacy,
-before checking normative rule evidence; `capabilities check --profile full` includes it.
-Preserve historical weekly comments and transfer snapshots outside ordinary report/session
-purge. Verify that the current morning entrypoint retains private reports with no weekly GitHub
-publication. Post-merge check-only repository execution verifies the deployed entrypoint without a model
-worker or a live Module maintenance replay. Future scheduled execution remains unobserved until it
-actually fires.
-
+## Module evidence
 
 Selected Module morning passes use the selector and digest-checked immutable records for
 Definition, ordered Source Map, and optional Task/Textbook roles. The assignment names those

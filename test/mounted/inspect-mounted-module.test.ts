@@ -34,13 +34,15 @@ describe("inspectMountedModule", () => {
     const { config, moduleRoot } = await mountedModule();
     const controls = validModuleControls();
     await writeControl(moduleRoot, "AGENTS.md", controls.agents ?? "");
-    await mkdir(join(moduleRoot, "CLAUDE.md"));
+    await mkdir(join(moduleRoot, "docs/00 Structure and Naming.md"), {
+      recursive: true,
+    });
 
     const result = await inspectMountedModule(config);
 
     assert.equal(result.controls.agents, controls.agents);
     assert.equal(result.controls.profile, undefined);
-    assert.equal(result.controls.claude, undefined);
+    assert.equal(result.controls.structureAndNaming, undefined);
   });
 
   it("turns an unreadable control into an operational failure", async () => {

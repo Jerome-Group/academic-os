@@ -1,5 +1,3 @@
-// Where two texts stop agreeing, in the words a reader can act on: a line number and both lines.
-// Shared so the auditor's finding and a rewrite's preview describe one difference identically.
 export function firstDifference(copy: string, expected: string): string {
   const copyLines = copy.split("\n");
   const expectedLines = expected.split("\n");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { it } from "node:test";
 import { createGhMorningIssue } from "../../src/routine/gh-morning-issue.js";
 import {
@@ -56,7 +56,26 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
   await publish(await basis());
   return { root, issue, read, patch, capture, basis, publish };
 }
-function ownerComment(id: number, body: string) {
+async function journalFiller(
+  path: string,
+  observation: Awaited<ReturnType<typeof beginWeeklyObservation>>,
+) {
+  const bytes = await readFile(path, "utf8");
+  const line = `${JSON.stringify({ kind: "basis", basis: observation })}\n`;
+  return (remaining: number) =>
+    writeFile(
+      path,
+      bytes +
+        line.repeat(
+          Math.floor(
+            (32 * 1024 * 1024 - remaining - Buffer.byteLength(bytes)) /
+              Buffer.byteLength(line),
+          ),
+        ),
+      { mode: 0o600 },
+    );
+}
+function ownerComment(id: number, body: string | { fixtureBytes: number }) {
   return {
     id,
     body,
@@ -143,12 +162,13 @@ it("admits observed plus planned discussion bytes before any rollover mutation",
         id: index + 10000,
         number: index + 10000,
         title: "outside",
-        body: "x".repeat(size),
+        body: { fixtureBytes: size },
         state: "open",
         user: { id: 99 },
         html_url: `https://github.com/fixture/repo/issues/${index + 10000}`,
       });
-    else state.comments.push(ownerComment(index + 1000, "x".repeat(size)));
+    else
+      state.comments.push(ownerComment(index + 1000, { fixtureBytes: size }));
   }
   await f.patch(state);
   const observation = await f.basis("2026-10-26"),
@@ -171,21 +191,8 @@ it("reserves intent, escaped readback and receipt journal bytes for every planne
   const f = await fixture(t),
     observation = await f.basis("2026-10-26"),
     before = mutations(await f.read());
-  const path = join(f.root, "weekly-publication/publication.jsonl"),
-    bytes = await readFile(path, "utf8"),
-    line = `${JSON.stringify({ kind: "basis", basis: observation })}\n`;
-  const fill = (remaining: number) =>
-    writeFile(
-      path,
-      bytes +
-        line.repeat(
-          Math.floor(
-            (32 * 1024 * 1024 - remaining - Buffer.byteLength(bytes)) /
-              Buffer.byteLength(line),
-          ),
-        ),
-      { mode: 0o600 },
-    );
+  const path = join(f.root, "weekly-publication/publication.jsonl");
+  const fill = await journalFiller(path, observation);
   await fill(20_000);
   await f.capture("before");
   const refused = await f.publish(observation);
@@ -224,21 +231,8 @@ it("insufficient replay evidence capacity retains the unknown intent without ano
   });
   assert.equal(failed.outcome, "failed");
   const before = mutations(await f.read()),
-    path = join(f.root, "weekly-publication/publication.jsonl"),
-    bytes = await readFile(path, "utf8"),
-    line = `${JSON.stringify({ kind: "basis", basis: observation })}\n`;
-  const fill = (remaining: number) =>
-    writeFile(
-      path,
-      bytes +
-        line.repeat(
-          Math.floor(
-            (32 * 1024 * 1024 - remaining - Buffer.byteLength(bytes)) /
-              Buffer.byteLength(line),
-          ),
-        ),
-      { mode: 0o600 },
-    );
+    path = join(f.root, "weekly-publication/publication.jsonl");
+  const fill = await journalFiller(path, observation);
   await fill(1000);
   await f.capture("before");
   await assert.rejects(() => f.basis(), /journal exceeds 32 MiB/u);
@@ -275,20 +269,7 @@ it("admits resolution review and close receipts together before the first remote
   const observation = await f.basis();
   const before = mutations(await f.read());
   const path = join(f.root, "weekly-publication/publication.jsonl");
-  const bytes = await readFile(path, "utf8");
-  const line = `${JSON.stringify({ kind: "basis", basis: observation })}\n`;
-  const fill = (remaining: number) =>
-    writeFile(
-      path,
-      bytes +
-        line.repeat(
-          Math.floor(
-            (32 * 1024 * 1024 - remaining - Buffer.byteLength(bytes)) /
-              Buffer.byteLength(line),
-          ),
-        ),
-      { mode: 0o600 },
-    );
+  const fill = await journalFiller(path, observation);
   const resolve = () =>
     reconcileWeeklyIssue({
       issue: f.issue,

@@ -9,8 +9,12 @@ export async function retainFullCheckDiagnostics(
   path: string,
   destination: string,
   publicOutput: string,
-): Promise<{ complete: boolean; summary: string }> {
-  const unavailable = { complete: false, summary: publicOutput };
+): Promise<{ complete: boolean; interrupted: boolean; summary: string }> {
+  const unavailable = {
+    complete: false,
+    interrupted: false,
+    summary: publicOutput,
+  };
   try {
     const bytes = await readPrivateReport(path);
     const report: unknown = JSON.parse(bytes.toString("utf8"));
@@ -25,6 +29,7 @@ export async function retainFullCheckDiagnostics(
     const checks: Record<string, unknown>[] = [];
     const failures: string[] = [];
     let complete = true;
+    let interrupted = false;
     for (const check of report.checks) {
       if (!isRecord(check) || typeof check.action !== "string")
         return unavailable;
@@ -44,7 +49,13 @@ export async function retainFullCheckDiagnostics(
         status.privateDiagnosticsSha256
       )
         return unavailable;
-      if (status.outcome === "passed") continue;
+      if (status.outcome === "passed" && status.exitCode === 0) continue;
+      if (
+        status.outcome !== "failed" ||
+        typeof status.exitCode !== "number" ||
+        status.exitCode <= 0
+      )
+        interrupted = true;
       if (truncated) complete = false;
       const output = `${stdout}\n${stderr}`;
       const failedTests = Array.from(
@@ -67,6 +78,7 @@ export async function retainFullCheckDiagnostics(
     await writeFile(destination, canonicalReport, { flag: "wx", mode: 0o600 });
     return {
       complete: complete && failures.length > 0,
+      interrupted,
       summary: failures.length === 0 ? publicOutput : failures.join("\n"),
     };
   } catch {

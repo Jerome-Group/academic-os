@@ -57,8 +57,6 @@ export async function executePinnedDocumentRefresh(input: {
     };
   }
 
-  // Nothing is written until every target has proved itself, so one moved file refuses the run
-  // rather than leaving a cohort half-rewritten.
   const proven: ProvenRewrite[] = [];
   const refusals: string[] = [];
   for (const rewrite of input.plan.rewrites) {

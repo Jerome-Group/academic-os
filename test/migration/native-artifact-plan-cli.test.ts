@@ -279,6 +279,59 @@ test("archives explicit Finder metadata while preserving its bound membership an
   assert.equal((await compile(desktopInput)).stdout, archivedDesktop.stdout);
   assert.deepEqual(await readFile(join(sourceRoot, desktopPath)), desktopBytes);
 
+  for (const parents of [
+    [".academic-os"],
+    [".ACADEMIC-OS", ".ACADEMIC-OS/sub"],
+  ]) {
+    const privateIcon: typeof rootMarker = {
+      ...rootMarker,
+      pathHex: pathHex(`${parents.at(-1)}/${icon}`),
+    };
+    const privateIconInput = packet([
+      ...directories,
+      ...markers,
+      ...parents.map(directory),
+      privateIcon,
+    ]);
+    privateIconInput.retain.push({
+      pathHex: privateIcon.pathHex,
+      reason: "mount-artifact",
+      evidence,
+    });
+    await refuse(privateIconInput);
+    const decision = privateIconInput.retain.at(-1);
+    assert.ok(decision);
+    decision.reason = "reserved-control";
+    const privateIconResult = await compile(privateIconInput);
+    assert.equal(privateIconResult.exitCode, 0, privateIconResult.stdout);
+    assert.deepEqual(
+      JSON.parse(privateIconResult.stdout).plan.operations.find(
+        ({ source }: { source: { pathHex: string } }) =>
+          source.pathHex === privateIcon.pathHex,
+      ),
+      {
+        kind: "archive-control",
+        source: privateIcon,
+        evidence: [...evidence].sort(),
+      },
+    );
+  }
+  for (const parent of ["bad\rname", "bad\\name"]) {
+    const marker = { ...rootMarker, pathHex: pathHex(`${parent}/${icon}`) };
+    const input = packet([
+      ...directories,
+      ...markers,
+      directory(parent),
+      marker,
+    ]);
+    input.retain.push({
+      pathHex: marker.pathHex,
+      reason: "mount-artifact",
+      evidence,
+    });
+    await refuse(input);
+  }
+
   const privateDesktop = {
     ...desktop,
     pathHex: pathHex(".academic-os/.DS_Store"),

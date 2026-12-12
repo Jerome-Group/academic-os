@@ -30,8 +30,6 @@ export function validateTaskRegister(
     ]);
   }
   const rows = value.tasks;
-  // A header written out and left blank says what an absent one says, and the store the CLI reads
-  // through takes it the same way.
   const listId = value.list_id ?? undefined;
   const problems = [
     ...listIdProblems(listId, rows.length),
@@ -48,8 +46,6 @@ export function validateTaskRegister(
     : failedControl("MF-TASKS-001", registerPath, problems);
 }
 
-// One row means the list exists, and the exact ID that row was mirrored from is the register's
-// only route back to it.
 function listIdProblems(listId: unknown, rows: number): string[] {
   if (listId === undefined) {
     return rows === 0
@@ -98,8 +94,6 @@ function rowProblems(
   return problems;
 }
 
-// The schema reserves no room for a time of day, so a register carrying one is reported as the
-// deadline somebody meant rather than quietly read as the date it starts with.
 function doDateProblems(doDate: unknown, position: number): string[] {
   if (doDate === undefined || isDoDate(doDate)) return [];
   return typeof doDate === "string" && /^\d{4}-\d{2}-\d{2}./u.test(doDate)

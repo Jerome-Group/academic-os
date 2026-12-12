@@ -70,30 +70,6 @@
     "journalMutationOwner": "updated",
     "curationRegister": "updated"
   },
-  "fixtureTimingMaintenance": {
-    "previousSyncRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
-    "testedRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
-    "changedPaths": [
-      "test/cli/journal-ownership-cli.test.ts",
-      "test/support/journal-ownership-preload.mjs",
-      "test/support/journal-process.ts"
-    ],
-    "recoveryResultsSha256": "d26d7be2b0e8d0f05cfe3d894a7e50dc345696b19eb54cb9dbcb91fb04812992"
-  },
-  "journalCompatibilityMaintenance": {
-    "previousSyncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
-    "testedLocalCandidate": "cbbc7b186ddf8129ef3208a970c083b033605786",
-    "fetchableEquivalentProduct": "40f68f847ef51dd8ed2489fbd68cc5020cf39b0e",
-    "coveredSourceEquivalence": "All covered paths have identical Git blobs and SHA-256 bytes.",
-    "fullCandidateResultsSha256": "382d43b967ae80841986d305af9fefa9f34c885c86e5a9ff42aadcfef68d831c",
-    "retainedRedRevision": "5173a15e9fc23be48de4a17c8b980a548bad70a2",
-    "redApplicability": "The three repaired seed sources are byte-identical at protected base 80dc116.",
-    "supplementaryCompiledTests": 42,
-    "models": 19,
-    "filesystemSchedules": 34,
-    "journalTests": 33,
-    "survivingPids": []
-  },
   "directRepairAuthorityMaintenance": {
     "baseRevision": "e2967f83e23ce5d0de5c2a2d3229afce9f8aa97f",
     "productRevision": "7fd17e1414945977bfe22f3043d42b0d18f4c05f",
@@ -109,9 +85,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "81631fd8448d3f86a6d5d9d2ca9a44d8a3bb7b20",
-    "scope": "Current exact guarded Seed, journal, repair and Curation proof. These guarded source bytes also match the current maintenance candidate; the distinct complete Full result retains its compiled-stage failures.",
-    "resultsSha256": "81c74920410a8b7757c18e0579f74d1eb4934014d44af570ea95060ca8d1333c",
+    "productRevision": "b1bd8086026ae2e80c533af3f12b03ae9ed76770",
+    "scope": "Guarded Seed, journal, repair and curation schedules with the complete Module and Research seed inputs.",
+    "resultsSha256": "0096ce8682e30de130923dac9efeca71243e594255fe7bb9c38591f457263648",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,
@@ -127,18 +103,18 @@
       "src/mounted/seed-operation-journal.ts": "3186e68ed9703189e767f55e5f6a9e8d0ccf15bed5adc615cc57ef04bd503106",
       "src/mounted/seed-target-state.ts": "da054df2cd7441b7f700b4aefad36028f1acda3ff07edc257304b465e16141b3",
       "src/mounted/seed-ownership.ts": "9228e89919dc7d0dc0b6159c089497f9f177f9aa36d45611d2832545470687f2",
-      "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff",
+      "src/journal-mutation-owner.ts": "58e1fbbbb78e2dadb24f73f9fb11f3a7877e4a248567a9af8472e27daaa168f3",
       "src/repair/execute-repair.ts": "c9faf3c0085fdf6e217a2f445b121be1ff73cc3a5b1e021827d01df4518eb820",
       "src/repair/repair-journal.ts": "f3952080ee6e52ea3f7dc21d9b02915fb49ead456048d50a554b06b8efd7ee90",
       "src/repair/index.ts": "1a2bbe5b0697f9524d3221a914f977e0d06aebd0c641af1fe3c157521a3265aa",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
       "src/mounted/is-contained-by.ts": "a5816fbb55aa4957f2a25655c1603d0d5768b469d537cc5334551564e5863761",
-      "src/curation/append-proved-register-lines.ts": "c4d4651d710584277112c47567b2047deea64f0016d486ae5d7f7e4f37d7d66f",
-      "src/curation/execute-curation-identity-migration.ts": "eb37006a67bdf42ad074efe3ff693c46a889a9abe39763cc4abedc48a4249c32",
-      "src/curation/execute-curation-rederivation.ts": "f6d1fce07fefcb5ceef839eb7163fc3984a364b9dcefc918cca1f3e668fbcdee",
-      "src/curation/curation-register-journal.ts": "01c68e9cfb2f46163731d10e8bd0997b83c4f3cfe96fca837db64bdfe34b0da3",
-      "src/curation/hash-source.ts": "f5e950223ba147e46847e4dfb55a812b248a031c7c815136e36259a617342a0c",
-      "src/mounted/replace-mounted-file.ts": "3f0fdd2741ab12f7bb806a6d38a9807c582e151fb1bf1d81d4eb425c0257d718",
+      "src/curation/append-proved-register-lines.ts": "3b21a49a0eb560466962e342eba1f4e2f81ffa1827c32add8c848455a3b0c5cd",
+      "src/curation/execute-curation-identity-migration.ts": "146263b44f5e6d71a2d92cc58d52b5eaccb17890be04a555e987fff6ef56f9f3",
+      "src/curation/execute-curation-rederivation.ts": "259ff804ccb9ee24d662c0537f58594a844739bacf9821e18be725550d3dd8fd",
+      "src/curation/curation-register-journal.ts": "0f508b305b738af2fc6a7818ded86f3fe8a0d492ca8fd889814543cd102c0d0e",
+      "src/curation/hash-source.ts": "254a12b2a61dc99412d91634f3ad4ea55f5ce2f53e1e4bd18966e502d3de8016",
+      "src/mounted/replace-mounted-file.ts": "dcb56bee04613e2558612785b7feb22bffd86fff23db9e798f1037b5339fc260",
       "src/mounted/run-journal.ts": "d11252219311b22d8c65ed69493335f3e330efe74c73b46268c6c6f3fd21765f",
       "test/cli/curation-register-ownership-cli.test.ts": "fb7334d3888f5a5987c4bf38f2b6ed69e6babdfc8d2c8dec00bac0efbf6b54f3",
       "test/support/curation-ownership-preload.mjs": "35db12d4e3cf6b7cf40807ee4b2555d0aa244ee97e958d94f6a0edf2f8108498",
@@ -146,28 +122,28 @@
       "test/cli/journal-ownership-cli.test.ts": "22310b8895bf94e92613ea0273c9252939eac297e122cce9b25214a138e7bf20",
       "test/support/journal-ownership-preload.mjs": "b2b5cd1ce101ec914028abc3d35d11ab2cbd651e6d3c47fd838149a116814acb",
       "src/commands/seed-command.ts": "72e9f9a8c16bea183908a92a7dd447c19cfdceee0422f3b76a31d3bf5d696c48",
-      "src/seed/create-module-seed-plan.ts": "dd84d9c5f4ec06a764ec89972fbddcd936e7e60ebcf934b0a4da4e805f3c595e",
-      "test/cli/seed-cli.test.ts": "51ec79fa41ab435ffb2ed5bd0fc2409845aef5ddb64bbb608c7e51bd19002f8d",
+      "src/seed/create-module-seed-plan.ts": "a91d02a6a4476a148afe218727dfd200abbe1daa4b8e7166f973ba0e343c8650",
+      "test/cli/seed-cli.test.ts": "a896769036396a4f6a4bf923df5524a54a05a4ba7ffe6cea1adbf0f6c05b66d8",
       "test/mounted/seed-mounted-module.test.ts": "be92f9796c65c4e4ff1c422dd9ff0b3c79585a6afa3eddb2b94e2334e0340998",
-      "package.json": "e0dd73642defab3c77481edf649079cd770b5dd7b43e0d4cc7fe62576834ced9",
-      "package-lock.json": "9377e5dfddb6804030a5c972654dbbb1929bcec3644602a905c03cbc865b2934",
+      "package.json": "ed93a6474564ce5eeacbc9954c2981f38eb0b3210684faf4a23bd0a86f34b2b6",
+      "package-lock.json": "302733729309527a7d464053145129c96798b667a1f3e58ad75727b10d44fb65",
       "tsconfig.json": "7b398432abc5104e92985078c9ccb288fd8bf88d5805ff73e465bc202b6e6c3c",
-      "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
+      "scripts/check-control-publication-imports.mjs": "389d027ce4f9575ea43f6f78a9868ec840b6927697cd6c1435461b973bfe5eed",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
       "scripts/build-control-publication-native.mjs": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
       "scripts/build-module-verification-release.mjs": "68402675e197094968a775985f50ed89dde2b64af8cd6e86b4bd423b63bf901b",
       "scripts/build-control-publication-release.mjs": "81ddc4190c1e660493452c57e248f124db789fea409374da15893e91f0c64cba",
       "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
-      "src/checksum.ts": "53c48fd9041eca2bde402644de4c749927226ac3af47e351bfdbc6876cd3bb44",
+      "src/checksum.ts": "43428a9cf052480d3737397d4c5d79223b5b5feb061c2ba78583b71d486670c5",
       "src/cli.ts": "8cb519d6b4673d3e1920b30fc6eaf5e183b3d2729d2df5789ba93305cdb49169",
       "src/config/index.ts": "f65752bacf2758c133d88ce40d9d0e08adcf5a50ea9332e909eea87bdb844050",
-      "src/conformance/control-paths.ts": "6a77bc0eec2186c405e343e8b584320c88afedcf6daf86e99f472ab52653ee43",
+      "src/conformance/control-paths.ts": "a23f7388b1be405ebd009530a00e98ed6dc22ce4aa292e7993916b105e039fcd",
       "src/conformance/index.ts": "bf29547bcc378e75d34219b7bfdae435cda1b626eb46a2255ff303c05ac92de3",
-      "src/contract/load-module-contract.ts": "705ca69c38a844e7f6e6d6f6c08d8e015351f086d857a173399727b86f764f95",
-      "src/contract/load-research-project-contract.ts": "126148397aacf072f2d3374cb5d9034cb7d4e63731e91257f0ba55e4a8166078",
+      "src/contract/load-module-contract.ts": "40c7190803125bcd784fe255cc875447dcac345539e519c7cf87a93f7891d121",
+      "src/contract/load-research-project-contract.ts": "9ede88b9b541e7173e918c848f8ade68ca22edc956560bea88c67abbaf8b8d04",
       "src/contract/pinned-documents.ts": "f642e15926c05d90e30015f30f4dc6e862f4b72a9b2bbc1478f7386b7a88a2b6",
-      "src/contract/seed-source-template-path.ts": "e4192b0dcc6497947bc164263a18c726b3d7e26ecbd1d50571fdd356e21ef1fd",
+      "src/contract/seed-source-template-path.ts": "7ee1ff4b6cfecd4fb3465f1288cb66f9ea1b68facb5e534ccb7f411bb3bac0b5",
       "src/mounted/index.ts": "495a1e0aa2b23d7d5bfe4be279055df9db96484f008131cec2405be5297d489d",
       "src/mounted/research-project-seed-target-state.ts": "956a2a908eaa8e518b93cd3f7538e966a9ead0bec5c91208ac0318fa0ec52d43",
       "src/seed/index.ts": "25114b332e4e33bcc009e09c2d1dfd4115aac1bba261f1a36b3e02fb7ed71e0d",
@@ -175,7 +151,7 @@
       "test/mounted/seed-mounted-research-project.test.ts": "3239ec76996cf1bf5519ff6596f94e7919cae670d92051753fd64c303df4a12a",
       "test/repair/fixtures.ts": "0dbdc22aa18a18be5b63419f982b52791d9c765c9464ede534edf3e6e76ad5fe",
       "test/repair/repair-journal-ownership.test.ts": "f0bfff17d41399fde58e9442877d00838a2b4e4416b78a66a78bbc674728e37d",
-      "seed-templates/70 Learning/GLOSSARY.template.md": "0db6c5aa9c7f70ab938b2bdc87f411bc65afa8afcf1b5b1d02fe65fb909aa9d0",
+      "seed-templates/70 Learning/GLOSSARY.template.md": "1f1e7dbe008f6afd7d32c734a2729100fcc34aa51e37d0d774c75e18d31f0b0e",
       "seed-templates/70 Learning/RESOURCES.template.md": "f18aa82ccddeeab19d61f416599a9dd7871cf3f80178a497bbeb26d72c2cca11",
       "seed-templates/70 Learning/REVISIT.template.md": "104163188c6bb1c9655d83d435dc6c74f85b449151157d8dc1e1f86dee6ee738",
       "seed-templates/70 Learning/templates/chatgpt-logo.template.tex": "327a35c1a54b3a487f24e5f748b2983252521cc9f14ecc291cac9a3311399971",
@@ -189,16 +165,19 @@
       "seed-templates/70 Learning/templates/revision-notes.template.tex": "ec5ab5fffb4b9ba455b98389b3c19c41d41e337a76eb5241721aff55826bedad",
       "seed-templates/70 Learning/templates/tutorial-concepts-consolidation.template.tex": "6c672b13871537cdd009384ffa6b523daeb1bad8a27d3df705341df9e2848726",
       "seed-templates/70 Learning/templates/tutorial-solution-writeup.template.tex": "aebccc86e4bca2a1d0f75e333c197238bdcf531a235fb451b232f01e852278d7",
-      "seed-templates/AGENTS.template.md": "e4d410f6e92cb993d41eb30b4231492beaa21fe312eb2f11762fddc096b9bcf0",
-      "seed-templates/README.md": "51cb7a586a026941481be7000bfaf58d81ac0094336c33796cb51bf9f71da020",
+      "seed-templates/AGENTS.template.md": "3f1dd1e82dc79ba96f8222a0d8ab3915b93db33ed1eb66ab14f70feaaa36f1cf",
+      "seed-templates/README.md": "e1a78606b1e3b200f2ae0452e672e3b0bf717fc7c2135245666bc440719d93ce",
       "seed-templates/cheatsheet/mathematics-cheatsheet-authoring.template.tex": "07f33f8b54f24b00977aadb73fccc3d7b25d159778deb2c4e04fc378eb86be7d",
       "seed-templates/cheatsheet/mathematics-cheatsheet-finals-specimen.template.tex": "d6117bf023a3ed072a37a468d0df22277a35315df4d5a4ec994995a17907d95a",
       "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex": "e79e791571518d5bbd0f5a9ea979e6b5ee5f96f81499762b0a715b3ce8f48f79",
-      "seed-templates/docs/00 Structure and Naming.template.md": "fb05ba5b95cefdf2e6f2168583f48fe2ff7c9481bb0d5dd7a4d8b7985013f48a",
-      "seed-templates/docs/10 Curation Procedure.template.md": "026d491b0a89e7cd0db7b6de04a6f3018166187cd7c668af425e029caea27994",
-      "seed-templates/docs/20 Teaching Procedure.template.md": "56ff860813a79943e7b31239c98a6afa4a8ba85984f7a9b2baf54fe152835c84",
+      "seed-templates/docs/00 Structure and Naming.template.md": "c1847a7d98de618d8a340dd31c317a6599d9919ab10eeb86d3481d15221a6a07",
+      "seed-templates/docs/10 Curation Procedure.template.md": "7b136ad863c21d05d45293cbc2f4323ac4b13869d661f24c2d374d84233d15b9",
+      "seed-templates/docs/20 Teaching Procedure.template.md": "97d59a903cc55ebfa3a5cf8545bafb6ff28623a5a06df7aa6c1b99600980dfee",
       "seed-templates/docs/30 Textbook Procedure.template.md": "93cf0448574ec2985e756dcecbb3aeecf9aea78035d8ec8500da167d5a6ed75d",
       "seed-templates/docs/40 Cheatsheet Procedure.template.md": "a6a4f5562e2e0b5b14834081d85a5319a9970101eac12b2c490f3a836c145210",
+      "seed-templates/research-project-v3/00 Project Admin/10 Project Definition.template.json": "57bba48ecd4d7a667d116e2e362239c12984c6f4765f2fda47d206d4fa532b62",
+      "seed-templates/research-project-v3/docs/00 Structure and Naming.template.md": "766c914abcb2bb00c3d40ce18398e46cace544b11c0b57caae79e423f2ecb3c5",
+      "seed-templates/research-project-v3/docs/10 Sources and Provenance.template.md": "c3f91fe8017a59014317b4e9bb514652192f4eaea9e121fa33a27d72cea415e5",
       "seed-templates/research-project/00 Project Admin/00 Project Profile.template.md": "e2154184cc23189bd21222aa55a726058f44f23540bd621cfa9b60d7b58d4f12",
       "seed-templates/research-project/00 Project Admin/10 Project Definition.template.json": "5c48297da26f286ffc33268c4fac8f402025f5e55d3afcf28bb7a536f4842b6f",
       "seed-templates/research-project/00 Project Admin/20 Source Register.template.json": "6c3b9f0390341dfd18635526c002291b374ba88078d4f87034c71c820e21474e",
@@ -215,7 +194,7 @@
       "seed-templates/research-project/60 Templates/learning-walkthrough.template.tex": "09789ddfd292824361f0931afe7cf2dc7b12cf6e47b27e6c04d5445fcd20be46",
       "seed-templates/research-project/60 Templates/meeting-note.template.md": "788d2b376a42710ea448cd5cdcf9958f1c246f651bddc087f6a8c29c1b3c28a1",
       "seed-templates/research-project/60 Templates/preamble.template.tex": "0ade01c5842d6d93a80de6106a4005be6f2999e2b86386451969edb4407d11c8",
-      "seed-templates/research-project/60 Templates/preferences.template.md": "3bc0823a94087863ec3eeb6e09d9df2514270e21290b3f145f7fb7c0ab1095bd",
+      "seed-templates/research-project/60 Templates/preferences.template.md": "a575f6683b919fd58794283f7f7cbaab4688a50b292d1e9dce01f9259f7c945f",
       "seed-templates/research-project/60 Templates/promotion-record.template.md": "8ce30785dacb51a8b4bf3b3f634eb04d7600928d54d3e4a674e2be2bfe82f121",
       "seed-templates/research-project/60 Templates/research-concept.template.tex": "7d96f2f23a546333c387c3c506f4f0e025cdedcddc4aac892cb4b9a7ada6ebf7",
       "seed-templates/research-project/60 Templates/research-note.template.tex": "6975995b2685a01b6f41ac07c441582e7e19c606a9593b03ed4573f637fd96dc",
@@ -223,34 +202,32 @@
       "seed-templates/research-project/70 Research/CLAIMS.template.md": "24272539fd6439b2ecc1084bb605de487205b64530e7587f51b209799c50035d",
       "seed-templates/research-project/70 Research/GLOSSARY.template.md": "b9af32034ae5eb162033de5d8f420142307321d26af72a26560f3e537f7e9763",
       "seed-templates/research-project/70 Research/QUESTIONS.template.md": "0e3760e02abd0ffe0306e44e549f250880b1a4b1016de205c08ecbd39f790a58",
-      "seed-templates/research-project/AGENTS.template.md": "c8d855da4b0c6704ca010014419a5ed52967d8aaadd564cc403f19185386333a",
-      "seed-templates/research-project/CLAUDE.template.md": "8d3cd2834978b5e531a842f1066a903e419252ded0930ba46b73029d2297b6b8",
-      "seed-templates/research-project/CONTEXT.template.md": "77ae10133bff06f11516c6d9ad3c9f5bdb065300d44dbe16fe528d36f88b92a4",
-      "seed-templates/research-project/docs/00 Structure and Naming.template.md": "35285fc87dedc2251d8fc9d1040db4e010c46feb46d86901bd0c18dc9ddc79a0",
+      "seed-templates/research-project/AGENTS.template.md": "85abcb3c89ca838b3afce2d14d4f6e624fa6678741252183dfe328950c455c7d",
+      "seed-templates/research-project/docs/00 Structure and Naming.template.md": "cb25b5c62461aa6ac7ed2689eb36e0df2d8fd142ca95c8af160ab0eb107015ba",
       "seed-templates/research-project/docs/10 Sources and Provenance.template.md": "5e0e58654f3d426a947c7e6c704d5f1d1cf70c979c169d900d78decf1ebd03fd",
       "seed-templates/research-project/docs/20 Research Procedure.template.md": "d0a6d4c2b7bc3e810cdc96c9afda5b1dd34e36af078bd127dc10d750e168fede",
       "seed-templates/research-project/docs/30 Deliverables Procedure.template.md": "a92ae9f8b59f35d28e4474133d56e29e7568828693a98b819a8e0a7ce1cfef7b",
       "test/fixtures/import-status-v1-source-counts.json": "6627245f371d234e96aa341d85472c3fa47e34861427c7ca35438f4115ec880c",
       "test/fixtures/import-status-v1.json": "00b28ac28ab3b9eeb7a5df9df1fe45ef008dad2739ccfa6d1f0fcbf144370eb3",
-      "test/fixtures/learning-workspace.ts": "6483f27c0089053dafabf0f427f4494fdbf9cc772e1d4d2e5171f265b6744782",
+      "test/fixtures/learning-workspace.ts": "839812f4dd965c39ada927bc5f879617fddb59c7dadb6ad9c352ef69ada42f0b",
       "test/fixtures/maintenance-coverage.ts": "b8e181a383c490c5c90411623c8a724500dfe1df2890654f2038ef4ae147d1cd",
       "test/fixtures/module-contract.ts": "f1c395d7b6ac0b9dbeb91f2c36a4880a4adc27a60a4a7aa2f4bbdff148a7b059",
-      "test/fixtures/module-controls.ts": "131d31e93f5edff225d98d53a37651bdfbf78fa72c1192d11d321befa95cf2bf",
+      "test/fixtures/module-controls.ts": "1326116a483a723e98589b0be2c4be20484951b4f37f9a79d4efcdc9a5d8a8ba",
       "test/fixtures/report-cohort.ts": "40543145ed7b854ec2dd60ed0e5fb924426a972747f12f21ecb4f2df035859ab",
       "test/fixtures/source-map-identity.ts": "cf35a97300c9be1e4a5a1e065edfd26c1c47acb2a336233a607bf04c815884d6",
-      "test/fixtures/task-register.ts": "576371c72fd2c9481e93a6d9e1ac0f88bc1223ac49b9465fa08c9a8049277752",
-      "test/fixtures/textbook-register.ts": "40c24ec8dc7be47c13e13432559043a9f77e9bd114c098859b49aa63176ef710",
-      "test/fixtures/universal-structure.ts": "acd895113a9fa5ab6ab36754eb1395b9f3d02fca7ff2b8d6991ece523e463743",
+      "test/fixtures/task-register.ts": "f10667172818dc0f188359d7bcf7d63f94feaf285c97344b816e0863f0a820f2",
+      "test/fixtures/textbook-register.ts": "1c95e16b81a8d8946d188cb222b67c89c23031d4b6f3eafe43e284368af3dd79",
+      "test/fixtures/universal-structure.ts": "b6e0538892f849f6a6e5e2b5bac92e3c1d5a1167e5ff9588ffe2f08531748ad0",
       "test/fixtures/weekly-discussion.ts": "89184d238cb1f3293564de7c405a11d005f8a5935719551173b5bfa734ce629e",
-      "test/fixtures/weekly-gh-provider.ts": "2fef93e65bdcd464d1f6d0209d53e1c55ce9afc637392d89cf640e3983b2fb2a",
+      "test/fixtures/weekly-gh-provider.ts": "181ddb40eb5f5e84460b4afa90f3a73b7a89429ab5a74d8daa446a142f96ded3",
       "test/support/calendar-journal-child.mjs": "aa5d2fff46f729099de0c569d77000aba045109240e39d38f2d2be446c25618d",
       "test/support/emmy-planning-fixtures/verification/academic-os-plan-fixtures.mjs": "1a5408b97b9ca870b8a641d09afef5d4edef29034b81f110ee0f4d499f8f48ca",
       "test/support/emmy-planning-fixtures/verification/academic-os-planning-fixtures.mjs": "a0f4b768b60de9571c80bc12fde4b40c4aab06cca13f83a3f3cf1d43c454ae81",
       "test/support/emmy-planning-source.ts": "e35d63a5485b1fddd0e24d4b56dadc907cb75e7564d7cb6afd98c33b21c04a97",
-      "test/support/fake-calendar-preload.ts": "a9b1e1ad1dd0fd89dd939f0158cb05a7d3411136f845ca317f6eadd879661709",
+      "test/support/fake-calendar-preload.ts": "92d76f6539b8f7b88d52c5a54b3d0c7c31d152669fe810ddf54aff759063f2e9",
       "test/support/fake-repair-drive-preload.ts": "017cf931d5dac3c37b6566cd72904523883bc8b24f1c385229665a3f8a74ac79",
-      "test/support/fake-task-list.ts": "25aec6063bdda0dd1807c119f0508a564a4e1cabf765701aaa0e9b31988e021d",
-      "test/support/fake-tasks-preload.ts": "0a60764d2fb4be77d91e07ce3ba5748991f1f3388a584f7b8606822218da91d4",
+      "test/support/fake-task-list.ts": "6c2544724d9dbdc344227385410c92084410b6bd65bcc206cad32c5efabd96a9",
+      "test/support/fake-tasks-preload.ts": "dc1487d3342bea6d91e79cf986d06e5c7ddaf02fde79cf340bbb58a0c7409e89",
       "test/support/held-log-writes.ts": "6b2d18cecf5bff89e74aaf88ab93d69eefa62c2066b40fddc9b77ddf720231d5",
       "test/support/journal-owner-child.ts": "597262dbdf2484cb44675f0789896354167ac67f4e0d9b08f7043485ca8b9179",
       "test/support/journal-seed-fixture.ts": "3740459fee7ce610d1c4f4a7a6218a19308afe318463cc384430fa33b9296ba4",
@@ -284,130 +261,7 @@
       ".agents/skills/seed-ownership/journal-owner-independent.cfg": "04955eec12152d26828efafda0a752169dbc8196516c578d9a277a521971022e"
     }
   },
-  "heldNativeVerificationCompilationApplicability": {
-    "baseRevision": "7009a22d47e7afe674ebd659b2539d4a7c0e7dae",
-    "productRevision": "e86868fb4e5cddfe4bc9dd51ec3b212be49ce1ea",
-    "scope": "Exact held acquisition checks using the current protected owner. Synthetic and portable roles keep their installed authority. The Seed candidate's 162 protected inputs agree byte-for-byte.",
-    "previousBindings": {
-      "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
-      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29"
-    },
-    "currentBindings": {
-      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
-      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6"
-    },
-    "evidenceSha256": {
-      "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
-      "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
-      "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
-    }
-  },
-  "heldAcquisitionRunApplicability": {
-    "baseRevision": "3141d3527e7a9a3a0bbea6493284a9e6854a690e",
-    "productRevision": "fa8205d0466d9f9bac2daa46818d975a05fd1a2d",
-    "executedRevision": "c7836bdbe849e51fbdb6473e3d3212a61615d47b",
-    "sourcePathsIdentical": 162,
-    "previousGuardedProductRevision": "7ad060865c7dfd0d42acdec81de9e82903ec6032",
-    "previousGuardedResultsSha256": "bc7e466bbeb173622c204a67b707d7e2c53af2a5297fc52d59afaa71c81c80b5",
-    "scope": "The exact guarded candidate exercised Seed and owner compatibility with the current CLI dispatch."
-  },
-  "externalCatalogBootstrapApplicability": {
-    "productRevision": "4595e578e30a9b11824d583892c2741d1521c310",
-    "previousBindings": {
-      "sha256": {
-        "scripts/build-control-publication-native.mjs": "64c3dfa77a8ff83029784707e5430c2c259cdf8c8f030c201e7c9c1870175c97"
-      }
-    },
-    "scope": "The existing default and fixture native build paths remain separate from opt-in external catalog addon compilation."
-  },
-  "externalCatalogSourceAdmissionApplicability": {
-    "productRevision": "abdcae90768af25e21d8c4ac55787d02364e44af",
-    "previousBindings": {
-      "sha256": {
-        "scripts/build-control-publication-native.mjs": "644d0b2076b96e154b21731090ff4c64d85864d569555183e528a9690a1a5c69"
-      }
-    },
-    "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."
-  },
-  "externalCatalogGeneratedGenesisApplicability": {
-    "productRevision": "3531692defee750f5b2271ff871ee38c1d8b97df",
-    "previousBindings": {
-      "sha256": {
-        "scripts/check-control-publication-imports.mjs": "c57e135490109fb40864cfff7d3bad6380d7979bdd85640f869555aa413fa5e5"
-      }
-    },
-    "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."
-  },
-  "enrolledNamedPlacementApplicability": {
-    "baseRevision": "ef010bce17e31709027d89f8611ecead1f12f57d",
-    "productRevision": "fad5648befe82b696472084f5679e8bf91ac5918",
-    "previousBindings": {
-      "scripts/build-control-publication-native.mjs": "c5fb615c4e746804fa69fa928b00460913d984186af3f4482920caa4dfa4160f"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
-    },
-    "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
-  },
-  "enrolledInitialContract9Applicability": {
-    "baseRevision": "dc0ea3e2c3b2398b7e030461ad50b838d6de088d",
-    "reviewedRuntimeRevision": "0d9f83acaa2073fa66d42e495ce930304d4c1a33",
-    "classification": "The native installer adds one fixed initial publication role. Guarded private installed coverage checks unchanged named placements, selected bytes and cold replay.",
-    "previousBindings": {
-      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
-    },
-    "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
-  },
-  "heldSelectedVerificationApplicability": {
-    "baseRevision": "5b31552d60b4e184cbabb63f596b5c9224f6b00d",
-    "classification": "Installed read-only qualification uses the ordinary held selected-catalog reader. The requested verifier owns only its separate run-evidence directory.",
-    "previousBindings": {
-      "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
-      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
-      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
-    },
-    "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
-  },
-  "enrolledPlacementInputBoundsApplicability": {
-    "baseRevision": "19e5d79df56a96d9bc2191bb398eec953f352931",
-    "classification": "Enrolled approvals use the existing bounded journal-record reader. Larger exact ledger prefixes use the same streaming owner and retain exact scope, hash, row count and physical identity qualification.",
-    "previousBindings": {
-      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf"
-    }
-  },
-  "formattingApplicability": {
-    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
-    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
-    "bindings": {
-      "scripts/build-control-publication-native.mjs": {
-        "before": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
-        "after": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
-        "algorithm": "sha256"
-      }
-    },
-    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b",
-    "predecessorGuardedRun": {
-      "productRevision": "69a27d81ce9c35847da672c9f2f60d9cb99582fe",
-      "resultsSha256": "bb55eab626dabfad8ae3e1a028f6bb2a5bcdbd3cc28ee02a1edba8e32f718be1",
-      "coverageGitBlob": "06b5ee322cbaf506dbfe1b0eb189fd2506487a2b",
-      "guardedRunSha256": "5c2aa17ee4c77ede3fd9fa8b3a6ee378328d38f5ecf7f191f5df5ebfefa16620"
-    },
-    "currentOrdinaryFull": {
-      "outcome": "failed",
-      "privateResultSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
-      "failedStage": "rule-coverage:check",
-      "guardedStage": "passed",
-      "guardedSourceCount": 162,
-      "guardedSourceBytesEqualCurrentCandidate": true
-    }
+  "sourceBlobs": {
+    "scripts/repository-runtime-controls.test.mjs": "0afa3accbcf5787dd8a7d5e76cfb09a01134c0b3"
   }
 }

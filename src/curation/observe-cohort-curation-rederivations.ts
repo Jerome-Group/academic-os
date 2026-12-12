@@ -21,14 +21,6 @@ import type {
   ObservedRederivationSource,
 } from "./rederivation-types.js";
 
-// The active cohort's registers, plus the bytes a split correction has to compare: each candidate
-// source, and every destination its standing batch names. Told a copy from a cut by nothing else —
-// MF-CURATION-005 decides per destination, and only the bytes say which is which.
-//
-// Built on the observation `curation migrate` already makes, so both passes see one cohort and one
-// materialization. Only candidate items are hashed: reading a whole mirror to answer a question
-// about a handful of split sources would read the Owner's material for no decision this pass can
-// reach.
 export async function observeCohortCurationRederivations(
   config: AcademicConfig,
 ): Promise<CohortCurationRederivations> {
@@ -94,7 +86,6 @@ async function observeSplitBytes(
   return { sources, artifacts };
 }
 
-// A register that will not parse is a blocker the plan reports; nothing is hashed for it.
 function splitCandidates(observed: {
   register: string;
   integrations: readonly string[];

@@ -240,7 +240,6 @@ function qualifyGenerated(
   const files = new Map<string, Binding>(
     plan.files.map(({ path, bytes }) => [path, bytes]),
   );
-  // The selected generation also binds its separate, owner-verified terminal files.
   for (const { requestId, settlementSha256 } of plan.namedArtifactPlacements ??
     []) {
     const settled = readSettledPlacementMembers(store, {

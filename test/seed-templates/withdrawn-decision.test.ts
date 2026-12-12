@@ -4,10 +4,6 @@ import { describe, it } from "node:test";
 
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
-// The arrival walk is a procedure an agent follows rather than code this repository runs, so the
-// pinned text is where a withdrawal's safety is either held or lost. #186 is what losing the
-// decision cost: one standing line whose source upstream had renamed away parked identically every
-// morning, because the procedure could surface a missing source and never record that it had.
 const curationProcedure =
   "seed-templates/docs/10 Curation Procedure.template.md";
 
@@ -35,8 +31,6 @@ describe("the seeded procedure's withdrawn decision", () => {
     });
   });
 
-  // The clause that ends the daily report: a withdrawn item is decided, so the next pass that still
-  // finds nothing writes no second line about it.
   it("closes the item against every later pass", async () => {
     const text = await procedure();
 

@@ -1,19 +1,9 @@
 # Capability evidence
 
-Run `capabilities index --json` to list action IDs. Use `capabilities index --action "<exact-id>" --json`
-when you know the action. Read its prerequisites, effects, risk flags, and verification entries
-before invoking it. Diagnostics can write private observations or mirrors.
-
-`capabilities health` observes local tool readiness. A configured executable's existence establishes
-readiness, while successful maintenance requires a completed pass, schema-valid domain evidence
-and independent postflight checks. Fresh importer receipts establish a separate observation.
-
-Use `capabilities verify` for disposable fixture journeys and `capabilities check` for quality
-profiles. They return structured status, exit codes, durations and evidence digests. Preserve a
-failed run's private evidence and retry the same bounded workflow after fixing its cause.
-Full retains up to 512 KiB per output stream per stage when a private log is requested.
-The same structured check result binds each retained output pair and its truncation flag by SHA-256.
-Keep logs in private evidence outside the repository and academic mounts.
+Check the action's prerequisites, risk and effects before use. Diagnostics
+can update private observations or mirrors. Keep failed evidence outside
+the repository and academic mounts. A tool's presence does not establish
+provider access or a completed maintenance pass.
 
 On macOS, supply `ACADEMIC_OS_VERIFICATION_NODE24` with the absolute path of
 a verified Node 24 executable when running Discovery or Module Verification
@@ -33,20 +23,10 @@ verified launcher in `AOS_EXTERNAL_RUN` and new private external evidence
 directories. Host YAML retirement cases need `AOS_YAML_BACKUP_TEST_ROOT` on a
 different verified external filesystem from the proof scratch.
 
-During first adoption or an approved baseline upgrade, fetch the exact
-reviewed seed commit into this checkout's Git objects. Compare its tree with
-the independently approved tree and pass it as `--template-tree` in both
-proof lanes and at landing. The template guard runs from that tree when the
-protected base has no guard. During ordinary changes the guard and common
-baseline are read directly from the protected base.
-
-```sh
-git fetch --no-tags --no-write-fetch-head "$SEED_REMOTE" "$SEED_COMMIT:refs/adoption/reviewed-template"
-test "$(git rev-parse "$SEED_COMMIT^{tree}")" = "$APPROVED_TEMPLATE_TREE"
-```
-
-Set `TEMPLATE_ARGS=(--template-tree "$APPROVED_TEMPLATE_TREE")` for that
-adoption. Use `TEMPLATE_ARGS=()` during ordinary work.
+For ordinary work set `TEMPLATE_ARGS=()`. For an approved baseline upgrade,
+fetch the reviewed seed, independently confirm its tree against the approved
+digest and set `TEMPLATE_ARGS=(--template-tree "$APPROVED_TEMPLATE_TREE")`.
+Use the same arguments for both proofs and landing.
 
 ```sh
 "$AOS_EXTERNAL_RUN" bin/academic-os repo-verify --base "$BASE_SHA" \
@@ -79,16 +59,6 @@ Repeat with `--apply` to squash. The command reads the resulting tree and sole
 parent before returning. The [verification journey](../../.agents/skills/verify/features/local-verification.md)
 links the failure controls.
 
-## Profile selection
-
-Use the [verify skill](../../.agents/skills/verify/SKILL.md) for feature journeys. `fast` checks formatting, lint,
-build and generated schema/runtime parity. Verification-selection and rule-coverage changes
-require `coverage`, which runs the compiled rule-evidence tests and checks formal bindings.
-Teaching and template changes require `templates`; formal covered-source
-changes require the [formal skill](../../.agents/skills/seed-ownership/SKILL.md).
-`full` runs the repository gate and seed ownership proof. Run the publication, Module activity,
-and publication formal profiles when they apply.
-
 ## Stateless properties
 
 In the repository schema, a flow owner supplies a statechart. Several owners
@@ -102,22 +72,13 @@ owners separately from executed model cases.
 
 ## Formal profiles
 
-The `formal` and `full` profiles execute guarded
-[seed ownership](../../.agents/skills/seed-ownership/SKILL.md), including
-filesystem, journal, repair and Curation cases. The `publication-formal`
-profile executes [publisher and native admission](../../.agents/skills/control-publication/SKILL.md)
-models and compiled fault schedules. Preserve their nested receipts.
-`bug` and `model-only` are incomplete publication outcomes. These runners
-enforce Java 21 and the pinned TLC checksum separately from Java health.
-
-Configured health rejects aliases into its declared mount. Use an explicit
-private destination for actions that lack mounted configuration.
+For [seed ownership](../../.agents/skills/seed-ownership/SKILL.md) and
+[publication](../../.agents/skills/control-publication/SKILL.md) preserve the
+nested receipts. A publication outcome of `bug` or `model-only` is incomplete.
 
 Keep coursework and provider state out of fixture and public logs. Follow
 [Drive safety](safe-drive-testing.md) for live writes and integration tests.
 Teaching release review binds observations to the rendered PDF's exact digest.
 
-For daily repository repair or scheduled issue work, read
-[`weekly-maintenance.md`](weekly-maintenance.md). The same morning launcher runs repository checks,
-dispatches bounded repair only for new eligible failures, and writes a private report. Use the
-mapped check-only and read-only status entrypoints before investigating a checkpoint.
+For [scheduled repair](weekly-maintenance.md), inspect read-only status and
+private receipts before running a separate check-only diagnosis.

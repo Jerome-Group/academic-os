@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-import { GoogleAuth } from "google-auth-library";
+import { GoogleUserRequester } from "../../src/google-user-requester.js";
 
 interface FakeCalendar {
   id: string;
@@ -30,6 +30,7 @@ interface FakeCalendarState {
   nextSyncTokens?: Record<string, string>;
   nextId?: number;
   omitCreatedFromIncremental?: boolean;
+  omitDeletedFromIncremental?: boolean;
   patchFailures?: string[];
   deleteFailures?: string[];
   reverseRecurrenceOnPatch?: string[];
@@ -50,19 +51,14 @@ interface RequestOptions {
   params?: unknown;
 }
 
-interface GoogleAuthState {
-  keyFilename?: string;
-  scopes?: string | string[];
-}
-
 const statePath = process.env.ACADEMIC_OS_FAKE_CALENDAR_STATE;
 if (statePath === undefined) {
   throw new Error("ACADEMIC_OS_FAKE_CALENDAR_STATE is required.");
 }
 
-const prototype = GoogleAuth.prototype as unknown as {
+const prototype = GoogleUserRequester.prototype as unknown as {
   request(
-    this: GoogleAuthState,
+    this: GoogleUserRequester,
     options: RequestOptions,
   ): Promise<{ data: unknown }>;
 };
@@ -73,11 +69,10 @@ prototype.request = async function (options) {
   ) as FakeCalendarState;
   const request = {
     ...(options.data === undefined ? {} : { body: options.data }),
-    ...(this.keyFilename === undefined ? {} : { credential: this.keyFilename }),
+    credential: this.credentialPath,
     method: options.method ?? "GET",
     ...(options.params === undefined ? {} : { params: options.params }),
-    scopes:
-      typeof this.scopes === "string" ? [this.scopes] : (this.scopes ?? []),
+    scopes: this.scopes,
     ...(options.url === undefined ? {} : { url: options.url }),
   };
   state.requests = [...(state.requests ?? []), request];
@@ -149,14 +144,15 @@ prototype.request = async function (options) {
             event.recurringEventId === eventId)),
     );
     for (const event of deleted) events.splice(events.indexOf(event), 1);
-    publishIncremental(
-      state,
-      calendarId,
-      deleted.map((event) => ({
-        id: isRecord(event) ? event.id : eventId,
-        status: "cancelled",
-      })),
-    );
+    if (state.omitDeletedFromIncremental !== true)
+      publishIncremental(
+        state,
+        calendarId,
+        deleted.map((event) => ({
+          id: isRecord(event) ? event.id : eventId,
+          status: "cancelled",
+        })),
+      );
     await writeFile(statePath, `${JSON.stringify(state)}\n`);
     return { data: {} };
   }

@@ -15,8 +15,6 @@ export interface FakeTaskList {
   ignoreWrites(): void;
 }
 
-// One module's live list, in memory: the same seam the Google client sits behind, so a tool call
-// is exercised against what Google would do rather than against how it is reached.
 export function createFakeTaskList(input: {
   listId: string;
   tasks?: LiveTask[];

@@ -5,16 +5,22 @@ stateDiagram-v2
   s0: Assess approved plan
   s1: Provider effect verified
   s2: Receipt retained
-  s3: Mirror missing verified effect
-  s4: Mirror contains verified effect
-  s5: Blocked#59; receipt retained
-  s6: Promoted
+  s3: Mirror missing exact cancellation tombstone
+  s4: Mirror contains exact cancellation tombstone
+  s5: Mirror missing verified event
+  s6: Mirror contains verified event
+  s7: Blocked with receipt retained
+  s8: Promoted
   [*] --> s0
-  s0 --> s1: accept or recover stable event
+  s0 --> s1: verify or recover exact cancellation or verify or recover stable event
   s1 --> s2: append receipt once
   s2 --> s3: refresh owned mirror
   s2 --> s4: refresh owned mirror
-  s3 --> s5: check mirror before completion
-  s4 --> s6: check mirror before completion
-  s5 --> s0: retry approved proposal
-  s6 --> s0: retry approved proposal
+  s2 --> s5: refresh owned mirror
+  s2 --> s6: refresh owned mirror
+  s3 --> s7: block while cancellation tombstone is missing
+  s4 --> s8: complete after cancellation tombstone readback
+  s5 --> s7: block while verified event is missing
+  s6 --> s8: complete after verified event readback
+  s7 --> s0: retry approved proposal
+  s8 --> s0: retry approved proposal

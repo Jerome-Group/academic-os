@@ -26,21 +26,21 @@ import {
   workflowTestFiles,
 } from "../../src/capabilities/checks.js";
 
-it("assigns every CLI suite once and includes every catalogued test", async () => {
+it("assigns every compiled suite once and includes every catalogued test", async () => {
   const selections = await Promise.all(
     verificationWorkflows.map((workflow) =>
       workflowTestFiles(process.cwd(), workflow),
     ),
   );
   const selected = selections.flat();
-  for (const file of await readdir("dist/test/cli")) {
-    if (!file.endsWith(".test.js")) continue;
-    assert.equal(
-      selected.filter((path) => path === resolve("dist/test/cli", file)).length,
-      1,
-      file,
-    );
-  }
+  const suites = (await readdir("dist/test", { recursive: true }))
+    .filter((file) => file.endsWith(".test.js"))
+    .map((file) => resolve("dist/test", file));
+  assert.deepEqual(
+    selected.sort(),
+    suites.sort(),
+    "Assign each suite to exactly one capability workflow",
+  );
   const index = capabilityIndex() as { actions: Capability[] };
   for (const action of index.actions)
     for (const file of action.tests)
@@ -55,7 +55,7 @@ it("maps every executable workflow to a feature journey", async () => {
     .object({
       features: z.record(
         z.string(),
-        z.object({ workflows: z.array(z.string()) }),
+        z.object({ workflows: z.array(z.string()), entryPoint: z.string() }),
       ),
     })
     .parse(
@@ -67,6 +67,26 @@ it("maps every executable workflow to a feature journey", async () => {
     Object.values(map.features).flatMap(({ workflows }) => workflows),
   );
   assert.deepEqual(mapped, new Set(verificationWorkflows));
+  const ids = new Set(
+    capabilityIndex()
+      .actions.filter(({ surface }) => surface === "cli")
+      .map(({ id }) => id),
+  );
+  for (const { entryPoint, workflows } of Object.values(map.features)) {
+    const action = entryPoint
+      .split(" --")[0]
+      ?.replace(/^bin\/academic-os /u, "");
+    assert.ok(
+      action && ids.has(action),
+      `Use a registered CLI action in the feature map: ${entryPoint}`,
+    );
+    const workflow = / --workflow (\S+)/u.exec(entryPoint)?.[1];
+    if (workflow)
+      assert.ok(
+        workflows.includes(workflow),
+        `Map the workflow used by ${entryPoint}`,
+      );
+  }
 });
 
 it("exercises the printed cheatsheet interface in the teaching workflow", async () => {
@@ -102,7 +122,15 @@ it("reports every Discovery stage within the shared budget", async () => {
       join(installation, "node_modules"),
       "junction",
     );
-    for (const directory of ["capabilities", "controls", "config", "naming"])
+    for (const directory of [
+      "capabilities",
+      "controls",
+      "commands",
+      "privacy",
+      "support",
+      "config",
+      "naming",
+    ])
       await mkdir(join(installation, "dist/test", directory), {
         recursive: true,
       });
@@ -142,8 +170,11 @@ ${stage === "controls-publication" ? publicationSuite : selectedTest}
 const schedule = globalThis.setTimeout;
 const cancel = globalThis.clearTimeout;
 let clock = 0;
+let samples = 0;
 let firstStageTimer;
-Object.defineProperty(performance, "now", { value: () => clock });
+Object.defineProperty(performance, "now", { value: () =>
+  process.env.AOS_TEST_DISCOVERY_FAILURE === "before-core" && samples++ > 0 ? 1_500_000 : clock
+});
 globalThis.setTimeout = (callback, delay, ...args) => {
   const timer = schedule(callback, delay, ...args);
   if (delay >= 100_000) {
@@ -181,6 +212,7 @@ globalThis.clearTimeout = (timer) => {
     });
     const visitSchema = z.object({ file: z.string(), pid: z.number() });
     const attempts = [
+      { name: "expired-on-entry", failingStage: "before-core" },
       { name: "core-failure", failingStage: "core" },
       { name: "publication-failure", failingStage: "controls-publication" },
       { name: "publication-hook-failure", failingStage: "publication-hook" },
@@ -189,7 +221,8 @@ globalThis.clearTimeout = (timer) => {
       { name: "exhausted", elapsed: 1_500_000 },
     ];
     for (const { name, failingStage = "", elapsed = 0 } of attempts) {
-      const exhausted = elapsed === 1_500_000;
+      const expired = failingStage === "before-core";
+      const exhausted = expired || elapsed === 1_500_000;
       const coreFails = failingStage === "core";
       const hookFails = failingStage === "publication-hook";
       const publicationFails =
@@ -228,7 +261,7 @@ globalThis.clearTimeout = (timer) => {
         [
           {
             action: actions[0],
-            outcome: coreFails ? "failed" : "passed",
+            outcome: expired ? "timed-out" : coreFails ? "failed" : "passed",
           },
           {
             action: actions[1],
@@ -241,8 +274,16 @@ globalThis.clearTimeout = (timer) => {
         ],
       );
       assert.deepEqual(
-        (await readFile(timers, "utf8")).trim().split("\n").map(Number),
-        exhausted ? [1_500_000] : [1_500_000, 1_500_000 - elapsed],
+        (await readFile(timers, "utf8"))
+          .trim()
+          .split("\n")
+          .filter(Boolean)
+          .map(Number),
+        expired
+          ? []
+          : exhausted
+            ? [1_500_000]
+            : [1_500_000, 1_500_000 - elapsed],
       );
       if (exhausted)
         assert.deepEqual(report.checks[1], {
@@ -268,11 +309,12 @@ globalThis.clearTimeout = (timer) => {
       const run = (await readFile(visits, "utf8"))
         .trim()
         .split("\n")
+        .filter(Boolean)
         .map((line) => visitSchema.parse(JSON.parse(line)));
       assert.deepEqual(
         run.map(({ file }) => file).sort(),
         suites
-          .filter(({ stage }) => !exhausted || stage === "core")
+          .filter(({ stage }) => !expired && (!exhausted || stage === "core"))
           .map(({ file }) => file)
           .sort(),
       );
@@ -359,7 +401,7 @@ it("reports a failing selected CLI journey and a clean retry through the public 
   }
 });
 
-it("keeps the full compiled rule check out of standalone Coverage", () => {
+it("keeps the full compiled rule check out of standalone Coverage", async () => {
   const index = spawnSync(
     process.execPath,
     ["dist/src/cli.js", "capabilities", "index", "--json"],
@@ -376,6 +418,14 @@ it("keeps the full compiled rule check out of standalone Coverage", () => {
     .parse(JSON.parse(index.stdout));
   assert.deepEqual(profiles.coverage, ["rule-evidence:check"]);
   assert.ok(profiles.full.includes("rule-coverage:check"));
+  assert.ok(
+    !profiles.full.includes("build"),
+    "Full already builds for rule coverage",
+  );
+  const manifest = z
+    .object({ scripts: z.object({ "rule-coverage:check": z.string() }) })
+    .parse(JSON.parse(await readFile("package.json", "utf8")));
+  assert.match(manifest.scripts["rule-coverage:check"], /^npm run build && /u);
 });
 
 it("gives every Full stage its own deadline after a rule coverage timeout", async () => {
@@ -386,7 +436,6 @@ it("gives every Full stage its own deadline after a rule coverage timeout", asyn
     "config:check",
     "format:check",
     "lint",
-    "build",
     "cheatsheet-runtime:check",
     "learn-runtime:check",
     "rule-coverage:check",

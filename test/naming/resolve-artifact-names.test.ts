@@ -384,6 +384,43 @@ describe("complete-set artifact naming", () => {
     );
   });
 
+  it("partitions name pairs independently of order and refuses every occupied path overlap", () => {
+    const names = ["Notes", "NOTES", "Slides"];
+    for (const left of names) {
+      const first = artifact({ titleTokens: [left] });
+      const path = resolvedPath(resolveArtifactNames(request([first])));
+      for (const right of names) {
+        const second = artifact({ id: "artifact:two", titleTokens: [right] });
+        const plan = resolveArtifactNames(request([first, second]));
+        assert.deepEqual(plan, resolveArtifactNames(request([second, first])));
+        const same = left.toLowerCase() === right.toLowerCase();
+        assert.equal(plan.outcome, same ? "unresolved" : "resolved");
+        for (const item of entries(plan)) assert.equal("path" in item, !same);
+      }
+      const parent = first.destination.directory;
+      for (const occupied of [
+        path,
+        path.toLowerCase(),
+        parent,
+        `${path}/leaf`,
+      ]) {
+        const input = request([first]);
+        input.occupiedPaths = [{ kind: "file", path: occupied }];
+        const [item] = entries(resolveArtifactNames(input));
+        assert.ok(
+          item && item.kind === "unresolved" && !("path" in item),
+          occupied,
+        );
+        assert.ok(
+          item.diagnostics.some(({ code }) => code === "unresolved-collision"),
+        );
+      }
+      const safe = request([first]);
+      safe.occupiedPaths = [{ kind: "directory", path: parent }];
+      assert.equal(resolvedPath(resolveArtifactNames(safe)), path);
+    }
+  });
+
   it("checks occupied case variants, directories and generated disambiguators across intents", () => {
     const input = request();
     const path = resolvedPath(resolveArtifactNames(input));

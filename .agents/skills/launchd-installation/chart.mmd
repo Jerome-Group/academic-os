@@ -6,18 +6,25 @@ stateDiagram-v2
   s1: Waiting for prior job
   s2: Label vacant
   s3: Prior plist preserved
-  s4: Replacement plist installed
-  s5: Prior plist restored, label vacant
-  s6: Prior plist restored, label occupied
-  s7: Replacement registered
-  s8: Prior job registered again
+  s4: Replacement plist write failed
+  s5: Replacement plist installed
+  s6: Prior plist restored, label vacant
+  s7: Prior plist restored, vacancy unconfirmed
+  s8: Replacement registered
+  s9: Registering the prior job
+  s10: Prior bootstrap failed, plist preserved
+  s11: Prior job registered again
   [*] --> s0
   s0 --> s1: request bootout
   s1 --> s2: confirm old job removed
   s1 --> s3: stop without replacing
-  s2 --> s4: install the replacement plist
-  s4 --> s5: restore prior plist after failure
-  s4 --> s6: restore prior plist after failure
-  s4 --> s7: register the replacement
-  s5 --> s8: register prior job only if vacant
-  s6 --> s3: register prior job only if vacant
+  s2 --> s4: retain existing plist after write failure
+  s2 --> s5: install the replacement plist
+  s4 --> s9: bootstrap the existing prior plist
+  s5 --> s6: restore prior plist after failure
+  s5 --> s7: restore prior plist after failure
+  s5 --> s8: register the replacement
+  s6 --> s9: bootstrap the restored prior plist
+  s7 --> s3: refuse bootstrap while vacancy is unconfirmed
+  s9 --> s10: report failed prior bootstrap
+  s9 --> s11: prior job is registered

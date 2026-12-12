@@ -1,8 +1,7 @@
 # Daily repair and weekly review evidence
 
 Issue [#274](https://github.com/Jerome-Group/academic-os/issues/274) changes attention frequency,
-preserving daily maintenance and including merged fixes in the weekly review. Repository coverage
-from the earlier [audit](academic-os-audit-2026-10-02.md) remains the baseline.
+preserving daily maintenance and including merged fixes in the weekly review. See the earlier [audit](academic-os-audit-2026-10-02.md).
 
 ## Evidenced failures and corrections
 

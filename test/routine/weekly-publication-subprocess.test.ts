@@ -240,6 +240,77 @@ it("response lost after commit reuses exact trusted comment and unknown late com
   await f.publish({ parked: 2, needsOwner: true });
   assert.equal((await f.read()).comments.length, 3);
 });
+it("exact weekly comment enumeration cannot settle an unavailable or edited direct readback", async (t) => {
+  for (const mode of ["unavailable", "edited"] as const)
+    await t.test(mode, async (t) => {
+      const f = await fixture(t);
+      await f.publish();
+      await f.patch({ loseComment: true });
+      assert.equal(
+        (await f.publish({ parked: 1, needsOwner: true })).outcome,
+        "failed",
+      );
+      const before = await f.read();
+      const comment = before.comments.at(-1);
+      const journalPath = join(f.root, "weekly-publication/publication.jsonl");
+      const pending = await readFile(journalPath, "utf8");
+      const parse = (bytes: string) =>
+        bytes
+          .trimEnd()
+          .split("\n")
+          .map((line) => JSON.parse(line));
+      const entries = parse(pending);
+      const intent = entries.at(-1);
+      assert.equal(intent.kind, "intent");
+      assert.equal(intent.operation.kind, "comment");
+      assert.equal(intent.operation.body, comment.body);
+      assert.equal(
+        entries.some(
+          (entry) => entry.kind === "receipt" && entry.id === intent.id,
+        ),
+        false,
+      );
+
+      const retry = () =>
+        beginWeeklyObservation({ ...scope, issue: f.issue, stateRoot: f.root });
+      await f.patch({ commentReadback: { id: comment.id, mode } });
+      await assert.rejects(retry);
+      assert.equal(await readFile(journalPath, "utf8"), pending);
+
+      const after = await f.read();
+      assert.deepEqual(after.comments, before.comments);
+      const requests: { args: string[] }[] = after.requests.slice(
+        before.requests.length,
+      );
+      const enumeration = requests.findIndex(
+        ({ args }) =>
+          args[1]?.startsWith("repos/{owner}/{repo}/issues/1/comments?") &&
+          args.includes("--include"),
+      );
+      const directRead = requests.findIndex(
+        ({ args }) =>
+          args[1] === `repos/{owner}/{repo}/issues/comments/${comment.id}`,
+      );
+      assert.ok(enumeration >= 0 && directRead > enumeration);
+
+      await f.patch({ commentReadback: undefined });
+      await retry();
+      const receipts = parse(await readFile(journalPath, "utf8")).filter(
+        (entry) => entry.kind === "receipt" && entry.id === intent.id,
+      );
+      assert.equal(receipts.length, 1);
+      assert.deepEqual(receipts[0].remoteIds, [comment.id]);
+      assert.equal(
+        (await f.read()).requests
+          .slice(before.requests.length)
+          .some(
+            ({ args }: { args: string[] }) =>
+              args.includes("POST") || args.includes("PATCH"),
+          ),
+        false,
+      );
+    });
+});
 it("partial anchor creation resumes exact anchor after response loss", async (t) => {
   const f = await fixture(t);
   await f.patch({ loseCreate: true });

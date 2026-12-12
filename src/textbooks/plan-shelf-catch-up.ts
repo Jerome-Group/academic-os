@@ -12,10 +12,6 @@ import type {
   ShelfReader,
 } from "./types.js";
 
-// The catch-up diffs the shelf against the index by filename first and checksum second, and every
-// judgement it would otherwise have to make is a park instead: a name the codified naming does not
-// accept, a default key already taken, and bytes already indexed under another name are the
-// Owner's three decisions, not the tool's.
 export async function planShelfCatchUp(input: {
   reader: ShelfReader;
   index: ShelfIndex;

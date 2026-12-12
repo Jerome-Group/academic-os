@@ -9,8 +9,6 @@ import type {
   ServedOperationTool,
 } from "./types.js";
 
-// The versions this surface speaks. Tool listing and tool calling are identical across all three,
-// so an older client is answered in its own version rather than turned away.
 export const SUPPORTED_PROTOCOL_VERSIONS = [
   "2025-06-18",
   "2025-03-26",
@@ -32,9 +30,6 @@ export type McpDispatcher = (
   message: unknown,
 ) => Promise<JsonRpcResponse | undefined>;
 
-// The whole protocol surface: a JSON-RPC message in, the response to write back out, or nothing
-// when the message was a notification. Transport is somebody else's problem, so the same
-// dispatcher answers an in-process test and an HTTP request identically.
 export function createMcpDispatcher(input: {
   tools: readonly ServedOperationTool[];
   serverInfo: McpServerInfo;

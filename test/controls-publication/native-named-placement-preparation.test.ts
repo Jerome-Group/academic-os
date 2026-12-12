@@ -1515,7 +1515,6 @@ test("prepares successive named placements and resumes a streamed member and bot
         wrongManifest.refusal.subject,
         "selected-generation-manifest",
       );
-      // The stale response contains only the expected and observed byte bindings.
       assert.deepEqual(Object.keys(wrongManifest.refusal.observed).sort(), [
         "byteLength",
         "byteSha256",

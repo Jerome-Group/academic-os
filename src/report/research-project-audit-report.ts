@@ -24,7 +24,7 @@ export interface ResearchProjectAuditReport {
   observation: {
     path: string;
     schemaVersion: 1;
-    ruleSetVersion: 1;
+    ruleSetVersion: RecordedResearchProjectAuditObservation["observation"]["ruleSetVersion"];
     contractVersion: number | "unavailable";
     reportProvenance: RecordedResearchProjectAuditObservation["observation"]["reportProvenance"];
   };

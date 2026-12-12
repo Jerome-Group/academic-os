@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { validateAgents } from "../../src/conformance/validate-agents.js";
 import { planResearchProjectConformance } from "../../src/conformance/index.js";
+import { renderResearchProjectTemplate } from "../../src/conformance/research-project-control-paths.js";
+import { validateAgents } from "../../src/conformance/validate-agents.js";
 import { loadModuleContract } from "../../src/contract/load-module-contract.js";
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import { interpolateModuleCode } from "../../src/contract/pinned-documents.js";
@@ -13,15 +14,15 @@ import {
 import { createModuleCompletionTools } from "../../src/operations/module-completion-tools.js";
 import { guardedTaskTools } from "../../src/operations/task-plan-tools.js";
 import { createTaskLifecycleExecutionChecks } from "../../src/tasks/configured-task-executor.js";
-import type { TaskOperationJournalRecord } from "../../src/tasks/task-execution-types.js";
 import {
   emptyTaskLifecycleState,
   executeTaskPlan,
   parseTaskExecutionPlan,
   recordTaskLifecycle,
-  type TaskTargetIdentity,
   type TaskOperationWriter,
+  type TaskTargetIdentity,
 } from "../../src/tasks/index.js";
+import type { TaskOperationJournalRecord } from "../../src/tasks/task-execution-types.js";
 import {
   createFakeTaskList,
   createInMemoryTaskRegisterStore,
@@ -38,16 +39,22 @@ test("shipped routers and settlement procedures reach the served direct Task too
     "MH2100",
   );
   assert.equal(moduleRouter.status, "pass", moduleRouter.evidence);
+  const folder = "Fixture project";
+  const researchAgents = renderResearchProjectTemplate(
+    research.seedFiles["AGENTS.md"] ?? "",
+    folder,
+    "json",
+  );
   const researchRouter = planResearchProjectConformance({
     contract: research,
     target: {
       key: "fixture-project",
       root: "Modules/Research",
-      folder: "Fixture project",
+      folder,
       status: "active",
     },
     inventory: { projectKey: "fixture-project", entries: [] },
-    controls: { agents: research.seedFiles["AGENTS.md"] ?? "" },
+    controls: { agents: researchAgents, recordFormat: "json" },
   }).findings.find((finding) => finding.ruleId === "RP-AGENTS-001");
   assert.equal(
     researchRouter?.status,
@@ -76,17 +83,26 @@ test("shipped routers and settlement procedures reach the served direct Task too
   const names = new Set(
     [...fixture.tools, ...completionTools].map((tool) => tool.name),
   );
-  for (const text of [
-    module.pinnedDocuments.agents,
-    research.seedFiles["AGENTS.md"],
-    setup,
-  ]) {
+  for (const [router, prefix] of [
+    [module.pinnedDocuments.agents, "tasks"],
+    [researchAgents, "research_tasks"],
+  ] as const) {
+    for (const operation of ["read_register", "create", "change", "complete"]) {
+      const tool = `${prefix}_${operation}`;
+      assert.ok(
+        router.includes("`" + tool + "`"),
+        `Missing direct tool: ${tool}`,
+      );
+    }
+    assert.doesNotMatch(router, /\bplan_json\b/u);
+  }
+  assert.match(setup, /No caller-authored plan/u);
+  for (const text of [module.pinnedDocuments.agents, researchAgents, setup]) {
     assert.ok(text);
     for (const [name] of text.matchAll(
       /\b(?:tasks|research_tasks)_[a-z_]+\b/gu,
     ))
       assert.ok(names.has(name), `Instruction names an unserved tool: ${name}`);
-    assert.match(text, /No caller-authored plan/u);
     assert.match(text, /date-only/u);
   }
   for (const procedure of [

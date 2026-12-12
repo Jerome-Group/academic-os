@@ -42,7 +42,7 @@ interface JsonReport {
   historyDiagnostics: HistoryDiagnostic[];
   observation: {
     schemaVersion: 1;
-    ruleSetVersion: 1;
+    ruleSetVersion: 2;
     contractVersion: number | "unavailable";
     reportProvenance: {
       producer: "@jerome-group/academic-os";
@@ -438,7 +438,7 @@ describe("academic-os audit", () => {
     );
     assert.deepEqual(firstReport.observation, {
       schemaVersion: 1,
-      ruleSetVersion: 1,
+      ruleSetVersion: 2,
       contractVersion: 8,
       reportProvenance: {
         producer: "@jerome-group/academic-os",

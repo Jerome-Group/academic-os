@@ -1,4 +1,5 @@
 import type { ResolvedResearchProject } from "../config/index.js";
+import { retiredInstructions } from "../contract/instruction-paths.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
 import { readControlDocument } from "./control-document.js";
 import type { ResearchProjectContract } from "./research-project-contract.js";
@@ -106,10 +107,9 @@ export function planResearchProjectConformance(input: {
       target: input.target,
     }),
     profileEvidenceFinding(input.controls.profile),
-    agentsRouterFinding(input.controls.agents),
-    claudeFinding(input.controls.claude),
+    agentsRouterFinding(input.controls.agents, input.target.folder),
+    ...instructionFindings(input.inventory),
     pinnedDocumentsFinding(input),
-    contextFinding(input.controls.context, input.target.folder),
     closedHomeFinding(
       input.inventory,
       "00 Project Admin",
@@ -122,7 +122,7 @@ export function planResearchProjectConformance(input: {
       "docs",
       input.contract.universalStructure,
       "RP-DOCS-001",
-      "docs contains the four pinned procedures and its ADR home.",
+      "docs contains the four pinned procedures.",
     ),
     validateResearchProjectSourceRegister(input.controls.sourceRegister),
     validateResearchProjectSourcePlacement({
@@ -367,14 +367,17 @@ function profileEvidenceFinding(source: string | undefined): ResearchFinding {
   );
 }
 
-function agentsRouterFinding(source: string | undefined): ResearchFinding {
+function agentsRouterFinding(
+  source: string | undefined,
+  folder: string,
+): ResearchFinding {
   const expected = [
-    "# What this folder is",
+    `# ${folder}`,
     "## Start here",
     "## Routes",
-    "## Stable identities",
     "## Safety",
-    "## Updating these instructions",
+    "## Verify the result",
+    "## Research-specific instructions",
   ];
   const headings = source?.match(/^#{1,2} .+$/gmu) ?? [];
   const routes = [
@@ -389,7 +392,9 @@ function agentsRouterFinding(source: string | undefined): ResearchFinding {
   ];
   const matches =
     JSON.stringify(headings) === JSON.stringify(expected) &&
-    routes.every((route) => source?.includes(`**${route}**`));
+    routes.every((route) => source?.includes(`- **${route}**`)) &&
+    source?.includes("`pstack:poteto-mode`") &&
+    source.includes("`00 Project Admin/00 Project Profile.md`");
   return finding(
     "RP-AGENTS-001",
     matches ? "pass" : "fail",
@@ -401,17 +406,21 @@ function agentsRouterFinding(source: string | undefined): ResearchFinding {
   );
 }
 
-function claudeFinding(source: string | undefined): ResearchFinding {
-  const expected =
-    "# Claude Code\n\nRead `AGENTS.md` completely before working in this research-project folder.\n";
-  return finding(
-    "RP-AGENTS-002",
-    source === expected ? "pass" : "fail",
-    researchProjectControlPaths.claude,
-    source === expected
-      ? "CLAUDE.md contains only the canonical AGENTS pointer."
-      : "CLAUDE.md differs from the canonical AGENTS pointer.",
-    "CLAUDE.md is a pointer, never an independent instruction copy.",
+function instructionFindings(
+  inventory: ResearchProjectInventory,
+): ResearchFinding[] {
+  const retired = retiredInstructions(inventory.entries);
+  return (retired.length ? retired : [researchProjectControlPaths.agents]).map(
+    (path) =>
+      finding(
+        "RP-AGENTS-002",
+        retired.length ? "fail" : "pass",
+        path,
+        retired.length
+          ? `Inventory contains retired instructions at ${path}.`
+          : "No retired instructions were observed.",
+        "Keep local instructions in the Project Profile. AGENTS.md is the only router.",
+      ),
   );
 }
 
@@ -453,26 +462,6 @@ function pinnedDocumentsFinding(input: {
       ? "Every shared control is byte-identical to its interpolated seed source."
       : `Shared controls differ from seed sources: ${different.join(", ")}.`,
     "Pinned Research-project documents carry the contract's own text.",
-  );
-}
-
-function contextFinding(
-  source: string | undefined,
-  folder: string,
-): ResearchFinding {
-  const expected = `# ${folder} — context`;
-  const matches =
-    source?.startsWith(`${expected}\n`) === true &&
-    /^## \S/mu.test(source) &&
-    source.includes("70 Research/GLOSSARY.md");
-  return finding(
-    "RP-CONTEXT-001",
-    matches ? "pass" : "fail",
-    researchProjectControlPaths.context,
-    matches
-      ? "CONTEXT has the exact project heading and points subject language to the Research glossary."
-      : `CONTEXT must start ${expected}, contain a project-language section and point subject definitions to 70 Research/GLOSSARY.md.`,
-    "Every Research project has a project-organisational glossary.",
   );
 }
 
@@ -572,7 +561,7 @@ function addScopedFindings(
       "RP-AGENTS-003",
       "not-applicable",
       "AGENTS.md",
-      "Structural audit observes pinned instructions; instruction-edit approval is a separate operation.",
+      "Structural audit checks pinned bytes. Preserving local guidance requires review.",
       "This rule applies when a document agents read is changed.",
     ),
     finding(

@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { digestProcessDiagnostics } from "../../src/capabilities/checks.js";
 import {
   eligibleRepositoryRepairPaths,
   readRepositoryRepairStatus,
@@ -32,9 +33,9 @@ import {
   repositoryModelIsolationArguments,
   runRepositoryRepairSession,
 } from "../../src/routine/repository-repair-session.js";
-import {
-  type RepositoryCandidate,
-  type RepositoryRepairPorts,
+import type {
+  RepositoryCandidate,
+  RepositoryRepairPorts,
 } from "../../src/routine/repository-repair-types.js";
 import { conformanceReady } from "../support/repository-repair-hosted-state.js";
 
@@ -147,6 +148,145 @@ test("check-only failure never dispatches model or public mutation", async () =>
     await f.close();
   }
 });
+test("interrupted baseline stays private and a completed retry can repair", async () => {
+  const f = await fixture();
+  try {
+    const completedChecks = f.ports.checks;
+    const statePath = join(
+      f.input.privateStateRoot,
+      "repository-repair",
+      "state.json",
+    );
+    let scheduledState: string | undefined;
+    for (const [stage, checkOnly] of [
+      ["bootstrap", false],
+      ["check", false],
+      ["check", true],
+    ] as const) {
+      const interrupted = {
+        action: stage,
+        exitCode: null,
+        outputSha256: "stable",
+      };
+      const baseline = {
+        passed: false,
+        ...(stage === "check" ? { diagnosticsComplete: !checkOnly } : {}),
+        digest: "interrupted",
+        actions:
+          stage === "bootstrap"
+            ? [interrupted]
+            : [
+                { action: "bootstrap", exitCode: 0, outputSha256: "built" },
+                interrupted,
+              ],
+      };
+      f.ports.checks = async () => baseline;
+      const report = await runRepositoryRepair({ ...f.input, checkOnly });
+      assert.equal(report.outcome, "blocked");
+      assert.equal(report.code, "checks-interrupted");
+      assert.match(report.fingerprint ?? "", /^[a-f0-9]{64}$/u);
+      assert.deepEqual(f.calls, []);
+      assert.ok(report.evidence);
+      const receipt = JSON.parse(
+        await readFile(join(report.evidence, "blocked.json"), "utf8"),
+      );
+      assert.equal(receipt.fingerprint, report.fingerprint);
+      assert.deepEqual(receipt.baseline, baseline);
+      const state = await readFile(statePath, "utf8");
+      if (checkOnly) assert.equal(state, scheduledState);
+      else scheduledState = state;
+    }
+    f.ports.checks = completedChecks;
+    const retry = await runRepositoryRepair(f.input);
+    assert.equal(retry.outcome, "merged");
+    assert.deepEqual(f.calls.slice(0, 4), [
+      "check",
+      "issue",
+      "implement",
+      "check",
+    ]);
+  } finally {
+    await f.close();
+  }
+});
+test("an interrupted Full child blocks repair despite a complete failure report and outer exit 1", async () => {
+  const f = await fixture();
+  try {
+    const codexPath = join(f.root, "sandbox.cjs");
+    const adapter = createRepositoryRepairPorts({ ...f.input, codexPath });
+    f.ports.checks = (candidate, evidence) =>
+      adapter.checks(
+        {
+          ...candidate,
+          root: f.input.repositoryRoot,
+          fixtureRoot: f.fixtureRoot,
+        },
+        evidence,
+      );
+    for (const [outcome, exitCode] of [
+      ["timed-out", null],
+      ["timed-out", 1],
+      ["unavailable", -2],
+      ["failed", null],
+    ] as const) {
+      const privateDiagnostics = {
+        stdout: "",
+        stderr: "stopped",
+        truncated: false,
+      };
+      const check = {
+        action: "npm run lint",
+        outcome,
+        exitCode,
+        privateDiagnosticsSha256: digestProcessDiagnostics(privateDiagnostics),
+      };
+      const status = {
+        schemaVersion: 1,
+        profile: "full",
+        outcome: "failed",
+        checks: [check],
+      };
+      const retained = {
+        ...status,
+        checks: [{ ...check, privateDiagnostics }],
+      };
+      const capsule = `${JSON.stringify(retained, null, 2)}\n`;
+      await writeFile(
+        codexPath,
+        `#!${process.execPath}
+if (process.argv.includes("--log")) {
+  require("node:fs").writeFileSync(process.argv.at(-2),${JSON.stringify(capsule)}, {mode:0o600, flag:"wx"});
+  console.log(${JSON.stringify(JSON.stringify(status))});
+  process.exitCode=1;
+}
+`,
+        { mode: 0o700 },
+      );
+      const report = await runRepositoryRepair(f.input);
+      assert.deepEqual(f.calls, []);
+      assert.equal(report.code, "checks-interrupted");
+      assert.ok(report.evidence);
+      const receipt = JSON.parse(
+        await readFile(join(report.evidence, "blocked.json"), "utf8"),
+      );
+      assert.equal(receipt.baseline.actions[1].exitCode, 1);
+      assert.equal(receipt.baseline.diagnosticsComplete, true);
+      assert.equal(receipt.fingerprint, report.fingerprint);
+      assert.deepEqual(
+        JSON.parse(
+          await readFile(
+            join(report.evidence, "baseline/full-check-diagnostics.json"),
+            "utf8",
+          ),
+        ),
+        retained,
+      );
+    }
+  } finally {
+    await f.close();
+  }
+});
+
 test("repair requires two independent head-bound reviews before protected merge", async () => {
   const f = await fixture();
   try {
@@ -401,6 +541,8 @@ test("scope restrictions and exact sandbox argv preserve critical boundaries", (
   );
   for (const path of [
     "src/security.ts",
+    "src/google-user-requester.ts",
+    "src/routine/repository-full-check-diagnostics.ts",
     "src/routine/repository-repair-permissions.ts",
     "docs/module-folder-contract.md",
     "skills/a.ts",
@@ -979,7 +1121,7 @@ test("production worker explicitly supplies packaged helpers, Node/npm search an
     );
     await writeFile(
       codex,
-      `#!/usr/bin/env node\nimport fs from 'node:fs';const a=process.argv.slice(2);if(a.includes('features')){for(const n of ['plugins','apps','remote_plugin','hooks','browser_use','browser_use_external','computer_use'])console.log(n+' stable false');}else if(a.includes('mcp'))console.log('[]');else{fs.writeFileSync(${JSON.stringify(capture)},JSON.stringify({args:a,temp:process.env.TMPDIR,credentialKeys:Object.keys(process.env).filter(k=>/TOKEN|SECRET|PASSWORD/.test(k))}));fs.writeFileSync(a[a.indexOf('--output-last-message')+1],JSON.stringify(a.some(v=>v.startsWith('default_permissions=\"academic-os-repository-read-'))?{approved:true,findings:[]}:{summary:'fixture'}));}\n`,
+      `#!/usr/bin/env node\nimport fs from 'node:fs';const a=process.argv.slice(2);if(a.includes('features')){for(const n of ['plugins','apps','remote_plugin','hooks','browser_use','browser_use_external','computer_use'])console.log(n+' stable false');}else if(a.includes('mcp'))console.log('[]');else{fs.writeFileSync(${JSON.stringify(capture)},JSON.stringify({args:a,temp:process.env.TMPDIR,credentialKeys:Object.keys(process.env).filter(k=>/TOKEN|SECRET|PASSWORD/.test(k))}));fs.writeFileSync(a[a.indexOf('--output-last-message')+1],JSON.stringify(a.some(v=>v.startsWith('default_permissions="academic-os-repository-read-'))?{approved:true,findings:[]}:{summary:'fixture'}));}\n`,
       { mode: 0o700 },
     );
     await runRepositoryRepairSession({

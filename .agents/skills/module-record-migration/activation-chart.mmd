@@ -3,42 +3,46 @@ title: "First Module record activation"
 ---
 stateDiagram-v2
   s0: Legacy authority
-  s1: Retaining exact private source and candidates
-  s2: Retaining exact private source and candidates: source or competing authority changed
-  s3: Interrupted with exact retained state
+  s1: Retaining private originals and candidates
+  s2: Source changed before selection
+  s3: Process exited, retained state preserved
   s4: Digest-confirmed private plan
-  s5: Source or authority changed: refused
-  s6: Digest-confirmed private plan: source or competing authority changed
-  s7: Module owner held and sources rechecked
-  s8: Module owner held and sources rechecked: source or competing authority changed
-  s9: Immutable records exclusively retained
-  s10: Immutable records exclusively retained: source or competing authority changed
-  s11: First selector exclusively retained
-  s12: Selected records and untouched legacy verified
+  s5: Refused before selection
+  s6: Module owner held and sources rechecked
+  s7: Immutable records retained
+  s8: Selector installed, receipt absent
+  s9: Selector installed, source changed
+  s10: Selected records and matching legacy verified
+  s11: Selector retained, receipt withheld
+  s12: Retry refused, receipt still absent
+  s13: Exact source restored, receipt absent
   [*] --> s0
-  s0 --> s1: stage exact configured Module
-  s1 --> s2: source or competing authority changes
+  s0 --> s1: stage configured Module
+  s1 --> s2: source changes
   s1 --> s3: process exits
-  s1 --> s4: confirm coherent sources and private plan
-  s2 --> s5: refuse changed preconditions
+  s1 --> s4: retain digest-bound plan
+  s2 --> s5: refuse changed source
   s2 --> s3: process exits
-  s3 --> s0: retry exact plan
-  s4 --> s6: source or competing authority changes
-  s4 --> s7: confirm plan digest and acquire Module owner
-  s6 --> s5: refuse changed preconditions
-  s7 --> s8: source or competing authority changes
-  s7 --> s9: reread sources and sync exclusive records
+  s3 --> s0: restart staging to get a plan digest
+  s4 --> s2: source changes
+  s4 --> s6: confirm plan digest and acquire Module owner
+  s6 --> s2: source changes
+  s6 --> s7: reread sources and sync exclusive records
+  s6 --> s3: process exits
+  s0 --> s2: stage configured Module
+  s7 --> s2: source changes
+  s7 --> s8: reread sources and create first selector
   s7 --> s3: process exits
-  s0 --> s2: stage exact configured Module
-  s8 --> s5: refuse changed preconditions
+  s3 --> s4: retry exact retained plan
+  s3 --> s2: retry exact retained plan
+  s8 --> s9: source changes
+  s8 --> s10: verify selected authority and retain receipt
   s8 --> s3: process exits
-  s9 --> s10: source or competing authority changes
-  s9 --> s11: reread sources and create first selector
+  s9 --> s11: final source read refuses
   s9 --> s3: process exits
-  s3 --> s4: retry exact plan
-  s10 --> s5: refuse changed preconditions
-  s10 --> s3: process exits
-  s11 --> s12: verify selector and retain before/after receipt
-  s11 --> s3: process exits
-  s3 --> s6: retry exact plan
-  s3 --> s11: retry exact plan
+  s3 --> s8: retry exact retained plan
+  s11 --> s12: retry same plan against changed source
+  s11 --> s13: restore exact source and metadata
+  s3 --> s12: retry same plan, source still differs
+  s12 --> s13: restore exact source and metadata
+  s13 --> s8: retry same plan against restored source

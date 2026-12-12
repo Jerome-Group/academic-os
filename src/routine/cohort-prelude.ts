@@ -24,10 +24,6 @@ import { planCohortAudit } from "../cohort/index.js";
 import { importStatusPrelude } from "./import-status-prelude.js";
 import type { MorningPreludePort, PreludeStepReport } from "./types.js";
 
-// The prelude is the part of the morning that needs no judgment, so it is the part that runs before
-// any session: importer evidence is checked, the shelf reaches the index, then every active module
-// and research-project register catches up with its live list. The routine reads Google and writes nothing
-// back to it.
 export function createCohortPrelude(
   config: AcademicConfig,
   options: { modulesOnly?: boolean; taskReader?: TaskRefreshReader } = {},
@@ -150,13 +146,10 @@ async function hasReadOnlyTaskRegister(config: LocalConfig): Promise<boolean> {
     );
     return authority.kind === "canonical" && authority.headSha256 !== null;
   } catch {
-    // The regular refresh reports unresolved or competing authority for this target.
     return false;
   }
 }
 
-// A target only reads stale when its own pull threw, so it always carries the reason: the prelude
-// hands the Owner that reason rather than the word "stale", which says nothing they can act on.
 function pullFailure(
   failed: readonly TaskTargetRefreshReport[],
 ): Pick<PreludeStepReport, "failure"> {

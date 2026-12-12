@@ -8,6 +8,7 @@ import {
   readFile,
   rename,
   rm,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -317,6 +318,63 @@ test("withholds selection when a source changes after candidate installation", a
   assert.equal(refused.exitCode, 2, refused.stdout);
   await assert.rejects(lstat(f.selector));
   assert.match(refused.stdout, /changed after staging/u);
+});
+test("withholds the activation receipt after selector installation until the exact source is restored", async (t) => {
+  const f = await fixture(t);
+  const sourceTime = new Date("2025-01-01T00:00:00Z");
+  await utimes(f.source, sourceTime, sourceTime);
+  const { report, directory } = await f.stage();
+  const args = f.applyArgs(report.planSha256);
+  const receiptPath = join(directory, "receipt.json");
+  const intentPath = join(directory, "apply-intent.json");
+  const changed = `${definition}# changed after selector link\n`;
+  const env = await f.hook(`
+    const link = fs.link;
+    fs.link = async (from, to) => {
+      await link(from, to);
+      if (to === ${JSON.stringify(f.selector)})
+        await fs.writeFile(${JSON.stringify(f.source)}, ${JSON.stringify(changed)});
+    };
+  `);
+
+  const refused = await runCliWithEnvironment(env, ...args);
+  const selector = await readFile(f.selector);
+  const selected = await lstat(f.selector);
+  const intent = await readFile(intentPath);
+  assert.equal(hash(selector), report.selectorSha256);
+  assert.equal(await readFile(f.source, "utf8"), changed);
+  assert.equal(refused.exitCode, 2, refused.stdout + refused.stderr);
+  assert.match(refused.stdout, /changed after staging/u);
+  await assert.rejects(lstat(receiptPath), { code: "ENOENT" });
+
+  const repeated = await runCli(...args);
+  assert.equal(repeated.exitCode, 2, repeated.stdout + repeated.stderr);
+  assert.match(repeated.stdout, /changed after staging/u);
+  assert.equal(await readFile(f.source, "utf8"), changed);
+  await assert.rejects(lstat(receiptPath), { code: "ENOENT" });
+  assert.deepEqual(await readFile(intentPath), intent);
+  assert.deepEqual(await readFile(f.selector), selector);
+  assert.equal((await lstat(f.selector)).ino, selected.ino);
+
+  await writeFile(f.source, definition);
+  await utimes(f.source, sourceTime, sourceTime);
+  const recovered = await runCli(...args);
+  assert.equal(recovered.exitCode, 0, recovered.stdout + recovered.stderr);
+  assert.equal(JSON.parse(recovered.stdout).outcome, "already-selected");
+  assert.deepEqual(await readFile(f.selector), selector);
+  const current = await lstat(f.selector);
+  assert.equal(current.dev, selected.dev);
+  assert.equal(current.ino, selected.ino);
+  assert.equal(current.nlink, 1);
+  assert.deepEqual(await readFile(intentPath), intent);
+
+  const receipt = JSON.parse(await readFile(receiptPath, "utf8"));
+  assert.equal(receipt.planSha256, report.planSha256);
+  assert.equal(receipt.before.authority, "legacy");
+  assert.equal(receipt.after.authority, "selected");
+  assert.equal(receipt.after.selectorSha256, report.selectorSha256);
+  assert.deepEqual(receipt.after.sources, receipt.before.sources);
+  assert.equal(await readFile(f.source, "utf8"), definition);
 });
 test("activation shares the Task writer canonical Module owner", async (t) => {
   const f = await fixture(t);

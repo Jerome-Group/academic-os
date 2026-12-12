@@ -11,3 +11,6 @@ const names = {
 };
 
 export const state = ({ phase }) => names[phase];
+
+export const step = (_action, _from, to) =>
+  to.phase === "refused" ? "check fails" : "check passes";

@@ -1,13 +1,13 @@
-import type { ModuleControls } from "../../src/conformance/index.js";
 import { moduleControlPaths } from "../../src/conformance/control-paths.js";
+import type { ModuleControls } from "../../src/conformance/index.js";
 import {
   interpolateModuleCode,
   pinnedDocumentNames,
 } from "../../src/contract/pinned-documents.js";
 import { seededSourceMap } from "./learning-workspace.js";
+import { testModuleContract } from "./module-contract.js";
 import { seededTaskRegister } from "./task-register.js";
 import { seededTextbookRegister } from "./textbook-register.js";
-import { testModuleContract } from "./module-contract.js";
 
 export function validModuleControls(): ModuleControls {
   return {
@@ -70,16 +70,6 @@ exceptions: []
     taskRegister: seededTaskRegister,
     sourceMap: seededSourceMap,
     textbookRegister: seededTextbookRegister,
-    claude:
-      "# Claude Code\n\nRead `AGENTS.md` completely before working in this module folder.\n",
-    context: `# MH2100 — Calculus III
-
-Purpose: organise learning and work for MH2100.
-
-## Language
-
-**Module**: MH2100 Calculus III.
-`,
     ...Object.fromEntries(
       pinnedDocumentNames.map((name) => [
         name,

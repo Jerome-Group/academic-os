@@ -26,8 +26,6 @@ export interface TaskRegisterEntry {
 }
 
 export interface TaskRegister {
-  // Absent until provisioning binds the target's list: the register is seeded before the list it
-  // mirrors exists.
   listId?: string;
   tasks: TaskRegisterEntry[];
 }
@@ -80,8 +78,6 @@ export interface TaskRefreshReader {
   listTasks(input: { listId: string }): Promise<LiveTask[]>;
 }
 
-// The fields of a live task an in-session operation writes, in Google's own vocabulary — the one
-// place a Do-date is a `due` and a status is Google's, so every other unit reads the domain's.
 export interface LiveTaskFields {
   title?: string;
   notes?: string;

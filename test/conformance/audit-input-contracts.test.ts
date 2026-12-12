@@ -5,9 +5,9 @@ import {
   auditModule,
   type ModuleControls,
 } from "../../src/conformance/index.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
+import { validModuleControls } from "../fixtures/module-controls.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
 
 function controls(): ModuleControls {
@@ -60,11 +60,11 @@ describe("Module audit input contracts", () => {
     const input = controls();
     declareImporter(input, "ProviderMirror");
     const imported = ["NTULearn", "ProviderMirror"].flatMap((root) =>
-      ["CONTEXT.md", "AGENTS.md", "00 Module Profile.md"].map(
+      ["00 Module Profile.md", "AGENTS.md", "40 Source Map.yaml"].map(
         (name) => `${root}/Week 01/${name}`,
       ),
     );
-    const misplaced = "70 Learning/CONTEXT.md";
+    const misplaced = "70 Learning/00 Module Profile.md";
     const findings = audit(
       input,
       [...imported, misplaced],

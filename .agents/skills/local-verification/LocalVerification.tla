@@ -28,7 +28,7 @@ Observe == /\ phase = "running"
            /\ modelProof' \in Evidence
            /\ runtimeProof' \in Evidence
            /\ templateProof' \in BOOLEAN
-           /\ phase' = "observed"
+           /\ phase' = IF cleanScan' /\ passedGate' THEN "observed" ELSE "refused"
            /\ UNCHANGED <<fresh, approved>>
 
 Admit ==   /\ phase = "observed"

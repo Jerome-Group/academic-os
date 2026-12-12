@@ -13,7 +13,7 @@ Init ==
   /\ phase = "Ready"
   /\ checks = <<>>
   /\ outcome = "pending"
-  /\ remaining = 2
+  /\ remaining \in {0, 2}
 
 StartStage ==
   /\ phase = "Ready"

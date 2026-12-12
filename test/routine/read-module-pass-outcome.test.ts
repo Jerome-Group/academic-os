@@ -147,7 +147,12 @@ describe("reading a module pass's result", () => {
         parked: [
           { item: "source/odd.zip", reason: "no precedent", evidence: "cited" },
         ],
-        docWrites: [{ file: "CONTEXT.md", summary: "minted a term" }],
+        docWrites: [
+          {
+            file: "00 Module Admin/00 Module Profile.md",
+            summary: "clarified a term",
+          },
+        ],
         failures: [{ code: "read-failed", message: "the mirror went away" }],
         noted: [
           {
@@ -174,7 +179,10 @@ describe("reading a module pass's result", () => {
       { item: "source/odd.zip", reason: "no precedent", evidence: "cited" },
     ]);
     assert.deepEqual(outcome.docWrites, [
-      { file: "CONTEXT.md", summary: "minted a term" },
+      {
+        file: "00 Module Admin/00 Module Profile.md",
+        summary: "clarified a term",
+      },
     ]);
     assert.deepEqual(outcome.failures, [
       { code: "read-failed", message: "the mirror went away" },
@@ -219,7 +227,6 @@ describe("reading a module pass's result", () => {
     });
   });
 
-  // Invalid JSON and a non-object top level have no bucket to salvage.
   it("refuses a result it cannot read as the reported shape", () => {
     assert.throws(() => readModulePassOutcome("{"), /not valid JSON/u);
     assert.throws(
@@ -228,7 +235,6 @@ describe("reading a module pass's result", () => {
     );
   });
 
-  // An entry costs only itself, whichever bucket it sits in.
   it("drops an unreadable entry from any bucket rather than the pass", () => {
     const outcome = readModulePassOutcome(
       JSON.stringify({

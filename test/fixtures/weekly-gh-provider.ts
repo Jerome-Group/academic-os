@@ -60,7 +60,13 @@ else if(/issues\/\d+$/.test(endpoint) && method==='PATCH') {
  const i=issue(/issues\/(\d+)/.exec(endpoint)[1]); i.state=data.state;out(i);
  if(state.loseState) { state.loseState=false; process.exitCode=1; }
 }
-else if(/issues\/comments\/\d+$/.test(endpoint)) out(state.comments.find(c=>c.id===Number(endpoint.split('/').at(-1))));
+else if(/issues\/comments\/\d+$/.test(endpoint)) {
+ const id=Number(endpoint.split('/').at(-1));
+ const comment=state.comments.find(c=>c.id===id);
+ const mode=state.commentReadback?.id===id?state.commentReadback.mode:undefined;
+ if(mode==='unavailable') process.exitCode=1;
+ else out(mode==='edited'?{...comment,body:comment.body+'\nEdited after enumeration.'}:comment);
+}
 else if(/issues\/\d+$/.test(endpoint)) out(issue(endpoint.split('/').at(-1)));
 else if(args.includes('--include')) {
  const page=Number(new URL('https://api.github.com/'+endpoint).searchParams.get('page'));
@@ -72,7 +78,9 @@ else if(args.includes('--include')) {
  let headers='HTTP/2.0 200 OK\r\n';
  if(more) headers+='Link: <https://api.github.com/'+endpoint.replace('repos/{owner}/{repo}','repos/fixture/repo').replace(/page=\d+$/,'page='+(page+1))+'>; rel="next"\r\n';
  if(state.badPage) headers='';
- process.stdout.write(headers+'\r\n'+JSON.stringify(values));
+ const pageRows=values.map(row=>Number.isSafeInteger(row?.body?.fixtureBytes)
+   ? {...row,body:'x'.repeat(row.body.fixtureBytes)} : row);
+ process.stdout.write(headers+'\r\n'+JSON.stringify(pageRows));
 } else throw Error('unhandled '+JSON.stringify(args));
 save();
 } finally { fs.rmdirSync(lock); }

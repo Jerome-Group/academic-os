@@ -1,16 +1,10 @@
 # The research-project folder contract
 
-The normative folder, naming and working contract every configured Research project follows. A
-project folder that disagrees with an applicable rule here is wrong, and a rule that is not here is
-not a rule. A Research project is the distinct aggregate recorded in
-[`docs/adr/0024`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0024-research-projects-are-not-modules.md); it is not a Module and inherits no
-semester, module-code or NTULearn requirement.
-
-**Contract version: 4.** Increase it when a folder-conformance requirement, applicability rule or
-allowed structure changes. The initial-intake protocol has its own manifest version below and
-does not upgrade existing folders or Definitions. Rules have stable IDs. **Deterministic** rules
-are decided without judgment; **judgment** rules expose evidence for a person or agent to resolve. Project contents live outside
-this public repository under [`docs/adr/0002`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0002-the-contract-lives-here-and-the-coursework-does-not.md).
+**Folder contract 5** governs layout and shared instructions for configured Research projects.
+The JSON Definition uses data contract 4. Retained version 3 projects use YAML.
+Initial intake has its own manifest version. Updating folder guidance leaves record versions
+unchanged. Research projects need no semester, Module code or NTULearn site. Keep their contents
+outside this public repository.
 
 ## Seeding a research project
 
@@ -135,14 +129,11 @@ PROJECT_NAME/
 ├── 90 Resources/00 Unclassified/
 ├── .scratch/
 ├── AGENTS.md
-├── CLAUDE.md
-├── CONTEXT.md
 └── docs/
     ├── 00 Structure and Naming.md
     ├── 10 Sources and Provenance.md
     ├── 20 Research Procedure.md
-    ├── 30 Deliverables Procedure.md
-    └── adr/
+    └── 30 Deliverables Procedure.md
 ```
 
 `20 Supervisor Meetings` holds ordinary sources, learning, exercises and their records together.
@@ -311,44 +302,28 @@ folder, and project content never becomes evidence for enabling a profile.
 
 ### Agent and domain controls
 
-**RP-AGENTS-001 (deterministic).** `AGENTS.md` is the project's local router. Its sections are
-these six, in order: What this folder is; Start here; Routes; Stable identities; Safety; Updating
-these instructions. Routes cover Meeting cycle, Sources, Learning, Exercises, Research, Deliverables,
-Tasks and Maintenance, each pointing at the live procedure, register or template that owns it.
+**RP-AGENTS-001 (deterministic).** `AGENTS.md` starts with the exact project folder name.
+Start here, Routes, Safety, Verify the result and Research-specific instructions follow in order.
+Point to `pstack:poteto-mode` and the Project Profile. Route Meeting cycle, Sources, Learning,
+Exercises, Research, Deliverables, Tasks and Maintenance to their owning procedures or files.
 
-**RP-AGENTS-002 (deterministic).** `CLAUDE.md` contains exactly a `# Claude Code` heading followed
-by `Read \`AGENTS.md\` completely before working in this research-project folder.` It carries no
-independent rule copy. Every AGENTS pointer resolves within the folder.
+**RP-AGENTS-002 (deterministic).** `AGENTS.md` is the sole root instruction file.
+The [audit](../src/contract/instruction-paths.ts) flags retired instruction paths.
+Put local working instructions and their sources in the Project Profile. Keep subject vocabulary
+in `70 Research/GLOSSARY.md`.
 
-**RP-AGENTS-003 (judgment).** With the Owner present, show the exact proposed wording before
-changing a standing instruction or domain document. A pinned change begins in this repository's
-canonical seed source; never edit a project's pinned copy directly. Unattended, write
-project-specific `CONTEXT.md` or `docs/adr/` only with the domain-modeling discipline loaded and its
-tests applied; precedent resolves, and ambiguity parks. Every unattended domain-document write is
-surfaced in the run report. Mechanical register writes follow their own authority and procedure and
-are outside this instruction-writing gate.
+**RP-AGENTS-003 (judgment).** Own routine reversible steps. Ask about research direction,
+authorship and material risks. Preserve local instructions, original work and provenance
+before updating shared guidance.
 
-**RP-AGENTS-004 (deterministic).** The shared controls are `AGENTS.md`, `CLAUDE.md`, the four
-numbered `docs/` procedures, and the blank `deliverable-check.md`, `meeting-note.md`,
-`promotion-record.md` and `session-record.md` templates in `60 Templates/`. Each is byte-identical
-to its canonical seed after `{{PROJECT_NAME}}` interpolation. Refresh only an exact configured
-Research-project target after preview; prove all target paths and hashes first, back up every existing
-original under private state, then replace atomically.
+**RP-AGENTS-004 (deterministic).** `AGENTS.md`, the four procedures and the blank
+`deliverable-check.md`, `meeting-note.md`, `promotion-record.md` and `session-record.md`
+in `60 Templates/` match their [seed sources](../seed-templates/research-project/) after
+project name and record path substitution. Keep LaTeX, preferences, registers, meeting notes
+and academic work project-owned.
 
-The other eight LaTeX and preference templates remain locally editable. Project context, registers,
-meeting prose, mathematical vocabulary, session records, local ADRs and promoted work are never
-byte-pinned.
-
-**RP-CONTEXT-001 (deterministic).** `CONTEXT.md` is a glossary of project-organisational terms:
-what the project calls an object and how that changes where it goes or how it is named. Seed its
-project heading, purpose and `## Language`, inventing no terms. Subject language belongs in
-`70 Research/GLOSSARY.md`. Add an organisational term only after an ambiguity has been resolved.
-
-**RP-DOCS-001 (deterministic).** `docs/` contains the four pinned procedures and `docs/adr/`. A
-project ADR records a standing project rule this contract does not force, whose reversal would
-strand records built on it. ADRs are numbered project-locally from `0001`, superseded by a new ADR
-and never deleted. One-time source, meeting, claim or deliverable decisions stay with their own
-records.
+**RP-DOCS-001 (deterministic).** `docs/` contains only the four procedures in the universal tree.
+Record source, meeting, claim and deliverable events with the corresponding records.
 
 **RP-ADMIN-001 (deterministic).** Project Admin is flat and contains exactly the seven universal
 controls. Additional admin files or subdirectories require a contract change.
@@ -549,7 +524,7 @@ declares `evidenceStatus` as `confirmed` or `provisional`; an update may not mov
 or opaque, turn it into an event or recurrence, or remove its evidence state. A confirmed exact
 deadline uses a source reference explicitly marked `authenticated` or `confirmed`, says
 `Confirmed` in its title and cites `Confirmed source:` in its private description; promotion
-preserves that evidence under ADR-0006. A standing month-end window, old-year date, image-derived
+preserves that evidence. A standing month-end window, old-year date, image-derived
 day without a named current year, or Owner estimate remains `provisional` in the Profile's Known
 Gaps and a verification Task. It is never promoted as a confirmed deadline. A Calendar **planning
 marker** may represent that provisional window only when both title and description say
@@ -557,7 +532,7 @@ marker** may represent that provisional window only when both title and descript
 neither title nor description calls it a deadline.
 
 The project gets one exact Google Tasks list, using configured `taskListTitle` or the project folder
-name, and its register mirrors that list under ADR-0008. Initial provisioning is deliberately
+name, and its register mirrors that list. Initial provisioning is deliberately
 small: only work that is ready to do becomes a Task; the Research map, Questions and Deliverable
 register are not expanded into a task flood.
 

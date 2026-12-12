@@ -126,8 +126,6 @@ describe("the Codex invocation a module pass runs under", () => {
     );
   });
 
-  // Which buckets the schema demands is `module-pass-buckets.test.ts`'s question, held there against
-  // every other copy of the list at once.
   it("has the harness enforce the report's shape and write it down", () => {
     assert.equal(
       flagValue("--output-schema"),

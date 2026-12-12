@@ -89,6 +89,43 @@ describe("planResearchProjectConformance", () => {
 
     assert.equal(result.outcome, "conformant");
     assert.deepEqual(result.proposedOperations, []);
+    assert.doesNotMatch(
+      input.controls.agents ?? "",
+      /(?:CLAUDE|CONTEXT)\.md|docs\/adr/iu,
+    );
+    for (const path of [
+      "AGENTS.override.md",
+      "Agents.OVERRIDE.md",
+      "CLAUDE.md",
+      "CONTEXT.md",
+      "docs/adr",
+    ]) {
+      assert.ok(
+        !input.inventory.entries.some((entry) => entry.path === path),
+        path,
+      );
+      const { findings, proposedOperations } = planResearchProjectConformance({
+        ...input,
+        inventory: {
+          ...input.inventory,
+          entries: [
+            ...input.inventory.entries,
+            { path, kind: path.includes("/") ? "directory" : "file" },
+          ],
+        },
+      });
+      assert.ok(
+        findings.some(
+          (item) =>
+            item.path === path &&
+            item.ruleId === "RP-AGENTS-002" &&
+            item.status === "fail",
+        ),
+        path,
+      );
+      assert.deepEqual(proposedOperations, []);
+      recordResearchFindingEvidence(findings, "RP-AGENTS-002");
+    }
     assert.deepEqual(
       [...new Set(result.findings.map(({ ruleId }) => ruleId))].sort(),
       [...input.contract.ruleIds].sort(),
@@ -150,20 +187,6 @@ describe("planResearchProjectConformance", () => {
       "RP-AGENTS-004",
     );
     recordResearchFindingEvidence(
-      planResearchProjectConformance({
-        ...input,
-        controls: { ...input.controls, claude: "Read something else.\n" },
-      }).findings,
-      "RP-AGENTS-002",
-    );
-    recordResearchFindingEvidence(
-      planResearchProjectConformance({
-        ...input,
-        controls: { ...input.controls, context: "# Wrong context\n" },
-      }).findings,
-      "RP-CONTEXT-001",
-    );
-    recordResearchFindingEvidence(
       withEntries([
         ...input.inventory.entries,
         { path: "00 Project Admin/extra.md", kind: "file" },
@@ -180,7 +203,7 @@ describe("planResearchProjectConformance", () => {
     recordResearchFindingEvidence(
       withEntries([
         ...input.inventory.entries,
-        { path: "context.md", kind: "file" },
+        { path: "agents.md", kind: "file" },
       ]),
       "RP-NAMING-001",
     );
@@ -268,7 +291,6 @@ async function conformantInput(): Promise<{
         .filter(([path]) =>
           [
             "AGENTS.md",
-            "CLAUDE.md",
             "docs/00 Structure and Naming.md",
             "docs/10 Sources and Provenance.md",
             "docs/20 Research Procedure.md",

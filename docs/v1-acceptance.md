@@ -2,24 +2,6 @@
 
 Accepted on 2026-08-12 against contract version 2.
 
-## Synthetic proof
-
-Direct compiled-CLI tests exercise vanilla and conventional modules; CC-style grouped and flat
-tutorials; projects, labs, optional assessments and importer roots; malformed controls, drift,
-ambiguity and conflicts. Deterministic crash-injection tests use the mounted executor seam for
-every interruption phase. The suite also proves preview and audit do not mutate module trees,
-apply is additive, a new final module root is claimed exclusively before journalled publication, conflicts
-block, and the Drive client exposes metadata reads only.
-
-The rule-coverage gate compares normative Markdown IDs with machine-recorded evidence emitted
-only after rule-specific behavioural assertions pass. Test names and function-entry coverage do
-not provide evidence. The gate has a regression proving one omitted rule fails the comparison.
-A missing, unobserved or failing rule behaviour fails the gate. `test/privacy/`
-checks both ignore rules and the tracked tree for credentials, academic contents and private
-runtime state. At V1 acceptance, CI ran format, lint, typecheck, tests, rule coverage and privacy
-as parallel jobs bounded to nine minutes, with a one-minute fan-in. Product verification now runs
-locally under [the capability verification procedure](agents/capabilities.md).
-
 ## Read-only real-module acceptance
 
 Two active and two historical module folders were explicitly audited read-only: conventional and

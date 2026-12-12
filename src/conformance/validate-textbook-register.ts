@@ -58,9 +58,6 @@ export function validateTextbookRegister(
     : failedControl("MF-TEXTBOOK-003", registerPath, problems);
 }
 
-// One entry is one cut, and each key is what a later reader traces the cut back by: the book it
-// came from, the division as the book prints it, the pages that were taken, the file that came
-// out, and the copy of the book they were taken from.
 function entryProblems(
   entry: unknown,
   position: number,
@@ -112,8 +109,6 @@ function unknownKeyProblem(key: string, position: number): string {
     : `Extraction ${position} carries ${key}, which is not part of a cut.`;
 }
 
-// One chapter file is the output of one cut, so a second entry claiming it describes a cut nobody
-// can hold against the pages it names.
 function alreadyRecordedProblem(
   file: unknown,
   position: number,

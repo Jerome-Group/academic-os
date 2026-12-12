@@ -21,8 +21,6 @@ import {
   planCurationRederivation,
 } from "../../src/curation/index.js";
 
-// A synthetic tree in an operating-system temporary directory, which is the contract tier of
-// `docs/agents/safe-drive-testing.md`. No real module folder is ever a fixture here.
 const registerPath = writtenControlPaths.curationRegister;
 const now = "2026-08-27T06:00:00.000Z";
 const sourcePath = "03 Combined Notes.pdf";
@@ -243,8 +241,6 @@ describe("correcting a split source on the mount", () => {
     assert.equal(entries[0]?.path, registerPath);
   });
 
-  // Rule 4 of a mounted write. A plan built against a tree that has since moved is a plan about a
-  // different tree, and the disagreement refuses the run rather than the one operation.
   it("refuses the run when the register changed after the preview read it", async () => {
     const cohort = await mountedModule(splitRegister);
     const plan = planFor(cohort);

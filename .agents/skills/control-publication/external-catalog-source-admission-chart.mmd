@@ -1,10 +1,20 @@
+---
+title: "Bind a catalog policy and admit one source"
+---
 stateDiagram-v2
-  [*] --> Bootstrapped
-  Bootstrapped --> InputsObserved: initial registration and slot check
-  InputsObserved --> PolicySelected: exact observations consumed by the writer
-  InputsObserved --> Refused: replaced observation
-  PolicySelected --> Planned: read-only plan binds the exact prefix and source
-  Planned --> Admitted: enrolled writer rechecks prefix and source
-  Admitted --> Admitted: ordinary cold replay
-  Planned --> Refused: stale policy prefix or changed source
-  Refused --> [*]
+  s0: Awaiting policy
+  s1: Registration and slot checked
+  s2: Policy selected
+  s3: Policy blocked by changed inputs
+  s4: Acquisition blocked by stale ledger
+  s5: Acquisition planned
+  s6: Source admitted
+  [*] --> s0
+  s0 --> s1: Owner checks policy inputs
+  s1 --> s0: Owner releases without selecting
+  s1 --> s2: Owner consumes the same observations
+  s1 --> s3: A checked input changes
+  s2 --> s4: Ledger changes before admission
+  s2 --> s5: Planner binds ledger prefix
+  s5 --> s4: Ledger changes before admission
+  s5 --> s6: Writer verifies the planned prefix and copies the source

@@ -349,7 +349,6 @@ function evaluationFixture(
       kit: entry.kit,
       runtimeRelease,
     };
-    // Define the expected pre-run bytes independently of the validator.
     const invocationIdentity = valueBinding({
       protocol: "module-verification-pre-run-identity/1",
       ...originalLaunch,

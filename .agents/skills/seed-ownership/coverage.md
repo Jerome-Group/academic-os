@@ -1,91 +1,11 @@
 # Seed ownership coverage
 
-`coverage.json` records current guarded evidence under `guardedRun`. The top-level revision
-and the proof history below retain the earlier complete experiment. A candidate run reports
-current hashes without rewriting the record.
-Its exact covered-file SHA-256 map binds ordinary execution to those bytes independently of Git object reachability after squash landing.
-The recorded revision still identifies the inspected history. Hash equality detects source drift; it supplies no model or implementation proof.
-The earlier inspection reconciled #340 through `64dfe99bcca15c13e9c49ab385da71656b857d1e`.
-This inspection extends through `2d000f1a79e33c0178379abe247588b682242e67`.
-`787dc825fff9379c990f0e3680492b972125799a` wraps the seed apply before observations and replaces unrestricted repair append with a bound mutation session.
-`2d000f1a79e33c0178379abe247588b682242e67` folds journal basenames in the lease key while preserving approved data identities.
-Both expand the promise intentionally under [ADR-0041](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0041-resumable-journals-have-one-mutation-owner.md).
-`33be90f90aefa2d0e801635d45dbab1b3757cab7` hardens repair scalar parsing, and `8c8fba5ca85cc45eef16bbeeec5579e216190c0b` verifies retained recovery during inspection.
-Those two changes do not alter the owner protocol. Parser completeness and recovery correctness remain outside its model.
-The existing seed state machine and every covered seed file except the outer wrapper are unchanged.
-
-## Containment maintenance
-
-Inspection extends through `d726ae44dc433f932f0f561d74f55d8d073af011`.
-The covered changes since `2d000f1a79e33c0178379abe247588b682242e67` are classified as **No effect** on the ownership properties.
-`6aee8dac8cf52c477dcc37ce4755e90a035395f1` corrects the shared containment predicate.
-`d726ae44dc433f932f0f561d74f55d8d073af011` routes repair snapshot and local-artifact preflight through it.
-Both compare an exact parent component instead of rejecting every two-dot-prefixed ordinary name.
-The helper is now a covered file because those checks moved out of the covered CLI file.
-This binding detects future source drift; the model still begins with a valid approved plan and does not prove preflight path policy.
-The owner callback, storage admission and drain, effect ordering, filesystem transitions, properties and all bounds are unchanged.
-
-The initial ordinary run refused the changed CLI source hash, which was verification drift rather than a failed ownership property.
-The explicit candidate at the recorded revision passed all 13 model runs, 34 adapter cases, 33 ownership tests and four prerequisite tests.
-The cleanup mutations still deleted foreign sentinels, owner mutations still let six losing CLIs complete, and repair mutations still duplicated creation.
-Restored implementations passed those same controls.
-The candidate runner also used the separate evidence-parent containment correction tracked by #362; that correction changes no protocol check.
-
-## Current caller inspection
-
-Inspection through `d08c6969b7fd3ee126a5414a44c102dd60241733` finds all 23 covered files byte-identical to `4b87383783d8250830b22483db275efa9dc7254b`.
-The existing seed, repair and curation actions, properties and bounds are in sync.
-`469306b59ad8f4fe48f3a9729a3b341edc6f9961` adds Tasks callers under `src/tasks/`.
-They cover operation and restore journals, recovery history, lifecycle state, completion catalogs, refresh receipts and prepared completions.
-Those caller protocols remain excluded. The shared helper's proof does not verify their business transitions.
-The integrated candidate passed the complete capability profile and formal implementation, mutation and restoration gates before the source record advanced.
-Supplementary `statechart` interpretation uses its compatible toolchain on the unchanged configurations. The primary gate retains the vendored artifact.
-
-## Configuration boundary maintenance
-
-Inspection through `6ac322c7d38fa3f9b368ee38a84c8eac00f2eea8` found one covered change since `d08c6969b7fd3ee126a5414a44c102dd60241733`.
-`7ddb50cbfa1c285e821c34a8dd084d3b94118722` imports `LoadedConfig` and uses it for the repair CLI's configuration parameter.
-The Academic configuration guard, ownership callback and all effect ordering remain unchanged.
-This is **No effect** on the ownership properties. Configuration validation remains outside their claim.
-
-The ordinary command first refused the changed CLI hash. The full candidate then passed all 19 model runs, 34 filesystem schedules, four protocol prerequisites, 33 journal tests, the repair probe and nine curation CLI schedules.
-Both cleanup mutations still deleted the protected sentinel. Owner bypass and early release admitted competing calls; both repair mutants repeated creation and both curation mutants lost a confirmed append.
-Every restored control passed, source hashes were restored and no owned process survived.
-Only the coverage binding advances. Models, properties, bounds and runtime checks remain unchanged.
-
-## Meeting intake policy maintenance
-
-Inspection extends through `857b6c49217541afd226cfcd99bbff598b08d354`.
-The inspected history includes the configuration squash `c2383f1`, whose covered bytes already match the record,
-and Meeting intake commits `b9fca19`, `bda3c54` and `857b6c4`. Only `src/mounted/seed-operation-journal.ts` changes a covered hash.
-Its parser accepts implicit legacy intake policy 1 or explicit policy 2 and rejects mixed Module and Research plan identities.
-Module plans admit no Research-only identity or policy fields. The reader also recomputes the stored plan's digest with the existing frozen encoder.
-The owner callback, effects, journal persistence and cleanup are unchanged; operation bytes remain adapter-owned.
-This is **No effect** on the ownership properties. The model still assumes a parseable current prefix and does not prove parser completeness.
-
-The ordinary preflight refused the changed source binding. The full candidate passed all 19 model outcomes,
-34 filesystem schedules, four prerequisites, 33 journal tests, the repair probe and nine curation schedules.
-Both cleanup mutants lost protected bytes; six losing CLIs completed under owner mutants; repair mutants duplicated creation;
-curation mutants lost a confirmed append. Every restored control passed and no owned child survived.
-Compiled-CLI checks bind supported policy transitions and stored operation bytes to the recorded digest.
-Removing the digest check admits supported policy mutations in both directions with exit zero. Both regressions fail `0 !== 1`,
-then pass after restoration. Existing lifecycle checks continue to reject altered operation bytes under that mutant.
-These are parser behavior checks, not additional formal properties.
-Models, promises and bounds remain unchanged. Only the exact source binding advances.
-
-## Nullable curation history maintenance
-
-Inspection through `1e9ec8b475e9c46ea9f6e6075728b5c8e55486dc` includes the `31b9ce8` squash and `93a0147` optional-field fix.
-All 23 covered files were diffed from `857b6c4`; only the curation ownership CLI test differs.
-Its added nullable-history regression preserves the existing register prefix, checks a canonical append and confirms unchanged source bytes.
-The positive suite now has ten tests. This is harness drift; the ownership models, properties and bounds remain unchanged.
-The parser's broader correctness remains outside the formal claim.
-
-The ordinary command first refused the changed test hash; the old probe then refused ten actual passing tests because it required nine.
-The maintained candidate passed all 19 model outcomes, four prerequisites, 34 filesystem schedules, 33 journal tests, the repair probe and ten curation tests.
-Both cleanup mutants lost the protected sentinel; owner and repair mutants admitted the prohibited real effects, and both curation mutants lost a confirmed append.
-All restored controls passed, exact source hashes agreed and no owned process survived.
-The coverage record copies only that complete candidate's captured hashes.
+[Source bindings](coverage.json) separate the current guarded run from historical results.
+The seed CLI chooses between the approved JSON and historical YAML plans inside the journal
+owner. A resumed operation must retain its original plan digest. The filesystem model starts
+with an approved plan. It assumes the adapter validated that digest and parsed the prefix.
+The [curation owner](curation-coverage.md) and [direct repair authority](repair-authority/coverage.md)
+have separate models.
 
 ## Bounds and assumptions
 
@@ -246,22 +166,3 @@ Each mutation also runs the independent repair probe, which must fail `competing
 Restored source is rebuilt and all six selected CLI cases plus both repair probes must pass.
 
 The runner's covered-source diff is a drift alarm. It supplies no correctness proof.
-
-## Historical seed-plan ownership repair
-
-The JSON seed migration selected a historical YAML plan by reading its journal in the CLI before ownership.
-The retained compiled suite exposed six Module failures: a read contender could complete, later contenders read continuation bytes, and a stopped resumed invocation did not exclude its competitor.
-The repaired CLI supplies both approved plans without reading the journal. Inside the acquired owner, the mounted adapter selects the historical plan only when its exact digest matches, before inspecting or auditing that plan.
-Unknown digests retain the existing plan-mismatch refusal. Fresh seeds remain selected JSON; interrupted historical YAML seeds retain their approved bytes.
-
-This restores the existing `Read` action boundary. Models, promises, bounds and chart transitions are unchanged.
-The unchanged compiled ownership cases check zero loser trace, identical journal/tree snapshots, stopped-owner exclusion and recovery only after observed death.
-The separate seed CLI suite verifies both JSON and historical YAML interruption/resume.
-
-The actual candidate run was local `cbbc7b186ddf8129ef3208a970c083b033605786`.
-Every covered path has the same Git blob at fetchable product `40f68f847ef51dd8ed2489fbd68cc5020cf39b0e`.
-The coverage record advances to that fetchable revision while retaining the tested candidate identity.
-
-The full candidate passed all 19 model outcomes, 34 filesystem schedules, four prerequisites, 33 journal tests, the repair probe and ten curation schedules.
-Both cleanup mutants lost protected bytes; all six owner-mutant CLI cases, both repair mutants and both curation mutants exposed the prohibited effects. Every restored control passed; exact source hashes and HEAD remained unchanged, and no owned child survived.
-The owner model assumes correct plan construction and plan digests.

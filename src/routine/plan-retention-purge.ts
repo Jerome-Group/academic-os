@@ -4,8 +4,6 @@ import type { RetentionPurge } from "./types.js";
 const SESSION_RETENTION_DAYS = 7;
 const REPORT_RETENTION_DAYS = 30;
 
-// The routine keeps its own exhaust off the mini, and only its own: the store hands over the dates
-// it named, so a window can never reach anything the routine did not write.
 export function planRetentionPurge(input: {
   today: string;
   sessionDates: readonly string[];

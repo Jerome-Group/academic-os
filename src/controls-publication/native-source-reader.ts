@@ -376,7 +376,6 @@ function sealedPartCheck(
   const parentClaimId = sealed.index.claim.location.parentClaimId;
   const prefix = `${sealed.planned.purpose}-`;
   const { chunkCount } = sealed.planned;
-  // Store positional references to the existing ledger, with zero as absence.
   const slots = new Uint32Array(1 + maximumEvidencePages + chunkCount);
   for (const row of history.ofKind("native-evidence-durable")) {
     const position = store.recordPosition(row);

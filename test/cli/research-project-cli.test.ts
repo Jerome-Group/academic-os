@@ -184,7 +184,7 @@ describe("academic-os research-project CLI", () => {
     assert.equal(report.inventoryProvenance.source, "mounted");
     assert.equal(report.proposedOperations.length, 0);
     assert.equal(report.observation.schemaVersion, 1);
-    assert.equal(report.observation.ruleSetVersion, 1);
+    assert.equal(report.observation.ruleSetVersion, 2);
     assert.match(
       report.observation.path,
       /\/observations\/research-projects\/[a-f0-9]{64}\//u,

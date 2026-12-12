@@ -1,6 +1,3 @@
-// Where a cut chapter lands and what it is called. MF-TEXTBOOK-004 fixes the name exactly, so the
-// auditor reading the chapter home and the auditor reading the register that records it ask the
-// same question of a filename rather than each holding its own idea of one.
 export const textbookChaptersPath =
   "10 Learning Materials/20 Textbook Chapters";
 
@@ -9,7 +6,6 @@ const CHAPTER_EXTENSION = ".pdf";
 // `Axler_Solutions` — so a key token is Title Case or the qualifier's own capitals. Title tokens
 // are the book's contents title, Title_Cased.
 const NAME_TOKEN = /^\p{Lu}[\p{L}\p{M}\p{N}'’-]*$/u;
-// The book's own word for how it divides itself, taken from the Shelf index in full.
 const DIVISION = /^\p{Lu}\p{Ll}+$/u;
 // Zero-padded arabic even where the book prints roman; appendix letters as printed.
 const NUMBER = /^(?:\d{2}|\p{Lu})$/u;

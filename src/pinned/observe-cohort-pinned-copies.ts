@@ -56,8 +56,6 @@ export async function observeCohortPinnedCopies(
   return { driveMount, stateRoot, modules, moduleRoots, unresolved };
 }
 
-// Either the module, ready to read, or why it could not be — so one folder that has not synced is
-// a line in the report rather than the end of the run.
 async function readableModule(
   target: LocalConfig,
   driveMount: string,

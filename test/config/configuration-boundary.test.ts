@@ -58,15 +58,28 @@ describe("schema-derived configuration boundary", () => {
   });
 
   it("rejects partial local/cohort declarations instead of interpreting them as service config", () => {
-    for (const key of [
-      "semester",
-      "module",
-      "semesterRoots",
-      "activeSemester",
-      "semesters",
-    ])
-      refused({ ...base, [key]: "incomplete" });
-    refused({ ...local, ...academic }, "conflicting-config-shapes");
+    const fields = [
+      ["semester", local.semester],
+      ["module", local.module],
+      ["semesterRoots", local.semesterRoots],
+      ["activeSemester", academic.activeSemester],
+      ["semesters", academic.semesters],
+    ] as const;
+    for (let mask = 0; mask < 1 << fields.length; mask++) {
+      const config = {
+        ...base,
+        ...Object.fromEntries(fields.filter((_, i) => mask & (1 << i))),
+      };
+      if (mask === 0 || mask === 0b00111 || mask === 0b11000)
+        assert.deepEqual(validateConfig(config), config);
+      else
+        refused(
+          config,
+          mask & 0b00111 && mask & 0b11000
+            ? "conflicting-config-shapes"
+            : "invalid-config-value",
+        );
+    }
     for (const schemaVersion of [0, 2, "1", null, {}, 1.5])
       refused({ ...local, schemaVersion }, "unsupported-config-version");
   });

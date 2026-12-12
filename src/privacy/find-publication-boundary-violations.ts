@@ -41,9 +41,6 @@ const academicTextExtensions = new Set([
   ".txt",
 ]);
 const allowedSyntheticOrNormativeText = new Set([
-  "CONTEXT.md",
-  "docs/adr/0006-google-calendar-is-the-live-authority.md",
-  "docs/adr/0007-ntu-academic-timetable-import.md",
   "docs/module-folder-contract.md",
   "docs/operator-guide.md",
   "docs/research/ntu-ay2026-27-semester-1.md",
@@ -95,11 +92,6 @@ function isAcademicPath(path: string): boolean {
   );
 }
 
-// A seed-source template is this repository's canonical body for a module file, so it carries that
-// file's name and extension and `namesCourseworkFile` reads it as coursework arriving. The
-// `.template` infix is what says otherwise — but only for an extension `containsAcademicText` can
-// read, so that the content heuristics take over the job the name heuristics are giving up. A
-// template that is a binary keeps being refused on its name alone.
 function isInspectableSeedTemplate(path: string): boolean {
   return (
     (seedSourceTemplatePath.test(path) ||

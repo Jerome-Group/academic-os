@@ -55,7 +55,8 @@ const labels = {
   Admit: "return the admitted source",
 };
 
-export function step(action, _from, to) {
+export function step(rawAction, _from, to) {
+  const action = rawAction.split("(")[0];
   if (action === "CheckHeadroom") return names[to.phase];
   if (action === "RecheckHeadroom") return "retry the capacity check";
   if (action === "Step") return names[to.phase];

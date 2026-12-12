@@ -5,8 +5,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   symlink,
@@ -15,8 +15,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import {
   inventoryMountedModule,
@@ -165,7 +165,6 @@ describe("inventoryMountedModule", () => {
     await writeFile(join(moduleRoot, ".DS_Store"), "finder view state");
     await writeFile(join(notes, ".DS_Store"), "finder view state");
     await writeFile(join(moduleRoot, "Icon\r"), "");
-    // `.scratch` is a dot-name the contract requires, so the exclusion must not reach it.
     await mkdir(join(moduleRoot, ".scratch"));
 
     const { inventory } = await inventoryMountedModule(config);
@@ -193,8 +192,6 @@ describe("inventoryMountedModule", () => {
 
     const { inventory } = await inventoryMountedModule(config);
 
-    // An importer root is where the artifacts actually are — 1,357 `Icon\r` across the cohort —
-    // and a walk that hands one on is a pass that parks it every morning (#179).
     recordBehaviorEvidence("MF-CURATION-002", () => {
       assert.deepEqual(
         inventory.entries.map(({ path }) => path),
@@ -205,7 +202,6 @@ describe("inventoryMountedModule", () => {
         ],
       );
     });
-    // Exempting is the whole of it: an `Icon\r` is a rendered icon, so a delete takes one away.
     assert.deepEqual(await metadataSnapshot(moduleRoot), metadataBefore);
   });
 
@@ -229,7 +225,15 @@ describe("inventoryMountedModule", () => {
     const duplicate = join(moduleRoot, "..", "mh2100");
     try {
       await mkdir(duplicate);
-    } catch {
+    } catch (error) {
+      if (
+        !(error instanceof Error && "code" in error && error.code === "EEXIST")
+      )
+        throw error;
+      const original = await lstat(moduleRoot);
+      const alias = await lstat(duplicate);
+      assert.equal(alias.dev, original.dev);
+      assert.equal(alias.ino, original.ino);
       context.skip("filesystem is case-insensitive");
       return;
     }

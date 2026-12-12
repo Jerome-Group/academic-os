@@ -4,6 +4,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -77,7 +78,14 @@ function pullSecond(fixture: TasksFixture) {
     assert.equal(result.exitCode, expected, result.stdout + result.stderr);
     const row = JSON.parse(result.stdout).modules[0];
     assert.equal(row.freshness, expected ? "stale" : "fresh");
-    return row;
+    const state = join(dirname(fixture.configPath), "State");
+    const hint = (await readdir(state)).find((name) => name.endsWith(".hint"));
+    assert.ok(hint);
+    assert.equal("recoverySnapshotId" in row.receipt, false);
+    return {
+      ...row,
+      selected: (await readFile(join(state, hint), "utf8")).split(" ")[0],
+    };
   };
 }
 describe("academic-os tasks refresh", () => {
@@ -97,7 +105,7 @@ describe("academic-os tasks refresh", () => {
       }),
     );
     const first = await refresh();
-    const id = first.receipt.recoverySnapshotId;
+    const id = first.selected;
     assert.match(id, /^[a-f0-9-]{36}$/u);
     const original = await readFile(register);
     const path = join(recovery, `${id}.json`);
@@ -107,7 +115,7 @@ describe("academic-os tasks refresh", () => {
       "11111111-1111-4111-8111-111111111111.json",
     );
     await writeFile(unrelated, "invalid unrelated history", { mode: 0o600 });
-    assert.equal((await refresh()).receipt.recoverySnapshotId, id);
+    assert.equal((await refresh()).selected, id);
     assert.deepEqual(await readFile(path), before);
     const prior = await readProvider(fixture);
     prior.tasks["second-list"] = [
@@ -117,7 +125,7 @@ describe("academic-os tasks refresh", () => {
     await refresh(2);
     assert.deepEqual(await readFile(register), original);
     await rm(unrelated);
-    assert.notEqual((await refresh()).receipt.recoverySnapshotId, id);
+    assert.notEqual((await refresh()).selected, id);
     assert.match(await readFile(register, "utf8"), /New plan/u);
     assert.ok(
       (await readProvider(fixture)).requests.every(
@@ -136,9 +144,9 @@ describe("academic-os tasks refresh", () => {
     );
     const refresh = pullSecond(fixture);
     await refresh();
-    const id = (await refresh()).receipt.recoverySnapshotId;
+    const id = (await refresh()).selected;
     await rm(join(recovery, `${id}.json`));
-    const replacement = (await refresh()).receipt.recoverySnapshotId;
+    const replacement = (await refresh()).selected;
     assert.notEqual(replacement, id);
     const fresh = join(recovery, `${replacement}.json`);
     const before = await readFile(fresh, "utf8");

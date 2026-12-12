@@ -10,10 +10,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
+import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { sha256 } from "../../src/checksum.js";
 import {
   createFileTaskOperationJournal,
   findTaskCreationSource,
+  creationHistoryRevision,
+  readTaskCreationHistory,
   TaskOperationOwnershipError,
 } from "../../src/tasks/task-operation-journal-file.js";
 import {
@@ -24,6 +27,53 @@ import type {
   TaskOperationJournalRecord,
   TaskOperationJournalSession,
 } from "../../src/tasks/task-execution-types.js";
+
+it("one unrelated journal change triggers one history scan even when the snapshot is unchanged", async (t) => {
+  const f = await fixture(t);
+  const sibling = await mkdtemp(join(tmpdir(), "academic-os-excluded-"));
+  t.after(() => rm(sibling, { recursive: true, force: true }));
+  const target = { kind: "module" as const, key: "other", title: "Other" };
+  const listId = "other";
+  let scans = 0;
+  let race = true;
+  const store = createFileTaskRecoveryStore({
+    stateRoot: f.root,
+    excludedRoots: [sibling],
+    history: {
+      revision: () => creationHistoryRevision(f.root),
+      read: async () => {
+        if (race) {
+          race = false;
+          await mkdir(join(f.root, "task-operations"), { mode: 0o700 });
+        } else scans++;
+        assert.deepEqual(
+          await readTaskCreationHistory(f.root, { target, listId }),
+          [],
+        );
+        return [];
+      },
+    },
+  });
+  const pull = () =>
+    store.capture({
+      target,
+      listId,
+      register: { listId, tasks: [] },
+      live: [],
+      reason: "refresh",
+    });
+  await assert.rejects(pull(), /history changed during refresh/u);
+  const original = await pull();
+  assert.equal(scans, 1);
+  await f.journal.withOwner(f.scope, async (session) =>
+    session.write(f.record),
+  );
+  assert.deepEqual(await pull(), original);
+  assert.equal(scans, 2);
+  assert.deepEqual(await pull(), original);
+  assert.deepEqual(await pull(), original);
+  assert.equal(scans, 2);
+});
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), "academic-os-task-journal-"));

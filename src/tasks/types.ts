@@ -273,7 +273,6 @@ export interface TaskRefreshGeneration {
 }
 
 export interface TaskRefreshAttempt {
-  recoverySnapshotId?: string;
   schemaVersion: 1;
   target: TaskTargetIdentity;
   listId: string | null;

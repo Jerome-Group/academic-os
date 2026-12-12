@@ -9,7 +9,10 @@ sending. A failed capture parks the request before it reaches Google. Ordinary
 Module and Research-project register reads also capture history before publishing
 their refreshed registers. Direct snapshots have no exact-plan operation receipt.
 
-A successful pull records the optional `recoverySnapshotId` in its private receipt.
+A pull keeps a disposable `task-pull-*.hint` under private state, separate from
+the receipt. Losing the hint costs one inventory scan. It binds one verified
+snapshot to the journal directory identity and nanosecond change times.
+A stable rescan updates this hint even when the snapshot remains identical.
 For an unchanged pull, the store rereads that one snapshot and checks its checksum,
 age and full projected contents under the existing writer lock. A journal directory
 change invalidates cached source mappings because every operation publishes by rename.

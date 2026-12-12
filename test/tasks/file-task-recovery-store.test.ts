@@ -283,10 +283,6 @@ it("validates checksums and rejects unsafe files without pruning or repairing th
   );
   await writeFile(path, altered);
   await assert.rejects(test.store.read(snapshot.snapshotId), /checksum/u);
-  await assert.rejects(
-    test.store.capture(capture(), snapshot.snapshotId),
-    /checksum/u,
-  );
   await assert.rejects(test.store.capture(capture("Next task")), /checksum/u);
   assert.equal(await readFile(path, "utf8"), altered);
   await writeFile(path, original);
@@ -341,23 +337,24 @@ it("a refresh hint expires and never substitutes for an operation preimage", asy
     maxSnapshots: 10,
     maxBytes: 2_000_000,
   });
-  const first = await test.store.capture(capture());
-  assert.equal(
-    (await test.store.capture(capture(), first.snapshotId)).snapshotId,
-    first.snapshotId,
-  );
-  const direct = await test.store.capture(
-    { ...capture(), reason: "before-operation" },
-    first.snapshotId,
-  );
+  const hinted = createFileTaskRecoveryStore({
+    ...test.input,
+    history: { revision: async () => "r1", read: async () => [] },
+  });
+  const first = await hinted.capture(capture());
+  assert.equal((await hinted.capture(capture())).snapshotId, first.snapshotId);
+  const direct = await hinted.capture({
+    ...capture(),
+    reason: "before-operation",
+  });
   assert.notEqual(direct.snapshotId, first.snapshotId);
   assert.equal(direct.reason, "before-operation");
   test.setTime("2026-10-30T08:00:00.000Z");
-  const fresh = await test.store.capture(capture(), first.snapshotId);
+  const fresh = await hinted.capture(capture());
   assert.notEqual(fresh.snapshotId, first.snapshotId);
   assert.equal(fresh.capturedAt, "2026-10-30T08:00:00.000Z");
   test.setTime("2026-10-30T07:00:00.000Z");
-  const before = await test.store.capture(capture(), fresh.snapshotId);
+  const before = await hinted.capture(capture());
   assert.notEqual(before.snapshotId, fresh.snapshotId);
   assert.equal(before.capturedAt, "2026-10-30T07:00:00.000Z");
 });

@@ -457,33 +457,29 @@ export async function hasOtherSentTaskCompletion(
 
 async function historyDirectory(stateRoot: string) {
   const directory = join(stateRoot, "task-operations");
-  const info = await lstat(directory).catch((error: unknown) => {
-    if (hasCode(error, "ENOENT")) return undefined;
-    throw error;
-  });
+  const info = await lstat(directory, { bigint: true }).catch(
+    (error: unknown) => {
+      if (hasCode(error, "ENOENT")) return undefined;
+      throw error;
+    },
+  );
   if (info === undefined) return undefined;
   if (
     !info.isDirectory() ||
     info.isSymbolicLink() ||
-    info.uid !== process.getuid?.() ||
-    (info.mode & 0o777) !== 0o700
+    Number(info.uid) !== process.getuid?.() ||
+    (info.mode & 0o777n) !== 0o700n
   )
     throw new Error("Unsafe task creation history storage.");
   return { directory, info };
 }
 
-// The journal publishes by rename. A later directory change invalidates the
-// recovered snapshot's source mappings. Capture time precedes the history read.
-export async function creationHistoryUnchanged(
-  stateRoot: string,
-  capturedAt: string,
-  sourceCount: number,
-) {
-  const since = Date.parse(capturedAt);
+// Every journal publication renames a new file into this private directory.
+export async function creationHistoryRevision(stateRoot: string) {
   const entry = await historyDirectory(stateRoot);
-  return entry
-    ? Math.max(entry.info.ctimeMs, entry.info.mtimeMs) < since
-    : sourceCount === 0;
+  if (!entry) return "absent";
+  const { dev, ino, ctimeNs, mtimeNs } = entry.info;
+  return [dev, ino, ctimeNs, mtimeNs].join("/");
 }
 
 async function readTaskOperationHistory(

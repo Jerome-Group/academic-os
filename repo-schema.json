@@ -814,6 +814,9 @@
           "reuses only an exact verified pull and never publishes changed state without recovery",
           "recreates a missing pull snapshot, checks changed journals and rejects damaged recovery evidence"
         ],
+        "test/tasks/task-operation-journal-file.test.ts": [
+          "one unrelated journal change triggers one history scan even when the snapshot is unchanged"
+        ],
         "test/tasks/file-task-recovery-store.test.ts": [
           "a refresh hint expires and never substitutes for an operation preimage",
           "validates checksums and rejects unsafe files without pruning or repairing them"

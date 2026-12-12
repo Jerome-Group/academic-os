@@ -51,10 +51,10 @@ unrelated Google editor. Direct calls use the recovery store without the exact-p
 
 ## Read-only refresh
 
-Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-task-recovery-store.test.js`.
+Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-task-recovery-store.test.js dist/test/tasks/task-operation-journal-file.test.js`.
 On a repeated pull the selected private snapshot must verify. Check the missing,
-expired, damaged and changed-journal cases, including refusal before local
-publication. The runtime checks own these observations. The delivery model
+expired, damaged and changed-journal cases. A racing scan must refuse
+publication. A stable scan must refresh the hint even for an old snapshot. The runtime checks own these observations. The delivery model
 continues to cover the independent pre-send capture.
 
 ## Coverage and limits

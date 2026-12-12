@@ -123,23 +123,13 @@ export async function refreshTaskTargetSnapshot(
     const live = await observeLiveTaskList(reader, bound.listId);
     observedAt = new Date().toISOString();
     const providerSnapshot = taskExecutionSnapshot(live);
-    const prior = target.recoveryStore
-      ? await target.receiptStore?.read()
-      : undefined;
-    const backup = await target.recoveryStore?.capture(
-      {
-        target: target.identity,
-        listId: bound.listId,
-        register: bound.register,
-        live,
-        reason: "refresh",
-      },
-      prior?.freshness === "fresh" &&
-        prior.listId === bound.listId &&
-        prior.configBinding === target.configBinding
-        ? prior.recoverySnapshotId
-        : undefined,
-    );
+    await target.recoveryStore?.capture({
+      target: target.identity,
+      listId: bound.listId,
+      register: bound.register,
+      live,
+      reason: "refresh",
+    });
     const merged = mergeLiveTasks(bound.register, live);
     await target.registerStore.write(merged.register);
     const readback = structuredClone(await target.registerStore.read());
@@ -167,7 +157,6 @@ export async function refreshTaskTargetSnapshot(
         listId: bound.listId,
         observedAt,
         freshness: "fresh",
-        ...(backup ? { recoverySnapshotId: backup.snapshotId } : {}),
         generation,
         providerSnapshot,
         ...(target.configBinding === undefined

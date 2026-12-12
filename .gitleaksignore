@@ -2,3 +2,10 @@
 # Neither is a credential. Preserve prerequisite commits without a broad rule/path exclusion.
 0a7c23d4c2bae5551c41ca58079a2f6fcdc456dd:test/operations/task-plan-tools.test.ts:generic-api-key:87
 257d101d8c1328748075cfd44a31212e835871a7:test/operations/task-client-instructions.test.ts:generic-api-key:234
+
+# Source bindings verified against the named files at these revisions.
+2c1d77cde9591892b4124d11bbb2b92ea0d6ecd1:.agents/skills/artifact-naming/coverage.json:generic-api-key:19
+2c1d77cde9591892b4124d11bbb2b92ea0d6ecd1:.agents/skills/drive-inventory/coverage.json:generic-api-key:17
+6d5aa04672d3971e41f761fae91eac10cb1daefe:.agents/skills/tasks-recovery/coverage.json:generic-api-key:47
+6d5aa04672d3971e41f761fae91eac10cb1daefe:.agents/skills/tasks-recovery/coverage.json:generic-api-key:48
+c94467d06e7b11ce08ffba9bc94dbb1899d21572:.agents/skills/tasks-recovery/coverage.json:generic-api-key:47

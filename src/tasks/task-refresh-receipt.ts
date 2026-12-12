@@ -30,6 +30,12 @@ export function taskRefreshReceipt(
 ): TaskRefreshReceipt {
   if (
     attempt.schemaVersion !== 1 ||
+    (attempt.recoverySnapshotId !== undefined &&
+      (attempt.freshness !== "fresh" ||
+        typeof attempt.recoverySnapshotId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(
+          attempt.recoverySnapshotId,
+        ))) ||
     !["module", "research-project"].includes(attempt.target.kind) ||
     typeof attempt.target.key !== "string" ||
     attempt.target.key.length === 0 ||
@@ -66,6 +72,7 @@ export function parseTaskRefreshReceipt(contents: string): TaskRefreshReceipt {
     const value = JSON.parse(contents) as TaskRefreshReceipt;
     assertKeys(value, [
       "schemaVersion",
+      "recoverySnapshotId",
       "target",
       "listId",
       "observedAt",

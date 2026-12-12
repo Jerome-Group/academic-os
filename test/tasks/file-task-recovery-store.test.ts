@@ -283,6 +283,10 @@ it("validates checksums and rejects unsafe files without pruning or repairing th
   );
   await writeFile(path, altered);
   await assert.rejects(test.store.read(snapshot.snapshotId), /checksum/u);
+  await assert.rejects(
+    test.store.capture(capture(), snapshot.snapshotId),
+    /checksum/u,
+  );
   await assert.rejects(test.store.capture(capture("Next task")), /checksum/u);
   assert.equal(await readFile(path, "utf8"), altered);
   await writeFile(path, original);
@@ -329,6 +333,33 @@ it("refuses excluded roots, public permissions and linked recovery directories",
   await symlink(outside, test.directory);
   await assert.rejects(test.store.capture(capture()), /private ordinary/u);
   assert.deepEqual(await readdir(outside), []);
+});
+
+it("a refresh hint expires and never substitutes for an operation preimage", async () => {
+  const test = await fixture({
+    maxAgeDays: 1,
+    maxSnapshots: 10,
+    maxBytes: 2_000_000,
+  });
+  const first = await test.store.capture(capture());
+  assert.equal(
+    (await test.store.capture(capture(), first.snapshotId)).snapshotId,
+    first.snapshotId,
+  );
+  const direct = await test.store.capture(
+    { ...capture(), reason: "before-operation" },
+    first.snapshotId,
+  );
+  assert.notEqual(direct.snapshotId, first.snapshotId);
+  assert.equal(direct.reason, "before-operation");
+  test.setTime("2026-10-30T08:00:00.000Z");
+  const fresh = await test.store.capture(capture(), first.snapshotId);
+  assert.notEqual(fresh.snapshotId, first.snapshotId);
+  assert.equal(fresh.capturedAt, "2026-10-30T08:00:00.000Z");
+  test.setTime("2026-10-30T07:00:00.000Z");
+  const before = await test.store.capture(capture(), fresh.snapshotId);
+  assert.notEqual(before.snapshotId, fresh.snapshotId);
+  assert.equal(before.capturedAt, "2026-10-30T07:00:00.000Z");
 });
 
 it("bounds snapshot count across targets and expires only verified older snapshots", async () => {

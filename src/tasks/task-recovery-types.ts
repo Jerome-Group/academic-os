@@ -57,7 +57,10 @@ export interface TaskRecoverySummary {
 }
 
 export interface TaskRecoveryStore {
-  capture(input: TaskRecoveryCapture): Promise<TaskRecoverySnapshot>;
+  capture(
+    input: TaskRecoveryCapture,
+    previousSnapshotId?: string,
+  ): Promise<TaskRecoverySnapshot>;
   read(snapshotId: string): Promise<TaskRecoverySnapshot>;
   list(target: TaskTargetIdentity): Promise<TaskRecoverySummary[]>;
   retain(snapshotId: string, reference: string): Promise<void>;

@@ -69,6 +69,9 @@ export function createFileTaskRecoveryStore(input: {
   excludedRoots: readonly string[];
   now?: () => string;
   retention?: TaskRecoveryRetention;
+  sourcesForCapture?: (
+    prior?: TaskRecoverySnapshot,
+  ) => Promise<TaskRecoverySource[]>;
 }): TaskRecoveryStore {
   const retention = { ...(input.retention ?? defaultRetention) };
   requireRetention(retention);
@@ -128,7 +131,7 @@ export function createFileTaskRecoveryStore(input: {
     return owned.value;
   };
   const store: TaskRecoveryStore = {
-    async capture(value) {
+    async capture(value, previousSnapshotId) {
       const captured = projectCapture(value);
       const capturedAt = now();
       const snapshot: TaskRecoverySnapshot = {
@@ -148,13 +151,39 @@ export function createFileTaskRecoveryStore(input: {
         },
       };
       return withOwner(async (directory) => {
-        let inventory = await readInventory(directory);
+        const prior =
+          previousSnapshotId && captured.reason === "refresh"
+            ? await readSnapshot(directory, previousSnapshotId).catch(
+                (error: unknown) => {
+                  if (hasCode(error, "ENOENT")) return undefined;
+                  throw error;
+                },
+              )
+            : undefined;
+        const reusable =
+          prior &&
+          prior.snapshot.reason === "refresh" &&
+          sameTarget(prior.snapshot.target, snapshot.target) &&
+          prior.snapshot.listId === snapshot.listId &&
+          prior.snapshot.capturedAt <= capturedAt &&
+          withinAge(prior.snapshot, capturedAt, retention.maxAgeDays)
+            ? prior
+            : undefined;
+        if (input.sourcesForCapture) {
+          snapshot.sources = (
+            await input.sourcesForCapture(reusable?.snapshot)
+          ).map(projectSource);
+          requireNoCredentials(snapshot.sources);
+        }
         const digest = contentDigest(snapshot);
+        if (reusable?.contentDigest === digest) return reusable.snapshot;
+        let inventory = await readInventory(directory);
         const cutoff =
           Date.parse(capturedAt) - retention.maxAgeDays * 86_400_000;
         const duplicate = inventory.snapshots.find(
           (item) =>
             item.contentDigest === digest &&
+            item.snapshot.capturedAt <= capturedAt &&
             Date.parse(item.snapshot.capturedAt) >= cutoff,
         );
         const selected = duplicate?.snapshot ?? snapshot;

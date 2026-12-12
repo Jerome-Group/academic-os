@@ -49,6 +49,14 @@ durable capture, pre-send refusal and outcome reporting. The compiled checks exe
 recovery with injected provider state. Neither check establishes provider atomicity or locks an
 unrelated Google editor. Direct calls use the recovery store without the exact-plan replay journal.
 
+## Read-only refresh
+
+Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-task-recovery-store.test.js`.
+On a repeated pull the selected private snapshot must verify. Check the missing,
+expired, damaged and changed-journal cases, including refusal before local
+publication. The runtime checks own these observations. The delivery model
+continues to cover the independent pre-send capture.
+
 ## Coverage and limits
 
 `coverage.json` binds SHA-256 bytes and named Git blobs at the last checked revision. `task-operation-journal-file.ts`: `assertTransition` preserves digest and known identity, `parseJournal` validates record identity, queued `write` checks the previous disk record before atomic publication. `task-execution-plan.ts` parses and hashes exact plans. `task-execution.ts` maps uncertain/applied replay to existing task IDs; its provider behavior is contextual, not proved by this model. `journal-mutation-owner.ts` serializes callbacks; SQLite exclusion is a premise here, not a new concurrency proof.

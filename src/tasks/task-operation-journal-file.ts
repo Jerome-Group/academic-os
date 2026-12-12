@@ -455,16 +455,13 @@ export async function hasOtherSentTaskCompletion(
   );
 }
 
-async function readTaskOperationHistory(
-  stateRoot: string,
-  input: { target: Pick<TaskTargetIdentity, "kind" | "key">; listId: string },
-): Promise<TaskOperationJournalRecord[]> {
+async function historyDirectory(stateRoot: string) {
   const directory = join(stateRoot, "task-operations");
   const info = await lstat(directory).catch((error: unknown) => {
     if (hasCode(error, "ENOENT")) return undefined;
     throw error;
   });
-  if (info === undefined) return [];
+  if (info === undefined) return undefined;
   if (
     !info.isDirectory() ||
     info.isSymbolicLink() ||
@@ -472,6 +469,30 @@ async function readTaskOperationHistory(
     (info.mode & 0o777) !== 0o700
   )
     throw new Error("Unsafe task creation history storage.");
+  return { directory, info };
+}
+
+// The journal publishes by rename. A later directory change invalidates the
+// recovered snapshot's source mappings. Capture time precedes the history read.
+export async function creationHistoryUnchanged(
+  stateRoot: string,
+  capturedAt: string,
+  sourceCount: number,
+) {
+  const since = Date.parse(capturedAt);
+  const entry = await historyDirectory(stateRoot);
+  return entry
+    ? Math.max(entry.info.ctimeMs, entry.info.mtimeMs) < since
+    : sourceCount === 0;
+}
+
+async function readTaskOperationHistory(
+  stateRoot: string,
+  input: { target: Pick<TaskTargetIdentity, "kind" | "key">; listId: string },
+): Promise<TaskOperationJournalRecord[]> {
+  const entry = await historyDirectory(stateRoot);
+  if (!entry) return [];
+  const { directory } = entry;
   const records: TaskOperationJournalRecord[] = [];
   for (const name of (await readdir(directory))
     .filter((name) => /^[a-f0-9]{64}\.json$/u.test(name))

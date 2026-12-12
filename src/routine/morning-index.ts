@@ -3,14 +3,17 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { sha256 } from "../checksum.js";
 import { OperationalError } from "../operational-error.js";
-import { resolveSafeFile } from "../mounted/read-safe-file.js";
+import { resolveSafeFile, independentFile } from "../mounted/read-safe-file.js";
 
 export async function fileStamp(
   root: string,
   relative: string,
+  independent = false,
 ): Promise<string> {
   const path = await resolveSafeFile(root, relative.split("/"), relative);
-  const s = await lstat(path, { bigint: true });
+  const s = independent
+    ? await independentFile(path)
+    : await lstat(path, { bigint: true });
   if (!s.isFile()) throw new Error(`${relative} is no longer a file.`);
   return [s.dev, s.ino, s.size, s.mtimeNs, s.ctimeNs].join("/");
 }
@@ -99,7 +102,10 @@ export class MorningIndex {
   }
 }
 
-async function privateDirectory(stateRoot: string) {
+async function privateDirectory(
+  stateRoot: string,
+  scope: "morning" | "filing",
+) {
   for (
     let parent = stateRoot;
     parent !== dirname(parent);
@@ -111,7 +117,7 @@ async function privateDirectory(stateRoot: string) {
         "Morning state cannot be inside a checkout.",
       );
   }
-  const directory = join(stateRoot, "morning");
+  const directory = join(stateRoot, scope);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const info = await lstat(directory);
   if (
@@ -141,8 +147,9 @@ export async function withMorningIndex<T>(
   now: Date,
   rebuild: boolean,
   work: (index: MorningIndex, directory: string) => Promise<T>,
+  scope: "morning" | "filing" = "morning",
 ) {
-  const directory = await privateDirectory(stateRoot);
+  const directory = await privateDirectory(stateRoot, scope);
   const path = join(directory, "index.sqlite");
   for (const suffix of ["", "-journal", "-wal", "-shm"]) {
     const info = await metadata(path + suffix);

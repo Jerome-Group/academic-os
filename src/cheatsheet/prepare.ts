@@ -129,7 +129,7 @@ export async function prepareCheatsheet(input: {
   );
   const controlFindings = [
     ...definitionValidation.findings,
-    ...validateProfile(profile, identity, definitionValidation.importerRoots),
+    ...validateProfile(profile, identity),
   ];
   const map = readSourceMap(sourceMapControl.text);
   if (map.kind === "invalid") throw new Error(map.finding.evidence);

@@ -49,23 +49,14 @@ export async function saveAssessedCalendarProposal(input: {
     review: assessment.review,
   };
   proposal.relevantAvailabilityVersion.digest = assessment.review.binding;
-  if (
-    proposal.operation !== "cancel" &&
-    proposal.operation !== "routine-migration"
-  )
+  if (proposal.operation !== "cancel")
     proposal.relevantAvailabilityVersion.checkedCalendarCount =
       assessment.checkedCalendarCount;
   if (proposal.operation === "bulk-create")
     proposal.relevantAvailabilityVersion.intervals = intervals;
-  else if (
-    proposal.operation !== "cancel" &&
-    proposal.operation !== "routine-migration"
-  )
+  else if (proposal.operation !== "cancel")
     proposal.relevantAvailabilityVersion.interval = interval;
-  if (
-    proposal.operation !== "cancel" &&
-    proposal.operation !== "routine-migration"
-  )
+  if (proposal.operation !== "cancel")
     proposal.conflictSummary = {
       blockers: assessment.conflicts.length,
       warnings: assessment.warnings.length,

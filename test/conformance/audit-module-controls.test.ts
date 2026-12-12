@@ -162,7 +162,7 @@ describe("auditModuleControls", () => {
     assert.match(
       result.findings.find(({ ruleId }) => ruleId === "MF-CURATION-001")
         ?.evidence ?? "",
-      /Line 1 requires non-empty source_id.*Line 2 is not JSON\.$/u,
+      /Invalid Curation Register line 1/u,
     );
     assert.equal(
       result.findings.find(({ ruleId }) => ruleId === "MF-PROFILE-001")?.status,
@@ -324,7 +324,7 @@ describe("auditModuleControls", () => {
     assert.match(
       result.findings.find(({ ruleId }) => ruleId === "MF-CURATION-001")
         ?.evidence ?? "",
-      /destination is allowed only for curated decisions/u,
+      /Invalid Curation Register line 1/u,
     );
   });
 
@@ -496,7 +496,7 @@ describe("auditModuleControls", () => {
     );
   });
 
-  it("requires a version-8 module to transition to version 9", () => {
+  it("requires a version-8 module to transition to version 10", () => {
     const controls = validModuleControls();
     controls.definition = editModuleDefinition((value) => ({
       ...value,
@@ -516,7 +516,7 @@ describe("auditModuleControls", () => {
     assert.match(
       result.findings.find(({ ruleId }) => ruleId === "MF-DEFINITION-001")
         ?.evidence ?? "",
-      /contract_version 8 requires upgrade to requested version 9/u,
+      /contract_version 8 requires upgrade to requested version 10/u,
     );
   });
 
@@ -524,8 +524,8 @@ describe("auditModuleControls", () => {
     const controls = validModuleControls();
     controls.definition = editModuleDefinition((value) => ({
       ...value,
-      schema_version: 3,
-      contract_version: 10,
+      schema_version: 4,
+      contract_version: 11,
     }));
 
     const result = auditModuleControls(
@@ -542,11 +542,11 @@ describe("auditModuleControls", () => {
     assert.equal(versionFinding?.status, "fail");
     assert.match(
       versionFinding?.evidence ?? "",
-      /Unsupported schema_version 3/u,
+      /Unsupported schema_version 4/u,
     );
     assert.match(
       versionFinding?.evidence ?? "",
-      /Unsupported contract_version 10/u,
+      /Unsupported contract_version 11/u,
     );
     assert.equal(
       result.findings.filter(({ ruleId }) => ruleId === "MF-DEFINITION-001")
@@ -614,65 +614,6 @@ describe("auditModuleControls", () => {
     );
   });
 
-  it("rejects importer roots without evidence as malformed", () => {
-    const controls = validModuleControls();
-    controls.definition = editModuleDefinition((value) => ({
-      ...value,
-      sources: {
-        ntulearn: value.sources.ntulearn.map((root) => ({
-          ...root,
-          evidence: undefined,
-        })),
-      },
-    }));
-
-    const result = auditModuleControls(
-      {
-        moduleCode: "MH2100",
-        semester: "Y2S1",
-        controls,
-      },
-      testModuleContract,
-    );
-
-    const shapeFinding = result.findings.find(
-      ({ ruleId, status }) =>
-        ruleId === "MF-DEFINITION-001" && status === "fail",
-    );
-    assert.match(
-      shapeFinding?.evidence ?? "",
-      /non-empty evidence reference list/u,
-    );
-  });
-
-  it("rejects an evidence source that walks into the importer's interior [MF-DEFINITION-001]", () => {
-    const controls = validModuleControls();
-    controls.definition = editModuleDefinition((value) => ({
-      ...value,
-      evidence: {
-        ...value.evidence,
-        "course-site": {
-          ...value.evidence["course-site"],
-          source: "NTULearn/11 Syllabus/01 Course syllabus.pdf",
-        },
-      },
-    }));
-
-    const result = auditModuleControls(
-      { moduleCode: "MH2100", semester: "Y2S1", controls },
-      testModuleContract,
-    );
-
-    const finding = result.findings.find(
-      ({ ruleId, status }) =>
-        ruleId === "MF-DEFINITION-001" && status === "fail",
-    );
-    assert.match(
-      finding?.evidence ?? "",
-      /cite the file name 01 Course syllabus\.pdf/u,
-    );
-  });
-
   it("accepts a landmark, a bare file name, and the contract's own paths", () => {
     const controls = validModuleControls();
     controls.definition = editModuleDefinition((value) => ({
@@ -730,101 +671,5 @@ describe("auditModuleControls", () => {
       .join(" ");
     assert.match(evidence, /unique directory names/u);
     assert.match(evidence, /resource_categories\[0\].*evidence/u);
-  });
-
-  it("rejects contextual destinations that collide with universal paths", () => {
-    const controls = validModuleControls();
-    controls.definition = editModuleDefinition((value) => ({
-      ...value,
-      sources: {
-        ntulearn: [
-          ...value.sources.ntulearn,
-          {
-            role: "tutorials",
-            destination: "AGENTS.md",
-            evidence: ["course-site"],
-          },
-        ],
-      },
-    }));
-
-    const result = auditModuleControls(
-      {
-        moduleCode: "MH2100",
-        semester: "Y2S1",
-        controls,
-      },
-      testModuleContract,
-    );
-
-    assert.match(
-      result.findings
-        .filter(({ status }) => status !== "pass")
-        .map(({ evidence }) => evidence)
-        .join(" "),
-      /destination AGENTS\.md conflicts with universal structure/u,
-    );
-  });
-
-  it("rejects a non-ISO curation timestamp", () => {
-    const controls = validModuleControls();
-    controls.curationRegister = `${JSON.stringify({
-      schema_version: 1,
-      source_id: "ntulearn:content-123",
-      integration: "ntulearn",
-      role: "primary",
-      source_path: "Week 01/Slides.pdf",
-      decision: "source-only",
-      evidence: "course menu",
-      timestamp: "August 11, 2026",
-    })}\n`;
-
-    const result = auditModuleControls(
-      {
-        moduleCode: "MH2100",
-        semester: "Y2S1",
-        controls,
-      },
-      testModuleContract,
-    );
-
-    assert.match(
-      result.findings.find(({ ruleId }) => ruleId === "MF-CURATION-001")
-        ?.evidence ?? "",
-      /not an ISO 8601 instant/u,
-    );
-  });
-
-  it("accepts a structurally valid curation event", () => {
-    const controls = validModuleControls();
-    controls.curationRegister = `${JSON.stringify({
-      schema_version: 1,
-      source_id: "ntulearn:content-123",
-      integration: "ntulearn",
-      role: "primary",
-      source_path: "Week 01/Slides.pdf",
-      checksum: "sha256:abc",
-      decision: "curated",
-      destination:
-        "10 Learning Materials/10 Lecture Materials/MH2100_Lecture_01.pdf",
-      evidence: "classified from course menu",
-      timestamp: "2026-08-11T12:00:00+08:00",
-    })}\n`;
-
-    const result = auditModuleControls(
-      {
-        moduleCode: "MH2100",
-        semester: "Y2S1",
-        controls,
-      },
-      testModuleContract,
-    );
-
-    assert.equal(result.outcome, "conformant");
-    assert.match(
-      result.findings.find(({ ruleId }) => ruleId === "MF-CURATION-001")
-        ?.evidence ?? "",
-      /1 structurally valid event/u,
-    );
   });
 });

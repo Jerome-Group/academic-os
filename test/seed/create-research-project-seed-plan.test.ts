@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parse } from "yaml";
 import type { ResolvedResearchProject } from "../../src/config/index.js";
-import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import {
   researchProjectUniversalStructure,
   urecaResearchProjectStructure,
 } from "../../src/contract/research-project-structure.js";
-import { seedPlanDigest } from "../../src/mounted/seed-operation-journal.js";
 import {
   createResearchProjectSeedPlan,
   type ResearchProjectContract,
@@ -26,17 +23,17 @@ const target: ResolvedResearchProject = {
   taskListTitle: "URECA Y2",
 };
 
-const definition = `contract_version: 3
-project:
-  key: ureca-y2
-  folder: URECA Y2
-  title: Example research project
-  status: active
-profile: ureca
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
-`;
+const definition = JSON.stringify({
+  contract_version: 4,
+  project: {
+    key: "ureca-y2",
+    folder: "URECA Y2",
+    title: "Example research project",
+    status: "active",
+  },
+  profile: "ureca",
+  evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+});
 
 const profile = "# URECA Y2\n\nOwner-supplied project identity.\n";
 
@@ -71,7 +68,7 @@ describe("createResearchProjectSeedPlan", () => {
       key: "ureca-y2",
       folder: "URECA Y2",
     });
-    assert.equal(plan.contractVersion, 3);
+    assert.equal(plan.contractVersion, 4);
     assert.deepEqual(plan.blockers, []);
     assert.ok(
       plan.operations.some(({ path }) => path === "30 Deliverables/30 Paper"),
@@ -99,14 +96,14 @@ describe("createResearchProjectSeedPlan", () => {
         policyVersion: 1,
         files: [
           {
-            destination: "00 Project Admin/20 Source Register.yaml",
+            destination: "00 Project Admin/20 Source Register.json",
             encoding: "utf8",
-            contents: "sources: []\n",
+            contents: '{"sources": []}\n',
           },
           {
-            destination: "00 Project Admin/50 Deliverable Register.yaml",
+            destination: "00 Project Admin/50 Deliverable Register.json",
             encoding: "utf8",
-            contents: "deliverables: []\n",
+            contents: '{"deliverables": []}\n',
           },
           {
             destination: "10 Source Materials/references.bib",
@@ -125,15 +122,15 @@ describe("createResearchProjectSeedPlan", () => {
 
     assert.equal(
       plan.operations.find(
-        ({ path }) => path === "00 Project Admin/20 Source Register.yaml",
+        ({ path }) => path === "00 Project Admin/20 Source Register.json",
       )?.contents,
-      "sources: []\n",
+      '{"sources": []}\n',
     );
     assert.equal(
       plan.operations.find(
-        ({ path }) => path === "00 Project Admin/50 Deliverable Register.yaml",
+        ({ path }) => path === "00 Project Admin/50 Deliverable Register.json",
       )?.contents,
-      "deliverables: []\n",
+      '{"deliverables": []}\n',
     );
     assert.equal(
       plan.operations.find(
@@ -221,7 +218,7 @@ describe("createResearchProjectSeedPlan", () => {
   it("keeps Profile and Definition under their dedicated flags", () => {
     for (const destination of [
       "00 Project Admin/00 Project Profile.md",
-      "00 Project Admin/10 Project Definition.yaml",
+      "00 Project Admin/10 Project Definition.json",
     ]) {
       assert.throws(
         () =>
@@ -282,8 +279,8 @@ describe("createResearchProjectSeedPlan", () => {
 
   it("requires UTF-8 for every caller-owned control in policy v2", () => {
     for (const destination of [
-      "00 Project Admin/20 Source Register.yaml",
-      "00 Project Admin/50 Deliverable Register.yaml",
+      "00 Project Admin/20 Source Register.json",
+      "00 Project Admin/50 Deliverable Register.json",
       "10 Source Materials/references.bib",
       initialSchedulePath,
     ]) {
@@ -305,55 +302,4 @@ describe("createResearchProjectSeedPlan", () => {
       );
     }
   });
-});
-
-it("keeps a JSON-text v3 Definition on legacy YAML paths", () => {
-  const plan = createResearchProjectSeedPlan({
-    target,
-    definition: JSON.stringify(parse(definition)),
-    profile,
-    contract,
-  });
-  assert.equal(plan.contractVersion, 3);
-  assert.deepEqual(plan.blockers, []);
-  assert.ok(
-    plan.operations.some(
-      ({ path }) => path === "00 Project Admin/10 Project Definition.yaml",
-    ),
-  );
-  assert.ok(
-    !plan.operations.some(
-      ({ path }) => path === "00 Project Admin/10 Project Definition.json",
-    ),
-  );
-});
-
-it("preserves v3 seed operations from a47d12e0 outside the revised guidance", async () => {
-  const contract = await loadResearchProjectContract();
-  const plan = createResearchProjectSeedPlan({
-    target,
-    definition,
-    profile,
-    contract,
-  });
-  assert.equal(plan.contractVersion, 3);
-  const guidance = [
-    "60 Templates/preferences.md",
-    "AGENTS.md",
-    "docs/00 Structure and Naming.md",
-  ];
-  assert.deepEqual(
-    plan.operations
-      .filter(({ kind, path }) => kind === "file" && guidance.includes(path))
-      .map(({ path }) => path),
-    guidance,
-  );
-  const unchanged = plan.operations.filter(
-    ({ path }) => !guidance.includes(path),
-  );
-  assert.equal(plan.operations.length, 51);
-  assert.equal(
-    seedPlanDigest({ ...plan, operations: unchanged }),
-    "1f614a8119266bab5eaea54756f52e2f7d7a1c97bba4efcec0bda1f9c23813dd",
-  );
 });

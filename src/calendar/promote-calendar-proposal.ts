@@ -218,9 +218,7 @@ export async function promoteCalendarProposal(
           schemaVersion: 1,
           proposalId: proposal.id,
           eventId,
-          ...(eventIds.length > 1 ||
-          proposal.operation === "bulk-create" ||
-          proposal.operation === "routine-migration"
+          ...(eventIds.length > 1 || proposal.operation === "bulk-create"
             ? { eventIds }
             : {}),
           idempotencyKey: proposal.idempotencyKey,
@@ -287,8 +285,7 @@ export async function promoteCalendarProposal(
     command: "calendar promote",
     outcome: appended ? "promoted" : "retry",
     proposalId: proposal.id,
-    ...(proposal.operation === "bulk-create" ||
-    proposal.operation === "routine-migration"
+    ...(proposal.operation === "bulk-create"
       ? { verifiedEvents }
       : verifiedEvents[0] === undefined
         ? {}

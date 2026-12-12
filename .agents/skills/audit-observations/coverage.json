@@ -3,7 +3,7 @@
   "sourceHashes": {
     "src/cohort/run-cohort-audit.ts": "27a1739176ce70ed53a622dbe4ec3aa5bf7062bdeeaf9ccfb3ef213e251a5b48",
     "src/cohort/types.ts": "5483ee39d4a9c2defa4974d8b855f28be380b33e621c57f1d787c9f9b391f8f4",
-    "src/commands/audit-command.ts": "7364e716b9bffe84bf73ab3374342d719c9e397241457f04ea7ffca31be2539d",
+    "src/commands/audit-command.ts": "7b512dc762f3daa356b1b9bca470302139eb1f38ba744fbc7cf3679ad38b23c4",
     "src/observation/compare-audit-observations.ts": "b88f6327c79c55eacdbdd0dbe047f37b47dc184a64da01dc1209292a8cc338b2",
     "src/observation/compare-research-audit-observations.ts": "69ca37a9103401925e519b005b3698ee9cf946f97c6d7bb439fe5176f35473d8",
     "src/observation/create-audit-observation.ts": "8a58bf2d7c16037843322fe2fe6ce299533a95d2ad4918a30f5dc9182a65a7a6",

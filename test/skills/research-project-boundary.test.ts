@@ -81,9 +81,7 @@ describe("the research-project skill", () => {
       await symlink(project, join(volumeResearch, "Project One"));
 
       const both = await execFileAsync(finderPath, [cloudRoot, volumesRoot]);
-      assert.deepEqual(both.stdout.trim().split("\n"), [
-        await realpath(project),
-      ]);
+      assert.equal(both.stdout, "");
 
       await writeFile(
         join(project, "00 Project Admin", "10 Project Definition.json"),
@@ -128,7 +126,6 @@ describe("the research-project skill", () => {
     for (const control of [
       "AGENTS.md",
       "00 Project Admin/00 Project Profile.md",
-      "00 Project Admin/10 Project Definition.yaml",
       "00 Project Admin/10 Project Definition.json",
     ]) {
       assert.match(

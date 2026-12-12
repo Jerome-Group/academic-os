@@ -8,13 +8,11 @@ academic judgment, original work and material risk.
 Read `00 Module Admin/00 Module Profile.md` for local rules and sources. Before creating,
 moving or naming files, read `docs/00 Structure and Naming.md`.
 
-Read the four JSON controls at the paths in the structure guide. For Teaching, use the
-installed `/learn` reader for `00 Module Admin/40 Source Map.json`.
+For teaching, use the installed `/learn` reader for `00 Module Admin/40 Source Map.json`.
 
 ## Routes
 
-- **Curation** — Follow `docs/10 Curation Procedure.md`. Review the editions
-  listed by `academic-os imports curate` and apply only authorized decisions.
+- **Curation** — Use `docs/10 Curation Procedure.md` for manual filing and recovery.
 - **Teaching** — Resolve the target in the Source Map and follow `docs/20 Teaching Procedure.md`.
 - **Cheatsheets** — Use `/cheatsheet` and `docs/40 Cheatsheet Procedure.md` for creation,
   revision and package review. Start from the installed template and inspect the render.
@@ -40,7 +38,7 @@ the live list before retrying. Never repeat an unconfirmed create.
 
 ## Safety
 
-Preserve importer originals, issued material and Owner attempts. Work on copies.
+Preserve private source originals, issued material and Owner attempts. Work on copies.
 Append or supersede records through their owning procedures. Ask before adding structure
 outside the contract. Only the Owner can confirm understanding or authorship.
 

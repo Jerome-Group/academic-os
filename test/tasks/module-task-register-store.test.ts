@@ -194,7 +194,7 @@ test("duplicate keys, duplicate task IDs and invalid UTF-8 are refused without b
   }
 });
 
-test("unexpected row deletion and importer-interior provenance are refused", async (t) => {
+test("refuses silent row deletion and blank source references", async (t) => {
   const f = await fixture(t);
   const register = await f.store.read();
   assert.ok(register);
@@ -202,7 +202,7 @@ test("unexpected row deletion and importer-interior provenance are refused", asy
   await assert.rejects(f.store.write(register), /unmatched existing rows/u);
   const originalRegister = await f.store.read();
   assert.ok(originalRegister?.tasks[0]);
-  originalRegister.tasks[0].provenance = { source: "NTULearn/Chapter.md" };
+  originalRegister.tasks[0].provenance = { source: "   " };
   await assert.rejects(
     f.store.write(originalRegister),
     /fails Module conformance/u,

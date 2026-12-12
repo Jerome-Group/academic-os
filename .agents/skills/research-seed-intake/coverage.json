@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "src/controls/strict-json.ts": "112e2a5b7a7a32930dc4984e98d226274ea15cef",
-    "src/seed/create-research-project-seed-plan.ts": "27d9b1c820387dc72db887b55fb0088022fdea41",
+    "src/seed/create-research-project-seed-plan.ts": "33685a2a7558a99faa1fd8c04b93bdfc3c095861",
     "src/seed/load-research-project-initial-files-manifest.ts": "d1eb49c61cc5a081ae98556b4d0b9d919d09c97d",
-    "test/cli/research-project-cli.test.ts": "475f6a0bee1cc6ec265945d25f0bfaa8bbe4e05b",
-    "test/seed/create-research-project-seed-plan.test.ts": "ab3c91089d2d9fd37a9eb90799b92bcc5b513531",
-    "test/seed/load-research-project-initial-files-manifest.test.ts": "c4edb39562539f366a5c046d38ee68413e1dd360"
+    "test/cli/research-project-cli.test.ts": "774a112603db6b577edf7e876a0406ebbf4f9dd8",
+    "test/seed/create-research-project-seed-plan.test.ts": "625e07ad60b592f04912928cfd124f0a0bca7c58",
+    "test/seed/load-research-project-initial-files-manifest.test.ts": "cd24cc6be4ef4f6fb50d32cc5b664bf8ca72a957"
   }
 }

@@ -217,11 +217,7 @@ test("a pull stays fresh across clients only for the same reader and register ta
   f.config.tasks = {
     credentials: { scheduledRead: "/reader", interactiveWrite: "/writer" },
   };
-  const operations = {
-    ...f.config,
-    routine: { codexPath: "/tools/codex", ghPath: "/tools/gh" },
-  };
-  const targets = activeTaskRegisterTargets(operations);
+  const targets = activeTaskRegisterTargets(f.config);
   const lists: string[] = [];
   const results = await refreshTaskTargets({
     targets,

@@ -6,7 +6,6 @@ import { it, type TestContext } from "node:test";
 import { createFileTaskLifecycleStore } from "../../src/tasks/file-task-lifecycle-store.js";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { createFileTaskRestoreJournal } from "../../src/tasks/file-task-restore-journal.js";
-import { unsupportedNativeTaskTimingObservation } from "../../src/tasks/native-task-timing.js";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import type { TaskLifecycleEntry } from "../../src/tasks/task-lifecycle.js";
 import { createFileTaskOperationJournal } from "../../src/tasks/task-operation-journal-file.js";
@@ -408,14 +407,8 @@ it("never overrides owner dismissal, reopens completed lifecycle, or invents a n
   }
 });
 
-it("retains backups but refuses due dates, descriptions, hierarchy, and native timing", async (t) => {
-  for (const field of [
-    "due",
-    "notes",
-    "parent",
-    "hierarchy",
-    "native",
-  ] as const) {
+it("retains backups but refuses due dates, descriptions and hierarchy", async (t) => {
+  for (const field of ["due", "notes", "parent", "hierarchy"] as const) {
     const task =
       field === "due"
         ? { due: "2026-10-28T00:00:00Z" }
@@ -430,54 +423,11 @@ it("retains backups but refuses due dates, descriptions, hierarchy, and native t
       ...(field === "hierarchy"
         ? { snapshot: { live: [source, { id: "child-id", parent: "old-id" }] } }
         : {}),
-      ...(field === "native"
-        ? {
-            snapshot: {
-              nativeTiming: {
-                schemaVersion: 1,
-                status: "observed",
-                observedAt: "2026-10-27T00:00:00Z",
-                timeZone: "UTC",
-                horizon: {
-                  start: "2026-10-27T00:00:00Z",
-                  end: "2026-10-28T00:00:00Z",
-                },
-                complete: {
-                  tasks: true,
-                  busy: true,
-                  meals: true,
-                  protected: true,
-                },
-                protectedIntervals: [],
-                tasks: [
-                  {
-                    identity: {
-                      canonical: { listId: "fixture-list", taskId: "old-id" },
-                      aliases: [],
-                    },
-                    timing: {
-                      start: "2026-10-27T10:00:00Z",
-                      end: "2026-10-27T10:30:00Z",
-                    },
-                    ownership: { kind: "manual" },
-                    evidence: {
-                      surface: "native-task-editor",
-                      verifiedAt: "2026-10-27T00:00:00Z",
-                      reference: "fixture-native-proof",
-                    },
-                  },
-                ],
-              },
-            },
-          }
-        : {}),
     });
     const result = await f.run();
     assert.equal(
       result.code,
-      field === "due" || field === "native"
-        ? "native-timing-unavailable"
-        : "unsupported-fields",
+      field === "due" ? "native-timing-unavailable" : "unsupported-fields",
     );
     assert.equal(f.counts().creates, 0);
     assert.ok(await f.recovery.read(f.snapshot.snapshotId));
@@ -619,11 +569,6 @@ it("requires explicit owner approval and scheduling acknowledgement in a strict 
     { ...plan, expectedLifecycleRevision: -1 },
   ])
     assert.throws(() => parseTaskRestorePlan(invalid));
-  assert.equal(
-    unsupportedNativeTaskTimingObservation("Runtime has no native timing")
-      .status,
-    "unsupported",
-  );
 });
 
 it("previews interrupted and applied known IDs without reconciling local data or advancing receipts", async (t) => {
@@ -662,47 +607,6 @@ it("previews interrupted and applied known IDs without reconciling local data or
   assert.deepEqual(await f.lifecycle.read(), applied.lifecycle);
   assert.deepEqual(await readJournal(), applied.journal);
   assert.equal(f.counts().creates, 1);
-});
-
-it("refuses live native aliases even when no lifecycle alias was recorded", async (t) => {
-  const f = await fixture(t, {
-    snapshot: {
-      nativeTiming: {
-        schemaVersion: 1,
-        status: "observed",
-        observedAt: "2026-10-27T00:00:00Z",
-        timeZone: "UTC",
-        horizon: { start: "2026-10-27T00:00:00Z", end: "2026-10-28T00:00:00Z" },
-        complete: { tasks: true, busy: true, meals: true, protected: true },
-        protectedIntervals: [],
-        tasks: [
-          {
-            identity: {
-              canonical: { listId: "fixture-list", taskId: "old-id" },
-              aliases: [
-                {
-                  identity: { listId: "fixture-list", taskId: "native-alias" },
-                  verifiedAt: "2026-10-27T00:00:00Z",
-                  evidenceRef: "native-alias-proof",
-                },
-              ],
-            },
-            timing: null,
-            ownership: { kind: "manual" },
-            evidence: {
-              surface: "native-task-editor",
-              verifiedAt: "2026-10-27T00:00:00Z",
-              reference: "fixture-native-proof",
-            },
-          },
-        ],
-      },
-    },
-  });
-  f.live.push({ id: "native-alias", title: "Manual alias title" });
-  f.plan.expectedSnapshot = taskExecutionSnapshot(f.live);
-  assert.equal((await f.run()).code, "bound-provider-exists");
-  assert.equal(f.counts().creates, 0);
 });
 
 it("refuses journals whose private root overlaps an excluded destination", async (t) => {

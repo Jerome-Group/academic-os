@@ -14,6 +14,10 @@ instructions in the Profile and verify the original bytes in private recovery.
 
 ## Drive
 
+Inspect the four JSON Module controls and 13 physical week directories under
+`Media Gallery`. A Research project has five JSON controls, a version 4
+Definition and no Module gallery.
+
 Follow the parent launch and doctor steps. Use disposable mounted fixtures.
 
 ```sh

@@ -12,9 +12,8 @@ import { dirname, join, relative } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import {
-  type ResearchProjectRecordFormat,
   renderResearchProjectTemplate,
-  researchProjectPaths,
+  researchProjectControlPaths,
 } from "../../src/conformance/research-project-control-paths.js";
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import {
@@ -39,7 +38,6 @@ async function cohortFixture(
   modules = ["CC0006", "MH2100"],
   options: {
     duplicateModules?: string[];
-    researchFormat?: ResearchProjectRecordFormat;
     researchStatus?: "active" | "inactive";
   } = {},
 ): Promise<{
@@ -70,27 +68,17 @@ async function cohortFixture(
   }
   const researchRoot = join(driveMount, "Research", "Example Project");
   const researchContract = await loadResearchProjectContract();
-  const researchFormat = options.researchFormat ?? "json";
-  const researchTemplates =
-    researchFormat === "json"
-      ? researchContract.seedFiles
-      : researchContract.legacySeedFiles;
-  assert.ok(researchTemplates);
   for (const path of [
     ...researchProjectSharedControlPaths,
-    researchProjectPaths(researchFormat).definition,
+    researchProjectControlPaths.definition,
   ]) {
     const target = join(researchRoot, path);
-    const template: string | undefined = researchTemplates[path];
+    const template: string | undefined = researchContract.seedFiles[path];
     assert.ok(template, path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(
       target,
-      renderResearchProjectTemplate(
-        template,
-        "Example Project",
-        researchFormat,
-      ),
+      renderResearchProjectTemplate(template, "Example Project"),
       "utf8",
     );
   }
@@ -338,15 +326,9 @@ describe("academic-os pinned refresh", () => {
     }
   }
 
-  for (const [researchFormat, stale] of [
-    ["json", false],
-    ["json", true],
-    ["legacy-yaml", false],
-    ["legacy-yaml", true],
-  ] as const) {
-    it(`keeps inactive Research ${researchFormat} ${stale ? "stale" : "current"} controls read-only`, async () => {
+  for (const stale of [false, true]) {
+    it(`keeps inactive Research ${stale ? "stale" : "current"} controls read-only`, async () => {
       const fixture = await cohortFixture(undefined, {
-        researchFormat,
         researchStatus: "inactive",
       });
       const target = join(fixture.researchRoot, "AGENTS.md");

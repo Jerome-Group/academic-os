@@ -13,29 +13,22 @@ import {
   createGoogleTaskOperationWriter,
   createGoogleTaskRefreshReader,
 } from "./google-tasks-client.js";
-import {
-  taskLifecycleDecision,
-  sameTaskProviderIdentity,
-  type TaskLifecycleEntry,
-} from "./task-lifecycle.js";
-import {
-  createFileTaskOperationJournal,
-  findTaskCreationSource,
-} from "./task-operation-journal-file.js";
-import { parseTaskExecutionPlan } from "./task-execution-plan.js";
-import { configuredTaskTools } from "../operations/configured-task-tools.js";
-import { guardedTaskTools } from "../operations/task-plan-tools.js";
-import {
-  createConfiguredCompletionPlanning,
-  refused,
-  safeCompletionCode,
-} from "../operations/configured-completion-planning.js";
 import { executeTaskPlan } from "./task-execution.js";
+import { parseTaskExecutionPlan } from "./task-execution-plan.js";
 import type {
   TaskExecutionChecks,
   TaskExecutionPlan,
   TaskExecutionReport,
 } from "./task-execution-types.js";
+import {
+  sameTaskProviderIdentity,
+  type TaskLifecycleEntry,
+  taskLifecycleDecision,
+} from "./task-lifecycle.js";
+import {
+  createFileTaskOperationJournal,
+  findTaskCreationSource,
+} from "./task-operation-journal-file.js";
 
 export async function applyConfiguredTaskPlan(input: {
   configPath: string;
@@ -86,61 +79,6 @@ export async function applyConfiguredTaskPlan(input: {
         undefined,
         knownCreation?.sourceOccurrenceId,
       );
-      let completionChecks: TaskExecutionChecks | undefined;
-      const checks: TaskExecutionChecks =
-        plan.target.kind === "module" && plan.operation.name === "complete"
-          ? {
-              ...lifecycleChecks,
-              withFirstSendOwner: async (run) => {
-                let completed: TaskExecutionReport | undefined;
-                try {
-                  const guarded = guardedTaskTools(
-                    await configuredTaskTools(input.configPath),
-                    {
-                      apply: async () => {
-                        throw new Error("Read-only register seam.");
-                      },
-                    },
-                  );
-                  const readRegister = guarded.find(
-                    (tool) => tool.name === "tasks_read_register",
-                  );
-                  if (readRegister === undefined)
-                    return refused(plan, "completion-register-unavailable");
-                  const completion = createConfiguredCompletionPlanning(
-                    config,
-                    readRegister,
-                  );
-                  if (completion === undefined)
-                    return refused(plan, "completion-producer-unconfigured");
-                  completionChecks = completion.executionChecks(
-                    plan,
-                    stateRoot,
-                    lifecycleChecks.preservedSourceOccurrenceId,
-                  );
-                  return completionChecks.withFirstSendOwner === undefined
-                    ? refused(plan, "completion-owner-required")
-                    : await completionChecks.withFirstSendOwner(async () => {
-                        completed = await run();
-                        return completed;
-                      });
-                } catch (error) {
-                  return completed === undefined
-                    ? refused(plan, safeCompletionCode(error))
-                    : {
-                        ...completed,
-                        outcome: "uncertain",
-                        registerFresh: false,
-                        code: "completion-owner-failed",
-                      };
-                }
-              },
-              beforeSend: async (value) =>
-                completionChecks?.beforeSend === undefined
-                  ? "completion-owner-required"
-                  : completionChecks.beforeSend(value),
-            }
-          : lifecycleChecks;
       executed = await executeTaskPlan({
         plan,
         target,
@@ -149,7 +87,7 @@ export async function applyConfiguredTaskPlan(input: {
         writer: createGoogleTaskOperationWriter(
           tasks.credentials.interactiveWrite,
         ),
-        checks,
+        checks: lifecycleChecks,
       });
       return executed;
     });
@@ -191,7 +129,7 @@ export async function createTaskLifecycleExecutionChecks(
   plan: TaskExecutionPlan,
   now: () => string = () => new Date().toISOString(),
   knownSourceOccurrenceId?: string,
-): Promise<TaskExecutionChecks & { preservedSourceOccurrenceId?: string }> {
+): Promise<TaskExecutionChecks> {
   const state = await session.read();
   const entries = state.entries.filter(
     (entry) =>
@@ -230,27 +168,13 @@ export async function createTaskLifecycleExecutionChecks(
       : "");
   const previous =
     bound ?? entries.find((entry) => entry.occurrenceId === occurrenceId);
-  const boundIsProviderPlaceholder = bound?.providers.some((binding) =>
-    [binding.canonical, ...binding.aliases.map((alias) => alias.identity)].some(
-      (identity) =>
-        bound.occurrenceId ===
-        `provider:${JSON.stringify([identity.listId, identity.taskId])}`,
-    ),
-  );
-  const preservedSourceOccurrenceId = boundIsProviderPlaceholder
-    ? knownSourceOccurrenceId
-    : (bound?.occurrenceId ?? knownSourceOccurrenceId);
   return {
-    ...(preservedSourceOccurrenceId === undefined
-      ? {}
-      : { preservedSourceOccurrenceId }),
     beforeWrite: async () => {
       if (bindingConflict) return "source-occurrence-mismatch";
       if (
-        plan.timing !== undefined ||
-        ((plan.operation.name === "create" ||
+        (plan.operation.name === "create" ||
           plan.operation.name === "change") &&
-          plan.operation.doDate !== undefined)
+        plan.operation.doDate !== undefined
       )
         return "native-timing-unavailable";
       const decision = taskLifecycleDecision(state, {

@@ -22,6 +22,10 @@ tests for ordered units, ambiguous inputs and missing sources.
 
 ## Evidence
 
+Run the shipped source reader with `--week N` for N = 1 and 13 on a synthetic
+Module. Compare dates, purposes and relative TXT paths. Reject a bad week
+and a redirected file. Do not display answers while selecting material.
+
 Read selected material and notice digests, then compare the exact `manifest.json`
 bytes with the review package. A competing manifest must block verification. Preserve the TeX and PDF hashes, recorder, logs, XML, and renders.
 Check the failed mutation and restored pass when changing review procedure.

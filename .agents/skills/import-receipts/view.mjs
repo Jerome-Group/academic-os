@@ -1,30 +1,33 @@
-export const title = "NTULearn scheduled site coverage";
+export const title = "NTULearn receipt admission";
 
 const labels = {
+  skipped: "Morning filing skipped",
+  unobserved: "Schedule unavailable",
+  invalid: "Invalid or changed evidence",
   missing: "Receipt missing",
-  legacy: "Unverified legacy receipt",
-  refused: "Site refused",
-  invalid: "Invalid or changing evidence",
+  legacy: "Legacy receipt unverified",
   running: "Importer still running",
-  partial: "Importer completed partially",
   failed: "Importer failed",
-  current: "Current completed receipt",
-  missed: "Missed scheduled coverage",
+  refused: "Site refused",
+  pending: "Scheduled coverage pending",
+  missed: "Scheduled coverage missed",
+  held: "Scheduled coverage held",
+  verified: "Manual completion admitted",
+  current: "Scheduled completion admitted",
 };
 
-export function state({ phase, source, lifecycle, window, status }) {
-  if (phase === "Awaiting") return "Awaiting configured import root";
-  if (phase === "Reported") return `${labels[status]} reported`;
-  if (source !== "valid") return labels[source];
-  if (lifecycle !== "complete") return labels[lifecycle];
-  return window === "scheduled"
-    ? "Verified scheduled completion"
-    : "Completion outside current run";
+export function state({ status, released }) {
+  if (status === "unreported") return "Check configured import";
+  if (status === "partial")
+    return released
+      ? "Manual verified subset admitted"
+      : "Partial evidence held";
+  return labels[status];
 }
 
-export const step = (action) =>
-  ({
-    Observe: "read configured producer evidence",
-    Report: "check attempt and coverage",
-    Done: "return the observation",
-  })[action];
+export function step(action, { mode, schedule }) {
+  if (action === "Done") return "return the report";
+  if (mode === "disconnected") return "leave morning filing disconnected";
+  if (schedule === "future") return "reject future timestamps";
+  return "check receipt and configured schedule";
+}

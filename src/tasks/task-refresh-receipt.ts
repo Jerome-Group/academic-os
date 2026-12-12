@@ -30,6 +30,12 @@ export function taskRefreshReceipt(
 ): TaskRefreshReceipt {
   if (
     attempt.schemaVersion !== 1 ||
+    (attempt.recoveryId !== undefined &&
+      (attempt.freshness !== "fresh" ||
+        typeof attempt.recoveryId !== "string" ||
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(
+          attempt.recoveryId,
+        ))) ||
     !["module", "research-project"].includes(attempt.target.kind) ||
     typeof attempt.target.key !== "string" ||
     attempt.target.key.length === 0 ||
@@ -74,6 +80,7 @@ export function parseTaskRefreshReceipt(contents: string): TaskRefreshReceipt {
       "providerSnapshot",
       "configBinding",
       "failure",
+      "recoveryId",
       "lastSuccess",
     ]);
     assertKeys(value.target, ["kind", "key", "title"]);

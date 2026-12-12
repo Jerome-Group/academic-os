@@ -30,9 +30,9 @@ assertSameRules(
   normativeRules,
 );
 const compiledTests = await testFiles("dist/test");
-const selectedTests = process.argv.includes("--rule-evidence-only")
-  ? await ruleEvidenceTests(compiledTests)
-  : compiledTests;
+const selectedTests = process.argv.includes("--all-tests")
+  ? compiledTests
+  : await ruleEvidenceTests(compiledTests);
 if (selectedTests.length === 0)
   throw new Error("No compiled contract rule evidence tests found.");
 console.log(

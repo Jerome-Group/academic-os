@@ -9,7 +9,7 @@ Choose the matching journey for its commands and evidence.
 - [Module and Research-project lifecycle](folder-lifecycle.md)
 - [Tasks, Calendar and Operations](services.md)
 - [Teaching and cheatsheet releases](teaching.md)
-- [Morning, repository maintenance and Shelf](maintenance.md)
+- [Morning and Shelf](maintenance.md)
 - [Repository pull-request verification](local-verification.md)
 
 Run `npm run check` once for broad integration.

@@ -1,16 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { liveDoDate, liveDue } from "./do-date.js";
-import { refreshTaskTargetSnapshot } from "./refresh-task-registers.js";
 import { mergeLiveTasks } from "./merge-live-tasks.js";
+import { refreshTaskTargetSnapshot } from "./refresh-task-registers.js";
 import {
   parseTaskExecutionPlan,
   taskExecutionPlanDigest,
   taskExecutionSnapshot,
 } from "./task-execution-plan.js";
-import {
-  TaskOperationOwnershipError,
-  TaskOperationOccurrenceError,
-} from "./task-operation-journal-file.js";
 import type {
   TaskExecutionInput,
   TaskExecutionPlan,
@@ -18,6 +14,10 @@ import type {
   TaskOperationJournalRecord,
   TaskOperationJournalSession,
 } from "./task-execution-types.js";
+import {
+  TaskOperationOccurrenceError,
+  TaskOperationOwnershipError,
+} from "./task-operation-journal-file.js";
 import type { LiveTask, LiveTaskFields, TaskRegister } from "./types.js";
 
 export async function executeTaskPlan(
@@ -101,10 +101,9 @@ async function executeOwned(
       return result(plan, "uncertain", null, "unknown-create-outcome");
     return verifyAndFinish(input, session, record);
   }
-  const run = () => executeFirstSend(input, session, record, digest);
-  return input.checks?.withFirstSendOwner === undefined
-    ? run()
-    : input.checks.withFirstSendOwner(run);
+  if (plan.target.kind === "module" && plan.operation.name === "complete")
+    return result(plan, "conflict", null, "module-completion-requires-direct");
+  return executeFirstSend(input, session, record, digest);
 }
 
 async function executeFirstSend(
@@ -177,31 +176,6 @@ async function executeFirstSend(
     await session.write(record);
   } catch {
     return result(plan, "failed", record.taskId, "journal-before-send-failed");
-  }
-  let refusal: string | undefined;
-  try {
-    refusal = await input.checks?.beforeSend?.(
-      structuredClone({ plan, live, register }),
-    );
-  } catch {
-    refusal = "execution-check-unavailable";
-  }
-  if (refusal !== undefined) {
-    try {
-      if (recoverySnapshotId !== undefined)
-        await input.target.recoveryStore?.release(
-          recoverySnapshotId,
-          `operation:${plan.operationId}`,
-        );
-    } catch {
-      return result(
-        plan,
-        "conflict",
-        null,
-        "execution-check-recovery-release-failed",
-      );
-    }
-    return result(plan, "conflict", null, refusal);
   }
   try {
     record = { ...record, phase: "uncertain" };

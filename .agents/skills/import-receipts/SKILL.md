@@ -1,35 +1,39 @@
 ---
 name: import-receipts
-description: Verify the binding, schedule, site evidence and material used by Academic OS.
+description: Verify local NTULearn receipt admission for manual and scheduled import.
 ---
 
-# Scheduled imports
+# Import receipts
 
-Follow [verify](../verify/SKILL.md) and run these commands in owned scratch.
+Follow [verify](../verify/SKILL.md). Run in owned scratch with private fixture
+permissions.
 
 ```sh
-bin/academic-os capabilities verify --workflow imports --json
-node --test dist/test/cli/offering-readiness-cli.test.js
+node --test dist/test/imports/schedule.test.js dist/test/cli/imports-file-cli.test.js dist/test/cli/offering-readiness-cli.test.js
 bin/academic-os repo-models --subsystem import-receipts --output "$new_output"
 ```
 
-Require separate outcomes for two sites with the same filename, a bound
-project without an active Module, a missed start, refusal, unread announcements,
-a changed schedule and a same-length edit. A race must release no affected
-editions. Compare a warm run with the first check. For release integration
-use the [paired exercise](../../../docs/import-status-contract.md#paired-exercise).
+Check grace, missed coverage, catch-up, a future schedule, a changed course
+inventory and a publication change during reads. Check that disconnected
+morning leaves staged work untouched, manual filing can use verified saved
+material, and a passed partial receipt releases only its verified subset to
+manual filing. Check that refusal stays visible and incomplete evidence does
+not become current.
 
 Compare [the chart](chart.mmd) with `ImportReceiptFreshness.tla` using Pstack
-statechart, `normal.cfg` and `view.mjs`. The model reduces one enabled site to
-verified, invalid, legacy or absent evidence. Its window groups a timely run
-and a successful catch-up. An old start represents missed coverage.
+statechart, `normal.cfg` and `view.mjs`. The model covers admission of one bound
+site's receipt editions. Timely groups complete, catch-up and partial schedules
+that cover a completed site. Held groups the other unavailable coverage
+states outside pending and missed. The view omits terminal stutters.
+
 `ignore-freshness.cfg` must violate `CurrentRequiresVerifiedScheduledCompletion`.
+In an isolated compiled copy, add `due === "missed"` to the timely condition in
+`inspectSite`. The scheduled-start test must reject the false current result.
+Restore the compiled copy and rerun.
 
-In an isolated compiled copy, change the complete-site branch of `inspectSite`
-to report current outside its window. The scheduled-start test and the CLI
-readiness test must reject the false current result. Restore and rerun.
-
-The model abstracts file reads, hashing and time. Runtime tests exercise
-the declared paths, actual bytes and clock boundaries. Check the private
-course configuration separately for local acceptance. Only the owner can
-verify live upstream acquisition.
+`observeImports` selects the mode, checks schedule identity and confirms
+publication stability. `inspectSite` checks binding, receipt, manifest and
+bytes before admission. `fileImports` consumes released editions. The model
+groups failed receipt checks as invalid and does not model other sites,
+gallery routes, publication races across routes, filing writes or live
+upstream acquisition.

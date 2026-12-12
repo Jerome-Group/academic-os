@@ -13,8 +13,8 @@ export function auditGovernedContent(
   const context = deriveContextualStructure(definitionSource);
   const findings = [
     ...auditStructuralPlacement(inventory, context),
-    ...auditCuratedNaming(inventory, context.importerRoots),
-    ...auditLatexBuilds(inventory, context.importerRoots),
+    ...auditCuratedNaming(inventory),
+    ...auditLatexBuilds(inventory),
     ...auditTextbookChapters(inventory),
   ];
   return { outcome: outcomeFor(findings), findings };

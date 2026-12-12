@@ -1,81 +1,67 @@
 ---
 name: research-import-binding
-description: Verify Research-project optional NTULearn mirror ownership after Definition, inventory or importer-binding changes.
+description: Verify canonical Research Definition reads and separation of course collections from Research project roots.
 ---
 
-# Research import binding
+# Research Definition and course collections
 
-A project-root `NTULearn/` mirror requires a valid closed v4 Definition, the exact configured
-project identity and an ordinary directory. Both generic and URECA profiles use the same binding.
-An absent mirror permits seeding before the first sync. Retained v3 controls remain readable
-with their unbound semantics.
+Only the ordinary, closed version-4 JSON Definition authorizes reading Research
+controls. The mounted reader checks it again after reading controls and refuses
+if it becomes unavailable, invalid or nonordinary, or its digest changes.
+Import routing requires the configured Research target and its declared course
+ID to match the private collection. Filing checks receipts within that routed
+course. The binding grants no project-root
+`NTULearn` directory. A local directory requires classification. A file,
+symlink or other entry of that name fails the root placement rule.
 
 ## Run
 
 Build through [verify](../verify/SKILL.md) in owned external storage, then run:
 
 ```sh
-node --test dist/test/conformance/validate-research-project-definition.test.js dist/test/conformance/plan-research-project-conformance.test.js dist/test/mounted/research-project-authority.test.js dist/test/skills/research-project-boundary.test.js dist/test/cli/research-project-cli.test.js
+node --test dist/test/mounted/research-project-authority.test.js \
+  dist/test/conformance/validate-research-project-definition.test.js \
+  dist/test/conformance/plan-research-project-conformance.test.js \
+  dist/test/cli/research-project-cli.test.js \
+  dist/test/cli/imports-preflight-cli.test.js \
+  dist/test/cli/imports-file-cli.test.js
 ```
 
-Require both profiles to seed a bound v4 project while its mirror is absent, audit an ordinary
-mirror and preserve its imported payload and Definition bytes. File and symlink replacements,
-undeclared roots, malformed IDs, open mappings, v3 bindings and wrong configured identity must
-refuse. The CLI uses synthetic mounts and proves structural admission only.
+The fixtures exercise rejected canonical paths, an unchanged read, Definition
+disappearance, redirection and digest change, root entry kinds with a bound Definition,
+seed and audit without a project-root mirror, and verified original and
+explicitly equivalent Research receipts. They use synthetic mounts.
 
-Run pstack `/statechart`
-with `ImportBinding.tla`, `normal.cfg` and `view.mjs` in owned external scratch. Compare
-[chart.mmd](chart.mmd). `ignore-binding.cfg` must violate `MirrorRequiresBinding` and
-`ignore-kind.cfg` must violate `MirrorRequiresDirectory`.
+Run the repository's formal verifier for [coverage.json](coverage.json).
+To regenerate [chart.mmd](chart.mmd), run the Pstack statechart command in
+owned external scratch. Set `STATECHART` to the installed skill's `scripts/statechart`:
 
-In an owned compiled copy, bypass the Definition gate in `planResearchProjectConformance`.
-The undeclared mirror assertion must fail. Restore it, then replace the ordinary-directory check
-with unconditional acceptance. The declared-file assertion must fail. Restore the product and
-rerun the positive fixtures. Retain the failed assertion disagreement and restored pass.
+```sh
+"$STATECHART" ImportBinding.tla --config normal.cfg --view view.mjs --out CHART_DIR
+```
 
-## JSON authority
-
-Canonical `10 Project Definition.json` selects all five named JSON controls. Present invalid or
-nonordinary JSON authority fails closed. Staged JSON registers keep YAML selected until the
-Definition cutover. Mixed active filenames produce structural drift while consumers read their
-selected authority. The controls reader compares Definition kind and digest again before return.
-The router discovers both families and uses the same precedence. A v4 Definition stored at the
-legacy YAML path fails selected-format validation and grants no mirror. V3 flow YAML and JSON text
-remain legacy records. Compare the v3 operations outside the revised guidance with the
-pre-v4 baseline. Resume only an unchanged plan. A changed layout must leave the staged
-files and journal intact. Repeat a completed resume and check that metadata stayed unchanged.
-
-Run `AuthoritySelection.tla` with `authority.cfg` and `authority-view.mjs`, then compare
-[authority-chart.mmd](authority-chart.mmd). `fallback-invalid.cfg` must violate
-`InvalidNeverFallsBack`; `select-staged.cfg` must violate `StagingDoesNotSelect`.
-`ignore-closing-kind.cfg` and `ignore-closing-digest.cfg` must each violate
-`ReturnedControlsRequireStableAuthority`.
-
-`ObserveClosing` runs after the selected control reads and represents the reread of the Definition
-in `readResearchProjectControls`. `CheckClosing` checks its kind and SHA-256 before returning.
-The mounted fixture changes kind with identical Definition bytes, then changes valid JSON bytes
-without changing kind in a separate schedule. It injects each change during inventory
-iteration, after the selected record reads. Each schedule must refuse.
-
-In an owned compiled copy, force legacy selection with a canonical Definition present, then
-independently bypass the kind and digest comparisons. Each corresponding assertion must fail.
-Restore and rerun the original cases.
+| Config | Expected result |
+| --- | --- |
+| `normal.cfg` | 20 reachable states, no violations |
+| `ignore-binding.cfg` | `RoutedCourseMatchesDefinition` |
+| `ignore-closing-kind.cfg` | `ReturnedControlsRequireStableAuthority` |
+| `ignore-closing-digest.cfg` | `ReturnedControlsRequireStableAuthority` |
 
 ## Source and bounds
 
-| Model step | Product boundary |
-| --- | --- |
-| ReadDefinition | `validateResearchProjectDefinition` validates the closed shape, canonical course ID and configured identity. `readResearchProjectNtulearnCourseId` returns only a validated binding. |
-| ObserveMirror | Mounted inventory supplies the exact `NTULearn` entry and kind. |
-| Settle | `importMirrorFinding` requires the binding and ordinary directory. Root placement admits that declared name only. |
+`ReadDefinition` and `RecheckDefinition` model the two calls to
+`readResearchProjectAuthority` and the digest comparison in
+`readResearchProjectControls`. `ReadControls` abstracts successful
+intermediate reads. `ClassifyRoot` models the `NTULearn` case of
+`rootPlacementFinding` in `planResearchProjectConformance`, with one
+root entry. The other root entries are conformant. `ResolveOwner` models the
+identity and course ID gate in `imports/targets.ts`, assuming the inventory
+and private binding already agree. `checkResearch` in `curation/file.ts` uses
+that routed course to check receipts. The chart omits terminal stutter.
 
-The import model covers six Definition outcomes and four mirror states for one audit. It abstracts
-JSON/YAML parsing, filesystem enumeration and byte hashing. The authority model covers one read,
-three initial canonical Definition states, staged-register presence and independently changed
-closing kind and digest. The chart hides terminal stutter. It cannot detect a change restored
-before the closing observation, or establish stability of other files, crash durability or shared
-ownership. The compiled authority fixtures were checked against product revision
-`6171c328a644d008fca653efcd7f62969a1c9c1a`. Live verification compares the private importer course
-ID and exact destination, then reads its inventory and receipts.
-
-Refresh [coverage.json](coverage.json), this model and its chart with covered source changes.
+The model covers one mounted read and root audit, or one routing decision. It abstracts JSON
+parsing, Definition and inventory reads, identity diagnostics and hashing.
+It cannot observe a change restored before the reread. It excludes races
+between metadata and byte reads, stability of other files, receipt validation, and live importer
+or course collection behavior. Refresh the source bindings after covered
+changes.

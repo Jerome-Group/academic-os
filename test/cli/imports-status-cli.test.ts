@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { readFile, writeFile, rm, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
-import { writtenControlPaths } from "../../src/conformance/control-paths.js";
-import { editModuleDefinition } from "../fixtures/module-controls.js";
 import { morningFixture } from "../fixtures/morning.js";
 import { attachment, changeJson, publishFixture } from "../fixtures/imports.js";
 import { runCli } from "../support/run-cli.js";
@@ -14,21 +12,8 @@ async function setup(t: TestContext) {
   const courses = roots.map((name, i) => ({
     key: `key-${i}`,
     courseId: `site-${i}`,
-    destination: join(f.moduleRoot, name),
+    destination: join(f.config.stateRoot, "library", name),
   }));
-  await writeFile(
-    join(f.moduleRoot, writtenControlPaths.definition),
-    editModuleDefinition((d) => ({
-      ...d,
-      sources: {
-        ntulearn: roots.map((destination, i) => ({
-          role: i ? "tutorials" : "primary",
-          destination,
-          evidence: ["course-site"],
-        })),
-      },
-    })),
-  );
   assert.ok(courses[0]);
   const publish = (results: Parameters<typeof publishFixture>[3] = []) =>
     publishFixture(f.config, f.configPath, courses, results);
@@ -47,7 +32,11 @@ it("keeps same-path sites distinct in preflight status and morning and rejects a
   const f = await setup(t);
   const plan = await f.run(0, "preflight");
   const report = await f.run(0);
-  const first = await f.run(0, "morning");
+  const first = await f.run(2, "morning");
+  assert.match(
+    first.gaps.join(" "),
+    /reader configured|PDF|inspect|text|classif|review/iu,
+  );
   assert.equal(report.outcome, "current");
   assert.deepEqual(
     plan.sites.map((s: { siteId: string }) => s.siteId),
@@ -61,7 +50,7 @@ it("keeps same-path sites distinct in preflight status and morning and rejects a
     first.imports.sites.map((s: { status: string }) => s.status),
     ["current", "current"],
   );
-  assert.equal((await f.run(0, "morning")).imports.hashed, 0);
+  assert.equal((await f.run(2, "morning")).imports.hashed, 0);
   const path = join(f.first, attachment);
   await writeFile(path, "EXAMPLE slides");
   const damaged = await f.run(2, "morning");

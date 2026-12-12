@@ -192,31 +192,6 @@ export function compilePlan(
     }
     return plan;
   }
-  if (proposal.operation === "routine-migration") {
-    plan.coverage = "not-required";
-    plan.reason = "routine";
-    plan.warningCoverage = "not-enumerated";
-    for (const move of proposal.moves)
-      compileChange(
-        plan,
-        {
-          ...move,
-          operation: "move",
-          id: proposal.id,
-          idempotencyKey: `${proposal.idempotencyKey}:${move.sourceItem.eventId}`,
-          itemKind: "routine-event",
-          source: proposal.source,
-          liveVersions: proposal.liveVersions,
-          relevantAvailabilityVersion: proposal.relevantAvailabilityVersion,
-          conflictSummary: proposal.conflictSummary,
-        },
-        workspace,
-        calendars,
-        originals,
-        inventories,
-      );
-    return plan;
-  }
   compileChange(plan, proposal, workspace, calendars, originals, inventories);
   return plan;
 }

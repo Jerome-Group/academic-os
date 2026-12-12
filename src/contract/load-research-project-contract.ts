@@ -1,12 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stringify } from "yaml";
 import {
   type ResearchProjectContract,
   researchProjectContract,
 } from "../conformance/research-project-contract.js";
-import { researchProjectStructureForFormat } from "../conformance/research-project-control-paths.js";
 import { readStrictJson } from "../controls/strict-json.js";
 import { OperationalError } from "../operational-error.js";
 import { researchProjectUniversalStructure } from "./research-project-structure.js";
@@ -104,41 +102,7 @@ export async function loadResearchProjectContract(): Promise<ResearchProjectCont
       `Research seed-source template set is incomplete: ${details}.`,
     );
   }
-  const legacySeedFiles: Record<string, string> = Object.fromEntries(
-    Object.entries(seedFiles).map(([path, body]) => {
-      const legacyPath =
-        researchProjectStructureForFormat(
-          [[path, "file"]],
-          "legacy-yaml",
-        )[0]?.[0] ?? path;
-      return [
-        legacyPath,
-        path.endsWith(".json")
-          ? stringify(JSON.parse(body), { indent: 2, lineWidth: 0 })
-          : body,
-      ];
-    }),
-  );
-  const legacyRoot = fileURLToPath(
-    new URL("../../../seed-templates/research-project-v3/", import.meta.url),
-  );
-  for (const path of [
-    "00 Project Admin/10 Project Definition.template.json",
-    "docs/00 Structure and Naming.template.md",
-    "docs/10 Sources and Provenance.template.md",
-  ]) {
-    const body = await readTemplate(legacyRoot, path);
-    const destination = dataTemplates.get(path) ?? destinationPath(path);
-    const legacyPath =
-      researchProjectStructureForFormat(
-        [[destination, "file"]],
-        "legacy-yaml",
-      )[0]?.[0] ?? destination;
-    legacySeedFiles[legacyPath] = path.endsWith(".json")
-      ? stringify(JSON.parse(body), { indent: 2, lineWidth: 0 })
-      : body;
-  }
-  return researchProjectContract(seedFiles, legacySeedFiles);
+  return researchProjectContract(seedFiles);
 }
 
 async function readTemplate(root: string, path: string): Promise<string> {

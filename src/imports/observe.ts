@@ -4,7 +4,11 @@ import { lstat, open } from "node:fs/promises";
 import { join } from "node:path";
 import { sha256 } from "../checksum.js";
 import type { AcademicConfig } from "../config/index.js";
-import { readNoFollow, resolveSafeFile } from "../mounted/read-safe-file.js";
+import {
+  independentFile,
+  readNoFollow,
+  resolveSafeFile,
+} from "../mounted/read-safe-file.js";
 import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
 import {
   decode,
@@ -27,7 +31,7 @@ export type VerifiedSite = {
 type Work = { hashed: number; reused: number };
 export type ImportReport = Work & {
   schemaVersion: 2;
-  outcome: "ready" | "current" | "attention" | "unobserved";
+  outcome: "ready" | "current" | "verified" | "attention" | "unobserved";
   schedule: string | null;
   latestAttempt?: Schedule["status"];
   sites: SiteReport[];
@@ -51,6 +55,7 @@ export async function verifyBytes(
     entry.relativePath.split("/"),
     "Manifest file",
   );
+  if (purpose === "academic-copy") await independentFile(path);
   const file = await open(
     path,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -82,8 +87,8 @@ export async function verifyBytes(
 
 async function inspectSite(
   route: Route,
-  run: Schedule,
-  due: ReturnType<typeof scheduleStatus>,
+  run: Schedule | undefined,
+  due: string | null,
   now: Date,
   work: Work,
   index?: MorningIndex,
@@ -93,11 +98,11 @@ async function inspectSite(
   }
 > {
   const { course } = route;
-  const row = run.sites.find((s) => s.siteId === course.siteId);
+  const row = run?.sites.find((s) => s.siteId === course.siteId);
   // The producer has not committed a receipt for a pending site. Its mirror
   // can legitimately be absent or belong to the previous attempt.
   if (row?.status === "pending")
-    return { status: due === "running" ? "pending" : due };
+    return { status: due === "running" ? "pending" : (due ?? "pending") };
   const root = course.destination;
   const control = async (name: string, limit: number) =>
     readNoFollow(await resolveSafeFile(root, [name], name), limit);
@@ -112,23 +117,39 @@ async function inspectSite(
   const opening = await readReceipt();
   const r = decode(opening, receiptRecord, "site receipt");
   if (r.schemaVersion === 1)
-    return { status: "legacy", error: "Await a verified scheduled import." };
+    return {
+      status: "legacy",
+      error: "Use the saved-evidence migration or a verified manual import.",
+    };
   requireEvidence(
-    row &&
-      row.destinationSha256 === course.destinationSha256 &&
-      r.siteId === row.siteId &&
-      r.attemptId === run.attemptId &&
-      r.status === row.status &&
-      run.startedAt &&
-      r.startedAt >= run.startedAt &&
+    r.siteId === course.siteId &&
       r.startedAt <= now.toISOString() &&
-      (!r.finishedAt || r.finishedAt <= (run.finishedAt ?? now.toISOString())),
-    "Receipt and scheduled attempt disagree.",
+      (!r.finishedAt || r.finishedAt <= now.toISOString()),
+    "Receipt and configured site or clock disagree.",
   );
+  if (run)
+    requireEvidence(
+      row &&
+        row.destinationSha256 === course.destinationSha256 &&
+        r.siteId === row.siteId &&
+        r.attemptId === run.attemptId &&
+        r.status === row.status &&
+        run.startedAt &&
+        r.startedAt >= run.startedAt &&
+        r.startedAt <= now.toISOString() &&
+        (!r.finishedAt ||
+          r.finishedAt <= (run.finishedAt ?? now.toISOString())),
+      "Receipt and scheduled attempt disagree.",
+    );
   const info = {
     finishedAt: r.finishedAt,
     lastSuccessfulAt: r.lastSuccessfulAt,
     unread: r.unread,
+    ...(r.status === "partial"
+      ? {
+          error: `${r.counts.uncopied} unavailable, ${r.counts.failures} failed, ${r.unread.length} unread. ${r.verification === "passed" && !run ? "Verified subset only." : "No academic filing."}`,
+        }
+      : {}),
   };
   if (!r.manifestSha256) {
     requireEvidence(
@@ -202,15 +223,37 @@ async function inspectSite(
       (await readReceipt()) === opening,
     "Site evidence changed during inspection.",
   );
+  const confirm = async () => {
+    await route.confirm();
+    requireEvidence(
+      (await readReceipt()) === opening &&
+        (await manifest()) === source &&
+        (await courseFile()) === header,
+      "Producer publication changed during filing.",
+    );
+  };
   const timely = due === "complete" || due === "catch-up" || due === "partial";
-  const status = r.status !== "complete" ? r.status : timely ? "current" : due;
+  const status =
+    r.status !== "complete"
+      ? r.status
+      : !run
+        ? "verified"
+        : timely
+          ? "current"
+          : (due ?? "unknown");
   return {
     ...info,
     status,
     entries: m.entries.length,
     verified:
-      status === "current"
-        ? { route, entries: m.entries, attemptId: m.attemptId }
+      status === "current" ||
+      status === "verified" ||
+      (!run && r.status === "partial" && r.verification === "passed")
+        ? {
+            route: { ...route, confirm },
+            entries: m.entries,
+            attemptId: m.attemptId,
+          }
         : undefined,
   };
 }
@@ -222,6 +265,8 @@ export async function observeImports(
     preflight?: boolean;
     index?: MorningIndex;
     compare?: boolean;
+    manual?: boolean;
+    site?: string | undefined;
   } = {},
 ) {
   const report: ImportReport = {
@@ -234,10 +279,14 @@ export async function observeImports(
     reused: 0,
   };
   const verified: VerifiedSite[] = [];
+  const routes: Route[] = [];
   try {
-    const plan = await importPlan(config, options.index);
-    const readRun = () => readNoFollow(plan.schedulePath, 1024 * 1024);
-    const source = options.preflight ? undefined : await readRun();
+    const scheduled = !options.manual && !!config.ntulearn?.schedulePath;
+    const plan = await importPlan(config, scheduled, options.site);
+    if (!scheduled) routes.push(...plan.routes);
+    const readRun = () => readNoFollow(plan.schedulePath ?? "", 1024 * 1024);
+    const source =
+      options.preflight || !scheduled ? undefined : await readRun();
     const run =
       source === undefined
         ? undefined
@@ -256,7 +305,7 @@ export async function observeImports(
         siteId: course.siteId,
       };
       try {
-        if (!run || !due) {
+        if (options.preflight) {
           report.sites.push({ ...site, status: "bound" });
           continue;
         }
@@ -270,7 +319,10 @@ export async function observeImports(
           options.index,
         );
         report.sites.push({ ...site, ...result });
-        if (observation) verified.push(observation);
+        if (observation) {
+          verified.push(observation);
+          if (scheduled) routes.push(observation.route);
+        }
       } catch (error) {
         report.sites.push({ ...site, status: "invalid", error: reason(error) });
       }
@@ -294,8 +346,7 @@ export async function observeImports(
     const unknown = report.sites.some((s) =>
       ["missing", "legacy", "invalid", "unconfigured"].includes(s.status),
     );
-    if (!plan.courses.some((c) => c.enabled))
-      report.gaps.push("No enabled courses.");
+
     if (
       report.schedule &&
       report.schedule !== "complete" &&
@@ -304,7 +355,15 @@ export async function observeImports(
       report.gaps.push(`NTULearn schedule · ${report.schedule}`);
     const groups = new Map<string, string[]>();
     for (const site of report.sites)
-      if (!["current", "bound", "excluded"].includes(site.status)) {
+      if (
+        ![
+          "current",
+          "verified",
+          "bound",
+          "excluded",
+          "collection-only",
+        ].includes(site.status)
+      ) {
         const detail =
           site.error ??
           (site.unread?.length ? `unread ${site.unread.join(", ")}` : "");
@@ -325,11 +384,22 @@ export async function observeImports(
           ? "attention"
           : options.preflight
             ? "ready"
-            : "current";
+            : scheduled
+              ? "current"
+              : "verified";
   } catch (error) {
     verified.length = 0;
+    routes.length = 0;
     for (const s of report.sites)
-      if (["current", "bound", "excluded"].includes(s.status))
+      if (
+        [
+          "current",
+          "verified",
+          "bound",
+          "excluded",
+          "collection-only",
+        ].includes(s.status)
+      )
         s.status = "invalid";
     report.gaps.push(reason(error));
   }
@@ -344,5 +414,5 @@ export async function observeImports(
         );
     }
   }
-  return { report, verified };
+  return { report, verified, routes };
 }

@@ -129,103 +129,16 @@
       "additionalProperties": false,
       "title": "CalendarConfig"
     },
-    "TaskPlanningConfig": {
-      "type": "object",
-      "properties": {
-        "releaseRoot": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "\\S",
-          "format": "absolute-path"
-        },
-        "manifestSha256": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "^[a-f0-9]{64}$"
-        },
-        "sourceCommit": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "^[a-f0-9]{40}$"
-        },
-        "privateRoot": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "\\S",
-          "format": "absolute-path"
-        },
-        "environment": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "\\S"
-        },
-        "accountId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "\\S"
-        },
-        "sourceIdentity": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096,
-          "pattern": "\\S"
-        },
-        "catalogSourcePath": {
-          "type": "string",
-          "format": "absolute-path"
-        }
-      },
-      "required": [
-        "releaseRoot",
-        "manifestSha256",
-        "sourceCommit",
-        "privateRoot",
-        "environment",
-        "accountId",
-        "sourceIdentity"
-      ],
-      "additionalProperties": false,
-      "title": "TaskPlanningConfig"
-    },
     "TasksConfig": {
       "type": "object",
       "properties": {
         "credentials": {
           "$ref": "#/definitions/CredentialsConfig"
-        },
-        "planning": {
-          "$ref": "#/definitions/TaskPlanningConfig"
         }
       },
       "required": ["credentials"],
       "additionalProperties": false,
       "title": "TasksConfig"
-    },
-    "RoutineConfig": {
-      "type": "object",
-      "properties": {
-        "codexPath": {
-          "type": "string",
-          "format": "absolute-path"
-        },
-        "ghPath": {
-          "type": "string",
-          "format": "absolute-path"
-        },
-        "repositoryCheckout": {
-          "type": "string",
-          "format": "absolute-path"
-        }
-      },
-      "required": ["codexPath", "ghPath"],
-      "additionalProperties": false,
-      "title": "RoutineConfig"
     },
     "TextbooksConfig": {
       "type": "object",
@@ -253,9 +166,40 @@
           "minLength": 1,
           "format": "absolute-path",
           "pattern": "^[^\\u0000]+$"
+        },
+        "libraryRoot": {
+          "type": "string",
+          "minLength": 1,
+          "format": "absolute-path",
+          "pattern": "^[^\\u0000]+$"
+        },
+        "bindings": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "module": {
+                "type": "string",
+                "minLength": 3
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["module", "role"],
+            "additionalProperties": false
+          }
+        },
+        "codexPath": {
+          "type": "string",
+          "minLength": 1,
+          "format": "absolute-path",
+          "pattern": "^[^\\u0000]+$"
         }
       },
-      "required": ["coursesPath", "schedulePath"],
+      "required": ["coursesPath", "libraryRoot", "bindings"],
       "additionalProperties": false,
       "title": "NtulearnConfig"
     },
@@ -278,9 +222,6 @@
         },
         "tasks": {
           "$ref": "#/definitions/TasksConfig"
-        },
-        "routine": {
-          "$ref": "#/definitions/RoutineConfig"
         },
         "textbooks": {
           "$ref": "#/definitions/TextbooksConfig"
@@ -309,9 +250,6 @@
         },
         "tasks": {
           "$ref": "#/definitions/TasksConfig"
-        },
-        "routine": {
-          "$ref": "#/definitions/RoutineConfig"
         },
         "textbooks": {
           "$ref": "#/definitions/TextbooksConfig"
@@ -372,9 +310,6 @@
         },
         "tasks": {
           "$ref": "#/definitions/TasksConfig"
-        },
-        "routine": {
-          "$ref": "#/definitions/RoutineConfig"
         },
         "textbooks": {
           "$ref": "#/definitions/TextbooksConfig"

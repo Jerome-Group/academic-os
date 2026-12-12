@@ -4,17 +4,10 @@ import { deterministicFailure, withDeterministicPass } from "./finding.js";
 import { isInsideRoot } from "./inventory-paths.js";
 import type { Finding, Inventory } from "./types.js";
 
-export function auditLatexBuilds(
-  inventory: Inventory,
-  importerRoots: ReadonlySet<string>,
-): Finding[] {
-  const excludedRoots = [...importerRoots];
+export function auditLatexBuilds(inventory: Inventory): Finding[] {
   const builds = inventory.entries
     .filter(
-      ({ path, kind }) =>
-        kind === "directory" &&
-        basename(path) === "build" &&
-        !excludedRoots.some((root) => isInsideRoot(path, root)),
+      ({ path, kind }) => kind === "directory" && basename(path) === "build",
     )
     .sort((left, right) => left.path.localeCompare(right.path));
   const sourcesByDirectory =
@@ -54,7 +47,7 @@ export function auditLatexBuilds(
     "MF-LATEX-001",
     ".",
     `All ${builds.length} observed build directories are workspace-local or disposable output inside .scratch.`,
-    "LaTeX build placement applies whenever a non-importer build directory exists.",
+    "LaTeX build placement applies whenever a build directory exists.",
   );
 }
 

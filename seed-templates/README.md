@@ -18,8 +18,7 @@ Remove the `.template` infix to get the Module destination. For example,
 `docs/00 Structure and Naming.template.md` seeds `docs/00 Structure and Naming.md`.
 
 Render `MODULE_CODE` in Modules and `{{PROJECT_NAME}}` in Research projects. The shared
-Research router uses JSON record paths. The renderer substitutes the retained YAML paths for
-version 3. Only format-specific seed bodies need a version override.
+Research router reads the version-4 JSON controls.
 
 ## Editing shared files
 

@@ -1,15 +1,13 @@
 import type { ResolvedResearchProject } from "../config/index.js";
 import { retiredInstructions } from "../contract/instruction-paths.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
-import { readControlDocument } from "./control-document.js";
+import { readStrictJson } from "../controls/strict-json.js";
 import type { ResearchProjectContract } from "./research-project-contract.js";
 import { applicableResearchRuleIds } from "./research-project-contract.js";
 import {
   type ResearchProjectControls,
   renderResearchProjectTemplate,
   researchProjectControlPaths,
-  researchProjectPaths,
-  researchProjectStructureForFormat,
 } from "./research-project-control-paths.js";
 import {
   type ResearchContractRuleId,
@@ -34,7 +32,6 @@ import {
   validateResearchProjectTaskRegister,
 } from "./validate-research-project-controls.js";
 import {
-  readResearchProjectNtulearnCourseId,
   supportedResearchContractVersion,
   validateResearchProjectDefinition,
 } from "./validate-research-project-definition.js";
@@ -59,29 +56,12 @@ export function planResearchProjectConformance(input: {
 }): ResearchProjectConformancePlan {
   assertUsableContract(input.contract);
   const profile: ResearchProjectProfile = input.target.profile ?? "generic";
-  const format =
-    input.controls.recordFormat ??
-    (readContractVersion(input.controls.definition) === 4
-      ? "json"
-      : "legacy-yaml");
-  const paths = researchProjectPaths(format);
-  const universalStructure = researchProjectStructureForFormat(
-    input.contract.universalStructure,
-    format,
-  );
+  const universalStructure = input.contract.universalStructure;
   const definitionFindings = validateResearchProjectDefinition(
     input.controls.definition,
     input.target,
-    format,
   );
-  const courseId = definitionFindings.every(({ status }) => status === "pass")
-    ? readResearchProjectNtulearnCourseId(input.controls.definition)
-    : undefined;
-  const expected = [
-    ...universalStructure,
-    ...input.contract.profiles[profile],
-    ...(courseId === undefined ? [] : [["NTULearn", "directory"] as const]),
-  ];
+  const expected = [...universalStructure, ...input.contract.profiles[profile]];
   const findings: ResearchFinding[] = [
     identityFinding(input),
     ...requiredPathFindings(
@@ -100,7 +80,6 @@ export function planResearchProjectConformance(input: {
     ...profileCategoryFindings(input.inventory, expected),
     mountArtifactFinding(input.inventory),
     ...definitionFindings,
-    importMirrorFinding(input.inventory, courseId),
     ...validateResearchProjectProfile({
       source: input.controls.profile,
       definition: input.controls.definition,
@@ -167,12 +146,6 @@ export function planResearchProjectConformance(input: {
       selected.push(outsideStructuralAudit(ruleId));
     }
   }
-  for (const entry of selected) {
-    const name = Object.entries(researchProjectControlPaths).find(
-      ([, path]) => path === entry.path,
-    )?.[0] as keyof typeof researchProjectControlPaths | undefined;
-    if (name !== undefined) entry.path = paths[name];
-  }
   selected.sort((left, right) =>
     left.ruleId === right.ruleId
       ? left.path.localeCompare(right.path)
@@ -186,7 +159,6 @@ export function planResearchProjectConformance(input: {
       input.inventory,
       input.contract,
       profile,
-      format,
     ),
   };
 }
@@ -242,29 +214,6 @@ function requiredPathFindings(
       applicability,
     );
   });
-}
-
-function importMirrorFinding(
-  inventory: ResearchProjectInventory,
-  courseId: string | undefined,
-): ResearchFinding {
-  const mirror = inventory.entries.find(({ path }) => path === "NTULearn");
-  const allowed =
-    mirror === undefined ||
-    (courseId !== undefined && mirror.kind === "directory");
-  return finding(
-    "RP-IMPORTS-001",
-    allowed ? "pass" : "fail",
-    "NTULearn",
-    mirror === undefined
-      ? courseId === undefined
-        ? "Project has no declared NTULearn mirror."
-        : `Course ${courseId} is declared; its importer may create NTULearn on first sync.`
-      : allowed
-        ? `NTULearn is the ordinary importer-owned directory for declared course ${courseId}.`
-        : "NTULearn requires an ordinary directory and a valid v4 binding for the exact configured project.",
-    "An optional mirror is admitted only by the project Definition. Importer configuration and live completeness require separate readback.",
-  );
 }
 
 function rootPlacementFinding(
@@ -430,23 +379,11 @@ function pinnedDocumentsFinding(input: {
   controls: ResearchProjectControls;
 }): ResearchFinding {
   const different = researchProjectSharedControlPaths.filter((path) => {
-    const sources =
-      input.controls.recordFormat === "json" ||
-      readContractVersion(input.controls.definition) === 4
-        ? input.contract.seedFiles
-        : (input.contract.legacySeedFiles ?? input.contract.seedFiles);
-    const template = sources[path];
+    const template = input.contract.seedFiles[path];
     const expected =
       template === undefined
         ? undefined
-        : renderResearchProjectTemplate(
-            template,
-            input.target.folder,
-            input.controls.recordFormat ??
-              (readContractVersion(input.controls.definition) === 4
-                ? "json"
-                : "legacy-yaml"),
-          );
+        : renderResearchProjectTemplate(template, input.target.folder);
     return (
       expected === undefined ||
       input.controls.sharedControls?.[path] !== expected
@@ -666,21 +603,6 @@ function addScopedFindings(
       "Additive execution, conflict handling and journalling are enforced by the mounted executor.",
       "This rule applies while previewing or applying a seed plan.",
     ),
-    finding(
-      "RP-TRANSITION-001",
-      readContractVersion(input.controls.definition) === input.contract.version
-        ? "not-applicable"
-        : readContractVersion(input.controls.definition) === 3
-          ? "warning"
-          : "requires-decision",
-      researchProjectControlPaths.definition,
-      readContractVersion(input.controls.definition) === input.contract.version
-        ? `Definition targets current contract version ${input.contract.version}; no transition is being planned.`
-        : readContractVersion(input.controls.definition) === 3
-          ? "Retained v3 remains readable with unbound semantics; migrate explicitly to v4 before declaring an importer."
-          : `Definition must be migrated explicitly to contract version ${input.contract.version}; preview the projected state and write the Definition last.`,
-      "This rule applies to a pre-contract or earlier-version project.",
-    ),
   );
 }
 
@@ -688,14 +610,12 @@ function proposedOperations(
   inventory: ResearchProjectInventory,
   contract: ResearchProjectContract,
   profile: ResearchProjectProfile,
-  format: "json" | "legacy-yaml",
 ): ProposedResearchConformanceOperation[] {
   const present = new Set(inventory.entries.map(({ path }) => path));
   return [
-    ...researchProjectStructureForFormat(
-      contract.universalStructure,
-      format,
-    ).map(([path, kind]) => [path, kind, "RP-UNIVERSAL-001"] as const),
+    ...contract.universalStructure.map(
+      ([path, kind]) => [path, kind, "RP-UNIVERSAL-001"] as const,
+    ),
     ...contract.profiles[profile].map(
       ([path, kind]) => [path, kind, "RP-PROFILE-STRUCTURE-001"] as const,
     ),
@@ -776,20 +696,16 @@ function outcomeFor(
     : "conformant";
 }
 
-function readYamlRecord(
-  source: string | undefined,
-): Record<string, unknown> | undefined {
-  if (source === undefined) return undefined;
-  const parsed = readControlDocument(source);
-  return "problems" in parsed || !isRecord(parsed.value)
-    ? undefined
-    : parsed.value;
-}
-
 function readContractVersion(
   source: string | undefined,
 ): number | "unavailable" {
-  const value = readYamlRecord(source);
+  if (source === undefined) return "unavailable";
+  const parsed = readStrictJson(
+    Buffer.from(source),
+    researchProjectControlPaths.definition,
+  );
+  const value =
+    parsed.kind === "read" && isRecord(parsed.value) ? parsed.value : undefined;
   return typeof value?.contract_version === "number" &&
     Number.isInteger(value.contract_version) &&
     value.contract_version > 0

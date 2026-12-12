@@ -3,8 +3,8 @@ import {
   lstat,
   mkdir,
   open,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rename,
   unlink,
@@ -16,11 +16,11 @@ import {
   parseTaskExecutionPlan,
   taskExecutionPlanDigest,
 } from "./task-execution-plan.js";
-import type { TaskTargetIdentity } from "./types.js";
 import type {
   TaskOperationJournal,
   TaskOperationJournalRecord,
 } from "./task-execution-types.js";
+import type { TaskTargetIdentity } from "./types.js";
 
 export class TaskOperationOwnershipError extends Error {
   readonly code = "owner-busy";
@@ -430,28 +430,6 @@ export async function readTaskCreationHistory(
 ): Promise<TaskOperationJournalRecord[]> {
   return (await readTaskOperationHistory(stateRoot, input)).filter(
     (record) => record.plan.operation.name === "create",
-  );
-}
-
-// Called while the exact-plan executor already holds the list owner. Older completion journals
-// predate effect-key reservations; a changed operation ID cannot evade their uncertain send.
-export async function hasOtherSentTaskCompletion(
-  stateRoot: string,
-  plan: TaskOperationJournalRecord["plan"],
-): Promise<boolean> {
-  if (plan.operation.name !== "complete") return false;
-  const taskId = plan.operation.taskId;
-  return (
-    await readTaskOperationHistory(stateRoot, {
-      target: plan.target,
-      listId: plan.listId,
-    })
-  ).some(
-    (record) =>
-      record.plan.operationId !== plan.operationId &&
-      record.plan.operation.name === "complete" &&
-      record.plan.operation.taskId === taskId &&
-      ["uncertain", "verified", "applied"].includes(record.phase),
   );
 }
 

@@ -6,10 +6,7 @@ import {
   recordTaskLifecycle,
   type TaskLifecycleEntry,
 } from "../../src/tasks/task-lifecycle.js";
-import {
-  nativeTaskTimingObservationDigest,
-  unsupportedNativeTaskTimingObservation,
-} from "../../src/tasks/native-task-timing.js";
+import { parseTaskExecutionPlan } from "../../src/tasks/task-execution-plan.js";
 import type { TaskExecutionPlan } from "../../src/tasks/task-execution-types.js";
 
 function fixture() {
@@ -134,37 +131,23 @@ it("terminal replay preserves original disposition evidence and revision", async
   assert.deepEqual(test.state(), previous);
 });
 
-it("native timing plans and date-only scheduling stay unsupported even without each other", async () => {
-  for (const timing of [true, false]) {
-    const test = fixture();
-    test.plan.operation = {
-      name: "change",
-      taskId: "canonical-task",
-      ...(timing ? { title: "Changed" } : { doDate: "2026-10-28" }),
-    };
-    if (timing)
-      test.plan.timing = {
-        schemaVersion: 1,
-        planId: "fixture-timing",
-        policyVersion: "fixture-policy",
-        owner: "fixture-owner",
-        observationDigest: nativeTaskTimingObservationDigest(
-          unsupportedNativeTaskTimingObservation("adapter unavailable"),
-        ),
-        timeZone: "UTC",
-        placements: [],
-        availability: { dated: [], weekly: [] },
-      };
-    const checks = await createTaskLifecycleExecutionChecks(
-      test.session,
-      test.plan,
-    );
-    assert.equal(
-      await checks.beforeWrite?.(test.before),
-      "native-timing-unavailable",
-    );
-    assert.equal(test.writes(), 0);
-  }
+it("refuses clock placement and date changes in an exact retry", async () => {
+  const test = fixture();
+  assert.throws(() => parseTaskExecutionPlan({ ...test.plan, timing: {} }));
+  test.plan.operation = {
+    name: "change",
+    taskId: "canonical-task",
+    doDate: "2026-10-28",
+  };
+  const checks = await createTaskLifecycleExecutionChecks(
+    test.session,
+    test.plan,
+  );
+  assert.equal(
+    await checks.beforeWrite?.(test.before),
+    "native-timing-unavailable",
+  );
+  assert.equal(test.writes(), 0);
 });
 
 it("a dismissed logical occurrence refuses recreation under a new provider ID", async () => {

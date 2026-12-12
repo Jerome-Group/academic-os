@@ -173,12 +173,12 @@ export const cliCapabilities: Capability[] = [
     id: "learn read-source-map",
     surface: "script",
     invocation:
-      '/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"',
+      '/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" [--week <1..13>]',
     prerequisites: [
       "macOS with built-in JavaScript for Automation and Foundation",
       "copied learn skill and a physical readable Module root",
     ],
-    reads: ["Module Definition and ordered Source Map JSON"],
+    reads: ["ordered Source Map JSON or one Media Gallery week"],
     writes: [],
     riskFlags: [],
     preview: null,
@@ -189,7 +189,8 @@ export const cliCapabilities: Capability[] = [
     ],
     status: "supported",
     health: "not-observed",
-    result: "Returns the authoritative Source Map, ordered units and digest.",
+    result:
+      "Returns the ordered Source Map with its digest, or dated transcript paths and purposes for one week.",
   },
   {
     ...cli("config validate", [], [], null, [
@@ -360,21 +361,13 @@ export const cliCapabilities: Capability[] = [
   ),
   ...retiredTaskOperations.map(
     (action): Capability => ({
-      ...cli(
-        `tasks ${action}`,
-        [],
-        [
-          "retired direct-write alias; use tasks apply-plan and a fresh tasks refresh token",
-        ],
-        null,
-        [
-          "test/cli/tasks-operate-cli.test.ts",
-          "test/cli/research-tasks-cli.test.ts",
-        ],
-      ),
+      ...cli(`tasks ${action}`, [], ["retired direct-write alias"], null, [
+        "test/cli/tasks-operate-cli.test.ts",
+        "test/cli/research-tasks-cli.test.ts",
+      ]),
       invocation: `node dist/src/cli.js tasks ${action} --json`,
       usage: [`Usage: academic-os tasks ${action} [--json]`],
-      result: retiredTaskOperationMessage,
+      result: retiredTaskOperationMessage(action),
     }),
   ),
   {
@@ -398,15 +391,6 @@ export const cliCapabilities: Capability[] = [
     invocation:
       "node dist/src/cli.js tasks apply-plan --config <private-config> --plan <private-plan.json> --json",
   },
-  cli(
-    "tasks publish-completion-catalog",
-    ["private completion catalog and original source acquisition evidence"],
-    [
-      "configured private source file; pinned producer; exact environment/account/source identity; no provider calls",
-    ],
-    null,
-    ["test/operations/configured-module-completion.test.ts"],
-  ),
   cli(
     "tasks record-lifecycle",
     ["private owner lifecycle evidence"],
@@ -484,10 +468,16 @@ export const cliCapabilities: Capability[] = [
   {
     ...cli(
       "routine morning",
-      ["private SQLite index and latest morning report"],
+      [
+        "private SQLite index and latest morning report",
+        "Module copies, teaching links, transcripts and curation decisions only with explicit scheduled imports",
+      ],
       ["configured cohort, readable local controls and private state"],
       null,
-      ["test/routine/run-morning-routine.test.ts"],
+      [
+        "test/routine/run-morning-routine.test.ts",
+        "test/cli/imports-file-cli.test.ts",
+      ],
     ),
     options: {
       "--rebuild": "Discard derived observations and recheck current records.",
@@ -497,61 +487,11 @@ export const cliCapabilities: Capability[] = [
   },
   {
     ...cli(
-      "routine repository-repair",
-      [
-        "private retained check/repair evidence",
-        "isolated repository checkout",
-        "fast-forward of the configured dedicated clean main checkout during a fresh repair",
-        "GitHub issues and protected pull requests",
-        "clean primary repository rollout",
-      ],
-      [
-        "configured Codex and gh executables",
-        "clean current main checkout for repair; detached current main baseline checks only; macOS Codex sandbox; available repository checks",
-        "repo repair/merge authority; strict required checks and fresh independent review",
-      ],
-      "--check-only",
-      [
-        "test/routine/repository-repair.test.ts",
-        "test/routine/repository-repair-conclusion.test.ts",
-        "test/routine/repository-repair-checkout.test.ts",
-        "test/cli/routine-repository-repair-cli.test.ts",
-      ],
-    ),
-    riskFlags: [
-      "writes-state",
-      "external-write",
-      "requires-target-authorization",
-      "protected-merge",
-      "bounded-agent-dispatch",
-      "sandbox-external-reads",
-    ],
-    reads: [
-      "public repository source and pinned dependency baseline",
-      "private repair checkpoint and check evidence",
-      "GitHub issue/PR/check/protection evidence",
-    ],
-    result:
-      "Versioned JSON; 0 healthy or verified merged/rolled out, 1 blocked/busy/unchanged unresolved, 2 invalid request. Evidence paths are private; model serving identity is unverified.",
-    options: {
-      "--check-only":
-        "Run isolated sandboxed repository checks; zero model dispatch and GitHub mutations; retain private evidence.",
-    },
-  },
-  {
-    ...cli("routine repository-status", [], [], null, [
-      "test/cli/routine-repository-status-cli.test.ts",
-      "test/routine/repository-repair-state.test.ts",
-    ]),
-    reads: ["private repository repair checkpoint and verification receipts"],
-    result:
-      "Versioned JSON; 0 observed healthy or verified merge/rollout, 1 attention, 2 unobserved or invalid request. Read-only; no model, provider or GitHub calls.",
-  },
-  {
-    ...cli(
       "imports status",
       [],
-      ["NTULearn coursesPath and schedulePath"],
+      [
+        "private coursesPath, libraryRoot and explicit course bindings, optional schedulePath",
+      ],
       null,
       ["test/cli/imports-status-cli.test.ts", "test/imports/schedule.test.ts"],
     ),
@@ -564,27 +504,31 @@ export const cliCapabilities: Capability[] = [
   },
   {
     ...cli(
-      "imports curate",
+      "imports file",
       [
-        "private morning index",
-        "Module academic content and Curation Register only with --apply",
+        "private filing index and recovery state",
+        "Module copies, Source Map, Curation Register and Media Gallery unless previewing",
       ],
-      ["verified scheduled site and local academic records"],
-      "imports curate without --apply",
-      ["test/cli/imports-curate-cli.test.ts"],
+      [
+        "verified private course collection, explicit bindings and local academic records",
+      ],
+      "imports file --preview",
+      ["test/cli/imports-file-cli.test.ts", "test/curation/gallery.test.ts"],
     ),
     implementation: "src/commands/imports-command.ts",
     reads: ["verified site editions, project evidence and academic decisions"],
     invocation:
-      "node dist/src/cli.js imports curate --config <private-config> [--apply <decision.json>] --json",
+      "node dist/src/cli.js imports file --config <private-config> [--site <key>] [--preview] [--decisions <review.json>] --json",
     result:
-      "Preview pending interpretations. Apply one explicit Module decision. No Research, mirror or provider writes.",
+      "0 verified, 2 gaps, 1 command failure. Reports files, notices, transcript paths, Research citation checks and unresolved evidence.",
   },
   {
     ...cli(
       "imports preflight",
       [],
-      ["NTULearn coursesPath and schedulePath"],
+      [
+        "private coursesPath, libraryRoot and explicit course bindings, optional schedulePath",
+      ],
       null,
       ["test/cli/imports-preflight-cli.test.ts"],
     ),
@@ -738,11 +682,10 @@ export function capabilityIndex(actionId?: string) {
                 "requires-target-authorization",
               ],
         preview: null,
-        implementation: "src/operations/task-plan-tools.ts",
+        implementation: "src/operations/task-tools.ts",
         tests: [
           "test/operations/task-tools.test.ts",
           "test/operations/research-task-tools.test.ts",
-          "test/operations/task-plan-tools.test.ts",
           "test/operations/task-client-instructions.test.ts",
           "test/operations/configured-direct-task-recovery.test.ts",
           "test/cli/tasks-apply-plan-cli.test.ts",
@@ -753,7 +696,7 @@ export function capabilityIndex(actionId?: string) {
         result:
           operation === "read_register"
             ? "MCP JSON text and isError. Configured refresh retains prior history and a freshness receipt."
-            : "MCP JSON text and isError. Direct calls retain prior state before sending and park when capture fails. Optional exact plans retain their operation journal.",
+            : "MCP JSON text and isError. Direct calls retain prior state before sending and park when capture fails.",
       });
     }
   actions.push({
@@ -785,90 +728,37 @@ export function capabilityIndex(actionId?: string) {
     result:
       "MCP content containing JSON text and isError. Reports include the resolved paper and sources, the Task-register entry on readback, or a failure outcome.",
   });
-  for (const name of ["tasks_apply_plan", "tasks_sync_capabilities"])
-    actions.push({
-      id: name,
-      surface: "mcp",
-      invocation: `MCP tools/call ${name}`,
-      prerequisites:
-        name === "tasks_apply_plan"
-          ? ["exact task-plan/1 target and fresh mutation snapshot"]
-          : ["configured Operations server; Tailnet reachability"],
-      reads:
-        name === "tasks_apply_plan"
-          ? ["Google Tasks", "private lifecycle/journal"]
-          : [],
-      writes:
-        name === "tasks_apply_plan"
-          ? [
-              "Google Tasks",
-              "mounted register",
-              "private operation/lifecycle journals, recovery history and refresh receipts",
-            ]
-          : [],
-      riskFlags:
-        name === "tasks_apply_plan"
-          ? ["external-write", "writes-state", "requires-target-authorization"]
-          : [],
-      preview: null,
-      implementation: "src/operations/task-plan-tools.ts",
-      tests: [
-        "test/operations/task-plan-tools.test.ts",
-        "test/tasks/task-execution.test.ts",
-      ],
-      status: "supported",
-      health: "not-observed",
-      result:
-        name === "tasks_apply_plan"
-          ? "MCP JSON text and isError; exact-plan result. Conflicts never silently replan."
-          : "MCP content containing JSON text and isError; direct operations by default, requiresPlan false; optional exact-plan support and date-only/notes capability.",
-    });
+  actions.push({
+    id: "tasks_apply_plan",
+    surface: "mcp",
+    invocation: "MCP tools/call tasks_apply_plan",
+    prerequisites: [
+      "immutable plan and exact operation ID; fresh snapshot for first send",
+    ],
+    reads: ["Google Tasks", "private lifecycle/journal"],
+    writes: [
+      "Google Tasks for eligible first sends",
+      "mounted register",
+      "private operation/lifecycle journals, recovery history and refresh receipts",
+    ],
+    riskFlags: [
+      "external-write",
+      "writes-state",
+      "requires-target-authorization",
+    ],
+    preview: null,
+    implementation: "src/operations/task-plan-tools.ts",
+    tests: [
+      "test/operations/task-plan-tools.test.ts",
+      "test/cli/tasks-apply-plan-cli.test.ts",
+      "test/tasks/task-execution.test.ts",
+    ],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "MCP JSON text and isError. New Module completion uses the direct call. Existing sent plans reconcile without resending.",
+  });
   for (const name of [
-    "tasks_completion_capabilities",
-    "tasks_discover_completion",
-    "tasks_prepare_completion",
-  ]) {
-    const observes = name !== "tasks_completion_capabilities";
-    actions.push({
-      id: name,
-      surface: "mcp",
-      invocation: `MCP tools/call ${name}`,
-      prerequisites: [
-        "configured Operations server",
-        ...(observes
-          ? [
-              "configured private catalog; pinned producer; exact module/list/task; original current authority",
-            ]
-          : []),
-      ],
-      reads: observes
-        ? ["Google Tasks", "configured private source catalog"]
-        : [],
-      writes: observes
-        ? [
-            "mounted register, private recovery snapshots and refresh receipt",
-            ...(name === "tasks_prepare_completion"
-              ? ["private immutable prepared packet and acquisition evidence"]
-              : []),
-          ]
-        : [],
-      riskFlags: observes
-        ? ["writes-state", "requires-target-authorization"]
-        : [],
-      preview: null,
-      implementation: "src/operations/module-completion-tools.ts",
-      tests: [
-        "test/operations/module-completion-tools.test.ts",
-        "test/operations/configured-module-completion.test.ts",
-      ],
-      status: "supported",
-      health: "not-observed",
-      result:
-        "MCP content containing JSON text and isError; status, code or retained original producer call; optional source integration availability; no task mutation.",
-    });
-  }
-  for (const name of [
-    "calendar-refresh",
     "state-refresh",
     "morning-routine",
     "operations-server",
@@ -892,6 +782,9 @@ export function capabilityIndex(actionId?: string) {
       tests: [
         "test/launchd/install-launchd-job.test.ts",
         "test/launchd/plan-launchd-job.test.ts",
+        ...(name === "state-refresh"
+          ? ["test/launchd/state-refresh-launchd.test.ts"]
+          : []),
       ],
       status: "supported",
       health: "not-observed",
@@ -1020,7 +913,6 @@ export function capabilityIndex(actionId?: string) {
         : actions.filter(({ id }) => id === actionId),
     invariants: [
       "catalogued availability is not live health",
-      "local tool presence does not prove scheduled maintenance recovery",
       "live writes require exact target authorization",
       "synthetic verification does not establish mathematical or semantic correctness",
     ],

@@ -38,6 +38,8 @@ and readable. Stop on absence or an unresolved placeholder.
 
   Use the returned ordered `units` and any `exerciseSets`. Report a refusal and stop.
 
+For recordings, append `--week N` to the reader command, with N from 1 to 13. It lists transcript paths without exposing their contents. Use the returned paths exactly, including `Media Gallery/Week N/CODE-YYYY-MM-DD-Purpose.txt`. Read the chosen TXT for the local video link. Use the requested stretch of speech, check formulas against the lecturer’s materials and preserve uncertainty. Keep worked answers private during an attempt.
+
 ## 3. Resolve the activity target
 
 Resolve an activity target named in the invocation first. For continuation, follow

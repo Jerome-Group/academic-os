@@ -5,8 +5,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -21,24 +21,23 @@ import {
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import { seedMountedResearchProject } from "../../src/mounted/index.js";
 import {
+  auditProjectedResearchProjectSeedTarget,
+  auditResearchProjectSeedRoot,
+} from "../../src/mounted/research-project-seed-target-state.js";
+import {
   createResearchProjectSeedPlan,
   type ResearchProjectInitialFile,
   type ResearchProjectInitialIntake,
 } from "../../src/seed/index.js";
-import { recordResearchBehaviorEvidence } from "../support/rule-evidence.js";
-
-import { seedOwnershipTests } from "../support/seed-ownership.js";
-import { assertSeedPartialRootIdentity } from "../support/seed-partial-root-identity.js";
-import {
-  auditProjectedResearchProjectSeedTarget,
-  auditResearchProjectSeedRoot,
-} from "../../src/mounted/research-project-seed-target-state.js";
 import {
   initialMeetingNote,
   initialMeetingNotePath,
   initialSchedulePath,
   researchMeetingInitialFiles,
 } from "../support/research-meeting-intake.js";
+import { recordResearchBehaviorEvidence } from "../support/rule-evidence.js";
+import { seedOwnershipTests } from "../support/seed-ownership.js";
+import { assertSeedPartialRootIdentity } from "../support/seed-partial-root-identity.js";
 
 const temporaryRoots: string[] = [];
 
@@ -122,7 +121,7 @@ describe("seedMountedResearchProject", () => {
     const journal = await onlyResearchJournal(fixture.stateRoot);
     assert.equal(journal[0]?.target.kind, "research-project");
     assert.equal(journal[0]?.target.projectKey, "ureca-y2");
-    assert.equal(journal[0]?.preconditions.contractVersion, 3);
+    assert.equal(journal[0]?.preconditions.contractVersion, 4);
     assert.equal(journal.at(-1)?.outcome, "completed");
   });
 
@@ -565,17 +564,17 @@ async function researchSeedFixture(
     },
   };
   const contract = await loadResearchProjectContract();
-  const definition = `contract_version: 3
-project:
-  key: ureca-y2
-  folder: URECA Y2
-  title: Example research project
-  status: active
-profile: ureca
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
-`;
+  const definition = JSON.stringify({
+    contract_version: 4,
+    project: {
+      key: "ureca-y2",
+      folder: "URECA Y2",
+      title: "Example research project",
+      status: "active",
+    },
+    profile: "ureca",
+    evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+  });
   const plan = createResearchProjectSeedPlan({
     target: {
       key: "ureca-y2",

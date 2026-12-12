@@ -8,7 +8,7 @@ import {
   deterministicFailure,
   withDeterministicPass,
 } from "./finding.js";
-import { directChildEntries, isInsideRoot } from "./inventory-paths.js";
+import { directChildEntries } from "./inventory-paths.js";
 import type { Finding, Inventory } from "./types.js";
 
 export function auditStructuralPlacement(
@@ -21,7 +21,7 @@ export function auditStructuralPlacement(
     ...assessmentFlatnessFindings(inventory),
     ...tutorialNestingFindings(inventory, context.tutorialLayout),
     ...controlledRootFindings(inventory, context.paths),
-    ...misplacedControlFindings(inventory, context.importerRoots),
+    ...misplacedControlFindings(inventory),
   ];
 }
 
@@ -186,16 +186,9 @@ function controlledRootFindings(
   return failures;
 }
 
-function misplacedControlFindings(
-  inventory: Inventory,
-  importerRoots: ReadonlySet<string>,
-): Finding[] {
+function misplacedControlFindings(inventory: Inventory): Finding[] {
   return inventory.entries.flatMap(({ path, kind }) => {
-    if (
-      kind !== "file" ||
-      [...importerRoots].some((root) => isInsideRoot(path, root))
-    )
-      return [];
+    if (kind !== "file") return [];
     const name = basename(path);
     const expected = controlPaths.get(name);
     if (expected === undefined || expected === path) return [];

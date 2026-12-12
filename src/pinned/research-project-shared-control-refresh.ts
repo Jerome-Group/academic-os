@@ -59,18 +59,13 @@ export function planResearchSharedControlRefresh(input: {
   };
   const rewrites: ResearchSharedControlRewrite[] = [];
   for (const path of researchProjectSharedControlPaths) {
-    const sources =
-      input.controls.recordFormat === "json"
-        ? input.contract.seedFiles
-        : (input.contract.legacySeedFiles ?? input.contract.seedFiles);
-    const template = sources[path];
+    const template = input.contract.seedFiles[path];
     if (template === undefined) {
       throw new Error(`Research shared-control seed is missing: ${path}.`);
     }
     const expected = renderResearchProjectTemplate(
       template,
       input.projectFolder,
-      input.controls.recordFormat ?? "legacy-yaml",
     );
     const copy = input.controls.sharedControls?.[path];
     const state =

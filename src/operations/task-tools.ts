@@ -3,12 +3,12 @@ import {
   applyTaskOperation,
   applyTaskTargetOperation,
   isDoDate,
+  type ResearchTaskProvenance,
   readTaskRegister,
   readTaskTargetRegister,
   type TaskOperation,
   type TaskOperationWriter,
   type TaskProvenance,
-  type ResearchTaskProvenance,
   type TaskRefreshReader,
   type TaskRefreshTarget,
   type TaskRegisterTarget,
@@ -147,7 +147,7 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
       name: "tasks_complete",
       title: "Complete a task",
       description:
-        "Tick a task on a module's live task list, then refresh its Task register.",
+        "After Owner confirmation, complete the exact task on the Module's live list and refresh its Task register.",
       fields: [...moduleFields, taskField],
       call: async (values) =>
         await operate(port, values, {
@@ -282,7 +282,7 @@ function createResearchProjectTaskTools(
       name: "research_tasks_complete",
       title: "Complete a research-project task",
       description:
-        "Tick a task on a research project's live task list, then refresh its Task register.",
+        "After Owner confirmation, complete the exact task on the Research project's live list and refresh its Task register.",
       fields: [...researchProjectFields, taskField],
       call: async (values) =>
         await operateResearchProject(port, values, {

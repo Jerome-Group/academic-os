@@ -15,8 +15,6 @@ import { runOfferingReadinessCommand } from "./commands/offering-readiness-comma
 import { writeOperationalError } from "./commands/operational-error-output.js";
 import { runPinnedRefreshCommand } from "./commands/pinned-refresh-command.js";
 import { runRoutineMorningCommand } from "./commands/routine-morning-command.js";
-import { runRoutineRepositoryRepairCommand } from "./commands/routine-repository-repair-command.js";
-import { runRoutineRepositoryStatusCommand } from "./commands/routine-repository-status-command.js";
 import { runSeedCommand } from "./commands/seed-command.js";
 import { runTasksApplyPlanCommand } from "./commands/tasks-apply-plan-command.js";
 import {
@@ -24,7 +22,6 @@ import {
   runTasksOperateCommand,
 } from "./commands/tasks-operate-command.js";
 import { runTasksProvisionCommand } from "./commands/tasks-provision-command.js";
-import { runTasksPublishCompletionCatalogCommand } from "./commands/tasks-publish-completion-catalog-command.js";
 import { runTasksRecordLifecycleCommand } from "./commands/tasks-record-lifecycle-command.js";
 import { runTasksRecoveryCommand } from "./commands/tasks-recovery-command.js";
 import { runTasksRefreshCommand } from "./commands/tasks-refresh-command.js";
@@ -65,11 +62,6 @@ try {
     arguments_[1] === "record-lifecycle"
   ) {
     await runTasksRecordLifecycleCommand(arguments_.slice(1), json);
-  } else if (
-    arguments_[0] === "tasks" &&
-    arguments_[1] === "publish-completion-catalog"
-  ) {
-    await runTasksPublishCompletionCatalogCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "tasks" && arguments_[1] === "apply-plan") {
     await runTasksApplyPlanCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "tasks" && arguments_[1] === "recovery") {
@@ -91,20 +83,10 @@ try {
   } else if (arguments_[0] === "routine" && arguments_[1] === "morning") {
     await runRoutineMorningCommand(arguments_.slice(1), json);
   } else if (
-    arguments_[0] === "routine" &&
-    arguments_[1] === "repository-repair"
-  ) {
-    await runRoutineRepositoryRepairCommand(arguments_.slice(1), json);
-  } else if (
-    arguments_[0] === "routine" &&
-    arguments_[1] === "repository-status"
-  ) {
-    await runRoutineRepositoryStatusCommand(arguments_.slice(1), json);
-  } else if (
     arguments_[0] === "imports" &&
     (arguments_[1] === "preflight" ||
       arguments_[1] === "status" ||
-      arguments_[1] === "curate")
+      arguments_[1] === "file")
   ) {
     await runImportsCommand(arguments_[1], arguments_.slice(1), json);
   } else if (arguments_[0] === "learning" && arguments_[1] === "exercise") {

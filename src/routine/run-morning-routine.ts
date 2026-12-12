@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { reviewSites } from "../curation/review.js";
-import { observeImports } from "../imports/observe.js";
+import type { ImportReport } from "../imports/observe.js";
+import { fileImports } from "../curation/file.js";
 import { sha256 } from "../checksum.js";
 import { planCohortAudit } from "../cohort/index.js";
 import {
@@ -9,7 +9,7 @@ import {
   resolveStateRoot,
 } from "../config/index.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
-import { researchProjectPaths } from "../conformance/research-project-control-paths.js";
+import { researchProjectControlPaths as paths } from "../conformance/research-project-control-paths.js";
 import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
 import { assertNoRegisterHold } from "../tasks/recoverable-register-file.js";
 import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
@@ -27,10 +27,7 @@ import {
   taskRecords,
   studyRecords,
 } from "../mounted/module-records.js";
-import {
-  readResearchProjectAuthority,
-  researchProjectFormat,
-} from "../mounted/research-project-authority.js";
+import { readResearchProjectAuthority } from "../mounted/research-project-authority.js";
 import {
   configuredTaskTarget,
   configuredResearchProjectTaskTarget,
@@ -115,6 +112,24 @@ export async function runMorningRoutine(
       }
       if (config.tasks) await requireRecentPull(source, observed.value, now);
     }
+    let imports: ImportReport | undefined;
+    if (config.ntulearn?.schedulePath)
+      await check("NTULearn", async () => {
+        const filing = await fileImports(config, now, { scheduled: true });
+        imports = filing.imports;
+        gaps.push(...filing.gaps);
+        for (const site of filing.modules) {
+          if (site.changed || site.resumed)
+            changed.add(
+              `${site.target} · ${site.placed.length} filed, ${site.recorded} new decisions${site.overview?.changed ? `, ${site.overview.name} updated` : ""}`,
+            );
+          for (const n of site.notices)
+            decisions.push(`${site.target} · ${n.summary} (${n.path})`);
+        }
+        for (const site of filing.galleries)
+          if (site.changed)
+            changed.add(`${site.target} · ${site.changed} gallery transcripts`);
+      });
     for (const target of targets) {
       const name = `${target.semester}/${target.module}`;
       await check(name, async () => {
@@ -179,14 +194,10 @@ export async function runMorningRoutine(
           await resolveConfiguredResearchProjectRoots(config, project.key, {
             requireProject: true,
           });
-        const kind = await researchProjectFormat(root);
-        const paths = researchProjectPaths(kind);
         const source = configuredResearchProjectTaskTarget(config, project.key);
         const observed = await index.observe(
           `project/2/${JSON.stringify(project)}/${root}`,
           async () => {
-            if ((await researchProjectFormat(root)) !== kind)
-              throw new Error("Research record format changed.");
             return stamps(root, [paths.definition, paths.taskRegister]);
           },
           async () => {
@@ -194,7 +205,6 @@ export async function runMorningRoutine(
             const findings = validateResearchProjectDefinition(
               authority.definitionSource,
               project,
-              authority.kind,
             );
             const problems = findings.filter((f) => f.status !== "pass");
             if (problems.length)
@@ -212,38 +222,6 @@ export async function runMorningRoutine(
         await reportTasks(name, source, observed);
         await assertNoRegisterHold(stateRoot, root, paths.taskRegister);
       });
-    }
-    const observations = config.ntulearn
-      ? await observeImports(config, now, { index })
-      : undefined;
-    const imports = observations?.report;
-    if (observations && imports) {
-      gaps.push(...imports.gaps);
-      const review = await reviewSites(
-        observations.verified.filter((s) => s.route.active),
-        index,
-      );
-      gaps.push(...review.gaps);
-      for (const site of review.sites) {
-        if (site.registerChanged)
-          changed.add(`${site.target} · academic source decisions`);
-        if (site.pending.length) {
-          const notices = site.pending.filter(
-            (e) => e.kind === "announcement",
-          ).length;
-          const detail = notices
-            ? ` (${notices} notice${notices === 1 ? "" : "s"})`
-            : "";
-          decisions.push(
-            `${site.target}/${site.destination} · ${site.pending.length} to review${detail} with imports curate`,
-          );
-        }
-      }
-      for (const site of imports.sites)
-        if (site.changed && site.status === "current")
-          changed.add(
-            `${site.target}/${site.destination} · ${site.changed} changed editions`,
-          );
     }
     const report = {
       date,

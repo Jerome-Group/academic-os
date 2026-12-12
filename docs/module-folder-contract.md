@@ -1,8 +1,8 @@
 # The module folder contract
 
-**Folder contract 10** governs Module layout, shared instructions and the Textbook shelf at
-`Modules/Textbooks`. The Module Definition uses schema 2 and data contract 9. New Curation
-Register events use schema 3.
+**Folder contract 11** governs Module layout, shared instructions and the Textbook shelf at
+`Modules/Textbooks`. The Module Definition uses schema 3 and data contract 10. New Curation
+Register events use schema 4.
 
 Keep academic work outside this repository. For an NTU offering, record calendar dates as
 `YYYY-MM-DD` in `Asia/Singapore` and instants with their time and zone.
@@ -70,8 +70,11 @@ MODULE_CODE/
 │   └── REVISIT.md
 ├── 90 Resources/
 │   └── 00 Unclassified/
+├── Media Gallery/
+│   ├── Week 1/
+│   ├── …
+│   └── Week 13/
 ├── .scratch/
-├── NTULearn/
 ├── AGENTS.md
 └── docs/
     ├── 00 Structure and Naming.md
@@ -80,6 +83,20 @@ MODULE_CODE/
     ├── 30 Textbook Procedure.md
     └── 40 Cheatsheet Procedure.md
 ```
+
+Media Gallery has all 13 numbered week directories, including empty weeks. It holds
+one UTF-8 transcript per recording, named `<Course code>-<YYYY-MM-DD>-<purpose>.txt`.
+The date is the Singapore session date. The week is the instructional week.
+The transcript header gives the recording ID and a local video link. On the Mac
+with the private NTULearn library mounted, use Finder’s Go to Folder with the
+absolute video path. Other devices and Drive previews need access to that local
+library to play the recording.
+
+Manual filing adds `NTULearn.html` at the module root for a verified course.
+Separate tutorial sites have their own `NTULearn Tutorial.html`. These static
+pages group the organized files, notices, weekly transcripts and private
+originals. Keep them beside the study folders. Move a personal edit aside
+before regenerating a page. The pages have no scripts or tracking.
 
 **MF-ROOT-002 (deterministic).** Loose academic contents at module root are errors. An unknown root
 directory requires a decision; it is neither an automatic contract failure nor a contract
@@ -144,10 +161,8 @@ never inferred from the final substantive value.
 
 **MF-PROFILE-002 (judgment).** The Profile contains confirmed human-facing facts and explicit
 unknowns. It excludes executable rules, full inventories, per-file curation state, live task
-progress, session history, build commands and durable architectural rationale. Where a fact lives
-in a file some tool rewrites every run, the Profile cites the file rather than a value read out of
-it: an Evidence cell names `NTULearn/Last synced.md`, because a day copied out of it is stale by
-the next sync.
+progress, session history, build commands and durable architectural rationale. For changing facts, cite the current record. Leave the time of the last
+import in the private collection receipt.
 
 **MF-PROFILE-003 (deterministic).** Profile identity and offering agree with the Definition.
 Academic-year separators are typography: a hyphen, en dash or em dash between the same years has
@@ -156,16 +171,15 @@ the same value.
 ### Definition
 
 **MF-DEFINITION-001 (deterministic).** `10 Module Definition.json` is the machine authority for
-schema and contract versions, module identity, offering, applicable context-derived structure,
-declared importer roots and their evidence. It contains module-relative paths only: no absolute
-Drive paths, credentials, deadlines, prose workflows, inventories or learner progress.
+schema and contract versions, module identity, offering, applicable context-derived structure
+and evidence. Keep private paths, credentials, deadlines and learner progress elsewhere.
 
-The schema version 2 shape for contract version 9 is:
+Use schema 3 for data contract 10.
 
 ```json
 {
-  "schema_version": 2,
-  "contract_version": 9,
+  "schema_version": 3,
+  "contract_version": 10,
   "module": {
     "code": "MH2100",
     "title": "Calculus III"
@@ -218,17 +232,6 @@ The schema version 2 shape for contract version 9 is:
       }
     ]
   },
-  "sources": {
-    "ntulearn": [
-      {
-        "role": "primary",
-        "destination": "NTULearn",
-        "evidence": [
-          "course-site"
-        ]
-      }
-    ]
-  },
   "evidence": {
     "assessment-profile": {
       "source": "NTULearn assessment profile",
@@ -245,8 +248,7 @@ The schema version 2 shape for contract version 9 is:
 
 Every evidence entry has a non-empty `source` and a `checked_at` date in `YYYY-MM-DD` form.
 `exceptions` is present even when empty. Each exception records `rule`, `reason` and a non-empty
-list of evidence keys. Importer-root declarations likewise carry a non-empty list of evidence keys.
-An evidence `source` naming a mirror is a citation, and MF-IMPORTER-001 says what form it takes.
+list of evidence keys. Private site bindings belong in [the import configuration](import-status-contract.md).
 
 **MF-DEFINITION-002 (deterministic).** Enabled contextual structure has evidence. Explicit
 `unknown` is valid; invented certainty is not. Contract-version lag is an upgrade-required error,
@@ -283,88 +285,17 @@ require a decision.
 
 ### Curation register
 
-**MF-CURATION-001 (deterministic).** `20 Curation Register.jsonl` is empty at seed. Each later line
-is one append-only curation-decision event recording schema version, stable source identity,
-integration and role, observed source locator and checksum when available, decision, where the item's
-content went, evidence, timestamp and any superseded event.
+**MF-CURATION-001 (deterministic).** `20 Curation Register.jsonl` starts empty.
+[The record schema](../src/curation/records.ts) defines each new line.
+The edition binds site, source identity, version and original SHA-256.
+Record a decision, evidence, time and the producer attempt or a retained
+attachment receipt. A placement records the destination and teaching
+relationships. A localized page also records its filed digest.
 
-Version 1 uses `schema_version`, `source_id`, `integration`, `role`, `source_path`, optional
-`checksum`, `decision`, conditional `destination`, `evidence`, `timestamp` and optional
-`supersedes`. Its decisions are curated, source-only or requires-decision. An importer integration's
-`source_path` is relative to that importer root. Integration `user` or a name ending `-manual`
-explicitly marks a manual origin and may retain the absolute path where the Owner supplied it; that
-path is an observed locator, not an importer root or portable pointer. Destinations and derived paths remain
-module-relative. Historical integration `owner-download` is also an accepted spelling for an Owner-supplied
-manual origin; new lines use `user` or a `-manual` name. The timestamp is an ISO 8601 instant;
-the exact historical UTC spelling `YYYY-MM-DD HH:mm:ssZ` is read as the same instant with `T` in
-memory. Other free-form and invalid dates fail. A curated event requires a destination.
-
-For scheduled NTULearn decisions, `imports curate` writes version 3. Each line
-uses `integration` equal to `ntulearn`, `role` equal to the manifest kind and
-`checksum` equal to `sha256:` plus the accepted digest. Store `site_id`,
-`source_identity`, `version` and `attempt_id`. The `source_id` is
-`ntulearn:edition:` followed by the SHA-256 of the UTF-8 JSON array
-`[site_id,source_identity,version,digest]` without whitespace. Each edition
-admits one decision. The attempt and observed path can change on later runs.
-[The CLI](import-status-contract.md) publishes the full register with one
-additional line by atomic exchange. Retain `.curation-exchange` beside it
-if an interruption or competing edit prevents confirmation. Retry the same
-decision first. Preserve any differing history before resolving a conflict.
-
-An exceptional historical line with the `timestamp` key absent remains visible only when a later
-fully valid version 3 event reconciles it. That event sets `reconciliation` to
-`original-decision-time-unrecorded` and `supersedes` to `raw-sha256:<hex>`, where the hex is the
-SHA-256 of the earlier line's exact UTF-8 bytes excluding its LF or CRLF terminator. The reference
-must identify one earlier line, and only one reconciliation may identify it. The earlier line must
-pass every other rule; its timestamp may be absent, never null, empty or malformed. The new event
-keeps every original field and value, including unknown fields, except `schema_version`, `evidence`,
-`timestamp`, `supersedes` and `reconciliation`. Its timestamp is the reconciliation append instant;
-the original decision instant remains unknown. It records no new classification, copy or derived
-artifact. Each numeric JSON token in both lines must retain its exact spelling after number parsing
-and serialization; a token that would round or normalize blocks reconciliation, including nested
-unknown fields. This conservative check applies only to reconciliation. A missing-time line without
-that exact later event is invalid. Existing bytes stay intact.
-
-A schema 3 historical `curated` line missing only the `destination` key can instead be
-reconciled by a fully valid schema 3 append with
-`reconciliation: "original-curated-destination-unrecorded"`. Its `supersedes` raw SHA-256 reference
-identifies that exact original line; `destination_evidence` is another `raw-sha256:<hex>` reference
-to a distinct, complete ordinary schema 3 curated event later than the original and earlier than
-the append. Both references use the exact-byte rule above and each must match exactly one line.
-The original has a valid timestamp and every other required field; a null or empty destination
-is not an absent key. Original, evidence and append agree exactly on integration, source ID,
-source path, role and a recorded `sha256:<64 lowercase hex>` checksum. The append takes the
-complete destination exactly from the evidence event and preserves every original field,
-including unknown fields, except `destination`, `evidence`, `timestamp`, `supersedes`,
-`reconciliation` and the new `destination_evidence` pointer. Its timestamp records the append.
-Both referenced events are ordinary events without reconciliation metadata. Each original can
-be reconciled once. The exact-number-token check above applies to all three raw lines.
-An intervening event for the same integration and source ID or unnumbered source path must
-retain the same curated decision, full identity, checksum and destination. A contradiction
-blocks reconciliation. `destination_evidence` is allowed only on this marked
-append. An unmarked destination omission remains invalid. This structural check verifies the
-journal references, not academic bytes; the curator independently verifies the persisted source
-and canonical output against the recorded checksum before appending. Reconciliation writes no
-academic material and leaves all prior bytes intact.
-
-Version 2 adds the fourth decision `rederived`: the item's content reached the module through
-derived artifacts rather than through a copy, and the line names them in `derived` — a non-empty
-sequence of module-relative paths — where a curated line names a `destination`.
-
-Version 3 adds the fifth decision `withdrawn`: the item's source has left the importer mirror, and
-the item is closed. It records what became of the **source** and settles nothing about the copy —
-whatever the item already placed stays exactly where it is, which is MF-CURATION-002's standing
-rule rather than an exception to it. A `withdrawn` line therefore names no `destination`, no
-`derived`, no `checksum` — its source is not there to hash — and no `supersedes`, so the line that
-placed the copy remains the register's record of where the item went.
-
-Readers interpret literal `null` in unused optional `destination`, `derived`, `checksum` and
-`supersedes` fields as absence. A curated destination and a rederived artifact list remain required
-and cannot be null; non-null fields still obey their decision-specific rules. Writers omit unused
-optional fields. This compatible read interpretation leaves stored event bytes unchanged.
-
-Every version is valid in one file. A version 1 or version 2 line stays history exactly as it
-stands. Keep mixed versions and retain the exact historical bytes.
+Keep the original lines of a migrated register intact before the one
+verified history checksum. A previously private edition may receive a
+placement once. Check [the filing procedure](import-status-contract.md)
+for interrupted work, conflicts and replay.
 
 ### Task register
 
@@ -696,96 +627,48 @@ uses its exact five children; contents beneath them may nest:
 **MF-OPEN-001 (deterministic).** Learning Materials requires its three universal children and
 allows nesting beneath them. Resources requires `00 Unclassified` and allows Definition-declared
 additional categories, each declared by exact `name` with evidence. Projects/Labs workspace
-children allow nesting. The interiors of `docs`, `.scratch` and every declared importer root are
+children allow nesting. The interiors of `docs`, `.scratch` and each gallery week are
 open below the required paths. Apply MF-AGENTS-002 and MF-DOCS-001 to `docs/`. Disposable builds inside `.scratch` follow MF-LATEX-001. `70 Learning`
 is enforced as deep as MF-LEARNING-001 reaches and open below it.
 
-## Importer roots and curation
+## Filing issued material
 
-**MF-IMPORTER-001 (deterministic).** `NTULearn` is universal. Definition may declare additional
-exact automation-owned roots such as `NTULearn_Tutorial`. Their internal names are importer-owned
-and exempt from folder and file naming rules. An undeclared `NTULearn_*` root requires a decision.
+**MF-CURATION-002 (judgment).** Use the issued title, printed content and
+matching teaching material. A tutorial number can differ from its week.
+Link every applicable unit. Keep questions, hints and solutions distinct.
+Filing an issued solution gives no permission to show it during teaching.
+Handle an obligation only with appropriate evidence and authority.
 
-`imports status` verifies the [scheduled attempt](import-status-contract.md)
-using `Sync status.json`, `Source manifest.json` and current file bytes. The two
-JSON files are operational metadata. A missing or old receipt leaves an import gap.
-No absence by itself establishes withdrawal.
+**MF-CURATION-003 (judgment).** Keep meaningful clean, annotated, worked,
+graded and personal versions. Preserve the issued number and give each
+version a distinguishing name.
 
-In a declared NTULearn root, paths of the form
-`Source editions/<64 lowercase hex>/<64 lowercase hex>.json` are reserved for importer provenance.
-Schema validity, source classification and byte fidelity require their own evidence. One or two
-`.part-<UUID>` suffixes on a reserved path mark an incomplete import. Other files remain
-source candidates.
+**MF-CURATION-004 (judgment).** Verify bytes before reusing an existing
+copy. Retain source identities across repeated issues. When release order
+is unclear, use a neutral edition label and keep both distinct files.
 
-A control cites a mirror by one of three forms, and never by a path into its interior: an importer
-**landmark**, which is `Course.md`, `Last synced.md`, `Announcements/` or a root itself; the
-document's **file name**, exactly as the mirror writes it; or the document **named in words**, which
-is what the importer's own generic names such as `ultraDocumentBody.md` leave no alternative to. A
-path into the interior records the item's position, and a position moves whenever NTULearn inserts
-above it. This binds the Profile's Evidence cells, the Definition's `evidence.<key>.source` and a
-Task row's `provenance.source`. The Curation register is untouched: an importer line's relative
-`source_path` records where the walk saw an item, while a `user` or `-manual` line may preserve the
-absolute place the Owner supplied it. Both are observations rather than pointers.
-
-**MF-CURATION-002 (judgment).** Resolve only verified editions. Leave importer
-originals intact. Read the material, Profile and relevant precedents. An
-authorized placement may use an existing approved folder with an unoccupied
-name. Record the decision only after verifying the copy. Reuse an identical
-copy on retry. Report competing or edited content as standing divergence.
-Never replace, withdraw or delete it in the morning routine. A changed edition
-needs fresh evidence. A missing item alone establishes no withdrawal.
-
-Raise questions for ambiguous placements, new categories, work that would
-alter an existing artifact and external actions. Leave unresolved editions
-visible for review. A confirmed withdrawal is a separate manual observation.
-
-**MF-CURATION-003 (judgment).** Where a module issues material both clean and annotated, the
-annotated copy is a second curated item, sharing the clean copy's number and topic and
-distinguished by the `Annotated` qualifier. The two are different artifacts with different uses, so
-both lines stand and neither supersedes the other. The clean copy carries the number and the topic,
-so an annotated copy arriving before one is an ambiguity to park.
-
-**MF-CURATION-004 (judgment).** Where the same material stands at two live source paths — a site
-reissuing without removing the earlier copy — the newer issue carries the curated name and the
-earlier is source-only. This is not the source update MF-CURATION-002 governs: there one path's
-bytes changed against a placed copy, and here two paths stand at once and build one curated name,
-which the newer issue takes because it is what the course now means. The name is the material's
-rather than a release's, so it holds across a reissue and a source's revision date belongs to the
-line's evidence. Two sources holding different material are two items, and two sources with nothing
-to say which is newer are an ambiguity to park.
-
-**MF-CURATION-005 (judgment).** If one source becomes multiple artifacts, record one
-manual `rederived` event and name every result in `derived`. A `curated` event
-requires a byte-identical copy. Compare the copy only for that decision.
-
-**MF-CURATION-006 (judgment).** A second observation of a decided edition makes
-no new decision. This includes `source-only`. A revised notice needs review.
-Course pages, sync metadata and importer receipts stay in the mirror. The
-Profile may cite the sync landmark without copying its changing timestamp.
+**MF-CURATION-006 (judgment).** Recheck the placement and links on retry.
+Restore missing items only from matching original bytes. Preserve edits,
+keep unresolved evidence available and identify what would resolve it.
 
 ## Naming
 
 **MF-NAMING-001 (deterministic).** Fixed paths use their exact spelling and case. Other governed
-folders use Title Case with spaces and sparse numeric prefixes where specified. Grouped Tutorial
-names and declared importer roots are the explicit exceptions.
+folders use Title Case with spaces and sparse numeric prefixes where specified. Use the declared Tutorial group names and the Media Gallery pattern above.
 
 **MF-NAMING-002 (deterministic).** A file deliberately placed in Learning Materials, Tutorials,
 Assessments, Projects/Labs or Resources is curated. Its name begins with the uppercase module code,
 then Title Case underscore-separated tokens, including uppercase initialisms and internal-capital
 proper names. Source and artifact counters may use one or two digits; dates use `YYYY-MM-DD`, years
-use four digits, adjacent academic-year ranges use `YYYY-YYYY`, and extensions are lowercase. A sequence number is read from the source's own naming — the
-item's title, or the attachment's own filename — so an importer mirror's `NN ` prefix stays that
-importer's ordering, and a source numbering itself nowhere is an ambiguity to park. Files inside
-importer roots, `.scratch`, `build`, `docs`, `70 Learning`, plus root controls, are exempt, as is
+use four digits, adjacent academic-year ranges use `YYYY-YYYY`, and extensions are lowercase. Ignore importer ordering prefixes when reading an issued
+number. The rule exempts `.scratch`, `build`, `docs`, `70 Learning`, root controls and
 `10 Learning Materials/20 Textbook Chapters`, whose names MF-TEXTBOOK-004 fixes exactly. The dedicated
 `10 Learning Materials/30 Personal Notes/support/` tree is artifact-owned support and is exempt;
 its release pairs outside that tree remain governed.
 
-**MF-NAMING-003 (judgment).** New sequences default to two-digit padding; retain meaningful source
-or artifact identifiers already in use. Useful qualifiers include `Questions`, `Solutions`, `Draft_01`,
-`Annotated` and `Graded`. A completed file has no `Final` version suffix; `Final` names the final
-examination. Avoid `(1)`, `copy` and `final-final`. On collision, compare duplicates and otherwise
-add a meaningful year, sequence, source or version.
+Use two digits for new sequences and keep meaningful source identifiers. Compare colliding
+files by content. Retain distinct editions with a source, year or version in the name.
+Use `Final` for the exam and omit version suffixes such as `copy` or `final-final`.
 
 ```text
 MH2100_Lecture_03_Graph_Theory.pdf
@@ -819,6 +702,6 @@ are append-only outside git until explicit compaction is approved.
 **MF-AUDIT-003 (deterministic).** An ordinary cohort audit uses the configured active semester.
 Auditing past or future Modules requires an explicit target.
 
-**MF-TRANSITION-001 (judgment).** A Definition outside schema 2 and contract 9 needs an
+**MF-TRANSITION-001 (judgment).** A Definition outside schema 3 and contract 10 needs an
 Owner-approved correction. Compare the actual structure and local instructions before changing
 its record. Keep the original and verify the corrected files with `module inspect`.

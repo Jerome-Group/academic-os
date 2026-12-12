@@ -18,7 +18,6 @@ import type {
   CalendarInterval,
   CalendarProposalItemKind,
   CalendarProposalSource,
-  CalendarProviderIdentity,
   CalendarRecurrenceScope,
   OwnedCalendarRole,
 } from "./types.js";
@@ -81,15 +80,6 @@ export interface ParsedCalendarRestoreProposalInput {
   source: CalendarProposalSource;
   calendarRole: OwnedCalendarRole;
   eventId: string;
-}
-
-export interface ParsedCalendarRoutineMigrationProposalInput {
-  operation: "routine-migration";
-  source: CalendarProposalSource;
-  reviewedSeries: Array<{
-    providerIdentity: CalendarProviderIdentity;
-    label?: string;
-  }>;
 }
 
 export type ParsedCalendarActionProposalInput =
@@ -175,67 +165,6 @@ function canonicalTimetableEntry(value: unknown, isClass: boolean): unknown {
     ),
     ...(isClass ? { weeks: parseNtuWeekSelection(entry.weeks, "weeks") } : {}),
   };
-}
-
-export function parseCalendarRoutineMigrationProposalInput(
-  value: unknown,
-): ParsedCalendarRoutineMigrationProposalInput | undefined {
-  if (!isObject(value) || !isObject(value.item)) return undefined;
-  if (value.item.operation !== "routine-migration") return undefined;
-  if (value.schemaVersion !== 1) invalidInput("schemaVersion must be 1");
-  const sourceValue = requireObject(value.source, "source");
-  const source = {
-    kind: requireNonEmptyString(sourceValue.kind, "source.kind"),
-    reference: requireNonEmptyString(sourceValue.reference, "source.reference"),
-  };
-  const reviewedValue = value.item.reviewedSeries;
-  if (!Array.isArray(reviewedValue)) {
-    invalidInput("item.reviewedSeries must be an array");
-  }
-  const seen = new Set<string>();
-  const reviewedSeries = reviewedValue.map((entry, index) => {
-    const reviewed = requireObject(
-      entry,
-      `item.reviewedSeries[${index.toString()}]`,
-    );
-    const providerIdentityValue = requireObject(
-      reviewed.providerIdentity,
-      `item.reviewedSeries[${index.toString()}].providerIdentity`,
-    );
-    const calendarRole = requireRole(providerIdentityValue.calendarRole);
-    if (calendarRole !== "Academic") {
-      invalidInput(
-        `item.reviewedSeries[${index.toString()}].providerIdentity.calendarRole must be Academic`,
-      );
-    }
-    const calendarId = requireNonEmptyString(
-      providerIdentityValue.calendarId,
-      `item.reviewedSeries[${index.toString()}].providerIdentity.calendarId`,
-    );
-    const eventId = requireNonEmptyString(
-      providerIdentityValue.eventId,
-      `item.reviewedSeries[${index.toString()}].providerIdentity.eventId`,
-    );
-    const identityKey = `${calendarRole}\u0000${calendarId}\u0000${eventId}`;
-    if (seen.has(identityKey)) {
-      invalidInput(
-        `item.reviewedSeries contains duplicate provider identity ${calendarId}/${eventId}`,
-      );
-    }
-    seen.add(identityKey);
-    const label =
-      reviewed.label === undefined
-        ? undefined
-        : requireNonEmptyString(
-            reviewed.label,
-            `item.reviewedSeries[${index.toString()}].label`,
-          );
-    return {
-      providerIdentity: { calendarRole, calendarId, eventId },
-      ...(label === undefined ? {} : { label }),
-    };
-  });
-  return { operation: "routine-migration", source, reviewedSeries };
 }
 
 function parseAcademicClass(
@@ -576,6 +505,8 @@ export function parseCalendarProposalInput(
     reference: requireNonEmptyString(sourceValue.reference, "source.reference"),
   };
   const item = requireObject(root.item, "item");
+  if (item.operation !== undefined && item.operation !== "create")
+    invalidInput("Unsupported item.operation");
   const kind = requireKind(item.kind);
   const calendarRole = requireRole(item.calendarRole);
   const summary = requireNonEmptyString(item.summary, "item.summary");

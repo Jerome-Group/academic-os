@@ -1,8 +1,6 @@
 import { isAbsolute, win32 } from "node:path";
 
-import { citesImporterInterior } from "../contract/importer-citations.js";
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
-import { universalStructurePaths } from "../contract/universal-structure.js";
 
 export const contextualAssessments = [
   "quizzes",
@@ -10,12 +8,6 @@ export const contextualAssessments = [
   "assignments",
 ] as const;
 export const contextualWorkspaces = ["projects", "labs"] as const;
-const universalRootPaths = new Set<string>(
-  universalStructurePaths
-    .filter(([path]) => !path.includes("/"))
-    .map(([path]) => path),
-);
-
 export interface ValidatedDefinition {
   code: string;
   title: string;
@@ -50,14 +42,12 @@ export function validateDefinitionShape(
   value: Record<string, unknown>,
   identity: ValidatedDefinition | undefined,
 ): string[] {
-  const currentCitationRoots = declaredImporterRoots(value.sources);
   return [
     ...validateDeclaredFields(value),
     ...validatePortableValues(value),
     ...validateIdentityAndOffering(value, identity),
     ...validateStructure(value.structure),
-    ...validateSources(value.sources),
-    ...validateEvidence(value.evidence, currentCitationRoots),
+    ...validateEvidence(value.evidence),
     ...validateExceptions(value.exceptions),
   ];
 }
@@ -69,7 +59,6 @@ function validateDeclaredFields(value: Record<string, unknown>): string[] {
     "module",
     "offering",
     "structure",
-    "sources",
     "evidence",
     "exceptions",
   ]);
@@ -150,22 +139,6 @@ function validateDeclaredFields(value: Record<string, unknown>): string[] {
               `structure.resource_categories[${index}]`,
               ["name", "evidence"],
             ),
-          );
-        }
-      }
-    }
-  }
-  if (isRecord(value.sources)) {
-    problems.push(...undeclaredFields(value.sources, "sources", ["ntulearn"]));
-    if (Array.isArray(value.sources.ntulearn)) {
-      for (const [index, root] of value.sources.ntulearn.entries()) {
-        if (isRecord(root)) {
-          problems.push(
-            ...undeclaredFields(root, `sources.ntulearn[${index}]`, [
-              "role",
-              "destination",
-              "evidence",
-            ]),
           );
         }
       }
@@ -357,102 +330,7 @@ function validateEvidenceList(
   }
 }
 
-function validateSources(value: unknown): string[] {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.ntulearn) ||
-    value.ntulearn.length === 0
-  ) {
-    return ["sources.ntulearn must declare at least one importer root."];
-  }
-  const problems: string[] = [];
-  for (const [index, root] of value.ntulearn.entries()) {
-    if (
-      !isRecord(root) ||
-      !nonEmptyString(root.role) ||
-      !isModuleRoot(root.destination) ||
-      !Array.isArray(root.evidence) ||
-      root.evidence.length === 0 ||
-      !root.evidence.every(nonEmptyString)
-    ) {
-      problems.push(
-        `sources.ntulearn[${index}] requires a role, one module-relative root destination, and a non-empty evidence reference list.`,
-      );
-    }
-  }
-  const destinations = declaredDestinations(value);
-  if (!destinations.includes("NTULearn")) {
-    problems.push("sources.ntulearn must declare the universal NTULearn root.");
-  }
-  if (new Set(destinations).size !== destinations.length) {
-    problems.push("sources.ntulearn contains duplicate destination roots.");
-  }
-  for (const destination of destinations) {
-    if (destination !== "NTULearn" && universalRootPaths.has(destination)) {
-      problems.push(
-        `sources.ntulearn destination ${destination} conflicts with universal structure.`,
-      );
-    }
-  }
-  return problems;
-}
-
-const NTULEARN_INTEGRATION = "ntulearn";
-
-function declaredDestinations(value: Record<string, unknown>): string[] {
-  return Array.isArray(value.ntulearn)
-    ? value.ntulearn.flatMap((root) =>
-        isRecord(root) && nonEmptyString(root.destination)
-          ? [root.destination]
-          : [],
-      )
-    : [];
-}
-
-export function declaredImporterRoots(value: unknown): string[] {
-  return [
-    ...new Set([
-      "NTULearn",
-      ...(isRecord(value) ? declaredDestinations(value) : []),
-    ]),
-  ];
-}
-
-// A Definition's `sources` maps an **integration key** to the roots it writes into, and the two are
-// different vocabularies: a Curation-register line records the key (`ntulearn`), while the folder a
-// walk opens is the destination (`NTULearn`). Reading one where the other belongs matches nothing,
-// so callers that need both take them paired rather than deriving one from the other.
-export interface DeclaredImporterSource {
-  integration: string;
-  destinations: string[];
-}
-
-export function declaredImporterSources(
-  value: unknown,
-): DeclaredImporterSource[] {
-  const destinations = isRecord(value) ? declaredDestinations(value) : [];
-  return [
-    {
-      integration: NTULEARN_INTEGRATION,
-      destinations: [...new Set(["NTULearn", ...destinations])],
-    },
-  ];
-}
-
-// The file name is the repair, except where the importer's own name for a thing identifies
-// nothing — `ultraDocumentBody.md` is its name for every folder's page — and there the document has
-// to be named in words instead.
-function citationRepair(source: string): string {
-  const name = source.split("/").at(-1) ?? source;
-  return name.startsWith("ultraDocumentBody")
-    ? "the document by name"
-    : `the file name ${name}`;
-}
-
-function validateEvidence(
-  value: unknown,
-  currentCitationRoots: readonly string[],
-): string[] {
+function validateEvidence(value: unknown): string[] {
   if (!isRecord(value)) return ["evidence must be a mapping."];
   const problems: string[] = [];
   for (const [name, item] of Object.entries(value)) {
@@ -466,11 +344,6 @@ function validateEvidence(
         `evidence.${name} requires source and checked_at in YYYY-MM-DD form.`,
       );
       continue;
-    }
-    if (citesImporterInterior(item.source, currentCitationRoots)) {
-      problems.push(
-        `evidence.${name}.source walks into the importer's interior; cite ${citationRepair(item.source)}.`,
-      );
     }
   }
   return problems;
@@ -510,5 +383,3 @@ function validateEnabledDeclaration(
     problems.push(`${field}.enabled must be true, false, or unknown.`);
   }
 }
-
-const isModuleRoot = isDirectoryName;

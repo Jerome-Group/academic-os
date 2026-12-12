@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { unlinkSync, writeFileSync } from "node:fs";
+import { symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -12,15 +12,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
 import { sha256 } from "../../src/checksum.js";
-import {
-  researchProjectControlPaths,
-  researchProjectJsonControlPaths,
-} from "../../src/conformance/research-project-control-paths.js";
+import { researchProjectControlPaths } from "../../src/conformance/research-project-control-paths.js";
+import { readResearchProjectControls } from "../../src/mounted/read-research-project-controls.js";
 import {
   readResearchProjectAuthority,
   readResearchProjectControl,
 } from "../../src/mounted/research-project-authority.js";
-import { readResearchProjectControls } from "../../src/mounted/read-research-project-controls.js";
 
 const definition = {
   contract_version: 4,
@@ -34,72 +31,40 @@ const definition = {
   evidence: { identity: "owner-supplied", confirmation: "unresolved" },
 };
 
-it("selects one metadata family at Definition cutover and preserves the other bytes", async () => {
+it("requires the canonical Definition and preserves original bytes on strict rejection", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "research-authority-"));
-  try {
-    await mkdir(join(root, "00 Project Admin"));
-    const legacy = "contract_version: 3\nproject:\n  key: example-project\n";
-    await writeFile(join(root, researchProjectControlPaths.definition), legacy);
-    await writeFile(
-      join(root, researchProjectJsonControlPaths.taskRegister),
-      '{"tasks": []}\n',
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "00 Project Admin"));
+  const retired = join(root, "00 Project Admin", "10 Project Definition.yaml");
+  const legacy = "contract_version: 3\n";
+  await writeFile(retired, legacy);
+  await writeFile(
+    join(root, researchProjectControlPaths.taskRegister),
+    '{"tasks":[]}',
+  );
+  await assert.rejects(
+    readResearchProjectAuthority(root),
+    /closed version-4 JSON shape/u,
+  );
+
+  const path = join(root, researchProjectControlPaths.definition);
+  const canonical = `${JSON.stringify(definition, null, 2)}\n`;
+  await writeFile(path, canonical);
+  const authority = await readResearchProjectAuthority(root);
+  assert.equal(authority.definitionSource, canonical);
+  assert.equal(authority.definitionSha256, sha256(canonical));
+  for (const source of [
+    "malformed JSON",
+    JSON.stringify({ ...definition, contract_version: 3 }),
+    '{"contract_version":4,"contract_version":3}',
+  ]) {
+    await writeFile(path, source);
+    await assert.rejects(
+      readResearchProjectAuthority(root),
+      /(?:JSON|Duplicate object key)/u,
     );
-    const before = await readResearchProjectAuthority(root);
-    assert.equal(before.kind, "legacy-yaml");
-    assert.equal(before.definitionSource, legacy);
-    assert.equal(before.definitionSha256, sha256(legacy));
-    assert.equal(
-      before.paths.taskRegister,
-      researchProjectControlPaths.taskRegister,
-    );
-    const canonical = `${JSON.stringify(definition, null, 2)}\n`;
-    await writeFile(
-      join(root, researchProjectJsonControlPaths.definition),
-      canonical,
-    );
-    const selected = await readResearchProjectAuthority(root);
-    assert.equal(selected.kind, "json");
-    assert.equal(selected.definitionSource, canonical);
-    assert.equal(selected.definitionSha256, sha256(canonical));
-    assert.equal(
-      selected.paths.taskRegister,
-      researchProjectJsonControlPaths.taskRegister,
-    );
-    assert.equal(
-      await readFile(
-        join(root, researchProjectControlPaths.definition),
-        "utf8",
-      ),
-      legacy,
-    );
-    assert.equal(
-      await readResearchProjectControl(
-        root,
-        selected.paths.taskRegister,
-        selected.kind,
-      ),
-      '{"tasks": []}\n',
-    );
-    for (const source of [
-      "malformed JSON",
-      JSON.stringify({ ...definition, contract_version: 3 }),
-      '{"contract_version":4,"contract_version":3}',
-    ]) {
-      await writeFile(
-        join(root, researchProjectJsonControlPaths.definition),
-        source,
-      );
-      await assert.rejects(readResearchProjectAuthority(root));
-      assert.equal(
-        await readFile(
-          join(root, researchProjectControlPaths.definition),
-          "utf8",
-        ),
-        legacy,
-      );
-    }
-  } finally {
-    await rm(root, { recursive: true, force: true });
+    assert.equal(await readFile(path, "utf8"), source);
+    assert.equal(await readFile(retired, "utf8"), legacy);
   }
 });
 
@@ -107,7 +72,7 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
   const root = await mkdtemp(join(tmpdir(), "research-authority-"));
   try {
     await mkdir(join(root, "00 Project Admin"));
-    const path = join(root, researchProjectJsonControlPaths.definition);
+    const path = join(root, researchProjectControlPaths.definition);
     await symlink(join(root, "outside"), path);
     await assert.rejects(readResearchProjectAuthority(root), /ordinary file/u);
     await rm(path);
@@ -115,18 +80,20 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
     await assert.rejects(readResearchProjectAuthority(root), /ordinary file/u);
     await rm(path, { recursive: true });
     await writeFile(path, JSON.stringify(definition));
-    const authority = await readResearchProjectAuthority(root);
+    await readResearchProjectAuthority(root);
     for (const source of [
       '{"tasks":[],"tasks":[]}',
       "tasks: []",
       '{"tasks":[],"unsafe":9007199254740993}',
     ]) {
-      await writeFile(join(root, authority.paths.taskRegister), source);
+      await writeFile(
+        join(root, researchProjectControlPaths.taskRegister),
+        source,
+      );
       await assert.rejects(
         readResearchProjectControl(
           root,
-          authority.paths.taskRegister,
-          authority.kind,
+          researchProjectControlPaths.taskRegister,
         ),
       );
     }
@@ -141,45 +108,49 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
   }
 });
 
-it("refuses a changed Research Definition kind or digest after reading controls", async (t) => {
-  for (const change of ["kind", "digest"] as const) {
+it("refuses a missing, redirected or changed Research Definition after reading controls", async (t) => {
+  for (const change of ["disappearance", "digest", "redirect"] as const) {
     await t.test(change, async (t) => {
       const root = await mkdtemp(join(tmpdir(), "research-authority-read-"));
       t.after(() => rm(root, { recursive: true, force: true }));
       await mkdir(join(root, "00 Project Admin"));
       const original = `${JSON.stringify(definition)}\n`;
       const revised = `${JSON.stringify(definition, null, 2)}\n`;
-      const canonical = join(root, researchProjectJsonControlPaths.definition);
-      const retained = join(root, researchProjectControlPaths.definition);
+      const canonical = join(root, researchProjectControlPaths.definition);
       await writeFile(canonical, original);
-      await writeFile(retained, original);
       assert.equal(
         (await readResearchProjectControls(root)).definition,
         original,
       );
 
+      const equivalent = join(root, "same-definition.json");
+      await writeFile(equivalent, original);
       const inventoryPaths = ["10 Meetings/00 Index.md"];
       let mutations = 0;
       Object.defineProperty(inventoryPaths, "0", {
         get() {
           mutations += 1;
-          if (change === "kind") unlinkSync(canonical);
-          else writeFileSync(canonical, revised);
+          if (change === "disappearance") unlinkSync(canonical);
+          else if (change === "redirect") {
+            unlinkSync(canonical);
+            symlinkSync(equivalent, canonical);
+          } else writeFileSync(canonical, revised);
           return "10 Meetings/00 Index.md";
         },
       });
       await assert.rejects(
         readResearchProjectControls(root, inventoryPaths),
-        /Research Definition authority changed while controls were read/u,
+        change === "disappearance"
+          ? /closed version-4 JSON shape/u
+          : change === "redirect"
+            ? /ordinary file/u
+            : /Research Definition authority changed while controls were read/u,
       );
       assert.equal(mutations, 1);
-      const closing = await readResearchProjectAuthority(root);
-      assert.equal(closing.kind, change === "kind" ? "legacy-yaml" : "json");
-      assert.equal(
-        closing.definitionSha256,
-        sha256(change === "kind" ? original : revised),
-      );
-      assert.equal(await readFile(retained, "utf8"), original);
+      if (change === "digest") {
+        const closing = await readResearchProjectAuthority(root);
+        assert.equal(closing.definitionSha256, sha256(revised));
+      }
     });
   }
 });

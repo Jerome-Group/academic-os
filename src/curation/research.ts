@@ -5,7 +5,7 @@ import {
   validateResearchProjectSourceRegister,
 } from "../conformance/research-project-controls/sources.js";
 import { registerRecords } from "../conformance/research-project-controls/shared.js";
-import { researchProjectJsonControlPaths as paths } from "../conformance/research-project-control-paths.js";
+import { researchProjectControlPaths as paths } from "../conformance/research-project-control-paths.js";
 import { isRecord } from "../conformance/value-shape.js";
 import { readStrictJson } from "../controls/strict-json.js";
 import type { Edition } from "../imports/records.js";
@@ -35,12 +35,13 @@ export function researchDecisions(
     const issue = sourcePlacementIssue(row, row.local_file, profile);
     if (issue) throw new Error(`Research source ${issue}`);
     for (const m of row.evidence.matchAll(
-      /NTULearn\/Source editions\/([a-f0-9]{64})\/([a-f0-9]{64})\.json\b/gu,
+      /(Reviewed equivalent receipt )?NTULearn\/Source editions\/([a-f0-9]{64})\/([a-f0-9]{64})\.json\b/gu,
     )) {
-      if (m[1] && m[2])
+      if (m[2] && m[3])
         evidence.push({
-          source: m[1],
-          receipt: m[2],
+          source: m[2],
+          receipt: m[3],
+          equivalent: !!m[1],
           destination: row.local_file,
           digest,
         });

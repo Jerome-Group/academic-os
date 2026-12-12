@@ -24,25 +24,7 @@ afterEach(async () => {
 describe("academic-os Tasks for research projects", () => {
   it("refreshes a canonical JSON Research register through the configured CLI", async () => {
     const fixture = await setupFixture();
-    const definitionPath = fixture.researchRegister.replace(
-      "30 Task Register.yaml",
-      "10 Project Definition.json",
-    );
-    const registerPath = fixture.researchRegister.replace(/\.yaml$/u, ".json");
-    await writeFile(
-      definitionPath,
-      JSON.stringify({
-        contract_version: 4,
-        project: {
-          key: "ureca-y2",
-          folder: "URECA Y2",
-          title: "Research",
-          status: "active",
-        },
-        profile: "ureca",
-        evidence: { identity: "owner-supplied", confirmation: "confirmed" },
-      }),
-    );
+    const registerPath = fixture.researchRegister;
     await writeFile(
       registerPath,
       JSON.stringify({ list_id: "ureca-list", tasks: [] }),
@@ -76,9 +58,10 @@ describe("academic-os Tasks for research projects", () => {
       list_id: "ureca-list",
       tasks: [{ task_id: "read-source", title: "Read", status: "open" }],
     });
-    await assert.rejects(readFile(fixture.researchRegister), {
-      code: "ENOENT",
-    });
+    await assert.rejects(
+      readFile(fixture.researchRegister.replace(/\.json$/u, ".yaml")),
+      { code: "ENOENT" },
+    );
   });
 
   it("provisions a configured research project's dedicated list and register", async () => {
@@ -106,22 +89,39 @@ describe("academic-os Tasks for research projects", () => {
       },
       register: "written",
     });
-    assert.equal(
-      await readFile(fixture.researchRegister, "utf8"),
-      "list_id: created-1\ntasks: []\n",
+    assert.deepEqual(
+      JSON.parse(await readFile(fixture.researchRegister, "utf8")),
+      {
+        list_id: "created-1",
+        tasks: [],
+      },
     );
   });
 
-  it("includes active research projects in a no-target refresh", async () => {
+  it("refreshes only the active Research list when the current semester has no Modules", async () => {
     const fixture = await setupFixture();
+    const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
+    config.semesters.Y1S2 = {
+      root: "Semesters/Y1S2",
+      status: "past",
+      modules: ["MH1100"],
+    };
+    config.research.projects["archived-project"] = {
+      folder: "Archived Project",
+      status: "inactive",
+    };
+    await writeFile(fixture.configPath, JSON.stringify(config));
     await writeFile(
       fixture.researchRegister,
-      "list_id: ureca-list\ntasks: []\n",
+      JSON.stringify({ list_id: "ureca-list", tasks: [] }),
     );
     await writeFile(
       fixture.providerPath,
       `${JSON.stringify({
-        lists: [{ id: "ureca-list", title: "URECA Y2" }],
+        lists: [
+          { id: "ureca-list", title: "URECA Y2" },
+          { id: "archived-list", title: "Archived Project" },
+        ],
         tasks: {
           "ureca-list": [
             {
@@ -192,10 +192,11 @@ describe("academic-os Tasks for research projects", () => {
       /read-source/u,
     );
     const provider = JSON.parse(await readFile(fixture.providerPath, "utf8"));
-    assert.ok(
-      provider.requests.every(
-        ({ method }: { method: string }) => method === "GET",
+    assert.deepEqual(
+      provider.requests.map(
+        ({ method, url }: { method: string; url: string }) => [method, url],
       ),
+      [["GET", "https://tasks.googleapis.com/tasks/v1/lists/ureca-list/tasks"]],
     );
   });
 
@@ -203,7 +204,7 @@ describe("academic-os Tasks for research projects", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.researchRegister,
-      "list_id: ureca-list\ntasks: []\n",
+      JSON.stringify({ list_id: "ureca-list", tasks: [] }),
     );
     await writeFile(
       fixture.providerPath,
@@ -232,7 +233,7 @@ describe("academic-os Tasks for research projects", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.researchRegister,
-      "list_id: ureca-list\ntasks: []\n",
+      JSON.stringify({ list_id: "ureca-list", tasks: [] }),
     );
     await writeFile(
       fixture.providerPath,
@@ -257,9 +258,13 @@ describe("academic-os Tasks for research projects", () => {
     assert.equal(report.outcome, "applied");
     assert.equal(report.registerFresh, true);
     assert.equal(report.taskId, "created-1");
-    const register = await readFile(fixture.researchRegister, "utf8");
-    assert.match(register, /source: SRC-001/u);
-    assert.match(register, /claim: CLAIM-001/u);
+    const register = JSON.parse(
+      await readFile(fixture.researchRegister, "utf8"),
+    );
+    assert.deepEqual(register.tasks[0].provenance, {
+      source: "SRC-001",
+      claim: "CLAIM-001",
+    });
     const provider = JSON.parse(await readFile(fixture.providerPath, "utf8"));
     const writes = provider.requests.filter(
       ({ method }: { method: string }) => method !== "GET",
@@ -273,6 +278,13 @@ describe("academic-os Tasks for research projects", () => {
     const fixture = await setupFixture();
     const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
     config.research.projects["ureca-y2"].status = "inactive";
+    const definitionPath = fixture.researchRegister.replace(
+      "30 Task Register.json",
+      "10 Project Definition.json",
+    );
+    const definition = JSON.parse(await readFile(definitionPath, "utf8"));
+    definition.project.status = "inactive";
+    await writeFile(definitionPath, JSON.stringify(definition));
     await writeFile(fixture.configPath, `${JSON.stringify(config)}\n`);
 
     const preview = await runTasks(
@@ -388,13 +400,27 @@ async function setupFixture(): Promise<Fixture> {
   );
   const providerPath = join(root, "provider.json");
   await writeFile(providerPath, `${JSON.stringify({ lists: [] })}\n`);
+  await writeFile(
+    join(researchRoot, "00 Project Admin", "10 Project Definition.json"),
+    JSON.stringify({
+      contract_version: 4,
+      project: {
+        key: "ureca-y2",
+        folder: "URECA Y2",
+        title: "Research",
+        status: "active",
+      },
+      profile: "ureca",
+      evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+    }),
+  );
   return {
     configPath,
     providerPath,
     researchRegister: join(
       researchRoot,
       "00 Project Admin",
-      "30 Task Register.yaml",
+      "30 Task Register.json",
     ),
   };
 }

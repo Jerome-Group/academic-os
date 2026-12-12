@@ -28,13 +28,7 @@ export async function observeOriginals(
   mirrors: OwnedCalendarMirror[],
 ): Promise<Original[]> {
   const refs: EventRef[] = [];
-  if (proposal.operation === "routine-migration")
-    for (const move of proposal.moves)
-      refs.push({
-        calendarId: move.sourceItem.calendarId,
-        eventId: move.sourceItem.eventId,
-      });
-  else if (
+  if (
     proposal.operation === "update" ||
     proposal.operation === "move" ||
     proposal.operation === "cancel"
@@ -88,13 +82,11 @@ export async function observeInventories(
 ): Promise<SeriesInventory[]> {
   const inventories: SeriesInventory[] = [];
   const changes =
-    proposal.operation === "routine-migration"
-      ? proposal.moves
-      : proposal.operation === "update" ||
-          proposal.operation === "move" ||
-          proposal.operation === "cancel"
-        ? [proposal]
-        : [];
+    proposal.operation === "update" ||
+    proposal.operation === "move" ||
+    proposal.operation === "cancel"
+      ? [proposal]
+      : [];
   for (const change of changes) {
     const selected = originalEvent(
       originals,
@@ -122,9 +114,7 @@ export async function observeInventories(
       change.recurrenceScope !== "this-and-future" &&
       !(
         change.recurrenceScope === "entire-series" &&
-        (temporal ||
-          proposal.operation === "routine-migration" ||
-          proposal.operation === "move")
+        (temporal || proposal.operation === "move")
       )
     )
       continue;

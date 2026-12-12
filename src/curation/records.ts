@@ -1,5 +1,4 @@
-import { unnumberedSourcePath } from "./unnumbered-source-path.js";
-import { editionKey } from "../imports/records.js";
+import { edition, editionKey } from "../imports/records.js";
 import { basename, dirname } from "node:path";
 import { z } from "zod";
 import { deriveContextualStructure } from "../conformance/contextual-structure.js";
@@ -23,8 +22,7 @@ export function components(path: string) {
 }
 
 export function allowedHomes(definition: string) {
-  const { paths, tutorialLayout, importerRoots } =
-    deriveContextualStructure(definition);
+  const { paths, tutorialLayout } = deriveContextualStructure(definition);
   return [
     artifactHomes.lecture,
     artifactHomes["personal-note"],
@@ -33,10 +31,7 @@ export function allowedHomes(definition: string) {
     "90 Resources/00 Unclassified",
     ...(tutorialLayout === "flat" ? [artifactHomes.tutorial] : []),
     ...paths.filter(
-      (p) =>
-        !importerRoots.has(p) &&
-        p !== artifactHomes.project &&
-        p !== artifactHomes.lab,
+      (p) => p !== artifactHomes.project && p !== artifactHomes.lab,
     ),
   ];
 }
@@ -63,117 +58,87 @@ export function checkDestination(
     );
 }
 
-export type Decision = {
-  key?: string;
-  source?: string;
-  site?: string;
-  digest?: string;
-  historical?: { path: string; decision: string };
-  destination?: string;
-};
 const hex = z.string().regex(/^[a-f0-9]{64}$/u);
-const recorded = z.strictObject({
-  schema_version: z.literal(3),
-  integration: z.literal("ntulearn"),
-  role: z.enum(["attachment", "announcement", "page"]),
-  source_id: z.string(),
-  site_id: hex,
-  source_identity: hex,
-  version: hex,
-  attempt_id: z.uuidv4(),
-  source_path: z.string(),
-  checksum: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
-  evidence: z.string(),
-  timestamp: z.string(),
-  decision: z.enum(["curated", "source-only"]),
-  destination: z.string().optional(),
-});
-
-function isAcademicCopy(path: string) {
-  return Object.values(artifactHomes).some((home) =>
-    path.startsWith(`${home}/`),
+const text = z.string().trim().min(1).max(1600);
+export const placement = z
+  .strictObject({
+    destination: text,
+    section: z.enum([
+      "lectures",
+      "supplementary_materials",
+      "practice_tests",
+      "past_papers",
+      "tutorials",
+      "historical_reference",
+    ]),
+    units: z.array(text).max(80),
+    role: z.enum([
+      "questions",
+      "solutions",
+      "hints",
+      "annotated",
+      "lecture",
+      "notes",
+      "data",
+      "code",
+      "resource",
+    ]),
+    block: z
+      .string()
+      .trim()
+      .max(120)
+      .refine((s) => !/[\\/\p{C}]/u.test(s)),
+    locator: text,
+  })
+  .refine((p) => p.section !== "tutorials" || !!p.block)
+  .refine(
+    (p) =>
+      !["solutions", "hints"].includes(p.role) || p.section === "tutorials",
   );
-}
+export type Placement = z.infer<typeof placement>;
 
-export function editionOrHistoricalCopy(
-  row: Record<string, unknown>,
-): Decision | undefined {
-  if (
-    "site_id" in row ||
-    "source_identity" in row ||
-    (typeof row.source_id === "string" &&
-      row.source_id.startsWith("ntulearn:edition:"))
-  ) {
-    const r = recorded.parse(row);
-    const digest = r.checksum.slice(7);
-    const key = editionKey(r.site_id, {
-      sourceIdentity: r.source_identity,
-      version: r.version,
-      sha256: digest,
-    });
-    if (
-      r.source_id !== `ntulearn:edition:${key}` ||
-      (r.role === "attachment"
-        ? r.version !== digest
-        : r.destination !== undefined)
-    )
-      throw new Error("Edition reference mismatch.");
-    if (r.destination) {
-      components(r.destination);
-      if (!isAcademicCopy(r.destination))
-        throw new Error("Expected an academic copy.");
-    }
-    return {
-      key,
-      source: r.source_identity,
-      site: r.site_id,
-      digest,
-      ...(r.destination ? { destination: r.destination } : {}),
-    };
-  }
-  const digest =
-    typeof row.checksum === "string"
-      ? /^(?:sha256:)?([a-f0-9]{64})$/u.exec(row.checksum)?.[1]
-      : undefined;
-  const historical =
-    typeof row.integration === "string" &&
-    row.integration.toLowerCase() === "ntulearn" &&
-    typeof row.source_path === "string" &&
-    typeof row.decision === "string"
-      ? { path: unnumberedSourcePath(row.source_path), decision: row.decision }
-      : undefined;
-  const destination =
-    digest &&
-    row.decision === "curated" &&
-    typeof row.destination === "string" &&
-    isAcademicCopy(row.destination)
-      ? row.destination
-      : undefined;
-  if (!historical && !destination) return undefined;
-  return {
-    ...(digest ? { digest } : {}),
-    ...(historical ? { historical } : {}),
-    ...(destination ? { destination } : {}),
-  };
-}
-
-export function moduleLookup(rows: Decision[], siteId: string) {
-  const editions = new Map<string, Decision>();
-  const historical = new Map<string, Decision>();
-  const bySource = new Map<string, Set<string>>();
-  const byDigest = new Map<string, Set<string>>();
-  function include(map: Map<string, Set<string>>, key: string, path: string) {
-    const set = map.get(key) ?? new Set<string>();
-    set.add(path);
-    map.set(key, set);
-  }
-  for (const row of rows) {
-    if (row.key) editions.set(row.key, row);
-    if (row.historical) historical.set(row.historical.path, row);
-    if (!row.destination) continue;
-    if (row.source && row.site === siteId)
-      include(bySource, row.source, row.destination);
-    if (row.digest) include(byDigest, row.digest, row.destination);
-  }
-  return { editions, historical, bySource, byDigest };
-}
+export const resolution = z
+  .strictObject({
+    edition: hex,
+    archive: z
+      .strictObject({ siteId: hex, sourceIdentity: hex, receipt: hex })
+      .optional(),
+    evidence: text,
+    decision: z.enum(["source-only", "notice", "curated"]),
+    placement: placement.optional(),
+  })
+  .refine((r) => (r.decision === "curated") === !!r.placement);
+export type Resolution = z.infer<typeof resolution>;
+export const record = z
+  .strictObject({
+    schema_version: z.literal(4),
+    siteId: hex,
+    attempt: z.uuidv4().nullable(),
+    sourceIdentity: hex,
+    version: hex,
+    kind: z.enum(["attachment", "announcement", "page"]),
+    relativePath: edition.shape.relativePath,
+    sha256: hex,
+    timestamp: z.iso.datetime(),
+    pageSha256: hex.optional(),
+    ...resolution.shape,
+  })
+  .refine((r) =>
+    r.archive
+      ? r.attempt === null &&
+        r.siteId === r.archive.siteId &&
+        r.sourceIdentity === r.archive.sourceIdentity &&
+        r.kind === "attachment"
+      : r.attempt !== null,
+  )
+  .refine(
+    (r) =>
+      editionKey(r.siteId, r) === r.edition &&
+      (r.kind !== "attachment" || r.version === r.sha256),
+  )
+  .refine(
+    (r) =>
+      (r.decision === "curated") === !!r.placement &&
+      !!r.pageSha256 === (r.kind !== "attachment" && !!r.placement),
+  );
+export type RecordRow = z.infer<typeof record>;

@@ -121,6 +121,8 @@ describe("configuration through actual compiled CLI routes", () => {
           ntulearn: {
             coursesPath: join(target.root, "Courses.json"),
             schedulePath: join(target.root, "Schedule.json"),
+            libraryRoot: "/synthetic/Library",
+            bindings: { one: { module: "Y2S1/MH2100", role: "lecture" } },
           },
         },
       ],
@@ -154,7 +156,6 @@ describe("configuration through actual compiled CLI routes", () => {
       target.path,
       JSON.stringify({
         activeSemester: "SYNTHETIC",
-        routine: { codexPath: "/codex", ghPath: "/gh" },
       }),
     );
     const invalid = await runCli(
@@ -168,17 +169,13 @@ describe("configuration through actual compiled CLI routes", () => {
     assert.equal(JSON.parse(invalid.stdout).error.code, "invalid-config");
   });
 
-  it("observes configured executables from a complete service-only configuration", async () => {
+  it("observes local tools from a complete service-only configuration", async () => {
     const target = await fixture();
     await writeFile(
       target.path,
       JSON.stringify({
         driveMount: target.config.driveMount,
         stateRoot: target.stateRoot,
-        routine: {
-          codexPath: join(target.root, "missing-codex"),
-          ghPath: join(target.root, "missing-gh"),
-        },
       }),
     );
     const result = await runCli(
@@ -189,10 +186,11 @@ describe("configuration through actual compiled CLI routes", () => {
       "--json",
     );
     assert.equal(result.exitCode, 0, result.stdout + result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout).configuredExecutables.tools, [
-      { tool: "codex", status: "missing" },
-      { tool: "gh", status: "missing" },
-    ]);
+    const health = JSON.parse(result.stdout);
+    assert.equal(health.outcome, "observed");
+    assert.ok(
+      health.tools.some(({ action }: { action: string }) => action === "node"),
+    );
     assert.deepEqual(await readdir(target.stateRoot), []);
   });
 

@@ -1,218 +1,458 @@
-import { join } from "node:path";
-import { assertSettled } from "./publication.js";
-import { moduleDecisions } from "../conformance/validate-curation-register.js";
-import { sha256 } from "../checksum.js";
-import { moduleControlPaths as modulePaths } from "../conformance/control-paths.js";
-import { researchProjectJsonControlPaths as researchPaths } from "../conformance/research-project-control-paths.js";
-import { verifyBytes, type VerifiedSite } from "../imports/observe.js";
-import { editionKey, type Edition } from "../imports/records.js";
-import { reason, type Route } from "../imports/targets.js";
-import { readSafeFile } from "../mounted/read-safe-file.js";
-import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
+import { basename, extname, join } from "node:path";
+import { artifactHomes } from "../contract/artifact-homes.js";
+import { type Edition, editionKey } from "../imports/records.js";
+import type { VerifiedSite } from "../imports/observe.js";
+import { reason } from "../imports/targets.js";
+import { optionalLstat } from "../mounted/seed-file.js";
+import { classify, type Packet, type Answer } from "./classify.js";
+import {
+  existingCopy,
+  number,
+  issuedNumber,
+  part,
+  relatedUnits,
+} from "./companion.js";
 import { unnumberedSourcePath } from "./unnumbered-source-path.js";
-import { allowedHomes, components, moduleLookup } from "./records.js";
-import { citesEdition, researchDecisions } from "./research.js";
+import { evidence } from "./evidence.js";
+import type { StudyMap } from "./relationships.js";
+import {
+  allowedHomes,
+  type RecordRow,
+  type Resolution,
+  resolution,
+} from "./records.js";
 
-async function register(route: Route, index?: MorningIndex) {
-  const { root, course, kind } = route;
-  const research = kind === "research-project";
-  const path = research
-    ? researchPaths.sourceRegister
-    : modulePaths.curationRegister;
-  if (!research) await assertSettled(join(root, path));
-  const read = async () => {
-    const text = await readSafeFile(root, path.split("/"), "Source register");
-    const value = research
-      ? {
-          type: "research" as const,
-          rows: researchDecisions(text, course.courseId, route.profile),
-        }
-      : { type: "module" as const, rows: moduleDecisions(text) };
-    return { value, digest: sha256(text) };
-  };
-  return index
-    ? index.observe(
-        `decisions/3/${root}/${research ? course.siteId + route.profile : "module"}`,
-        () => fileStamp(root, path),
-        read,
+type Item = Packet["items"][number];
+const protect = /hint|answer|key\b|solution|[_-]sol\b|worked/iu;
+
+export function rule(item: Item, units: Packet["units"]): Answer | undefined {
+  const { id, name, body } = item;
+  if (item.kind === "instructor-topic") return;
+  if (item.kind !== "attachment") {
+    const text = body
+      .replace(/^-? *#? */u, "")
+      .replace(
+        /- (Created|Modified): \S+|## (Content|External link|Description)\b/gu,
+        "",
       )
-    : { ...(await read()), changed: false };
-}
-
-async function checkCopy(
-  root: string,
-  path: string,
-  entry: Edition,
-  index?: MorningIndex,
-) {
-  components(path);
-  const read = async () => {
-    await verifyBytes(root, { ...entry, relativePath: path }, "academic-copy");
-    return { digest: entry.sha256, value: null };
-  };
-  if (!index) await read();
-  else
-    await index.observe(
-      `copy/2/${root}/${path}`,
-      async () =>
-        JSON.stringify([
-          entry.sha256,
-          entry.bytes,
-          await fileStamp(root, path),
-        ]),
-      read,
-    );
-}
-
-async function context({ root, kind }: Route) {
-  if (kind === "research-project")
-    return {
-      root,
-      profile: researchPaths.profile,
-      procedure: researchPaths.sourcesAndProvenance,
-      register: researchPaths.sourceRegister,
-      map: researchPaths.researchMap,
-    };
-  const definition = await readSafeFile(
-    root,
-    modulePaths.definition.split("/"),
-    "Module Definition",
-  );
-  return {
-    root,
-    profile: modulePaths.profile,
-    procedure: modulePaths.curationProcedure,
-    register: modulePaths.curationRegister,
-    map: modulePaths.sourceMap,
-    homes: allowedHomes(definition),
-  };
-}
-
-async function reviewSite(
-  { route, entries }: VerifiedSite,
-  gaps: string[],
-  index?: MorningIndex,
-) {
-  const { value, changed } = await register(route, index);
-  const {
-    target,
-    destination,
-    root,
-    course: { siteId },
-  } = route;
-  const module =
-    value.type === "module" ? moduleLookup(value.rows, siteId) : undefined;
-  const citations =
-    value.type === "research"
-      ? Map.groupBy(value.rows, (r) => r.source)
-      : undefined;
-  const paths = Map.groupBy(entries, (e) =>
-    unnumberedSourcePath(e.relativePath),
-  );
-  const pending = [];
-  let recorded = 0,
-    duplicates = 0,
-    mirrorOnly = 0;
-  for (const entry of entries) {
-    const edition = editionKey(siteId, entry);
-    const source = entry.sourceIdentity;
-    const prior = new Set<string>();
-    const matches = new Set<string>();
-    let why: string | undefined;
-    try {
-      if (module) {
-        const row = module.editions.get(edition);
-        if (row) {
-          if (row.destination)
-            await checkCopy(root, row.destination, entry, index);
-          recorded++;
-          continue;
-        }
-        if (entry.kind === "page") {
-          mirrorOnly++;
-          continue;
-        }
-        const path = unnumberedSourcePath(entry.relativePath);
-        const previous = module.historical.get(path);
-        const action = previous?.historical?.decision;
-        const single = route.singleSite && paths.get(path)?.length === 1;
-        if (previous?.destination) prior.add(previous.destination);
-        if (previous && !single)
-          why = "Previous decision does not identify a unique site and source.";
-        else if (action === "withdrawn" || action === "requires-decision")
-          why = "Source returned or previously required a decision.";
-        else if (
-          (action === "source-only" || action === "rederived") &&
-          previous?.digest === entry.sha256
-        ) {
-          recorded++;
-          continue;
-        }
-        for (const path of module.bySource.get(source) ?? []) prior.add(path);
-        if (entry.kind === "attachment") {
-          for (const path of module.byDigest.get(entry.sha256) ?? [])
-            matches.add(path);
-        }
-      } else {
-        for (const row of citations?.get(source) ?? []) {
-          prior.add(row.destination);
-          if (
-            row.digest === entry.sha256 &&
-            (await citesEdition(route, entry, row.receipt, index))
-          )
-            matches.add(row.destination);
-        }
-      }
-      if (matches.size > 1)
-        why = "Multiple academic copies match. Inspect the destinations.";
-      if (!why && matches.size === 1) {
-        for (const path of matches) await checkCopy(root, path, entry, index);
-        if (module) duplicates++;
-        else recorded++;
-        continue;
-      }
-    } catch (error) {
-      gaps.push(
-        `${target}/${destination} · check academic copy for ${entry.relativePath} · ${reason(error)}`,
+      .replace(/\s+/gu, " ")
+      .trim();
+    const change =
+      /\b(?:deadline|due date|postponed?|rescheduled?|cancelled|extended|extension|moved to|new venue|erratum|correction)\b/iu.exec(
+        text,
       );
-      continue;
+    const key =
+      change ??
+      /\b(?:changed?|corrections?|corrected|updated?|revis(?:e|ion|ed)|replace|erratum|amendment|extension|postponed?|instead|clarification|due|cancelled|deadline|submit|submission|uploaded|please|must|register|enrol|attempts?|note:|required|venue|room|meet|starts?)\b/iu.exec(
+        text,
+      );
+    const meaningful =
+      !!key ||
+      item.kind === "announcement" ||
+      (!/(?:this folder|content tile|video lectures?|ultraDocumentBody|accessed via|may be found|^\S+\.pdf|\[redacted\])/iu.test(
+        text,
+      ) &&
+        text.length > 40);
+    const start = Math.max(0, (key?.index ?? 0) - 80);
+    return {
+      id,
+      kind: meaningful && text ? "notice" : "source-only",
+      role: "notice",
+      stem: "",
+      units: [],
+      block: "",
+      evidence:
+        meaningful && text
+          ? text.slice(start, start + 510)
+          : "Navigation or attachment wrapper. Original retained in the private collection.",
+      missing: "",
+    };
+  }
+  const title = basename(name);
+  const issued = issuedNumber(name);
+  const week = name.match(/(?:teaching )?week\s*(\d+)/iu)?.[1];
+  const role = /hints?/iu.test(title)
+    ? "hints"
+    : /solution|_sol\b|answers?/iu.test(title)
+      ? "solutions"
+      : /question|_q\b/iu.test(title)
+        ? "questions"
+        : /\bnotes\b|notes_/iu.test(title)
+          ? "notes"
+          : /\.(?:csv|tsv)$/iu.test(title)
+            ? "data"
+            : null;
+  if (
+    !issued ||
+    !role ||
+    /annotated|\bTA\b|revis|correct|part\s*\d|ink or annotation/iu.test(
+      `${title} ${body.slice(0, 48)}`,
+    )
+  )
+    return;
+  if (number(body) && number(body) !== issued) return;
+  if (role === "questions" && protect.test(body.slice(0, 175))) return;
+  const related = units.filter((u) =>
+    u.related?.some((r) => number(r.replaceAll("_", " ")) === issued),
+  );
+  const linked = related.length
+    ? related
+    : units.filter(
+        (u) =>
+          week &&
+          (u.weeks?.includes(Number(week)) ||
+            new RegExp(`\\bWeek 0*${Number(week)}$`, "iu").test(u.unit)),
+      );
+  if (
+    !linked.length ||
+    (!related.length && (role === "notes" || role === "data"))
+  )
+    return;
+  return {
+    id,
+    kind: "tutorial",
+    role,
+    units: linked.map((u) => u.unit),
+    stem: `Tutorial_${issued}_${role[0]?.toUpperCase()}${role.slice(1)}`,
+    block: `Tutorial ${issued}`,
+    evidence: `Issued ${title}. ${role === "hints" ? (/\bsolutions?\b/iu.test(body) ? "Contains worked answers. " : "May include worked answers. ") : ""}${related.length ? "Mapped companion material." : `Explicit teaching week ${week}.`}`,
+    missing: "",
+  };
+}
+
+export async function translate(
+  a: Answer,
+  item: Item,
+  entry: Edition,
+  code: string,
+  root: string,
+  definition: string,
+  map: StudyMap,
+): Promise<Resolution> {
+  const { id: edition, evidence } = a;
+  if (a.kind === "hold" || a.missing)
+    throw new Error(
+      `${evidence} Need ${a.missing || "authoritative classification"}.`,
+    );
+  if (a.kind === "source-only" || a.kind === "notice") {
+    if (entry.kind === "attachment" || item.kind === "instructor-topic")
+      throw new Error(
+        "Keep this item for review. Confirm its academic use or a source-only reason.",
+      );
+    return resolution.parse({ edition, evidence, decision: a.kind });
+  }
+  const extension = extname(entry.relativePath).toLowerCase();
+  if (
+    item.kind === "instructor-topic"
+      ? extension !== ".md"
+      : entry.kind !== "attachment" ||
+        !/^\.(?:pdf|docx?|xlsx?|pptx?|r|py|ipynb|csv|tsv|txt|tex|zip|png|jpe?g)$/u.test(
+          extension,
+        )
+  )
+    throw new Error("Check the document format before filing.");
+  let { role, kind, stem, block } = a;
+  if (role === "notice")
+    throw new Error("An announcement cannot classify an issued file.");
+  const label = basename(item.name);
+  if (
+    (protect.test(label) ||
+      (role === "questions" && protect.test(item.body.slice(0, 175)))) &&
+    !["solutions", "hints"].includes(role)
+  )
+    throw new Error(
+      "Possible worked material. Check the issued label before exposing it to the learner.",
+    );
+  const issued = issuedNumber(item.name);
+  let units = [...new Set(a.units)];
+  if (/hints?/iu.test(label)) role = "hints";
+  if (issued && role === "data") {
+    kind = "tutorial";
+    const title = basename(label, extension)
+      .split(/[^a-z0-9]+/iu)
+      .filter(Boolean)
+      .map((s) => s[0]?.toUpperCase() + s.slice(1))
+      .join("_");
+    stem = `Tutorial_${issued}_${title}`;
+  }
+  if (kind === "tutorial" && issued) {
+    const predicted = number(stem.replaceAll("_", " "));
+    if (predicted && predicted !== issued)
+      throw new Error(
+        "Tutorial number conflicts with the issued item. Confirm the printed number.",
+      );
+    block = `Tutorial ${issued}`;
+    const companion = relatedUnits(map).filter((u) =>
+      u.related.some((r) => number(r) === issued),
+    );
+    if (companion.length) units = companion.map((u) => u.unit);
+    if (
+      ["questions", "hints", "solutions"].includes(role) &&
+      !/\b(?:part|version|revised|correction|supplement)\b/iu.test(label)
+    ) {
+      stem = `Tutorial_${issued}_${role[0]?.toUpperCase()}${role.slice(1)}`;
     }
+  }
+  const reviewPart = part(label);
+  if (reviewPart && /review/iu.test(label)) {
+    const shared =
+      map.exercise_sets?.filter(
+        (b) => /review/iu.test(b.block) && part(b.block) === reviewPart,
+      ) ?? [];
+    if (shared.length === 1 && shared[0]) {
+      block = shared[0].block;
+      units = shared[0].units;
+      if (role === "hints") stem = `Review_Part_${reviewPart}_Hints`;
+    }
+  }
+  const test = /\btest[\s_-]*(\d{1,2})[\s_-]+((?:19|20)\d{2})\b/iu.exec(label);
+  if (
+    kind === "test" &&
+    test?.[1] &&
+    test[2] &&
+    ["hints", "solutions", "questions"].includes(role)
+  ) {
+    block = `Test ${test[1].padStart(2, "0")} ${test[2]}`;
+    const scope =
+      item.history?.filter((h) =>
+        /\b(?:scope|topics covered|coverage)\b/iu.test(h),
+      ) ?? [];
+    if (scope.length === 1) {
+      const taught =
+        (scope[0] ?? "").split(/\b(?:not including|excluding|except)\b/iu)[0] ??
+        "";
+      const linked = map.units.filter(
+        (u) =>
+          /^(?:Handout|Chapter|Lecture|Week) \d+$/u.test(u.unit) &&
+          new RegExp(`\\b${u.unit}\\b`, "iu").test(taught),
+      );
+      if (linked.length) units = linked.map((u) => u.unit);
+    }
+    stem = `${block.replaceAll(" ", "_")}_${role[0]?.toUpperCase()}${role.slice(1)}`;
+  }
+
+  if (role === "code" && /lecture/iu.test(label)) kind = "lecture";
+  if (
+    kind === "lecture" &&
+    item.body.startsWith("PDF contains ink") &&
+    ["lecture", "notes", "annotated"].includes(role)
+  ) {
+    role = "annotated";
+    if (!/annotated/iu.test(stem)) stem += "_Annotated";
+  }
+
+  const homes = allowedHomes(definition);
+  let home: string = artifactHomes[kind];
+  if (kind === "tutorial" && !homes.includes(home))
+    home =
+      homes.find(
+        (p) => p.startsWith(`${home}/`) && issued && number(p) === issued,
+      ) ?? home;
+  if (kind === "resource") home = "90 Resources/00 Unclassified";
+  if (kind === "lab") home += `/${role === "data" ? "40 Data" : "10 Briefs"}`;
+  const exercised =
+    kind === "tutorial" ||
+    kind === "lab" ||
+    role === "hints" ||
+    role === "solutions" ||
+    role === "questions";
+  const section = exercised
+    ? "tutorials"
+    : role === "data" || role === "code" || kind === "resource"
+      ? "supplementary_materials"
+      : kind === "lecture"
+        ? "lectures"
+        : "practice_tests";
+  const base = join(home, `${code}_${stem}`);
+  const existing = await existingCopy(root, home, code, entry);
+  if (existing && /annotated/iu.test(basename(existing)) && role === "lecture")
+    role = "annotated";
+  if (
+    existing &&
+    protect.test(basename(existing)) &&
+    !(role === "hints" || role === "solutions")
+  )
+    throw new Error(
+      "Check the protected role on the matching copy before exposing it to the learner.",
+    );
+  let destination = existing ?? base + extension;
+  if (!/^[A-Z][A-Za-z0-9_-]{0,160}$/u.test(stem))
+    throw new Error("Confirm a safe, concise issued title.");
+  if (!existing && (await optionalLstat(join(root, destination)))) {
+    destination = `${base}_Edition${entry.sha256.slice(0, 10)}${extension}`;
+  }
+  if (!units.length && exercised && map.units.length > 1)
+    throw new Error(
+      "Keep the exercise private until its scope is confirmed. Identify the matching question set and teaching units.",
+    );
+  if (!units.length)
+    units =
+      map.units.length === 1 && map.units[0]
+        ? [map.units[0].unit]
+        : ["Course materials"];
+  return resolution.parse({
+    edition,
+    evidence,
+    decision: "curated",
+    placement: {
+      destination,
+      units,
+      section,
+      role,
+      block: exercised ? block || stem.replaceAll("_", " ") : "",
+      locator:
+        role === "hints"
+          ? /\bsolutions?\b/iu.test(item.body)
+            ? "Issued hints with worked answers."
+            : "Issued hints. May include worked solutions."
+          : "Whole file",
+    },
+  });
+}
+
+export async function review(
+  site: VerifiedSite,
+  map: StudyMap,
+  definition: string,
+  prior: Map<string, RecordRow>,
+  overrides: Map<string, Resolution>,
+  directory: string,
+  executable: string | undefined,
+) {
+  const { route, entries } = site;
+  const { course, root } = route;
+  const code = basename(root);
+  const units = relatedUnits(map);
+  const choices = new Map<string, Resolution>();
+  const pending: { edition: string; path: string; reason: string }[] = [];
+  const needs: Item[] = [];
+  const runs: Omit<Awaited<ReturnType<typeof classify>>, "items">[] = [];
+  const material = new Map<string, Edition>();
+  function defer(id: string, error: unknown) {
     pending.push({
-      edition,
-      kind: entry.kind,
-      path: entry.relativePath,
-      sha256: entry.sha256,
-      prior: [...prior],
-      ...(why ? { reason: why, matches: [...matches] } : {}),
+      edition: id,
+      path: material.get(id)?.relativePath ?? id,
+      reason: reason(error),
     });
   }
-  return {
-    target,
-    destination,
-    siteId,
-    recorded,
-    duplicates,
-    mirrorOnly,
-    pending,
-    registerChanged: changed,
-    ...(!index && pending.length ? { context: await context(route) } : {}),
-  };
-}
-
-export async function reviewSites(
-  verified: VerifiedSite[],
-  index?: MorningIndex,
-) {
-  const gaps: string[] = [];
-  const sites = [];
-  for (const site of verified) {
+  async function accept(answer: Answer, item: Item) {
+    const entry = material.get(item.id);
+    if (entry)
+      try {
+        choices.set(
+          item.id,
+          await translate(answer, item, entry, code, root, definition, map),
+        );
+      } catch (error) {
+        defer(item.id, error);
+      }
+  }
+  for (const entry of entries) {
+    const id = editionKey(course.siteId, entry);
+    material.set(id, entry);
+    const existing = prior.get(id);
+    const override = overrides.get(id);
+    if (
+      override &&
+      (!existing || (!existing.placement && override.placement))
+    ) {
+      choices.set(id, override);
+      continue;
+    }
+    if (existing) {
+      choices.set(id, existing);
+      continue;
+    }
+    const exact = [...prior.values()].filter(
+      (r) =>
+        r.kind === "attachment" && r.sha256 === entry.sha256 && r.placement,
+    );
+    if (
+      entry.kind === "attachment" &&
+      exact.length === 1 &&
+      exact[0]?.placement &&
+      unnumberedSourcePath(entry.relativePath) ===
+        unnumberedSourcePath(exact[0].relativePath)
+    ) {
+      choices.set(id, {
+        edition: id,
+        decision: "curated",
+        evidence: "Identical to a verified issued edition in this module.",
+        placement: exact[0].placement,
+      });
+      continue;
+    }
+    if (
+      entry.kind === "attachment" &&
+      /\.(?:mp4|m4v|mov|webm)$/iu.test(entry.relativePath)
+    ) {
+      choices.set(id, {
+        edition: id,
+        decision: "source-only",
+        evidence:
+          "Video stays in the private collection. Check the recording manifest for a transcript.",
+      });
+      continue;
+    }
     try {
-      sites.push(await reviewSite(site, gaps, index));
-    } catch (error) {
-      gaps.push(
-        `${site.route.target}/${site.route.destination} · ${reason(error)}`,
+      const history = [...prior.values()]
+        .filter(
+          (r) =>
+            r.siteId === course.siteId &&
+            r.sourceIdentity === entry.sourceIdentity,
+        )
+        .slice(-3)
+        .map((r) => r.placement?.destination ?? r.decision);
+      const item = await evidence(
+        course.destination,
+        directory,
+        entry,
+        id,
+        entries,
+        history,
       );
+      const issued = issuedNumber(item.name);
+      const printed = number(item.body.slice(0, 175));
+      if (
+        entry.kind === "attachment" &&
+        issued &&
+        printed &&
+        issued !== printed &&
+        exact.length
+      ) {
+        throw new Error(
+          `The new label says Tutorial ${issued}, but the same bytes show Tutorial ${printed}. Keep the earlier link and confirm the printed number.`,
+        );
+      }
+      const direct = rule(item, units);
+      if (direct) await accept(direct, item);
+      else needs.push(item);
+    } catch (error) {
+      defer(id, error);
     }
   }
-  return { sites, gaps };
+  for (let start = 0; start < needs.length; start += 16) {
+    const items = needs.slice(start, start + 16);
+    try {
+      if (!executable)
+        throw new Error(
+          "No filing reader configured. Inspect this item and supply its classification or configure codexPath.",
+        );
+      const { items: answers, ...run } = await classify(
+        executable,
+        directory,
+        [{ units, items }],
+        "gpt-6.3-astra",
+        "high",
+      );
+      runs.push(run);
+      for (const answer of answers) {
+        const item = items.find((i) => i.id === answer.id);
+        if (item) await accept(answer, item);
+      }
+    } catch (error) {
+      for (const item of items) defer(item.id, error);
+    }
+  }
+  return { choices, pending, runs };
 }

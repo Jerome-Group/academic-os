@@ -388,19 +388,13 @@ function restoreSource(
     snapshot.lifecycle === undefined
       ? undefined
       : parseTaskLifecycleState(snapshot.lifecycle);
-  const nativeGroups =
-    snapshot.nativeTiming.status === "observed"
-      ? snapshot.nativeTiming.tasks.map((item) => [
-          item.identity.canonical,
-          ...item.identity.aliases.map((alias) => alias.identity),
-        ])
-      : [];
+  if (snapshot.nativeTiming.status !== "unsupported")
+    refuse("native-timing-unavailable");
   const historicalGroups = (historicalState?.entries ?? [])
     .filter((entry) => sameTarget(entry, plan))
     .map(identities);
   let candidates = relatedIdentities(identity, [
     ...historicalGroups,
-    ...nativeGroups,
     ...state.entries.filter((entry) => sameTarget(entry, plan)).map(identities),
   ]);
   const byProvider = (entry: TaskLifecycleEntry): boolean =>
@@ -431,12 +425,10 @@ function restoreSource(
   );
   const originalIdentities = relatedIdentities(identity, [
     ...historicalGroups,
-    ...nativeGroups,
     [identity, ...identities(historicalEntry)],
   ]);
   candidates = relatedIdentities(identity, [
     ...historicalGroups,
-    ...nativeGroups,
     ...state.entries.filter((entry) => sameTarget(entry, plan)).map(identities),
     [identity, ...identities(historicalEntry), ...identities(currentEntry)],
   ]);
@@ -471,22 +463,6 @@ function restoreSource(
     throw new RestoreRefusal("unsupported-fields", unsupported);
   if ((task.due !== undefined && task.due !== "") || row?.doDate !== undefined)
     throw new RestoreRefusal("native-timing-unavailable", ["due"]);
-  if (
-    snapshot.nativeTiming.status === "observed" &&
-    snapshot.nativeTiming.tasks.some(
-      (item) =>
-        item.timing !== null &&
-        [
-          item.identity.canonical,
-          ...item.identity.aliases.map((alias) => alias.identity),
-        ].some((candidate) =>
-          candidates.some((original) =>
-            sameTaskProviderIdentity(original, candidate),
-          ),
-        ),
-    )
-  )
-    refuse("native-timing-unavailable");
   return {
     task: { ...task, title: task.title },
     ...(row === undefined ? {} : { row }),

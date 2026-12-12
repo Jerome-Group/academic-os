@@ -83,7 +83,11 @@ it("normal rebuilds remove deleted modules and tests and execute the current sou
 
   run({ cwd: installation, program: "npm", args: ["run", "build"] });
   assert.equal(await readFile(finderMetadata, "utf8"), "root Finder metadata");
-  const tests = run({ cwd: installation, program: "npm", args: ["test"] });
+  const tests = run({
+    cwd: installation,
+    program: process.execPath,
+    args: ["--test", "dist/test/**/*.test.js"],
+  });
   assert.match(tests.stdout, /current branch suite/u);
   assert.doesNotMatch(
     tests.stdout,

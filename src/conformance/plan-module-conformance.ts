@@ -127,6 +127,5 @@ function contextualRule(path: string): ContractRuleId {
   if (path.startsWith("20 Tutorials/")) return "MF-TUTORIALS-001";
   if (path.startsWith("30 Assessments/")) return "MF-ASSESSMENTS-001";
   if (path.startsWith("40 Projects and Labs/")) return "MF-WORKSPACES-001";
-  if (path.startsWith("90 Resources/")) return "MF-OPEN-001";
-  return "MF-IMPORTER-001";
+  return "MF-OPEN-001";
 }

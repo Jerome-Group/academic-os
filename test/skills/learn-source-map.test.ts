@@ -231,3 +231,42 @@ test(
     );
   },
 );
+
+test(
+  "the installed week reader lists titles, keeps answers private and refuses linked weeks",
+  onMac,
+  async (t) => {
+    const { run, cwd, reader } = await fixture(t);
+    const root = join(cwd, "AB1234");
+    const folder = join(root, "Media Gallery", "Week 2");
+    await mkdir(folder, { recursive: true });
+    const show = (week: string) => run(reader, [root, "--week", week]);
+    assert.deepEqual(JSON.parse((await show("2")).stdout).transcripts, []);
+    const name = "AB1234-2026-01-16-Final Review.txt";
+    await writeFile(join(folder, name), "Unrequested private answer");
+    const output = await show("2");
+    assert.equal(output.status, 0, output.stderr);
+    assert.deepEqual(JSON.parse(output.stdout), {
+      module: "AB1234",
+      outcome: "read",
+      week: 2,
+      folder: "Media Gallery/Week 2",
+      transcripts: [
+        {
+          path: "Media Gallery/Week 2/" + name,
+          date: "2026-01-16",
+          purpose: "Final Review",
+        },
+      ],
+    });
+    for (const value of ["14", "0", "../../2", "02", ""])
+      assert.equal((await show(value)).status, 1);
+    await symlink(folder, join(root, "Media Gallery", "Week 3"));
+    assert.equal((await show("3")).status, 1);
+    await symlink(
+      join(folder, name),
+      join(folder, "AB1234-2026-01-17-Lecture.txt"),
+    );
+    assert.equal((await show("2")).status, 1);
+  },
+);

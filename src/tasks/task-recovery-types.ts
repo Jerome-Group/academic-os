@@ -1,6 +1,11 @@
-import type { NativeTaskTimingObservation } from "./native-task-timing.js";
 import type { TaskLifecycleState } from "./task-lifecycle.js";
 import type { LiveTask, TaskRegister, TaskTargetIdentity } from "./types.js";
+
+export class ExpiredTaskSnapshot extends Error {
+  constructor() {
+    super("Task recovery snapshot has expired under the retention policy.");
+  }
+}
 
 export interface TaskRecoveryOperation {
   operationId: string;
@@ -24,7 +29,6 @@ export interface TaskRecoveryCapture {
   live: LiveTask[];
   reason: "refresh" | "before-operation" | "after-operation";
   operation?: TaskRecoveryOperation;
-  nativeTiming?: NativeTaskTimingObservation;
   lifecycle?: TaskLifecycleState;
   sources?: TaskRecoverySource[];
 }
@@ -33,14 +37,14 @@ export interface TaskRecoveryCoverage {
   planningTimeZone: "Asia/Singapore";
   provider: "complete-observation";
   register: "historical-local-state";
-  nativeTiming: "unavailable" | "observed";
+  nativeTiming: "unavailable";
 }
 
 export interface TaskRecoverySnapshot extends TaskRecoveryCapture {
   schemaVersion: 1;
   snapshotId: string;
   capturedAt: string;
-  nativeTiming: NativeTaskTimingObservation;
+  nativeTiming: { schemaVersion: 1; status: "unsupported"; reason: string };
   coverage: TaskRecoveryCoverage;
 }
 

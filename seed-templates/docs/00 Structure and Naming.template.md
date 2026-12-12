@@ -1,6 +1,6 @@
 # Structure and Naming
 
-Folder contract 10.
+Folder contract 11.
 
 Name the source, destination and intended change before writing. Bring unresolved choices
 about placement, overwrites or new categories to the Owner.
@@ -41,7 +41,8 @@ MODULE_CODE/
 ├── 90 Resources/
 │   └── 00 Unclassified/
 ├── .scratch/
-├── NTULearn/
+├── Media Gallery/
+│   └── Week N/ (N from 1 through 13, no leading zero)
 ├── AGENTS.md
 └── docs/
     ├── 00 Structure and Naming.md
@@ -61,22 +62,10 @@ MODULE_CODE/
 | `70 Learning/` | The Teaching workspace: one directory per activity area, each holding its `records/` beside one folder per unit, tutorial, topic or paper. `docs/20 Teaching Procedure.md` § Activity targets names each area's target. |
 | `90 Resources/` | Reference material that is not teaching material; `00 Unclassified/` holds what has no declared category. |
 | `.scratch/` | Disposable working files, including build output and runtime dependencies. Nothing durable lives here. |
-| `NTULearn/` | The importer's mirror — read-only, and the source curation copies out of. |
-| `docs/` | The five shared procedures. |
+| `Media Gallery/` | UTF-8 transcripts, grouped by teaching week. Each linked video lives in the private collection on this Mac. |
+| `docs/` | Shared procedures. |
 
-The four JSON controls each hold one payload. The Definition uses `schema_version: 2` and
-`contract_version: 9`. The Source Map's `units` array is in teaching order, with `unit`
-and `source` in each entry. Preserve unrelated values on edit. Validate as directed in
-`AGENTS.md`.
-
-**A mount artifact is not module content.** Finder leaves a `.DS_Store` in any folder it displays,
-and a folder given a custom icon holds a zero-byte `Icon\r` — inside an importer root as much as
-anywhere else. Neither the Owner nor an importer put one there, so no rule here reaches a dot-named
-file or a zero-byte `Icon\r`, no route sees one, and both are left exactly as they are: whatever
-wrote one writes it back, and an `Icon\r` is a rendered folder icon rather than debris, so deleting
-one takes the icon away with it. Only a file is ever a mount artifact — `.scratch/` is a dot-name
-this tree requires, and an `Icon\r` with bytes in it is content under a name the mount happens to
-use.
+For ordinary course work use the four JSON controls in `00 Module Admin`. Preserve unrelated values. Finder icons and metadata belong to the mount.
 
 ## What the Module Definition adds
 
@@ -93,7 +82,6 @@ classifying material.
   `30 Working/`, `40 Data/` and `50 Submissions/`; contents beneath them nest freely.
 - **Resource categories** — `90 Resources/` takes the additional categories the Definition names,
   each by its exact name.
-- **Importer roots** — `NTULearn` is universal; any sibling root is declared there too.
 
 A category the Definition has not enabled does not exist in this module. Enabling one is an Owner
 decision, recorded in the Definition with its evidence.
@@ -105,7 +93,7 @@ Resources is **curated**, and its name is built rather than carried over:
 
 - The module code first, then Title Case tokens separated by underscores.
 - Sequence numbers are two digits, read from the source's own numbering — never from a file's
-  position in a listing, and never from an importer directory's `NN ` prefix.
+  position in a listing, and never from a listing prefix.
 - Dates are `YYYY-MM-DD`, years are four digits, extensions are lowercase.
 - Qualifiers that earn their place: `Questions`, `Solutions`, `Annotated`, `Graded`, `Draft_01`.
   `Final` names the final examination, so a finished file carries no version suffix.
@@ -120,19 +108,13 @@ MODULE_CODE_Assignment_01_Draft_02.docx
 MODULE_CODE_Quiz_02_2026-09-14_Graded.pdf
 ```
 
-Curated-name rules exempt everything inside an importer root, `.scratch/`, an optional module-root
-`.agents/` for tool-owned local skills, a `build/`, `docs/` and `70 Learning/`, plus Module Admin controls and `AGENTS.md`. Importer names stay the importer's, and the
-Teaching workspace names by its own procedure.
-
-Directories use the exact spelling and case written above — in the tree, and in what the Definition
-adds. Declared tutorial group names and declared importer roots are the only directory names that
-come from a source instead of from this doc.
+Use the exact category names in the Definition. Name Teaching outputs under their own procedure. Gallery names use the Singapore session date and purpose, such as `MODULE_CODE-2026-08-10-Lecture.txt`. Use the instructional week from the offering and retain undated recordings privately.
 
 ## Placing a file
 
 Work this list in order and stop at the first line that answers.
 
-1. **It is already inside an importer root.** Leave it there; curation copies out.
+1. **Private course collection.** Leave originals there. File verified copies through the curation procedure.
 2. **A route owns it.** Curation, teaching and textbook outputs are placed by their procedures in
    `docs/` — follow the procedure rather than placing by hand.
 3. **The tree names its home.** Lecture material to `10 Learning Materials/10 Lecture Materials/`,
@@ -148,8 +130,7 @@ Work this list in order and stop at the first line that answers.
 
 ## Moving and renaming
 
-- **Importer roots never change.** Nothing inside one is renamed, moved or removed, and nothing new
-  is written into one.
+- Keep issued originals in the private collection. Use the filing procedure for academic copies.
 - **Registers change only through their procedures.** The Curation register is append-only history:
   a later event supersedes an earlier one and both lines stay. The Task register is current state,
   refreshed by its own pull.
@@ -173,4 +154,4 @@ present, in the run's report when not — naming the item and what was ambiguous
 - Material that wants a category the Module Definition has not enabled.
 - An arriving update whose placed copy has diverged from what was placed.
 - A name the rules above cannot build — no source numbering to read, no module code to lead with.
-- Any operation that would write inside an importer root.
+- Any change to a private source original.

@@ -1,9 +1,5 @@
 import { OperationalError } from "../operational-error.js";
-import type {
-  ServiceConfig,
-  TaskPlanningConfig,
-  TasksConfig,
-} from "./types.js";
+import type { ServiceConfig, TasksConfig } from "./types.js";
 
 export function resolveTasksConfig(
   config: Pick<ServiceConfig, "tasks">,
@@ -22,10 +18,4 @@ export function resolveTasksConfig(
     );
   }
   return { credentials: { scheduledRead, interactiveWrite } };
-}
-
-export function resolveTaskPlanningConfig(
-  config: Pick<ServiceConfig, "tasks">,
-): TaskPlanningConfig | undefined {
-  return config.tasks?.planning;
 }

@@ -10,8 +10,8 @@ import {
   type FileHandle,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { moduleDecisions } from "../conformance/validate-curation-register.js";
-import { readNoFollow } from "../mounted/read-safe-file.js";
+import { sha256 } from "../checksum.js";
+import { readNoFollow, independentFile } from "../mounted/read-safe-file.js";
 import {
   compileNativeRename,
   identity,
@@ -19,20 +19,6 @@ import {
   type FileIdentity,
 } from "../native-rename.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-
-const exchangePath = (register: string) =>
-  join(dirname(register), ".curation-exchange");
-const conflict = () =>
-  new Error(
-    "Curation Register changed. Retain both files and inspect .curation-exchange before retrying.",
-  );
-
-export async function assertSettled(register: string) {
-  if (await optionalLstat(exchangePath(register)))
-    throw new Error(
-      "Curation publication interrupted. Retry the same decision and inspect .curation-exchange on conflict.",
-    );
-}
 
 export async function withPublisher<T>(
   directory: string,
@@ -47,12 +33,7 @@ export async function withPublisher<T>(
 }
 
 async function ordinary(path: string) {
-  const info = await lstat(path, { bigint: true });
-  if (!info.isFile() || info.nlink !== 1n)
-    throw new Error(
-      "An academic copy or register must be an independent regular file.",
-    );
-  return identity(info);
+  return identity(await independentFile(path));
 }
 
 async function move(
@@ -119,105 +100,46 @@ export async function stageExclusive(
   }
 }
 
-async function clearCapture(
-  register: string,
+export async function replaceText(
+  binary: string,
+  path: string,
   before: string,
   after: string,
-  expected: FileIdentity,
 ) {
-  const path = exchangePath(register);
-  const old = await ordinary(path);
-  if (
-    old.ino !== expected.ino ||
-    old.dev !== expected.dev ||
-    (await readNoFollow(path)) !== before ||
-    (await readNoFollow(register)) !== after
-  )
-    throw conflict();
-  await unlink(path);
-}
-
-function appendedRow(before: string, after: string) {
-  const prefix = before && !before.endsWith("\n") ? `${before}\n` : before;
-  const extra = after.slice(prefix.length);
-  if (!after.startsWith(prefix) || !/^[^\n]+\n$/u.test(extra)) throw conflict();
-  return JSON.parse(extra);
-}
-
-export async function finishPrior(
-  register: string,
-  current: string,
-  input: {
-    edition: string;
-    evidence: string;
-    decision: string;
-    destination?: string | undefined;
-  },
-) {
-  const pending = exchangePath(register);
-  if (!(await optionalLstat(pending))) return false;
-  await ordinary(register);
-  const id = await ordinary(pending);
-  const before = await readNoFollow(pending);
-  moduleDecisions(before);
-  const row = appendedRow(before, current);
-  if (
-    row.source_id !== `ntulearn:edition:${input.edition}` ||
-    row.decision !== input.decision ||
-    row.evidence !== input.evidence ||
-    row.destination !== input.destination
-  )
-    throw conflict();
-  await clearCapture(register, before, current, id);
-  return true;
-}
-
-export async function appendIfUnchanged(
-  binary: string,
-  register: string,
-  before: string,
-  event: string,
-  place: () => Promise<void>,
-  confirm: () => Promise<void>,
-) {
-  const pending = exchangePath(register);
-  const original = await ordinary(register);
-  let after = `${before}${before && !before.endsWith("\n") ? "\n" : ""}${event}\n`;
-  moduleDecisions(after);
-  const prepared = await optionalLstat(pending);
-  if (prepared) {
-    const staged = await readNoFollow(pending);
-    moduleDecisions(staged);
-    const row = appendedRow(before, staged);
-    const desired = JSON.parse(event);
-    for (const field of ["source_id", "decision", "evidence", "destination"])
-      if (row[field] !== desired[field]) throw conflict();
-    after = staged;
-  }
-  await place();
-  if (!prepared) {
-    await stageExclusive(
-      binary,
-      pending,
-      (file) => file.writeFile(after, "utf8"),
-      async (path) => {
-        if ((await readNoFollow(path)) !== after)
-          throw new Error("Incomplete decision. Original register retained.");
-      },
+  const capture = join(dirname(path), `.swap-${sha256(basename(path))}`);
+  const conflict = () =>
+    new Error(
+      `Concurrent edit or incomplete exchange. Preserve ${basename(path)} and ${basename(capture)} and retry the recorded operation.`,
     );
-  }
-  const expected = await ordinary(pending);
-  try {
-    await confirm();
+  const original = await ordinary(path);
+  const current = await readNoFollow(path);
+  const pending = await optionalLstat(capture);
+  if (!pending && current === after) return;
+  if (current === before) {
+    if (!pending)
+      await stageExclusive(
+        binary,
+        capture,
+        (file) => file.writeFile(after, "utf8"),
+        async (temp) => {
+          if ((await readNoFollow(temp)) !== after) throw conflict();
+        },
+      );
+    const staged = await ordinary(capture);
     if (
-      (await readNoFollow(register)) !== before ||
-      (await readNoFollow(pending)) !== after
+      (await readNoFollow(path)) !== before ||
+      (await readNoFollow(capture)) !== after
     )
       throw conflict();
-  } catch (error) {
-    if (!prepared) await clearCapture(register, after, before, expected);
-    throw error;
-  }
-  await move(binary, pending, register, expected, original);
-  await clearCapture(register, before, after, original);
+    await move(binary, capture, path, staged, original);
+  } else if (current !== after || !pending) throw conflict();
+  const old = await ordinary(capture);
+  if (
+    (current === before &&
+      (old.dev !== original.dev || old.ino !== original.ino)) ||
+    (await readNoFollow(capture)) !== before ||
+    (await readNoFollow(path)) !== after
+  )
+    throw conflict();
+  await unlink(capture);
 }

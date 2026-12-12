@@ -3,7 +3,7 @@
   "features": {
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Checks CLI and Operations agreement on four Module records, exact action lookup, private configuration, scheduled coverage and recovery of edition decisions.",
+      "observation": "Verify private bindings, saved and scheduled editions, interrupted filing, Module links, offline course pages and weekly transcripts.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",
@@ -16,7 +16,7 @@
     },
     "folder-lifecycle": {
       "entryPoint": "bin/academic-os capabilities verify --workflow recovery --json",
-      "observation": "Checks additive seed and exact readback of four Module records, crash recovery, pinned refresh, synthetic Drive pagination and comparison across audits.",
+      "observation": "Read back four Module records, 13 physical week folders and five Research controls. Exercise seed recovery, pinned refresh, inventory and audit comparison.",
       "workflows": ["recovery"],
       "formalSkills": [
         "audit-observations",
@@ -35,17 +35,13 @@
     },
     "maintenance": {
       "entryPoint": "bin/academic-os capabilities verify --workflow maintenance --json",
-      "observation": "Rechecks local due work after clock changes and cache loss. Separate fixtures exercise repository admission and shelf recovery.",
+      "observation": "Check due work after cache loss, disconnected morning, explicit import opt-in and Shelf recovery.",
       "workflows": ["maintenance"],
-      "formalSkills": [
-        "morning-scheduling",
-        "repository-repair-admission",
-        "textbook-shelf-publication"
-      ]
+      "formalSkills": ["morning-scheduling", "textbook-shelf-publication"]
     },
     "services": {
       "entryPoint": "bin/academic-os capabilities verify --workflow services --json",
-      "observation": "Reports the Calendar, Tasks and Operations fixture journey. It checks proposed changes, provider-state readback, recovery and refusal of out-of-scope dispatch.",
+      "observation": "Check Calendar and Task refresh, recovery, consumer calls, provider readback and refusal outside scope.",
       "workflows": ["services"],
       "formalSkills": [
         "calendar-promotion",
@@ -56,7 +52,7 @@
     },
     "teaching": {
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
-      "observation": "Reports both the Teaching fixtures and cheatsheet journey. They inspect source digests, refusal of conflicting manifests and exact JSON bytes in the compiled release package.",
+      "observation": "Read teaching sources and weekly transcript paths. Inspect source digests and require an exact cheatsheet manifest and release package.",
       "workflows": ["teaching"],
       "formalSkills": [
         "cheatsheet-review",

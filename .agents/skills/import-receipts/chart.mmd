@@ -1,42 +1,36 @@
 ---
-title: "NTULearn scheduled site coverage"
+title: "NTULearn receipt admission"
 ---
 stateDiagram-v2
-  s0: Awaiting configured import root
-  s1: Invalid or changing evidence
-  s2: Unverified legacy receipt
-  s3: Receipt missing
-  s4: Completion outside current run
-  s5: Importer failed
-  s6: Importer completed partially
-  s7: Site refused
-  s8: Importer still running
-  s9: Verified scheduled completion
-  s10: Invalid or changing evidence reported
-  s11: Unverified legacy receipt reported
-  s12: Receipt missing reported
-  s13: Missed scheduled coverage reported
-  s14: Importer failed reported
-  s15: Importer completed partially reported
-  s16: Site refused reported
-  s17: Importer still running reported
-  s18: Current completed receipt reported
+  s0: Check configured import
+  s1: Morning filing skipped
+  s2: Importer failed
+  s3: Invalid or changed evidence
+  s4: Legacy receipt unverified
+  s5: Receipt missing
+  s6: Partial evidence held
+  s7: Manual verified subset admitted
+  s8: Site refused
+  s9: Importer still running
+  s10: Manual completion admitted
+  s11: Scheduled completion admitted
+  s12: Scheduled coverage held
+  s13: Scheduled coverage missed
+  s14: Scheduled coverage pending
+  s15: Schedule unavailable
   [*] --> s0
-  s0 --> s1: read configured producer evidence
-  s0 --> s2: read configured producer evidence
-  s0 --> s3: read configured producer evidence
-  s0 --> s4: read configured producer evidence
-  s0 --> s5: read configured producer evidence
-  s0 --> s6: read configured producer evidence
-  s0 --> s7: read configured producer evidence
-  s0 --> s8: read configured producer evidence
-  s0 --> s9: read configured producer evidence
-  s1 --> s10: check attempt and coverage
-  s2 --> s11: check attempt and coverage
-  s3 --> s12: check attempt and coverage
-  s4 --> s13: check attempt and coverage
-  s5 --> s14: check attempt and coverage
-  s6 --> s15: check attempt and coverage
-  s7 --> s16: check attempt and coverage
-  s8 --> s17: check attempt and coverage
-  s9 --> s18: check attempt and coverage
+  s0 --> s1: leave morning filing disconnected
+  s0 --> s10: check receipt and configured schedule
+  s0 --> s2: check receipt and configured schedule
+  s0 --> s3: check receipt and configured schedule or reject future timestamps
+  s0 --> s4: check receipt and configured schedule
+  s0 --> s5: check receipt and configured schedule
+  s0 --> s6: check receipt and configured schedule
+  s0 --> s7: check receipt and configured schedule
+  s0 --> s8: check receipt and configured schedule
+  s0 --> s9: check receipt and configured schedule
+  s0 --> s12: check receipt and configured schedule
+  s0 --> s13: check receipt and configured schedule
+  s0 --> s14: check receipt and configured schedule
+  s0 --> s11: check receipt and configured schedule
+  s0 --> s15: check receipt and configured schedule

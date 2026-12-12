@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 
-import { readControlDocument } from "../control-document.js";
+import { readStrictJson } from "../../controls/strict-json.js";
 import { researchEnforcementForRule } from "../research-rule-enforcement.js";
 import type { ResearchFinding } from "../research-types.js";
 import { isRecord, nonEmptyString } from "../value-shape.js";
@@ -18,8 +18,10 @@ export function readRegister(
   if (source === undefined) {
     return { problems: [`No readable control exists at ${path}.`] };
   }
-  const parsed = readControlDocument(source);
-  if ("problems" in parsed) return parsed;
+  const parsed = readStrictJson(Buffer.from(source), path);
+  if (parsed.kind === "invalid") {
+    return { problems: parsed.diagnostics.map(({ message }) => message) };
+  }
   if (!isRecord(parsed.value)) {
     return { problems: [`${path} root is not a mapping.`] };
   }

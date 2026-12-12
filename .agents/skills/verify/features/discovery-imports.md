@@ -2,7 +2,7 @@
 
 Use `--help` and `capabilities index --json` to find action usage, effects, and mapped tests.
 Look up `config validate`, `module inspect`,
-`offering readiness`, `imports status`, `imports curate` and `imports preflight`.
+`offering readiness`, `imports status`, `imports file` and `imports preflight`.
 
 ## Drive
 
@@ -40,13 +40,17 @@ Reuse earlier evidence only with matching source, selection, assertions, and pla
 
 Configuration validation checks shape. Follow the owning action for containment,
 cohort consistency, and credentials. Import receipts record producer observations.
-Set the two NTULearn configuration paths in synthetic state.
-Preflight checks declared roots and project identity without calling the producer.
-Compare site outcomes with status, readiness and morning. An explicitly
-excluded Module has no import action. Removing its route from the schedule
-must make the evidence unobserved. For an opt-in offline
-replay with a separate release, follow [the paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
-For [source curation](../../source-curation/SKILL.md), run the copy interruption
-and retry through the CLI. Compare academic files and register length before
-and after losing local state. Confirm Research remains read-only.
-Live authentication, upstream completeness and Task freshness need separate evidence.
+Use an isolated private library and course-ID bindings. Check preflight,
+manual filing without a schedule and the [paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
+A disconnected morning must leave staged and interrupted filing alone.
+After deliberate opt-in, a stale schedule must withhold work. Compare the
+manual and scheduled files, map links, changed notice and stable repeat.
+
+For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.
+Remove the copy, links and local index. Verify recovery without duplicate
+decisions. Test a revised item, a split site, a protected answer, a personal
+edit, a local figure link and a retained attachment. Open the course page and
+check the files, transcript paths and local originals. Verify that edited
+pages and transcripts survive a retry. Research stays read-only. Confirm
+original and equivalent citations. Live access and playback need separate
+evidence.

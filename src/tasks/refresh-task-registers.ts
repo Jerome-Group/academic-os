@@ -5,7 +5,11 @@ import { mergeLiveTasks } from "./merge-live-tasks.js";
 import { provisionedList } from "./provisioned-list.js";
 import { taskExecutionSnapshot } from "./task-execution-plan.js";
 import { taskFailure } from "./task-failure.js";
-import type { TaskRecoveryStore } from "./task-recovery-types.js";
+import { hasCode } from "./task-recovery-files.js";
+import {
+  ExpiredTaskSnapshot,
+  type TaskRecoveryStore,
+} from "./task-recovery-types.js";
 import { taskRegisterGeneration } from "./task-refresh-receipt.js";
 import type {
   ConfiguredModuleIdentity,
@@ -49,9 +53,6 @@ export function moduleTaskRegisterTarget({
   };
 }
 
-// Pull-only: a refresh reads the live list and rewrites the register, and has no authority to
-// write to Google at all. A failed target reports stale beside the other active targets,
-// so one unreachable list never stops the rest of the active set catching up.
 export async function refreshTaskRegisters(input: {
   targets: TaskRefreshTarget[];
   reader: TaskRefreshReader;
@@ -111,6 +112,50 @@ export async function refreshTaskTarget(
   return (await refreshTaskTargetSnapshot(target, reader)).report;
 }
 
+async function ensureRecovery(
+  target: TaskRegisterTarget,
+  recovery: TaskRecoveryStore,
+  register: TaskRegister,
+  listId: string,
+  live: LiveTask[],
+  providerSnapshot: string,
+  changed: boolean,
+) {
+  const previous = changed ? undefined : await target.receiptStore?.read();
+  if (
+    previous?.freshness === "fresh" &&
+    previous.recoveryId &&
+    previous.listId === listId &&
+    isDeepStrictEqual(previous.target, target.identity) &&
+    previous.configBinding === target.configBinding &&
+    previous.providerSnapshot === providerSnapshot &&
+    previous.generation === taskRegisterGeneration(register)
+  ) {
+    try {
+      const saved = await recovery.read(previous.recoveryId);
+      if (
+        saved.reason === "refresh" &&
+        saved.listId === listId &&
+        isDeepStrictEqual(saved.target, target.identity) &&
+        taskExecutionSnapshot(saved.live) === providerSnapshot
+      )
+        return saved.snapshotId;
+    } catch (error) {
+      if (!(error instanceof ExpiredTaskSnapshot) && !hasCode(error, "ENOENT"))
+        throw error;
+    }
+  }
+  return (
+    await recovery.capture({
+      target: target.identity,
+      listId,
+      register,
+      live,
+      reason: "refresh",
+    })
+  ).snapshotId;
+}
+
 export async function refreshTaskTargetSnapshot(
   target: TaskRegisterTarget,
   reader: TaskRefreshReader,
@@ -123,15 +168,20 @@ export async function refreshTaskTargetSnapshot(
     const live = await observeLiveTaskList(reader, bound.listId);
     observedAt = new Date().toISOString();
     const providerSnapshot = taskExecutionSnapshot(live);
-    await target.recoveryStore?.capture({
-      target: target.identity,
-      listId: bound.listId,
-      register: bound.register,
-      live,
-      reason: "refresh",
-    });
     const merged = mergeLiveTasks(bound.register, live);
-    await target.registerStore.write(merged.register);
+    const changed = !isDeepStrictEqual(merged.register, bound.register);
+    const recoveryId = target.recoveryStore
+      ? await ensureRecovery(
+          target,
+          target.recoveryStore,
+          bound.register,
+          bound.listId,
+          live,
+          providerSnapshot,
+          changed,
+        )
+      : undefined;
+    if (changed) await target.registerStore.write(merged.register);
     const readback = structuredClone(await target.registerStore.read());
     if (readback !== undefined) register = readback;
     if (readback === undefined || !isDeepStrictEqual(readback, merged.register))
@@ -157,6 +207,7 @@ export async function refreshTaskTargetSnapshot(
         listId: bound.listId,
         observedAt,
         freshness: "fresh",
+        ...(recoveryId ? { recoveryId } : {}),
         generation,
         providerSnapshot,
         ...(target.configBinding === undefined

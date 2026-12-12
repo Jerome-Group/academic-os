@@ -62,8 +62,8 @@ Multivariable calculus.
 
 function definitionFixture() {
   return {
-    schema_version: 2,
-    contract_version: 9,
+    schema_version: 3,
+    contract_version: 10,
     module: { code: "MH2100", title: "Calculus III" },
     offering: { academic_year: "2026-2027", semester: 1, status: "active" },
     structure: {
@@ -76,11 +76,6 @@ function definitionFixture() {
       projects: { enabled: false },
       labs: { enabled: false },
       resource_categories: [],
-    },
-    sources: {
-      ntulearn: [
-        { role: "primary", destination: "NTULearn", evidence: ["course-site"] },
-      ],
     },
     evidence: {
       "assessment-profile": {
@@ -137,17 +132,6 @@ export function contextualModuleDefinition(source?: string): string {
         labs: { enabled: true, evidence: offeringEvidence },
         resource_categories: [
           { name: "10 Formula Sheets", evidence: offeringEvidence },
-        ],
-      },
-      sources: {
-        ...definition.sources,
-        ntulearn: [
-          ...definition.sources.ntulearn,
-          {
-            role: "tutorials",
-            destination: "NTULearn_Tutorial",
-            evidence: offeringEvidence,
-          },
         ],
       },
     }),

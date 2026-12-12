@@ -31,7 +31,6 @@ const contextualPaths = [
   "40 Projects and Labs/20 Labs/40 Data",
   "40 Projects and Labs/20 Labs/50 Submissions",
   "90 Resources/10 Formula Sheets",
-  "NTULearn_Tutorial",
 ] as const;
 
 function inventory(paths: readonly string[]): Inventory {
@@ -92,7 +91,6 @@ describe("auditModule context-derived structure", () => {
       "MF-TUTORIALS-001",
       "MF-WORKSPACES-001",
       "MF-OPEN-001",
-      "MF-IMPORTER-001",
     );
   });
 
@@ -139,7 +137,7 @@ describe("auditModule context-derived structure", () => {
     );
   });
 
-  it("rejects disabled fixed categories and requests decisions for undeclared opaque names", () => {
+  it("rejects disabled categories and undeclared groups", () => {
     const controls = validModuleControls();
     controls.definition = flatModuleDefinition;
     const entries = universalInventory().entries;
@@ -149,14 +147,7 @@ describe("auditModule context-derived structure", () => {
         "30 Assessments/10 Quizzes",
         "40 Projects and Labs/10 Projects",
         "90 Resources/10 Formula Sheets",
-        "NTULearn_Tutorial",
       ]).entries,
-      {
-        path: "NTULearn_Assessments",
-        kind: "file",
-        size: 0,
-        modifiedAt: "2026-08-11T00:00:00.000Z",
-      },
     );
 
     const result = auditModule(
@@ -169,7 +160,7 @@ describe("auditModule context-derived structure", () => {
       testModuleContract,
     );
 
-    assert.equal(result.outcome, "requires-decision");
+    assert.equal(result.outcome, "deviation");
     assert.deepEqual(
       result.findings
         .filter(({ status }) => status !== "pass")
@@ -179,8 +170,6 @@ describe("auditModule context-derived structure", () => {
         ["40 Projects and Labs/10 Projects", "fail"],
         ["20 Tutorials/Provider Group A", "fail"],
         ["90 Resources/10 Formula Sheets", "fail"],
-        ["NTULearn_Tutorial", "requires-decision"],
-        ["NTULearn_Assessments", "requires-decision"],
       ],
     );
   });

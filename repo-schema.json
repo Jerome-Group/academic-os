@@ -326,7 +326,7 @@
         ],
         "test/conformance/plan-research-project-conformance.test.ts": [
           "accepts the complete projected URECA seed through every applicable rule",
-          "does not admit a v4 binding stored under selected legacy authority"
+          "keeps even a bound site outside the project"
         ]
       }
     },
@@ -358,8 +358,8 @@
           "rejects mismatched attempts manifest digests unsafe paths and legacy evidence"
         ],
         "test/cli/imports-preflight-cli.test.ts": [
-          "checks active research by project identity alongside an explicitly configured past Module",
-          "keeps undeclared and unconfigured roots visible and rejects overlapping routes"
+          "binds manual archives and active research independently and never enrolls archives",
+          "detects replaced site identities and overlapping collections before writing"
         ],
         "test/imports/schedule.test.ts": [
           "uses the scheduled start for grace missed interrupted and catch-up outcomes",
@@ -406,6 +406,10 @@
           "restores the previous bytes and job after replacement bootstrap fails",
           "restores the prior plist without bootstrapping over an unconfirmed replacement",
           "restarts the previous job when replacement cannot be written"
+        ],
+        "test/launchd/state-refresh-launchd.test.ts": [
+          "runs both pull commands, saves freshness, and stays quiet on healthy repeated runs",
+          "isolates failures and notifies only failure/recovery transitions"
         ]
       }
     },
@@ -630,50 +634,6 @@
         ]
       }
     },
-    "repository-repair-admission": {
-      "journey": ".agents/skills/verify/features/maintenance.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "maintenance",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/repository-repair-admission/SKILL.md",
-        "bindings": ".agents/skills/repository-repair-admission/coverage.json",
-        "model": ".agents/skills/repository-repair-admission/RepositoryRepairAdmission.tla",
-        "config": ".agents/skills/repository-repair-admission/normal.cfg",
-        "chart": ".agents/skills/repository-repair-admission/chart.mmd",
-        "controls": [
-          ".agents/skills/repository-repair-admission/detached-repair.cfg",
-          ".agents/skills/repository-repair-admission/interrupted-repair.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/repository-repair-admission/detached-repair.cfg": "DetachedBaselineNeverRepairs",
-          ".agents/skills/repository-repair-admission/interrupted-repair.cfg": "InterruptedBaselineNeverRepairs"
-        }
-      },
-      "protected_runtime": {
-        "test/routine/repository-repair-checkout.test.ts": [
-          "production snapshot admits exact clean detached baseline and main, refuses dirty, stale and mutable non-main",
-          "detached baseline refuses a previous mutable publication resume and preserves its state"
-        ],
-        "test/routine/repository-repair-protected-merge.test.ts": [
-          "strict native local status admits only success on the current head",
-          "protected squash with no hosted contexts observes exact head and base without status APIs",
-          "policy drift, exact base drift, remote head drift and unresolved conversations withhold merge"
-        ],
-        "test/routine/repository-repair.test.ts": [
-          "an interrupted Full child blocks repair despite a complete failure report and outer exit 1",
-          "scope restrictions and exact sandbox argv preserve critical boundaries",
-          "interrupted baseline stays private and a completed retry can repair",
-          "scheduled repair requires current local proof even with no hosted contexts",
-          "scheduled repair refuses a hosted rule change during the local proof"
-        ]
-      }
-    },
     "research-import-binding": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
       "behavior": [
@@ -692,26 +652,30 @@
         "chart": ".agents/skills/research-import-binding/chart.mmd",
         "controls": [
           ".agents/skills/research-import-binding/ignore-binding.cfg",
-          ".agents/skills/research-import-binding/ignore-kind.cfg"
+          ".agents/skills/research-import-binding/ignore-closing-kind.cfg",
+          ".agents/skills/research-import-binding/ignore-closing-digest.cfg"
         ],
         "control_expectations": {
-          ".agents/skills/research-import-binding/ignore-binding.cfg": "MirrorRequiresBinding",
-          ".agents/skills/research-import-binding/ignore-kind.cfg": "MirrorRequiresDirectory"
+          ".agents/skills/research-import-binding/ignore-binding.cfg": "RoutedCourseMatchesDefinition",
+          ".agents/skills/research-import-binding/ignore-closing-kind.cfg": "ReturnedControlsRequireStableAuthority",
+          ".agents/skills/research-import-binding/ignore-closing-digest.cfg": "ReturnedControlsRequireStableAuthority"
         }
       },
       "protected_runtime": {
         "test/conformance/validate-research-project-definition.test.ts": [
-          "requires v4 before binding an importer to a retained v3 project",
-          "validates selected authority and retains all v3 YAML representations"
+          "rejects outdated JSON versions",
+          "rejects malformed or open importer declarations",
+          "rejects YAML and duplicate JSON keys"
         ],
         "test/conformance/plan-research-project-conformance.test.ts": [
-          "does not admit a v4 binding stored under selected legacy authority"
+          "keeps even a bound site outside the project"
         ],
         "test/cli/research-project-cli.test.ts": [
-          "selects JSON at Definition cutover and audits mixed names until retirement"
+          "seeds v4 ureca without creating a duplicate course directory",
+          "flags a present mirror without a binding and preserves imported bytes"
         ],
         "test/mounted/research-project-authority.test.ts": [
-          "refuses a changed Research Definition kind or digest after reading controls"
+          "refuses a missing, redirected or changed Research Definition after reading controls"
         ]
       }
     },
@@ -745,7 +709,7 @@
         ],
         "test/seed/create-research-project-seed-plan.test.ts": [
           "binds only explicit policy v2 while preserving legacy plan identity",
-          "preserves v3 seed operations from a47d12e0 outside the revised guidance"
+          "builds a deterministic URECA plan without module or NTULearn structure"
         ],
         "test/cli/research-project-cli.test.ts": [
           "loads an approved initial manifest only for an explicit research project",
@@ -807,16 +771,23 @@
         }
       },
       "protected_runtime": {
-        "test/cli/imports-curate-cli.test.ts": [
-          "resumes after exclusive placement and commits one decision across SQLite loss",
-          "refuses occupied unsafe stale or unrelated placements without touching originals",
-          "reuses one verified academic copy while preserving the second source identity",
-          "matches independent Research evidence without changing reading or project status",
-          "does not repeat a source-only decision on a warm read or rebuild",
-          "protects the register from a short stage and recovers both sides of an interrupted exchange",
-          "requires an unambiguous site, standing decision and exact content for unsited history",
-          "shows competing copy paths instead of silently choosing a matching digest",
-          "retains a concurrent register edit across exchange and blocks further writes"
+        "test/cli/imports-file-cli.test.ts": [
+          "leaves staged and interrupted work untouched until manual filing, then recovers missing links and copies",
+          "opens a static module index without contacting the provider and preserves local edits",
+          "delivers the same bytes and links through an isolated connected morning and a deliberate manual pull",
+          "keeps revised bytes, reordered sources, split identities and edited student copies distinct",
+          "restores a de-listed copy and links from the prior decision without adopting replacement bytes",
+          "uses only admitted partial material on manual runs and isolates failed sites and conflicting files",
+          "promotes a verified retained attachment without borrowing the latest producer attempt",
+          "surfaces a late deadline change and withholds a relabelled answer despite identical bytes",
+          "keeps unresolved material retryable when the configured reader is unavailable",
+          "resumes an interrupted register exchange without overwriting an intervening Module edit",
+          "repairs local figure links while preserving the instructor's markdown and the original page digest",
+          "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress"
+        ],
+        "test/curation/gallery.test.ts": [
+          "gallery previews, files and corrects recordings with stable names and resolvable links",
+          "gallery rejects unsafe source and destination paths while continuing other recordings"
         ]
       }
     },
@@ -847,7 +818,11 @@
         ],
         "test/operations/configured-direct-task-recovery.test.ts": [
           "configured direct Task writes retain the preimage before sending",
-          "configured direct Task writes fail closed when preimage capture fails"
+          "configured direct Task writes fail closed when preimage capture fails",
+          "configured direct completion patches the exact task and publishes it fresh"
+        ],
+        "test/cli/tasks-apply-plan-cli.test.ts": [
+          "Module plans refuse first completion sends and reconcile a matching historic send"
         ],
         "test/cli/tasks-recovery-cli.test.ts": [
           "compiled recovery captures pre-edit history, survives source deletion and recreates exactly once with new IDs and completion state",
@@ -860,13 +835,14 @@
         ],
         "test/cli/tasks-refresh-cli.test.ts": [
           "reuses only an exact verified pull and never publishes changed state without recovery",
-          "recreates a missing pull snapshot, checks changed journals and rejects damaged recovery evidence"
+          "checks journals and historical evidence before accepting changes after a quiet pull"
         ],
         "test/tasks/task-operation-journal-file.test.ts": [
-          "one unrelated journal change triggers one history scan even when the snapshot is unchanged"
+          "refuses a racing history scan and preserves an unchanged snapshot after an unrelated journal change"
         ],
         "test/tasks/file-task-recovery-store.test.ts": [
-          "a refresh hint expires and never substitutes for an operation preimage",
+          "a refresh snapshot expires and never substitutes for an operation preimage",
+          "skips unchanged backup and register writes while refreshing receipts and catching intervening edits",
           "validates checksums and rejects unsafe files without pruning or repairing them"
         ]
       }

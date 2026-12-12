@@ -1,48 +1,83 @@
 ------------------------- MODULE EditionPlacement -------------------------
 EXTENDS Naturals
 CONSTANT IgnoreRegister
-VARIABLES phase, copy, lines, side
-vars == <<phase, copy, lines, side>>
+VARIABLES phase, plan, copy, map, lines, swap, edited
+vars == <<phase, plan, copy, map, lines, swap, edited>>
 
-Init == /\ phase = "Check" /\ copy \in {"empty", "foreign"}
-        /\ lines = 0 /\ side = "absent"
+Init == /\ phase = "Check" /\ plan = 0
+        /\ copy = "empty"
+        /\ map = FALSE /\ lines = 0 /\ swap = "none" /\ edited = FALSE
 
-Check == /\ phase = "Check"
-         /\ phase' = CASE side = "captured" -> "Compare"
-                        [] side = "conflict" -> "Held"
-                        [] lines > 0 /\ ~IgnoreRegister -> "Done"
-                        [] OTHER -> "Place"
-         /\ UNCHANGED <<copy, lines, side>>
+ReadPlan == /\ phase = "Check"
+            /\ phase' = CASE plan > 0 -> "Validate"
+                           [] lines > 0 /\ ~IgnoreRegister -> "Done"
+                           [] OTHER -> "Checkpoint"
+            /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
 
-Place == /\ phase = "Place"
-         /\ IF copy = "foreign" THEN /\ phase' = "Held" /\ UNCHANGED copy
-                ELSE /\ phase' = "Stage" /\ copy' = "matching"
-         /\ UNCHANGED <<lines, side>>
+Checkpoint == /\ phase = "Checkpoint" /\ lines < 2
+              /\ plan' = lines + 1 /\ phase' = "Validate"
+              /\ UNCHANGED <<copy, map, lines, swap, edited>>
 
-Stage == /\ phase = "Stage"
-         /\ IF side = "prepared"
-            THEN /\ phase' = "Recheck" /\ UNCHANGED side
-            ELSE \/ /\ phase' = "Recheck" /\ side' = "prepared"
-                 \/ /\ phase' = "Held" /\ UNCHANGED side
-         /\ UNCHANGED <<lines, copy>>
+Validate == /\ phase = "Validate"
+            /\ phase' = IF edited THEN "Held" ELSE "VerifyCopy"
+            /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
 
-Readback == /\ phase = "Recheck" /\ side = "prepared"
-            /\ phase' \in {"Exchange", "Held"}
-            /\ UNCHANGED <<copy, lines, side>>
+VerifyCopy == /\ phase = "VerifyCopy"
+              /\ \/ /\ copy = "foreign" /\ phase' = "Held" /\ UNCHANGED copy
+                 \/ /\ copy = "empty" /\ phase' = "Held" /\ copy' = "foreign"
+                 \/ /\ copy # "foreign" /\ phase' = "ConfirmTarget" /\ copy' = "matching"
+              /\ UNCHANGED <<plan, map, lines, swap, edited>>
 
-Exchange == /\ phase = "Exchange" /\ lines < 2
-            /\ lines' = lines + 1 /\ phase' = "Compare"
-            /\ side' \in {"captured", "conflict"} /\ UNCHANGED copy
+ConfirmTarget == /\ phase = "ConfirmTarget" /\ phase' = "Map"
+                 /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
 
-Compare == /\ phase = "Compare"
-           /\ IF side = "captured" THEN /\ phase' = "Done" /\ side' = "absent"
-                 ELSE /\ phase' = "Held" /\ UNCHANGED side
-           /\ UNCHANGED <<copy, lines>>
+StageMap == /\ phase = "Map" /\ ~map /\ swap = "none"
+            /\ swap' = "mapPrepared"
+            /\ UNCHANGED <<phase, plan, copy, map, lines, edited>>
+
+ExchangeMap == /\ phase = "Map" /\ swap = "mapPrepared" /\ ~map
+               /\ map' = TRUE /\ swap' = "mapCaptured"
+               /\ UNCHANGED <<phase, plan, copy, lines, edited>>
+
+VerifyMap == /\ phase = "Map" /\ map
+             /\ phase' = "Register"
+             /\ swap' = IF swap = "mapCaptured" THEN "none" ELSE swap
+             /\ UNCHANGED <<plan, copy, map, lines, edited>>
+
+StageRegister == /\ phase = "Register" /\ lines < plan /\ swap = "none"
+                 /\ swap' = "registerPrepared"
+                 /\ UNCHANGED <<phase, plan, copy, map, lines, edited>>
+
+ExchangeRegister == /\ phase = "Register" /\ lines < plan /\ swap = "registerPrepared"
+                    /\ lines' = plan /\ swap' = "registerCaptured"
+                    /\ UNCHANGED <<phase, plan, copy, map, edited>>
+
+VerifyRegister == /\ phase = "Register" /\ lines = plan
+                  /\ phase' = "ClearCheckpoint" /\ swap' = "none"
+                  /\ UNCHANGED <<plan, copy, map, lines, edited>>
+
+ClearCheckpoint == /\ phase = "ClearCheckpoint" /\ plan' = 0 /\ phase' = "Done"
+                   /\ UNCHANGED <<copy, map, lines, swap, edited>>
 
 Restart == /\ phase # "Check" /\ phase' = "Check"
-           /\ UNCHANGED <<copy, lines, side>>
+           /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
 
-Next == Check \/ Place \/ Stage \/ Readback \/ Exchange \/ Compare \/ Restart
-OneDecisionPerEdition == /\ lines <= 1 /\ (lines > 0 => copy = "matching")
-                         /\ (phase = "Done" => lines = 1 /\ side = "absent")
+EditMap == /\ phase = "Check" /\ plan > lines /\ map /\ ~edited
+           /\ edited' = TRUE /\ UNCHANGED <<phase, plan, copy, map, lines, swap>>
+
+RestoreMap == /\ phase = "Held" /\ edited
+               /\ edited' = FALSE /\ phase' = "Check"
+               /\ UNCHANGED <<plan, copy, map, lines, swap>>
+
+Done == /\ phase = "Done" /\ UNCHANGED vars
+
+Next == ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
+        \/ StageMap \/ ExchangeMap \/ VerifyMap
+        \/ StageRegister \/ ExchangeRegister \/ VerifyRegister \/ ClearCheckpoint
+        \/ Restart \/ EditMap \/ RestoreMap \/ Done
+
+OneDecisionPerEdition == /\ lines <= 1
+                         /\ (lines > 0 => copy = "matching" /\ map)
+                         /\ (phase = "Done" => lines = 1 /\ plan = 0 /\ swap = "none")
+                         /\ (edited => plan > lines /\ map)
 =============================================================================

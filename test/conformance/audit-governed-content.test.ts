@@ -10,10 +10,7 @@ import {
 } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
-import {
-  recordBehaviorEvidence,
-  recordFindingEvidence,
-} from "../support/rule-evidence.js";
+import { recordFindingEvidence } from "../support/rule-evidence.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 
 const modifiedAt = "2026-08-11T00:00:00.000Z";
@@ -78,7 +75,7 @@ describe("auditModule governed content", () => {
   it("refuses YAML as a Module Definition", () => {
     const result = audit(
       inventory(),
-      "schema_version: 2\ncontract_version: 9\n",
+      "schema_version: 3\ncontract_version: 10\n",
     );
     assert.ok(
       result.findings.some(
@@ -91,7 +88,7 @@ describe("auditModule governed content", () => {
   it("returns Definition findings for duplicate JSON fields", () => {
     const result = audit(
       inventory(),
-      '{"schema_version":2,"contract_version":9,"contract_version":8}',
+      '{"schema_version":3,"contract_version":10,"contract_version":8}',
     );
     assert.ok(
       result.findings.some(
@@ -107,12 +104,6 @@ describe("auditModule governed content", () => {
     const definition = editModuleDefinition(
       (value) => ({
         ...value,
-        sources: {
-          ntulearn: value.sources.ntulearn.map((root) => ({
-            ...root,
-            evidence: ["__proto__"],
-          })),
-        },
         structure: {
           ...value.structure,
           projects: { enabled: true, evidence: ["__proto__"] },
@@ -179,7 +170,6 @@ describe("auditModule governed content", () => {
       "40 Projects and Labs/10 Projects",
       "40 Projects and Labs/20 Labs",
       "90 Resources/10 Formula Sheets",
-      "NTULearn_Tutorial",
     ]) {
       add(target, path);
     }
@@ -202,8 +192,6 @@ describe("auditModule governed content", () => {
       "70 Learning/Anything/Nested",
       "docs/notes/decisions",
       ".scratch/arbitrary/work",
-      "NTULearn/Week 01/(provider copy).PDF",
-      "NTULearn_Tutorial/Group A/odd_NAME.PDF",
     ]) {
       add(target, path, path.endsWith(".PDF") ? "file" : "directory");
     }
@@ -299,7 +287,7 @@ describe("auditModule governed content", () => {
     assert.deepEqual(findings, []);
   });
 
-  it("checks curated filenames only in governed academic homes [MF-NAMING-002] [MF-NAMING-003]", () => {
+  it("checks curated filenames only in governed academic homes [MF-NAMING-002]", () => {
     const target = inventory();
     for (const path of [
       "10 Learning Materials/10 Lecture Materials/MH2100_Lecture_03_Graph_Theory.pdf",
@@ -313,7 +301,6 @@ describe("auditModule governed content", () => {
       "30 Assessments/40 Finals/MH2100_Final_2026.PDF",
       "90 Resources/00 Unclassified/MH2100_01.pdf",
       "10 Learning Materials/30 Personal Notes/MH2100_Note_ABC.pdf",
-      "NTULearn/lecture_1.PDF",
       ".scratch/notes.tmp",
       "docs/reference.pdf",
       "70 Learning/free-form.pdf",
@@ -341,6 +328,8 @@ describe("auditModule governed content", () => {
     const target = inventory();
     const valid = [
       "20 Tutorials/MH2100_Tutorial_01_TA_Annotated.pdf",
+      "20 Tutorials/MH2100_Tutorial_01_University_Copy.pdf",
+      "40 Projects and Labs/MH2100_Copyright_Notice.pdf",
       "20 Tutorials/MH2100_Career_LinkedIn_NTU.pdf",
       "30 Assessments/30 Midterms/MH2100_Test_2025-2026_Practice_1.pdf",
       "10 Learning Materials/30 Personal Notes/support/aid/history/raw source.TEX",
@@ -386,47 +375,6 @@ describe("auditModule governed content", () => {
     );
   });
 
-  it("preserves declared importer descendants and classifies undeclared roots [MF-CURATION-002] [MF-IMPORTER-001]", () => {
-    const target = inventory();
-    const definition = editModuleDefinition(
-      (value) => ({
-        ...value,
-        sources: {
-          ntulearn: [
-            ...value.sources.ntulearn,
-            {
-              role: "tutorials",
-              destination: "NTULearn_Tutorial",
-              evidence: ["course-site"],
-            },
-          ],
-        },
-      }),
-      flatModuleDefinition,
-    );
-    add(target, "NTULearn_Tutorial");
-    add(target, "NTULearn_Tutorial/(raw)/slides FINAL.PDF", "file");
-    add(target, "NTULearn_Assessments");
-
-    const findings = audit(target, definition).findings.filter(
-      ({ status }) => status !== "pass",
-    );
-
-    assert.deepEqual(
-      findings.map(({ ruleId, status, path }) => [ruleId, status, path]),
-      [["MF-IMPORTER-001", "requires-decision", "NTULearn_Assessments"]],
-    );
-    assert.match(findings[0]?.evidence ?? "", /NTULearn_Assessments/u);
-    assert.match(findings[0]?.explanation ?? "", /human decision/u);
-    recordFindingEvidence(findings, "MF-IMPORTER-001");
-    recordBehaviorEvidence("MF-CURATION-002", () => {
-      assert.equal(
-        findings.some(({ path }) => path.includes("(raw)")),
-        false,
-      );
-    });
-  });
-
   it("accepts workspace and disposable scratch builds but rejects root and orphan builds [MF-LATEX-001]", () => {
     const target = inventory();
     for (const path of [
@@ -453,48 +401,6 @@ describe("auditModule governed content", () => {
       false,
     );
     recordFindingEvidence(findings, "MF-LATEX-001");
-  });
-
-  it("classifies every finding and makes judgment findings request a decision", () => {
-    const target = inventory();
-    add(
-      target,
-      "30 Assessments/30 Midterms/MH2100_Midterm_final-final.pdf",
-      "file",
-    );
-    add(target, "40 Projects and Labs/MH2100_Project_Final.pdf", "file");
-    add(target, "30 Assessments/40 Finals/MH2100_Final_2026.pdf", "file");
-    add(target, "30 Assessments/40 Finals/MH2100_Final_2026_Final.pdf", "file");
-
-    const result = audit(target);
-    const judgments = result.findings.filter(
-      ({ ruleId }) => ruleId === "MF-NAMING-003",
-    );
-
-    assert.ok(
-      result.findings.every(
-        ({ enforcement }) =>
-          enforcement === "deterministic" || enforcement === "judgment",
-      ),
-    );
-    recordFindingEvidence(judgments, "MF-NAMING-003");
-    assert.deepEqual(
-      judgments.map(({ path }) => path),
-      [
-        "30 Assessments/30 Midterms/MH2100_Midterm_final-final.pdf",
-        "40 Projects and Labs/MH2100_Project_Final.pdf",
-        "30 Assessments/40 Finals/MH2100_Final_2026_Final.pdf",
-      ],
-    );
-    assert.ok(
-      judgments.every(
-        ({ enforcement, status, evidence, explanation }) =>
-          enforcement === "judgment" &&
-          status === "requires-decision" &&
-          evidence !== "" &&
-          explanation.includes("human decision"),
-      ),
-    );
   });
 
   it("returns findings only and does not mutate the inventory", () => {

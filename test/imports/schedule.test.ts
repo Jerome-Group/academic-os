@@ -12,8 +12,8 @@ import { morningFixture } from "../fixtures/morning.js";
 const start = new Date("2026-06-10T21:00:00.000Z");
 const later = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
 async function site(t: TestContext) {
-  const { config, configPath, moduleRoot } = await morningFixture(t);
-  const destination = join(moduleRoot, "NTULearn");
+  const { config, configPath } = await morningFixture(t);
+  const destination = join(config.stateRoot, "library", "lecture");
   const publish = (
     at = start,
     result: Parameters<typeof publishFixture>[3] = [],

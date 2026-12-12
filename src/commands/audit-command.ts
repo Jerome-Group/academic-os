@@ -149,7 +149,7 @@ function parseAuditArguments(arguments_: string[]): {
   researchProject?: string;
   inventory: "mounted" | "drive-api";
 } {
-  const { values, flags } = parseArgumentTokens({
+  const { values } = parseArgumentTokens({
     arguments: arguments_,
     command: "audit",
     valueFlags: [

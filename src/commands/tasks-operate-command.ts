@@ -7,8 +7,11 @@ export const retiredTaskOperations = [
   "cancel",
 ] as const satisfies readonly TaskOperationName[];
 
-export const retiredTaskOperationMessage =
-  "Read tasks refresh, then submit a versioned immutable plan with tasks apply-plan --config <path> --plan <path>.";
+export function retiredTaskOperationMessage(name: TaskOperationName): string {
+  return name === "complete"
+    ? "Read the exact Task register and use the direct Operations completion tool after Owner confirmation."
+    : "Read tasks refresh, then submit a versioned immutable plan with tasks apply-plan --config <path> --plan <path>.";
+}
 
 export function isTaskOperation(
   value: string | undefined,
@@ -26,7 +29,7 @@ export async function runTasksOperateCommand(
     command: `tasks ${name}`,
     outcome: "conflict",
     code: "exact-plan-required",
-    message: retiredTaskOperationMessage,
+    message: retiredTaskOperationMessage(name),
   };
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${report.message}\n`,

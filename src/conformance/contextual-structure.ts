@@ -8,8 +8,6 @@ import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
 
 export interface ContextualStructure {
   paths: string[];
-  rootPaths: Set<string>;
-  importerRoots: Set<string>;
   tutorialLayout?: "flat" | "grouped";
 }
 
@@ -29,22 +27,17 @@ export function deriveContextualStructure(
   if (definitionSource === undefined)
     return {
       paths: [],
-      rootPaths: new Set(),
-      importerRoots: new Set(["NTULearn"]),
     };
   const parsed = readModuleRecord(definitionSource);
   const value = "problems" in parsed ? undefined : parsed.value;
   if (!isRecord(value)) {
     return {
       paths: [],
-      rootPaths: new Set(),
-      importerRoots: new Set(["NTULearn"]),
     };
   }
   const structure = isRecord(value.structure) ? value.structure : {};
   const evidence = isRecord(value.evidence) ? value.evidence : {};
   const paths: string[] = [];
-  const importerRoots = new Set(["NTULearn"]);
   const tutorials = isRecord(structure.tutorials) ? structure.tutorials : {};
   if (
     tutorials.layout === "grouped" &&
@@ -87,27 +80,9 @@ export function deriveContextualStructure(
       }
     }
   }
-  const sources = isRecord(value.sources) ? value.sources : {};
-  if (Array.isArray(sources.ntulearn)) {
-    for (const importer of sources.ntulearn) {
-      if (
-        isRecord(importer) &&
-        isDirectoryName(importer.destination) &&
-        hasApprovedEvidence(importer, evidence) &&
-        importer.destination !== "NTULearn"
-      ) {
-        importerRoots.add(importer.destination);
-        if (importer.destination !== "NTULearn") {
-          paths.push(importer.destination);
-        }
-      }
-    }
-  }
   const orderedPaths = [...new Set(paths)];
   return {
     paths: orderedPaths,
-    rootPaths: new Set(orderedPaths.filter((path) => !path.includes("/"))),
-    importerRoots,
     ...(tutorials.layout === "flat" || tutorials.layout === "grouped"
       ? { tutorialLayout: tutorials.layout }
       : {}),

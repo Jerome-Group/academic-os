@@ -88,6 +88,8 @@ describe("schema-derived configuration boundary", () => {
     const ntulearn = {
       coursesPath: "/synthetic/import sources/Courses.json",
       schedulePath: "/synthetic/import sources/Schedule.json",
+      libraryRoot: "/synthetic/Library",
+      bindings: { one: { module: "Y2S1/MH2100", role: "lecture" } },
     };
     const configured = { ...academic, ntulearn };
     assert.deepEqual(parseConfig(bytes(configured)), configured);
@@ -125,44 +127,17 @@ describe("schema-derived configuration boundary", () => {
     }
   });
 
-  it("rejects retired Module repair and morning concurrency configuration", () => {
-    const routine = { codexPath: "/codex", ghPath: "/gh" };
-    assert.deepEqual(parseConfig(bytes({ ...base, routine })), {
-      ...base,
-      routine,
-    });
-    assert.throws(
-      () =>
-        parseConfig(
-          bytes({ ...base, routine: { ...routine, moduleConcurrency: 2 } }),
-        ),
-      ConfigurationError,
-    );
-    assert.throws(
-      () =>
-        parseConfig(
-          bytes({
-            ...academic,
-            repair: {
-              driveRecoveryRootId: "synthetic-id",
-              snapshotRoot: "/synthetic/recovery",
-            },
-          }),
-        ),
-      ConfigurationError,
-    );
-  });
-
-  it("requires an absolute optional repository repair checkout", () => {
-    const routine = { codexPath: "/codex", ghPath: "/gh" };
-    const configured = {
-      ...academic,
-      routine: { ...routine, repositoryCheckout: "/external/maintenance" },
-    };
-    assert.deepEqual(parseConfig(bytes(configured)), configured);
-    for (const repositoryCheckout of ["", "relative/checkout", false]) {
-      refused({ ...academic, routine: { ...routine, repositoryCheckout } });
+  it("rejects retired repair settings in every supported config shape", () => {
+    for (const config of [base, local, academic]) {
+      refused({ ...config, routine: { codexPath: "/codex", ghPath: "/gh" } });
     }
+    refused({
+      ...academic,
+      repair: {
+        driveRecoveryRootId: "synthetic-id",
+        snapshotRoot: "/synthetic/recovery",
+      },
+    });
   });
 
   it("validates every nested owner and rejects unknown fields without reflecting supplied data", () => {
@@ -192,7 +167,6 @@ describe("schema-derived configuration boundary", () => {
           },
         },
       },
-      { ...base, routine: { codexPath: "/codex", ghPath: false } },
       { ...base, textbooks: { shelfRoot: 3 } },
       {
         ...academic,
@@ -235,7 +209,7 @@ describe("schema-derived configuration boundary", () => {
     }
   });
 
-  it("accepts supported service settings and exact task producer pinning without injecting defaults", () => {
+  it("accepts supported service settings and refuses retired planning configuration", () => {
     const value = {
       ...base,
       calendar: {
@@ -247,16 +221,6 @@ describe("schema-derived configuration boundary", () => {
           scheduledRead: "/tasks-read",
           interactiveWrite: "/tasks-write",
         },
-        planning: {
-          releaseRoot: "/release",
-          privateRoot: "/private",
-          manifestSha256: "a".repeat(64),
-          sourceCommit: "b".repeat(40),
-          environment: "test",
-          accountId: "fixture",
-          sourceIdentity: "fixture",
-          catalogSourcePath: "/catalog",
-        },
       },
     };
     assert.deepEqual(parseConfig(bytes(value)), value);
@@ -264,7 +228,7 @@ describe("schema-derived configuration boundary", () => {
       ...value,
       tasks: {
         ...value.tasks,
-        planning: { ...value.tasks.planning, sourceCommit: "not-pinned" },
+        planning: {},
       },
     });
   });

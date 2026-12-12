@@ -43,8 +43,8 @@ confirm() {
   [[ "$reply" =~ ^[Yy] ]]
 }
 
-TOTAL_STAGES=8
-TOTAL_MINUTES=30
+TOTAL_STAGES=7
+TOTAL_MINUTES=24
 _clear
 say "Academic OS Calendar setup · $TOTAL_STAGES stages · about $TOTAL_MINUTES minutes"
 note "Review each Google approval in your browser. You can stop and rerun with saved credentials."
@@ -198,15 +198,8 @@ stage "Initial pull-only Calendar Refresh" 3
 say "This reads the three Owned calendars and writes only private mirror state."
 run_cli calendar refresh --config "$CONFIG_PATH" --json
 
-stage "Install daily local Refresh" 6
-say "This installs a per-user macOS LaunchAgent at 05:00 Asia/Singapore."
-if confirm "Install the Calendar Refresh LaunchAgent now?"; then
-  (cd "$REPO_ROOT" && node scripts/install-calendar-refresh-launchd.mjs --config "$CONFIG_PATH")
-else
-  note "LaunchAgent installation skipped; it can be run later from the operator guide."
-fi
+note "See the operator guide to schedule Calendar and active Tasks together."
 
-say "Routine/event migration is intentionally not performed by this wizard."
 note "Review the exact live series and approve Promotion separately."
 
 say "Calendar setup complete."

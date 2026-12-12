@@ -29,7 +29,6 @@ export interface TaskLifecycleStore {
   ): Promise<T>;
 }
 
-// The caller holds this session around executor ownership and all provider effects.
 export function createFileTaskLifecycleStore(input: {
   stateRoot: string;
   excludedRoots: readonly string[];

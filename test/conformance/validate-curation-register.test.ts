@@ -154,9 +154,6 @@ describe("validateCurationRegister", () => {
     );
   });
 
-  // A withdrawal is a decision about the source alone. A line that named a destination, named
-  // derived artifacts, or superseded the line that placed the copy would read as an instruction to
-  // move or forget that copy, which is the one thing MF-CURATION-002 promises never happens.
   it("keeps a withdrawn line saying nothing about the copy the item placed", () => {
     const placing = validateCurationRegister(
       withdrawn({
@@ -289,7 +286,6 @@ describe("validateCurationRegister", () => {
 
     assert.equal(reissue.status, "pass");
     recordBehaviorEvidence("MF-CURATION-004", () => {
-      // The curated name carries no release date; the source's own date stays in the line.
       assert.equal(reissue.evidence.includes("19AUG2026"), false);
     });
   });

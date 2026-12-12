@@ -1,9 +1,6 @@
 import type { ModulePassReport } from "../routine/index.js";
 import { MAINTENANCE_STATUSES } from "../routine/index.js";
 
-// The one-line form of a pass, for the operator watching a run rather than reading the report the
-// run wrote. Every bucket the report carries is counted here, so a morning that withdrew something
-// says so at the terminal too.
 export function renderModulePassSummary(module: ModulePassReport): string {
   const statusCounts = MAINTENANCE_STATUSES.map(
     (status) =>

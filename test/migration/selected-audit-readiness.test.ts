@@ -332,8 +332,6 @@ syncBuiltinESMExports();
   );
   await writeFile(selector, selectorBytes());
 
-  // Null optional records remain absent; compare native control outcomes to an
-  // equivalent legacy archive with these roles absent, rather than stale YAML.
   await writeFile(selector, selectorBytes(false));
   await rm(join(module, moduleControlPaths.taskRegister));
   await rm(join(module, moduleControlPaths.textbookRegister));

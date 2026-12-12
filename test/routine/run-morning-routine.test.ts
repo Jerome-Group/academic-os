@@ -633,7 +633,6 @@ it("retained mode never lists or removes expired artifacts and reports requested
       removeReport: refuse,
     },
   });
-  // Override directly: the synthetic store's collection helpers otherwise return fixture arrays.
   morning.artifacts.listSessionDates = refuse;
   morning.artifacts.listReportDates = refuse;
   const run = {

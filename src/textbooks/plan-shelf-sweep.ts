@@ -11,9 +11,6 @@ import type {
   SweptShelfBook,
 } from "./types.js";
 
-// The sweep is the migration's read-only first pass: it derives what a filename proves and asks
-// the Owner about everything else. It runs before the index exists, so a book the index already
-// names is one an earlier run settled and is left out of the sheet entirely.
 export async function planShelfSweep(input: {
   reader: ShelfReader;
   index: ShelfIndex;

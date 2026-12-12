@@ -16,7 +16,6 @@ export interface ModuleCompletionSelector {
   taskId: string;
 }
 
-// Adapter contract only. The producer's transport and wire schema belong to its adapter.
 export interface ModuleCompletionProducer {
   context?(
     catalog: unknown,

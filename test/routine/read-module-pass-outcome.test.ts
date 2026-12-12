@@ -219,7 +219,6 @@ describe("reading a module pass's result", () => {
     });
   });
 
-  // Invalid JSON and a non-object top level have no bucket to salvage.
   it("refuses a result it cannot read as the reported shape", () => {
     assert.throws(() => readModulePassOutcome("{"), /not valid JSON/u);
     assert.throws(
@@ -228,7 +227,6 @@ describe("reading a module pass's result", () => {
     );
   });
 
-  // An entry costs only itself, whichever bucket it sits in.
   it("drops an unreadable entry from any bucket rather than the pass", () => {
     const outcome = readModulePassOutcome(
       JSON.stringify({

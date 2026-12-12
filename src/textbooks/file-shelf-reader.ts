@@ -18,9 +18,6 @@ export function createFileShelfReader(shelfRoot: string): ShelfReader {
   };
 }
 
-// Only what sits directly on the shelf is a book of the shelf's, which is what keeps `Archive/`
-// and its retired books invisible to the catch-up. The mount's own artifacts are not books, and
-// the index is not one either.
 async function listShelfRoot(shelfRoot: string): Promise<string[]> {
   let entries: Dirent[];
   try {

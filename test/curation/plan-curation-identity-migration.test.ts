@@ -34,8 +34,6 @@ function legacyLine(overrides: Record<string, unknown> = {}): string {
   });
 }
 
-// The line the curation walk appends once the Owner's precedent says the source is gone for good.
-// It supersedes nothing: the line that placed the copy stays the record of where the item went.
 function withdrawnLine(): string {
   return legacyLine({
     schema_version: 3,
@@ -56,8 +54,6 @@ const noItems = {
   "missing-source": 0,
 };
 
-// The mirror as the pass indexes it: keyed by contract-v4 identity's path half, and carrying the
-// path the file is at now, which is not the one the standing line recorded once numbering shifts.
 function mirror(
   sources: Record<string, { sha256: string; md5: string; sourcePath?: string }>,
 ) {

@@ -6,8 +6,6 @@ export function sha256(contents: string): string {
   return createHash("sha256").update(contents, "utf8").digest("hex");
 }
 
-// Source material is bytes rather than text — a slide deck is not decodable as UTF-8 — so what
-// identifies one is hashed as it was read.
 export function sha256Bytes(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }

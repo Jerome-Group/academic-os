@@ -2,9 +2,6 @@ export const OFFERING_TIMEZONE = "Asia/Singapore";
 
 const CALENDAR_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 
-// ADR-0012: a date this system records is a calendar day in the offering's timezone. A run that
-// fires at 06:00 local sits eight hours ahead of the instant's UTC half, so the day is read off the
-// offering's clock rather than sliced out of an ISO stamp.
 export function offeringCalendarDay(instant: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: OFFERING_TIMEZONE,

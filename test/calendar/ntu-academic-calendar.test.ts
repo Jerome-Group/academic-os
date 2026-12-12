@@ -7,10 +7,6 @@ import {
   ntuWeeklyClassSchedule,
 } from "../../src/calendar/ntu-academic-calendar.js";
 
-// What a calendar client actually shows: the weekly rule expanded across the term, minus the dates
-// the series excludes. The generator is right only when that equals the class dates it reports —
-// an occurrence the rule invents and no EXDATE removes is a class in the Owner's calendar that the
-// term does not have.
 function occurrencesOf({
   startDate,
   recurrence,
@@ -32,7 +28,6 @@ function occurrencesOf({
   return occurrences;
 }
 
-// Both an `UNTIL=` and an `EXDATE:` carry the same `YYYYMMDD` stamp, so one reader serves both.
 function calendarDate(line: string | undefined): string {
   const stamp = /(\d{4})(\d{2})(\d{2})T/u.exec(line ?? "");
   if (stamp === null) {
@@ -89,9 +84,6 @@ describe("NTU AY2026-27 Semester 1 calendar", () => {
     }
   });
 
-  // A weekly rule steps seven days from the first class, so it lands on a later teaching week only
-  // while the map's weeks stay a whole number of weeks apart. A gap of any other length would put
-  // real classes off the rule's grid, where no exclusion can reach them either.
   it("keeps every teaching week a whole number of weeks from the first", () => {
     const [first, ...rest] = NTU_AY2026_27_SEMESTER_1.teachingWeeks;
     if (first === undefined) {

@@ -75,8 +75,6 @@ export async function provisionTaskList(input: {
   });
 }
 
-// The module entry point is a compatibility adapter: its arguments and JSON report stay the v1
-// shape while the provisioning rule itself no longer knows what kind of academic target it serves.
 export async function provisionModuleTaskList(input: {
   module: ConfiguredModuleIdentity;
   reader: TaskListReader;

@@ -19,8 +19,6 @@ import type {
   OperationToolResult,
 } from "./types.js";
 
-// What the served operations need that a served tool cannot carry: the module a call names
-// resolved to its register, and the two credentials the push and the pull run under.
 export interface TaskToolPort {
   target(module: { semester: string; module: string }): TaskRefreshTarget;
   researchProjectTarget?(key: string): TaskRegisterTarget;
@@ -68,8 +66,6 @@ const notesField: OperationToolField = {
   description: "The task's notes, as they read on the phone.",
 };
 
-// The v1 surface: the three in-session writes that follow the Promotion pattern, and the read
-// that catches a module's register up with its live list.
 export function createTaskTools(port: TaskToolPort): OperationTool[] {
   const moduleTools: OperationTool[] = [
     {
@@ -357,8 +353,6 @@ function moduleOf(values: ReadonlyMap<string, string>): {
   };
 }
 
-// The declared fields are what the parse already enforced, so a required one missing here is a
-// tool whose table and body disagree rather than a caller's mistake.
 function required(values: ReadonlyMap<string, string>, name: string): string {
   const value = values.get(name);
   if (value === undefined) {

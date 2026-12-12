@@ -5,10 +5,6 @@ const SOLUTIONS_QUALIFIER = " Solutions";
 const SURNAME = /^\p{Lu}[\p{L}\p{M}'’-]*$/u;
 const EDITION = /^\d+e$/u;
 
-// `<Title> <N>e <Author surnames, comma-separated>.pdf`, the edition token present only when the
-// book has one and `Solutions` trailing a solutions manual. Surnames are single tokens, so the
-// author list is what the commas delimit plus the one token in front of the first comma; the
-// title is whatever remains once an edition token is taken off its end.
 export function parseShelfFilename(file: string): ParsedShelfBook | undefined {
   if (!file.endsWith(PDF_EXTENSION)) return undefined;
   const stem = file.slice(0, -PDF_EXTENSION.length);

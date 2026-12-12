@@ -10,8 +10,6 @@ export interface ProvenChecksum {
   notation: "bare" | "prefixed";
 }
 
-// A digest in a shape this pass cannot name is read back for its report and never compared: a
-// comparison it cannot make is what makes the line's decision unprovable.
 export type RecordedChecksum =
   | ProvenChecksum
   | (Omit<ProvenChecksum, "algorithm"> & { algorithm: "unrecognised" });

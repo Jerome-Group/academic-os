@@ -3,14 +3,14 @@
   "sourceBlobs": {
     "seed-templates/AGENTS.template.md": "d48282284bf37450fa219fdf81ff70b3fe8c2db1",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
-    "src/commands/pinned-refresh-command.ts": "b10e366a9f5ad346431b826b950cd9fb48eba529",
+    "src/commands/pinned-refresh-command.ts": "1683e30e170c3d1861a69638a0b3480c4692fe26",
     "src/mounted/ensure-materialized.ts": "f5e04639b3f45c9cdb3f4f7626e4376020feabda",
-    "src/mounted/replace-mounted-file.ts": "15daaaa8b11fde7541e05f02b8ec592bf9719d70",
+    "src/mounted/replace-mounted-file.ts": "a9e5f085037b0749e4e8359a42fde3d12f4fc2c7",
     "src/pinned/backup-pinned-copy.ts": "29014c4e0b6651ee88602f00c99fe0283c4dcb2f",
-    "src/pinned/execute-pinned-document-refresh.ts": "412da0b944fef6c070d8f1d13d007a1e0ae83ad4",
-    "src/pinned/observe-cohort-pinned-copies.ts": "c46928034776ab8161b3cb2aadbbe695178d6ad6",
+    "src/pinned/execute-pinned-document-refresh.ts": "dbc5cdcafe236c90ddd506fa03dd3e636a1669a9",
+    "src/pinned/observe-cohort-pinned-copies.ts": "828692903506e1c0959a1c882ccac026d66fcb63",
     "src/pinned/pinned-copy-io.ts": "1533736dc5ff26ae1f2628d64e250407ad1318d0",
-    "src/pinned/plan-pinned-document-refresh.ts": "59ba0d990a7aeec1a678eefe4cdbe94c5143271c",
+    "src/pinned/plan-pinned-document-refresh.ts": "872dbedc50c310ebcba757bab65361540b8a7d8c",
     "test/cli/pinned-refresh-cli.test.ts": "300a10232dc7bd0767f4ee4b8e2156e23607739a"
   }
 }

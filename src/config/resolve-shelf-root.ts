@@ -4,8 +4,6 @@ import { isAbsolute, join } from "node:path";
 import { OperationalError } from "../mounted/index.js";
 import type { ServiceConfig } from "./types.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
-// The shelf is a path into the Owner's coursework, so it is configured rather than known here,
-// and configured relative to the Drive mount for the same reason every semester root is.
 export async function resolveShelfRoot(
   config: Pick<ServiceConfig, "driveMount" | "textbooks">,
 ): Promise<string> {

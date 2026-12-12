@@ -131,9 +131,6 @@ function parsePinnedRefreshArguments(arguments_: string[]): {
   };
 }
 
-// A refusal, a half-finished run and a module that could not be read all exit 2, beside every other
-// operational failure; anything merely left to rewrite exits 1, so a preview that found work is a
-// failing command until somebody applies it.
 function exitCodeForRefresh(
   report: PinnedRefreshReport | ResearchSharedControlRefreshReport,
 ): 0 | 1 | 2 {

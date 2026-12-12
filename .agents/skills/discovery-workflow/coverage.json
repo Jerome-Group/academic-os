@@ -4,7 +4,7 @@
     "package.json": "169bd229ae095e1b5c61f4e5a777d6e3248ca23b",
     "scripts/check-contract-rule-coverage.mjs": "1281152766eb73558f69bccf9c62ed915734722d",
     "scripts/check-contract-tests.mjs": "e96e68c3128b8315caa187a358f3dbc657327623",
-    "src/capabilities/checks.ts": "5f30f4a181f19e99e9b5937b95a58e8fa82126c0",
+    "src/capabilities/checks.ts": "7ed21663ff04df6b1f8017c432c3eea121021c43",
     "src/capabilities/workflow-test-reporter.ts": "a9460a97806d68c0ec96ccb268f03cc8368cb827",
     "src/capabilities/command.ts": "c6bb07dea70bc11cc06f40f6305b6f7412473d7a",
     "test/capabilities/workflow-checks.test.ts": "3e31483b0b0e5ae46f32e5f5fc80e874cdbfb3ff",

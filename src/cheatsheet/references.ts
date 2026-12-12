@@ -102,8 +102,6 @@ const identityArguments: Record<string, number> = {
   hyperlink: 1,
 };
 
-// Only explicit markers change. Ordinary prose (including Gaussian), mathematics,
-// comments and stable identity arguments never undergo heuristic replacement.
 export function formatCheatsheetReferences(input: {
   source: string;
   references: Readonly<Record<string, CheatsheetReference>>;

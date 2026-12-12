@@ -301,7 +301,6 @@ export async function runWorkflowChecks(
     workflow === "discovery"
       ? performance.now() + DISCOVERY_WORKFLOW_TIMEOUT_MS
       : undefined;
-  // Recovery includes the complete mounted seed and subprocess barriers.
   const recoveryTimeoutMs = workflow === "recovery" ? 20 * 60_000 : undefined;
   const concurrency =
     workflow === "discovery"

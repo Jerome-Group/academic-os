@@ -4,7 +4,6 @@ import { parse } from "yaml";
 
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 
-// Values from the previous YAML seed bind all scalar types and placeholders.
 const originalControls = {
   "00 Project Admin/10 Project Definition.yaml": `contract_version: 4
 project:

@@ -23,23 +23,16 @@ import {
 } from "../contract/pinned-documents.js";
 import type { SeedOperation, SeedPlan } from "./types.js";
 
-// The module's list does not exist until `tasks provision` creates or adopts it, so the skeleton
-// names no list: an absent header is what waiting for provisioning looks like, and provisioning
-// is what writes the exact ID every later pull reads.
 const seededTaskRegister = `# The module's Google Tasks list, mirrored. The live list is the authority; \`tasks provision\`
 # writes its exact ID above these rows, and each pull rewrites what Google owns.
 tasks: []
 `;
 
-// The workspace reads this file for what a unit is made of, so it is seeded declaring nothing
-// rather than guessing units the module research has not confirmed yet.
 const seededSourceMap = `# The module's Lecture-units, keyed exactly as the module numbers them.
 # Each unit carries its topics, its lecture and textbook files, and its tutorials.
 units: {}
 `;
 
-// A module that has cut no chapter yet says so, and the shelf the cuts come from is catalogued
-// outside the folder: the register holds what this module took, and nothing about the books.
 const seededTextbookRegister = `# The chapters this module has cut from the Textbook shelf, one entry per cut.
 # Each cites a Book key in the shelf's own index and never repeats what that index holds.
 extractions: []

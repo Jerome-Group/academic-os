@@ -1,5 +1,3 @@
-// A seed-source template is named for the module file it becomes, with `.template` before the
-// extension. This file owns that convention in both directions.
 const templateInfix = /\.template(\.[^./]+)$/u;
 
 export function seedSourceTemplatePath(destinationPath: string): string {

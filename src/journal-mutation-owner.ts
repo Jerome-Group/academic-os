@@ -81,7 +81,6 @@ export async function withJournalMutationOwner<T>(
     };
   }
   try {
-    // The lock-only transaction keeps its rollback journal in memory.
     if (input.existingOnly) database.exec("PRAGMA journal_mode = MEMORY");
     database.exec("BEGIN IMMEDIATE");
   } catch (error) {

@@ -353,8 +353,6 @@ function validateEvent(input: unknown, line: number): string[] {
       `Line ${line} has unsupported schema_version ${JSON.stringify(value.schema_version)}; supported versions are ${joinedWithAnd(supportedVersions)}.`,
     );
   }
-  // A line whose version says nothing is still read for its decision, against the newest
-  // vocabulary — so an unsupported version reports what else is wrong with the line beside it.
   const decisions = declared ?? newestDecisions;
   for (const field of requiredStrings) {
     if (!nonEmptyString(value[field])) {
@@ -484,8 +482,6 @@ function validTimestamp(value: string): boolean {
   );
 }
 
-// Where the item's content went: a curated line names the copy's destination, a rederived line
-// names every artifact the content reached instead, and the two are never the same line.
 function outcomeProblems(
   value: Record<string, unknown>,
   line: number,
@@ -560,8 +556,6 @@ function readDecisions(schemaVersion: unknown): string[] | undefined {
     : undefined;
 }
 
-// A path a register line records stays inside the tree it is written against — the importer root
-// for a source, the module folder for everything the decision produced.
 function isRelative(path: string): boolean {
   return !path.startsWith("/") && !path.split("/").includes("..");
 }

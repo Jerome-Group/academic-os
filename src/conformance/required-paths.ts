@@ -12,8 +12,6 @@ export interface RequiredPathRule {
   applicability: string;
 }
 
-// One finding per required path, whatever names the requirement: present with the right kind
-// passes, a wrong kind and an absent path each fail with the path as their evidence.
 export function requiredPathFindings(
   inventory: Inventory,
   required: ReadonlyArray<readonly [string, InventoryEntryKind]>,

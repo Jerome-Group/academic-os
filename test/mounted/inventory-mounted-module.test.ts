@@ -165,7 +165,6 @@ describe("inventoryMountedModule", () => {
     await writeFile(join(moduleRoot, ".DS_Store"), "finder view state");
     await writeFile(join(notes, ".DS_Store"), "finder view state");
     await writeFile(join(moduleRoot, "Icon\r"), "");
-    // `.scratch` is a dot-name the contract requires, so the exclusion must not reach it.
     await mkdir(join(moduleRoot, ".scratch"));
 
     const { inventory } = await inventoryMountedModule(config);
@@ -193,8 +192,6 @@ describe("inventoryMountedModule", () => {
 
     const { inventory } = await inventoryMountedModule(config);
 
-    // An importer root is where the artifacts actually are — 1,357 `Icon\r` across the cohort —
-    // and a walk that hands one on is a pass that parks it every morning (#179).
     recordBehaviorEvidence("MF-CURATION-002", () => {
       assert.deepEqual(
         inventory.entries.map(({ path }) => path),
@@ -205,7 +202,6 @@ describe("inventoryMountedModule", () => {
         ],
       );
     });
-    // Exempting is the whole of it: an `Icon\r` is a rendered icon, so a delete takes one away.
     assert.deepEqual(await metadataSnapshot(moduleRoot), metadataBefore);
   });
 

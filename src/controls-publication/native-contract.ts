@@ -155,7 +155,6 @@ export type SealedMetadataReplay = {
   }[];
 };
 
-// Private same-process N-API contract. No method opens the SQLite sidecar.
 export interface PublicationNative {
   readonly maximumFileOffset: number;
   acquisitionHeadroomSync(input: {

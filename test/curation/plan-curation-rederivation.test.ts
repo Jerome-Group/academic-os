@@ -62,9 +62,6 @@ function observed(input: {
   };
 }
 
-// One source, several artifacts, one line each — the shape MF-CURATION-005 names. The chapters are
-// cuts, so their bytes are their own; the whole copy is the source's bytes and is a real curated
-// decision beside them.
 const splitRegister = [
   curatedLine({ destination: chapterOne }),
   curatedLine({ destination: chapterTwo }),
@@ -142,8 +139,6 @@ describe("planning a split source's correction", () => {
     assert.deepEqual(planned.discrepancies, []);
   });
 
-  // The join table's update arrival stacks many curated lines under one key by design, and each
-  // batch supersedes the one before it. Reading them together would rewrite a settled re-decision.
   it("reads only the last batch, so a superseded update arrival is not a split", () => {
     const arrival = [
       curatedLine({
@@ -190,7 +185,6 @@ describe("planning a split source's correction", () => {
     );
   });
 
-  // #194's ruling, applied to a register line: the smaller claim gets the smaller answer.
   it("corrects the item around one line whose digest it cannot read", () => {
     const register = [
       curatedLine({ destination: chapterOne }),

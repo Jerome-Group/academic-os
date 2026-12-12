@@ -24,8 +24,6 @@ export const learningWorkspacePaths = [
   ["70 Learning/templates/tutorial-solution-writeup.tex", "file"],
 ] as const;
 
-// Every LaTeX template and the preferences file the seeder copies out of this repository, in the
-// order a seed plan lists them.
 export const learningWorkspaceTemplatePaths = learningWorkspacePaths
   .filter(
     ([path, kind]) =>

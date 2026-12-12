@@ -19,7 +19,6 @@ export async function replaceMountedFile(input: {
       "the copy changed after it was read for this run; nothing was written.",
     );
   }
-  // Named for this write alone, so a temporary a crashed run left behind never blocks the next one.
   const temporary = `${input.path}.${randomUUID()}.tmp`;
   const file = await open(temporary, "wx", 0o600);
   try {

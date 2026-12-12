@@ -90,7 +90,6 @@ function domainLanguageProblems(domainLanguage: string): string[] {
   );
 }
 
-// Opening boundary only: it must reach `github` and `gitignore` while leaving `digits` alone.
 function repositoryWorkflowProblems(source: string): string[] {
   return repositoryWorkflowTerms.flatMap((term) =>
     new RegExp(`\\b${escapeRegex(term)}`, "iu").test(source)

@@ -146,8 +146,6 @@ function chainedRenames(renames: ShelfRename[]): string[] {
     );
 }
 
-// What still stands under a name once every approved rename has run: a book the review does not
-// move, whether the index already names it or the sheet leaves its name alone.
 function standingOccupant(shelf: {
   to: string;
   from: string;

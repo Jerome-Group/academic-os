@@ -408,7 +408,6 @@ describe("executePinnedDocumentRefresh", () => {
       );
     }
     const plan = await planFor(tree.moduleRoots);
-    // CC0006 sorts first and rewrites; MH2100's folder is then made unwritable.
     const blocked = join(tree.moduleRoots.get("MH2100") ?? "", "docs");
     await chmod(blocked, 0o555);
 

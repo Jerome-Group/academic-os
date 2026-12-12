@@ -176,7 +176,6 @@ test("all current module and research MCP callers can obtain a snapshot and use 
         sourceOccurrenceId: "fixture-occurrence",
         policyVersion: "fixture-policy",
       };
-      // Only envelope fields are sent back; the negotiation's descriptive metadata is not part of a plan.
       const exact = {
         schemaVersion: 1,
         operationId: plan.operationId,

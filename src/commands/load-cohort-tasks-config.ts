@@ -6,8 +6,6 @@ import {
 } from "../config/index.js";
 import { OperationalError } from "../mounted/index.js";
 
-// Every Tasks command addresses modules by semester and module code, so all of them need the
-// cohort configuration rather than the single-target shape the older commands still accept.
 export async function loadCohortTasksConfig(
   configPath: string,
 ): Promise<{ config: AcademicConfig; tasks: TasksConfig }> {

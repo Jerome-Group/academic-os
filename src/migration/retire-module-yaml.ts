@@ -338,7 +338,6 @@ export async function retireModuleYaml(
           continue;
         }
         const directory = dirname(capturePath(entry.role));
-        // A per-role intent permits retry before the unused capture name is taken.
         await ordinaryDirectory(directory, true);
         await retainExactFile(
           join(directory, "intent.json"),

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "src/capabilities/checks.ts": "3be8501838f397753b7d5f16c8e7ea0b7a597e5617c51933df34c2cf4a81131c",
+    "src/capabilities/checks.ts": "29ccd9b42b02a0049c5ece52536a7fe9ed69184843a733e28d3fbe04486095e9",
     "src/controls/canonical-json.ts": "4fcfde74f2ede5e97e39715729d65c3ff2979906ab7ea19272f1e9b0bfeab501",
     "src/controls/schemas/module-verification-1.schema.json": "3d8c8087c4da2a14cb70a78b3296a993bed67c15e26190b295717e9308507158",
     "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
@@ -12,7 +12,7 @@
     "src/module-verification/evaluation-trials.ts": "54aa8cc6b31b00ce610cf1e55b260b8fcb9cf8f327613ffda54c87661bff6ff3",
     "src/module-verification/evaluation.ts": "724f5a25c61ea4cf6ee57e4ad0e4e0c17ea81c26a19009e8e3aba28469289377",
     "src/module-verification/fixed-acceptance-files.ts": "a9293d4cb0b7b587f0926023a990a18ebaee8ed35da6b5985e1fdd583347f70d",
-    "test/module-verification/evaluation-invocation.test.ts": "e02c91324b1617a54bd5809782aad4f3705b98981e15e5ab9c04c4b5e774aceb",
+    "test/module-verification/evaluation-invocation.test.ts": "f216fee8d9b64ee551095711bc23152537c05fd518a255c3281f434281a7f733",
     "test/module-verification/evaluation-trials.test.ts": "8137fa069fd48470ca05cdb4e3c0b3f17b83f68e8618b700eaf5d9f62ffe7708"
   }
 }

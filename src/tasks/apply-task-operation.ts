@@ -33,7 +33,6 @@ class UnverifiedPush extends OperationalError {
   }
 }
 
-// The verified task ID and any local register change Google cannot return during refresh.
 interface PushedTask {
   taskId: string;
   registerToPersist?: TaskRegister;

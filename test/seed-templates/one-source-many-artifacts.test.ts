@@ -4,10 +4,6 @@ import { describe, it } from "node:test";
 
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
-// The pass follows the pinned procedure rather than code this repository runs, so the shipped text
-// is the whole of this rule. #198 is what its absence cost: one source cut into a chapter apiece was
-// filed as a curated line per chapter, and every morning compared each chapter against the whole
-// document and reported a divergence the work itself had put there.
 const curationProcedure =
   "seed-templates/docs/10 Curation Procedure.template.md";
 const contract = "docs/module-folder-contract.md";
@@ -31,8 +27,6 @@ describe("the seeded procedure's split source", () => {
     );
   });
 
-  // MF-CURATION-003 and MF-CURATION-004 are the neighbouring shapes, and the headings are what keep
-  // them apart: two sources building one or two artifacts is the other direction entirely.
   it("distinguishes it from the two sources that build one item", async () => {
     const text = await procedure();
 
@@ -80,7 +74,6 @@ describe("the seeded procedure's split source", () => {
     );
   });
 
-  // The divergence walk is what #198's loop ran through, and scoping it is what ends the loop.
   it("owes no destination comparison for a rederived line [MF-CURATION-005]", async () => {
     const text = await procedure();
 

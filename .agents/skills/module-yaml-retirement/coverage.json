@@ -10,7 +10,7 @@
     "src/migration/module-yaml-retirement-plan.ts": "7f1208da62eed35bf1c0076c7a3fe8895cabd409",
     "src/migration/move-retired-yaml.ts": "810619ff60057fc6b3e9550363276bbb1f1f5aad",
     "src/migration/record-activation-snapshot.ts": "46c21f418f70af48c4c9c1e5729a6f67177b60db",
-    "src/migration/retire-module-yaml.ts": "f6deb2442969100e36243b2ba60a8cee88d4854a",
+    "src/migration/retire-module-yaml.ts": "5774de725de42d496600a7524a8e68d930e368a3",
     "src/mounted/module-record-owner.ts": "f97afa7ca24b1b634a9c38d8f0e57888abd091fa",
     "src/mounted/retain-exact-record.ts": "b4fca7d9246b3152650be79f1185fdeedac521c1",
     "test/migration/retire-module-yaml-cli.test.ts": "df933d2f156d720f03af83da101e2500c9eb5808"

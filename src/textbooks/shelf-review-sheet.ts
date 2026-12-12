@@ -37,8 +37,6 @@ division  the book's own word for how it divides itself — Chapter, Lecture, Pa
 A key is immutable once a chapter cites it, so this sheet is where a collision is
 qualified once — Isaacs_FGT beside Isaacs_CT — and never again.`;
 
-// The sheet is what the Owner edits, so the guidance travels in it rather than in a doc they
-// would have to be holding: each settleable book carries the question above the line answering it.
 export function renderShelfReviewSheet(input: {
   sweep: ShelfSweep;
   shelf: string;
@@ -127,8 +125,6 @@ const SETTLEMENTS: Record<ShelfParkReason, string> = {
     "SETTLE — set `rename` to a conforming filename, and `key` to the key it should carry.",
   "key-collision":
     "SETTLE — set `key` to a qualifier that tells this book from the one holding the default.",
-  // Two files of the same bytes are one book, so there is no third resolution that indexes both:
-  // the migration refuses a sheet that tries, and one of the two leaves the shelf.
   "checksum-duplicate":
     "SETTLE — archive or remove one of the two copies, then delete this sheet and sweep again.",
 };

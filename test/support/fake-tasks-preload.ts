@@ -78,8 +78,6 @@ prototype.request = async function (options) {
       ...(options.url === undefined ? {} : { url: options.url }),
     },
   ];
-  // Every request is recorded before it can fail, so a parked operation is still readable at the
-  // seam as a push that was attempted.
   await writeFile(statePath, `${JSON.stringify(state)}\n`);
 
   if (options.method === "GET" && options.url === listsUrl) {

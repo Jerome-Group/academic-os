@@ -263,8 +263,6 @@ function openBrowser(url) {
       });
       child.unref();
       return;
-    } catch {
-      // Try the next platform opener, then leave the URL on stdout.
-    }
+    } catch {}
   }
 }

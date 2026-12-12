@@ -184,7 +184,6 @@ async function verifyRelease(config: EmmyPlanningProcessConfig) {
     );
     verified.set(name, contents);
   }
-  // Unlisted package.json/import overrides or extra executable sources cannot join the bundle.
   async function visit(directory: string): Promise<void> {
     await ownedPath(directory, true);
     for (const row of await readdir(directory, { withFileTypes: true })) {

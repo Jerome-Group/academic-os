@@ -21,6 +21,10 @@ does not select the producer's expected sites.
 Run `imports status --config "$config" --json` to check scheduled coverage.
 A successful check requires an enabled site, the full configured schedule and
 matching evidence for every expected site. Disabled sites are excluded.
+For `offering readiness`, a Module needs no import action when all its sites
+are explicitly disabled and the schedule confirms the configured routes.
+The evidence still shows `excluded`. This says nothing about the currency of
+those mirrors.
 An active declaration without a route has unknown coverage. Exit 1 means a
 known gap. Exit 2 means some evidence is invalid or unavailable.
 

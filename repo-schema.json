@@ -369,7 +369,8 @@
           "counts additions and revisions only on the first accepted read, including after an interrupted inspection"
         ],
         "test/cli/offering-readiness-cli.test.ts": [
-          "withholds readiness when a sibling route is absent from the schedule"
+          "withholds readiness when a sibling route is absent from the schedule",
+          "accepts explicit exclusions without treating an unknown route as excluded"
         ]
       }
     },

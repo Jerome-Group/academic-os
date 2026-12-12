@@ -275,7 +275,16 @@ export async function observeImports(
         report.sites.push({ ...site, status: "invalid", error: reason(error) });
       }
     }
-    report.sites.push(...plan.sites);
+    for (const site of plan.sites)
+      report.sites.push(
+        invalid && site.status === "excluded"
+          ? {
+              ...site,
+              status: "invalid",
+              error: `Invalid schedule · ${report.schedule}.`,
+            }
+          : site,
+      );
     await plan.confirm();
     if (source !== undefined)
       requireEvidence(
@@ -320,7 +329,8 @@ export async function observeImports(
   } catch (error) {
     verified.length = 0;
     for (const s of report.sites)
-      if (s.status === "current" || s.status === "bound") s.status = "invalid";
+      if (["current", "bound", "excluded"].includes(s.status))
+        s.status = "invalid";
     report.gaps.push(reason(error));
   }
   if (options.index && options.compare !== false) {

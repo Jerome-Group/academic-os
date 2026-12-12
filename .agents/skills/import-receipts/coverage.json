@@ -3,17 +3,17 @@
   "sourceBlobs": {
     "src/commands/offering-readiness-command.ts": "200d9ad9dc4ee435d43624147dd1e68309e7dc8e",
     "src/curation/unnumbered-source-path.ts": "7cf2be2550bb5d43e74febb53a072827d44dedb1",
-    "src/offering/readiness.ts": "b9da1d0c0111243b46ecf7bef8d82449834fbc0a",
+    "src/offering/readiness.ts": "a06d6b8622b00e34f13228b6a0e45a315bdc87d5",
     "test/cli/imports-preflight-cli.test.ts": "d0adf7f562310bd54db961d30b8d9c17f9adfd29",
     "test/cli/imports-status-cli.test.ts": "e439f0dc1189bc7e5a71a8ea248cad89afa5b51f",
     "scripts/verify-import-pair.mjs": "2bcb0aad1aa11403c0b9ff3f510b03dbaabb80ad",
     "src/commands/imports-command.ts": "f219560e7c00b27e6e0e0ba970f06f8b02b2b077",
     "src/controls/strict-json.ts": "112e2a5b7a7a32930dc4984e98d226274ea15cef",
-    "src/imports/observe.ts": "b1df833ad9a7d0a8bc5d3452751754d0acf1a747",
+    "src/imports/observe.ts": "becf6d04912764476264210dd4fdd2e7b412151d",
     "src/imports/records.ts": "ed3708af5ed2895f53c9748fde5703a199941786",
     "src/imports/targets.ts": "7c210a16b76af21d90a4b9940cafb350ea7c80c0",
     "src/mounted/read-safe-file.ts": "20f7caf66b955985a9ff5442dfcff87a8e531d05",
-    "test/cli/offering-readiness-cli.test.ts": "ef926ea4a18f428b1924447faa49831843483738",
+    "test/cli/offering-readiness-cli.test.ts": "44a8ae166b212f7197c2ecbb0eabdb0bbe0da1b6",
     "test/fixtures/imports.ts": "e836613dc65745c49ba43c9ddf7999834e96dc39",
     "test/imports/schedule.test.ts": "5a4b02f9328c49c7b3286307c8f587637c6047f3"
   }

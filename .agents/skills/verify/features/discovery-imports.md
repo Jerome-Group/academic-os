@@ -42,7 +42,9 @@ Configuration validation checks shape. Follow the owning action for containment,
 cohort consistency, and credentials. Import receipts record producer observations.
 Set the two NTULearn configuration paths in synthetic state.
 Preflight checks declared roots and project identity without calling the producer.
-Compare site outcomes with status, readiness and morning. For an opt-in offline
+Compare site outcomes with status, readiness and morning. An explicitly
+excluded Module has no import action. Removing its route from the schedule
+must make the evidence unobserved. For an opt-in offline
 replay with a separate release, follow [the paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
 For [source curation](../../source-curation/SKILL.md), run the copy interruption
 and retry through the CLI. Compare academic files and register length before

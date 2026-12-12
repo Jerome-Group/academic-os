@@ -12,7 +12,7 @@
     "src/curation/research.ts": "c77f2a4ba2cfd9d963e3b6096576bb870c2cd136fe798a91a96a41440c27900d",
     "src/curation/review.ts": "464ee63fd4d499fe7f97716aeb2cc7ad476e63337a27bca73ccb0b5754301e55",
     "src/curation/unnumbered-source-path.ts": "5ddfa83f9fc82bfe7e95c1f035655b97b78f027327bb5ca807877afbeeda04dd",
-    "src/imports/observe.ts": "d7361ffaaef9ee7073c9ea3934ddf3a0d58042bf24c272f3e36afd772d0ab657",
+    "src/imports/observe.ts": "b145c663d589de9c0ee2fee83baab0cef1bbb00416009da67053ce0280acea6a",
     "src/imports/targets.ts": "8f11da8f186c55f894cadb7e6cc77dce2f9bf1dc056748cb850299fd3a452504",
     "src/routine/morning-index.ts": "c59577400db28f0f0e9675157334b91618fe9d2e9dbe771c59def6250fd3b577",
     "src/routine/run-morning-routine.ts": "80b0885e267b0034ed349bc1f82b1793b1056cce8234dd281ab40ce96bbc548c",

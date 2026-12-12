@@ -212,6 +212,14 @@ describe("Research-project audit observations", () => {
       JSON.stringify({ ...first.observation, findings: [null] }),
     );
     await writeFile(
+      join(directory, "prior-rules.json"),
+      JSON.stringify({
+        ...first.observation,
+        ruleSetVersion: 1,
+        findings: [{ ruleId: "RP-CONTEXT-001" }],
+      }),
+    );
+    await writeFile(
       join(directory, "future-research-schema.json"),
       JSON.stringify({ ...first.observation, ruleSetVersion: 99 }),
     );
@@ -242,6 +250,7 @@ describe("Research-project audit observations", () => {
       [
         "corrupt-history",
         "corrupt-history",
+        "incompatible-history",
         "incompatible-history",
         "incompatible-history",
       ],

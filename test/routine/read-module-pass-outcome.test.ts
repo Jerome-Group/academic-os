@@ -147,7 +147,12 @@ describe("reading a module pass's result", () => {
         parked: [
           { item: "source/odd.zip", reason: "no precedent", evidence: "cited" },
         ],
-        docWrites: [{ file: "CONTEXT.md", summary: "minted a term" }],
+        docWrites: [
+          {
+            file: "00 Module Admin/00 Module Profile.md",
+            summary: "clarified a term",
+          },
+        ],
         failures: [{ code: "read-failed", message: "the mirror went away" }],
         noted: [
           {
@@ -174,7 +179,10 @@ describe("reading a module pass's result", () => {
       { item: "source/odd.zip", reason: "no precedent", evidence: "cited" },
     ]);
     assert.deepEqual(outcome.docWrites, [
-      { file: "CONTEXT.md", summary: "minted a term" },
+      {
+        file: "00 Module Admin/00 Module Profile.md",
+        summary: "clarified a term",
+      },
     ]);
     assert.deepEqual(outcome.failures, [
       { code: "read-failed", message: "the mirror went away" },

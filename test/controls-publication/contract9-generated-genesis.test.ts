@@ -159,18 +159,26 @@ test("publishes and cold-replays an initial Contract 9 generation through the gu
   assert.equal(moduleReport.coverage, "validated-module-data");
   assert.equal(moduleReport.shape.head.contractVersion, 9);
   assert.equal(moduleReport.controls.length, 18);
-  assert.equal(moduleReport.contextConformance.scope, "context-path");
+  assert.equal(
+    moduleReport.contextConformance.scope,
+    "selected-terms-and-decisions",
+  );
   assert.equal(
     moduleReport.contextConformance.authority.generation,
     selected9.generationId,
   );
-  assert.equal(
-    moduleReport.contextConformance.findings.every(
-      ({ path, status }: { path: string; status: string }) =>
-        path === "CONTEXT.md" && status === "not-applicable",
-    ),
-    true,
-  );
+  for (const [role, path] of [
+    ["terms", moduleReport.contextConformance.authority.termsPath],
+    ["decisions", moduleReport.contextConformance.authority.decisionsPath],
+  ]) {
+    assert.ok(
+      moduleReport.controls.some(
+        (item: { role: string; path: string }) =>
+          item.role === role && item.path === path,
+      ),
+      role,
+    );
+  }
   await checkGeneratedContract9Audit({
     f,
     driveMount,

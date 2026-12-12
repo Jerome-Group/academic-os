@@ -152,7 +152,7 @@ async function runTargetAudit(
     process.stdout.write(
       json
         ? `${JSON.stringify(refusal, null, 2)}\n`
-        : `${refusal.outcome}: ${refusal.remediation} ${read.diagnostics.map((item) => `${item.code} at ${item.path}: ${item.message}`).join(" ")}\n${contextConformance ? "The selected Terms and Decisions supply domain context. CONTEXT.md is optional.\n" : ""}`,
+        : `${refusal.outcome}: ${refusal.remediation} ${read.diagnostics.map((item) => `${item.code} at ${item.path}: ${item.message}`).join(" ")}\n${contextConformance ? "The selected Terms and Decisions supply domain context.\n" : ""}`,
     );
     process.exitCode = 2;
     return;

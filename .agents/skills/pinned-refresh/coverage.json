@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "seed-templates/AGENTS.template.md": "d48282284bf37450fa219fdf81ff70b3fe8c2db1",
+    "seed-templates/AGENTS.template.md": "2e7acb5db24a68443ee37f4fdd98cb629b8b4ada",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
     "src/commands/pinned-refresh-command.ts": "1683e30e170c3d1861a69638a0b3480c4692fe26",
     "src/mounted/ensure-materialized.ts": "f5e04639b3f45c9cdb3f4f7626e4376020feabda",
@@ -11,6 +11,9 @@
     "src/pinned/observe-cohort-pinned-copies.ts": "828692903506e1c0959a1c882ccac026d66fcb63",
     "src/pinned/pinned-copy-io.ts": "1533736dc5ff26ae1f2628d64e250407ad1318d0",
     "src/pinned/plan-pinned-document-refresh.ts": "872dbedc50c310ebcba757bab65361540b8a7d8c",
-    "test/cli/pinned-refresh-cli.test.ts": "300a10232dc7bd0767f4ee4b8e2156e23607739a"
+    "test/cli/pinned-refresh-cli.test.ts": "300a10232dc7bd0767f4ee4b8e2156e23607739a",
+    "src/pinned/research-project-shared-control-refresh.ts": "b6e3305f018c97ca46ab6323014265e2708f55cb",
+    "src/contract/research-project-structure.ts": "aecc3993e3481ff4977f86d62674b6de8dd7ffd2",
+    "seed-templates/research-project/AGENTS.template.md": "8c6fb369fdf17cb6cdd51b8819b0a63151cf8039"
   }
 }

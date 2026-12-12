@@ -45,8 +45,6 @@ describe("controlPaths", () => {
           "00 Module Admin/50 Textbook Register.yaml",
         ],
         ["AGENTS.md", "AGENTS.md"],
-        ["CLAUDE.md", "CLAUDE.md"],
-        ["CONTEXT.md", "CONTEXT.md"],
       ],
     );
   });

@@ -535,7 +535,12 @@ describe("the morning's issue policy", () => {
         passes: {
           AB1234: {
             ...quietPass,
-            docWrites: [{ file: "CONTEXT.md", summary: "minted a term" }],
+            docWrites: [
+              {
+                file: "00 Module Admin/00 Module Profile.md",
+                summary: "clarified a term",
+              },
+            ],
           },
         },
       }),

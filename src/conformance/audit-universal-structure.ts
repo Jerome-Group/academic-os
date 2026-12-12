@@ -1,15 +1,17 @@
+import { retiredInstructions } from "../contract/instruction-paths.js";
+import {
+  moduleAgentMetadataDirectory,
+  universalStructurePaths,
+} from "../contract/universal-structure.js";
+import { controlFinding } from "./control-finding.js";
+import { requiredPathFindings } from "./required-paths.js";
+import { enforcementForRule } from "./rule-enforcement.js";
 import type {
   AuditResult,
   Finding,
   Inventory,
   InventoryEntryKind,
 } from "./types.js";
-import {
-  moduleAgentMetadataDirectory,
-  universalStructurePaths,
-} from "../contract/universal-structure.js";
-import { requiredPathFindings } from "./required-paths.js";
-import { enforcementForRule } from "./rule-enforcement.js";
 
 const universalStructureRule = {
   ruleId: "MF-UNIVERSAL-001",
@@ -48,6 +50,18 @@ export function auditUniversalStructure(
     universalStructureRule,
   );
 
+  const retired = retiredInstructions(inventory.entries);
+  for (const path of retired) {
+    findings.push(
+      controlFinding(
+        "MF-AGENTS-002",
+        path,
+        "fail",
+        `Inventory contains retired instructions at ${path}.`,
+        "Preserve useful local instructions in the Profile before retiring this path.",
+      ),
+    );
+  }
   const unexpectedRootEntries = inventory.entries
     .filter(
       (entry) =>

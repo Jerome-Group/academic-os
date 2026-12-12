@@ -1,10 +1,8 @@
-import { selectedAuthorityFindings } from "./selected-control-authority.js";
 import { outcomeFor } from "./audit-universal-structure.js";
 import type { ModuleContract } from "./module-contract.js";
+import { selectedAuthorityFindings } from "./selected-control-authority.js";
 import type { AuditResult, ModuleControlAuditInput } from "./types.js";
 import { validateAgents } from "./validate-agents.js";
-import { validateClaude } from "./validate-claude.js";
-import { validateContext } from "./validate-context.js";
 import { validateCurationRegister } from "./validate-curation-register.js";
 import { validateDefinition } from "./validate-definition.js";
 import { validatePinnedDocuments } from "./validate-pinned-documents.js";
@@ -36,8 +34,6 @@ export function auditModuleControls(
       validateSourceMap(controls.sourceMap),
       validateTextbookRegister(controls.textbookRegister, moduleCode),
       validateAgents(controls.agents, moduleCode),
-      validateClaude(controls.claude),
-      validateContext(controls.context, definition.definition),
       ...validatePinnedDocuments(
         controls,
         moduleCode,

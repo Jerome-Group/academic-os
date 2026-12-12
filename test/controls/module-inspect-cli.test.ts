@@ -118,32 +118,11 @@ describe("read-only module inspection through the compiled CLI", () => {
       assert.equal(report.shape.generation.schemaVersion, 2);
       assert.equal(report.controls.length, 18);
       assert.equal(report.readiness.migration, "not-implemented");
-      assert.equal(report.contextConformance.scope, "context-path");
+      assert.equal(
+        report.contextConformance.scope,
+        "selected-terms-and-decisions",
+      );
       assert.deepEqual(report.contextConformance.authority, paths);
-      assert.deepEqual(
-        report.contextConformance.findings.map(
-          ({
-            ruleId,
-            path,
-            status,
-          }: {
-            ruleId: string;
-            path: string;
-            status: string;
-          }) => [ruleId, path, status],
-        ),
-        [
-          ["MF-UNIVERSAL-001", "CONTEXT.md", "not-applicable"],
-          ["MF-CONTEXT-001", "CONTEXT.md", "not-applicable"],
-        ],
-      );
-      assert.ok(
-        report.contextConformance.findings.every(
-          ({ applicability }: { applicability: string }) =>
-            applicability ===
-            "Every other supported control form requires CONTEXT.md.",
-        ),
-      );
       contextConformance = report.contextConformance;
     }
     const audit = await runCli("audit", "--config", target.config, "--json");
@@ -190,7 +169,17 @@ describe("read-only module inspection through the compiled CLI", () => {
       target.moduleRoot,
     );
     assert.equal(human.exitCode, 0, human.stderr);
-    assert.match(human.stdout, /CONTEXT\.md is optional/u);
+    assert.match(human.stdout, /selected Terms and Decisions/u);
+    const stale = await runCli("audit", "--config", target.config, "--json");
+    assert.equal(stale.exitCode, 2);
+    assert.ok(
+      JSON.parse(stale.stdout).findings.some(
+        (item: { path: string; status: string; ruleId: string }) =>
+          item.ruleId === "MF-AGENTS-002" &&
+          item.path === "CONTEXT.md" &&
+          item.status === "fail",
+      ),
+    );
     assert.deepEqual(await manifest(target.root), withContext);
   });
 
@@ -270,7 +259,7 @@ describe("read-only module inspection through the compiled CLI", () => {
     }
   });
 
-  it("requires CONTEXT.md for a legacy Definition and the four-record selector declaring Contract 9", async () => {
+  it("keeps legacy and four-record selectors free of retired Context requirements even when they declare Contract 9", async () => {
     const definition = {
       schema_version: 2,
       contract_version: 9,
@@ -339,18 +328,12 @@ describe("read-only module inspection through the compiled CLI", () => {
       assert.equal(report.contextConformance, undefined);
       assert.ok(
         report.findings.some(
-          ({
-            ruleId,
-            path,
-            status,
-          }: {
-            ruleId: string;
-            path: string;
-            status: string;
-          }) =>
-            ruleId === "MF-CONTEXT-001" &&
-            path === "CONTEXT.md" &&
-            status === "fail",
+          (item: { path: string }) => item.path === "AGENTS.md",
+        ),
+      );
+      assert.ok(
+        !report.findings.some((item: { path: string }) =>
+          ["CONTEXT.md", "CLAUDE.md", "docs/adr"].includes(item.path),
         ),
       );
       assert.deepEqual(await manifest(target.moduleRoot), before);

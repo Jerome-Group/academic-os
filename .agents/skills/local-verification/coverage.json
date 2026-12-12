@@ -4,7 +4,7 @@
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d",
     "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
     "bin/academic-os": "e177994472bbe9c361431bc66bc583c9df96182be7a8ccc9ec71fcb137fba6ab",
-    "repo-schema.json": "47c02f97e7017898c4a49deae019550d485affc986b745557b2e0e9953b0ff0b",
+    "repo-schema.json": "c34c9bd3591407b172a174f96fc004b4aa04dd3d28b5aa8168413788e6c8fe4c",
     "repo-model-cases.json": "6d2e40fd7ca779ef4642e3d51666c0239bbcf1402e45a1b48eb4170db062fce4",
     "scripts/repository-profile.py": "40e295079ad4fa33fc19f6eefe727023ae961ef5027108ede3afab657434a348",
     "scripts/check-repository-models.mjs": "f75c54c4b2f1a48a1ecbaf43c1f234a108300aaadbe760ba55aa167af3060328",
@@ -21,6 +21,6 @@
     "bin/check-template": "7f2b6f745556d1c5300573fcf1c9ba35da6a77c1ed2a5efc2b78f05ce546b305",
     "docs/engineering.md": "62f0cf692196fbe55b277b2ff214cbe8cf52aa707f1c82e0e5f54b86c8d2176a",
     ".agents/skills/local-verification/omit-template.cfg": "4dc59af6600629cfd0bc2b5561db4c17c9727d579aeebcd60a032fa3b301f5f4",
-    ".agents/skills/verify/feature-map.json": "5b3584e7345793c0bfb59c0f660ca91bbc9945de9d76cadaa052f7c440d2b365"
+    ".agents/skills/verify/feature-map.json": "f2d07b60f601d523708891a1a35113d8e8b696e0c6e5bf5d4f4d7af16ad37ea6"
   }
 }

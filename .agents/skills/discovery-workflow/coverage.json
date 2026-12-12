@@ -17,6 +17,6 @@
     ".agents/skills/discovery-workflow/DiscoveryWorkflow.tla": "3dcb3bc2a8c60cae32e21da84e40d9248e3e2858",
     ".agents/skills/discovery-workflow/chart.mmd": "d6606df439466add23a967e91976a36fa8f0dc66",
     ".agents/skills/discovery-workflow/view.mjs": "c20c4d7612b46fd1f3aa0f988719b2619410cd7e",
-    ".agents/skills/verify/feature-map.json": "21b6235efa1b66de603585fc87508c69c2d51ee0"
+    ".agents/skills/verify/feature-map.json": "35d0d3f1a5ec045b3a91355f9fadb30fd8925a43"
   }
 }

@@ -1,12 +1,16 @@
-import { controlFinding, failedControl } from "./control-finding.js";
 import { pinnedDocumentPaths } from "../contract/pinned-documents.js";
+import { controlFinding, failedControl } from "./control-finding.js";
 import { escapeRegex, sectionBody } from "./markdown-control-helpers.js";
 import type { Finding } from "./types.js";
 
 const agentsPath = pinnedDocumentPaths.agents;
-const legacyTitle = "What this folder is";
-const agentSections = ["Start here", "Routes", "Domain language", "Safety"];
-const updates = "Updating these instructions";
+const agentSections = [
+  "Start here",
+  "Routes",
+  "Safety",
+  "Verify the result",
+  "Module-specific instructions",
+];
 const routes = [
   "Curation",
   "Teaching",
@@ -18,7 +22,6 @@ const routes = [
   "Projects/Labs",
   "Maintenance",
 ];
-const domainLanguagePointers = ["CONTEXT.md", "docs/adr/"];
 const repositoryWorkflowTerms = ["git", "pull request", "coding standard"];
 
 export function validateAgents(
@@ -33,7 +36,12 @@ export function validateAgents(
   const problems = [
     ...sectionProblems(source, moduleCode),
     ...routeProblems(sectionBody(source, "Routes")),
-    ...domainLanguageProblems(sectionBody(source, "Domain language")),
+    ...["pstack:poteto-mode", "00 Module Admin/00 Module Profile.md"].flatMap(
+      (pointer) =>
+        source.includes(`\`${pointer}\``)
+          ? []
+          : [`AGENTS.md has no ${pointer} pointer.`],
+    ),
     ...repositoryWorkflowProblems(source),
   ];
   return problems.length === 0
@@ -41,7 +49,7 @@ export function validateAgents(
         "MF-AGENTS-001",
         agentsPath,
         "pass",
-        "AGENTS.md has a supported ordered layout, all nine route pointers, and both domain-documentation pointers.",
+        "AGENTS.md has a supported ordered layout, all nine route pointers, and the Pstack and Profile pointers.",
         "Module instructions are a concise local router.",
       )
     : failedControl("MF-AGENTS-001", agentsPath, problems);
@@ -57,10 +65,7 @@ function sectionProblems(source: string, moduleCode: string): string[] {
           ? [line.slice(3)]
           : [],
     );
-  const expected =
-    headings[0] === legacyTitle
-      ? [legacyTitle, ...agentSections, updates]
-      : [moduleCode, ...agentSections, "Verify the result", updates];
+  const expected = [moduleCode, ...agentSections];
   return headings.length === expected.length &&
     headings.every((heading, index) => heading === expected[index])
     ? []
@@ -80,14 +85,6 @@ function routeProblems(routeBody: string): string[] {
       ? []
       : [`${route} route has no backticked context pointer.`];
   });
-}
-
-function domainLanguageProblems(domainLanguage: string): string[] {
-  return domainLanguagePointers.flatMap((pointer) =>
-    domainLanguage.includes(`\`${pointer}\``)
-      ? []
-      : [`Domain language has no \`${pointer}\` pointer.`],
-  );
 }
 
 function repositoryWorkflowProblems(source: string): string[] {

@@ -3,21 +3,21 @@ import { describe, it } from "node:test";
 
 import { auditModuleControls } from "../../src/conformance/index.js";
 import { validateAgents } from "../../src/conformance/validate-agents.js";
+import { testModuleContract } from "../fixtures/module-contract.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
-import { testModuleContract } from "../fixtures/module-contract.js";
 
 describe("auditModuleControls", () => {
-  it("recognizes the historical router and requires the new Module identity and verification section", () => {
+  it("requires the correct Module identity and verification section", () => {
     const { agents } = validModuleControls();
     assert.ok(agents);
-    const legacy = agents
-      .replace("# MH2100", "# What this folder is")
-      .replace(
-        /## Verify the result\n[\s\S]*?(?=## Updating these instructions)/u,
-        "",
-      );
-    assert.equal(validateAgents(legacy, "MH2100").status, "pass");
+    assert.equal(
+      validateAgents(
+        agents.replace("# MH2100", "# What this folder is"),
+        "MH2100",
+      ).status,
+      "fail",
+    );
     assert.equal(validateAgents(agents, "MH2100").status, "pass");
     assert.equal(validateAgents(agents, "MH2101").status, "fail");
     assert.equal(
@@ -27,7 +27,7 @@ describe("auditModuleControls", () => {
     );
   });
 
-  it("accepts valid controls [MF-AGENTS-001] [MF-AGENTS-002] [MF-AGENTS-004] [MF-CONTEXT-001] [MF-CURATION-001] [MF-DEFINITION-001] [MF-DEFINITION-002] [MF-PROFILE-001] [MF-PROFILE-003]", () => {
+  it("accepts valid controls [MF-AGENTS-001] [MF-AGENTS-004] [MF-CURATION-001] [MF-DEFINITION-001] [MF-DEFINITION-002] [MF-PROFILE-001] [MF-PROFILE-003]", () => {
     const result = auditModuleControls(
       {
         moduleCode: "MH2100",
@@ -50,9 +50,7 @@ describe("auditModuleControls", () => {
         "MF-CURATION-001",
         "MF-TASKS-001",
         "MF-AGENTS-001",
-        "MF-AGENTS-002",
         "MF-AGENTS-004",
-        "MF-CONTEXT-001",
         "MF-LEARNING-002",
         "MF-TEXTBOOK-003",
       ]),
@@ -60,9 +58,7 @@ describe("auditModuleControls", () => {
     recordFindingEvidence(
       result.findings,
       "MF-AGENTS-001",
-      "MF-AGENTS-002",
       "MF-AGENTS-004",
-      "MF-CONTEXT-001",
       "MF-CURATION-001",
       "MF-DEFINITION-001",
       "MF-DEFINITION-002",
@@ -125,8 +121,6 @@ describe("auditModuleControls", () => {
         "00 Module Admin/40 Source Map.yaml",
         "00 Module Admin/50 Textbook Register.yaml",
         "AGENTS.md",
-        "CLAUDE.md",
-        "CONTEXT.md",
         "AGENTS.md",
         "docs/00 Structure and Naming.md",
         "docs/10 Curation Procedure.md",
@@ -150,8 +144,6 @@ describe("auditModuleControls", () => {
     controls.curationRegister =
       '{"schema_version":1,"decision":"curated"}\nnot-json\n';
     controls.agents = "# What this folder is\n";
-    controls.claude = "Read AGENTS.md\n";
-    controls.context = "# Bananas\n\nPurpose.\n\n## Language\n";
 
     const result = auditModuleControls(
       {
@@ -174,35 +166,25 @@ describe("auditModuleControls", () => {
       "fail",
     );
     assert.equal(
-      result.findings.find(({ ruleId }) => ruleId === "MF-CONTEXT-001")?.status,
+      result.findings.find(({ ruleId }) => ruleId === "MF-AGENTS-001")?.status,
       "fail",
     );
   });
 
-  it("requires both domain-documentation pointers in AGENTS.md", () => {
-    const controls = validModuleControls();
-    controls.agents = (controls.agents ?? "").replace(
-      "`docs/adr/`",
-      "docs/adr/",
-    );
-
-    const result = auditModuleControls(
-      {
-        moduleCode: "MH2100",
-        semester: "Y2S1",
-        controls,
-      },
-      testModuleContract,
-    );
-
-    const finding = result.findings.find(
-      ({ ruleId }) => ruleId === "MF-AGENTS-001",
-    );
-    assert.equal(finding?.status, "fail");
-    assert.match(finding?.evidence ?? "", /no `docs\/adr\/` pointer/u);
+  it("requires Pstack and the owning Profile in the Module router", () => {
+    const { agents } = validModuleControls();
+    assert.ok(agents);
+    for (const pointer of [
+      "pstack:poteto-mode",
+      "00 Module Admin/00 Module Profile.md",
+    ]) {
+      const result = validateAgents(agents.replace(pointer, "other"), "MH2100");
+      assert.equal(result.status, "fail");
+      assert.ok(result.evidence.includes(pointer));
+    }
   });
 
-  it("requires all eight routes in AGENTS.md", () => {
+  it("requires all nine routes in AGENTS.md", () => {
     const controls = validModuleControls();
     controls.agents = (controls.agents ?? "").replace(
       "- **Textbooks**",

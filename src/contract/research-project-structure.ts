@@ -42,21 +42,15 @@ export const researchProjectUniversalStructure = [
   ["90 Resources", "directory"],
   ["90 Resources/00 Unclassified", "directory"],
   ["AGENTS.md", "file"],
-  ["CLAUDE.md", "file"],
-  ["CONTEXT.md", "file"],
   ["docs", "directory"],
   ["docs/00 Structure and Naming.md", "file"],
   ["docs/10 Sources and Provenance.md", "file"],
   ["docs/20 Research Procedure.md", "file"],
   ["docs/30 Deliverables Procedure.md", "file"],
-  ["docs/adr", "directory"],
 ] as const satisfies ReadonlyArray<readonly [string, "directory" | "file"]>;
 
-// Shared controls are byte-identical to their generalized seed source. Mathematical templates,
-// preferences, project context, registers, meeting prose and local ADRs remain project-owned.
 export const researchProjectSharedControlPaths = [
   "AGENTS.md",
-  "CLAUDE.md",
   "docs/00 Structure and Naming.md",
   "docs/10 Sources and Provenance.md",
   "docs/20 Research Procedure.md",

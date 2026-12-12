@@ -30,7 +30,7 @@ export interface JsonAuditReport {
   inventoryProvenance: InventoryProvenance;
   observation: {
     schemaVersion: 1;
-    ruleSetVersion: 1;
+    ruleSetVersion: RecordedAuditObservation["observation"]["ruleSetVersion"];
     contractVersion: number | "unavailable";
     reportProvenance: RecordedAuditObservation["observation"]["reportProvenance"];
   };

@@ -8,7 +8,6 @@ export const researchContractRuleEnforcement = {
   "RP-AUDIT-002": "deterministic",
   "RP-AUDIT-003": "deterministic",
   "RP-CALENDAR-001": "deterministic",
-  "RP-CONTEXT-001": "deterministic",
   "RP-DEFINITION-001": "deterministic",
   "RP-DEFINITION-002": "deterministic",
   "RP-DELIVERABLES-001": "deterministic",

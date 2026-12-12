@@ -50,17 +50,10 @@ Say the selected folder once before doing project work.
 
 ## 3. Load the project's controls
 
-Read these from the selected folder every session:
-
-- `AGENTS.md`
-- `CONTEXT.md`
-- `00 Project Admin/00 Project Profile.md`
-- The selected `00 Project Admin/10 Project Definition.json` or retained
-  `00 Project Admin/10 Project Definition.yaml`
-
-The first file is the live router. Follow its Start-here reads, including
-`docs/00 Structure and Naming.md` before any file operation. Remembered project rules are stale
-rules.
+Read the selected folder’s `AGENTS.md`. Check `00 Project Admin/00 Project Profile.md`
+and the selected `00 Project Admin/10 Project Definition.json` or retained
+`00 Project Admin/10 Project Definition.yaml` against the requested identity.
+Read `docs/00 Structure and Naming.md` before any file operation.
 
 ## 4. Choose the route
 

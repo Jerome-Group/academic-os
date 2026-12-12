@@ -1,11 +1,16 @@
 import { parseDocument } from "yaml";
-
+import { deriveContextualStructure } from "../conformance/contextual-structure.js";
+import { writtenControlPaths } from "../conformance/control-paths.js";
 import type { ModuleContract } from "../conformance/module-contract.js";
 import {
   type ValidatedDefinition,
   validateDefinition,
 } from "../conformance/validate-definition.js";
-import { writtenControlPaths } from "../conformance/control-paths.js";
+import {
+  interpolateModuleCode,
+  pinnedDocumentNames,
+  pinnedDocumentPaths,
+} from "../contract/pinned-documents.js";
 import { sha256 } from "../controls/canonical-json.js";
 import type { ModuleJsonRecord } from "../controls/generated/module-json-record-1.js";
 import type { ModuleRecordSelector } from "../controls/generated/module-record-selector-1.js";
@@ -15,12 +20,6 @@ import {
 } from "../controls/record-selection.js";
 import { projectModuleRecord } from "../migration/module-records.js";
 import { line } from "../migration/record-activation-plan.js";
-import { deriveContextualStructure } from "../conformance/contextual-structure.js";
-import {
-  interpolateModuleCode,
-  pinnedDocumentNames,
-  pinnedDocumentPaths,
-} from "../contract/pinned-documents.js";
 import type { SeedOperation, SeedPlan } from "./types.js";
 
 const seededTaskRegister = `# The module's Google Tasks list, mirrored. The live list is the authority; \`tasks provision\`
@@ -52,9 +51,6 @@ export function createModuleSeedPlan(input: {
     ? undefined
     : seedSelectedRecords(input.definition, definition);
   const contextualStructure = deriveContextualStructure(input.definition);
-  const claude =
-    "# Claude Code\n\nRead `AGENTS.md` completely before working in this module folder.\n";
-  const context = `# ${input.module} — ${definition.title}\n\nPurpose: organise learning and work for ${input.module}.\n\n## Language\n`;
   const workspaceFiles = new Map(
     Object.entries(input.contract.learningWorkspaceFiles).map(
       ([path, body]): [string, string] => [
@@ -77,8 +73,6 @@ export function createModuleSeedPlan(input: {
           [writtenControlPaths.textbookRegister, seededTextbookRegister],
         ] as const)
       : []),
-    ["CLAUDE.md", claude],
-    ["CONTEXT.md", context],
     ...pinnedDocumentNames.map((name): [string, string] => [
       pinnedDocumentPaths[name],
       interpolateModuleCode(input.contract.pinnedDocuments[name], input.module),

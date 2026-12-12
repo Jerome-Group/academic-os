@@ -23,7 +23,7 @@
     },
     "folder-lifecycle": {
       "entryPoint": "bin/academic-os capabilities verify --workflow recovery --json",
-      "observation": "Recovery checks synthetic Drive pagination, audit comparisons, seed publication, pinned refresh and repair refusals.",
+      "observation": "Recovery checks synthetic Drive pagination, both AGENTS-only seed layouts, retired path findings, pinned refresh, audit comparison and repair refusals.",
       "workflows": ["recovery"],
       "formalSkills": [
         "audit-observations",

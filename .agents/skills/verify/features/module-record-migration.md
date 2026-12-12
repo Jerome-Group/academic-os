@@ -28,8 +28,8 @@ extra provider writes on stale-selector recovery.
 
 ## Typed Context candidate
 
-Use the fresh private `migration preview-context` result from a selected Contract 9
-target. Bind its target, authority, source, and plan digest in a
+For historical text only, run `migration preview-context` on an existing source
+with a selected Definition. Never seed a missing source to enable migration. Bind its target, authority, source, and plan digest in a
 [version 1 candidate](../../../../src/migration/context-review/schemas/module-context-review-1.schema.json).
 Keep ordered byte ranges and preserve unsupported material as unresolved.
 Pass the private file as `--candidate`. Keep the preview and candidate private.
@@ -52,7 +52,7 @@ head, accepted decisions, and retained evidence. Check both roots are unchanged.
 
 A complete Contract 9 structural audit can return overall `partial`. Read the
 separate structural result and rule coverage before interpreting the exit code.
-[Canonical audit proof](../../module-record-migration/SKILL.md#canonical-context-conformance)
+[Canonical audit proof](../../module-record-migration/SKILL.md#native-terms-and-decisions)
 
 For copied Source Map readback, use the [Teaching journey](teaching.md) and
 [copied reader proof](../../module-record-migration/SKILL.md#copied-source-map-readback).

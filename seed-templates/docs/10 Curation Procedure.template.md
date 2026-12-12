@@ -227,8 +227,8 @@ One line per decision, appended, JSON:
   It does not declare an importer root.
 - `destination` is module-relative and belongs to `curated` lines. A `rederived` line carries the
   derived artifacts' paths in `derived` instead, and a `withdrawn` line carries neither.
-- `evidence` says why — the precedent followed, the Owner's words, the module ADR the rule lives
-  in, or what was ambiguous.
+- `evidence` identifies the source, applicable Profile rule or precedent, Owner direction or
+  unresolved ambiguity.
 - `timestamp` is the ISO 8601 instant of the decision; `supersedes` names the event this one
   replaces, and a `withdrawn` line names none.
 

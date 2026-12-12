@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, readdir, rmdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { learningWorkspacePaths } from "../../src/contract/learning-workspace.js";
 import { universalStructurePaths } from "../../src/contract/universal-structure.js";
@@ -29,7 +29,6 @@ export async function checkGeneratedContract9Audit(input: {
     "00 Module Admin/30 Task Register.yaml",
     "00 Module Admin/40 Source Map.yaml",
     "00 Module Admin/50 Textbook Register.yaml",
-    "CONTEXT.md",
   ]);
   for (const [path, kind] of new Map([
     ...universalStructurePaths,

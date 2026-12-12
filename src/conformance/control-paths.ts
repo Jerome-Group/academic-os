@@ -9,8 +9,6 @@ export const writtenControlPaths = {
   taskRegister: taskRegisterPath,
   sourceMap: "00 Module Admin/40 Source Map.yaml",
   textbookRegister: textbookRegisterPath,
-  claude: "CLAUDE.md",
-  context: "CONTEXT.md",
 } as const;
 
 export const moduleControlPaths = {

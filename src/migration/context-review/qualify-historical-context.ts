@@ -2,6 +2,7 @@ import { Ajv } from "ajv";
 import { writtenControlPaths } from "../../conformance/control-paths.js";
 import { supportedContractVersion } from "../../conformance/validate-definition.js";
 import { isRecord } from "../../conformance/value-shape.js";
+import { historicalContextPath as contextPath } from "../../contract/instruction-paths.js";
 import { recordSelectorPath } from "../../controls/authority-paths.js";
 import {
   canonicalBase64,
@@ -93,7 +94,6 @@ export function qualifyHistoricalContext(input: {
     digest(observedIdentity.value) !== digest(archive.identity)
   )
     return refuse("archive-identity-mismatch");
-  const contextPath = writtenControlPaths.context;
   const definitionPath = writtenControlPaths.definition;
   const contextBytes = Buffer.from(contextBase64, "base64");
   const definitionBytes = Buffer.from(definitionBase64, "base64");

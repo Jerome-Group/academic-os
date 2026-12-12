@@ -7679,15 +7679,12 @@ var init_universal_structure = __esm({
       [".scratch", "directory"],
       ["NTULearn", "directory"],
       ["AGENTS.md", "file"],
-      ["CLAUDE.md", "file"],
-      ["CONTEXT.md", "file"],
       ["docs", "directory"],
       ["docs/00 Structure and Naming.md", "file"],
       ["docs/10 Curation Procedure.md", "file"],
       ["docs/20 Teaching Procedure.md", "file"],
       ["docs/30 Textbook Procedure.md", "file"],
-      ["docs/40 Cheatsheet Procedure.md", "file"],
-      ["docs/adr", "directory"]
+      ["docs/40 Cheatsheet Procedure.md", "file"]
     ];
   }
 });
@@ -8096,7 +8093,6 @@ var init_rule_enforcement = __esm({
       "MF-AUDIT-001": "deterministic",
       "MF-AUDIT-002": "deterministic",
       "MF-AUDIT-003": "deterministic",
-      "MF-CONTEXT-001": "deterministic",
       "MF-CHEATSHEET-001": "deterministic",
       "MF-CHEATSHEET-002": "deterministic",
       "MF-CHEATSHEET-003": "deterministic",
@@ -8262,9 +8258,7 @@ var init_control_paths = __esm({
       curationRegister: "00 Module Admin/20 Curation Register.jsonl",
       taskRegister: taskRegisterPath,
       sourceMap: "00 Module Admin/40 Source Map.yaml",
-      textbookRegister: textbookRegisterPath,
-      claude: "CLAUDE.md",
-      context: "CONTEXT.md"
+      textbookRegister: textbookRegisterPath
     };
     moduleControlPaths = {
       ...writtenControlPaths,
@@ -30446,8 +30440,19 @@ var workspacePaths = {
   labs: artifactHomes.lab
 };
 
+// src/contract/instruction-paths.ts
+var historicalContextPath = "CONTEXT.md";
+var retiredInstructionFiles = ["CLAUDE.md", historicalContextPath];
+var retiredInstructionDirectory = "docs/adr";
+var retiredPaths = new Set(
+  [...retiredInstructionFiles, retiredInstructionDirectory].map(
+    (path) => path.toLowerCase()
+  )
+);
+
 // src/conformance/audit-universal-structure.ts
 init_universal_structure();
+init_control_finding();
 
 // src/conformance/required-paths.ts
 init_rule_enforcement();
@@ -30496,19 +30501,9 @@ var roles = [
 ];
 
 // src/conformance/validate-agents.ts
-init_control_finding();
 init_pinned_documents();
+init_control_finding();
 var agentsPath = pinnedDocumentPaths.agents;
-
-// src/conformance/validate-claude.ts
-init_control_finding();
-init_control_paths();
-var claudePath = writtenControlPaths.claude;
-
-// src/conformance/validate-context.ts
-init_control_finding();
-init_control_paths();
-var contextPath = writtenControlPaths.context;
 
 // src/conformance/validate-curation-register.ts
 init_normalize_curation_event_optionals();
@@ -30610,8 +30605,6 @@ var researchProjectControlPaths = {
   questions: "70 Research/QUESTIONS.md",
   schedule: "20 Supervisor Meetings/SCHEDULE.md",
   agents: "AGENTS.md",
-  claude: "CLAUDE.md",
-  context: "CONTEXT.md",
   structureAndNaming: "docs/00 Structure and Naming.md",
   sourcesAndProvenance: "docs/10 Sources and Provenance.md",
   researchProcedure: "docs/20 Research Procedure.md",
@@ -30668,8 +30661,9 @@ init_record_selection();
 
 // src/seed/create-module-seed-plan.ts
 var import_yaml6 = __toESM(require_dist(), 1);
-init_validate_definition();
 init_control_paths();
+init_validate_definition();
+init_pinned_documents();
 init_canonical_json();
 init_record_selection();
 
@@ -31139,7 +31133,6 @@ var validatePlan = new import_ajv4.Ajv({ strict: false }).compile({
 });
 
 // src/seed/create-module-seed-plan.ts
-init_pinned_documents();
 var legacySeedRecordPaths = /* @__PURE__ */ new Set([
   writtenControlPaths.definition,
   writtenControlPaths.sourceMap,

@@ -419,8 +419,6 @@
             "src/conformance/source-map.ts",
             "src/conformance/types.ts",
             "src/conformance/validate-agents.ts",
-            "src/conformance/validate-claude.ts",
-            "src/conformance/validate-context.ts",
             "src/conformance/validate-curation-register.ts",
             "src/conformance/validate-definition.ts",
             "src/conformance/validate-pinned-documents.ts",
@@ -431,6 +429,7 @@
             "src/conformance/validate-task-register.ts",
             "src/conformance/validate-textbook-register.ts",
             "src/conformance/value-shape.ts",
+            "src/contract/instruction-paths.ts",
             "src/contract/universal-structure.ts"
           ],
           "positive": "reports the universal structure as conformant [MF-UNIVERSAL-001]",
@@ -440,7 +439,8 @@
       "protected_runtime": {
         "test/conformance/audit-universal-structure.test.ts": [
           "reports the universal structure as conformant [MF-UNIVERSAL-001]",
-          "detects every missing or wrong-kind universal entry at its own path"
+          "detects every missing or wrong-kind universal entry at its own path",
+          "rejects retired instruction files and the decision directory [MF-AGENTS-002]"
         ],
         "test/conformance/plan-module-conformance.test.ts": [
           "plans findings, operations, and observations through one pure seam",

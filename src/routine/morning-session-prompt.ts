@@ -17,7 +17,7 @@ export function morningSessionPrompt(
 
 ${correction === undefined ? "" : `## Bounded correction attempt\n\n${correction}\n`}
 
-Read \`AGENTS.md\` completely and take its **Maintenance** route. Follow every module procedure it delegates to, including Curation, within the unattended limits below. Use current source labels and content, Module context, registers, \`CONTEXT.md\`, module ADRs and matching precedents to resolve placement. Exercise delegated judgment when these converge on one existing approved canonical destination, even without an identical precedent. Conflicting or genuinely ambiguous evidence remains actionable; report the evidence and concrete alternatives.
+Read \`AGENTS.md\` completely and take its **Maintenance** route. Follow every module procedure it delegates to, including Curation, within the unattended limits below. Use current source labels and content, the Module Profile, selected records, registers and matching precedents to resolve placement. Exercise delegated judgment when these converge on one existing approved canonical destination, even without an identical precedent. Conflicting or genuinely ambiguous evidence remains actionable; report the evidence and concrete alternatives.
 
 The parent routine and desktop chat own desktop task titles and lifecycle. This nested CLI session has no desktop UI duty: put unavailable desktop UI controls in \`noted\` and complete the Module checks independently. Genuine external Task or provider failures still belong in \`failures\`.
 
@@ -41,7 +41,7 @@ Inspect and report all nine work-order domains, even when there are no arrivals 
 - Textbooks: reconcile the Textbook register ${selected === undefined ? "" : "read-only, parking selected-record amendments, "}only from the shelf and module evidence. Do not invent editions, locators, or coverage.
 - Assessments and projects: preserve actionable assessment, survey, quiz, project, and lab signals, but do not create academic work.
 - Cheatsheets and builds: inspect their registers and build state. Leave every \`.tex\`, solution, proof, submission, and graded artifact for an attended teaching or authoring session.
-- Documentation and lifecycle: apply the derived-docs mandate to ambiguities this pass actually encountered. Load the domain-modeling discipline before writing \`CONTEXT.md\` or a new superseding ADR.
+- Documentation and lifecycle: report any unresolved naming or placement choice with the relevant Profile evidence. Keep shared instructions and the Profile unchanged.
 
 Never write inside an importer root. Never move, rename, or delete existing material; overwrite an annotated Owner copy; enable a Definition category; change \`contract_version\`; edit a pinned file; infer mastery; generate solutions or graded work; or write to external Tasks or Calendar. Park these with exact evidence. A placed copy that merely remains diverged from its source is a note with both digests; an update arrival against that copy is parked.
 

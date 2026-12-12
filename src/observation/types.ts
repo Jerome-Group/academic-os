@@ -1,7 +1,7 @@
 import type { Finding, Inventory } from "../conformance/index.js";
 
 export const observationSchemaVersion = 1 as const;
-export const ruleSetVersion = 1 as const;
+export const ruleSetVersion = 2 as const;
 
 export interface ObservationTarget {
   moduleCode: string;

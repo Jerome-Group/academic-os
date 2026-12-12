@@ -8,7 +8,6 @@ export const contractRuleEnforcement = {
   "MF-AUDIT-001": "deterministic",
   "MF-AUDIT-002": "deterministic",
   "MF-AUDIT-003": "deterministic",
-  "MF-CONTEXT-001": "deterministic",
   "MF-CHEATSHEET-001": "deterministic",
   "MF-CHEATSHEET-002": "deterministic",
   "MF-CHEATSHEET-003": "deterministic",

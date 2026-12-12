@@ -942,12 +942,10 @@ reviewing every difference.
 node dist/src/cli.js pinned refresh --config academic-os.config.json
 ```
 
-That previews. It says, for every module and pinned document, whether the copy is current, stale or
-missing, and for a stale one it names the first differing line — the same words the audit's own
-finding uses. Read it before applying: a module's local edit to a pinned file is exactly what this
-discards, and MF-AGENTS-004 is why that is right, but the preview is what stops it being silent.
-Whatever a module needed to say belongs in `CONTEXT.md`, `docs/adr/`, the Profile, or the optional
-module-owned teaching-preference overlay.
+Preview lists current, stale and missing copies. Read each difference. A refresh replaces
+local edits to shared files. Preserve useful instructions in the Profile and confirmed teaching
+preferences in the Module overlay first. Use `--semester` for an exact cohort and `--document`
+for one pinned path. After applying, check the journal, backups and a fresh preview.
 
 ```bash
 node dist/src/cli.js pinned refresh --config academic-os.config.json --apply
@@ -988,7 +986,7 @@ node dist/src/cli.js curation migrate --config academic-os.config.json --apply
 Applying **appends**: each migrated item gains a line carrying contract-v4 identity, the decision
 and destination of the line it supersedes, and that line's identifier in `supersedes`. Nothing
 already written is edited, so the register stays append-only history and a second run over it plans
-nothing further — [`docs/adr/0019-…`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0019-register-identity-migrates-by-superseding-and-decides-nothing-else.md).
+nothing further.
 
 Identity moves forward only where the recorded checksum still matches the source bytes. Three kinds
 of item are reported and deliberately left alone:
@@ -1000,7 +998,7 @@ of item are reported and deliberately left alone:
 | `unprovable` | Its standing line records no comparable checksum, or two files answer to its path | The Owner |
 
 An item the walk has already withdrawn is closed and drops out of these counts altogether, legacy
-lines and all — [`docs/adr/0020-…`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0020-a-source-that-has-left-the-mirror-is-withdrawn.md).
+lines and all.
 
 | Exit | Meaning |
 |---:|---|
@@ -1037,7 +1035,7 @@ node dist/src/cli.js curation rederive --config academic-os.config.json --apply
 Applying **appends** one `rederived` line per corrected source, naming the derived artifacts and
 carrying the superseded batch's identifier in `supersedes`. Nothing already written is edited, so a
 second run plans nothing further — the item's standing batch is now the `rederived` line, and that
-is not a split — [`docs/adr/0022-…`](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0022-a-source-cut-into-many-artifacts-is-one-rederived-decision.md).
+is not a split.
 
 The correction is decided per destination and not per source, because a source cut into chapters is
 often also placed whole. A destination whose bytes are the source's is a copy, and its `curated`
@@ -1096,10 +1094,8 @@ session:
 
 1. Audit the module and read the difference between the current contract's structure and what the
    folder holds.
-2. Draft where each module-local item the pinned files cannot keep is re-homed — organisational
-   terms to the module `CONTEXT.md`, standing rules to a module ADR, module facts to the Profile.
-3. Show the Owner the difference and the re-homing plan together; their yes on that module is the
-   approval to apply it.
+2. Keep useful local instructions and facts in the Profile. Leave personal work in place.
+3. Confirm the scope and verify recovery copies.
 4. Apply under `docs/agents/safe-drive-testing.md`. Transition writes this repository's control
    files and moves documents; it reads academic contents and leaves them where they are, so it
    needs neither the recovery snapshot nor the Drive-ID inventory repair binds.

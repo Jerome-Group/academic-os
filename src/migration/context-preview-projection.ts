@@ -6,6 +6,7 @@ import {
   supportedContractVersion,
 } from "../conformance/validate-definition.js";
 import { isRecord } from "../conformance/value-shape.js";
+import { historicalContextPath as contextPath } from "../contract/instruction-paths.js";
 import { digest, sha256 } from "../controls/canonical-json.js";
 import {
   readRecordAuthority,
@@ -17,7 +18,6 @@ import type { ControlObservation } from "../controls/types.js";
 import { OperationalError } from "../operational-error.js";
 import { contextPreviewSpans } from "./context-preview-spans.js";
 
-const contextPath = writtenControlPaths.context;
 const definitionPath = writtenControlPaths.definition;
 export const contextPreviewPaths = [...recordAuthorityPaths, contextPath];
 const maximumContextBytes = 256 * 1024;

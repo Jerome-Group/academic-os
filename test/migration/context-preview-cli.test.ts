@@ -1213,7 +1213,7 @@ test("qualifies archived Context through the exact detached review and refuses b
   function archiveFor(definitionText: string) {
     return syntheticHistoricalArchive([
       {
-        path: writtenControlPaths.context,
+        path: "CONTEXT.md",
         text: archivedContext,
         reason: "reserved-control",
       },

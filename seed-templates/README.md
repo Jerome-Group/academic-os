@@ -26,23 +26,19 @@ seeds `docs/00 Structure and Naming.md`. The infix is what keeps a module's rout
 as instructions for this repository, and it is what marks a file as seeded — this README carries no
 infix and reaches no module.
 
-`MODULE_CODE` is the only token seeding substitutes, and so the only thing that may differ between
-two modules' copies. Module-specific content belongs in `CONTEXT.md`, `docs/adr/`, the Profile, or
-the optional unseeded `70 Learning/preferences.local.md` for evidenced standing teaching conduct.
+Render `MODULE_CODE` in Modules and `{{PROJECT_NAME}}` in Research projects. The shared
+Research router uses JSON record paths. The renderer substitutes the retained YAML paths for
+version 3. Only format-specific seed bodies need a version override.
 
-Inside `research-project/`, the path after that directory is the Research-project destination and
-the `.template` infix is removed. `{{PROJECT_NAME}}` is its sole interpolation token. A template
-that wants to say something true of one project has found content for that project's Profile,
-Definition, `CONTEXT.md`, `docs/adr/` or registers.
+## Editing and publication
 
-## Changing one
-
-A change here reaches every module folder by transition or repair, which makes it a change to the
-contract's own text:
-
-- Load `writing-for-agents` when editing seeded agent instructions.
-- A change that outruns `docs/module-folder-contract.md` is a contract change, and lands in the
-  same pull request.
+Keep the shared router in `AGENTS.template.md`. Put local rules and evidence in the owning
+Profile, one-off decisions in registers and teaching preferences in the local preference file.
+Use `writing-for-agents` and `pstack:no-prose` for guidance changes. Update the matching
+[Module](../docs/module-folder-contract.md) or [Research](../docs/research-project-folder-contract.md)
+contract with the implementation. Preview a [scoped refresh](../docs/operator-guide.md) and
+preserve local knowledge before replacing shared files. Locally editable templates and existing
+academic artifacts stay with their owners.
 
 ## The LaTeX set
 

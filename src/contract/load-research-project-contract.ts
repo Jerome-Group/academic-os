@@ -124,10 +124,8 @@ export async function loadResearchProjectContract(): Promise<ResearchProjectCont
   );
   for (const path of [
     "00 Project Admin/10 Project Definition.template.json",
-    "AGENTS.template.md",
     "docs/00 Structure and Naming.template.md",
     "docs/10 Sources and Provenance.template.md",
-    "docs/30 Deliverables Procedure.template.md",
   ]) {
     const body = await readTemplate(legacyRoot, path);
     const destination = dataTemplates.get(path) ?? destinationPath(path);

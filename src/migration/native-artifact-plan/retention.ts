@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { moduleControlPaths } from "../../conformance/control-paths.js";
 import { artifactHomes } from "../../contract/artifact-homes.js";
+import {
+  retiredInstructionDirectory,
+  retiredInstructionFiles,
+} from "../../contract/instruction-paths.js";
 import { learningWorkspacePaths } from "../../contract/learning-workspace.js";
 import { isFinderIconMountArtifact } from "../../contract/mount-artifacts.js";
 import {
@@ -28,6 +32,7 @@ const structure = [...universalStructurePaths, ...learningWorkspacePaths];
 const reservedPaths = new Set(
   [
     ...Object.values(moduleControlPaths),
+    ...retiredInstructionFiles,
     ...structure.filter(([, kind]) => kind === "file").map(([path]) => path),
     moduleHeadPath,
     recordSelectorPath,
@@ -37,6 +42,7 @@ const reservedDirectories = new Set([
   ...Array.from(reservedPaths).flatMap(parentPaths),
   ...[
     ...Object.values(artifactHomes),
+    retiredInstructionDirectory,
     ...structure
       .filter(([, kind]) => kind === "directory")
       .map(([path]) => path),

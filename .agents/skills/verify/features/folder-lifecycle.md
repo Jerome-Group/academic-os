@@ -6,6 +6,10 @@ Select `--research-project` for Research work. For one Module cohort's pinned co
 preview `pinned refresh` with `--semester <id> --document AGENTS.md` and check its scope
 before applying. Use the [pinned refresh skill](../../pinned-refresh/SKILL.md).
 
+Check both seed paths. Each creates `AGENTS.md` as its only root instruction file.
+Audit reports retired instructions without changing them. Before refresh, confirm local
+instructions in the Profile and verify the original bytes in private recovery.
+
 ## Drive
 
 Follow the parent launch and doctor steps. Use disposable mounted fixtures. For the
@@ -25,7 +29,8 @@ and claimed destination. The same-host owner needs reliable private SQLite locki
 
 The recovery workflow uses a synthetic Drive client. Verify that an incomplete,
 malformed or cyclic page stops that folder with partial evidence. Compare
-observations only across compatible contract versions. See the
+observations only across compatible rule sets and contract versions. Earlier rule sets
+produce `incompatible-history`. See the
 [Drive model](../../drive-inventory/SKILL.md) and
 [audit properties](../../audit-observations/SKILL.md).
 

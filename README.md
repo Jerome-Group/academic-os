@@ -39,7 +39,11 @@ module has them, the naming rules, and where LaTeX builds go. It is the interfac
 [`docs/research-project-folder-contract.md`](docs/research-project-folder-contract.md) — the
 separate contract for human-first Research projects: controls, sources, supervisor meetings,
 Owner-authored Research, profile-derived Deliverables and their Tasks/Calendar boundaries.
-A version 4 project can bind one NTULearn course explicitly.
+A project with a version 4 Definition can bind one NTULearn course explicitly.
+
+Both layouts use `AGENTS.md` as the sole root instruction file. Keep local instructions in the
+Profile. Preview `pinned refresh` before updating shared copies. Audit rule set 2 keeps earlier
+checks separate from the new layout.
 
 ## What it is for
 

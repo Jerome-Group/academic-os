@@ -14,29 +14,28 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-
 import {
-  contextualModuleDefinition,
-  validModuleControls,
-} from "../fixtures/module-controls.js";
+  interpolateModuleCode,
+  pinnedDocumentNames,
+  pinnedDocumentPaths,
+} from "../../src/contract/pinned-documents.js";
 import {
-  seedMountedModule,
   type LocalConfig,
+  seedMountedModule,
 } from "../../src/mounted/index.js";
 import { createModuleSeedPlan } from "../../src/seed/index.js";
 import {
   learningWorkspacePaths,
   learningWorkspaceTemplatePaths,
 } from "../fixtures/learning-workspace.js";
-import { universalPaths } from "../fixtures/universal-structure.js";
-import { runCli } from "../support/run-cli.js";
-import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 import {
-  interpolateModuleCode,
-  pinnedDocumentNames,
-  pinnedDocumentPaths,
-} from "../../src/contract/pinned-documents.js";
+  contextualModuleDefinition,
+  validModuleControls,
+} from "../fixtures/module-controls.js";
+import { universalPaths } from "../fixtures/universal-structure.js";
+import { recordBehaviorEvidence } from "../support/rule-evidence.js";
+import { runCli } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 const legacyAdminPaths = universalPaths.filter(
@@ -309,6 +308,13 @@ describe("academic-os seed", () => {
       );
     }
     assert.deepEqual(await readdir(fixture.semesterRoot), ["MH2100"]);
+    for (const path of ["CLAUDE.md", "CONTEXT.md", "docs/adr"]) {
+      await assert.rejects(
+        lstat(join(fixture.moduleRoot, path)),
+        { code: "ENOENT" },
+        path,
+      );
+    }
     const audit = await runCli(
       "audit",
       "--config",
@@ -329,7 +335,6 @@ describe("academic-os seed", () => {
           "docs/20 Teaching Procedure.md",
           "docs/30 Textbook Procedure.md",
           "docs/40 Cheatsheet Procedure.md",
-          "docs/adr",
         ],
       );
     });
@@ -338,12 +343,10 @@ describe("academic-os seed", () => {
       "utf8",
     );
     recordBehaviorEvidence("MF-AGENTS-003", () => {
-      assert.equal(
-        agents.includes(
-          "Authorization for the requested\ntask persists through routine reversible changes",
-        ),
-        true,
-      );
+      assert.match(agents, /Own routine decisions/u);
+      assert.match(agents, /Ask the Owner about academic judgment/u);
+      assert.match(agents, /## Verify the result/u);
+      assert.doesNotMatch(agents, /(?:CLAUDE|CONTEXT)\.md|docs\/adr/iu);
     });
     const seededPinnedDocuments = await Promise.all(
       pinnedDocumentNames.map(async (name) => ({

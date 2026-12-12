@@ -20,7 +20,7 @@
     "src/repair/verify-repair-conformance.ts": "8f5796cd2b68999bc40c080774568509d4a68118bd770aa0246e01a34d5cd2b3",
     "src/repair/verify-repair-recovery.ts": "ba15b2321054bc1fae6916789d4689e7f594912534bc737115132a9c69c0ec99",
     "test/cli/repair-cli.test.ts": "bede545ca1b0bbf1d809506022971fb55686f88b48ac5a5a57f236aa0536461a",
-    "test/conformance/audit-module-controls.test.ts": "32de7deee93ed782e645c131954a459ef80d6663f4576922e4287ac3e49d8787",
+    "test/conformance/audit-module-controls.test.ts": "fb4a7c9a8e0cc3fbaf2e4bcbf54b6cd38ff5546d3ce406eebf4f91ef3aa4d96a",
     "test/migration/selected-audit-readiness.test.ts": "249a84de47e4fbca11222694136424ec71a6d2cef5bb000d0ad00af420399c13",
     "test/repair/execute-repair.test.ts": "e8efa42bac785c4e2aae6ce9c3ebe684a89d942126f860c81e1892dc6099ff88",
     "test/repair/fixtures.ts": "0dbdc22aa18a18be5b63419f982b52791d9c765c9464ede534edf3e6e76ad5fe",

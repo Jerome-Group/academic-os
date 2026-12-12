@@ -1,5 +1,7 @@
 # Structure and Naming
 
+Folder contract 5.
+
 ## Workspace tree
 
 ```text
@@ -31,7 +33,6 @@
 ├── 90 Resources/
 ├── .scratch/
 ├── AGENTS.md
-├── CONTEXT.md
 └── docs/
 ```
 
@@ -105,4 +106,4 @@ notation or macros only.
 
 After Owner confirmation, update `Meeting.md` and settle every Source-register and Research-map
 pointer without moving the folder. Correct attributed guidance visibly. A misplaced durable
-artifact moves only with every pointer updated. ADRs are superseded, never deleted.
+artifact moves only with every pointer updated. Keep local instructions and their sources in the Project Profile.

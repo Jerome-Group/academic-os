@@ -7,6 +7,6 @@
     "src/config/schemas/configuration-1.schema.json": "3081fd449613c474c3bf4d1f498f7c456d9bbfdc",
     "src/routine/run-morning-routine.ts": "0188c63ebf28d5c8e6e20dbd1e555796192dadb1",
     "test/config/configuration-boundary.test.ts": "dfc3e964835798450e7be8f7ed92d9ebb6e3560d",
-    "test/routine/run-morning-routine.test.ts": "7564660e208c42d7de37f172630783c635fbac21"
+    "test/routine/run-morning-routine.test.ts": "4a36833e715c18afe272e1c458faef19a1a47d66"
   }
 }

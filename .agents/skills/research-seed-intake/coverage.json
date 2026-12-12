@@ -4,7 +4,7 @@
     "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
     "src/seed/create-research-project-seed-plan.ts": "27d9b1c820387dc72db887b55fb0088022fdea41",
     "src/seed/load-research-project-initial-files-manifest.ts": "d1eb49c61cc5a081ae98556b4d0b9d919d09c97d",
-    "test/cli/research-project-cli.test.ts": "c8fe62d6b6a84ab697e2a16b29ba50eac8374418",
+    "test/cli/research-project-cli.test.ts": "475f6a0bee1cc6ec265945d25f0bfaa8bbe4e05b",
     "test/seed/create-research-project-seed-plan.test.ts": "2b6cef5bccf8c2e83a7ed71cb5ad3b3b02d69d10",
     "test/seed/load-research-project-initial-files-manifest.test.ts": "c4edb39562539f366a5c046d38ee68413e1dd360"
   }

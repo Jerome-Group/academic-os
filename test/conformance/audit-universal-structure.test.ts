@@ -21,6 +21,27 @@ function conformantInventory(): Inventory {
 }
 
 describe("auditUniversalStructure", () => {
+  it("rejects retired instruction files and the decision directory [MF-AGENTS-002]", () => {
+    for (const path of ["CLAUDE.md", "CONTEXT.md", "docs/adr", "Context.md"]) {
+      const inventory = conformantInventory();
+      inventory.entries.push({
+        path,
+        kind: path.includes("/") ? "directory" : "file",
+      });
+      const { findings } = auditUniversalStructure(inventory);
+      assert.ok(
+        findings.some(
+          (item) =>
+            item.ruleId === "MF-AGENTS-002" &&
+            item.status === "fail" &&
+            item.path === path,
+        ),
+        path,
+      );
+      recordFindingEvidence(findings, "MF-AGENTS-002");
+    }
+  });
+
   it("accepts optional ordinary module-root tool metadata without requiring its contents", () => {
     const inventory = conformantInventory();
     inventory.entries.push(

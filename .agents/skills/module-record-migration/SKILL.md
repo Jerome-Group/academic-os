@@ -110,10 +110,10 @@ without legacy fallback when selected data is damaged or explicitly absent.
 source scan. Change a bound materialized input before `revalidate` and require
 refusal. A stable scan retains gaps for review.
 
-## Canonical Context conformance
+## Native Terms and Decisions
 
-[Conformance](canonical-context-conformance-chart.mmd) covers structural
-findings for one selected graph. Compare the generated genesis and inspect
+[Conformance](canonical-context-conformance-chart.mmd) binds Terms and Decisions to a
+validated native generation. Archived context remains a read-only migration input. Compare the generated genesis and inspect
 fixtures. Keep structural coverage distinct from whole-Module completion.
 
 [Audit and morning planning](selected-audit-chart.mmd) are runtime extensions.

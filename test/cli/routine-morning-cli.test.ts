@@ -136,7 +136,7 @@ process.exitCode=1;
     ])) {
       if (kind === "directory") {
         await mkdir(join(moduleRoot, path), { recursive: true });
-      } else if (path !== "CONTEXT.md") {
+      } else {
         await mkdir(dirname(join(moduleRoot, path)), { recursive: true });
         await writeFile(join(moduleRoot, path), "Retained synthetic input.\n");
       }

@@ -50,9 +50,8 @@ Clock-time placement needs a supported authorized UI workflow and same-task save
 An API date-only result proves no clock-time placement. Report unavailable timing separately from
 successful ordinary Task changes. Explicit `tasks_apply_plan` workflows retain their own checks.
 
-Reachability on the Tailnet is the whole of the authorisation, which is why there is no third
-item: a machine signed in to Tailscale is one of the Owner's, and one that is not reaches nothing
-[Historical Tailnet decision](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0011-tailnet-reachability-is-the-operations-server-authorisation.md).
+Restrict the Operations server to the Owner's Tailnet. Treat access to that network as access
+to the server.
 
 ## When the mini is unreachable
 
@@ -82,9 +81,7 @@ step and never something an agent does mid-session.
 ## Optional: install the `/learn` skill
 
 `/learn` starts a teaching session from any directory rather than only from the module folder.
-What it is and what it may carry is
-[ADR-0017](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0017-the-teaching-skill-routes-and-the-pinned-procedure-rules.md); this is the
-install.
+Follow the selected Module’s Teaching procedure.
 
 **It adds nothing to the checklist above.** The copied directory includes a read-only Source Map
 reader that runs on macOS-provided JavaScript for Automation and Foundation. Runtime verification
@@ -102,7 +99,7 @@ when someone sends it. A machine that holds the repository for other reasons may
 ## Optional: install the `/cheatsheet` skill
 
 `/cheatsheet <module code> <operation>` discovers one synced Module and yields to its pinned
-Cheatsheet procedure ([ADR-0029](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0029-cheatsheet-releases-are-source-led-and-portable.md)).
+Cheatsheet procedure.
 Academic OS owns `skills/cheatsheet/`; distribution is an explicit directory copy. There is no
 machine inventory, background installer or account-wide skill sync in this repository.
 
@@ -174,8 +171,7 @@ preamble until a requested revision deliberately adopts the new interface.
 `/research-project <project identity> [-- what to work on]` starts from any directory, discovers
 one synced folder below `Modules/Research/`, and hands the work to that project's own router. It
 does not replace `/learn`: `/learn` resolves a Module and always enters its Teaching workspace,
-while a Research project selects among the routes its `AGENTS.md` currently declares. The split
-is [ADR-0025](https://github.com/Jerome-Group/academic-os/blob/9eba926793051573a9bb44e60281e26cd1abb9c6/docs/adr/0025-research-project-work-has-its-own-user-invoked-router.md).
+while a Research project selects among the routes its `AGENTS.md` currently declares.
 
 Like `/learn`, the router installs as one directory. Copy it into the user's skills directory.
 

@@ -10,8 +10,6 @@ export const researchProjectControlPaths = {
   questions: "70 Research/QUESTIONS.md",
   schedule: "20 Supervisor Meetings/SCHEDULE.md",
   agents: "AGENTS.md",
-  claude: "CLAUDE.md",
-  context: "CONTEXT.md",
   structureAndNaming: "docs/00 Structure and Naming.md",
   sourcesAndProvenance: "docs/10 Sources and Provenance.md",
   researchProcedure: "docs/20 Research Procedure.md",

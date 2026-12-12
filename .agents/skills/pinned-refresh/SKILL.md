@@ -13,6 +13,7 @@ the backup. A historical selection uses the same ownership rules as the active c
 Use the parent [verification skill](../verify/SKILL.md) to build and prepare private external
 scratch. Run `node --test dist/test/cli/pinned-refresh-cli.test.js`. Inspect the historical
 fixture’s preview, backup, applied bytes, neighboring files and repeat result.
+The same suite covers active and inactive Research projects for both record formats.
 
 Copy `PinnedRefresh.tla`, its configs and `view.mjs` to external scratch. Run pstack
 `/statechart` using `normal.cfg`, the repository’s pinned TLC, and Java with external temp

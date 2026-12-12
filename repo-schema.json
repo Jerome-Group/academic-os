@@ -347,18 +347,28 @@
         "chart": ".agents/skills/import-receipts/chart.mmd",
         "controls": [".agents/skills/import-receipts/ignore-freshness.cfg"],
         "control_expectations": {
-          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresValidRecentCompletion"
+          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresVerifiedScheduledCompletion"
         }
       },
       "protected_runtime": {
         "test/cli/imports-status-cli.test.ts": [
-          "reports every declared root with matching human and JSON evidence",
-          "distinguishes missing, running, partial, stale, and configurable freshness",
-          "rejects future, malformed, unsupported, and unsafe receipt evidence"
+          "keeps same-path sites distinct in preflight status and morning and rejects a same-length edit",
+          "refusal unread announcements and a prior successful receipt cannot turn a failed run green",
+          "rejects mismatched attempts manifest digests unsafe paths and legacy evidence"
         ],
         "test/cli/imports-preflight-cli.test.ts": [
-          "certifies complete canonical aliases and projected missing final roots without creating them",
-          "retains a known declaration conflict beside an unsafe sibling root"
+          "checks active research by project identity alongside an explicitly configured past Module",
+          "keeps undeclared and unconfigured roots visible and rejects overlapping routes"
+        ],
+        "test/imports/schedule.test.ts": [
+          "uses the scheduled start for grace missed interrupted and catch-up outcomes",
+          "does not release editions if a same-attempt receipt or schedule changes during observation",
+          "validates identities, paths, chronology and accepted counts before reading material",
+          "does not require a new receipt for unvisited sites",
+          "counts additions and revisions only on the first accepted read, including after an interrupted inspection"
+        ],
+        "test/cli/offering-readiness-cli.test.ts": [
+          "withholds readiness when a sibling route is absent from the schedule"
         ]
       }
     },

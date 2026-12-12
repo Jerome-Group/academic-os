@@ -8,15 +8,12 @@ import { validateDefinition } from "../conformance/validate-definition.js";
 import { validateTaskRegister } from "../conformance/validate-task-register.js";
 import { isRecord, nonEmptyString } from "../conformance/value-shape.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
-import type { ImportRootStatus } from "../imports/index.js";
+import type { SiteReport } from "../imports/targets.js";
+import { observeImports } from "../imports/observe.js";
 import { assessLearningMaterials } from "../learning-materials/assess-learning-materials.js";
 import type { LearningMaterialsAssessment } from "../learning-materials/types.js";
-import {
-  inspectMountedModule,
-  observeModuleImportStatus,
-  OperationalError,
-} from "../mounted/index.js";
-import type { LocalConfig, MountedAuditInputResult } from "../mounted/types.js";
+import { inspectMountedModule, OperationalError } from "../mounted/index.js";
+import type { MountedAuditInputResult } from "../mounted/types.js";
 
 type Readiness = "ready" | "attention" | "unobserved";
 type ReadinessCheck<T> =
@@ -49,7 +46,7 @@ interface ModuleReadiness {
   outcome: Readiness;
   checks: {
     controls: ReadinessCheck<AuditResult>;
-    imports: ReadinessCheck<ImportRootStatus[]>;
+    imports: ReadinessCheck<SiteReport[]>;
     learningMaterials: ReadinessCheck<LearningMaterialsAssessment>;
     tasks: ReadinessCheck<TaskBinding>;
   };
@@ -61,7 +58,6 @@ export interface OfferingReadinessReport {
   mode: "offering-readiness";
   activeSemester: string;
   observedAt: string;
-  maxAgeHours: number;
   evidence: "local-only";
   unverified: string[];
   outcome: Readiness;
@@ -73,7 +69,6 @@ export interface OfferingReadinessReport {
 export async function runOfferingReadiness(input: {
   config: AcademicConfig;
   observedAt: string;
-  maxAgeHours: number;
 }): Promise<OfferingReadinessReport> {
   const plan = planCohortAudit(input.config);
   let contract: ContractEvidence;
@@ -83,12 +78,16 @@ export async function runOfferingReadiness(input: {
     contract = { kind: "unavailable", error: failure(error) };
   }
   const modules: ModuleReadiness[] = [];
+  const { report } = await observeImports(
+    input.config,
+    new Date(input.observedAt),
+  );
   for (const config of plan.targets) {
-    const imports = await observeImports({
-      config,
-      observedAt: input.observedAt,
-      maxAgeHours: input.maxAgeHours,
-    });
+    const imports = assessImports(
+      report.sites.filter(
+        (s) => s.target === `${config.semester}/${config.module}`,
+      ),
+    );
     let mountedChecks: Omit<ModuleReadiness["checks"], "imports">;
     try {
       const mounted = await inspectMountedModule(config);
@@ -122,14 +121,8 @@ export async function runOfferingReadiness(input: {
     mode: "offering-readiness",
     activeSemester: input.config.activeSemester,
     observedAt: input.observedAt,
-    maxAgeHours: input.maxAgeHours,
     evidence: "local-only",
-    unverified: [
-      "live Google access",
-      "task freshness",
-      "destination preflight",
-      "learning mastery",
-    ],
+    unverified: ["live Google access", "task freshness", "learning mastery"],
     outcome:
       plan.selection.unresolved.length > 0
         ? "unobserved"
@@ -251,26 +244,21 @@ function assessTasks(
   }
 }
 
-async function observeImports(input: {
-  config: LocalConfig;
-  observedAt: string;
-  maxAgeHours: number;
-}): Promise<ReadinessCheck<ImportRootStatus[]>> {
-  try {
-    const { roots } = await observeModuleImportStatus(input);
-    return {
-      kind: "observed",
-      status:
-        roots.length === 0 || roots.some(({ status }) => status === "invalid")
-          ? "unobserved"
-          : roots.every(({ status }) => status === "current")
-            ? "ready"
-            : "attention",
-      evidence: roots,
-    };
-  } catch (error) {
-    return unavailableCheck(error);
-  }
+function assessImports(roots: SiteReport[]): ReadinessCheck<SiteReport[]> {
+  const required = roots.filter((s) => s.status !== "excluded");
+  return {
+    kind: "observed",
+    status:
+      required.length === 0 ||
+      required.some((s) =>
+        ["missing", "invalid", "unconfigured", "legacy"].includes(s.status),
+      )
+        ? "unobserved"
+        : required.every((s) => s.status === "current")
+          ? "ready"
+          : "attention",
+    evidence: roots,
+  };
 }
 
 function nextActions(checks: ModuleReadiness["checks"]): NextAction[] {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "41e1d80bb4556b9287f5be85b1395538e30ae62740e74130f8436dd9fd3d92f1",
+    "docs/module-folder-contract.md": "28be103b93b65ddf596a5b93d1d09ec85b931876c032bbab8194ad42ab4ff4f2",
     "docs/research-project-folder-contract.md": "98158fda7d3851b638c7e5b4bc8da057d02f28bbe4e3882dbd6b4d2573501c8b",
     "src/commands/module-inspect-command.ts": "8ff9e8c3cf7f000aec149706e280bb63643d7af9ba0f5d8e759cac3205451cd8",
     "src/conformance/audit-contextual-structure.ts": "b6a19bc7e0bce450dd24cc83273fc06fd885b853c697a16ecd5d8074ef4d5376",
@@ -67,7 +67,7 @@
     "src/contract/textbook-register.ts": "a9942627bb69bda22c9e577a495c75856baf32403401963cced8ba5cb147ac71",
     "src/contract/universal-structure.ts": "760b2538b0b8c762bdb80cfec3ea1fcd088147ead2f474b652a2ea4ae6128532",
     "src/controls/canonical-json.ts": "fd4d73c5e5ec9c491299d586b91f594a828b14c6bb65e56e247a137c5fdb6538",
-    "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
+    "src/controls/strict-json.ts": "2eded8fc225ffc87aca5576e2032e629c1069d0b9d8095d3925b3640e433aa7c",
     "src/controls/types.ts": "2f60ad793521ed950613b1b14881f6c350aa6ef061ab3a9bd2a60a8f566f2dbb",
     "src/mounted/inspect-mounted-module.ts": "3b663f2f824bf9398edf176261a053e536036c0e574215f1ce1056c6dbbe9d56",
     "src/mounted/module-records.ts": "13213b9c0c8ecec24c7d619146c9b7d013d577a8a1cba10f0856e9bbd7749277",

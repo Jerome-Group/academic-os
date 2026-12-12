@@ -7,10 +7,14 @@ export type JsonRead =
       readonly diagnostics: readonly ControlDiagnostic[];
     };
 
-export function readStrictJson(bytes: Uint8Array, path: string): JsonRead {
+export function readStrictJson(
+  bytes: Uint8Array,
+  path: string,
+  maximumBytes = 8 * 1024 * 1024,
+): JsonRead {
   try {
-    if (bytes.byteLength > 8 * 1024 * 1024)
-      throw new Error("JSON control exceeds 8 MiB.");
+    if (bytes.byteLength > maximumBytes)
+      throw new Error(`JSON control exceeds ${maximumBytes} bytes.`);
     const source = new TextDecoder("utf-8", {
       fatal: true,
       ignoreBOM: true,

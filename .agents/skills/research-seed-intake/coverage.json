@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/controls/strict-json.ts": "7dc8015bc396cdc67de6682353fd9598c1c656f4",
+    "src/controls/strict-json.ts": "5140b2c1a5489f5a6e07ff7b3cf28eba2878cb0a",
     "src/seed/create-research-project-seed-plan.ts": "27d9b1c820387dc72db887b55fb0088022fdea41",
     "src/seed/load-research-project-initial-files-manifest.ts": "d1eb49c61cc5a081ae98556b4d0b9d919d09c97d",
     "test/cli/research-project-cli.test.ts": "475f6a0bee1cc6ec265945d25f0bfaa8bbe4e05b",

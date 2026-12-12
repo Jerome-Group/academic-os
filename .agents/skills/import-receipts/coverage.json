@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/commands/offering-readiness-command.ts": "8c95d77cfbc827dac84c4d3f6456cc296e099d2d",
+    "src/commands/offering-readiness-command.ts": "200d9ad9dc4ee435d43624147dd1e68309e7dc8e",
     "src/curation/unnumbered-source-path.ts": "7cf2be2550bb5d43e74febb53a072827d44dedb1",
-    "src/imports/evaluate-import-status.ts": "5977b0bb581e2b91d31c43b53d689a981baebfb3",
-    "src/imports/import-status-receipt.ts": "ad9aaad1f4d65709ca2dd3098818e5ae65a3cf15",
-    "src/imports/report.ts": "f48800e1109ae5e7cafd2710f412a1b59591f1ad",
-    "src/imports/run-import-status.ts": "05113bc0ae0754deef6ba9d01b738ff46c546fdb",
-    "src/imports/types.ts": "948d019ce75626675438a121a82641140105fcba",
-    "src/mounted/observe-import-preflight.ts": "3e782ecc80e951676608a1a739376676d02d3cb4",
-    "src/mounted/observe-module-import-destinations.ts": "5906a63674767878347809ec741ce6424557f3a7",
-    "src/mounted/observe-module-import-status.ts": "f7185fd82687d7071a333b8a577e84a1486b0f94",
-    "src/offering/readiness.ts": "632f061b52870610978cd3050dda24cb0462cf84",
-    "test/cli/imports-preflight-cli.test.ts": "61cfecd13ce80df4b5787a0092d94c42eacf7ed4",
-    "test/cli/imports-status-cli.test.ts": "ea1944338bfae779037b892d766a3b5e0c83035e",
-    "test/imports/import-status-receipt.test.ts": "af09f27c674487ff81b1807c662aa89cd57b7f5b",
-    "test/imports/run-import-status.test.ts": "8a663ad10b7bc83f88765e38fe1dc62b2040b62b"
+    "src/offering/readiness.ts": "6a98e0cee7dea6f3aeb6a8aa678a734515c71785",
+    "test/cli/imports-preflight-cli.test.ts": "55eb4b12ff6d3efb5cd5acd01e527bddaefc1edf",
+    "test/cli/imports-status-cli.test.ts": "e439f0dc1189bc7e5a71a8ea248cad89afa5b51f",
+    "scripts/verify-import-pair.mjs": "46349ffe21478f158fe5184adb4065fbce469042",
+    "src/commands/imports-command.ts": "171f0388609e16c84f0fdcdf9a9c1159a1aa7b48",
+    "src/controls/strict-json.ts": "5140b2c1a5489f5a6e07ff7b3cf28eba2878cb0a",
+    "src/imports/observe.ts": "7b2a1104fbf03ddfbcb1b578cf55fb16fe6d1f84",
+    "src/imports/records.ts": "8e1c34144aae98f92fc40ef55db920543d57d6ea",
+    "src/imports/targets.ts": "6909d017ce361e10cd6e563d83783dc470e9c0a0",
+    "src/mounted/read-safe-file.ts": "20f7caf66b955985a9ff5442dfcff87a8e531d05",
+    "test/cli/offering-readiness-cli.test.ts": "ef926ea4a18f428b1924447faa49831843483738",
+    "test/fixtures/imports.ts": "5374673f218bea2442638705f0ed542ecb680a1b",
+    "test/imports/schedule.test.ts": "5a4b02f9328c49c7b3286307c8f587637c6047f3"
   }
 }

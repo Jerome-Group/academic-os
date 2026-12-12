@@ -40,7 +40,8 @@ Reuse earlier evidence only with matching source, selection, assertions, and pla
 
 Configuration validation checks shape. Follow the owning action for containment,
 cohort consistency, and credentials. Import receipts record producer observations.
-Preflight needs explicit NTULearn configuration and a checkout root. Existing private
-state must already be present. Preflight checks route agreement and does not run NTULearn.
-Readiness checks local controls, material inventory, receipts and recorded Task bindings. Run destination preflight separately. Verify provider access,
-current attachments, and real Task freshness separately.
+Set the two NTULearn configuration paths in synthetic state.
+Preflight checks declared roots and project identity without calling the producer.
+Compare site outcomes with status, readiness and morning. For an opt-in offline
+replay with a separate release, follow [the paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
+Live authentication, upstream completeness and Task freshness need separate evidence.

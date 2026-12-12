@@ -551,39 +551,31 @@ export const cliCapabilities: Capability[] = [
     ...cli(
       "imports status",
       [],
-      ["optional importer-owned receipt; absence is unavailable evidence"],
+      ["NTULearn coursesPath and schedulePath"],
       null,
-      [
-        "test/cli/imports-status-cli.test.ts",
-        "test/imports/run-import-status.test.ts",
-      ],
+      ["test/cli/imports-status-cli.test.ts", "test/imports/schedule.test.ts"],
     ),
+    implementation: "src/commands/imports-command.ts",
+    reads: [
+      "Module and Research bindings, schedule, receipts, manifests and source bytes",
+    ],
     result:
-      "Versioned JSON; 0 current, 1 attention, 2 invalid or unreadable evidence, including an empty active Module cohort. No credentials, provider calls or writes.",
+      "0 current, 1 attention, 2 unknown coverage or invalid evidence. Read-only local evidence.",
   },
   {
     ...cli(
       "imports preflight",
       [],
-      [
-        "explicit NTULearn configuration and absolute checkout root",
-        "existing safe private state root; no state is read or written",
-      ],
+      ["NTULearn coursesPath and schedulePath"],
+      null,
+      ["test/cli/imports-preflight-cli.test.ts"],
     ),
-    invocation:
-      "node dist/src/cli.js imports preflight --config <private-config> --ntulearn-config <filename> --ntulearn-root <absolute-checkout> --json",
+    implementation: "src/commands/imports-command.ts",
     reads: [
-      "active cohort Module Definitions and mounted path metadata",
-      "NTULearn courses JSON and destination path metadata",
+      "Module and Research bindings, course routes and destination paths",
     ],
     result:
-      "Versioned JSON; 0 ready, 1 known route findings with complete evidence, 2 unobserved or invalid request. No credentials, provider calls or writes. Site-to-Module identity, live provider visibility and later sync safety remain unverified.",
-    options: {
-      "--ntulearn-config":
-        "Required JSON filename; relative filenames resolve against --ntulearn-root.",
-      "--ntulearn-root":
-        "Required absolute checkout root; relative destinations resolve here. Checkout code is never executed.",
-    },
+      "0 ready, 1 routing gaps, 2 unknown coverage or invalid evidence. No upstream requests or writes.",
   },
   {
     ...cli(
@@ -611,11 +603,7 @@ export const cliCapabilities: Capability[] = [
     ...cli("offering readiness", []),
     reads: ["active Module controls, mounted inventory and importer receipts"],
     result:
-      "Local-only readiness; 0 ready, 1 attention, 2 unobserved or invalid request. Live Google access, task freshness, destination preflight and learning mastery remain unverified. No filesystem or provider writes.",
-    options: {
-      "--max-age-hours":
-        "Positive receipt freshness window in hours; defaults to 36. Applies only to import receipts.",
-    },
+      "Local-only readiness; 0 ready, 1 attention, 2 unobserved or invalid request. Live Google access, task freshness and learning mastery remain unverified. No filesystem or provider writes.",
   },
 ];
 

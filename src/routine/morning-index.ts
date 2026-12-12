@@ -22,6 +22,28 @@ export class MorningIndex {
     private now: Date,
   ) {}
 
+  // Advance the site baseline only after the entire schedule has been read back.
+  // Byte observations may be reused even when an attempt never reaches this point.
+  acceptEditions(site: string, keys: string[]) {
+    const row = this.db
+      .prepare("SELECT editions,checksum FROM accepted WHERE site=?")
+      .get(site);
+    const editions = JSON.stringify(keys.toSorted());
+    const checksum = sha256(site + editions);
+    if (row?.editions === editions && row.checksum === checksum) return 0;
+    const previous =
+      typeof row?.editions === "string" &&
+      row.checksum === sha256(site + row.editions)
+        ? new Set<string>(JSON.parse(row.editions))
+        : null;
+    this.db
+      .prepare(
+        "INSERT OR REPLACE INTO accepted(site,editions,checksum) VALUES (?,?,?)",
+      )
+      .run(site, editions, checksum);
+    return previous ? keys.filter((key) => !previous.has(key)).length : 0;
+  }
+
   async observe<T>(
     key: string,
     stamp: () => Promise<string>,
@@ -69,7 +91,11 @@ export class MorningIndex {
         json,
         sha256(key + before + digest + json),
       );
-    return { value, digest, changed: row?.digest !== digest };
+    return {
+      value,
+      digest,
+      changed: row !== undefined && row.digest !== digest,
+    };
   }
 }
 
@@ -141,7 +167,10 @@ export async function withMorningIndex<T>(
     db.exec(
       "CREATE TABLE IF NOT EXISTS observations(key TEXT PRIMARY KEY, stamp TEXT NOT NULL, checked INTEGER NOT NULL, digest TEXT NOT NULL, value TEXT NOT NULL, checksum TEXT NOT NULL) STRICT",
     );
-    if (rebuild) db.exec("DELETE FROM observations");
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS accepted(site TEXT PRIMARY KEY, editions TEXT NOT NULL, checksum TEXT NOT NULL) STRICT",
+    );
+    if (rebuild) db.exec("DELETE FROM observations; DELETE FROM accepted");
     const result = await work(new MorningIndex(db, now), directory);
     db.exec("COMMIT");
     return result;

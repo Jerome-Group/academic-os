@@ -3,7 +3,7 @@
   "features": {
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Checks CLI and Operations agreement on four Module records, exact action lookup, private configuration, and status across declared import destinations.",
+      "observation": "Checks CLI and Operations agreement on four Module records, exact action lookup, private configuration, and scheduled site coverage across Module and Research destinations.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",

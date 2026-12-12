@@ -91,18 +91,18 @@ mounted readback agree. For `partially-rewritten`, inspect them before retrying.
 ## Learning and imports
 
 ```sh
-academic-os imports preflight --config "$config" \
-  --ntulearn-config config/courses.json --ntulearn-root "$ntulearn_root" --json
+academic-os imports preflight --config "$config" --json
 academic-os imports status --config "$config" --json
 academic-os offering readiness --config "$config" --json
 academic-os learning materials --config "$config" --json
 academic-os learning exercise --root "$module_root" --target "$block" --json
 ```
 
-Preflight checks importer destinations against the Module Definitions. Resolve collisions and
-verify course identity before syncing. Import status and offering readiness accept `--max-age-hours`.
-A receipt describes the importer's observed attempt. A withdrawal still requires the full curation
-walk. [Import receipt interface](import-status-contract.md#interpretation)
+Use absolute paths for `ntulearn.coursesPath` (the private course configuration)
+and `ntulearn.schedulePath` (the producer’s `latest.json`). Preflight checks the
+bindings. Run status to verify the latest scheduled evidence, including file bytes.
+Morning checks the same evidence with a local cache. Only the owner runs upstream
+acquisition. [Import receipt interface](import-status-contract.md#interpretation)
 
 Learning materials reports observed, missing and unavailable references. Exercise selection returns
 the exact scope and source hashes. Record coverage only after teaching.

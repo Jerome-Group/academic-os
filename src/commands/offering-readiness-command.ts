@@ -6,8 +6,7 @@ import {
 } from "../offering/readiness.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
-const usage =
-  "Usage: academic-os offering readiness --config <path> [--max-age-hours <number>] [--json]";
+const usage = "Usage: academic-os offering readiness --config <path> [--json]";
 
 export async function runOfferingReadinessCommand(
   arguments_: string[],
@@ -16,18 +15,12 @@ export async function runOfferingReadinessCommand(
   const { values } = parseArgumentTokens({
     arguments: arguments_,
     command: "readiness",
-    valueFlags: ["--config", "--max-age-hours"],
+    valueFlags: ["--config"],
     booleanFlags: ["--json"],
     usage,
   });
   const configPath = values.get("--config");
-  const maxAgeHours = Number(values.get("--max-age-hours") ?? 36);
-  if (
-    configPath === undefined ||
-    !Number.isFinite(maxAgeHours) ||
-    maxAgeHours <= 0
-  )
-    throw new OperationalError("invalid-arguments", usage);
+  if (!configPath) throw new OperationalError("invalid-arguments", usage);
   const config = await loadLocalConfig(configPath);
   if (!("activeSemester" in config))
     throw new OperationalError(
@@ -37,7 +30,6 @@ export async function runOfferingReadinessCommand(
   const report = await runOfferingReadiness({
     config,
     observedAt: new Date().toISOString(),
-    maxAgeHours,
   });
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${renderHuman(report)}\n`,
@@ -49,7 +41,7 @@ export async function runOfferingReadinessCommand(
 function renderHuman(report: OfferingReadinessReport): string {
   const lines = [
     `Offering readiness ${report.activeSemester}: ${report.outcome}`,
-    `Observed: ${report.observedAt}; import maximum age: ${report.maxAgeHours} hours`,
+    `Observed: ${report.observedAt}`,
     `Evidence: ${report.evidence}; unverified: ${report.unverified.join(", ")}`,
     `Included: ${renderSelections(report.selection.included)}`,
     `Excluded: ${renderSelections(report.selection.excluded)}`,

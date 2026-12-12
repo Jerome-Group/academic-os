@@ -17,7 +17,11 @@ import { afterEach, it } from "node:test";
 
 import type { AcademicConfig } from "../../src/config/index.js";
 import { moduleControlPaths } from "../../src/conformance/control-paths.js";
-import type { ImportStatusReceipt } from "../../src/imports/index.js";
+import {
+  changeJson,
+  publishFixture,
+  type Course,
+} from "../fixtures/imports.js";
 import type { OfferingReadinessReport } from "../../src/offering/readiness.js";
 import {
   moduleControlContents,
@@ -72,7 +76,7 @@ async function fixture(modules = ["MH2100"]) {
     });
     controls.sourceMap = JSON.stringify({
       units: ["10", "02"].map((week, i) => ({
-        unit: "Week " + week,
+        unit: `Week ${week}`,
         source: {
           topics: [i ? "Limits" : "Integration"],
           lectures: [
@@ -105,12 +109,18 @@ async function fixture(modules = ["MH2100"]) {
         join(lectures, `${code}_Lecture_${unit}.pdf`),
         "synthetic source",
       );
-    await writeFile(
-      join(moduleRoot(code), "NTULearn/Sync status.json"),
-      JSON.stringify(receipt()),
-    );
   }
-  return { root, config, configPath, moduleRoot };
+  const courses = modules.map((code) => ({
+    key: code,
+    courseId: code,
+    destination: join(moduleRoot(code), "NTULearn"),
+  }));
+  const publish = (
+    results: Parameters<typeof publishFixture>[3] = [],
+    now = new Date(),
+  ) => publishFixture(config, configPath, courses, results, now);
+  await publish();
+  return { root, config, configPath, moduleRoot, publish };
 }
 
 it("retains invalid learning evidence for colliding identities in readiness", async () => {
@@ -157,29 +167,6 @@ it("retains ordered complete unit payloads in compiled readiness evidence", asyn
     assert.equal(learning.evidence.summary.declaredMissing, 2);
   }
 });
-
-function receipt(
-  status: ImportStatusReceipt["status"] = "complete",
-  ageHours = 1,
-): ImportStatusReceipt {
-  const finishedAt = new Date(Date.now() - ageHours * 3_600_000).toISOString();
-  return {
-    schemaVersion: 1,
-    producer: "ntulearn",
-    status,
-    startedAt: new Date(Date.parse(finishedAt) - 60_000).toISOString(),
-    finishedAt: status === "running" ? null : finishedAt,
-    lastSuccessfulAt: status === "complete" ? finishedAt : null,
-    counts: {
-      downloaded: 0,
-      skipped: 0,
-      markdown: 0,
-      uncopied: 0,
-      failures: status === "partial" || status === "failed" ? 1 : 0,
-    },
-    unread: [],
-  };
-}
 
 async function snapshot(root: string, prefix = ""): Promise<unknown[]> {
   const entries: unknown[] = [];
@@ -249,12 +236,10 @@ it("groups ready local evidence without Google credentials and preserves selecti
   assert.equal(result.exitCode, 0, result.stdout + result.stderr);
   const report: OfferingReadinessReport = JSON.parse(result.stdout);
   assert.equal(report.outcome, "ready");
-  assert.equal(report.maxAgeHours, 36);
   assert.equal(report.evidence, "local-only");
   assert.deepEqual(report.unverified, [
     "live Google access",
     "task freshness",
-    "destination preflight",
     "learning mastery",
   ]);
   assert.deepEqual(report.groups, {
@@ -285,7 +270,7 @@ it("groups ready local evidence without Google credentials and preserves selecti
   assert.match(human.stdout, /ready: Y2S1\/MH2100/u);
   assert.match(
     human.stdout,
-    /unverified: live Google access, task freshness, destination preflight, learning mastery/u,
+    /unverified: live Google access, task freshness, learning mastery/u,
   );
 });
 
@@ -299,10 +284,7 @@ it("keeps simultaneous control, import, material and binding findings with exist
     join(target.moduleRoot(), moduleControlPaths.taskRegister),
     '{"tasks":[]}',
   );
-  await writeFile(
-    join(target.moduleRoot(), "NTULearn/Sync status.json"),
-    JSON.stringify(receipt("complete", 48)),
-  );
+  await target.publish([], new Date(Date.now() - 48 * 3600000));
   await rm(
     join(
       target.moduleRoot(),
@@ -314,6 +296,12 @@ it("keeps simultaneous control, import, material and binding findings with exist
   const report: OfferingReadinessReport = JSON.parse(result.stdout);
   const module = firstModule(report);
   assert.equal(report.outcome, "attention");
+  assert.equal(module.checks.imports.kind, "observed");
+  if (module.checks.imports.kind === "observed")
+    assert.match(
+      module.checks.imports.evidence[0]?.status ?? "",
+      /^(missed|pending)$/u,
+    );
   assert.ok(
     Object.values(module.checks).every(({ status }) => status === "attention"),
   );
@@ -327,9 +315,6 @@ it("keeps simultaneous control, import, material and binding findings with exist
       "tasks provision",
     ],
   );
-  assert.equal(module.checks.imports.kind, "observed");
-  if (module.checks.imports.kind === "observed")
-    assert.equal(module.checks.imports.evidence[0]?.status, "stale");
   assert.equal(module.checks.learningMaterials.kind, "observed");
   if (module.checks.learningMaterials.kind === "observed")
     assert.deepEqual(module.checks.learningMaterials.evidence.missingFiles, [
@@ -339,7 +324,7 @@ it("keeps simultaneous control, import, material and binding findings with exist
   assert.equal(human.exitCode, 1);
   for (const expression of [
     /controls: attention/u,
-    /NTULearn: stale/u,
+    /NTULearn: (missed|pending)/u,
     /Week 02: gaps/u,
     /Tasks unbound/u,
     /Suggested tasks provision/u,
@@ -415,10 +400,7 @@ it("keeps malformed Source Maps independent of unbound Tasks and failed imports"
     join(target.moduleRoot(), moduleControlPaths.taskRegister),
     '{"list_id":null,"tasks":[]}',
   );
-  await writeFile(
-    join(target.moduleRoot(), "NTULearn/Sync status.json"),
-    JSON.stringify(receipt("failed")),
-  );
+  await target.publish(["failed"]);
   const result = await run(target);
   assert.equal(result.exitCode, 2);
   const module = firstModule(JSON.parse(result.stdout));
@@ -462,27 +444,36 @@ it("validates the complete Task Register before accepting a local list ID", asyn
   );
 });
 
-it("classifies incomplete receipts as attention and invalid evidence as unobserved", async () => {
+it("withholds readiness when a sibling route is absent from the schedule", async () => {
   const target = await fixture();
-  const receiptPath = join(target.moduleRoot(), "NTULearn/Sync status.json");
-  for (const status of ["running", "partial", "failed"] as const) {
-    await writeFile(receiptPath, JSON.stringify(receipt(status)));
-    const result = await run(target);
-    assert.equal(result.exitCode, 1, result.stdout);
-    const module = firstModule(JSON.parse(result.stdout));
-    assert.equal(module.checks.imports.status, "attention");
-    if (module.checks.imports.kind === "observed")
-      assert.equal(module.checks.imports.evidence[0]?.status, status);
-  }
-  await rm(receiptPath);
-  assert.equal((await run(target)).exitCode, 1);
-  await writeFile(receiptPath, "not JSON");
+  const { coursesPath } = await target.publish();
+  await changeJson<{ courses: Course[] }>(coursesPath, ({ courses }) =>
+    courses.push({
+      key: "extra",
+      courseId: "off",
+      enabled: false,
+      destination: join(target.config.driveMount, "parked"),
+    }),
+  );
+  const result = await run(target);
+  assert.notEqual(result.exitCode, 0);
+  assert.equal(
+    firstModule(JSON.parse(result.stdout)).checks.imports.status,
+    "unobserved",
+  );
+});
+
+it("agrees with import status after a refused site and missing evidence", async () => {
+  const target = await fixture();
+  await target.publish(["refused"]);
+  const refused = await run(target);
+  assert.equal(refused.exitCode, 1, refused.stdout);
+  assert.equal(
+    firstModule(JSON.parse(refused.stdout)).checks.imports.status,
+    "attention",
+  );
+  await rm(join(target.moduleRoot(), "NTULearn/Sync status.json"));
   assert.equal((await run(target)).exitCode, 2);
-  await writeFile(receiptPath, JSON.stringify(receipt("complete", 12)));
-  assert.equal((await run(target)).exitCode, 0);
-  const stale = await run(target, ["--max-age-hours", "1", "--json"]);
-  assert.equal(stale.exitCode, 1);
-  assert.equal(JSON.parse(stale.stdout).maxAgeHours, 1);
 });
 
 it("never calls an empty cohort or duplicated mapping ready", async () => {
@@ -518,8 +509,11 @@ it("refuses unsafe Module, Source Map and receipt symlinks without following the
   );
   assert.deepEqual(
     missing.modules.map(({ outcome }) => outcome),
-    ["ready", "unobserved"],
+    ["unobserved", "unobserved"],
   );
+  // Redirecting a configured root invalidates the scheduled destination set.
+  assert.match(JSON.stringify(missing), /configuration-changed/u);
+  await rm(target.moduleRoot("MH2101"));
   const sourceMap = join(target.moduleRoot(), moduleControlPaths.sourceMap);
   await rm(sourceMap);
   await symlink(join(outside, "sentinel"), sourceMap);
@@ -540,18 +534,11 @@ it("refuses unsafe Module, Source Map and receipt symlinks without following the
     );
 });
 
-it("refuses unknown, duplicate, missing and nonpositive options before loading config", async () => {
+it("refuses unknown, duplicate and missing options before loading config", async () => {
   for (const options of [
     ["--wat"],
     ["--apply"],
-    ["--max-age-hours", "0"],
-    ["--max-age-hours", "-1"],
-    ["--max-age-hours", "NaN"],
-    ["--max-age-hours", "Infinity"],
-    ["--max-age-hours", ""],
-    ["--max-age-hours"],
     ["--json", "--json"],
-    ["--max-age-hours", "1", "--max-age-hours", "2"],
     ["--config", "again"],
   ]) {
     const result = await runCliWithEnvironment(

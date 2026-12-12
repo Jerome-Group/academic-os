@@ -9,6 +9,8 @@ import {
   galleryStructure,
   galleryWeekPaths,
 } from "../contract/media-gallery.js";
+import { independentFile, readNoFollow } from "../mounted/read-safe-file.js";
+import { optionalLstat } from "../mounted/seed-file.js";
 import {
   checkIllustrations,
   lessonFields,
@@ -18,9 +20,7 @@ import {
   sha256,
   sourcePath,
 } from "./gallery-lesson.js";
-import { readNoFollow, independentFile } from "../mounted/read-safe-file.js";
-import { optionalLstat } from "../mounted/seed-file.js";
-import { replaceText, stageExclusive } from "./publication.js";
+import { finishExchange, replaceText, stageExclusive } from "./publication.js";
 
 const textLimit = 16 * 1024 * 1024;
 const identity = z
@@ -443,7 +443,29 @@ async function fileRecording(
       )
     )
       repaired = true;
+    else if (
+      row.lesson &&
+      row.videoPath !== item.videoPath &&
+      (await finishExchange(
+        textPath,
+        plain,
+        (old) => old === localText(row.videoPath),
+        input.preview,
+      ))
+    )
+      repaired = true;
   }
+  if (
+    before !== null &&
+    row.pending === current &&
+    (await finishExchange(
+      target,
+      before,
+      (old) => sha256(old) === row.digest,
+      input.preview,
+    ))
+  )
+    repaired = true;
   if (write && !input.preview) {
     rows.set(key, { ...row, ...media, digest: current, pending: digest });
     await writeState(statePath, rows);

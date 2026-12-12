@@ -9,7 +9,7 @@ import {
   resolveSafeFile,
 } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-import { replaceText, stageExclusive } from "./publication.js";
+import { finishExchange, replaceText, stageExclusive } from "./publication.js";
 import type { Resolution } from "./records.js";
 import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 
@@ -152,11 +152,13 @@ export async function publishCoursePage(
   const previous = await optionalLstat(path);
   if (previous) await independentFile(path);
   const before = previous ? await read() : undefined;
-  if (before === data) return { name, changed: false };
-  if (
-    before !== undefined &&
-    seal(before.slice(before.indexOf("\n") + 1)) !== before
-  )
+  const owned = (text: string) =>
+    seal(text.slice(text.indexOf("\n") + 1)) === text;
+  if (before === data) {
+    if (!preview) await site.route.confirm();
+    return { name, changed: await finishExchange(path, data, owned, preview) };
+  }
+  if (before !== undefined && !owned(before))
     throw new Error(
       `Preserved ${name}. Move the edited or unrelated file aside before regenerating it.`,
     );

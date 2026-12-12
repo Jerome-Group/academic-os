@@ -4,8 +4,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   symlink,
@@ -414,12 +414,39 @@ test("a verified Markdown lesson keeps its recording, text and board together on
       (await lstat(target, { bigint: true })).mtimeNs,
       prior.mtimeNs,
     );
+    const state = join(stateRoot, "recordings.json");
+    const initial = await readFile(state);
+    const originalText = await readFile(text);
     const moved = join(siteRoot, "Renamed recording.mp4");
     await writeFile(moved, "movie");
     await offer({ videoPath: moved });
     assert.deepEqual(await run(), expectOne);
     assert.match(await readFile(target, "utf8"), /Renamed%20recording/u);
     assert.match(await readFile(text, "utf8"), /Renamed%20recording/u);
+    const movedState = JSON.parse(await readFile(state, "utf8"));
+    const swappedText = join(week, "assets", `.swap-${digest(`${stem}.txt`)}`);
+    await writeFile(state, initial);
+    await writeFile(target, md);
+    await writeFile(swappedText, originalText);
+    assert.deepEqual(await run(true), expectOne);
+    assert.deepEqual(await readFile(swappedText), originalText);
+    assert.deepEqual(await run(), expectOne);
+    await assert.rejects(lstat(swappedText), { code: "ENOENT" });
+
+    const swappedLesson = join(week, `.swap-${digest(`${stem}.md`)}`);
+    const row = movedState.reservations[0];
+    row.pending = row.digest;
+    row.digest = digest(md);
+    await writeFile(state, JSON.stringify(movedState));
+    await writeFile(swappedLesson, "a local edit");
+    assert.equal((await run()).status, "partial");
+    assert.equal(await readFile(swappedLesson, "utf8"), "a local edit");
+    await writeFile(swappedLesson, md);
+    assert.deepEqual(await run(true), expectOne);
+    assert.equal(await readFile(swappedLesson, "utf8"), md);
+    assert.deepEqual(await run(), expectOne);
+    await assert.rejects(lstat(swappedLesson), { code: "ENOENT" });
+    assert.deepEqual(await run(), { ...expectOne, changed: 0 });
     await offer();
     assert.deepEqual(await run(), expectOne);
     assert.equal(await readFile(target, "utf8"), md);

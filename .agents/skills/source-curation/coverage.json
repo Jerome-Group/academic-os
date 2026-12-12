@@ -15,14 +15,14 @@
     "src/contract/media-gallery.ts": "5ec0428f8fc2d11ba9893837fb78b1c3bccec72582a98cada22a9451d28098ee",
     "src/curation/apply.ts": "f2ed4a83c4ebc9709e36ed3f5125bd5ef699aeea94ded635cf077867e84a3bec",
     "src/curation/classify.ts": "486fda2c9dd330a53976b5f4b970b4214cfcc211ae6f8d29f3e4ae38c664dc76",
-    "src/curation/collection.ts": "5afba969c448c22dc926610351888d15daa106ea33e43b8176ba0373a2af2f7d",
+    "src/curation/collection.ts": "e2034a32e1ff93b3c6cf6c1207bc2f533d886ed63bbb1fc1ed0e97a43c48c8ec",
     "src/curation/companion.ts": "273b2d92456959c5c6e1bd19ed88b93e2b4b6e075302e3097d958f470686c868",
     "src/curation/evidence.ts": "6aab7de83c32009c3f45e3b505043ead1d5f0fa68ce9e94839611c9f64a7b4e1",
     "src/curation/file.ts": "7ffa49bdc1f95cf8b7e20d01803d42d69bc40f96649eddc5734bd307a2268f43",
     "src/curation/gallery-lesson.ts": "6c8319f01ce6f309d91a598c136287e7102cbb9c6dfac1327d5d9e47f1388025",
-    "src/curation/gallery.ts": "771c77a238b91089af0a0c0ce5ff93b79eca7ab15ecb0d7347e6aacbf846d387",
+    "src/curation/gallery.ts": "b1db6c41bc4a1fe3138b0f10533494a1b9b90af531f5d48ffddddaccec53c8cd",
     "src/curation/page.ts": "c5ba5dbc0ccf40063e16a8822ba61717ae7ee64e74bbfde852c4e1010b4046cd",
-    "src/curation/publication.ts": "3d43ae29375b0c75df974acf3f15cea40573a05c6ef0537641068862746b8a97",
+    "src/curation/publication.ts": "4c5f89a83bbb9037789a5a8721db0fd07665e76e948187e50d22e0a1faa7e9ba",
     "src/curation/records.ts": "17c40df5a87d56446ef6fb6d93829b0500d90c152a7f8f27b3141d23a56a60bd",
     "src/curation/relationships.ts": "14e53fdd6f55ae318182d202485aa5abd6136d90e70f0c8f7392a56a29822e82",
     "src/curation/research.ts": "272f5a11c934c7ac59a87906247c730d49825a363e48baa53ab8a20e0217b49c",
@@ -37,8 +37,8 @@
     "src/native-rename.ts": "b0c465047c189e8836518200cad8132d17a22db6bb1d92aa9ce53b173d70ad5b",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",
     "src/routine/run-morning-routine.ts": "d122851ee50e01dad1b3852c6133706113d1ff1b5410cb4294d885074b412536",
-    "test/cli/imports-file-cli.test.ts": "2cc776a03619e96174a9c370eb39e96f8c493ce27a326ca06b4d385ddac9c398",
-    "test/curation/gallery.test.ts": "125d2628679a87a4ae90ae6e2a935d8e3f8d2b862aef5c96d94e9f8c7758abdf",
+    "test/cli/imports-file-cli.test.ts": "ddcf111e988fe873962ee202161e850cbaaf59ad45ac4005898214ddb09900e9",
+    "test/curation/gallery.test.ts": "6b8a966299db1e5fea94729464dc1499e10cbc6486d10ccda2586b6e61552399",
     "test/fixtures/imports.ts": "e568406c242183885271a874f1e25a28c39de749cd9cfa4b22bd5af52bbb1304"
   }
 }

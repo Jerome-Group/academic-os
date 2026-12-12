@@ -197,7 +197,13 @@ it("keeps the full compiled rule check out of standalone Coverage", async () => 
     "Full already builds for rule coverage",
   );
   const manifest = z
-    .object({ scripts: z.object({ "rule-coverage:check": z.string() }) })
+    .object({
+      scripts: z.object({
+        "rule-coverage:check": z.string(),
+        "prerule-coverage:check": z.literal("npm run build"),
+        "prerule-evidence:check": z.literal("npm run build"),
+      }),
+    })
     .parse(JSON.parse(await readFile("package.json", "utf8")));
   assert.equal(
     manifest.scripts["rule-coverage:check"],

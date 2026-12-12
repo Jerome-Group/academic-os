@@ -3,16 +3,29 @@ import { constants } from "node:fs";
 import {
   lstat,
   mkdir,
+  mkdtemp,
   open,
   readFile,
   realpath,
-  rename,
+  rm,
   unlink,
 } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 
 import { sha256 } from "../checksum.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
+import {
+  compileNativeRename,
+  identity,
+  runNativeRename,
+} from "../native-rename.js";
 import { OperationalError } from "../operational-error.js";
 
 export function recoverableRegisterFile(input: {
@@ -77,9 +90,16 @@ export function recoverableRegisterFile(input: {
         );
       await mkdir(backupRoot, { recursive: true, mode: 0o700 });
       const recovery = await realpath(backupRoot);
-      if (isInside(root, recovery))
+      const metadata = await lstat(backupRoot);
+      if (
+        recovery !== join(state, "task-register-backups") ||
+        !metadata.isDirectory() ||
+        metadata.uid !== process.getuid?.() ||
+        (metadata.mode & 0o077) !== 0 ||
+        isInside(root, recovery)
+      )
         throw failure(
-          "Recovery storage must be outside the Task-register target.",
+          "Task-register backups require an ordinary private directory under the configured state root.",
         );
       const lockPath = join(
         recovery,
@@ -94,10 +114,14 @@ export function recoverableRegisterFile(input: {
           "Another Task-register write is active or interrupted; inspect its recovery lock before retrying.",
         );
       });
-      const temporary = `${path}.${randomUUID()}.tmp`;
+      const id = randomUUID();
+      const temporary = join(dirname(path), `.task-${id}.tmp`);
+      let retainCapture = false;
+      let staged = false;
       try {
         await assertExpected();
-        const id = randomUUID();
+        await lock.writeFile(id);
+        await lock.sync();
         const journal = join(recovery, `${id}.json`);
         const backup =
           original === undefined ? undefined : join(recovery, `${id}.original`);
@@ -111,6 +135,7 @@ export function recoverableRegisterFile(input: {
           originalSha256: original === undefined ? null : sha256(original),
           intendedSha256: sha256(contents),
           backup: backup ?? null,
+          capturePath: temporary,
           createdAt: new Date().toISOString(),
         };
         await writeSyncedExclusively(
@@ -119,31 +144,97 @@ export function recoverableRegisterFile(input: {
         );
         await syncDirectory(recovery);
         await syncDirectory(state);
-        if (original === undefined) {
+        const runtime = await mkdtemp(join(recovery, "runtime-"));
+        try {
+          const binary = await compileNativeRename(runtime);
           await assertExpected();
-          await writeSyncedExclusively(path, contents);
-        } else {
           await writeSyncedExclusively(temporary, contents);
-          await assertExpected();
-          await rename(temporary, path);
-        }
-        if ((await read()) !== contents)
-          throw failure(
-            "Task-register publication did not verify; retain its recovery journal.",
+          staged = true;
+          const directory = await open(
+            dirname(path),
+            constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
           );
-        await syncDirectory(dirname(path));
+          try {
+            const sourceIdentity = identity(
+              await lstat(temporary, { bigint: true }),
+            );
+            const targetIdentity =
+              original === undefined
+                ? null
+                : identity(await lstat(path, { bigint: true }));
+            await assertExpected();
+            // A concurrent replacement after the final check must remain recoverable.
+            retainCapture = true;
+            const receipt = await runNativeRename({
+              binary,
+              rootFd: directory.fd,
+              root: identity(await directory.stat({ bigint: true })),
+              operation: original === undefined ? "exclusive" : "exchange",
+              source: basename(temporary),
+              target: basename(path),
+              sourceIdentity,
+              targetIdentity,
+            });
+            if (receipt.kind !== "moved")
+              throw failure(
+                `Task-register publication ${receipt.kind}. Inspect the lock, journal and capture for ${id} before retrying.`,
+              );
+            if (
+              original !== undefined &&
+              !(await matchesCapture(temporary, original))
+            ) {
+              throw failure(
+                `The Task register changed during publication. Retained the competing edit at ${temporary}. Reconcile with journal ${id}.`,
+              );
+            }
+            await assertAuthority?.();
+            if ((await read()) !== contents)
+              throw failure(
+                `Task-register publication did not verify. Inspect recovery journal ${id}.`,
+              );
+            if (original !== undefined) await unlink(temporary);
+            staged = false;
+            await directory.sync();
+          } finally {
+            await directory.close();
+          }
+        } finally {
+          await rm(runtime, { recursive: true, force: true });
+        }
         await writeSyncedExclusively(
           join(recovery, `${id}.verified.json`),
           `${JSON.stringify({ ...evidence, status: "verified" }, null, 2)}\n`,
         );
         await syncDirectory(recovery);
+        retainCapture = false;
       } finally {
-        await unlink(temporary).catch(() => undefined);
         await lock.close();
-        await unlink(lockPath);
+        if (!retainCapture) {
+          if (staged) await unlink(temporary);
+          await unlink(lockPath);
+        }
       }
     },
   };
+}
+
+async function matchesCapture(
+  path: string,
+  original: string,
+): Promise<boolean> {
+  const file = await open(
+    path,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const stat = await file.stat();
+    return (
+      stat.isFile() &&
+      (await file.readFile()).equals(Buffer.from(original, "utf8"))
+    );
+  } finally {
+    await file.close();
+  }
 }
 
 async function writeSyncedExclusively(

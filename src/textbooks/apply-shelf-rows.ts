@@ -23,7 +23,7 @@ import {
   shelfName,
   type ShelfIdentity,
 } from "./shelf-file-observation.js";
-import { compileShelfNative, runShelfNative } from "./shelf-native.js";
+import { compileNativeRename, runNativeRename } from "../native-rename.js";
 import { appendShelfRun, type ShelfRun } from "./shelf-run-journal.js";
 import type {
   ShelfIndexAppend,
@@ -111,7 +111,7 @@ export async function applyShelfRows(input: {
       );
     const runtime = join(runtimeParent, runId);
     await mkdir(runtime, { mode: 0o700 });
-    const binary = await compileShelfNative(runtime);
+    const binary = await compileNativeRename(runtime);
     run = {
       runId,
       shelfRoot: input.shelfRoot,
@@ -169,7 +169,7 @@ export async function applyShelfRows(input: {
     run.phase = "publication-intent";
     await appendShelfRun(input.journal, run);
     publicationAttempted = true;
-    const receipt = await runShelfNative({
+    const receipt = await runNativeRename({
       binary,
       rootFd: root.fd,
       root: input.root,

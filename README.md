@@ -44,6 +44,8 @@ Morning checks the active Modules and active Research projects separately.
 It stores reusable observations in private local SQLite. Use `--rebuild` to
 refresh them from the academic records. Open items are evaluated against
 the current Singapore date even when their registers have not changed.
+Morning displays local due work even if a study record is unreadable. When Tasks is
+configured it also checks the last verified pull. See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
 ## Contracts
 

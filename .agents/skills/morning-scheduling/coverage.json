@@ -7,9 +7,9 @@
     "src/config/schemas/configuration-1.schema.json": "65081c4d4d4b8bfe2315aef3ac394f266b02aa74",
     "src/routine/morning-index.ts": "1a0635a9836893c9de4a83a292e479846449373c",
     "src/routine/offering-calendar-day.ts": "174938441b1cd574263538c5c04d447d61b529ea",
-    "src/routine/run-morning-routine.ts": "010534b87e2277efdb88c31934d84c74b2cf8f8a",
+    "src/routine/run-morning-routine.ts": "74f5b0cc68a4c74636b5e94560682b7e67cc5257",
     "test/config/configuration-boundary.test.ts": "8a78927c101fe2dfd4d7a2fccb5bee70c033ba8d",
     "test/fixtures/morning.ts": "d06a333ac6b647564405137177174e4745638c39",
-    "test/routine/run-morning-routine.test.ts": "56e66fbbb7c29af059b1d14368062d68fb00e869"
+    "test/routine/run-morning-routine.test.ts": "1387ab94489cfbb6b2db1f417b0dc06ea9896ba2"
   }
 }

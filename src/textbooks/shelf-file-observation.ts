@@ -1,39 +1,21 @@
 import { createHash } from "node:crypto";
 import { constants, type BigIntStats } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
+
+import {
+  type FileIdentity as ShelfIdentity,
+  identity,
+  directFilename as shelfName,
+} from "../native-rename.js";
+export { type ShelfIdentity, identity, shelfName };
 
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import { checksumFile } from "../checksum-file.js";
 
-export interface ShelfIdentity {
-  dev: string;
-  ino: string;
-}
-
 export interface ShelfFileObservation extends ShelfIdentity {
   sha256: string;
   size: string;
-}
-
-export function shelfName(name: string): string {
-  if (
-    name === "" ||
-    name === "." ||
-    name === ".." ||
-    basename(name) !== name ||
-    name.includes("\0") ||
-    name.includes("\\") ||
-    Buffer.byteLength(name) > 255
-  )
-    throw new Error(`Not a direct Shelf filename: ${name}.`);
-  return name;
-}
-
-export function identity(
-  stat: Pick<BigIntStats, "dev" | "ino">,
-): ShelfIdentity {
-  return { dev: String(stat.dev), ino: String(stat.ino) };
 }
 
 export function sameIdentity(a: ShelfIdentity, b: ShelfIdentity): boolean {

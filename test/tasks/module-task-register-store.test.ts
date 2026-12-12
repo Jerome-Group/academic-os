@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+import { writeFileSync } from "node:fs";
 import {
   chmod,
   mkdir,
@@ -136,6 +139,15 @@ test("both no-op and changed writes refuse edited JSON after reading", async (t)
   await assert.rejects(readdir(f.backupRoot), { code: "ENOENT" });
 });
 
+test("a configured semester name need not encode the term number", async (t) => {
+  const f = await fixture(t);
+  const store = createModuleTaskRegisterStore({
+    ...f.location,
+    semester: "Fall",
+  });
+  assert.equal((await store.read())?.listId, "list");
+});
+
 test("a changed Definition or mismatched configured term stops Task writes", async (t) => {
   const f = await fixture(t);
   const register = await f.store.read();
@@ -247,4 +259,59 @@ test("private storage permission denial is distinct from an active writer", {
   } finally {
     await chmod(f.backupRoot, 0o700);
   }
+});
+
+test("an edit arriving after the last read is captured and blocks the next write", async (t) => {
+  const f = await fixture(t);
+  const register = await f.store.read();
+  assert.ok(register);
+  const edit = original.replace("Read", "Owner edit");
+  const spawn = childProcess.spawn;
+  const mock = t.mock.method(
+    childProcess,
+    "spawn",
+    (...args: Parameters<typeof spawn>) => {
+      if (args[0].endsWith("/native-rename")) writeFileSync(f.path, edit);
+      return spawn(...args);
+    },
+  );
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(
+      f.store.write({ ...register, listId: "replaced" }),
+      /changed during publication/u,
+    );
+  } finally {
+    mock.mock.restore();
+    syncBuiltinESMExports();
+  }
+  const files = await readdir(f.backupRoot);
+  assert.equal(
+    files.some((name) => name.endsWith(".verified.json")),
+    false,
+  );
+  const journal = files.find((name) => name.endsWith(".json"));
+  assert.ok(journal);
+  const evidence = JSON.parse(
+    await readFile(join(f.backupRoot, journal), "utf8"),
+  );
+  assert.equal(await readFile(evidence.capturePath, "utf8"), edit);
+  assert.equal(await readFile(evidence.backup, "utf8"), original);
+  await f.store.read();
+  await assert.rejects(f.store.write(register), /active or interrupted/u);
+});
+
+test("Task backups never follow a private-state link to a sibling", async (t) => {
+  const f = await fixture(t);
+  const sibling = join(f.stateRoot, "Other");
+  await mkdir(sibling, { mode: 0o700 });
+  await symlink(sibling, f.backupRoot);
+  const register = await f.store.read();
+  assert.ok(register);
+  await assert.rejects(
+    f.store.write({ ...register, listId: "replaced" }),
+    /ordinary private directory/u,
+  );
+  assert.deepEqual(await readdir(sibling), []);
+  assert.equal(await readFile(f.path, "utf8"), original);
 });

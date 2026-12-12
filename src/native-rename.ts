@@ -1,26 +1,48 @@
 import { execFile, spawn } from "node:child_process";
 import { chmod, lstat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 
-import { shelfName, type ShelfIdentity } from "./shelf-file-observation.js";
-import { shelfNativeSource } from "./shelf-native-source.js";
+import { nativeRenameSource } from "./native-rename-source.js";
+import type { BigIntStats } from "node:fs";
+export interface FileIdentity {
+  dev: string;
+  ino: string;
+}
+
+export function directFilename(name: string): string {
+  if (
+    name === "" ||
+    name === "." ||
+    name === ".." ||
+    basename(name) !== name ||
+    name.includes("\0") ||
+    name.includes("\\") ||
+    Buffer.byteLength(name) > 255
+  )
+    throw new Error(`Not a direct filename: ${name}.`);
+  return name;
+}
+
+export function identity(stat: Pick<BigIntStats, "dev" | "ino">): FileIdentity {
+  return { dev: String(stat.dev), ino: String(stat.ino) };
+}
 
 const executeFile = promisify(execFile);
 
-export type ShelfNativeOperation = "exclusive" | "exchange";
-export type ShelfNativeResult =
+export type NativeRenameOperation = "exclusive" | "exchange";
+export type NativeRenameResult =
   | { kind: "moved" | "refused" | "partial"; phase: string; errno: number }
   | { kind: "unknown"; evidence: string };
 
-export async function compileShelfNative(directory: string): Promise<string> {
+export async function compileNativeRename(directory: string): Promise<string> {
   if (process.platform !== "darwin" && process.platform !== "linux")
     throw new Error(
-      "Shelf apply requires verified Darwin/Linux native rename operations.",
+      "Atomic publication requires verified Darwin/Linux native rename operations.",
     );
-  const source = join(directory, "shelf-native.c");
-  const binary = join(directory, "shelf-native");
-  await writeFile(source, shelfNativeSource, { flag: "wx", mode: 0o600 });
+  const source = join(directory, "native-rename.c");
+  const binary = join(directory, "native-rename");
+  await writeFile(source, nativeRenameSource, { flag: "wx", mode: 0o600 });
   try {
     await executeFile(
       "cc",
@@ -32,30 +54,30 @@ export async function compileShelfNative(directory: string): Promise<string> {
     );
   } catch (error) {
     throw new Error(
-      `Shelf apply needs a working C compiler: ${error instanceof Error ? error.message : "compilation failed"}`,
+      `Atomic publication needs a working C compiler: ${error instanceof Error ? error.message : "compilation failed"}`,
     );
   }
   await chmod(binary, 0o700);
   const stat = await lstat(binary);
   if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid?.())
-    throw new Error("Shelf native executable is not an owned ordinary file.");
+    throw new Error("Native rename executable is not an owned ordinary file.");
   return binary;
 }
 
-export async function runShelfNative(input: {
+export async function runNativeRename(input: {
   binary: string;
   rootFd: number;
-  root: ShelfIdentity;
-  operation: ShelfNativeOperation;
+  root: FileIdentity;
+  operation: NativeRenameOperation;
   source: string;
   target: string;
-  sourceIdentity: ShelfIdentity;
-  targetIdentity: ShelfIdentity | null;
-}): Promise<ShelfNativeResult> {
+  sourceIdentity: FileIdentity;
+  targetIdentity: FileIdentity | null;
+}): Promise<NativeRenameResult> {
   const args = [
     input.operation,
-    shelfName(input.source),
-    shelfName(input.target),
+    directFilename(input.source),
+    directFilename(input.target),
     input.root.dev,
     input.root.ino,
     input.sourceIdentity.dev,
@@ -64,7 +86,7 @@ export async function runShelfNative(input: {
     input.targetIdentity?.ino ?? "0",
   ];
   if (input.source === input.target)
-    throw new Error("Native Shelf names must differ.");
+    throw new Error("Native file names must differ.");
   return await new Promise((resolve) => {
     const child = spawn(input.binary, args, {
       stdio: ["ignore", "pipe", "pipe", input.rootFd],
@@ -138,10 +160,10 @@ export async function runShelfNative(input: {
 
 function isReceipt(
   value: unknown,
-  operation: ShelfNativeOperation,
+  operation: NativeRenameOperation,
 ): value is {
   version: 1;
-  operation: ShelfNativeOperation;
+  operation: NativeRenameOperation;
   kind: "moved" | "refused" | "partial";
   phase: string;
   errno: number;

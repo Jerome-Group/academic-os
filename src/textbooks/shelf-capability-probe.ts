@@ -11,7 +11,7 @@ import {
   type ShelfIdentity,
   type ShelfFileObservation,
 } from "./shelf-file-observation.js";
-import { runShelfNative } from "./shelf-native.js";
+import { runNativeRename } from "../native-rename.js";
 import {
   appendShelfRun,
   syncDirectory,
@@ -53,7 +53,7 @@ export async function probeShelfCapabilities(input: {
     run.probeFiles = { a, b };
     run.probeStep = "occupied-exclusion";
     await appendShelfRun(input.journal, run);
-    const blocked = await runShelfNative({
+    const blocked = await runNativeRename({
       binary: input.binary,
       rootFd: root.fd,
       root: expected,
@@ -71,7 +71,7 @@ export async function probeShelfCapabilities(input: {
     await requireFile(directory, "b", b);
     run.probeStep = "exclusive";
     await appendShelfRun(input.journal, run);
-    const moved = await runShelfNative({
+    const moved = await runNativeRename({
       binary: input.binary,
       rootFd: root.fd,
       root: expected,
@@ -88,7 +88,7 @@ export async function probeShelfCapabilities(input: {
     run.probeFiles = { b, c: a };
     run.probeStep = "exchange";
     await appendShelfRun(input.journal, run);
-    const exchanged = await runShelfNative({
+    const exchanged = await runNativeRename({
       binary: input.binary,
       rootFd: root.fd,
       root: expected,

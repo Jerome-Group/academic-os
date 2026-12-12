@@ -5,6 +5,9 @@ import { test } from "node:test";
 import { withMorningIndex } from "../../src/routine/morning-index.js";
 import { runMorningRoutine } from "../../src/routine/run-morning-routine.js";
 import { morningFixture } from "../fixtures/morning.js";
+import { configuredTaskTarget } from "../../src/tasks/configured-task-targets.js";
+import { taskRegisterGeneration } from "../../src/tasks/task-refresh-receipt.js";
+import { writtenControlPaths } from "../../src/conformance/control-paths.js";
 import { runCli } from "../support/run-cli.js";
 
 const before = new Date("2026-08-12T15:59:00Z");
@@ -27,7 +30,7 @@ test("the clock advances without reopening controls, and a changed register is r
   assert.deepEqual(first.changed, ["Y2S1/MH2100"]);
   assert.deepEqual(first.due, []);
   const cached = await runMorningRoutine(f.config, nextDay);
-  assert.deepEqual(cached.work, { checked: 0, reused: 1 });
+  assert.deepEqual(cached.work, { checked: 0, reused: 2 });
   assert.deepEqual(cached.changed, []);
   assert.deepEqual(cached.due, [
     { target: "Y2S1/MH2100", title: due.title, date: due.do_date },
@@ -49,7 +52,7 @@ test("the clock advances without reopening controls, and a changed register is r
     f.config,
     new Date("2026-08-21T16:00:00Z"),
   );
-  assert.deepEqual(reread.work, { checked: 1, reused: 0 });
+  assert.deepEqual(reread.work, { checked: 2, reused: 0 });
   assert.deepEqual(reread.changed, []);
 });
 
@@ -140,4 +143,59 @@ test("an interrupted index update rolls back and concurrent writers cannot both 
   );
   f.config.stateRoot = f.config.driveMount;
   await assert.rejects(runMorningRoutine(f.config, before), /outside/u);
+});
+
+test("a broken Source Map or absent textbook list never hides an open Task", async (t) => {
+  const f = await morningFixture(t);
+  await writeFile(f.register, register);
+  await writeFile(join(f.moduleRoot, writtenControlPaths.sourceMap), "{}");
+  let report = await runMorningRoutine(f.config, nextDay);
+  assert.equal(report.gaps.length, 1);
+  assert.match(report.gaps[0] ?? "", /Source Map/u);
+  assert.equal(report.due[0]?.title, due.title);
+  await rm(join(f.moduleRoot, writtenControlPaths.textbookRegister));
+  report = await runMorningRoutine(f.config, nextDay);
+  assert.equal(report.gaps.length, 1);
+  assert.match(report.gaps[0] ?? "", /Textbook Register/u);
+  assert.equal(report.due[0]?.title, due.title);
+});
+
+test("provider evidence must be fresh for this register even on cache hits", async (t) => {
+  const f = await morningFixture(t);
+  await writeFile(f.register, register);
+  const credentials = {
+    scheduledRead: "/unused/read",
+    interactiveWrite: "/unused/write",
+  };
+  f.config.tasks = { credentials };
+  const target = configuredTaskTarget(f.config, {
+    semester: "Y2S1",
+    module: "MH2100",
+  });
+  const local = await target.registerStore.read();
+  assert.ok(local && target.receiptStore);
+  assert.equal((await runMorningRoutine(f.config, nextDay)).gaps.length, 1);
+  await target.receiptStore.record({
+    schemaVersion: 1,
+    target: { kind: "module", key: "Y2S1/MH2100", title: "MH2100" },
+    listId: "list",
+    freshness: "fresh",
+    observedAt: nextDay.toISOString(),
+    generation: taskRegisterGeneration(local),
+    providerSnapshot: "a".repeat(64),
+    ...(target.configBinding ? { configBinding: target.configBinding } : {}),
+  });
+  assert.deepEqual((await runMorningRoutine(f.config, nextDay)).gaps, []);
+  const stale = await runMorningRoutine(
+    f.config,
+    new Date(+nextDay + 61 * 60_000),
+  );
+  assert.equal(stale.work.checked, 0);
+  assert.equal(stale.due[0]?.title, due.title);
+  assert.match(stale.gaps.join(" "), /freshness/u);
+  await writeFile(f.register, register.replace("chapter", "preface"));
+  assert.match(
+    (await runMorningRoutine(f.config, nextDay)).gaps.join(" "),
+    /freshness/u,
+  );
 });

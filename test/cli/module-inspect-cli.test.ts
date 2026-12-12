@@ -76,6 +76,17 @@ test("CLI and Operations agree on exact bytes and teaching order, and reject amb
   assert.deepEqual(JSON.parse(await tool()), expected);
   for (const { path, sha256 } of expected.records)
     assert.equal(sha256Bytes(await readFile(join(f.moduleRoot, path))), sha256);
+  const previous = await readFile(f.register);
+  const row = { title: "Review", status: "open", task_id: "id" };
+  for (const tasks of [
+    [row, row],
+    [{ ...row, provenance: { unsupported: "unsupported" } }],
+  ]) {
+    await writeFile(f.register, JSON.stringify({ list_id: "list", tasks }));
+    assert.equal((await read()).exitCode, 2);
+    assert.match(await tool(true), /Task IDs|provenance/u);
+  }
+  await writeFile(f.register, previous);
   await writeFile(map, '{"units":[],"units":[]}');
   assert.equal((await read()).exitCode, 2);
   assert.match(await tool(true), /unique|duplicate/iu);

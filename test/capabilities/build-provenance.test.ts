@@ -56,6 +56,16 @@ it("normal rebuilds remove deleted modules and tests and execute the current sou
     "generated tree Finder metadata",
   );
 
+  for (const path of [
+    "controls-publication/native/publication-native.node",
+    "controls-publication/release.json",
+    "migration/native-inventory/native/scan-core.h",
+    "module-verification/release/anchor.json",
+  ]) {
+    const generated = join(installation, "dist/src", path);
+    await mkdir(join(generated, ".."), { recursive: true });
+    await writeFile(generated, "previous build");
+  }
   await rename(retiredSource, join(installation, "src/current"));
   await writeFile(
     join(installation, "src/current/value.ts"),
@@ -81,6 +91,9 @@ it("normal rebuilds remove deleted modules and tests and execute the current sou
   );
   for (const path of [
     "dist/src/retired",
+    "dist/src/controls-publication",
+    "dist/src/migration",
+    "dist/src/module-verification",
     "dist/test/build/retired.test.js",
     "dist/test/build/retired.test.d.ts",
   ])

@@ -177,7 +177,12 @@ export async function runChecks(
       await observeProcess({
         action: `npm run ${script}`,
         executable: "npm",
-        arguments: ["run", script],
+        // These two standalone commands build in npm pre-hooks. This process
+        // already runs from the compiled checkout under test.
+        arguments:
+          script === "rule-coverage:check" || script === "rule-evidence:check"
+            ? ["run", "--ignore-scripts", script]
+            : ["run", script],
         cwd: root,
         timeoutMs: stageTimeoutMs(script),
         ...diagnosticsOptions,

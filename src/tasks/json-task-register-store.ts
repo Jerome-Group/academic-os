@@ -6,14 +6,21 @@ import {
   readTaskRegisterValue,
   updateTaskRegisterValue,
 } from "./task-register-value.js";
-import type { TaskRegisterProvenance, TaskRegisterStore } from "./types.js";
+import type {
+  TaskRegister,
+  TaskRegisterProvenance,
+  TaskRegisterStore,
+} from "./types.js";
 
 export function createJsonTaskRegisterStore(input: {
   targetRoot: string;
   registerPath: string;
   stateRoot: string;
   provenanceKeys: readonly (keyof TaskRegisterProvenance)[];
-  validate?(source: string): void;
+  parse?(source: string): {
+    value: Record<string, unknown>;
+    register: TaskRegister;
+  };
   assertAuthority?(): Promise<void>;
 }): TaskRegisterStore {
   const { registerPath, provenanceKeys } = input;
@@ -22,25 +29,28 @@ export function createJsonTaskRegisterStore(input: {
   let observed = false;
 
   const parse = (source: string) => {
+    if (input.parse) return input.parse(source);
     const parsed = readStrictJson(Buffer.from(source), registerPath);
     if (parsed.kind !== "read" || !isRecord(parsed.value))
       throw invalidRegister(registerPath);
-    input.validate?.(source);
-    return parsed.value;
+    return {
+      value: parsed.value,
+      register: readTaskRegisterValue(
+        parsed.value,
+        registerPath,
+        provenanceKeys,
+      ),
+    };
   };
   const read = async () => {
     const source = await file.read();
-    const value = source === undefined ? undefined : parse(source);
-    const register =
-      value === undefined
-        ? undefined
-        : readTaskRegisterValue(value, registerPath, provenanceKeys);
+    const parsed = source === undefined ? undefined : parse(source);
     snapshot =
-      source === undefined || value === undefined
+      source === undefined || !parsed
         ? undefined
-        : { source, value };
+        : { source, value: parsed.value };
     observed = true;
-    return register;
+    return parsed?.register;
   };
   return {
     read,
@@ -58,7 +68,7 @@ export function createJsonTaskRegisterStore(input: {
           ? previous.source
           : `${JSON.stringify(projected, null, 2)}\n`;
       const value =
-        contents === previous?.source ? previous.value : parse(contents);
+        contents === previous?.source ? previous.value : parse(contents).value;
       await file.replace(previous?.source, contents, input.assertAuthority);
       snapshot = { source: contents, value };
     },

@@ -6,6 +6,11 @@ Use the [external-storage policy](agents/operational-storage.md) for jobs on a d
 
 ## Configure
 
+Before upgrading an existing installation, remove the retired `repair` block and
+`routine.moduleConcurrency` from the private configuration. Validate it with
+the selected CLI before switching jobs. Supply the four current JSON files in
+each Module. [The folder contract](module-folder-contract.md) describes these records.
+
 Copy [the example](../academic-os.config.example.json) to an owner-only private config. Set
 the Drive mount, cohort and Research mappings, and an existing private `stateRoot` outside Drive
 and Git. Set `seedTarget` for Module seed. Drive API audits use exact IDs under
@@ -203,6 +208,11 @@ cannot be established. Historical Proposals without current review evidence need
 
 ## Tasks provision and refresh
 
+A changed register requires `cc` on macOS or Linux and a filesystem supporting
+atomic file exchange. A failed verification can leave a hidden capture beside
+the register. [Reconcile the interrupted write](task-recovery.md#interrupted-register-write)
+before retrying. Unchanged registers need no compiler, backup or publication.
+
 ```sh
 academic-os tasks provision --config "$config" --semester Y2S1 --module MH2100 --json
 academic-os tasks provision --config "$config" --research-project example-project --json
@@ -299,7 +309,11 @@ Morning checks local records for active Modules and independently configured act
 projects. It reports open Tasks due on or before the Singapore date, missing do-dates and checks
 that could not finish. It uses the local mirrors and writes `stateRoot/morning/index.sqlite` and
 `latest.json`. It performs no provider or public writes. Use `--rebuild` to reobserve all targets.
-Exit 2 means at least one check had a gap. Use periodic state refresh to update the provider mirrors.
+Exit 2 means at least one check had a gap. When Tasks is configured the current
+register must match a successful pull for this configuration within one hour.
+[Periodic state refresh](#install-periodic-local-state-refresh-macos) pulls every
+30 minutes. Run `academic-os tasks refresh --config "$config" --json` to catch up.
+Study record gaps and stale pulls leave local due work visible.
 
 ### Install the 06:00 LaunchAgent (macOS)
 

@@ -1,19 +1,10 @@
 import { moduleControlPaths } from "../conformance/control-paths.js";
-import {
-  declaredImporterRoots,
-  readDefinitionIdentity,
-} from "../conformance/definition-shape.js";
-import {
-  semesterNumber,
-  supportedContractVersion,
-} from "../conformance/validate-definition.js";
-import { validateTaskRegister } from "../conformance/validate-task-register.js";
-import { isRecord } from "../conformance/value-shape.js";
+import { validateDefinition } from "../conformance/validate-definition.js";
+import { inspectTaskRegister } from "../conformance/validate-task-register.js";
 import {
   taskProvenanceKeys,
   taskRegisterPath,
 } from "../contract/task-register.js";
-import { readStrictJson } from "../controls/strict-json.js";
 import { readSafeFile } from "../mounted/read-safe-file.js";
 import type { ResolvedTarget } from "../mounted/types.js";
 import { OperationalError } from "../operational-error.js";
@@ -35,25 +26,16 @@ export function createModuleTaskRegisterStore(
 
   const observe = async () => {
     const definition = await readDefinition();
-    const parsed = readStrictJson(Buffer.from(definition), path);
-    const value =
-      parsed.kind === "read" && isRecord(parsed.value)
-        ? parsed.value
-        : undefined;
-    const identity =
-      value === undefined ? undefined : readDefinitionIdentity(value);
-    if (
-      value?.schema_version !== 2 ||
-      value.contract_version !== supportedContractVersion ||
-      identity?.code !== location.module ||
-      identity.semester !== semesterNumber(location.semester)
-    ) {
+    const { findings, importerRoots } = validateDefinition(
+      definition,
+      location.module,
+      location.semester,
+    );
+    if (findings.some((row) => row.status !== "pass"))
       throw new OperationalError(
         "invalid-target",
-        "Module Definition version or identity differs from the configured Task target.",
+        "Module Definition version or identity differs from the configured Task target, or the record fails conformance.",
       );
-    }
-    const importerRoots = declaredImporterRoots(value.sources);
     const assertAuthority = async () => {
       if ((await readDefinition()) !== definition)
         throw new OperationalError(
@@ -66,12 +48,14 @@ export function createModuleTaskRegisterStore(
       registerPath: taskRegisterPath,
       stateRoot: location.stateRoot,
       provenanceKeys: taskProvenanceKeys,
-      validate: (source) => {
-        if (validateTaskRegister(source, importerRoots).status !== "pass")
+      parse: (source) => {
+        const { valid } = inspectTaskRegister(source, importerRoots);
+        if (!valid)
           throw new OperationalError(
             "operational-failure",
             "The Task register fails Module conformance.",
           );
+        return valid;
       },
       assertAuthority,
     });

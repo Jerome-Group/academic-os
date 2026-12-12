@@ -233,7 +233,7 @@ fsp.open=async(path,...args)=>{
 };
 const realSpawn=cp.spawn.bind(cp);
 cp.spawn=(binary,args,options)=>{
- if(String(binary).endsWith('/shelf-native')&&process.env.SHELF_TEST_INTERPOSER){
+ if(String(binary).endsWith('/native-rename')&&process.env.SHELF_TEST_INTERPOSER){
   options={...options,env:{...(options?.env??process.env),[process.platform==='darwin'?'DYLD_INSERT_LIBRARIES':'LD_PRELOAD']:process.env.SHELF_TEST_INTERPOSER}};
  }
  const child=realSpawn(binary,args,options);

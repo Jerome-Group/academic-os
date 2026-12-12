@@ -3,7 +3,7 @@
   "features": {
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Verify private bindings, saved and scheduled editions, interrupted filing, Module links, offline course pages and weekly transcripts.",
+      "observation": "Verify private bindings, saved and scheduled editions, interrupted filing, Module links, offline course pages and weekly lessons with local attachments.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",
@@ -52,7 +52,7 @@
     },
     "teaching": {
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
-      "observation": "Read teaching sources and weekly transcript paths. Inspect source digests and require an exact cheatsheet manifest and release package.",
+      "observation": "Read teaching sources and weekly Markdown or TXT paths. Inspect source digests and require an exact cheatsheet manifest and release package.",
       "workflows": ["teaching"],
       "formalSkills": [
         "cheatsheet-review",

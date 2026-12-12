@@ -192,7 +192,7 @@ function listTranscripts(root, fd, path) {
     );
     if (!entries.js) throw new Error("Cannot read this gallery week.");
     const names = ObjC.deepUnwrap(entries)
-      .filter((name) => name.endsWith(".txt"))
+      .filter((name) => name.endsWith(".txt") || name.endsWith(".md"))
       .sort();
     for (const name of names) {
       const file = openEntry(

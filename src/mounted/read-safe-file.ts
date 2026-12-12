@@ -64,6 +64,16 @@ export async function readNoFollow(
   path: string,
   maximumBytes?: number,
 ): Promise<string> {
+  const bytes = await readBytesNoFollow(path, maximumBytes);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+    bytes,
+  );
+}
+
+export async function readBytesNoFollow(
+  path: string,
+  maximumBytes?: number,
+): Promise<Buffer> {
   const handle = await open(
     path,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -78,9 +88,7 @@ export async function readNoFollow(
     if (maximumBytes !== undefined && bytes.byteLength > maximumBytes) {
       throw new Error("File exceeds the permitted size.");
     }
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      bytes,
-    );
+    return bytes;
   } finally {
     await handle.close();
   }

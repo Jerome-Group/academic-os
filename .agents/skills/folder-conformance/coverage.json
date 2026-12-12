@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "0a18f987ab860ecb9c7c13e5eca587e71c74f056b7e120bdfc52e13cb5564396",
+    "docs/module-folder-contract.md": "7bba34a3567d62f181d7a956fe01e471c87947d0521bf35a841ccf09188b720a",
     "docs/research-project-folder-contract.md": "b2e949834851034369b230d6528e143a370da5e7c914994fb623d8946378c2fe",
     "src/commands/module-inspect-command.ts": "8ff9e8c3cf7f000aec149706e280bb63643d7af9ba0f5d8e759cac3205451cd8",
     "src/conformance/audit-contextual-structure.ts": "0cf5567879e69b168913d06764850bd473fa8cc938190d4d58c1949a1346a984",

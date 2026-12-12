@@ -57,7 +57,10 @@ verifiable with `--template historical`.
 ## File saved material
 
 [Configure the private library](docs/import-status-contract.md) once. Run
-the producer manually, or use these commands for already saved material.
+`ntulearn pull KEY` for one site or `ntulearn pull all` for the full manual
+import. NTULearn creates the transcripts, equations and board images.
+Academic OS organizes finished files and runs local morning maintenance.
+To retry just the filing step, use the saved library.
 
 ```sh
 bin/academic-os imports file --config "$config" --preview --json
@@ -65,9 +68,10 @@ bin/academic-os imports file --config "$config" --json
 ```
 
 Open `NTULearn.html` in the Module for the organized files, notices and
-originals. A separate tutorial site gets `NTULearn Tutorial.html`. Open a
-TXT in `Media Gallery/Week N` for any of the 13 teaching weeks to read a transcript and
-find its private recording on the Mac. Manual filing covers archived sites
+originals. A separate tutorial site gets `NTULearn Tutorial.html`. In
+`Media Gallery/Week N`, open a Markdown lesson for its video, text and
+illustrations or open a plain transcript directly. A teaching-week Monday
+marks an unknown recording date. Manual filing covers archived sites
 and retries unfinished work. It preserves personal copies and reports
 uncertain items. Research uses its own Source Register.
 

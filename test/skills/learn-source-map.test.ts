@@ -259,6 +259,24 @@ test(
         },
       ],
     });
+    const lesson = name.replace(/\.txt$/u, ".md");
+    await writeFile(join(folder, lesson), "Unrequested visual answer");
+    await mkdir(join(folder, "assets"));
+    const lessons = await show("2");
+    assert.equal(lessons.status, 0, lessons.stderr);
+    assert.deepEqual(JSON.parse(lessons.stdout).transcripts, [
+      {
+        date: "2026-01-16",
+        purpose: "Final Review",
+        path: `Media Gallery/Week 2/${lesson}`,
+      },
+    ]);
+    await symlink(
+      join(folder, name),
+      join(folder, "AB1234-2026-01-17-Tutorial.md"),
+    );
+    assert.equal((await show("2")).status, 1);
+    await rm(join(folder, "AB1234-2026-01-17-Tutorial.md"));
     for (const value of ["14", "0", "../../2", "02", ""])
       assert.equal((await show(value)).status, 1);
     await symlink(folder, join(root, "Media Gallery", "Week 3"));

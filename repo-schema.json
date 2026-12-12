@@ -765,9 +765,13 @@
         "model": ".agents/skills/source-curation/EditionPlacement.tla",
         "config": ".agents/skills/source-curation/normal.cfg",
         "chart": ".agents/skills/source-curation/chart.mmd",
-        "controls": [".agents/skills/source-curation/ignore-register.cfg"],
+        "controls": [
+          ".agents/skills/source-curation/ignore-register.cfg",
+          ".agents/skills/source-curation/skip-assets.cfg"
+        ],
         "control_expectations": {
-          ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition"
+          ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition",
+          ".agents/skills/source-curation/skip-assets.cfg": "LessonHasAttachments"
         }
       },
       "protected_runtime": {
@@ -787,7 +791,8 @@
         ],
         "test/curation/gallery.test.ts": [
           "gallery previews, files and corrects recordings with stable names and resolvable links",
-          "gallery rejects unsafe source and destination paths while continuing other recordings"
+          "gallery rejects unsafe source and destination paths while continuing other recordings",
+          "a verified Markdown lesson keeps its recording, text and board together on retries"
         ]
       }
     },

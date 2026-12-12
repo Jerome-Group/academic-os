@@ -84,13 +84,16 @@ MODULE_CODE/
     └── 40 Cheatsheet Procedure.md
 ```
 
-Media Gallery has all 13 numbered week directories, including empty weeks. It holds
-one UTF-8 transcript per recording, named `<Course code>-<YYYY-MM-DD>-<purpose>.txt`.
-The date is the Singapore session date. The week is the instructional week.
-The transcript header gives the recording ID and a local video link. On the Mac
-with the private NTULearn library mounted, use Finder’s Go to Folder with the
-absolute video path. Other devices and Drive previews need access to that local
-library to play the recording.
+Media Gallery has 13 real week directories, including empty weeks. Name the
+lesson `<Course code>-<YYYY-MM-DD>-<purpose>.md` or use `.txt` for plain
+transcripts. Use the Singapore session date and instructional week. When
+only the week is known, NTULearn supplies that Monday and the heading marks
+the recording date unknown. Keep recordings without a week in the library.
+
+A Markdown lesson links the private video on the Mac and its named TXT.
+Store the text and board images beside the lesson under `assets/`. Reuse
+an existing identical weekly TXT in place. On the Mac, Finder’s Go to
+Folder also accepts the video path printed in the TXT.
 
 Manual filing adds `NTULearn.html` at the module root for a verified course.
 Separate tutorial sites have their own `NTULearn Tutorial.html`. These static

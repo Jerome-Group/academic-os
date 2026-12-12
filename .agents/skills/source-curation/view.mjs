@@ -10,6 +10,11 @@ export function state({ phase, swap, edited }) {
   if (phase === "Register" && swap === "registerCaptured")
     return "Register exchanged";
   return {
+    CheckLesson: "Check the finished lesson and local recording",
+    CheckAssets: "Check text and board images",
+    SaveLesson: "Publish or relink the weekly lesson",
+    LessonHeld: "Preserve the conflict",
+    LessonReady: "Lesson available",
     Check: "Read filing state",
     Checkpoint: "Prepare filing checkpoint",
     Validate: "Check target and recorded controls",
@@ -32,6 +37,16 @@ export function step(action, from, to) {
   )
     return null;
   return {
+    CheckLesson:
+      to.phase === "LessonHeld"
+        ? "source or local edit conflicts"
+        : "verified input",
+    CheckAssets:
+      to.phase === "LessonHeld"
+        ? "attachment conflicts"
+        : "verified or restored all attachments",
+    SaveLesson: "verified lesson",
+    RecheckLesson: "repeat or resume",
     ReadPlan: {
       Done: "already recorded",
       Validate: "resume checkpoint",

@@ -79,7 +79,7 @@ function coursePage(
     .map((path) =>
       link(
         local(path),
-        basename(path, ".txt").slice(basename(target).length + 1),
+        basename(path, extname(path)).slice(basename(target).length + 1),
         path.split("/")[1],
       ),
     );

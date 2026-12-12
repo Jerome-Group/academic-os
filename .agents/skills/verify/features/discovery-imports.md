@@ -51,6 +51,6 @@ Remove the copy, links and local index. Verify recovery without duplicate
 decisions. Test a revised item, a split site, a protected answer, a personal
 edit, a local figure link and a retained attachment. Open the course page and
 check the files, transcript paths and local originals. Verify that edited
-pages and transcripts survive a retry. Research stays read-only. Confirm
+pages and transcripts survive a retry. With a finished Markdown lesson, verify a moved recording link, missing crop recovery and an unchanged body. Research stays read-only. Confirm
 original and equivalent citations. Live access and playback need separate
 evidence.

@@ -108,7 +108,7 @@ MODULE_CODE_Assignment_01_Draft_02.docx
 MODULE_CODE_Quiz_02_2026-09-14_Graded.pdf
 ```
 
-Use the exact category names in the Definition. Name Teaching outputs under their own procedure. Gallery names use the Singapore session date and purpose, such as `MODULE_CODE-2026-08-10-Lecture.txt`. Use the instructional week from the offering and retain undated recordings privately.
+Use the exact category names in the Definition. Name Teaching outputs under their own procedure. File weekly lessons by session date and purpose, such as `MODULE_CODE-2026-08-10-Lecture.md` or `.txt`. NTULearn supplies the teaching week’s Monday when the recording date is unknown. Keep undetermined weeks private and leave linked assets beside the lesson.
 
 ## Placing a file
 

@@ -23,7 +23,7 @@ import {
 } from "../../src/curation/gallery.js";
 import { withPublisher } from "../../src/curation/publication.js";
 
-const digest = (value: string) =>
+const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const siteId = digest("course_1");
 
@@ -196,6 +196,7 @@ test("gallery previews, files and corrects recordings with stable names and reso
     await writeFile(published, "Local human correction.\n");
     const edited = await fileGallery(input);
     assert.equal(edited.status, "partial");
+    assert.deepEqual(edited.files, [firstPath]);
     assert.match(edited.issues.join("\n"), /local edits/u);
     assert.equal(
       await readFile(published, "utf8"),
@@ -295,5 +296,164 @@ test("gallery rejects unsafe source and destination paths while continuing other
         issue,
       );
     assert.deepEqual(await readdir(external), ["External.mp4"]);
+  });
+});
+
+test("a verified Markdown lesson keeps its recording, text and board together on retries", async (t) => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), "board-gallery-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const moduleRoot = join(root, "AB1234");
+  const siteRoot = join(root, "Course (one) #1");
+  const stateRoot = join(root, "private");
+  const week = join(moduleRoot, "Media Gallery/Week 1");
+  await mkdir(moduleRoot);
+  await mkdir(siteRoot);
+  const stem = "AB1234-2026-01-12-Worked Example";
+  const location = `Media Gallery/Week 1/${stem}.md`;
+  const target = join(moduleRoot, location);
+  const crop = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+TJkAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const name = `${digest(crop)}.png`;
+  const asset = join(week, "assets", name);
+  const text = join(week, "assets", `${stem}.txt`);
+  const board = join(siteRoot, "board.png");
+  const body = `## 00:05\n\nColumn type \`<fct>\`. Training data: $0<x<y>z$. We found $x^2=4$.\n\n$[A][B]$ (the product) and $P[X](t)$.\n\n![Board](./assets/${name})\n`;
+  const input = {
+    id: "one",
+    date: "2026-01-12",
+    dateBasis: "teaching-monday",
+    week: 1,
+    purpose: "Worked Example",
+    title: "Worked example",
+    notes: "",
+    videoPath: join(siteRoot, "local clip (1).mp4"),
+    videoSha256: digest("movie"),
+    textPath: join(siteRoot, "words.txt"),
+    textSha256: digest("We found x squared equals four."),
+    markdownPath: join(siteRoot, "body.md"),
+    markdownSha256: digest(body),
+    assets: [{ name, path: board, sha256: digest(crop) }],
+  };
+  const offer = (changes: object = {}) =>
+    writeFile(
+      join(siteRoot, "recordings.json"),
+      JSON.stringify({
+        siteId,
+        status: "complete",
+        errors: [],
+        recordings: [{ ...input, ...changes }],
+      }),
+    );
+  await writeFile(input.videoPath, "movie");
+  await writeFile(input.textPath, "We found x squared equals four.");
+  await writeFile(board, crop);
+  await writeFile(input.markdownPath, body);
+  await offer();
+  await withPublisher(root, async (binary) => {
+    const run = (preview = false) =>
+      fileGallery({
+        binary,
+        siteId,
+        siteRoot,
+        moduleRoot,
+        stateRoot,
+        code: "AB1234",
+        preview,
+      });
+    const expectOne = {
+      status: "complete",
+      files: [location],
+      changed: 1,
+      issues: [],
+    };
+    assert.deepEqual(await run(true), expectOne);
+    assert.deepEqual(await readdir(moduleRoot), []);
+    await offer({ date: "2026-01-13" });
+    assert.match((await run()).issues.join(" "), /Monday/u);
+    await offer({ assets: undefined });
+    assert.equal((await run()).status, "partial");
+    await offer({
+      assets: [{ name, path: join(root, "elsewhere"), sha256: digest(crop) }],
+    });
+    assert.equal((await run()).status, "partial");
+    await offer();
+    await writeFile(board, "corrupt");
+    assert.equal((await run()).status, "partial");
+    await assert.rejects(lstat(target), { code: "ENOENT" });
+    await writeFile(board, crop);
+    await mkdir(join(week, "assets"), { recursive: true });
+    await symlink(board, asset);
+    assert.equal((await run()).status, "partial");
+    await assert.rejects(lstat(target), { code: "ENOENT" });
+    await unlink(asset);
+    assert.deepEqual(await run(), expectOne);
+    const md = await readFile(target, "utf8");
+    assert.ok(md.endsWith(body));
+    assert.match(md, /teaching.week Monday.*recording date unknown/iu);
+    assert.match(
+      await readFile(text, "utf8"),
+      /teaching.week Monday.*recording date unknown/iu,
+    );
+    assert.equal(
+      fileURLToPath(/<((?:file:)[^>]+)>/u.exec(md)?.[1] ?? ""),
+      input.videoPath,
+    );
+    assert.ok(md.includes(`./assets/${encodeURIComponent(stem)}.txt`));
+    assert.match(await readFile(text, "utf8"), /x squared equals four/u);
+    assert.deepEqual(await readFile(asset), crop);
+    const prior = await lstat(target, { bigint: true });
+    assert.deepEqual(await run(), { ...expectOne, changed: 0 });
+    await unlink(asset);
+    assert.deepEqual(await run(), expectOne);
+    assert.deepEqual(await readFile(asset), crop);
+    await unlink(text);
+    assert.deepEqual(await run(), expectOne);
+    assert.equal(
+      (await lstat(target, { bigint: true })).mtimeNs,
+      prior.mtimeNs,
+    );
+    const moved = join(siteRoot, "Renamed recording.mp4");
+    await writeFile(moved, "movie");
+    await offer({ videoPath: moved });
+    assert.deepEqual(await run(), expectOne);
+    assert.match(await readFile(target, "utf8"), /Renamed%20recording/u);
+    assert.match(await readFile(text, "utf8"), /Renamed%20recording/u);
+    await offer();
+    assert.deepEqual(await run(), expectOne);
+    assert.equal(await readFile(target, "utf8"), md);
+    const revised = body.replace("We found", "We solved");
+    await writeFile(input.markdownPath, revised);
+    await offer({ markdownSha256: digest(revised) });
+    assert.equal((await run()).status, "partial");
+    assert.equal(await readFile(target, "utf8"), md);
+    await writeFile(input.markdownPath, body);
+    await offer();
+    await writeFile(target, `${md}Personal correction.`);
+    const edited = await run();
+    assert.equal(edited.status, "partial");
+    assert.deepEqual(edited.files, [location]);
+    assert.equal(await readFile(target, "utf8"), `${md}Personal correction.`);
+    await unlink(target);
+    assert.deepEqual(await run(), expectOne);
+    assert.equal(await readFile(target, "utf8"), md);
+    await writeFile(asset, "personal");
+    assert.equal((await run()).status, "partial");
+    assert.equal(await readFile(asset, "utf8"), "personal");
+    await unlink(asset);
+    await writeFile(asset, crop);
+    const unsafe = `${body}![unlisted](../unlisted.png)\n`;
+    await writeFile(input.markdownPath, unsafe);
+    await offer({
+      id: "bad",
+      date: "2026-01-19",
+      markdownSha256: digest(unsafe),
+    });
+    assert.match((await run()).issues.join(" "), /declared board images/u);
+    assert.equal(
+      (await readdir(week)).filter((f) => f.endsWith(".md")).length,
+      1,
+    );
   });
 });

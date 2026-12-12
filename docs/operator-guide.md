@@ -103,10 +103,12 @@ academic-os learning exercise --root "$module_root" --target "$block" --json
 ```
 
 [Bind the private library](import-status-contract.md#configure) before filing.
-Preflight checks the course IDs and routes. Status reads saved import evidence.
-File promotes issued material and publishes the weekly transcripts and course
-pages. Use `--site KEY` to select one site. Review the reported gaps, then
-repeat the same command to resume. Use `NTULearn.html` from the mounted
+Run `ntulearn pull KEY` to collect one course and produce transcripts. Use
+`ntulearn pull all` for all accessible sites. In Academic OS, `imports preflight`
+checks course IDs and routes. `imports status` reads saved evidence.
+`imports file` organizes saved material, lessons and course pages. Use
+`--site KEY` for one site. Review the reported gaps and repeat the same
+command to resume. Open `NTULearn.html` from the mounted
 Module for local links. For split offerings, also open `NTULearn Tutorial.html`.
 
 Learning materials reports observed, missing and unavailable references. Exercise selection returns

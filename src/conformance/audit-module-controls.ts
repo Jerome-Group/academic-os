@@ -22,13 +22,9 @@ export function auditModuleControls(
   );
   const findings = [
     ...definition.findings,
-    ...validateProfile(
-      controls.profile,
-      definition.definition,
-      definition.importerRoots,
-    ),
+    ...validateProfile(controls.profile, definition.definition),
     validateCurationRegister(controls.curationRegister),
-    validateTaskRegister(controls.taskRegister, definition.importerRoots),
+    validateTaskRegister(controls.taskRegister),
     validateSourceMap(controls.sourceMap),
     validateTextbookRegister(controls.textbookRegister, moduleCode),
     validateAgents(controls.agents, moduleCode),

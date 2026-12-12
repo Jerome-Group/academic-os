@@ -6,12 +6,10 @@ import {
   parseCalendarAcademicTimetableProposalInput,
   parseCalendarChangeProposalInput,
   parseCalendarProposalInput,
-  parseCalendarRoutineMigrationProposalInput,
 } from "./calendar-proposal-input.js";
 import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import { calendarStateDigest } from "./calendar-state-digest.js";
 import { createAcademicTimetableProposal } from "./create-academic-timetable-proposal.js";
-import { createRoutineMigrationProposal } from "./create-routine-migration-proposal.js";
 import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
 import {
   detectVisibleResearchProjectEvidenceStatus,
@@ -43,18 +41,6 @@ export async function createCalendarProposal(input: {
   proposalStore: CalendarProposalStore;
 }): Promise<CalendarProposeReport> {
   const workspace = await input.workspaceReader.read();
-  const routineMigrationInput = parseCalendarRoutineMigrationProposalInput(
-    input.value,
-  );
-  if (routineMigrationInput !== undefined) {
-    return await createRoutineMigrationProposal({
-      value: routineMigrationInput,
-      reader: input.reader,
-      workspace,
-      mirrorStore: input.mirrorStore,
-      proposalStore: input.proposalStore,
-    });
-  }
   const academicTimetableInput = parseCalendarAcademicTimetableProposalInput(
     input.value,
     workspace.defaultTimezone,

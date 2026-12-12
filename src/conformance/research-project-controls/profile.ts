@@ -1,5 +1,5 @@
 import type { ResolvedResearchProject } from "../../config/index.js";
-import { readControlDocument } from "../control-document.js";
+import { readStrictJson } from "../../controls/strict-json.js";
 import { researchProjectControlPaths } from "../research-project-control-paths.js";
 import type { ResearchFinding } from "../research-types.js";
 import { isRecord, nonEmptyString } from "../value-shape.js";
@@ -125,9 +125,12 @@ function readDefinition(
   source: string | undefined,
 ): DefinitionIdentity | undefined {
   if (source === undefined) return undefined;
-  const parsed = readControlDocument(source);
+  const parsed = readStrictJson(
+    Buffer.from(source),
+    researchProjectControlPaths.definition,
+  );
   if (
-    "problems" in parsed ||
+    parsed.kind === "invalid" ||
     !isRecord(parsed.value) ||
     !isRecord(parsed.value.project) ||
     !nonEmptyString(parsed.value.project.key) ||

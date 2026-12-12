@@ -4,7 +4,6 @@ import { auditModuleControls } from "../conformance/audit-module-controls.js";
 import { readModuleRecord } from "../controls/strict-json.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { AuditResult, Finding } from "../conformance/types.js";
-import { validateDefinition } from "../conformance/validate-definition.js";
 import { validateTaskRegister } from "../conformance/validate-task-register.js";
 import { isRecord, nonEmptyString } from "../conformance/value-shape.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
@@ -200,13 +199,8 @@ function assessTasks(
   mounted: MountedAuditInputResult,
 ): ReadinessCheck<TaskBinding> {
   try {
-    const definition = validateDefinition(
-      mounted.controls.definition,
-      mounted.target.module,
-      mounted.target.semester,
-    );
     const source = mounted.controls.taskRegister;
-    const validation = validateTaskRegister(source, definition.importerRoots);
+    const validation = validateTaskRegister(source);
     const base = {
       source: "local-register",
       liveFreshness: "unverified",
@@ -253,7 +247,9 @@ function assessImports(roots: SiteReport[]): ReadinessCheck<SiteReport[]> {
         ["missing", "invalid", "unconfigured", "legacy"].includes(s.status),
       )
         ? "unobserved"
-        : roots.every((s) => s.status === "current" || s.status === "excluded")
+        : roots.every((s) =>
+              ["current", "verified", "excluded"].includes(s.status),
+            )
           ? "ready"
           : "attention",
     evidence: roots,
@@ -285,7 +281,7 @@ function nextActions(checks: ModuleReadiness["checks"]): NextAction[] {
   if (checks.imports.status !== "ready")
     actions.push({
       command: "imports status",
-      reason: "Inspect each importer root's receipt evidence.",
+      reason: "Check each site's receipt and binding.",
     });
   if (checks.learningMaterials.status !== "ready")
     actions.push({

@@ -11,10 +11,8 @@ export type {
   LocalConfig,
   ResearchConfig,
   ResearchProjectConfig,
-  RoutineConfig,
   SemesterConfig,
   ServiceConfig,
-  TaskPlanningConfig,
   TasksConfig,
   TextbooksConfig,
 } from "./generated/configuration-1.js";

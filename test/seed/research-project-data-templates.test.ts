@@ -1,25 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parse } from "yaml";
 
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 
-const originalControls = {
-  "00 Project Admin/10 Project Definition.yaml": `contract_version: 4
-project:
-  key: example-project
-  folder: "{{PROJECT_NAME}}"
-  title: Example project title
-  status: active
-profile: generic
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
-`,
-  "00 Project Admin/20 Source Register.yaml": "sources: []\n",
-  "00 Project Admin/30 Task Register.yaml": "tasks: []\n",
-  "00 Project Admin/40 Research Map.yaml": "threads: []\n",
-  "00 Project Admin/50 Deliverable Register.yaml": "deliverables: []\n",
+const expectedControls = {
+  "00 Project Admin/10 Project Definition.json": {
+    contract_version: 4,
+    project: {
+      key: "example-project",
+      folder: "{{PROJECT_NAME}}",
+      title: "Example project title",
+      status: "active",
+    },
+    profile: "generic",
+    evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+  },
+  "00 Project Admin/20 Source Register.json": { sources: [] },
+  "00 Project Admin/30 Task Register.json": { tasks: [] },
+  "00 Project Admin/40 Research Map.json": { threads: [] },
+  "00 Project Admin/50 Deliverable Register.json": { deliverables: [] },
 };
 
 describe("Research-project JSON seed data", () => {
@@ -27,10 +26,10 @@ describe("Research-project JSON seed data", () => {
     const first = await loadResearchProjectContract();
     const second = await loadResearchProjectContract();
     assert.deepEqual(second.seedFiles, first.seedFiles);
-    for (const [path, expected] of Object.entries(originalControls)) {
+    for (const [path, expected] of Object.entries(expectedControls)) {
       assert.equal(
-        first.seedFiles[path.replace(/\.yaml$/u, ".json")],
-        `${JSON.stringify(parse(expected), null, 2)}\n`,
+        first.seedFiles[path],
+        `${JSON.stringify(expected, null, 2)}\n`,
         path,
       );
     }

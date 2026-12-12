@@ -14,12 +14,11 @@ describe("LaTeX source placement", () => {
         { path: "notes/child/sources/main.TEX", kind: "file" },
         { path: "isolated/build", kind: "directory" },
         { path: "isolated/build/generated.tex", kind: "file" },
-        { path: "NTULearn/build", kind: "directory" },
         { path: ".scratch/build", kind: "directory" },
         { path: "build", kind: "directory" },
       ],
     };
-    const findings = auditLatexBuilds(inventory, new Set(["NTULearn"]));
+    const findings = auditLatexBuilds(inventory);
     assert.deepEqual(findings.map(({ path }) => path).sort(), [
       "build",
       "isolated/build",
@@ -27,16 +26,13 @@ describe("LaTeX source placement", () => {
   });
 
   it("does not treat a non-file LaTeX entry as source", () => {
-    const findings = auditLatexBuilds(
-      {
-        moduleCode: "MH2100",
-        entries: [
-          { path: "notes/build", kind: "directory" },
-          { path: "notes/main.tex", kind: "symlink" },
-        ],
-      },
-      new Set(),
-    );
+    const findings = auditLatexBuilds({
+      moduleCode: "MH2100",
+      entries: [
+        { path: "notes/build", kind: "directory" },
+        { path: "notes/main.tex", kind: "symlink" },
+      ],
+    });
     assert.equal(findings[0]?.status, "fail");
   });
 });

@@ -15,8 +15,8 @@ Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assess
 Use its control paths and digests to read the Profile, `10 Module Definition.json` and
 `40 Source Map.json` in `00 Module Admin/`.
 Use the source inventory alongside the Source Map in declaration order, including tutorial roles
-and missing solutions. Traverse the Module's assessment notices, teaching material, importer
-mirror, tutorials, papers and solutions, learning records and existing sheets. Follow relevant
+and missing solutions. Traverse the Module's assessment notices, teaching material,
+linked course notices, tutorials, papers and solutions, learning records and existing sheets. Follow relevant
 links and inspect pertinent unlisted files. Account for unreadable directories and meaningful gaps.
 Read the authoritative Profile assessment and current issued notices to establish offering,
 deadline, examinable units, format and permitted material. Historical papers supply practice.
@@ -129,7 +129,7 @@ The release is one matching `<artifact>.tex` and `<artifact>.pdf` pair directly 
 disposable builds use a fresh `.scratch/cheatsheets/<artifact-id>/<run-id>/`.
 
 Read the controls named in the preparation report, selected sources and existing manifest/coverage.
-Preserve importer originals and Owner attempts byte for byte. Hash every source and record its module-relative
+Preserve issued originals and Owner attempts byte for byte. Hash every source and record its module-relative
 path, stable locator and authority, strongest first: Owner constraint, current issued material,
 official solution, audited module work, registered textbook, historical material, original example
 filling an identified gap. Current scope and issued sources resolve conflicts.

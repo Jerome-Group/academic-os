@@ -29,10 +29,7 @@ export async function readModuleTasks(
     readRecord(root, taskRecords[1]),
   ]);
   const validated = validateDefinition(definition.source, module, semester);
-  const { finding, valid } = inspectTaskRegister(
-    tasks.source,
-    validated.importerRoots,
-  );
+  const { finding, valid } = inspectTaskRegister(tasks.source);
   const problems = [...validated.findings, finding].filter(
     (row) => row.status !== "pass",
   );

@@ -35,16 +35,7 @@ Search results, speculative citations and generated summaries do not qualify.
 
 ## NTULearn intake
 
-When the Project Definition declares an NTULearn course, first verify its private importer
-configuration uses that course and this project's exact `NTULearn/` destination. Run the configured
-importer and read its sync and verification receipts. Reconcile the live course inventory before
-claiming completeness.
-
-Copy each relevant original into its canonical or meeting source home, compare source and copy
-hashes, and preserve the importer mirror. Keep one stable Source ID. Its evidence records the
-authenticated course/content locator, original filename, mirror-relative path, receipt and copy
-digest. Programme requirements need their own reviewed sources and precise locators. Follow-up
-Tasks and Calendar deadlines retain their existing authorities.
+Match the Project Definition's course ID to the private collection before manual intake. Use `academic-os imports file` to check the registered materials. For a pending item, review its contents and copy the verified bytes to its source home. Record one stable Source ID, course and content locator, original name, receipt, local file and digest. Preserve the original. Review changed programme requirements separately. Leave Tasks, Calendar and completion status to their own authorities.
 
 ## Learning from a source
 

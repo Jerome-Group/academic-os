@@ -1,21 +1,22 @@
 import { reason } from "../imports/targets.js";
-import { curate } from "../curation/apply.js";
+import { fileImports } from "../curation/file.js";
 import { loadLocalConfig } from "../config/index.js";
 import { observeImports } from "../imports/observe.js";
 import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 export async function runImportsCommand(
-  command: "status" | "preflight" | "curate",
+  command: "status" | "preflight" | "file",
   args: string[],
   json: boolean,
 ) {
-  const usage = `Usage: academic-os imports ${command} --config <path>${command === "curate" ? " [--apply <decision.json>]" : ""} [--json]`;
-  const { values } = parseArgumentTokens({
+  const usage = `Usage: academic-os imports ${command} --config <path>${command === "file" ? " [--site <key>] [--preview] [--decisions <review.json>]" : ""} [--json]`;
+  const { values, flags } = parseArgumentTokens({
     arguments: args,
     command,
-    valueFlags: command === "curate" ? ["--config", "--apply"] : ["--config"],
-    booleanFlags: ["--json"],
+    valueFlags:
+      command === "file" ? ["--config", "--site", "--decisions"] : ["--config"],
+    booleanFlags: command === "file" ? ["--json", "--preview"] : ["--json"],
     usage,
   });
   const path = values.get("--config");
@@ -26,19 +27,21 @@ export async function runImportsCommand(
       "invalid-config",
       "Imports require a cohort configuration.",
     );
-  if (command === "curate") {
-    const result = await curate(
-      config,
-      new Date(),
-      values.get("--apply"),
-    ).catch((error) => {
+  if (command === "file") {
+    const result = await fileImports(config, new Date(), {
+      site: values.get("--site"),
+      preview: flags.has("--preview"),
+      decisions: values.get("--decisions"),
+    }).catch((error) => {
       if (error instanceof OperationalError) throw error;
       throw new OperationalError(
         "invalid-target",
         `Curation could not finish. ${reason(error)}`,
       );
     });
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    process.stdout.write(
+      `${json ? JSON.stringify(result, null, 2) : filingSummary(result)}\n`,
+    );
     if (result.gaps.length) process.exitCode = 2;
     return;
   }
@@ -63,4 +66,55 @@ export async function runImportsCommand(
       : report.outcome === "attention"
         ? 1
         : 0;
+}
+
+function filingSummary(result: Awaited<ReturnType<typeof fileImports>>) {
+  const rows = [
+    `${result.preview ? "Preview" : "Manual filing"} · ${result.modules.length} module sites · ${result.research.length} research sites`,
+  ];
+  for (const m of result.modules) {
+    if (!m.changed && !m.resumed) continue;
+    rows.push(
+      [
+        m.target,
+        m.key,
+        m.resumed ? "resumed" : "",
+        m.changedMap
+          ? result.preview
+            ? "source links to update"
+            : "source links updated"
+          : "",
+        `${m.recorded} decisions`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+    if (m.overview?.changed) rows.push(`  ${m.overview.name}`);
+    for (const path of m.placed) rows.push(`  ${path}`);
+    for (const n of m.notices)
+      if (n.active) rows.push(`  ${n.summary} (${n.path})`);
+    const archived = m.notices.filter((n) => !n.active).length;
+    if (archived) rows.push(`  ${archived} archived notices retained`);
+  }
+  for (const r of result.research)
+    rows.push(
+      `${r.target} · ${r.verified} verified citations · ${r.pending.length} to check`,
+    );
+  for (const g of result.galleries)
+    if (g.changed)
+      rows.push(
+        `${g.target} · ${g.changed} transcript changes in Media Gallery`,
+      );
+  if (
+    !result.modules.some((m) => m.changed || m.resumed) &&
+    !result.galleries.some((g) => g.changed)
+  )
+    rows.push("No new filings.");
+  if (result.gaps.length)
+    rows.push(
+      "Needs attention",
+      ...result.gaps.map((g) => `  ${g}`),
+      "Use --json for each site and recording.",
+    );
+  return rows.join("\n");
 }

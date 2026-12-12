@@ -34,7 +34,6 @@ const academicDocumentExtensions = new Set([
 
 export function auditUniversalStructure(
   inventory: Inventory,
-  declaredContextualRoots: ReadonlySet<string> = new Set(),
   expectedStructure: ReadonlyArray<
     readonly [string, InventoryEntryKind]
   > = universalStructurePaths,
@@ -67,13 +66,11 @@ export function auditUniversalStructure(
       (entry) =>
         !entry.path.includes("/") &&
         !expectedRootPaths.has(entry.path) &&
-        !declaredContextualRoots.has(entry.path) &&
         entry.path !== "build" &&
         !(
           entry.path === moduleAgentMetadataDirectory &&
           entry.kind === "directory"
-        ) &&
-        !(entry.kind === "directory" && entry.path.startsWith("NTULearn_")),
+        ),
     )
     .sort((left, right) => left.path.localeCompare(right.path));
   const unexpectedRootFindings = unexpectedRootEntries.flatMap((entry) => {

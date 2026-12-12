@@ -68,7 +68,7 @@ export async function runTasksRecoveryCommand(
     command: "tasks recovery",
     outcome: "read",
     snapshotsAre: "historical; not current provider authority",
-    nativeTiming: "unavailable unless independently observed in that snapshot",
+    nativeTiming: "unavailable",
     expectedLifecycleRevision: lifecycle.revision,
     targets,
   };

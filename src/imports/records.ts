@@ -41,9 +41,11 @@ const configuredSite = z.object({
     .trim()
     .max(4096)
     .refine((path) => isAbsolute(path) && !path.includes("\0")),
-  enabled: z.boolean().default(true),
+  enabled: z.boolean().default(false),
+  module: z.string().min(1).optional(),
 });
 export const settings = z.object({
+  libraryRoot: z.string().refine(isAbsolute),
   courses: z.array(configuredSite).max(1000),
 });
 export type Course = z.infer<typeof configuredSite> & {
@@ -177,7 +179,7 @@ const reserved = new Set([
   "last synced.md",
   "source editions",
 ]);
-const edition = z
+export const edition = z
   .strictObject({
     kind: z.enum(["attachment", "page", "announcement"]),
     sourceIdentity: digest,

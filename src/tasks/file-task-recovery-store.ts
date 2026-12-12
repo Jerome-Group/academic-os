@@ -14,17 +14,13 @@ import {
   maximumFileBytes,
   publish,
   readPrivateFile,
-  readPullHint,
   requireDirectory,
   syncDirectory,
 } from "./task-recovery-files.js";
 import { sha256 } from "../checksum.js";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
-import {
-  nativeTaskTimingObservationDigest,
-  unsupportedNativeTaskTimingObservation,
-} from "./native-task-timing.js";
 import { parseTaskLifecycleState } from "./task-lifecycle.js";
+import { ExpiredTaskSnapshot } from "./task-recovery-types.js";
 import type {
   TaskRecoveryCapture,
   TaskRecoveryOperation,
@@ -147,15 +143,11 @@ export function createFileTaskRecoveryStore(input: {
         schemaVersion: 1,
         snapshotId: randomUUID(),
         capturedAt,
-        nativeTiming: captured.nativeTiming,
         coverage: {
           planningTimeZone: "Asia/Singapore",
           provider: "complete-observation",
           register: "historical-local-state",
-          nativeTiming:
-            captured.nativeTiming.status === "observed"
-              ? "observed"
-              : "unavailable",
+          nativeTiming: "unavailable",
         },
       };
       return withOwner(async (directory) => {
@@ -164,38 +156,8 @@ export function createFileTaskRecoveryStore(input: {
           history && captured.reason === "refresh"
             ? await history.revision()
             : undefined;
-        const hint =
-          revision === undefined
-            ? undefined
-            : await readPullHint(input.stateRoot, captured.target, revision);
-        const previousSnapshotId = hint?.snapshotId;
-        const prior =
-          previousSnapshotId && uuidPattern.test(previousSnapshotId)
-            ? await readSnapshot(directory, previousSnapshotId).catch(
-                (error: unknown) => {
-                  if (hasCode(error, "ENOENT")) return undefined;
-                  throw error;
-                },
-              )
-            : undefined;
-        const reusable =
-          prior &&
-          prior.snapshot.reason === "refresh" &&
-          sameTarget(prior.snapshot.target, snapshot.target) &&
-          prior.snapshot.listId === snapshot.listId &&
-          prior.snapshot.capturedAt <= capturedAt &&
-          withinAge(prior.snapshot, capturedAt, retention.maxAgeDays)
-            ? prior
-            : undefined;
         if (history) {
-          const saved =
-            reusable &&
-            hint?.matches(reusable.snapshot.snapshotId, reusable.contentDigest)
-              ? reusable.snapshot.sources
-              : undefined;
-          snapshot.sources = (saved ?? (await history.read())).map(
-            projectSource,
-          );
+          snapshot.sources = (await history.read()).map(projectSource);
           requireNoCredentials(snapshot.sources);
           if (revision !== undefined && revision !== (await history.revision()))
             throw new Error(
@@ -203,11 +165,12 @@ export function createFileTaskRecoveryStore(input: {
             );
         }
         const digest = contentDigest(snapshot);
-        const selected =
-          reusable?.contentDigest === digest
-            ? reusable.snapshot
-            : await storeSnapshot(directory, snapshot, digest, retention);
-        await hint?.remember(selected.snapshotId, digest);
+        const selected = await storeSnapshot(
+          directory,
+          snapshot,
+          digest,
+          retention,
+        );
         return structuredClone(selected);
       });
     },
@@ -219,7 +182,7 @@ export function createFileTaskRecoveryStore(input: {
           !withinAge(snapshot, now(), retention.maxAgeDays) &&
           !(await retainedSnapshots(directory)).has(snapshotId)
         )
-          throw expiredSnapshot();
+          throw new ExpiredTaskSnapshot();
         return structuredClone(snapshot);
       });
     },
@@ -261,7 +224,7 @@ export function createFileTaskRecoveryStore(input: {
           return;
         }
         if (!withinAge(snapshot, now(), retention.maxAgeDays))
-          throw expiredSnapshot();
+          throw new ExpiredTaskSnapshot();
         const bytes = `${JSON.stringify(pin)}\n`;
         requirePinCapacity(await readInventory(directory), retention, bytes);
         await publish(directory, name, bytes);
@@ -303,7 +266,7 @@ export function createFileTaskRecoveryStore(input: {
           !withinAge(snapshot, now(), retention.maxAgeDays) &&
           !inventory.retained.has(snapshotId)
         )
-          throw expiredSnapshot();
+          throw new ExpiredTaskSnapshot();
         requirePinCapacity(inventory, retention, bytes);
         await publish(directory, `.pin-${pin.pinId}.json`, bytes);
         const persisted = await readPin(directory, `.pin-${pin.pinId}.json`);
@@ -421,15 +384,11 @@ async function readSnapshot(
     schemaVersion: 1,
     snapshotId,
     capturedAt: instant(raw.capturedAt),
-    nativeTiming: projected.nativeTiming,
     coverage: {
       planningTimeZone: "Asia/Singapore",
       provider: "complete-observation",
       register: "historical-local-state",
-      nativeTiming:
-        projected.nativeTiming.status === "observed"
-          ? "observed"
-          : "unavailable",
+      nativeTiming: "unavailable",
     },
   };
   if (
@@ -551,12 +510,6 @@ function withinAge(
   );
 }
 
-function expiredSnapshot(): Error {
-  return new Error(
-    "Task recovery snapshot has expired under the retention policy.",
-  );
-}
-
 function retainedPin(snapshotId: string, reference: string): SnapshotPin {
   requireSnapshotId(snapshotId);
   text(reference);
@@ -665,15 +618,17 @@ function projectCapture(value: unknown): TaskRecoveryCapture & {
     raw.reason !== "after-operation"
   )
     throw new Error("Invalid Task recovery capture reason.");
-  const nativeTiming =
-    raw.nativeTiming === undefined
-      ? unsupportedNativeTaskTimingObservation(
-          "Independent native Task timing was not available when this snapshot was captured.",
-        )
-      : (structuredClone(
-          raw.nativeTiming,
-        ) as TaskRecoverySnapshot["nativeTiming"]);
-  nativeTaskTimingObservationDigest(nativeTiming);
+  const nativeTiming = {
+    schemaVersion: 1,
+    status: "unsupported",
+    reason:
+      "Independent native Task timing was not available when this snapshot was captured.",
+  } as const;
+  if (
+    raw.nativeTiming !== undefined &&
+    canonical(raw.nativeTiming) !== canonical(nativeTiming)
+  )
+    throw new Error("Unsupported native Task timing in recovery data.");
   const result: TaskRecoveryCapture & {
     nativeTiming: TaskRecoverySnapshot["nativeTiming"];
   } = {
@@ -840,6 +795,10 @@ function snapshotBytes(snapshot: TaskRecoverySnapshot): string {
 }
 function contentDigest(snapshot: TaskRecoverySnapshot): string {
   const { snapshotId: _id, capturedAt: _time, ...content } = snapshot;
+  if (snapshot.reason === "refresh")
+    content.live = content.live.toSorted((left, right) =>
+      left.id.localeCompare(right.id),
+    );
   return sha256(canonical(content));
 }
 function canonical(value: unknown): string {

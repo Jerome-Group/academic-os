@@ -1,4 +1,3 @@
-import type { NativeTaskTimingPlan } from "./native-task-timing.js";
 import type { TaskRegisterTarget } from "./refresh-task-registers.js";
 import type {
   LiveTask,
@@ -18,7 +17,6 @@ export interface TaskExecutionPlan {
   operation: TaskOperation;
   sourceOccurrenceId?: string;
   policyVersion: string;
-  timing?: NativeTaskTimingPlan;
 }
 
 export interface TaskExecutionResult {
@@ -31,15 +29,7 @@ export interface TaskExecutionResult {
 }
 
 export interface TaskExecutionChecks {
-  withFirstSendOwner?(
-    run: () => Promise<TaskExecutionResult>,
-  ): Promise<TaskExecutionResult>;
   beforeWrite?(input: {
-    plan: TaskExecutionPlan;
-    live: LiveTask[];
-    register: TaskRegister;
-  }): Promise<undefined | string>;
-  beforeSend?(input: {
     plan: TaskExecutionPlan;
     live: LiveTask[];
     register: TaskRegister;

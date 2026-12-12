@@ -439,81 +439,12 @@ export interface CalendarRestoreProposalCandidate {
   conflictSummary: { blockers: number; warnings: number };
 }
 
-export interface CalendarProviderIdentity {
-  calendarRole: OwnedCalendarRole;
-  calendarId: string;
-  eventId: string;
-}
-
-export interface CalendarRoutineMigrationMove {
-  sourceItem: CalendarChangeProposalCandidate["sourceItem"];
-  target: {
-    calendarRole: "Routine";
-    calendarId: string;
-  };
-  patch: CalendarEventPatch;
-  recurrenceScope: "entire-series";
-  recurringMaster: CalendarEvent;
-  recurrenceExceptions: CalendarEvent[];
-  seriesEventIds: string[];
-}
-
-export type CalendarRoutineMigrationDecisionReason =
-  | "provider-identity-not-found"
-  | "provider-identity-deleted"
-  | "provider-identity-on-unexpected-calendar"
-  | "provider-identity-on-multiple-calendars"
-  | "not-recurring-series"
-  | "recurring-exception"
-  | "partial-recurring-series"
-  | "invited-series"
-  | "unsupported-event-type"
-  | "unreviewed-recurring-series";
-
-export interface CalendarRoutineMigrationDecision {
-  providerIdentity: CalendarProviderIdentity;
-  reason: CalendarRoutineMigrationDecisionReason;
-  summary?: string;
-  reviewedLabel?: string;
-  actualCalendarRole?: OwnedCalendarRole;
-}
-
-export interface CalendarRoutineMigrationCompletion {
-  providerIdentity: CalendarProviderIdentity;
-  summary?: string;
-}
-
-export interface CalendarRoutineMigrationProposalCandidate {
-  review?: CalendarAssessmentReview;
-  id: string;
-  status?: CalendarProposalStatus;
-  operation: "routine-migration";
-  source: CalendarProposalSource;
-  itemKind: "routine-event";
-  target: {
-    calendarRole: "Routine";
-    calendarId: string;
-  };
-  moves: CalendarRoutineMigrationMove[];
-  completed: CalendarRoutineMigrationCompletion[];
-  decisions: CalendarRoutineMigrationDecision[];
-  idempotencyKey: string;
-  liveVersions: CalendarProposalLiveVersion[];
-  relevantAvailabilityVersion: {
-    digest: string;
-    interval: null;
-    checkedCalendarCount: 0;
-  };
-  conflictSummary: { blockers: 0; warnings: 0 };
-}
-
 export type CalendarProposalCandidate = (
   | CalendarCreateProposalCandidate
   | CalendarBulkCreateProposalCandidate
   | CalendarChangeProposalCandidate
   | CalendarCancelProposalCandidate
   | CalendarRestoreProposalCandidate
-  | CalendarRoutineMigrationProposalCandidate
 ) & { staleReason?: string };
 
 export type CalendarProposal = CalendarProposalCandidate & { status: "ready" };

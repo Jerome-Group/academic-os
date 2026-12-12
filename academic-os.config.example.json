@@ -50,10 +50,6 @@
   "textbooks": {
     "shelfRoot": "Modules/Textbooks"
   },
-  "routine": {
-    "codexPath": "/path/to/codex",
-    "ghPath": "/path/to/gh"
-  },
   "driveApi": {
     "moduleFolderIds": {
       "Y2S1": {
@@ -66,6 +62,12 @@
   },
   "ntulearn": {
     "coursesPath": "/path/to/ntulearn-courses.json",
-    "schedulePath": "/path/to/ntulearn-schedule.json"
+    "libraryRoot": "/private/NTULearn Library",
+    "bindings": {
+      "_123_1": {
+        "module": "Y2S1/MH2100",
+        "role": "lecture"
+      }
+    }
   }
 }

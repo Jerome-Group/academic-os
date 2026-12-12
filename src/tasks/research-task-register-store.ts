@@ -1,14 +1,14 @@
 import type { ResolvedResearchProject } from "../config/index.js";
+import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
 import { researchTaskProvenanceKeys } from "../contract/task-register.js";
 import {
-  readResearchProjectAuthority,
   type ResearchProjectAuthority,
+  readResearchProjectAuthority,
 } from "../mounted/research-project-authority.js";
 import { withResearchProjectRecordOwner } from "../mounted/research-project-record-owner.js";
 import { OperationalError } from "../operational-error.js";
 import { createJsonTaskRegisterStore } from "./json-task-register-store.js";
-import { createLegacyResearchTaskRegisterStore } from "./legacy-research-task-register-store.js";
 import type { TaskRegisterStore } from "./types.js";
 
 export function createResearchTaskRegisterStore(input: {
@@ -27,11 +27,9 @@ export function createResearchTaskRegisterStore(input: {
     const root = await input.resolveRoot();
     const authority = await readResearchProjectAuthority(root);
     if (
-      authority.kind === "json" &&
       validateResearchProjectDefinition(
         authority.definitionSource,
         input.project,
-        "json",
       ).some(({ status }) => status !== "pass")
     ) {
       throw new OperationalError(
@@ -41,16 +39,13 @@ export function createResearchTaskRegisterStore(input: {
     }
     const location = {
       targetRoot: root,
-      registerPath: authority.paths.taskRegister,
+      registerPath: researchProjectControlPaths.taskRegister,
       stateRoot: input.stateRoot,
     };
-    const store =
-      authority.kind === "json"
-        ? createJsonTaskRegisterStore({
-            ...location,
-            provenanceKeys: researchTaskProvenanceKeys,
-          })
-        : createLegacyResearchTaskRegisterStore(location);
+    const store = createJsonTaskRegisterStore({
+      ...location,
+      provenanceKeys: researchTaskProvenanceKeys,
+    });
     const register = await store.read();
     await assertAuthority(root, authority);
     observed = { root, authority, store };
@@ -79,11 +74,7 @@ async function assertAuthority(
   previous: ResearchProjectAuthority,
 ): Promise<void> {
   const current = await readResearchProjectAuthority(root);
-  if (
-    current.kind !== previous.kind ||
-    current.definitionSha256 !== previous.definitionSha256
-  )
-    throw failure();
+  if (current.definitionSha256 !== previous.definitionSha256) throw failure();
 }
 
 function failure(): OperationalError {

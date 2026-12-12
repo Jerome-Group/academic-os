@@ -8,7 +8,6 @@ export interface LocalConfig {
   stateRoot: string;
   calendar?: CalendarConfig;
   tasks?: TasksConfig;
-  routine?: RoutineConfig;
   textbooks?: TextbooksConfig;
   semester: string;
   module: string;
@@ -29,22 +28,6 @@ export interface CredentialsConfig {
 }
 export interface TasksConfig {
   credentials: CredentialsConfig;
-  planning?: TaskPlanningConfig;
-}
-export interface TaskPlanningConfig {
-  releaseRoot: string;
-  manifestSha256: string;
-  sourceCommit: string;
-  privateRoot: string;
-  environment: string;
-  accountId: string;
-  sourceIdentity: string;
-  catalogSourcePath?: string;
-}
-export interface RoutineConfig {
-  codexPath: string;
-  ghPath: string;
-  repositoryCheckout?: string;
 }
 export interface TextbooksConfig {
   shelfRoot: string;
@@ -55,7 +38,6 @@ export interface AcademicConfig {
   stateRoot: string;
   calendar?: CalendarConfig;
   tasks?: TasksConfig;
-  routine?: RoutineConfig;
   textbooks?: TextbooksConfig;
   activeSemester: string;
   semesters: {
@@ -98,7 +80,15 @@ export interface ConfiguredModule {
 }
 export interface NtulearnConfig {
   coursesPath: string;
-  schedulePath: string;
+  schedulePath?: string;
+  libraryRoot: string;
+  bindings: {
+    [k: string]: {
+      module: string;
+      role: string;
+    };
+  };
+  codexPath?: string;
 }
 export interface ServiceConfig {
   schemaVersion?: 1;
@@ -106,6 +96,5 @@ export interface ServiceConfig {
   stateRoot: string;
   calendar?: CalendarConfig;
   tasks?: TasksConfig;
-  routine?: RoutineConfig;
   textbooks?: TextbooksConfig;
 }

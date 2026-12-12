@@ -1,5 +1,6 @@
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import { artifactHomes } from "./artifact-homes.js";
+import { galleryStructure } from "./media-gallery.js";
 
 export const moduleAgentMetadataDirectory = ".agents";
 
@@ -23,8 +24,8 @@ export const universalStructurePaths = [
   ["70 Learning", "directory"],
   [artifactHomes.resource, "directory"],
   ["90 Resources/00 Unclassified", "directory"],
+  ...galleryStructure,
   [".scratch", "directory"],
-  ["NTULearn", "directory"],
   ["AGENTS.md", "file"],
   ["docs", "directory"],
   ["docs/00 Structure and Naming.md", "file"],

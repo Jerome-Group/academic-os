@@ -11,15 +11,15 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { promisify } from "node:util";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
 import { configuredTaskRecoveryStore } from "../../src/tasks/configured-task-recovery.js";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
-import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
 import { createResearchTaskRegisterStore } from "../../src/tasks/research-task-register-store.js";
 import { taskRegisterGeneration } from "../../src/tasks/task-refresh-receipt.js";
+import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 
 const execute = promisify(execFile);
 const taskId = "provider-task";
@@ -34,11 +34,7 @@ const original = {
 };
 const changedTitle = "Changed title";
 
-async function fixture(
-  t: TestContext,
-  kind: "module" | "research-project",
-  jsonResearch = false,
-) {
+async function fixture(t: TestContext, kind: "module" | "research-project") {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "aos-direct-recovery-")),
   );
@@ -61,34 +57,28 @@ async function fixture(
   const authorityPath =
     kind === "module"
       ? join(moduleRoot, taskRegisterPath)
-      : join(
-          researchRoot,
-          `00 Project Admin/30 Task Register.${jsonResearch ? "json" : "yaml"}`,
-        );
+      : join(researchRoot, "00 Project Admin/30 Task Register.json");
   await mkdir(dirname(authorityPath), { recursive: true });
   await mkdir(stateRoot, { mode: 0o700 });
   if (kind === "module") {
     await writeTaskModuleDefinition(moduleRoot, target.title);
-    await writeFile(authorityPath, JSON.stringify(originalRegister));
   } else {
-    await writeFile(authorityPath, JSON.stringify(originalRegister));
-    if (jsonResearch) {
-      await writeFile(
-        join(researchRoot, "00 Project Admin/10 Project Definition.json"),
-        JSON.stringify({
-          contract_version: 4,
-          project: {
-            key: "fixture",
-            folder: "Fixture project",
-            title: "Research",
-            status: "active",
-          },
-          profile: "ureca",
-          evidence: { identity: "owner-supplied", confirmation: "confirmed" },
-        }),
-      );
-    }
+    await writeFile(
+      join(researchRoot, "00 Project Admin/10 Project Definition.json"),
+      JSON.stringify({
+        contract_version: 4,
+        project: {
+          key: "fixture",
+          folder: "Fixture project",
+          title: "Research",
+          status: "active",
+        },
+        profile: "ureca",
+        evidence: { identity: "owner-supplied", confirmation: "confirmed" },
+      }),
+    );
   }
+  await writeFile(authorityPath, JSON.stringify(originalRegister));
   const config = { stateRoot, driveMount };
   await writeFile(
     configPath,
@@ -153,7 +143,7 @@ async function fixture(
     ).read();
   const listHistory = () => history.list(target);
   async function call(
-    operation: "read_register" | "change",
+    operation: "read_register" | "change" | "complete",
     fault?:
       | "capture-rename"
       | "observe-send"
@@ -170,9 +160,8 @@ async function fixture(
           ...(kind === "module"
             ? { semester: "Y1S1", module: target.title }
             : { research_project: target.key }),
-          ...(operation === "change"
-            ? { task_id: taskId, title: changedTitle }
-            : {}),
+          ...(operation === "read_register" ? {} : { task_id: taskId }),
+          ...(operation === "change" ? { title: changedTitle } : {}),
         },
       },
     };
@@ -288,6 +277,10 @@ test("configured direct Task writes retain the preimage before sending", async (
         register.tasks.find((task) => task.taskId === taskId)?.title,
         changedTitle,
       );
+      assert.equal(
+        JSON.parse(await f.readAuthority()).tasks[0].title,
+        changedTitle,
+      );
       assert.equal(receipt.generation, taskRegisterGeneration(register));
       const versions = await f.listHistory();
       const after = versions.find(({ reason }) => reason === "refresh");
@@ -302,22 +295,22 @@ test("configured direct Task writes retain the preimage before sending", async (
   }
 });
 
-test("configured Research Operations update the canonical JSON register", async (t) => {
-  const f = await fixture(t, "research-project", true);
-  const result = await f.call("change", "observe-send");
-  assert.equal(result.failed, false, JSON.stringify(result));
-  assert.equal(result.report.outcome, "applied");
-  assert.equal((await f.providerWrites()).length, 1);
-  const register = await f.readRegister();
-  assert.equal(
-    register?.tasks.find((entry) => entry.taskId === taskId)?.title,
-    changedTitle,
-  );
-  assert.equal(
-    JSON.parse(await f.readAuthority()).tasks[0].title,
-    changedTitle,
-  );
-  assert.equal((await f.receipt.read())?.freshness, "fresh");
+test("configured direct completion patches the exact task and publishes it fresh", async (t) => {
+  for (const kind of ["module", "research-project"] as const) {
+    await t.test(kind, async (child) => {
+      const f = await fixture(child, kind);
+      const result = await f.call("complete", "observe-send");
+      assert.equal(result.failed, false, JSON.stringify(result));
+      assert.equal(result.report.outcome, "applied");
+      assert.equal(result.report.register.freshness, "fresh");
+      const register = await f.readRegister();
+      assert.equal(
+        register?.tasks.find((task) => task.taskId === taskId)?.status,
+        "completed",
+      );
+      assert.equal((await f.providerWrites()).length, 1);
+    });
+  }
 });
 
 test("configured direct Task writes fail closed when preimage capture fails", async (t) => {

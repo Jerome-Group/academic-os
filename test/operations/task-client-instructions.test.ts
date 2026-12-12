@@ -11,18 +11,10 @@ import {
   createMcpDispatcher,
   createTaskTools,
 } from "../../src/operations/index.js";
-import { createModuleCompletionTools } from "../../src/operations/module-completion-tools.js";
-import { guardedTaskTools } from "../../src/operations/task-plan-tools.js";
-import { createTaskLifecycleExecutionChecks } from "../../src/tasks/configured-task-executor.js";
-import {
-  emptyTaskLifecycleState,
-  executeTaskPlan,
-  parseTaskExecutionPlan,
-  recordTaskLifecycle,
-  type TaskOperationWriter,
-  type TaskTargetIdentity,
+import type {
+  TaskOperationWriter,
+  TaskTargetIdentity,
 } from "../../src/tasks/index.js";
-import type { TaskOperationJournalRecord } from "../../src/tasks/task-execution-types.js";
 import {
   createFakeTaskList,
   createInMemoryTaskRegisterStore,
@@ -43,7 +35,6 @@ test("shipped routers and settlement procedures reach the served direct Task too
   const researchAgents = renderResearchProjectTemplate(
     research.seedFiles["AGENTS.md"] ?? "",
     folder,
-    "json",
   );
   const researchRouter = planResearchProjectConformance({
     contract: research,
@@ -54,7 +45,7 @@ test("shipped routers and settlement procedures reach the served direct Task too
       status: "active",
     },
     inventory: { projectKey: "fixture-project", entries: [] },
-    controls: { agents: researchAgents, recordFormat: "json" },
+    controls: { agents: researchAgents },
   }).findings.find((finding) => finding.ruleId === "RP-AGENTS-001");
   assert.equal(
     researchRouter?.status,
@@ -62,27 +53,7 @@ test("shipped routers and settlement procedures reach the served direct Task too
     researchRouter?.evidence ?? "Missing Research router finding",
   );
   const fixture = taskClientFixture(false);
-  const readRegister = fixture.tools.find(
-    (tool) => tool.name === "tasks_read_register",
-  );
-  assert.ok(readRegister);
-  const completionTools = createModuleCompletionTools({
-    readRegister,
-    producer: {
-      catalog: async () => {
-        throw new Error("Inventory fixture only");
-      },
-      discover: async () => {
-        throw new Error("Inventory fixture only");
-      },
-      acquire: async () => {
-        throw new Error("Inventory fixture only");
-      },
-    },
-  });
-  const names = new Set(
-    [...fixture.tools, ...completionTools].map((tool) => tool.name),
-  );
+  const names = new Set(fixture.tools.map((tool) => tool.name));
   for (const [router, prefix] of [
     [module.pinnedDocuments.agents, "tasks"],
     [researchAgents, "research_tasks"],
@@ -118,120 +89,29 @@ test("shipped routers and settlement procedures reach the served direct Task too
 });
 
 for (const research of [false, true]) {
-  const prefix = research ? "research_tasks" : "tasks";
-  test(`${prefix} clients negotiate and execute all three documented compatibility operations through real MCP schemas`, async () => {
+  test(`routine ${research ? "research" : "module"} MCP calls change live task state without plans or policy`, async () => {
     const fixture = taskClientFixture(research);
-    const capabilities = await fixture.call("tasks_sync_capabilities", {});
-    assert.equal(capabilities.report.protocol, "task-plan/1");
-    let createdId = "";
-    for (const name of ["create", "change", "complete"] as const) {
-      const legacy = {
-        ...fixture.identityArguments,
-        ...(name === "create"
-          ? { title: "Fixture accepted action" }
-          : { task_id: "existing" }),
-        ...(name === "change" ? { title: "Fixture renamed" } : {}),
-      };
-      const read = await fixture.call(
-        `${prefix}_read_register`,
-        fixture.identityArguments,
-      );
-      assert.equal(read.isError, false);
-      assert.equal(read.report.outcome, "read");
-      const execution = read.report.execution;
-      const operation =
-        name === "create"
-          ? { name, title: "Fixture accepted action" }
-          : name === "change"
-            ? { name, taskId: "existing", title: "Fixture renamed" }
-            : { name, taskId: "existing" };
-      const plan = {
-        schemaVersion: 1,
-        operationId: `${prefix}-${name}`,
-        target: execution.target,
-        listId: execution.listId,
-        expectedSnapshot: execution.expectedSnapshot,
-        operation,
-        policyVersion: "fixture-policy",
-        ...(name === "create"
-          ? { sourceOccurrenceId: "fixture-accepted-source" }
-          : {}),
-      };
-      const reply = await fixture.call(`${prefix}_${name}`, {
-        ...legacy,
-        plan_json: JSON.stringify(plan),
-      });
-      assert.equal(reply.isError, false);
-      assert.equal(reply.report.outcome, "applied");
-      assert.equal(reply.report.operationId, plan.operationId);
-      assert.equal(reply.report.registerFresh, true);
-      assert.equal(typeof reply.report.taskId, "string");
-      if (name === "create") createdId = reply.report.taskId;
-      else assert.equal(reply.report.taskId, "existing");
-      const applied = fixture.list.tasks();
-      const sends = fixture.mutationCalls();
-      const replay = await fixture.call(`${prefix}_${name}`, {
-        ...legacy,
-        plan_json: JSON.stringify(plan),
-      });
-      assert.equal(replay.isError, false);
-      assert.deepEqual(replay.report, reply.report);
-      assert.equal(fixture.mutationCalls(), sends);
-      assert.deepEqual(fixture.list.tasks(), applied);
-    }
-    assert.ok(createdId);
-    assert.equal(
-      fixture.list.tasks().filter((task) => task.id === createdId).length,
-      1,
-    );
-    assert.deepEqual(
-      fixture.list.tasks().find((task) => task.id === "existing"),
-      {
-        id: "existing",
-        title: "Fixture renamed",
-        status: "completed",
-        due: "2030-01-01T00:00:00.000Z",
-      },
-    );
+    const prefix = research ? "research_tasks" : "tasks";
     const read = await fixture.call(
       `${prefix}_read_register`,
       fixture.identityArguments,
     );
-    const plan = {
-      schemaVersion: 1,
-      operationId: `${prefix}-date`,
-      target: read.report.execution.target,
-      listId: read.report.execution.listId,
-      expectedSnapshot: read.report.execution.expectedSnapshot,
-      operation: { name: "change", taskId: createdId, doDate: "2030-01-02" },
-      policyVersion: "fixture-policy",
-    };
-    const before = fixture.list.tasks();
-    const dated = await fixture.call("tasks_apply_plan", {
-      plan_json: JSON.stringify(plan),
+    assert.match(read.report.register.providerSnapshot, /^[a-f0-9]{64}$/u);
+    const incompatible = await fixture.dispatch({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: `${prefix}_create`,
+        arguments: {
+          ...fixture.identityArguments,
+          title: "Ignored",
+          plan_json: "{}",
+        },
+      },
     });
-    assert.equal(dated.isError, true);
-    assert.equal(dated.report.code, "native-timing-unavailable");
-    const notes = await fixture.call(`${prefix}_change`, {
-      ...fixture.identityArguments,
-      task_id: createdId,
-      notes: "refused",
-      plan_json: JSON.stringify({
-        ...plan,
-        operationId: `${prefix}-notes`,
-        operation: { name: "change", taskId: createdId, title: "Fixture" },
-      }),
-    });
-    assert.equal(notes.isError, true);
-    assert.deepEqual(fixture.list.tasks(), before);
-  });
-}
-
-for (const research of [false, true]) {
-  test(`routine ${research ? "research" : "module"} MCP calls change live task state without plans or policy`, async () => {
-    const fixture = taskClientFixture(research);
-    const prefix = research ? "research_tasks" : "tasks";
-    await fixture.call(`${prefix}_read_register`, fixture.identityArguments);
+    assert.equal(incompatible?.error?.code, -32602);
+    assert.equal(fixture.mutationCalls(), 0);
     const created = await fixture.call(`${prefix}_create`, {
       ...fixture.identityArguments,
       title: "Read the next section",
@@ -263,8 +143,6 @@ for (const research of [false, true]) {
     assert.match(live.due ?? "", /^2030-01-03T/);
     assert.equal(live.status, "completed");
     assert.equal(fixture.mutationCalls(), 3);
-    const capabilities = await fixture.call("tasks_sync_capabilities", {});
-    assert.equal(capabilities.report.requiresPlan, false);
   });
 }
 
@@ -311,52 +189,18 @@ function taskClientFixture(research: boolean) {
     tasks: [],
   });
   const target = { identity, registerStore };
-  let lifecycle = emptyTaskLifecycleState();
-  const records = new Map<string, TaskOperationJournalRecord>();
-  const tools = guardedTaskTools(
-    createTaskTools({
-      target: () => ({ semester: "FIXTURE", module: "MOD1", registerStore }),
-      researchProjectTarget: () => target,
-      reader: list.reader,
-      writer,
-    }),
-    {
-      apply: async (value) => {
-        const plan = parseTaskExecutionPlan(value);
-        return executeTaskPlan({
-          plan,
-          target,
-          reader: list.reader,
-          writer,
-          journal: {
-            withOwner: async (scope, run) =>
-              run({
-                read: async () =>
-                  structuredClone(records.get(scope.operationId)),
-                write: async (record) => {
-                  records.set(scope.operationId, structuredClone(record));
-                },
-              }),
-          },
-          checks: await createTaskLifecycleExecutionChecks(
-            {
-              read: async () => structuredClone(lifecycle),
-              record: async (entry) => {
-                lifecycle = recordTaskLifecycle(lifecycle, entry);
-                return lifecycle;
-              },
-            },
-            plan,
-          ),
-        });
-      },
-    },
-  );
+  const tools = createTaskTools({
+    target: () => ({ semester: "FIXTURE", module: "MOD1", registerStore }),
+    researchProjectTarget: () => target,
+    reader: list.reader,
+    writer,
+  });
   const dispatch = createMcpDispatcher({
     tools,
     serverInfo: { name: "fixture", title: "Fixture", version: "2.0.0" },
   });
   return {
+    dispatch,
     list,
     tools,
     identityArguments,

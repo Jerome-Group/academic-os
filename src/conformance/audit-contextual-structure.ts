@@ -101,18 +101,6 @@ function unexpectedControlledStructure(
         .map((path) => unapprovedFinding(path, "MF-WORKSPACES-001", "fail")),
     );
   }
-  findings.push(
-    ...inventory.entries
-      .filter(
-        ({ path }) =>
-          !path.includes("/") &&
-          path.startsWith("NTULearn_") &&
-          !expected.rootPaths.has(path),
-      )
-      .map(({ path }) =>
-        unapprovedFinding(path, "MF-IMPORTER-001", "requires-decision"),
-      ),
-  );
   return findings;
 }
 
@@ -141,6 +129,5 @@ function ruleFor(path: string): ContractRuleId {
   if (path.startsWith("20 Tutorials/")) return "MF-TUTORIALS-001";
   if (path.startsWith("30 Assessments/")) return "MF-ASSESSMENTS-001";
   if (path.startsWith("40 Projects and Labs/")) return "MF-WORKSPACES-001";
-  if (path.startsWith("90 Resources/")) return "MF-OPEN-001";
-  return "MF-IMPORTER-001";
+  return "MF-OPEN-001";
 }

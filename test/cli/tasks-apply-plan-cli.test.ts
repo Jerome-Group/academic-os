@@ -1,20 +1,27 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { findTaskCreationSource } from "../../src/tasks/task-operation-journal-file.js";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
-import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
+import { promisify } from "node:util";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
+import {
+  taskExecutionPlanDigest,
+  taskExecutionSnapshot,
+} from "../../src/tasks/task-execution-plan.js";
+import type { TaskExecutionPlan } from "../../src/tasks/task-execution-types.js";
+import {
+  createFileTaskOperationJournal,
+  findTaskCreationSource,
+} from "../../src/tasks/task-operation-journal-file.js";
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -168,7 +175,7 @@ test("compiled plan refuses changed owner state and descriptions with zero provi
   assert.deepEqual(after.requests, provider.requests);
 });
 
-test("timed or date placement fails closed until the separate native adapter is verified", async () => {
+test("refuses date placement through the exact plan route", async () => {
   const f = await fixture();
   await writeFile(
     f.planPath,
@@ -186,6 +193,96 @@ test("timed or date placement fails closed until the separate native adapter is 
       (r: { method: string }) => r.method !== "GET",
     ).length,
     0,
+  );
+});
+
+test("Module plans refuse first completion sends and reconcile a matching historic send", async () => {
+  const f = await fixture();
+  const task = {
+    id: "existing",
+    title: "Existing work",
+    status: "needsAction" as const,
+  };
+  const provider = {
+    lists: [{ id: f.plan.listId, title: "MH2100" }],
+    tasks: { [f.plan.listId]: [task] },
+  };
+  await writeFile(f.providerPath, JSON.stringify(provider));
+  await writeFile(
+    f.registerPath,
+    JSON.stringify({
+      list_id: f.plan.listId,
+      tasks: [{ task_id: task.id, title: task.title, status: "open" }],
+    }),
+  );
+  const plan: TaskExecutionPlan = {
+    schemaVersion: 1,
+    operationId: "historic-completion",
+    target: { kind: "module", key: "Y2S1/MH2100", title: "MH2100" },
+    listId: f.plan.listId,
+    expectedSnapshot: taskExecutionSnapshot([task]),
+    operation: { name: "complete", taskId: task.id },
+    policyVersion: "historic-policy",
+  };
+  await writeFile(f.planPath, JSON.stringify(plan));
+  const invoke = () => f.run("apply-plan", "--plan", f.planPath);
+  const scope = { operationId: plan.operationId, listId: plan.listId };
+  const journal = createFileTaskOperationJournal(f.stateRoot);
+  const prepared = {
+    schemaVersion: 1 as const,
+    plan,
+    planDigest: taskExecutionPlanDigest(plan),
+    phase: "prepared" as const,
+    taskId: task.id,
+  };
+  for (const existing of [undefined, prepared]) {
+    if (existing)
+      await journal.withOwner(scope, (session) => session.write(existing));
+    const refused = await invoke();
+    assert.equal(refused.exitCode, 2, refused.stdout + refused.stderr);
+    assert.equal(
+      JSON.parse(refused.stdout).code,
+      "module-completion-requires-direct",
+    );
+    assert.equal(
+      JSON.parse(await readFile(f.providerPath, "utf8")).requests,
+      undefined,
+    );
+    assert.deepEqual(
+      await journal.withOwner(scope, (session) => session.read()),
+      existing,
+    );
+  }
+  await journal.withOwner(scope, (session) =>
+    session.write({ ...prepared, phase: "uncertain" }),
+  );
+  const unmatched = await invoke();
+  assert.equal(unmatched.exitCode, 2);
+  assert.equal(JSON.parse(unmatched.stdout).code, "readback-conflict");
+  const before = JSON.parse(await readFile(f.providerPath, "utf8"));
+  assert.ok(before.requests.length > 0);
+  assert.ok(
+    before.requests.every((r: { method: string }) => r.method === "GET"),
+  );
+  before.tasks[plan.listId][0].status = "completed";
+  await writeFile(f.providerPath, JSON.stringify(before));
+
+  for (const _ of [1, 2]) {
+    const reconciled = await invoke();
+    assert.equal(reconciled.exitCode, 0, reconciled.stdout + reconciled.stderr);
+    assert.equal(JSON.parse(reconciled.stdout).outcome, "applied");
+  }
+  const after = JSON.parse(await readFile(f.providerPath, "utf8"));
+  assert.ok(
+    after.requests.every((r: { method: string }) => r.method === "GET"),
+  );
+  assert.match(
+    await readFile(f.registerPath, "utf8"),
+    /"status": "completed"/u,
+  );
+  assert.equal(
+    (await journal.withOwner(scope, (session) => session.read()))?.phase,
+    "applied",
   );
 });
 

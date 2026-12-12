@@ -35,7 +35,7 @@ describe("validateTaskRegister", () => {
     recordFindingEvidence([seeded, mirrored], "MF-TASKS-001");
   });
 
-  it("reports a provenance source that walks into the importer's interior", () => {
+  it("retains historical provenance when the source moved to a private library", () => {
     const numbered = validateTaskRegister(
       register({
         ...firstTask,
@@ -46,8 +46,7 @@ describe("validateTaskRegister", () => {
       }),
     );
 
-    assert.equal(numbered.status, "fail");
-    assert.match(numbered.evidence, /cite the file name slides\.pdf/u);
+    assert.equal(numbered.status, "pass");
   });
 
   it("reports an absent, unparseable, or shapeless register", () => {

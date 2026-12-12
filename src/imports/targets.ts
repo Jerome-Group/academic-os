@@ -1,38 +1,35 @@
-import type { ResearchProjectProfile } from "../conformance/research-types.js";
 import { lstat, realpath } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { dirname, resolve } from "node:path";
 import { sha256 } from "../checksum.js";
 import { resolveConfiguredAuditTarget } from "../cohort/plan-cohort-audit.js";
 import {
   resolveConfiguredResearchProjects,
   type AcademicConfig,
 } from "../config/index.js";
+import type { ResearchProjectProfile } from "../conformance/research-types.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
-import { researchProjectPaths } from "../conformance/research-project-control-paths.js";
 import { validateDefinition } from "../conformance/validate-definition.js";
 import {
   readResearchProjectNtulearnCourseId,
   validateResearchProjectDefinition,
 } from "../conformance/validate-research-project-definition.js";
 import { readNoFollow, readSafeFile } from "../mounted/read-safe-file.js";
-import {
-  readResearchProjectAuthority,
-  researchProjectFormat,
-} from "../mounted/research-project-authority.js";
+import { isContainedBy } from "../mounted/is-contained-by.js";
 import { resolveConfiguredResearchProjectRoots } from "../mounted/resolve-configured-research-project-roots.js";
+import { readResearchProjectAuthority } from "../mounted/research-project-authority.js";
 import { resolveTarget } from "../mounted/resolve-target.js";
-import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
 import { type Course, decode, pathKey, settings } from "./records.js";
 
-export type Owner = {
-  target: string;
-  root: string;
-  active: boolean;
-} & (
+export type Owner = { target: string; root: string; active: boolean } & (
   | { kind: "module" }
   | { kind: "research-project"; profile: ResearchProjectProfile }
 );
-export type Route = Declaration & { course: Course };
+export type Route = Owner & {
+  destination: string;
+  course: Course;
+  singleSite: boolean;
+  confirm: () => Promise<void>;
+};
 export type SiteReport = {
   target: string;
   destination: string;
@@ -46,53 +43,33 @@ export type SiteReport = {
   entries?: number;
   changed?: number;
 };
-type Declaration = Owner & {
-  destination: string;
-  courseId?: string;
-  singleSite: boolean;
-};
 export function reason(error: unknown) {
   return error instanceof Error && !("errno" in error)
     ? error.message
     : "Local evidence unavailable.";
 }
 
-async function physical(path: string): Promise<string> {
-  try {
-    return await realpath(path);
-  } catch (error) {
-    if (
-      (error as NodeJS.ErrnoException).code !== "ENOENT" ||
-      dirname(path) === path
-    )
-      throw error;
-    return join(await physical(dirname(path)), basename(path));
-  }
-}
-
-export async function configuredCourses(text: string) {
+function uniqueCourses(text: string, libraryRoot: string) {
+  const inventory = decode(text, settings, "NTULearn courses");
+  if (inventory.libraryRoot !== libraryRoot)
+    throw new Error("NTULearn library does not match the configured root.");
   const courses: Course[] = [];
-  for (const entry of decode(
-    text,
-    settings,
-    "NTULearn courses (use absolute destinations)",
-  ).courses) {
-    const destination = await physical(resolve(entry.destination));
-    const key = pathKey(destination);
+  for (const entry of inventory.courses) {
+    const destination = resolve(entry.destination);
     if (
       courses.some(
         (s) =>
-          s.key.toLowerCase() === entry.key.toLowerCase() ||
+          pathKey(s.key) === pathKey(entry.key) ||
           s.courseId === entry.courseId,
       )
     )
       throw new Error("Duplicate NTULearn course ID or key.");
+    const key = pathKey(destination);
     if (
       courses.some(
-        ({ destination: path }) =>
-          pathKey(path) === key ||
-          key.startsWith(pathKey(path) + sep) ||
-          pathKey(path).startsWith(key + sep),
+        (s) =>
+          isContainedBy(pathKey(s.destination), key) ||
+          isContainedBy(key, pathKey(s.destination)),
       )
     )
       throw new Error("NTULearn destinations overlap.");
@@ -106,229 +83,176 @@ export async function configuredCourses(text: string) {
   return courses;
 }
 
-export async function importPlan(config: AcademicConfig, index?: MorningIndex) {
+async function owner(
+  config: AcademicConfig,
+  course: Course,
+  target: string,
+): Promise<Owner> {
+  const [semester, code, extra] = target.split("/");
+  if (!semester || !code || extra !== undefined)
+    throw new Error("Expected semester/module or Research/folder.");
+  if (semester === "Research") {
+    const project = resolveConfiguredResearchProjects(config).find(
+      (p) => p.folder === code,
+    );
+    if (!project) throw new Error("Research folder is not configured.");
+    const { projectRoot: root } = await resolveConfiguredResearchProjectRoots(
+      config,
+      project.key,
+      { requireProject: true },
+    );
+    const { definitionSource } = await readResearchProjectAuthority(root);
+    if (
+      !definitionSource ||
+      validateResearchProjectDefinition(definitionSource, project).some(
+        (f) => f.status !== "pass",
+      ) ||
+      readResearchProjectNtulearnCourseId(definitionSource) !== course.courseId
+    )
+      throw new Error("Research Definition and course ID disagree.");
+    return {
+      root,
+      target: `Research/${project.key}`,
+      active: project.status === "active",
+      kind: "research-project",
+      profile: project.profile ?? "generic",
+    };
+  }
+  const { moduleRoot: root } = await resolveTarget(
+    resolveConfiguredAuditTarget(config, semester, code),
+  );
+  const definition = await readSafeFile(
+    root,
+    writtenControlPaths.definition.split("/"),
+    "Module Definition",
+  );
+  const errors = validateDefinition(definition, code, semester).findings.filter(
+    (f) => f.status !== "pass",
+  );
+  if (errors.length) throw new Error(errors.map((f) => f.evidence).join(" "));
+  return {
+    root,
+    target,
+    active: semester === config.activeSemester,
+    kind: "module",
+  };
+}
+
+export async function importPlan(
+  config: AcademicConfig,
+  scheduled: boolean,
+  site?: string,
+) {
   const options = config.ntulearn;
   if (!options)
     throw new Error(
-      "NTULearn configuration unavailable. Set coursesPath and schedulePath.",
+      "Set private NTULearn coursesPath, libraryRoot and bindings.",
     );
+  const { bindings, libraryRoot } = options;
+  if (
+    isContainedBy(pathKey(config.driveMount), pathKey(libraryRoot)) ||
+    isContainedBy(pathKey(libraryRoot), pathKey(config.driveMount))
+  )
+    throw new Error("Keep the private library separate from Drive.");
+  if (
+    (await realpath(libraryRoot)) !== libraryRoot ||
+    !(await lstat(libraryRoot)).isDirectory()
+  )
+    throw new Error("Use an ordinary local NTULearn library.");
   const read = () => readNoFollow(options.coursesPath, 1024 * 1024);
   const before = await read();
-  const courses = await configuredCourses(before);
-  const sites: SiteReport[] = [];
-  const routes: Route[] = [];
-  const declarations = new Map<string, Declaration>();
-  const ambiguous = new Set<string>();
-  const checks: Array<() => Promise<void>> = [];
-  async function definitions(
-    owner: Owner,
-    path: string,
-    load: () => Promise<{
-      digest: string;
-      value: { roots: string[]; courseId?: string };
-    }>,
-    identity?: unknown,
-  ) {
-    const stamp = () => fileStamp(owner.root, path);
-    const original = await stamp();
-    const { value } = index
-      ? await index.observe(
-          `bindings/1/${JSON.stringify([owner, identity])}/${path}`,
-          stamp,
-          load,
-        )
-      : await load();
-    checks.push(async () => {
-      if (original !== (await stamp()))
-        throw new Error(
-          `${owner.target} Definition changed during inspection.`,
-        );
-    });
-    for (const destination of value.roots) {
-      const key = pathKey(join(owner.root, destination));
-      if (declarations.has(key) || ambiguous.has(key)) {
-        ambiguous.add(key);
-        declarations.delete(key);
-        throw new Error("Multiple declarations for one importer destination.");
-      }
-      declarations.set(key, {
-        ...owner,
-        singleSite: value.roots.length === 1,
-        destination,
-        ...(value.courseId ? { courseId: value.courseId } : {}),
-      });
-    }
-  }
-  const expectedOwner = (name: string) =>
-    courses.some(
-      (s) => pathKey(basename(dirname(s.destination))) === pathKey(name),
-    );
-  for (const [semester, entry] of Object.entries(config.semesters)) {
-    const active = semester === config.activeSemester;
-    for (const module of entry.modules) {
-      if (!active && !expectedOwner(module)) continue;
-      const target = `${semester}/${module}`;
-      try {
-        const { moduleRoot: root } = await resolveTarget(
-          resolveConfiguredAuditTarget(config, semester, module),
-        );
-        const path = writtenControlPaths.definition;
-        await definitions(
-          { target, active, root, kind: "module" },
-          path,
-          async () => {
-            const source = await readSafeFile(
-              root,
-              path.split("/"),
-              "Module Definition",
-            );
-            const { findings, importerRoots } = validateDefinition(
-              source,
-              module,
-              semester,
-            );
-            const errors = findings.filter((f) => f.status !== "pass");
-            if (errors.length)
-              throw new Error(errors.map((f) => f.evidence).join(" "));
-            return { digest: sha256(source), value: { roots: importerRoots } };
-          },
-        );
-      } catch (error) {
-        sites.push({
-          target,
-          destination: "",
-          status: "invalid",
-          error: reason(error),
-        });
-      }
-    }
-  }
-  for (const project of resolveConfiguredResearchProjects(config)) {
-    const active = project.status === "active";
-    if (!active && !expectedOwner(project.folder)) continue;
-    const target = `Research/${project.key}`;
-    try {
-      const { projectRoot: root } = await resolveConfiguredResearchProjectRoots(
-        config,
-        project.key,
-      );
-      const kind = await researchProjectFormat(root);
-      const path = researchProjectPaths(kind).definition;
-      await definitions(
-        {
-          target,
-          active,
-          root,
-          kind: "research-project",
-          profile: project.profile ?? "generic",
-        },
-        path,
-        async () => {
-          const authority = await readResearchProjectAuthority(root);
-          const source = authority.definitionSource;
-          if (
-            !source ||
-            kind !== authority.kind ||
-            validateResearchProjectDefinition(source, project, kind).some(
-              (f) => f.status !== "pass",
-            )
-          )
-            throw new Error(
-              "Research Definition does not match the configured project.",
-            );
-          const courseId = readResearchProjectNtulearnCourseId(source);
-          return {
-            digest: sha256(source),
-            value: courseId ? { roots: ["NTULearn"], courseId } : { roots: [] },
-          };
-        },
-        project,
-      );
-      checks.push(async () => {
-        if ((await researchProjectFormat(root)) !== kind)
-          throw new Error("Research Definition changed during inspection.");
-      });
-    } catch (error) {
-      sites.push({
-        target,
-        destination: "",
-        status: "invalid",
-        error: reason(error),
-      });
-    }
-  }
+  const courses = uniqueCourses(before, libraryRoot);
+  const sites: SiteReport[] = [],
+    routes: Route[] = [];
+  const confirm = async () => {
+    if ((await read()) !== before)
+      throw new Error("NTULearn configuration changed during inspection.");
+  };
+  if (site && !courses.some((c) => c.key === site))
+    throw new Error("Unknown manual site key.");
   for (const course of courses) {
-    const key = pathKey(course.destination);
-    const binding = declarations.get(key);
-    declarations.delete(key);
-    const site = {
-      target: binding?.target ?? course.key,
-      destination: binding?.destination ?? basename(course.destination),
+    if (site && course.key !== site) continue;
+    const binding = Object.hasOwn(bindings, course.courseId)
+      ? bindings[course.courseId]
+      : undefined;
+    const row = {
       key: course.key,
       siteId: course.siteId,
+      target: binding?.module ?? course.module ?? course.key,
+      destination: binding?.role ?? course.key,
     };
-    if (binding?.courseId && binding.courseId !== course.courseId) {
-      sites.push({
-        ...site,
-        status: "invalid",
-        error: "Research course ID differs from the NTULearn route.",
-      });
+    if (scheduled && !course.enabled) {
+      sites.push({ ...row, status: "excluded" });
       continue;
     }
-    if (!course.enabled) {
-      sites.push({ ...site, status: "excluded" });
-      continue;
-    }
-    if (!binding) {
-      sites.push({
-        ...site,
-        status: "undeclared",
-        error: "Enabled destination has no academic declaration.",
-      });
+    if (!course.module && !binding) {
+      sites.push({ ...row, status: "collection-only" });
       continue;
     }
     try {
-      const path = join(binding.root, binding.destination);
-      const verify = async () => {
-        const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
-          if (error.code !== "ENOENT") throw error;
-          return undefined;
-        });
-        // A declared mirror may be created by the first sync. Project only
-        // the last component, under an existing physical academic root.
-        const actual = info
-          ? await realpath(path)
-          : join(await realpath(binding.root), binding.destination);
-        if ((info && !info.isDirectory()) || actual !== course.destination)
-          throw new Error(
-            "Mirror must be an ordinary directory at the declared destination.",
-          );
+      if (!binding || course.module !== binding.module)
+        throw new Error(
+          "Undeclared or mismatched course ID and academic target.",
+        );
+      const destination = course.destination;
+      if (
+        !isContainedBy(libraryRoot, destination) ||
+        libraryRoot === destination
+      )
+        throw new Error("Course is outside the private library.");
+      const verifyRoot = async () => {
+        if (
+          (await realpath(destination)) !== destination ||
+          !(await lstat(destination)).isDirectory()
+        )
+          throw new Error("Use an ordinary private collection directory.");
       };
-      await verify();
-      checks.push(verify);
-      routes.push({ ...binding, course });
+      const target = await owner(config, course, binding.module);
+      if (scheduled && !target.active)
+        throw new Error(
+          "An archived target cannot be enrolled in morning filing.",
+        );
+      try {
+        await verifyRoot();
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        let parent = dirname(destination);
+        while (
+          parent !== libraryRoot &&
+          !(await lstat(parent).catch(() => null))
+        )
+          parent = dirname(parent);
+        if ((await realpath(parent)) !== parent)
+          throw new Error("Collection ancestor was redirected.");
+      }
+      routes.push({
+        ...target,
+        course,
+        destination: binding.role,
+        singleSite:
+          Object.values(bindings).filter((b) => b.module === binding.module)
+            .length === 1,
+        confirm: async () => {
+          await confirm();
+          await verifyRoot();
+          const next = await owner(config, course, binding.module);
+          if (next.root !== target.root)
+            throw new Error("Academic root changed during filing.");
+        },
+      });
     } catch (error) {
-      sites.push({ ...site, status: "invalid", error: reason(error) });
+      sites.push({ ...row, status: "invalid", error: reason(error) });
     }
   }
-  for (const { active, target, destination } of declarations.values()) {
-    if (active)
-      sites.push({
-        target,
-        destination,
-        status: "unconfigured",
-        error: "Expected coverage unknown. No NTULearn course mapping.",
-      });
-  }
-  async function confirm() {
-    for (const check of checks) await check();
-    if (
-      (await read()) !== before ||
-      JSON.stringify(await configuredCourses(before)) !==
-        JSON.stringify(courses)
-    )
-      throw new Error("NTULearn configuration changed during inspection.");
-  }
+  if (!site)
+    for (const [id, b] of Object.entries(bindings))
+      if (!courses.some((c) => c.courseId === id))
+        sites.push({
+          target: b.module,
+          destination: b.role,
+          status: "unconfigured",
+          error: "Configured course ID is missing from inventory.",
+        });
   return {
     sites,
     routes,

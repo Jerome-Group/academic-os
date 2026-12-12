@@ -98,7 +98,6 @@ async function fixture(modules = ["MH2100"]) {
         source.replaceAll("MH2100", code),
       );
     }
-    await mkdir(join(moduleRoot(code), "NTULearn"));
     const lectures = join(
       moduleRoot(code),
       "10 Learning Materials/10 Lecture Materials",
@@ -113,13 +112,14 @@ async function fixture(modules = ["MH2100"]) {
   const courses = modules.map((code) => ({
     key: code,
     courseId: code,
-    destination: join(moduleRoot(code), "NTULearn"),
+    module: "Y2S1/" + code,
+    destination: join(config.stateRoot, "library", code),
   }));
   const publish = (
     results: Parameters<typeof publishFixture>[3] = [],
     now = new Date(),
   ) => publishFixture(config, configPath, courses, results, now);
-  await publish();
+  if (modules.length) await publish();
   return { root, config, configPath, moduleRoot, publish };
 }
 
@@ -324,7 +324,7 @@ it("keeps simultaneous control, import, material and binding findings with exist
   assert.equal(human.exitCode, 1);
   for (const expression of [
     /controls: attention/u,
-    /NTULearn: (missed|pending)/u,
+    /MH2100: (missed|pending)/u,
     /Week 02: gaps/u,
     /Tasks unbound/u,
     /Suggested tasks provision/u,
@@ -449,7 +449,8 @@ it("accepts explicit exclusions without treating an unknown route as excluded", 
   const courses = ["MH2100", "MH2101"].map((code) => ({
     key: code,
     courseId: code,
-    destination: join(target.moduleRoot(code), "NTULearn"),
+    module: "Y2S1/" + code,
+    destination: join(target.config.stateRoot, "library", code),
     enabled: code !== "MH2100",
   }));
   const { schedulePath } = await publishFixture(
@@ -510,7 +511,7 @@ it("agrees with import status after a refused site and missing evidence", async 
     firstModule(JSON.parse(refused.stdout)).checks.imports.status,
     "attention",
   );
-  await rm(join(target.moduleRoot(), "NTULearn/Sync status.json"));
+  await rm(join(target.config.stateRoot, "library/MH2100/Sync status.json"));
   assert.equal((await run(target)).exitCode, 2);
 });
 
@@ -547,10 +548,8 @@ it("refuses unsafe Module, Source Map and receipt symlinks without following the
   );
   assert.deepEqual(
     missing.modules.map(({ outcome }) => outcome),
-    ["unobserved", "unobserved"],
+    ["ready", "unobserved"],
   );
-  // Redirecting a configured root invalidates the scheduled destination set.
-  assert.match(JSON.stringify(missing), /configuration-changed/u);
   await rm(target.moduleRoot("MH2101"));
   const sourceMap = join(target.moduleRoot(), moduleControlPaths.sourceMap);
   await rm(sourceMap);
@@ -560,7 +559,10 @@ it("refuses unsafe Module, Source Map and receipt symlinks without following the
       .status,
     "unobserved",
   );
-  const receiptPath = join(target.moduleRoot(), "NTULearn/Sync status.json");
+  const receiptPath = join(
+    target.config.stateRoot,
+    "library/MH2100/Sync status.json",
+  );
   await rm(receiptPath);
   await symlink(join(outside, "sentinel"), receiptPath);
   const module = firstModule(JSON.parse((await run(target)).stdout));

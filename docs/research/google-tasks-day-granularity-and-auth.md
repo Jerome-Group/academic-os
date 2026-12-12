@@ -55,6 +55,10 @@ Consequences for a per-module task register:
 - **Quota:** the API "has a courtesy limit of 50,000 queries per day" per project — far above a
   daily refresh plus interactive use.
 
+The [Tasks list API](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list)
+omits assigned tasks by default. Request `showAssigned`, completed, hidden and deleted rows on
+every page before using absence to infer cancellation.
+
 ## (c) The existing auth pattern extends — new consent, no new machinery
 
 The Calendar clients build a `GoogleAuth` from `google-auth-library` with an explicit `keyFile`

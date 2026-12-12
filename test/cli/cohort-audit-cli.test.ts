@@ -3,8 +3,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -14,17 +14,17 @@ import { afterEach, it } from "node:test";
 
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 import { createResearchProjectSeedPlan } from "../../src/seed/index.js";
+import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import {
   moduleControlContents,
   validModuleControls,
 } from "../fixtures/module-controls.js";
-import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
-import { runCli } from "../support/run-cli.js";
 import {
   recordBehaviorEvidence,
   recordResearchBehaviorEvidence,
 } from "../support/rule-evidence.js";
+import { runCli } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 
@@ -154,17 +154,17 @@ async function writeConformantResearchProject(
       profile: "ureca",
     },
     profile: validResearchProfile(folder),
-    definition: `contract_version: 3
-project:
-  key: example-project
-  folder: ${folder}
-  title: Synthetic project
-  status: active
-profile: ureca
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
-`,
+    definition: JSON.stringify({
+      contract_version: 4,
+      project: {
+        key: "example-project",
+        folder: `${folder}`,
+        title: "Synthetic project",
+        status: "active",
+      },
+      profile: "ureca",
+      evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+    }),
     contract,
   });
   assert.deepEqual(plan.blockers, []);
@@ -454,7 +454,7 @@ it("rejects incompatible records and leaves them untouched [MF-TRANSITION-001]",
     module.findings.find(
       ({ ruleId }: { ruleId: string }) => ruleId === "MF-DEFINITION-001",
     )?.evidence ?? "",
-    /contract_version 3 requires upgrade to requested version 9/u,
+    /contract_version 3 requires upgrade to requested version 10/u,
   );
   recordBehaviorEvidence("MF-TRANSITION-001", () => {
     assert.equal(module.outcome, "deviation");

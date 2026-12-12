@@ -6,23 +6,16 @@ import { readModuleRecord } from "../controls/strict-json.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";
-import { citesImporterInterior } from "../contract/importer-citations.js";
 import { isRecord, nonEmptyString } from "./value-shape.js";
 
 const registerPath = writtenControlPaths.taskRegister;
 const statuses = new Set<string>(taskStatuses);
 
-export function validateTaskRegister(
-  source: string | undefined,
-  importerRoots: readonly string[] = ["NTULearn"],
-): Finding {
-  return inspectTaskRegister(source, importerRoots).finding;
+export function validateTaskRegister(source: string | undefined): Finding {
+  return inspectTaskRegister(source).finding;
 }
 
-export function inspectTaskRegister(
-  source: string | undefined,
-  importerRoots: readonly string[],
-): {
+export function inspectTaskRegister(source: string | undefined): {
   finding: Finding;
   valid?: { register: TaskRegister; value: Record<string, unknown> };
 } {
@@ -44,7 +37,7 @@ export function inspectTaskRegister(
   const listId = value.list_id ?? undefined;
   const problems = [
     ...listIdProblems(listId, rows.length),
-    ...rows.flatMap((row, index) => rowProblems(row, index + 1, importerRoots)),
+    ...rows.flatMap((row, index) => rowProblems(row, index + 1)),
   ];
   if (problems.length) return failed(problems);
   let register: TaskRegister;
@@ -84,11 +77,7 @@ function listIdEvidence(listId: unknown): string {
     : "a list provisioning has yet to name";
 }
 
-function rowProblems(
-  row: unknown,
-  position: number,
-  importerRoots: readonly string[],
-): string[] {
+function rowProblems(row: unknown, position: number): string[] {
   if (!isRecord(row)) return [`Task ${position} is not a mapping.`];
   const problems: string[] = [];
   // The register mirrors the live list, so an empty title is Google's to fix and never the
@@ -108,9 +97,7 @@ function rowProblems(
     }
   }
   if (row.provenance !== undefined) {
-    problems.push(
-      ...provenanceProblems(row.provenance, position, importerRoots),
-    );
+    problems.push(...provenanceProblems(row.provenance, position));
   }
   return problems;
 }
@@ -126,26 +113,13 @@ function doDateProblems(doDate: unknown, position: number): string[] {
       ];
 }
 
-function provenanceProblems(
-  provenance: unknown,
-  position: number,
-  importerRoots: readonly string[],
-): string[] {
+function provenanceProblems(provenance: unknown, position: number): string[] {
   if (!isRecord(provenance)) {
     return [`Task ${position} provenance is not a mapping.`];
   }
-  const problems = taskProvenanceKeys.flatMap((key) =>
+  return taskProvenanceKeys.flatMap((key) =>
     provenance[key] === undefined || nonEmptyString(provenance[key])
       ? []
       : [`Task ${position} provenance ${key} must be a non-empty string.`],
   );
-  const source = provenance.source;
-  if (nonEmptyString(source)) {
-    if (citesImporterInterior(source, importerRoots)) {
-      problems.push(
-        `Task ${position} provenance source walks into the importer's interior; cite the file name ${source.split("/").at(-1)}.`,
-      );
-    }
-  }
-  return problems;
 }

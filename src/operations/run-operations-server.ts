@@ -1,10 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { loadCohortTasksConfig } from "../commands/load-cohort-tasks-config.js";
 import { applyConfiguredTaskPlan } from "../tasks/configured-task-executor.js";
-import { createConfiguredCompletionPlanning } from "./configured-completion-planning.js";
 import { configuredTaskTools } from "./configured-task-tools.js";
 import { createMcpDispatcher } from "./dispatch-mcp-message.js";
-import { createModuleCompletionTools } from "./module-completion-tools.js";
 import { createModuleRecordsTool } from "./module-records-tool.js";
 import {
   OPERATIONS_PORT,
@@ -12,8 +9,12 @@ import {
   startOperationsServer,
 } from "./serve-operations.js";
 import { resolveTailnetAddresses } from "./tailnet-address.js";
-import { guardedTaskTools } from "./task-plan-tools.js";
-import type { McpServerInfo, ServedOperationTool } from "./types.js";
+import { createTaskPlanTool } from "./task-plan-tools.js";
+import type {
+  McpServerInfo,
+  OperationTool,
+  ServedOperationTool,
+} from "./types.js";
 
 export const OPERATIONS_SERVER_INFO: McpServerInfo = {
   name: "academic-os",
@@ -42,9 +43,9 @@ export async function runOperationsServer(input: {
 export async function createConfiguredOperationsTools(
   configPath: string,
 ): Promise<ServedOperationTool[]> {
-  const catalog = await configuredTaskTools(configPath);
-  const guarded = guardedTaskTools(
-    catalog.map((tool) => ({
+  const direct = await configuredTaskTools(configPath);
+  return [
+    ...direct.map<OperationTool>((tool) => ({
       ...tool,
       call: async (values) => {
         const current = await configuredTaskTools(configPath);
@@ -56,21 +57,9 @@ export async function createConfiguredOperationsTools(
         return await selected.call(values);
       },
     })),
-    {
-      apply: async (plan) =>
-        await applyConfiguredTaskPlan({ configPath, plan }),
-    },
-  );
-  const readRegister = guarded.find(
-    (tool) => tool.name === "tasks_read_register",
-  );
-  if (readRegister === undefined)
-    throw new Error("Official module register tool unavailable.");
-  const { config } = await loadCohortTasksConfig(configPath);
-  const completion = createConfiguredCompletionPlanning(config, readRegister);
-  return [
-    ...guarded,
-    ...createModuleCompletionTools(completion?.port),
+    createTaskPlanTool(async (plan) =>
+      applyConfiguredTaskPlan({ configPath, plan }),
+    ),
     createModuleRecordsTool(configPath),
   ];
 }

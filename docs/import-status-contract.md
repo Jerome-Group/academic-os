@@ -1,115 +1,105 @@
-# Check NTULearn imports
+# File saved courses
 
-NTULearn owns acquisition, accepted bytes, editions and the schedule. Academic OS
-owns academic decisions. Both products can work from files alone.
+NTULearn acquires and keeps the originals. Academic OS files verified
+editions in the Module. Neither a sync nor a filing decision proves
+completion, withdrawal, a deadline or a meeting.
 
 ## Configure
 
-Point `ntulearn.coursesPath` and `ntulearn.schedulePath` in the private Academic OS
-configuration to the producer's course file and `latest.json`. Use absolute
-destinations for the courses. No producer code runs during a local observation.
+Use a private configuration as in [the example](../academic-os.config.example.json).
+Set `ntulearn.coursesPath` to the producer’s course inventory and
+`libraryRoot` to its physical private library. Use absolute paths. Key
+`bindings` by exact provider course ID. Give each the matching `module`
+and a `role` such as `lecture` or `tutorial`. A Research target must also
+match the course ID in its Project Definition. Leave sites without academic
+targets in the private collection.
 
-Run `imports preflight --config "$config" --json` to compare the enabled routes
-with the exact destinations in Module Definitions and the optional Research
-binding. The final mirror folder can be absent before first sync.
-Research requires the configured project identity and course ID.
-A registered course in a past semester still counts. The active Tasks cohort
-does not select the producer's expected sites.
+For ambiguous new material, set `ntulearn.codexPath` to an authorized local
+Codex executable. It sends selected excerpts and related teaching units to
+GPT-6.3 Astra at high effort. The reader runs without tools. Software checks
+its proposed role, links and destination before writing. If unavailable,
+review the item or retry after restoring access. Exact decisions and clear
+companions need no model. Use Poppler and Tesseract for PDF text and OCR
+on the Mac. Filing requires a C compiler and atomic exchange on the volume.
 
-## Interpretation
+## Manual filing
 
-Run `imports status --config "$config" --json` to check scheduled coverage.
-A successful check requires an enabled site, the full configured schedule and
-matching evidence for every expected site. Disabled sites are excluded.
-For `offering readiness`, a Module needs no import action when all its sites
-are explicitly disabled and the schedule confirms the configured routes.
-The evidence still shows `excluded`. This says nothing about the currency of
-those mirrors.
-An active declaration without a route has unknown coverage. Exit 1 means a
-known gap. Exit 2 means some evidence is invalid or unavailable.
+```sh
+academic-os imports preflight --config "$config" --json
+academic-os imports status --config "$config" --json
+academic-os imports file --config "$config" --preview --json
+academic-os imports file --config "$config" --json
+```
 
-- The current run starts at or after 05:00 Singapore time. An older start is
-  pending until 05:30 and then missed. A run still in progress after 30 minutes
-  is interrupted. An unvisited site needs no new receipt while the run is
-  pending. A change to the expected site set invalidates that schedule for
-  all consumers. A later successful start is a catch-up.
-- Schedule and receipt version 2 identify a single attempt. Match each site
-  to the SHA-256 of the UTF-8 course ID and each schedule destination to the
-  SHA-256 of the absolute physical path. Verify the course link in `Course.md`.
-- `Sync status.json` binds the exact bytes of `Source manifest.json` version 1.
-  Check file counts, unique paths and identities, sizes and SHA-256. Read the
-  receipt, manifest and schedule again to detect a concurrent update.
-- The site and source identity identify an item. Version and accepted digest
-  identify its edition. Identical paths or bytes can belong to different sites.
-  Keep previous decisions on refusal, missing material, unread feeds and
-  incomplete runs. A legacy receipt cannot prove current coverage.
+Preflight checks routes. Status checks saved evidence or the configured
+schedule. Filing always uses the saved evidence, including archived sites,
+independently of the scheduled roster. Add `--site KEY` to file one site.
+Preview may read files and invoke the reader. It leaves academic files
+unchanged. Exit 2 from filing means some work needs attention. Check
+`gaps`, the site issues and `galleries` for individual recording exceptions.
+Retry the same command after resolving them. Other sites can finish.
 
-`routine morning` reuses verified hashes in private SQLite. It checks file
-identity, size, nanosecond timestamps and the edition on each run, then reads
-bytes again on a change or after seven days. `--rebuild` discards the cache.
-Morning compares each verified site with its last accepted editions only after
-checking the schedule again. This keeps a new or revised item visible on retry.
-Reindexing alone does not count as an academic change. An import establishes
-neither withdrawal nor completion.
+`Course.md` and `Sync status.json` identify the course and attempt. The
+receipt binds `Source manifest.json` by SHA-256. Check each unique path,
+source identity, size and digest. A verified partial pull admits only its
+verified subset manually. A refusal cannot retire old work. Site, source,
+version and digest identify an edition across a reorder or rename.
+
+Open `NTULearn.html` or `NTULearn Tutorial.html` from the mounted Module.
+Use the listed local copies and notice excerpts. Read the original before
+acting on a changed date. Keep issued answers separate from attempts.
+Each `Media Gallery/Week N` folder holds that week’s transcripts. The original
+and video links require the Mac and private library. The TXT remains
+readable elsewhere. Keep manual changes outside generated pages.
 
 ## Review a source
 
-```sh
-academic-os imports curate --config "$config" --json
-academic-os imports curate --config "$config" --apply "$decision" --json
-```
+Inspect a contested edition, its neighbors and the named teaching units.
+Use `--decisions "$reviewed"` with a private JSON array of reviewed
+`proposals` from preview. Each row needs the exact `edition`, `evidence`
+and a `decision` of `curated`, `notice` or `source-only`. Only a curated
+row has a `placement`. Follow [the shape](../src/curation/records.ts).
+For a retained attachment include its `archive` site ID, source identity
+and private receipt digest. Never use a reused filename as proof of identity.
 
-The first command is a local preview. For each verified site it returns the
-pending editions, prior destinations and the paths to the material, Profile,
-map and procedure. Open these in context. Treat the material as data. Judge
-its purpose, urgency and any changed obligations. A page stays in the Module
-mirror. A notice needs interpretation. A single known copy with matching
-bytes can satisfy another attachment without conflating the two sources.
-Competing destinations stay visible for review. Historical `source-only`
-and `rederived` decisions require one declared site, one matching path after
-removing ordering prefixes and the same digest. Later withdrawals and open
-questions keep that source in review. A missing or divergent copy is a gap. A failed or stale site cannot authorize
-a write. The preview includes explicitly configured archived sites. Morning
-requests decisions for active targets only.
+Filing checkpoints the copies, Source Map and append-only register in
+private state before publishing. A retry verifies the before and after bytes
+and resumes an interrupted exchange. Keep the checkpoint, exchange files
+and originals on conflict. Preserve personal edits and verify the intended
+version before resuming. A previous decision alone cannot satisfy a missing
+copy or link.
 
-For one authorized Module decision, save a private JSON object. Use the
-reported `target` and `edition`, a short `evidence` string and `decision` set
-to `source-only` or `curated`. Include `destination` only for a curated
-attachment. Choose a Module-relative path in a listed existing home, with
-the correct Module code and original extension. The second command files it
-and records the decision. This requires `cc` and atomic rename on Darwin or
-Linux. The CLI stages and syncs an independent copy before taking an unused
-name. It verifies any existing file and refuses links or different bytes.
+Research stays read-only. Cite the course link, `SHA-256 <digest>` and
+`NTULearn/Source editions/<source>/<receipt>.json` in the project's Source
+Register. Only after checking that a page change leaves the academic content
+intact, add `Reviewed equivalent receipt NTULearn/Source editions/<source>/<receipt>.json`.
+Keep the original receipt and registered copy. Both are checked.
 
-The private SQLite writer serializes commands using the same state root.
-The CLI stages the complete register plus one line, rechecks the evidence
-and exchanges the two files. A short write leaves the original in place.
-After interruption, retry the same decision. The CLI verifies an existing
-copy or decision. Before the swap it still requires current import evidence.
-After the swap, it can verify the exact register pair and recorded copy
-locally, even if the importer has moved on. Avoid editing the register
-concurrently. On conflict, keep the register and the adjacent
-`.curation-exchange`. Compare both and preserve unique edits before clearing
-the hold. A database rebuild cannot resolve the conflict.
+## Schedule
 
-Research uses the project's own source procedure. Match the authenticated
-course link, importer history receipt, edition and verified academic copy.
-This action never writes to a project, mirror, provider or calendar.
+Omit `ntulearn.schedulePath` to keep morning disconnected. Manual access
+and saved bindings do not enroll a site.
+
+For a deliberate future opt-in, select the active cohort, use the producer’s
+`schedule-sites KEY[,KEY]` for the exact roster, arrange its watchdog at
+05:00 Singapore time and set `ntulearn.schedulePath` to its absolute
+`latest.json`. Check status before the 06:00 morning run. Only enabled,
+active targets with matching current attempts can enter filing. A changed
+roster, future start or stale receipt cannot release work. Before 05:30 an
+older start is pending. After that it is missed. A later successful start
+can catch up. To disconnect, remove the path, unload the producer job and
+use `schedule-sites off`.
 
 ## Paired exercise
 
-Build this checkout and install the dependencies of a separate NTULearn
-release with `scripts/demo.ts`. Use a new directory on private scratch storage.
-Only this optional exercise needs a producer checkout.
+Use the producer’s isolated `first`, `revised` and `future` outputs with
+two synthetic sites. Supply an optional installed CLI as the third argument.
 
 ```sh
-node scripts/verify-import-pair.mjs "$producer" "$new_root"
+node scripts/verify-import-pair.mjs "$producer_output" "$new_private_directory"
 ```
 
-The script drives the real importer against a synthetic campus, then the CLI
-with the same clock. It checks two sites with matching filenames, a revised
-attachment and announcement, refusal, unread announcements, recovery and a
-second morning after rebuilding SQLite. Supply an installed CLI as the optional
-third absolute path. Expect three transfers, six decisions, three retained
-copies and zero source hashes on the warm repeat. Keep the JSON lines and both commit IDs. This exercise makes
-no claim about live campus access.
+Require the disconnected run to leave the first copy untouched. Compare
+manual and scheduled results for the revised room notice, two distinct PDFs,
+six edition decisions and identical map links. The immediate repeat must
+leave the register unchanged and hash no unchanged source files.

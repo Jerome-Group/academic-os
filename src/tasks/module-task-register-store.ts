@@ -26,7 +26,7 @@ export function createModuleTaskRegisterStore(
 
   const observe = async () => {
     const definition = await readDefinition();
-    const { findings, importerRoots } = validateDefinition(
+    const { findings } = validateDefinition(
       definition,
       location.module,
       location.semester,
@@ -49,7 +49,7 @@ export function createModuleTaskRegisterStore(
       stateRoot: location.stateRoot,
       provenanceKeys: taskProvenanceKeys,
       parse: (source) => {
-        const { valid } = inspectTaskRegister(source, importerRoots);
+        const { valid } = inspectTaskRegister(source);
         if (!valid)
           throw new OperationalError(
             "operational-failure",

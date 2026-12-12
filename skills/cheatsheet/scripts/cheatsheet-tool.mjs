@@ -2494,22 +2494,6 @@ var moduleControlPaths = {
 // src/conformance/definition-shape.ts
 import { isAbsolute as isAbsolute2, win32 } from "node:path";
 
-// src/contract/importer-citations.ts
-var importerLandmarks = /* @__PURE__ */ new Set([
-  "",
-  "Course.md",
-  "Last synced.md",
-  "Announcements",
-  "Announcements/"
-]);
-function citesImporterInterior(citation, importerRoots) {
-  const separator = citation.indexOf("/");
-  if (separator === -1) return false;
-  const root = citation.slice(0, separator);
-  if (!importerRoots.includes(root)) return false;
-  return !importerLandmarks.has(citation.slice(separator + 1));
-}
-
 // src/conformance/value-shape.ts
 function isRecord(value) {
   if (typeof value !== "object" || value === null) return false;
@@ -2523,53 +2507,6 @@ function isDirectoryName(value) {
   return nonEmptyString(value) && value !== "." && value !== ".." && !value.includes("/") && !value.includes("\\");
 }
 
-// src/contract/artifact-homes.ts
-var artifactHomes = {
-  lecture: "10 Learning Materials/10 Lecture Materials",
-  "personal-note": "10 Learning Materials/30 Personal Notes",
-  tutorial: "20 Tutorials",
-  quiz: "30 Assessments/10 Quizzes",
-  test: "30 Assessments/20 Tests",
-  midterm: "30 Assessments/30 Midterms",
-  final: "30 Assessments/40 Finals",
-  assignment: "30 Assessments/50 Assignments",
-  project: "40 Projects and Labs/10 Projects",
-  lab: "40 Projects and Labs/20 Labs",
-  resource: "90 Resources"
-};
-
-// src/contract/universal-structure.ts
-var universalStructurePaths = [
-  ["00 Module Admin", "directory"],
-  [writtenControlPaths.profile, "file"],
-  [writtenControlPaths.definition, "file"],
-  [writtenControlPaths.curationRegister, "file"],
-  [writtenControlPaths.taskRegister, "file"],
-  [writtenControlPaths.sourceMap, "file"],
-  [writtenControlPaths.textbookRegister, "file"],
-  ["10 Learning Materials", "directory"],
-  [artifactHomes.lecture, "directory"],
-  ["10 Learning Materials/20 Textbook Chapters", "directory"],
-  [artifactHomes["personal-note"], "directory"],
-  [artifactHomes.tutorial, "directory"],
-  ["30 Assessments", "directory"],
-  [artifactHomes.midterm, "directory"],
-  [artifactHomes.final, "directory"],
-  ["40 Projects and Labs", "directory"],
-  ["70 Learning", "directory"],
-  [artifactHomes.resource, "directory"],
-  ["90 Resources/00 Unclassified", "directory"],
-  [".scratch", "directory"],
-  ["NTULearn", "directory"],
-  ["AGENTS.md", "file"],
-  ["docs", "directory"],
-  ["docs/00 Structure and Naming.md", "file"],
-  ["docs/10 Curation Procedure.md", "file"],
-  ["docs/20 Teaching Procedure.md", "file"],
-  ["docs/30 Textbook Procedure.md", "file"],
-  ["docs/40 Cheatsheet Procedure.md", "file"]
-];
-
 // src/conformance/definition-shape.ts
 var contextualAssessments = [
   "quizzes",
@@ -2577,9 +2514,6 @@ var contextualAssessments = [
   "assignments"
 ];
 var contextualWorkspaces = ["projects", "labs"];
-var universalRootPaths = new Set(
-  universalStructurePaths.filter(([path]) => !path.includes("/")).map(([path]) => path)
-);
 function readDefinitionIdentity(value) {
   const module = value.module;
   const offering = value.offering;
@@ -2594,14 +2528,12 @@ function readDefinitionIdentity(value) {
   };
 }
 function validateDefinitionShape(value, identity) {
-  const currentCitationRoots = declaredImporterRoots(value.sources);
   return [
     ...validateDeclaredFields(value),
     ...validatePortableValues(value),
     ...validateIdentityAndOffering(value, identity),
     ...validateStructure(value.structure),
-    ...validateSources(value.sources),
-    ...validateEvidence(value.evidence, currentCitationRoots),
+    ...validateEvidence(value.evidence),
     ...validateExceptions(value.exceptions)
   ];
 }
@@ -2612,7 +2544,6 @@ function validateDeclaredFields(value) {
     "module",
     "offering",
     "structure",
-    "sources",
     "evidence",
     "exceptions"
   ]);
@@ -2693,22 +2624,6 @@ function validateDeclaredFields(value) {
               `structure.resource_categories[${index}]`,
               ["name", "evidence"]
             )
-          );
-        }
-      }
-    }
-  }
-  if (isRecord(value.sources)) {
-    problems.push(...undeclaredFields(value.sources, "sources", ["ntulearn"]));
-    if (Array.isArray(value.sources.ntulearn)) {
-      for (const [index, root] of value.sources.ntulearn.entries()) {
-        if (isRecord(root)) {
-          problems.push(
-            ...undeclaredFields(root, `sources.ntulearn[${index}]`, [
-              "role",
-              "destination",
-              "evidence"
-            ])
           );
         }
       }
@@ -2856,52 +2771,7 @@ function validateEvidenceList(value, field, problems) {
     problems.push(`${field} requires a non-empty evidence reference list.`);
   }
 }
-function validateSources(value) {
-  if (!isRecord(value) || !Array.isArray(value.ntulearn) || value.ntulearn.length === 0) {
-    return ["sources.ntulearn must declare at least one importer root."];
-  }
-  const problems = [];
-  for (const [index, root] of value.ntulearn.entries()) {
-    if (!isRecord(root) || !nonEmptyString(root.role) || !isModuleRoot(root.destination) || !Array.isArray(root.evidence) || root.evidence.length === 0 || !root.evidence.every(nonEmptyString)) {
-      problems.push(
-        `sources.ntulearn[${index}] requires a role, one module-relative root destination, and a non-empty evidence reference list.`
-      );
-    }
-  }
-  const destinations = declaredDestinations(value);
-  if (!destinations.includes("NTULearn")) {
-    problems.push("sources.ntulearn must declare the universal NTULearn root.");
-  }
-  if (new Set(destinations).size !== destinations.length) {
-    problems.push("sources.ntulearn contains duplicate destination roots.");
-  }
-  for (const destination of destinations) {
-    if (destination !== "NTULearn" && universalRootPaths.has(destination)) {
-      problems.push(
-        `sources.ntulearn destination ${destination} conflicts with universal structure.`
-      );
-    }
-  }
-  return problems;
-}
-function declaredDestinations(value) {
-  return Array.isArray(value.ntulearn) ? value.ntulearn.flatMap(
-    (root) => isRecord(root) && nonEmptyString(root.destination) ? [root.destination] : []
-  ) : [];
-}
-function declaredImporterRoots(value) {
-  return [
-    .../* @__PURE__ */ new Set([
-      "NTULearn",
-      ...isRecord(value) ? declaredDestinations(value) : []
-    ])
-  ];
-}
-function citationRepair(source) {
-  const name = source.split("/").at(-1) ?? source;
-  return name.startsWith("ultraDocumentBody") ? "the document by name" : `the file name ${name}`;
-}
-function validateEvidence(value, currentCitationRoots) {
+function validateEvidence(value) {
   if (!isRecord(value)) return ["evidence must be a mapping."];
   const problems = [];
   for (const [name, item] of Object.entries(value)) {
@@ -2910,11 +2780,6 @@ function validateEvidence(value, currentCitationRoots) {
         `evidence.${name} requires source and checked_at in YYYY-MM-DD form.`
       );
       continue;
-    }
-    if (citesImporterInterior(item.source, currentCitationRoots)) {
-      problems.push(
-        `evidence.${name}.source walks into the importer's interior; cite ${citationRepair(item.source)}.`
-      );
     }
   }
   return problems;
@@ -2938,7 +2803,6 @@ function validateEnabledDeclaration(value, field, problems) {
     problems.push(`${field}.enabled must be true, false, or unknown.`);
   }
 }
-var isModuleRoot = isDirectoryName;
 
 // src/conformance/markdown-control-helpers.ts
 function validateHeadingSubsequence(source, expected) {
@@ -3021,18 +2885,15 @@ var contractRuleEnforcement = {
   "MF-CURATION-002": "judgment",
   "MF-CURATION-003": "judgment",
   "MF-CURATION-004": "judgment",
-  "MF-CURATION-005": "judgment",
   "MF-CURATION-006": "judgment",
   "MF-DEFINITION-001": "deterministic",
   "MF-DEFINITION-002": "deterministic",
   "MF-DOCS-001": "deterministic",
-  "MF-IMPORTER-001": "deterministic",
   "MF-LATEX-001": "deterministic",
   "MF-LEARNING-001": "deterministic",
   "MF-LEARNING-002": "deterministic",
   "MF-NAMING-001": "deterministic",
   "MF-NAMING-002": "deterministic",
-  "MF-NAMING-003": "judgment",
   "MF-OPEN-001": "deterministic",
   "MF-PROFILE-001": "deterministic",
   "MF-PROFILE-002": "judgment",
@@ -3289,7 +3150,7 @@ function isCanonicalModuleRelative(path) {
 
 // src/conformance/validate-definition.ts
 var definitionPath = writtenControlPaths.definition;
-var supportedContractVersion = 9;
+var supportedContractVersion = 10;
 function isCompatibleContractVersion(version, requestedVersion = supportedContractVersion) {
   return version === requestedVersion;
 }
@@ -3300,8 +3161,7 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
         failedControl("MF-DEFINITION-001", definitionPath, [
           `No readable control exists at ${definitionPath}.`
         ])
-      ],
-      importerRoots: declaredImporterRoots(void 0)
+      ]
     };
   }
   const parsed = parseDefinitionSource(source);
@@ -3309,8 +3169,7 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
     return {
       findings: [
         failedControl("MF-DEFINITION-001", definitionPath, parsed.errors)
-      ],
-      importerRoots: declaredImporterRoots(void 0)
+      ]
     };
   }
   const value = parsed.value;
@@ -3320,24 +3179,22 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
         failedControl("MF-DEFINITION-001", definitionPath, [
           "The JSON root is not an object."
         ])
-      ],
-      importerRoots: declaredImporterRoots(void 0)
+      ]
     };
   }
   const findings = [];
-  const importerRoots = declaredImporterRoots(value.sources);
   const versionProblems = validateVersions(value, expectedContractVersion);
   findings.push(
     versionProblems.length === 0 ? controlFinding(
       "MF-DEFINITION-001",
       definitionPath,
       "pass",
-      `schema_version is 2 and contract_version is the requested version ${expectedContractVersion}.`,
+      `schema_version is 3 and contract_version is the requested version ${expectedContractVersion}.`,
       "The Definition uses supported schema and contract versions."
     ) : failedControl("MF-DEFINITION-001", definitionPath, versionProblems)
   );
   if (versionProblems.length > 0) {
-    return { findings, importerRoots };
+    return { findings };
   }
   const identity = readDefinitionIdentity(value);
   const shapeProblems = validateDefinitionShape(value, identity);
@@ -3346,7 +3203,7 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
       "MF-DEFINITION-001",
       definitionPath,
       "pass",
-      "Identity, offering, structure, importer roots, evidence, and exceptions match schema version 2.",
+      "Identity, offering, structure, evidence, and exceptions match schema version 3.",
       "The Definition contains the required machine-readable fields."
     ) : failedControl("MF-DEFINITION-001", definitionPath, shapeProblems)
   );
@@ -3382,7 +3239,7 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
       "MF-DEFINITION-002",
       definitionPath,
       "pass",
-      "Every enabled contextual category and importer root cites declared evidence; no structure is ambiguous.",
+      "Every enabled contextual category cites declared evidence; no structure is ambiguous.",
       "Context-derived structure has sufficient evidence."
     ) : controlFinding(
       "MF-DEFINITION-002",
@@ -3394,15 +3251,14 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
   );
   return {
     findings,
-    importerRoots,
     ...identity === void 0 ? {} : { definition: identity }
   };
 }
 function validateVersions(value, expectedContractVersion) {
   const problems = [];
-  if (value.schema_version !== 2) {
+  if (value.schema_version !== 3) {
     problems.push(
-      `Unsupported schema_version ${renderValue(value.schema_version)}; supported version is 2.`
+      `Unsupported schema_version ${renderValue(value.schema_version)}; supported version is 3.`
     );
   }
   if (!isCompatibleContractVersion(
@@ -3451,18 +3307,6 @@ function validateContextEvidence(value) {
         `structure.resource_categories[${index}]`,
         evidence,
         problems
-      );
-    }
-  }
-  const sources = isRecord(value.sources) ? value.sources : {};
-  if (Array.isArray(sources.ntulearn)) {
-    for (const [index, root] of sources.ntulearn.entries()) {
-      validateEvidenceReferences(
-        root,
-        `sources.ntulearn[${index}]`,
-        evidence,
-        problems,
-        true
       );
     }
   }
@@ -3525,7 +3369,7 @@ var fixedProfileTables = /* @__PURE__ */ new Map([
   ["Workspaces", ["Workspace", "Purpose", "Pointer"]],
   ["Known Gaps", ["Gap", "Consequence", "Next evidence"]]
 ]);
-function validateProfile(source, definition, importerRoots) {
+function validateProfile(source, definition) {
   if (source === void 0) {
     return [
       failedControl("MF-PROFILE-001", profilePath, [
@@ -3542,16 +3386,16 @@ function validateProfile(source, definition, importerRoots) {
       "Profile title, headings, and required tables match the current contract version.",
       "The Profile has the locked structure and allows prose in its prose sections."
     ) : failedControl("MF-PROFILE-001", profilePath, problems),
-    validateProfileEvidence(source, importerRoots)
+    validateProfileEvidence(source)
   ];
   if (definition !== void 0 && problems.length === 0) {
     findings.push(validateProfileAgreement(source, definition));
   }
   return findings;
 }
-function validateProfileEvidence(source, importerRoots) {
+function validateProfileEvidence(source) {
   const problems = [
-    ...evidenceTableProblems(source, importerRoots),
+    ...evidenceTableProblems(source),
     ...explicitUnknownProblems(source)
   ];
   return problems.length === 0 ? controlFinding(
@@ -3568,7 +3412,7 @@ function validateProfileEvidence(source, importerRoots) {
     "Profile claims need evidence or an explicit unknown before they can be trusted."
   );
 }
-function evidenceTableProblems(source, importerRoots) {
+function evidenceTableProblems(source) {
   return ["Offering", "Assessment Structure", "Source Authority"].flatMap(
     (section) => {
       const rows = firstDirectTableRows(sectionBody(source, section));
@@ -3583,9 +3427,7 @@ function evidenceTableProblems(source, importerRoots) {
         if (evidence === "") {
           return [`${section} ${JSON.stringify(subject)} has no evidence.`];
         }
-        return citesImporterInterior(evidence, importerRoots) ? [
-          `${section} ${JSON.stringify(subject)} cites an importer interior; cite a landmark, file name, or document in words.`
-        ] : [];
+        return [];
       });
     }
   );
@@ -3800,7 +3642,7 @@ async function prepareCheatsheet(input) {
   );
   const controlFindings = [
     ...definitionValidation.findings,
-    ...validateProfile(profile, identity, definitionValidation.importerRoots)
+    ...validateProfile(profile, identity)
   ];
   const map = readSourceMap(sourceMapControl.text);
   if (map.kind === "invalid") throw new Error(map.finding.evidence);

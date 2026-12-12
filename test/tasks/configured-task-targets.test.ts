@@ -30,8 +30,22 @@ describe("configured Task targets", () => {
     const projectRoot = join(driveMount, "Modules", "Research", "URECA Y2");
     await mkdir(join(projectRoot, "00 Project Admin"), { recursive: true });
     await writeFile(
-      join(projectRoot, "00 Project Admin", "30 Task Register.yaml"),
-      "list_id: ureca-list\ntasks: []\n",
+      join(projectRoot, "00 Project Admin", "30 Task Register.json"),
+      JSON.stringify({ list_id: "ureca-list", tasks: [] }),
+    );
+    await writeFile(
+      join(projectRoot, "00 Project Admin", "10 Project Definition.json"),
+      JSON.stringify({
+        contract_version: 4,
+        project: {
+          key: "ureca-y2",
+          folder: "URECA Y2",
+          title: "Research",
+          status: "active",
+        },
+        profile: "ureca",
+        evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+      }),
     );
     const config: AcademicConfig = {
       driveMount,

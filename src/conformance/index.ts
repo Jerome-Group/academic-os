@@ -3,7 +3,6 @@ export { auditLearningWorkspace } from "./audit-learning-workspace.js";
 export { auditModule } from "./audit-module.js";
 export { auditModuleControls } from "./audit-module-controls.js";
 export { auditUniversalStructure } from "./audit-universal-structure.js";
-export type { DeclaredImporterSource } from "./definition-shape.js";
 export type { ModuleContract } from "./module-contract.js";
 export {
   type ModuleConformancePlan,
@@ -61,8 +60,6 @@ export type {
 export { validateCurationRegister } from "./validate-curation-register.js";
 export {
   readDefinitionContractVersion,
-  readDefinitionImporterRoots,
-  readDefinitionImporterSources,
   supportedContractVersion,
   isCompatibleContractVersion,
 } from "./validate-definition.js";

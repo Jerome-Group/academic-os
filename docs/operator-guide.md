@@ -6,10 +6,9 @@ Use the [external-storage policy](agents/operational-storage.md) for jobs on a d
 
 ## Configure
 
-Before upgrading an existing installation, remove the retired `repair` block and
-`routine.moduleConcurrency` from the private configuration. Validate it with
-the selected CLI before switching jobs. Supply the four current JSON files in
-each Module. [The folder contract](module-folder-contract.md) describes these records.
+Supply the four current JSON files in each Module. See the
+[folder contract](module-folder-contract.md). Validate an existing configuration
+against the selected release before switching jobs.
 
 Copy [the example](../academic-os.config.example.json) to an owner-only private config. Set
 the Drive mount, cohort and Research mappings, and an existing private `stateRoot` outside Drive
@@ -70,6 +69,9 @@ complete preview before adding `--apply`. A conflict blocks creation. On interru
 journal and original inputs. Preview again and resume with `--apply --resume` only when the result
 is `safely-resumable` and the recorded target still matches.
 
+Resume needs a version 2 journal with the original directory identities. Keep any earlier
+journal with its release. Verify completed work by auditing the current folder.
+
 Research seed accepts a private `--initial-files-manifest`. Keep each source at its manifest
 relative path with its exact SHA-256. Review the destination list and preserve the input files
 for resume. [Research-project contract](research-project-folder-contract.md#seeding-a-research-project)
@@ -93,16 +95,19 @@ mounted readback agree. For `partially-rewritten`, inspect them before retrying.
 ```sh
 academic-os imports preflight --config "$config" --json
 academic-os imports status --config "$config" --json
+academic-os imports file --config "$config" --preview --json
+academic-os imports file --config "$config" --json
 academic-os offering readiness --config "$config" --json
 academic-os learning materials --config "$config" --json
 academic-os learning exercise --root "$module_root" --target "$block" --json
 ```
 
-Use absolute paths for `ntulearn.coursesPath` (the private course configuration)
-and `ntulearn.schedulePath` (the producer’s `latest.json`). Preflight checks the
-bindings. Run status to verify the latest scheduled evidence, including file bytes.
-Morning checks the same evidence with a local cache. Only the owner runs upstream
-acquisition. [Import receipt interface](import-status-contract.md#interpretation)
+[Bind the private library](import-status-contract.md#configure) before filing.
+Preflight checks the course IDs and routes. Status reads saved import evidence.
+File promotes issued material and publishes the weekly transcripts and course
+pages. Use `--site KEY` to select one site. Review the reported gaps, then
+repeat the same command to resume. Use `NTULearn.html` from the mounted
+Module for local links. For split offerings, also open `NTULearn Tutorial.html`.
 
 Learning materials reports observed, missing and unavailable references. Exercise selection returns
 the exact scope and source hashes. Record coverage only after teaching.
@@ -131,7 +136,9 @@ and refresh before Promotion.
 
 ### Install periodic local state refresh (macOS)
 
-From the built checkout, preview then install the 30-minute Calendar/Tasks pull job.
+From the built checkout, preview then install one 30-minute job for Calendar
+and Tasks. Use a cohort configuration with both services. The Task pull
+selects the active semester and active Research projects.
 
 ```sh
 node scripts/install-state-refresh-launchd.mjs --config "$config" --dry-run
@@ -140,7 +147,9 @@ launchctl print "gui/$(id -u)/com.jerome-group.academic-os.state-refresh"
 launchctl kickstart "gui/$(id -u)/com.jerome-group.academic-os.state-refresh"
 ```
 
-Both pulls run independently with two-minute timeouts. Read each service result in
+Pass `--storage-policy "$policy"` to preview and install with the external
+storage wrapper. Both pulls run independently with two-minute timeouts.
+Read each exit code and last successful pull in
 `stateRoot/state-refresh/status.json` and investigate failures with the direct commands.
 Keep journals, originals and interrupted lock evidence before retrying. For uninstall use the same
 installer with `--remove`. Verify the new job and back up any prior descriptor before removing a
@@ -236,25 +245,17 @@ register freshness. Completion requires actual Owner-confirmed completion. Date-
 use ordinary calls. Clock-time placement needs authorized native UI delegation and saved-field
 readback. A date-only result proves no clock time.
 
-Use an exact immutable plan for CLI mutations, and an exact target and occurrence for a terminal
-Owner decision. Dismissal prevents regeneration of the bound occurrence.
+Use `tasks apply-plan` or `tasks_apply_plan` for immutable retries. This route rejects dates and clock placement.
+Use the fresh register's `listId` and `providerSnapshot` as the plan's list and expected snapshot.
+New Module completions use the direct `tasks_complete` call after Owner confirmation.
+Use an exact target and occurrence for a terminal Owner decision. Dismissal prevents regeneration
+of the bound occurrence.
 
 ```sh
 academic-os tasks status --config "$config" --json
 academic-os tasks apply-plan --config "$config" --plan "$task_plan" --json
 academic-os tasks record-lifecycle --config "$config" --decision "$owner_decision" --json
 ```
-
-For optional source-backed
-completion, negotiate via `tasks_completion_capabilities`, discover and prepare against the exact
-live task, then apply the returned call unchanged. Configure a private catalog only for that
-workflow and use `tasks publish-completion-catalog` to install its verified source under the
-configured planning owner. The private `tasks.planning` config binds the producer release,
-manifest digest, source commit, account/environment, source identity and private root. An
-authorized bridge stages the owner-only catalog at `catalogSourcePath` with `schemaVersion: 1`,
-`expectedPriorDigest`, `catalog` and `acquisitionEvidence`. Use `null` as the expected prior
-digest only when no catalog exists. A standing source without particular authority requires
-an explicit completion attestation. Preserve evidence age and verified attribution.
 
 Keep the original plan and operation ID for recovery. After uncertain sends, match exact retained
 provider evidence before another mutation. An applied result with a stale register needs a pull,
@@ -309,10 +310,10 @@ Morning checks local records for active Modules and independently configured act
 projects. It reports open Tasks due on or before the Singapore date, missing do-dates and checks
 that could not finish. It uses the local mirrors and writes `stateRoot/morning/index.sqlite` and
 `latest.json`. It performs no provider or public writes. Use `--rebuild` to reobserve all targets.
-For configured imports, it compares active sites with academic decisions and checks
-the matching copies. Archived sites remain in coverage. Use
-[`imports curate`](import-status-contract.md#review-a-source) to inspect pending
-work or apply one Module decision. Morning itself leaves academic files unchanged.
+Without `ntulearn.schedulePath`, morning leaves the private library, staged
+imports, filing checkpoints and transcripts alone. After [deliberate
+opt-in](import-status-contract.md#schedule), it files verified current
+editions for enabled active targets using the manual filing operation.
 Exit 2 means at least one check had a gap. When Tasks is configured the current
 register must match a successful pull for this configuration within one hour.
 [Periodic state refresh](#install-periodic-local-state-refresh-macos) pulls every
@@ -330,7 +331,6 @@ launchctl kickstart "gui/$(id -u)/com.jerome-group.academic-os.morning-routine"
 
 The installer checks the Singapore schedule. Verify the loaded job, its private receipt under
 `stateRoot/morning-launcher/` and the latest report. To remove it, pass `--remove` to the installer.
-The independent [repository maintenance procedure](agents/weekly-maintenance.md) has its own scope.
 
 ## Operate safely
 

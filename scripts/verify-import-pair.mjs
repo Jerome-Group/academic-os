@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdir, writeFile, readFile, realpath, rmdir } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 import {
-  validModuleControls,
-  editModuleDefinition,
+  mkdir,
+  readFile,
+  realpath,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, isAbsolute, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
   moduleControlContents,
+  validModuleControls,
 } from "../dist/test/fixtures/module-controls.js";
 
 const [
@@ -17,227 +22,166 @@ const [
 ] = process.argv.slice(2);
 assert(
   [producer, output, cli].every((p) => p && isAbsolute(p)),
-  "Supply an absolute producer path, new private directory and optional absolute CLI.",
+  "Supply the absolute synthetic producer result directory, an unused private directory and optionally a CLI.",
 );
+const json = async (path) => JSON.parse(await readFile(path, "utf8"));
+const digest = async (path) =>
+  createHash("sha256")
+    .update(await readFile(path))
+    .digest("hex");
+const schedulePath = join(producer, "future/runtime/latest.json");
+const schedule = await json(schedulePath);
+assert.equal(schedule.status, "complete");
+const instant = new Date(Date.parse(schedule.startedAt) + 8 * 3600000);
+instant.setUTCHours(6, 0, 0, 0);
+const now = instant.getTime() - 8 * 3600000;
+assert(now >= Date.parse(schedule.finishedAt));
+const clock = `import {mock} from "node:test";mock.timers.enable({apis:["Date"],now:${now}})`;
+const sources = {};
+for (const phase of ["first", "revised", "future"]) {
+  const coursesPath = join(producer, phase, "courses.json");
+  const { courses, libraryRoot } = await json(coursesPath);
+  const stage = await realpath(join(producer, phase));
+  assert.equal(await realpath(libraryRoot), join(stage, "NTULearn Library"));
+  assert.deepEqual(
+    courses.map((c) => [c.courseId, c.module, c.enabled]),
+    ["one", "two"].map((id) => [id, "Y1S1/AB1234", phase === "future"]),
+  );
+  for (const c of courses)
+    assert((await realpath(c.destination)).startsWith(`${libraryRoot}/`));
+  sources[phase] = {
+    coursesPath,
+    libraryRoot,
+    bindings: {
+      one: { module: "Y1S1/AB1234", role: "primary" },
+      two: { module: "Y1S1/AB1234", role: "tutorial" },
+    },
+  };
+}
+
 await mkdir(output, { mode: 0o700 });
 const root = await realpath(output);
-const campus = join(root, "campus");
-const state = join(root, "state");
-const config = join(root, "academic.json");
-const moduleRoot = join(campus, "Modules/Y1S1/AB1234");
-
-async function configure() {
-  await mkdir(state, { mode: 0o700 });
-  for (const home of [
-    "10 Learning Materials/10 Lecture Materials",
-    "20 Tutorials",
-  ])
-    await mkdir(join(moduleRoot, home), { recursive: true });
+async function drive(mode) {
+  const session = join(root, mode),
+    driveMount = join(session, "campus"),
+    stateRoot = join(session, "state");
+  const config = join(session, "academic.json");
+  const home = join(driveMount, "Modules/Y1S1/AB1234");
+  const tutorials = join(home, "20 Tutorials");
+  const register = join(home, "00 Module Admin/20 Curation Register.jsonl");
+  const map = join(home, "00 Module Admin/40 Source Map.json");
+  await mkdir(stateRoot, { recursive: true });
+  await mkdir(tutorials, { recursive: true });
   const controls = validModuleControls();
-  controls.definition = editModuleDefinition((d) => ({
-    ...d,
-    sources: {
-      ntulearn: [
-        ...d.sources.ntulearn,
-        {
-          destination: "NTULearn Extra",
-          role: "tutorials",
-          evidence: ["course-site"],
+  controls.sourceMap = JSON.stringify({
+    units: [
+      {
+        unit: "Week 8",
+        source: {
+          topics: ["Equations"],
+          textbook: [],
+          tutorials: [],
+          lectures: [],
+          teaching_weeks: [8],
         },
-      ],
-    },
-  }));
-  for (const [relative, source] of moduleControlContents(controls)) {
-    const path = join(moduleRoot, relative);
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, source.replaceAll("MH2100", "AB1234"), {
-      flag: "wx",
-    });
-  }
-  await writeFile(
-    config,
-    JSON.stringify({
-      driveMount: campus,
-      stateRoot: state,
-      activeSemester: "Y1S1",
-      semesters: {
-        Y1S1: { root: "Modules/Y1S1", modules: ["AB1234"], status: "active" },
       },
-      ntulearn: {
-        coursesPath: join(campus, "courses.json"),
-        schedulePath: join(campus, "runtime/latest.json"),
-      },
-    }),
-    { flag: "wx", mode: 0o600 },
-  );
-}
-
-function consume(time, expected, ...args) {
-  const mock = `import {mock} from "node:test";mock.timers.enable({apis:["Date"],now:${Date.parse(time)}})`;
-  const result = spawnSync(cli, [...args, "--config", config, "--json"], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(mock)}`,
-    },
+    ],
   });
-  assert.equal(result.status, expected, result.stderr + result.stdout);
-  return JSON.parse(result.stdout);
-}
-
-const register = join(moduleRoot, "00 Module Admin/20 Curation Register.jsonl");
-const copies = new Map();
-let revisedDecision;
-async function settle(step, time) {
-  const preview = consume(time, 0, "imports", "curate");
-  const arrivals = preview.sites.flatMap((s) =>
-    s.pending.map((entry) => ({
-      ...entry,
-      target: s.target,
-      destination: s.destination,
-    })),
-  );
-  assert.equal(arrivals.length, step === "first" ? 4 : 2);
-  for (const item of arrivals) {
-    const extra = item.destination === "NTULearn Extra";
-    if (step === "revised") assert(!extra);
-    const placement = extra
-      ? "20 Tutorials/AB1234_Tutorial_01.pdf"
-      : `10 Learning Materials/10 Lecture Materials/AB1234_Lecture_01${step === "revised" ? "_Revised" : ""}.pdf`;
-    const attachment = item.kind === "attachment";
-    const path = join(root, `${item.edition}.json`);
-    await writeFile(
-      path,
+  for (const [path, text] of moduleControlContents(controls)) {
+    const dest = join(home, path);
+    await mkdir(dirname(dest), { recursive: true });
+    await writeFile(dest, text.replaceAll("MH2100", "AB1234"), { flag: "wx" });
+  }
+  const configure = async (ntulearn) =>
+    writeFile(
+      config,
       JSON.stringify({
-        target: item.target,
-        edition: item.edition,
-        decision: attachment ? "curated" : "source-only",
-        ...(attachment ? { destination: placement } : {}),
-        evidence: attachment
-          ? "Slides for this teaching site. Keep the previous issue."
-          : "Workshop room notice reviewed. Read it in the mirror.",
+        driveMount,
+        stateRoot,
+        activeSemester: "Y1S1",
+        semesters: {
+          Y1S1: { root: "Modules/Y1S1", status: "active", modules: ["AB1234"] },
+        },
+        ntulearn,
       }),
-      { flag: "wx", mode: 0o600 },
     );
-    if (step === "revised" && attachment) revisedDecision = path;
-    assert.equal(
-      consume(time, 0, "imports", "curate", "--apply", path).outcome,
-      "recorded",
-    );
-    if (attachment) copies.set(placement, item.sha256);
+  async function command(name, ...args) {
+    const run = spawnSync(cli, [...args, "--config", config, "--json"], {
+      env: {
+        ...process.env,
+        NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(clock)}`,
+      },
+      encoding: "utf8",
+      timeout: 60000,
+    });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const result = JSON.parse(run.stdout);
+    assert.deepEqual(result.gaps, []);
+    await writeFile(join(session, `${name}.json`), run.stdout);
+    return result;
   }
-  assert(
-    consume(time, 0, "imports", "curate").sites.every(
-      (s) => s.pending.length === 0,
-    ),
+  await configure(sources.first);
+  const cold = await command("manual", "imports", "file");
+  assert.equal(cold.modules.length, 2);
+  assert.equal((await readdir(tutorials)).length, 1);
+  assert.match(JSON.stringify(cold.modules), /room A/iu);
+  const firstDigest = await digest(register);
+  await configure(sources.revised);
+  const off = await command("off", "routine", "morning");
+  assert.equal(off.imports, undefined);
+  assert.equal(await digest(register), firstDigest);
+  assert.equal((await readdir(tutorials)).length, 1);
+  const scheduled = mode === "scheduled";
+  if (scheduled) await configure({ ...sources.future, schedulePath });
+  const args = scheduled ? ["routine", "morning"] : ["imports", "file"];
+  const changed = await command("revision", ...args);
+  assert.match(
+    JSON.stringify(changed.decisions ?? changed.modules),
+    /room B/iu,
   );
-}
-
-const steps = [
-  ["first", 1, "complete", ["current", "current"], 2],
-  ["revised", 2, "complete", ["current", "current"], 3],
-  ["refused", 3, "partial", ["current", "refused"], 3],
-  ["unread", 4, "failed", ["partial", "partial"], 3],
-  ["recovered", 5, "complete", ["current", "current"], 3],
-  ["repeat", 1, "complete", ["current", "current"], 3],
-];
-for (const [step, minute, schedule, statuses, transfers] of steps) {
-  const time = `2026-06-${step === "repeat" ? "11" : "10"}T21:0${minute}:00.000Z`;
-  // The synthetic driver normally creates empty mirrors during initialization.
-  // Exercise preflight before the first producer write, with both leaves absent.
-  const demo = await import(
-    pathToFileURL(join(producer, "scripts/demo.ts")).href
-  );
-  if (step === "first") {
-    demo.initialize(campus);
-    await configure();
-    for (const relative of demo.mirrors) await rmdir(join(campus, relative));
-    assert.equal(consume(time, 0, "imports", "preflight").outcome, "ready");
-    for (const relative of demo.mirrors) await mkdir(join(campus, relative));
+  if (scheduled) {
+    assert.equal(changed.observedAt, new Date(now).toISOString());
+    assert.equal(changed.imports.schedule, "complete");
   }
-  const result = demo.invoke(campus, step, ["watchdog"], time);
-  assert.equal(
-    result.status,
-    schedule === "complete" ? 0 : 1,
-    result.stderr + result.stdout,
+  const copyNames = (await readdir(tutorials)).sort();
+  assert.equal(copyNames.length, 2);
+  const copies = await Promise.all(
+    copyNames.map((name) => digest(join(tutorials, name))),
   );
-  const success = schedule === "complete";
-  const status = consume(time, success ? 0 : 1, "imports", "status");
-  const report = consume(
-    time,
-    success ? 0 : 2,
-    "routine",
-    "morning",
-    ...(step === "repeat" ? ["--rebuild"] : []),
+  assert.equal(new Set(copies).size, 2);
+  const names = (await json(map)).units[0].source.tutorials.flatMap((group) =>
+    group.sources.map((s) => s.file),
   );
-  assert.equal(report.observedAt, time);
-  const sites = report.imports.sites.map((s) => s.status);
-  assert.deepEqual(sites, [...statuses, "excluded"]);
   assert.deepEqual(
-    sites,
-    status.sites.map((s) => s.status),
+    names.sort(),
+    copyNames.map((f) => `20 Tutorials/${f}`),
   );
-  assert.equal(status.schedule, schedule);
-  assert.equal(report.imports.schedule, schedule);
-  assert.equal(
-    (await readFile(join(campus, "requests.txt"), "utf8")).match(
-      /^\/bbcswebdav\//gm,
-    )?.length,
-    transfers,
-  );
-  const { hashed, reused } = report.imports;
-  const changed = report.imports.sites.map((s) => s.changed ?? 0);
-  if (step === "revised") assert.deepEqual(changed, [2, 0, 0]);
-  if (step === "first" || step === "revised") {
-    assert.equal(
-      report.decisions.filter((s) => s.includes("imports curate")).length,
-      step === "first" ? 2 : 1,
-    );
-    await settle(step, time);
-  }
-  const history = await readFile(register, "utf8");
-  const decisions = history
-    .trim()
+  const prior = await digest(register);
+  const again = await command("repeat", ...args);
+  assert.equal(await digest(register), prior);
+  if (scheduled) assert.deepEqual([again.changed, again.decisions], [[], []]);
+  else assert(again.modules.every((m) => !m.changed));
+  assert.equal(again.imports.hashed, 0);
+  const rows = (await readFile(register, "utf8"))
+    .trimEnd()
     .split("\n")
-    .map((s) => JSON.parse(s));
-  assert.equal(decisions.length, step === "first" ? 4 : 6);
-  assert.equal(
-    new Set(decisions.map((d) => d.source_id)).size,
-    decisions.length,
-  );
-  assert.equal(copies.size, step === "first" ? 2 : 3);
-  for (const [path, digest] of copies) {
-    const bytes = await readFile(join(moduleRoot, path));
-    assert.equal(createHash("sha256").update(bytes).digest("hex"), digest);
-  }
-  let warmHashed;
-  if (step === "repeat") {
-    assert.deepEqual(report.changed, []);
-    assert.deepEqual(changed, [0, 0, 0]);
-    const warm = consume(time, 0, "routine", "morning");
-    assert.equal(warm.imports.hashed, 0);
-    assert.deepEqual(warm.changed, []);
-    assert(!warm.decisions.some((s) => s.includes("imports curate")));
-    warmHashed = warm.imports.hashed;
-    assert.equal(
-      consume(time, 0, "imports", "curate", "--apply", revisedDecision).outcome,
-      "unchanged",
-    );
-    assert.equal(await readFile(register, "utf8"), history);
-  }
-  console.log(
-    JSON.stringify({
-      step,
-      schedule,
-      sites,
-      transfers,
-      hashed,
-      reused,
-      changed,
-      decisions: decisions.length,
-      copies: copies.size,
-      warmHashed,
-      gaps: report.gaps,
-    }),
-  );
+    .map((line) => JSON.parse(line));
+  assert.equal(rows.length, 6);
+  assert.equal(new Set(rows.map((r) => r.edition)).size, 6);
+  return {
+    copies,
+    map: await digest(map),
+    editions: rows.map((r) => r.edition).sort(),
+    names,
+  };
 }
+const manual = await drive("manual");
+const morning = await drive("scheduled");
+assert.deepEqual(morning, manual);
+console.log(
+  JSON.stringify(
+    { observedAt: new Date(now).toISOString(), paired: true, manual, morning },
+    null,
+    2,
+  ),
+);

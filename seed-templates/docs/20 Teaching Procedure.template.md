@@ -7,6 +7,10 @@ For the Source Map in a `/learn` session, use the copied skill's reader. It read
 `70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
 Use `docs/00 Structure and Naming.md` for work outside Teaching.
 
+For a recording, use the reader's `--week N` option. Choose the requested session by date and purpose. Cite its transcript and time when available. Check technical wording against the recording and issued material. A transcript can contain worked answers.
+
+Start practice with the issued questions. Withhold hints, solutions and worked portions of transcripts until requested or reviewing an attempt. Keep the Owner's answer separate from issued keys and generated walkthroughs.
+
 ## Activity targets
 
 | Area              | Target                                                  | Pattern  |

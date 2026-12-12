@@ -1,6 +1,3 @@
-export const researchTaskRegisterPath =
-  "00 Project Admin/30 Task Register.yaml" as const;
-
 export const researchProjectUniversalStructure = [
   [".scratch", "directory"],
   ["00 Project Admin", "directory"],

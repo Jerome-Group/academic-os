@@ -92,35 +92,34 @@ describe("Research task register authority", () => {
     assert.equal(await readFile(registerPath, "utf8"), bytes);
   });
 
-  it("keeps YAML authoritative while JSON registers are staged without a Definition", async () => {
+  it("refuses to read or write a register without the canonical Definition", async () => {
     const { admin, store } = await fixture();
-    const yamlPath = join(admin, "30 Task Register.yaml");
-    const stagedPath = join(admin, "30 Task Register.json");
-    await writeFile(yamlPath, "list_id: legacy\ntasks: []\n");
-    const staged = JSON.stringify({ list_id: "staged", tasks: [] });
-    await writeFile(stagedPath, staged);
-    assert.equal((await store.read())?.listId, "legacy");
-    await store.write({ listId: "legacy", tasks: [] });
-    assert.equal(await readFile(stagedPath, "utf8"), staged);
+    const registerPath = join(admin, "30 Task Register.json");
+    const bytes = '{"list_id":"list","tasks":[]}';
+    await writeFile(registerPath, bytes);
+    const retired = join(admin, "10 Project Definition.yaml");
+    await writeFile(retired, "contract_version: 3\n");
+    await assert.rejects(store.read(), /closed version-4 JSON shape/u);
+    await assert.rejects(
+      store.write({ listId: "list", tasks: [] }),
+      /closed version-4 JSON shape/u,
+    );
+    assert.equal(await readFile(registerPath, "utf8"), bytes);
+    assert.equal(await readFile(retired, "utf8"), "contract_version: 3\n");
   });
 
-  it("refuses an authority cutover after reading and preserves both registers", async () => {
+  it("refuses a concurrently changed JSON Definition before writing the register", async () => {
     const { admin, store } = await fixture();
-    const yamlPath = join(admin, "30 Task Register.yaml");
-    const yaml = "list_id: legacy\ntasks: []\n";
-    await writeFile(yamlPath, yaml);
+    const definitionPath = join(admin, "10 Project Definition.json");
+    const registerPath = join(admin, "30 Task Register.json");
+    const bytes = '{"list_id":"list","tasks":[]}';
+    await writeFile(definitionPath, JSON.stringify(definition));
+    await writeFile(registerPath, bytes);
     const register = await store.read();
     assert.ok(register);
-    await writeFile(
-      join(admin, "10 Project Definition.json"),
-      JSON.stringify(definition),
-    );
-    const jsonPath = join(admin, "30 Task Register.json");
-    const json = JSON.stringify({ list_id: "current", tasks: [] });
-    await writeFile(jsonPath, json);
+    await writeFile(definitionPath, JSON.stringify(definition, null, 2));
     await assert.rejects(store.write(register), /metadata authority changed/u);
-    assert.equal(await readFile(yamlPath, "utf8"), yaml);
-    assert.equal(await readFile(jsonPath, "utf8"), json);
+    assert.equal(await readFile(registerPath, "utf8"), bytes);
   });
 
   it("rejects duplicate JSON keys and never falls back to the retained YAML register", async () => {

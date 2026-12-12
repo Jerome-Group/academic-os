@@ -1,0 +1,611 @@
+import assert from "node:assert/strict";
+import {
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+  symlink,
+  readdir,
+} from "node:fs/promises";
+import { join } from "node:path";
+import { it, type TestContext } from "node:test";
+import { sha256 } from "../../src/checksum.js";
+import { writtenControlPaths as paths } from "../../src/conformance/control-paths.js";
+import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
+import { readSourceMap } from "../../src/conformance/source-map.js";
+import { editionKey } from "../../src/imports/records.js";
+import { morningFixture } from "../fixtures/morning.js";
+import {
+  publishFixture,
+  researchFixture,
+  type Course,
+} from "../fixtures/imports.js";
+import { recordBehaviorEvidence } from "../support/rule-evidence.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
+
+const lecture = "main";
+const issued = {
+  id: "sheet",
+  path: "09 Tutorial 5-8/03 Tutorial 6 Hints.txt",
+  body: "Tutorial 6 Hints. Worked solutions for substitution.",
+};
+const item = {
+  id: "notice",
+  kind: "announcement" as const,
+  path: "Changes/Room.md",
+  body: "The due date changed to 7 June. Please meet in room A.",
+};
+const key = (body: string, id = "sheet", site = lecture) =>
+  editionKey(sha256(site), {
+    sourceIdentity: sha256(id),
+    version: sha256(body),
+    sha256: sha256(body),
+  });
+const destination = "20 Tutorials/MH2100_Tutorial_06_Hints.txt";
+const read = (file: string) => readFile(file, "utf8");
+const empty = `${JSON.stringify({
+  units: [4, 5].map((i) => ({
+    unit: `Handout ${i}`,
+    source: {
+      topics: ["Integration"],
+      lectures: [],
+      textbook: [],
+      tutorials: [
+        {
+          block: "Tutorial 06",
+          exercises: "Tutorial 6",
+          sources: [
+            {
+              role: "questions",
+              file: "20 Tutorials/MH2100_Tutorial_06_Questions.txt",
+              locator: "All",
+            },
+          ],
+        },
+      ],
+    },
+  })),
+})}\n`;
+
+async function fixture(t: TestContext) {
+  const f = await morningFixture(t);
+  const dir = join(f.config.stateRoot, "library", "lecture");
+  const site: Course = {
+    key: "lecture",
+    courseId: lecture,
+    destination: dir,
+    items: [issued, item],
+  };
+  const map = join(f.moduleRoot, paths.sourceMap),
+    register = join(f.moduleRoot, paths.curationRegister),
+    copy = join(f.moduleRoot, destination);
+  const save = () => writeFile(f.configPath, JSON.stringify(f.config));
+  const publish = (
+    courses: Course[] = [site],
+    status: Parameters<typeof publishFixture>[3] = [],
+  ) => publishFixture(f.config, f.configPath, courses, status);
+  const { schedulePath } = await publish();
+  await mkdir(join(f.moduleRoot, "20 Tutorials"), { recursive: true });
+  await writeFile(
+    join(f.moduleRoot, "20 Tutorials/MH2100_Tutorial_06_Questions.txt"),
+    "Practice questions",
+  );
+  await writeFile(map, empty);
+  await writeFile(register, "");
+  const run = async (command: string[], expected: number) => {
+    const r = await runCli(...command, "--config", f.configPath, "--json");
+    assert.equal(r.exitCode, expected, (r.stdout + r.stderr).slice(0, 2500));
+    return JSON.parse(r.stdout);
+  };
+  const file = (expected = 0, ...flags: string[]) =>
+    run(["imports", "file", ...flags], expected);
+  const morning = (expected = 0) => run(["routine", "morning"], expected);
+  return {
+    ...f,
+    dir,
+    site,
+    map,
+    register,
+    copy,
+    save,
+    publish,
+    schedulePath,
+    file,
+    morning,
+  };
+}
+
+it("leaves staged and interrupted work untouched until manual filing, then recovers missing links and copies", async (t) => {
+  const f = await fixture(t);
+  delete f.config.ntulearn?.schedulePath;
+  await f.save();
+  await rm(f.schedulePath);
+  const pending = join(
+    f.config.stateRoot,
+    "filing",
+    `${sha256(lecture)}.pending.json`,
+  );
+  await mkdir(join(f.config.stateRoot, "filing"), {
+    recursive: true,
+    mode: 0o700,
+  });
+  await writeFile(pending, "staged");
+  assert.equal((await f.morning()).imports, undefined);
+  assert.equal(await read(pending), "staged");
+  assert.deepEqual(await readdir(join(f.moduleRoot, "20 Tutorials")), [
+    "MH2100_Tutorial_06_Questions.txt",
+  ]);
+  await rm(pending);
+  const human = await runCli(
+    "imports",
+    "file",
+    "--config",
+    f.configPath,
+    "--preview",
+    "--site",
+    "lecture",
+  );
+  assert.equal(human.exitCode, 0);
+  assert.ok(human.stdout.includes(destination));
+  assert.match(human.stdout, /Preview.*module sites[\s\S]+room A/u);
+  const preview = await f.file(0, "--preview", "--site", "lecture");
+  assert.deepEqual(preview.modules[0].placed, [destination]);
+  assert.equal(await read(f.map), empty);
+  assert.equal(await read(f.register), "");
+  const beforeTasks = await read(join(f.moduleRoot, paths.taskRegister));
+  const result = await f.file();
+  assert.equal(result.modules[0].recorded, 2);
+  assert.match(result.modules[0].notices[0].summary, /room A/u);
+  assert.equal(await read(f.copy), issued.body);
+  const after = await read(f.register),
+    map = await read(f.map);
+  assert.equal(
+    moduleDecisions(after).get(key(issued.body))?.placement?.role,
+    "hints",
+  );
+  const observed = readSourceMap(map);
+  assert.equal(observed.kind, "valid");
+  for (const row of observed.units)
+    assert.deepEqual(
+      row.source.tutorials.flatMap((b) =>
+        typeof b === "string" ? [] : b.sources.map((s) => s.role),
+      ),
+      ["questions", "hints"],
+    );
+  await rm(f.copy);
+  await writeFile(f.map, empty);
+  const recovered = await f.file();
+  assert.equal(recovered.modules[0].recorded, 0);
+  assert.equal(await read(f.map), map);
+  await rm(join(f.config.stateRoot, "filing", "index.sqlite"), { force: true });
+  const retry = await f.file();
+  recordBehaviorEvidence("MF-CURATION-006", () =>
+    assert.equal(retry.modules[0].changed, false),
+  );
+  assert.equal(await read(f.copy), issued.body);
+  assert.equal(await read(f.register), after);
+  assert.equal(await read(join(f.moduleRoot, paths.taskRegister)), beforeTasks);
+});
+
+it("opens a static module index without contacting the provider and preserves local edits", async (t) => {
+  const f = await fixture(t);
+  const index = join(f.moduleRoot, "NTULearn.html");
+  const sensitive = {
+    ...item,
+    body: 'Use room <script>alert("meeting")</script> & check the due date.',
+  };
+  await f.publish([{ ...f.site, items: [issued, sensitive] }]);
+  await f.morning();
+  const html = await read(index);
+  assert.ok(
+    html.includes('href="20%20Tutorials/MH2100_Tutorial_06_Hints.txt"'),
+  );
+  assert.ok(html.includes("file:///"));
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.doesNotMatch(html, /<script|https?:\/\//iu);
+  const again = await f.file();
+  assert.equal(again.modules[0].overview.changed, false);
+  await rm(index);
+  const restore = await f.file();
+  assert.equal(restore.modules[0].overview.changed, true);
+  assert.equal(await read(index), html);
+  await writeFile(index, `${html}my notes`);
+  const conflict = await f.file(2);
+  assert.match(conflict.gaps.join(" "), /edited or unrelated/u);
+  assert.equal(await read(index), `${html}my notes`);
+});
+
+it("delivers the same bytes and links through an isolated connected morning and a deliberate manual pull", async (t) => {
+  const a = await fixture(t),
+    b = await fixture(t);
+  const manual = await a.file();
+  assert.equal(manual.mode, "manual");
+  const morning = await b.morning();
+  assert.equal(morning.imports.sites[0].status, "current");
+  assert.match(morning.decisions.join(" "), /room A/u);
+  assert.equal(await read(a.map), await read(b.map));
+  assert.equal(await read(a.copy), await read(b.copy));
+  assert.deepEqual(
+    [...moduleDecisions(await read(a.register)).keys()],
+    [...moduleDecisions(await read(b.register)).keys()],
+  );
+  const next = await b.morning();
+  assert.deepEqual(next.changed, []);
+  assert.equal(next.work.checked, 0);
+  assert.equal(next.imports.hashed, 0);
+  assert.ok(!next.decisions.some((s: string) => s.includes("room A")));
+});
+
+it("keeps revised bytes, reordered sources, split identities and edited student copies distinct", async (t) => {
+  const f = await fixture(t);
+  await f.file();
+  const tut = {
+    ...f.site,
+    courseId: "tut",
+    key: "tut",
+    destination: join(f.config.stateRoot, "library", "tut"),
+    items: [issued],
+  };
+  const revised = { ...issued, body: `${issued.body} Revised example.` };
+  await f.publish([
+    { ...f.site, items: [revised, { ...item, body: "Use room B instead." }] },
+    tut,
+  ]);
+  const next = await f.file();
+  const suffix = sha256(revised.body).slice(0, 10);
+  assert.equal(await read(f.copy), issued.body);
+  assert.equal(
+    await read(f.copy.replace(".txt", `_Edition${suffix}.txt`)),
+    revised.body,
+  );
+  assert.equal(next.modules[1].placed.length, 0);
+  assert.match(next.modules[0].notices[0].summary, /room B/u);
+  assert.equal(moduleDecisions(await read(f.register)).size, 5);
+  await f.publish([
+    { ...f.site, items: [{ ...revised, path: "02 Tutorial 6 Hints.txt" }] },
+    tut,
+  ]);
+  const relisted = (await f.file()).modules[0];
+  assert.equal(relisted.overview.changed, true);
+  assert.equal(relisted.changedMap, false);
+  assert.equal(relisted.recorded, 0);
+  assert.deepEqual(relisted.placed, []);
+  assert.match(
+    await read(join(f.moduleRoot, relisted.overview.name)),
+    /02%20Tutorial%206%20Hints.txt/u,
+  );
+  assert.equal((await f.file()).modules[0].changed, false);
+  await writeFile(f.copy, "My working");
+  const report = await f.file(2);
+  assert.match(report.gaps.join(" "), /local edit|different bytes/u);
+  assert.equal(await read(f.copy), "My working");
+});
+
+it("restores a de-listed copy and links from the prior decision without adopting replacement bytes", async (t) => {
+  const f = await fixture(t);
+  await f.file();
+  const register = await read(f.register),
+    map = await read(f.map);
+  await f.publish([{ ...f.site, items: [item] }]);
+  await rm(f.copy);
+  await writeFile(f.map, empty);
+  const recovered = await f.file();
+  assert.deepEqual(recovered.modules[0].placed, [destination]);
+  assert.equal(await read(f.copy), issued.body);
+  assert.equal(await read(f.map), map);
+  assert.equal(await read(f.register), register);
+  await writeFile(join(f.dir, issued.path), "Unrelated replacement");
+  await writeFile(f.map, empty);
+  await f.file();
+  assert.equal(await read(f.map), map);
+  await rm(f.copy);
+  const lost = await f.file(2);
+  assert.match(lost.gaps.join(" "), /earlier edition/u);
+  assert.equal(await read(f.register), register);
+  await assert.rejects(read(f.copy), { code: "ENOENT" });
+  await writeFile(join(f.dir, issued.path), issued.body);
+  assert.deepEqual((await f.file()).modules[0].placed, [destination]);
+  assert.equal((await f.file()).modules[0].changed, false);
+});
+
+it("uses only admitted partial material on manual runs and isolates failed sites and conflicting files", async (t) => {
+  const f = await fixture(t);
+  const unavailable = {
+    ...f.site,
+    courseId: "two",
+    key: "refused",
+    destination: join(f.config.stateRoot, "library", "refused"),
+  };
+  await f.publish([unavailable, f.site], ["refused", "partial"]);
+  await f.morning(2);
+  assert.equal(await read(f.register), "");
+  const result = await f.file(2);
+  assert.match(result.gaps.join(" "), /partial/u);
+  assert.match(result.gaps.join(" "), /refused/u);
+  assert.equal(await read(f.copy), issued.body);
+  await rm(f.copy);
+  await symlink(join(f.dir, issued.path), f.copy);
+  const rejected = await f.file(2);
+  assert.ok(rejected.modules[0].issues.length > 0);
+  assert.equal(await read(f.copy), issued.body);
+});
+
+it("promotes a verified retained attachment without borrowing the latest producer attempt", async (t) => {
+  const f = await fixture(t);
+  const digest = sha256(issued.body),
+    source = sha256(issued.id);
+  const archive = join(f.dir, "Source editions", source);
+  const body = JSON.stringify({
+    schemaVersion: 2,
+    sourceIdentity: source,
+    kind: "attachment",
+    version: digest,
+    relativePath: issued.path,
+    bytes: Buffer.byteLength(issued.body),
+    sha256: digest,
+  });
+  await mkdir(archive, { recursive: true });
+  const receipt = sha256(body);
+  const journal = join(archive, `${receipt}.json`);
+  await writeFile(journal, body);
+  await f.publish([{ ...f.site, items: [item] }]);
+  const path = join(f.root, "review.json");
+  await writeFile(
+    path,
+    JSON.stringify([
+      {
+        decision: "curated",
+        edition: key(issued.body),
+        archive: { siteId: sha256(lecture), sourceIdentity: source, receipt },
+        evidence: "Checked both pages",
+        placement: {
+          destination,
+          role: "hints",
+          units: ["Handout 4", "Handout 5"],
+          section: "tutorials",
+          locator: "Both pages",
+          block: "Tutorial 06",
+        },
+      },
+    ]),
+  );
+  await f.file(0, "--decisions", path);
+  assert.equal(
+    moduleDecisions(await read(f.register)).get(key(issued.body))?.attempt,
+    null,
+  );
+  await rm(f.copy);
+  await f.file();
+  assert.equal(await read(f.copy), issued.body);
+  await writeFile(journal, `${body} `);
+  assert.match((await f.file(2)).gaps.join(" "), /receipt/iu);
+});
+
+it("surfaces a late deadline change and withholds a relabelled answer despite identical bytes", async (t) => {
+  const f = await fixture(t);
+  await f.file();
+  const ambiguous = {
+    ...issued,
+    id: "other",
+    path: "Tutorial 07 Questions.txt",
+  };
+  const change = {
+    ...item,
+    body:
+      "Please read the general guidance. " +
+      "Earlier lecture overview. ".repeat(380) +
+      "The submission deadline moved to 14 June at 21:00.",
+  };
+  await f.publish([{ ...f.site, items: [ambiguous, change] }]);
+  const report = await f.file(2);
+  const site = report.modules[0];
+  assert.match(site.notices[0].summary, /14 June at 21:00/u);
+  assert.match(site.issues[0].reason, /printed number|protected|conflict/iu);
+  assert.equal(site.issues[0].path, ambiguous.path);
+  assert.equal(
+    moduleDecisions(await read(f.register)).has(key(issued.body, ambiguous.id)),
+    false,
+  );
+  assert.doesNotMatch(await read(f.map), /Tutorial 07/u);
+  assert.equal(await read(f.copy), issued.body);
+});
+
+it("keeps unresolved material retryable when the configured reader is unavailable", async (t) => {
+  const f = await fixture(t);
+  const uncertain = {
+    id: "extra",
+    path: "Extra.txt",
+    body: "A supplementary note about substitution.",
+  };
+  await f.publish([{ ...f.site, items: [issued, uncertain] }]);
+  assert.ok(f.config.ntulearn);
+  f.config.ntulearn.codexPath = join(f.root, "missing-reader");
+  await f.save();
+  const report = await f.file(2);
+  assert.match(report.gaps.join(" "), /reader unavailable/u);
+  assert.equal(await read(f.copy), issued.body);
+  assert.equal(moduleDecisions(await read(f.register)).size, 1);
+  const file = join(f.root, "review.json");
+  await writeFile(
+    file,
+    JSON.stringify([
+      {
+        edition: key(uncertain.body, "extra"),
+        decision: "source-only",
+        evidence: "Historical administrative note.",
+      },
+    ]),
+  );
+  await f.file(0, "--decisions", file);
+  assert.equal((await f.file()).modules[0].changed, false);
+});
+
+it("resumes an interrupted register exchange without overwriting an intervening Module edit", async (t) => {
+  const f = await fixture(t);
+  const stop = `import proc from "node:child_process";import {syncBuiltinESMExports} from "node:module";
+ const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
+  if(args[0]==="exchange"&&args[2]==="20 Curation Register.jsonl")process.exit(72);
+  return spawn(file,args,options);
+ };syncBuiltinESMExports();`;
+  const staged = await runCliWithEnvironment(
+    {
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stop)}`,
+    },
+    "imports",
+    "file",
+    "--config",
+    f.configPath,
+    "--json",
+  );
+  assert.equal(staged.exitCode, 72, staged.stdout + staged.stderr);
+  assert.equal(await read(f.copy), issued.body);
+  assert.equal(await read(f.register), "");
+  const map = await read(f.map);
+  assert.ok(map.includes(destination));
+  await writeFile(f.map, `${map} `);
+  delete f.config.ntulearn?.schedulePath;
+  await f.save();
+  assert.equal((await f.morning()).imports, undefined);
+  assert.match((await f.file(2)).gaps.join(" "), /edited during filing/u);
+  assert.equal(await read(f.map), `${map} `);
+  await writeFile(f.map, map);
+  assert.equal((await f.file()).modules[0].resumed, true);
+  assert.equal(moduleDecisions(await read(f.register)).size, 2);
+  assert.equal((await f.file()).modules[0].changed, false);
+});
+
+it("repairs local figure links while preserving the instructor's markdown and the original page digest", async (t) => {
+  const f = await fixture(t);
+  const diagram = {
+    id: "diagram",
+    path: "Notes/02 (1) Topic.jpg",
+    body: "Local image bytes",
+  };
+  const page = {
+    id: "topic",
+    kind: "page" as const,
+    path: "Notes/02 Topic.md",
+    body: "# Notes\n\nx<sup>2</sup>\n\n![Curve](<02%20(1)%20Topic.jpg>)\n\n[Instructor topic](https://ntulearn.ntu.edu.sg/ultra/courses/_1_1/discussion/_5_1)",
+  };
+  const path = join(f.root, "decisions.json");
+  const decisions = [page, diagram].map(({ id, body }, i) => ({
+    edition: key(body, id),
+    decision: "curated",
+    evidence: "Posted note and diagram",
+    placement: {
+      destination: `20 Tutorials/MH2100_Tutorial_06_Note${i ? "_Figure.jpg" : ".md"}`,
+      units: ["Handout 4", "Handout 5"],
+      role: "notes",
+      section: "tutorials",
+      block: "Tutorial 06",
+      locator: "Whole note",
+    },
+  }));
+  await writeFile(path, JSON.stringify(decisions));
+  await f.publish([{ ...f.site, items: [page] }]);
+  assert.match(
+    (await f.file(2, "--decisions", path)).gaps.join(" "),
+    /missing image reference/u,
+  );
+  await f.publish([{ ...f.site, items: [page, diagram] }]);
+  const result = await f.file(0, "--decisions", path);
+  assert.equal(result.modules[0].placed.length, 2);
+  assert.ok(decisions[0] && decisions[1]);
+  const pageFile = join(f.moduleRoot, decisions[0].placement.destination);
+  const actual = await read(pageFile);
+  assert.equal(
+    actual,
+    page.body.replace(
+      "02%20(1)%20Topic.jpg",
+      "MH2100_Tutorial_06_Note_Figure.jpg",
+    ),
+  );
+  assert.equal(
+    await read(join(f.moduleRoot, decisions[1].placement.destination)),
+    diagram.body,
+  );
+  const row = moduleDecisions(await read(f.register)).get(
+    key(page.body, page.id),
+  );
+  assert.equal(row?.sha256, sha256(page.body));
+  assert.equal(row?.pageSha256, sha256(actual));
+  assert.equal(await read(join(f.dir, page.path)), page.body);
+  await rm(pageFile);
+  await f.file();
+  assert.equal(await read(pageFile), actual);
+  assert.equal((await f.file()).modules[0].changed, false);
+});
+
+it("checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress", async (t) => {
+  const f = await morningFixture(t);
+  const { project } = await researchFixture(f.config);
+  const destination = join(f.config.stateRoot, "library", "research");
+  const old = "Project orientation";
+  const latest = `${old}\nOnline assessment notice`;
+  const page = {
+    id: "orientation",
+    path: "Orientation.md",
+    body: latest,
+    kind: "page" as const,
+  };
+  await publishFixture(f.config, f.configPath, [
+    {
+      courseId: "_123_1",
+      key: "project",
+      module: "Research/Example",
+      items: [page],
+      destination,
+    },
+  ]);
+  const register = join(project, "00 Project Admin/20 Source Register.json");
+  const local_file =
+    "10 Source Materials/10 Programme and Project/Orientation.md";
+  const sourceIdentity = sha256(page.id);
+  const folder = `Source editions/${sourceIdentity}`;
+  const receipt = async (body: string) => {
+    const text = JSON.stringify({
+      kind: "page",
+      sourceIdentity,
+      version: sha256(body),
+      sha256: sha256(body),
+      bytes: Buffer.byteLength(body),
+    });
+    const path = `${folder}/${sha256(text)}.json`;
+    await writeFile(join(destination, path), text);
+    return `NTULearn/${path}`;
+  };
+  await mkdir(join(destination, folder), { recursive: true });
+  await mkdir(join(project, "10 Source Materials/10 Programme and Project"), {
+    recursive: true,
+  });
+  await writeFile(join(project, local_file), old);
+  const original = await receipt(old),
+    revision = await receipt(latest);
+  const record = (equivalent: boolean) =>
+    JSON.stringify({
+      sources: [
+        {
+          id: "orientation",
+          title: "Orientation",
+          authority: "primary",
+          role: "programme",
+          locator: "https://ntulearn.ntu.edu.sg/ultra/courses/_123_1/outline",
+          storage: "project",
+          local_file,
+          status: "queued",
+          evidence: `SHA-256 ${sha256(old)}. ${original}. ${equivalent ? "Reviewed equivalent receipt " : ""}${revision}.`,
+        },
+      ],
+    });
+  const check = () =>
+    runCli("imports", "file", "--config", f.configPath, "--json");
+  await writeFile(register, record(false));
+  assert.equal((await check()).exitCode, 2);
+  await writeFile(register, record(true));
+  const ok = await check();
+  assert.equal(ok.exitCode, 0, ok.stdout + ok.stderr);
+  assert.deepEqual(JSON.parse(ok.stdout).research[0].equivalents, [page.path]);
+  await writeFile(join(project, local_file), `${old} `);
+  assert.equal((await check()).exitCode, 2);
+  assert.equal(await read(register), record(true));
+});

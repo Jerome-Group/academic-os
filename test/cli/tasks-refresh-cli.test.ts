@@ -79,13 +79,14 @@ function pullSecond(fixture: TasksFixture) {
     const row = JSON.parse(result.stdout).modules[0];
     assert.equal(row.freshness, expected ? "stale" : "fresh");
     const state = join(dirname(fixture.configPath), "State");
-    const hint = (await readdir(state)).find((name) => name.endsWith(".hint"));
-    assert.ok(hint);
-    assert.equal("recoverySnapshotId" in row.receipt, false);
-    return {
-      ...row,
-      selected: (await readFile(join(state, hint), "utf8")).split(" ")[0],
-    };
+    assert.equal(
+      (await readdir(state)).some((name) => name.endsWith(".hint")),
+      false,
+    );
+    const snapshots = (await readdir(join(state, "task-recovery")))
+      .filter((name) => name.endsWith(".json"))
+      .sort();
+    return { ...row, snapshots };
   };
 }
 describe("academic-os tasks refresh", () => {
@@ -105,17 +106,25 @@ describe("academic-os tasks refresh", () => {
       }),
     );
     const first = await refresh();
-    const id = first.selected;
-    assert.match(id, /^[a-f0-9-]{36}$/u);
+    assert.equal(first.snapshots.length, 1);
+    const removed = first.snapshots[0];
+    assert.ok(removed);
+    assert.equal(`${first.receipt.recoveryId}.json`, removed);
+    await rm(join(recovery, removed));
+    const restored = await refresh();
+    assert.equal(restored.snapshots.length, 1);
+    assert.notEqual(restored.receipt.recoveryId, first.receipt.recoveryId);
+    const id = restored.snapshots[0];
+    assert.ok(id);
     const original = await readFile(register);
-    const path = join(recovery, `${id}.json`);
+    const path = join(recovery, id);
     const before = await readFile(path);
     const unrelated = join(
       recovery,
       "11111111-1111-4111-8111-111111111111.json",
     );
     await writeFile(unrelated, "invalid unrelated history", { mode: 0o600 });
-    assert.equal((await refresh()).selected, id);
+    assert.equal((await refresh()).snapshots.length, 2);
     assert.deepEqual(await readFile(path), before);
     const prior = await readProvider(fixture);
     prior.tasks["second-list"] = [
@@ -125,7 +134,7 @@ describe("academic-os tasks refresh", () => {
     await refresh(2);
     assert.deepEqual(await readFile(register), original);
     await rm(unrelated);
-    assert.notEqual((await refresh()).selected, id);
+    assert.equal((await refresh()).snapshots.length, 2);
     assert.match(await readFile(register, "utf8"), /New plan/u);
     assert.ok(
       (await readProvider(fixture)).requests.every(
@@ -134,34 +143,36 @@ describe("academic-os tasks refresh", () => {
     );
   });
 
-  it("recreates a missing pull snapshot, checks changed journals and rejects damaged recovery evidence", async () => {
+  it("checks journals and historical evidence before accepting changes after a quiet pull", async () => {
     const fixture = await setupFixture();
     const state = join(dirname(fixture.configPath), "State");
     const recovery = join(state, "task-recovery");
-    await writeFile(
-      fixture.registers.MH2101,
-      '{"list_id":"second-list","tasks":[]}',
-    );
+    const register = fixture.registers.MH2101;
+    await writeFile(register, '{"list_id":"second-list","tasks":[]}');
     const refresh = pullSecond(fixture);
-    await refresh();
-    const id = (await refresh()).selected;
-    await rm(join(recovery, `${id}.json`));
-    const replacement = (await refresh()).selected;
-    assert.notEqual(replacement, id);
-    const fresh = join(recovery, `${replacement}.json`);
-    const before = await readFile(fresh, "utf8");
-    await writeFile(fresh, before.replace("Plan the week", "Unverified edit"));
-    assert.equal((await refresh(2)).freshness, "stale");
-    assert.match(await readFile(fresh, "utf8"), /Unverified edit/u);
-    await writeFile(fresh, before);
-    await refresh();
+    const id = (await refresh()).snapshots[0];
+    assert.ok(id);
+    const file = join(recovery, id);
+    const before = await readFile(file, "utf8");
+    await writeFile(file, before.replace("Plan the week", "Unverified edit"));
+    await refresh(2);
+    const provider = await readProvider(fixture);
+    provider.tasks["second-list"] = [
+      { id: "second-task", title: "Replan", status: "needsAction" },
+    ];
+    await writeProvider(fixture, provider);
+    await refresh(2);
+    assert.match(await readFile(file, "utf8"), /Unverified edit/u);
+    await writeFile(file, before);
     const history = join(state, "task-operations");
     await mkdir(history, { recursive: true, mode: 0o700 });
     const journal = join(history, `${"a".repeat(64)}.json`);
     await writeFile(journal, "{}", { mode: 0o600 });
-    assert.equal((await refresh(2)).freshness, "stale");
+    await refresh(2);
+    assert.match(await readFile(register, "utf8"), /Plan the week/u);
     await rm(journal);
-    assert.equal((await refresh()).freshness, "fresh");
+    await refresh();
+    assert.match(await readFile(register, "utf8"), /Replan/u);
   });
 
   it("refreshes the direct JSON register and leaves an unchanged replay byte-identical", async () => {

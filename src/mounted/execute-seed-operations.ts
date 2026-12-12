@@ -124,7 +124,7 @@ export async function publishSeedPlan(
       targetMetadata.isSymbolicLink()
     )
       return publicationBlocked(targetLabel);
-    const claim = journal.started.ownership?.publicationDirectories.find(
+    const claim = journal.started.ownership.publicationDirectories.find(
       ({ path }) => path === "",
     );
     if (claim === undefined) return publicationBlocked(targetLabel);

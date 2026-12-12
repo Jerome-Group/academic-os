@@ -1,12 +1,4 @@
 export { CalendarSyncTokenExpiredError } from "./calendar-refresh-error.js";
-export {
-  CALENDAR_REFRESH_LAUNCHD_JOB_NAME,
-  describeCalendarRefreshLaunchdJob,
-} from "./calendar-refresh-launchd.js";
-export {
-  CALENDAR_REFRESH_FAILURE_NOTIFICATION,
-  runCalendarRefreshLaunchdJob,
-} from "./calendar-refresh-launchd-runner.js";
 export { calendarStateDigest } from "./calendar-state-digest.js";
 export { createCalendarProposal } from "./create-calendar-proposal.js";
 export { createAcademicTimetableProposal } from "./create-academic-timetable-proposal.js";
@@ -65,14 +57,8 @@ export type {
   CalendarProposalStaleReason,
   CalendarProposalStore,
   CalendarProposeReport,
-  CalendarProviderIdentity,
   CalendarRefreshReader,
   CalendarRefreshReport,
-  CalendarRoutineMigrationCompletion,
-  CalendarRoutineMigrationDecision,
-  CalendarRoutineMigrationDecisionReason,
-  CalendarRoutineMigrationMove,
-  CalendarRoutineMigrationProposalCandidate,
   CalendarSetupReader,
   CalendarSetupReport,
   CalendarSetupWriter,

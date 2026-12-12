@@ -183,6 +183,42 @@ function readEntry(root, path) {
   });
 }
 
+function listTranscripts(root, fd, path) {
+  const list = walk(fd, path + "/.", (directory, _name, confirm) => {
+    const manager = $.NSFileManager.defaultManager;
+    const entries = manager.contentsOfDirectoryAtPathError(
+      root + "/" + path,
+      null,
+    );
+    if (!entries.js) throw new Error("Cannot read this gallery week.");
+    const names = ObjC.deepUnwrap(entries)
+      .filter((name) => name.endsWith(".txt"))
+      .sort();
+    for (const name of names) {
+      const file = openEntry(
+        directory,
+        name,
+        observationFlags | noFollow,
+        path,
+      );
+      try {
+        if (
+          file < 0 ||
+          inspect(file, name).type !== fileType ||
+          inspect(file, name, true).size === 0n
+        )
+          throw new Error("A transcript is missing, empty or linked.");
+      } finally {
+        if (file >= 0) $.close(file);
+      }
+    }
+    confirm();
+    return names;
+  });
+  if (!list) throw new Error("Missing gallery week in this folder.");
+  return list;
+}
+
 export function withModule(root, read) {
   if (
     !/^\/(?:[^/\0]+\/)*[^/\0]+$/u.test(root) ||
@@ -200,7 +236,10 @@ export function withModule(root, read) {
     const state = inspect(fd, root);
     if (state.type !== directoryType)
       throw new Error("Module root is not a directory.");
-    const result = read((path) => readEntry(fd, path));
+    const result = read(
+      (path) => readEntry(fd, path),
+      (path) => listTranscripts(root, fd, path),
+    );
     const check = openRoot(root);
     try {
       if (inspect(check, root).identity !== state.identity)

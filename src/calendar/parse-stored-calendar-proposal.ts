@@ -136,26 +136,6 @@ function isStoredCalendarProposal(
         ))
     )
       invalid();
-  } else if (value.operation === "routine-migration") {
-    if (
-      !Array.isArray(value.moves) ||
-      !value.moves.every(
-        (move) =>
-          isRecord(move) &&
-          sourceItem(move.sourceItem) &&
-          target(move.target) &&
-          move.recurrenceScope === "entire-series" &&
-          isCalendarEvent(move.recurringMaster) &&
-          Array.isArray(move.recurrenceExceptions) &&
-          move.recurrenceExceptions.every(isCalendarEvent) &&
-          Array.isArray(move.seriesEventIds) &&
-          move.seriesEventIds.every(nonempty) &&
-          validPatch(move.patch),
-      ) ||
-      !Array.isArray(value.completed) ||
-      !Array.isArray(value.decisions)
-    )
-      invalid();
   } else invalid();
   return true;
 }
@@ -230,14 +210,6 @@ function intended(value: unknown): boolean {
     value.end !== undefined &&
     isCalendarEventContent(value)
   );
-}
-function validPatch(value: unknown): boolean {
-  try {
-    parseEventPatch(value, true);
-    return true;
-  } catch {
-    return false;
-  }
 }
 function sourceItem(value: unknown): boolean {
   return (

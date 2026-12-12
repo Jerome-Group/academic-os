@@ -13,8 +13,8 @@ export async function writeTaskModuleDefinition(
   await writeFile(
     path,
     JSON.stringify({
-      schema_version: 2,
-      contract_version: 9,
+      schema_version: 3,
+      contract_version: 10,
       module: { code, title: "Synthetic Task Module" },
       offering: { academic_year: "2026-2027", semester, status: "active" },
       structure: {
@@ -27,11 +27,6 @@ export async function writeTaskModuleDefinition(
         projects: { enabled: false },
         labs: { enabled: false },
         resource_categories: [],
-      },
-      sources: {
-        ntulearn: [
-          { role: "primary", destination: "NTULearn", evidence: ["fixture"] },
-        ],
       },
       evidence: {
         fixture: { source: "Synthetic fixture", checked_at: "2026-08-11" },

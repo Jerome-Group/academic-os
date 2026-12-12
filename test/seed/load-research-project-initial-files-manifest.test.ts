@@ -62,7 +62,7 @@ describe("research-project initial-files manifest", () => {
 
   it("loads verified UTF-8 and binary bytes under both intake policies", async () => {
     const root = await temporaryRoot();
-    const text = Buffer.from("sources: []\n", "utf8");
+    const text = Buffer.from('{"sources":[]}\n', "utf8");
     const binary = Buffer.from([0, 255, 10, 128, 65]);
     await writeFile(join(root, "sources.yaml"), text);
     await writeFile(join(root, "paper.pdf"), binary);
@@ -74,7 +74,7 @@ describe("research-project initial-files manifest", () => {
           schemaVersion: policyVersion,
           files: [
             {
-              destination: "00 Project Admin/20 Source Register.yaml",
+              destination: "00 Project Admin/20 Source Register.json",
               source: "sources.yaml",
               sha256: digest(text),
               encoding: "utf8",
@@ -95,9 +95,9 @@ describe("research-project initial-files manifest", () => {
         policyVersion,
         files: [
           {
-            destination: "00 Project Admin/20 Source Register.yaml",
+            destination: "00 Project Admin/20 Source Register.json",
             encoding: "utf8",
-            contents: "sources: []\n",
+            contents: '{"sources":[]}\n',
           },
           {
             destination: "10 Source Materials/20 Core Sources/paper.pdf",

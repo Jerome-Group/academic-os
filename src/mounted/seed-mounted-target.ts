@@ -156,11 +156,9 @@ async function inspectAndSeedTarget(
         return blockedResult(current, [
           "Completed publication root claim no longer verifies.",
         ]);
-      if (journal.started.schemaVersion === 2) {
-        const ownershipBlocker = await inspectSeedOwnership(journal);
-        if (ownershipBlocker !== undefined)
-          return blockedResult(current, [ownershipBlocker]);
-      }
+      const ownershipBlocker = await inspectSeedOwnership(journal);
+      if (ownershipBlocker !== undefined)
+        return blockedResult(current, [ownershipBlocker]);
       return await reportCompletedTarget(adapter);
     }
   }

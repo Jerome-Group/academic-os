@@ -44,41 +44,48 @@ Morning checks the active Modules and active Research projects separately.
 It stores reusable observations in private local SQLite. Use `--rebuild` to
 refresh them from the academic records. Open items are evaluated against
 the current Singapore date even when their registers have not changed.
-Morning displays local due work even if a study record is unreadable. When Tasks is
-configured it checks the last hour's verified pull for that register and
-scheduled reader, even when Operations uses separate planning settings.
-An unchanged pull verifies its
-previous recovery snapshot without reading the entire history. See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
+Local due work remains visible if a study record is unreadable. Morning
+checks each Task register against a verified pull from the last hour. An
+unchanged pull reads back the register and the selected recovery snapshot.
+See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
 directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and
 PDF digests and packages the original manifest bytes. Earlier layouts remain
 verifiable with `--template historical`.
 
-## Check imports
+## File saved material
 
-Set `ntulearn.coursesPath` and `ntulearn.schedulePath` in private configuration.
-`imports preflight` checks declared destinations and Research course IDs.
-`imports status`, `offering readiness` and `routine morning` use the same
-[scheduled import evidence](docs/import-status-contract.md). A Module whose
-sites are all explicitly disabled has no import action. A missing route
-still needs attention. Morning reuses verified
-source hashes until a file, identity or edition changes, or the weekly recheck falls due.
-Use `imports curate` to review unresolved attachments and notices, then record
-one Module decision at a time. Applying a decision requires `cc` and atomic
-rename support. Research retains its own Source Register.
-An import cannot mark work complete.
+[Configure the private library](docs/import-status-contract.md) once. Run
+the producer manually, or use these commands for already saved material.
+
+```sh
+bin/academic-os imports file --config "$config" --preview --json
+bin/academic-os imports file --config "$config" --json
+```
+
+Open `NTULearn.html` in the Module for the organized files, notices and
+originals. A separate tutorial site gets `NTULearn Tutorial.html`. Open a
+TXT in `Media Gallery/Week N` for any of the 13 teaching weeks to read a transcript and
+find its private recording on the Mac. Manual filing covers archived sites
+and retries unfinished work. It preserves personal copies and reports
+uncertain items. Research uses its own Source Register.
+
+Leave `ntulearn.schedulePath` absent for local morning maintenance only.
+A deliberate future opt-in requires a producer schedule, an enabled site
+and an active academic target. Filing never creates or completes Tasks.
 
 ## Contracts
 
 [`docs/module-folder-contract.md`](docs/module-folder-contract.md) — the folder and naming
 contract every module folder follows: the universal structure, the parts that appear only when the
-module has them, the naming rules, and where LaTeX builds go. It is the interface the
-[`ntulearn`](https://github.com/Jerome-Group/ntulearn) importer writes into.
+module has them, the naming rules, and where LaTeX builds go. Academic OS files verified editions from the
+[`ntulearn`](https://github.com/Jerome-Group/ntulearn) private library here.
 
 [`docs/research-project-folder-contract.md`](docs/research-project-folder-contract.md) — the
 separate contract for human-first Research projects: controls, sources, supervisor meetings,
-Owner-authored Research, profile-derived Deliverables and their Tasks/Calendar boundaries.
+Owner-authored Research, profile-derived Deliverables and their Tasks/Calendar boundaries. Research
+metadata uses five strict JSON controls with a version-4 Project Definition.
 A project with a version 4 Definition can bind one NTULearn course explicitly.
 
 Both layouts use `AGENTS.md` as the sole root instruction file. Keep local instructions in the

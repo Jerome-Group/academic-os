@@ -19,7 +19,6 @@ import type { ObservationComparison } from "../../src/observation/index.js";
 import type { HistoryDiagnostic } from "../../src/mounted/types.js";
 import {
   moduleControlContents,
-  editModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
@@ -146,73 +145,6 @@ describe("academic-os audit", () => {
     );
   });
 
-  it("requires a decision for importer landmark descendants in direct Profile cells", async () => {
-    const { configPath, moduleRoot } = await conformantModule();
-    const controls = validModuleControls();
-    await mkdir(join(moduleRoot, "ProviderMirror"));
-    await writeFile(
-      join(moduleRoot, "00 Module Admin/10 Module Definition.json"),
-      editModuleDefinition((value) => ({
-        ...value,
-        sources: {
-          ntulearn: [
-            ...value.sources.ntulearn,
-            {
-              role: "supplementary",
-              destination: "ProviderMirror",
-              evidence: ["course-site"],
-            },
-          ],
-        },
-      })),
-    );
-    for (const root of ["NTULearn", "ProviderMirror"]) {
-      for (const { citation, status } of [
-        ...[
-          "Announcements/Week 01/slides.pdf",
-          "Course.md/child.pdf",
-          "Last synced.md/child.pdf",
-          "/Week 01/slides.pdf",
-        ].map((interior) => ({
-          citation: `${root}/${interior}`,
-          status: "requires-decision",
-        })),
-        ...[
-          root,
-          `${root}/`,
-          `${root}/Course.md`,
-          `${root}/Last synced.md`,
-          `${root}/Announcements`,
-          `${root}/Announcements/`,
-          "slides.pdf",
-          "NTULearn assessment profile",
-        ].map((citation) => ({ citation, status: "conformant" })),
-      ]) {
-        await writeFile(
-          join(moduleRoot, "00 Module Admin/00 Module Profile.md"),
-          (controls.profile ?? "").replace(
-            "| Academic year | 2026-2027 | Definition |",
-            `| Academic year | 2026-2027 | ${citation} |`,
-          ),
-        );
-        const result = await runCli("audit", "--config", configPath, "--json");
-        assert.equal(
-          result.exitCode,
-          status === "conformant" ? 0 : 3,
-          citation,
-        );
-        const report = JSON.parse(result.stdout) as JsonReport;
-        assert.equal(report.outcome, status, citation);
-        assert.equal(
-          report.findings.find(({ ruleId }) => ruleId === "MF-PROFILE-002")
-            ?.status,
-          status === "conformant" ? "pass" : "requires-decision",
-          citation,
-        );
-      }
-    }
-  });
-
   it("keeps human and JSON findings equivalent and assigns exit codes 0–3 [MF-AUDIT-001]", async () => {
     const { configPath, moduleRoot } = await conformantModule();
 
@@ -280,8 +212,8 @@ describe("academic-os audit", () => {
     await writeFile(
       definitionPath,
       (validModuleControls().definition ?? "").replace(
-        '"schema_version": 2',
         '"schema_version": 3',
+        '"schema_version": 4',
       ),
     );
     const futureControl = await runCli(
@@ -308,7 +240,7 @@ describe("academic-os audit", () => {
       futureHuman.stdout,
       JSON.parse(futureControl.stdout),
     );
-    assert.match(futureControl.stdout, /Unsupported schema_version 3/u);
+    assert.match(futureControl.stdout, /Unsupported schema_version 4/u);
     await writeFile(definitionPath, validModuleControls().definition ?? "");
 
     await rm(join(moduleRoot, "30 Assessments", "40 Finals"), {
@@ -449,7 +381,7 @@ describe("academic-os audit", () => {
     assert.deepEqual(firstReport.observation, {
       schemaVersion: 1,
       ruleSetVersion: 2,
-      contractVersion: 9,
+      contractVersion: 10,
       reportProvenance: {
         producer: "@jerome-group/academic-os",
         producerVersion: "0.1.0",
@@ -534,7 +466,7 @@ describe("academic-os audit", () => {
     await writeFile(
       definitionPath,
       (validModuleControls().definition ?? "").replace(
-        '"contract_version": 9',
+        '"contract_version": 10',
         '"contract_version": 7',
       ),
     );
@@ -547,7 +479,7 @@ describe("academic-os audit", () => {
     const changedReport = JSON.parse(changedContract.stdout) as JsonReport;
     assert.equal(changedReport.comparison.basis, "contract-version-changed");
     assert.deepEqual(changedReport.comparison.contractChange, {
-      from: 9,
+      from: 10,
       to: 7,
     });
     assert.deepEqual(changedReport.comparison.new, []);

@@ -84,13 +84,6 @@ export async function inspectSeedOwnership(
   journal: SeedJournal,
 ): Promise<string | undefined> {
   try {
-    if (
-      journal.started.schemaVersion !== 2 ||
-      journal.started.ownership === undefined
-    )
-      throw new Error(
-        "Incomplete legacy seed has no durable staging ownership; preserved.",
-      );
     await proveSeedParent(journal);
     await verifyStage(journal);
     for (const claim of publicationDirectories(journal))
@@ -362,7 +355,7 @@ async function verifyEntry(
 }
 
 function publicationDirectories(journal: SeedJournal): SeedDirectoryClaim[] {
-  const claims = [...(journal.started.ownership?.publicationDirectories ?? [])];
+  const claims = [...journal.started.ownership.publicationDirectories];
   const rootClaim = journal.events.find(
     (event) => event.type === "root-claimed",
   );
@@ -382,12 +375,9 @@ function publicationDirectories(journal: SeedJournal): SeedDirectoryClaim[] {
 }
 
 export async function proveSeedParent(journal: SeedJournal): Promise<void> {
-  const baseline = journal.started.ownership;
-  if (baseline === undefined)
-    throw new Error("Staging ownership baseline is unavailable.");
   await proveDirectory(
     seedTargetParentRoot(journal.started.target),
-    baseline.parent,
+    journal.started.ownership.parent,
   );
 }
 

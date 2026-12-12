@@ -1,5 +1,4 @@
 import { sha256 } from "../checksum.js";
-import { parseNativeTaskTimingPlan } from "./native-task-timing.js";
 import { isDoDate } from "./do-date.js";
 import type { TaskExecutionPlan } from "./task-execution-types.js";
 import type {
@@ -19,7 +18,6 @@ export function parseTaskExecutionPlan(value: unknown): TaskExecutionPlan {
     "operation",
     "sourceOccurrenceId",
     "policyVersion",
-    "timing",
   ]);
   if (plan.schemaVersion !== 1)
     throw new Error("Unsupported task execution plan.");
@@ -47,9 +45,6 @@ export function parseTaskExecutionPlan(value: unknown): TaskExecutionPlan {
     operation,
     ...(sourceOccurrenceId === undefined ? {} : { sourceOccurrenceId }),
     policyVersion: text(plan.policyVersion, 200),
-    ...(plan.timing === undefined
-      ? {}
-      : { timing: parseNativeTaskTimingPlan(plan.timing) }),
   };
 }
 

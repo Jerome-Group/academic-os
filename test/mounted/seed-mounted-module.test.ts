@@ -27,7 +27,6 @@ import {
 } from "../fixtures/module-controls.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 
-import { seedOwnershipTests } from "../support/seed-ownership.js";
 import { assertSeedPartialRootIdentity } from "../support/seed-partial-root-identity.js";
 
 const temporaryRoots: string[] = [];
@@ -53,24 +52,6 @@ describe("seedMountedModule", () => {
       plan: fixture.plan,
       targetRoot: join(fixture.semesterRoot, "MH2100"),
     });
-  });
-
-  seedOwnershipTests(async () => {
-    const fixture = await mountedSeedFixture();
-    return {
-      parentRoot: fixture.semesterRoot,
-      targetRoot: join(fixture.semesterRoot, "MH2100"),
-      stateRoot: fixture.stateRoot,
-      directoryPath:
-        fixture.plan.operations.find(
-          (operation) => operation.kind === "directory",
-        )?.path ?? "missing",
-      filePath:
-        fixture.plan.operations.find((operation) => operation.kind === "file")
-          ?.path ?? "missing",
-      run: (options) =>
-        seedMountedModule(fixture.config, fixture.plan, "apply", options),
-    };
   });
 
   for (const interruptionPoint of interruptionPoints) {
@@ -146,7 +127,7 @@ describe("seedMountedModule", () => {
         journal[0]?.stagingRoot ?? "",
         /\.academic-os-stage-MH2100-[0-9a-f-]+$/u,
       );
-      assert.equal(journal[0]?.preconditions?.contractVersion, 9);
+      assert.equal(journal[0]?.preconditions?.contractVersion, 10);
       assert.equal(journal.at(-1)?.outcome, "completed");
     });
   }
@@ -252,34 +233,6 @@ describe("seedMountedModule", () => {
     }
   });
 
-  it("verifies completed legacy journals without rewriting them", async () => {
-    const fixture = await mountedSeedFixture();
-    assert.equal(
-      (await seedMountedModule(fixture.config, fixture.plan, "apply")).outcome,
-      "completed",
-    );
-    const path = await onlyJournalPath(fixture.stateRoot);
-    const legacy =
-      (await readOnlySeedJournal(fixture.stateRoot))
-        .filter(({ type }) =>
-          ["started", "operation-completed", "outcome"].includes(type),
-        )
-        .map((event, sequence) =>
-          JSON.stringify({ ...event, schemaVersion: 1, sequence }),
-        )
-        .join("\n") + "\n";
-    await writeFile(path, legacy);
-    assert.equal(
-      (
-        await seedMountedModule(fixture.config, fixture.plan, "apply", {
-          resume: true,
-        })
-      ).outcome,
-      "completed",
-    );
-    assert.equal(await readFile(path, "utf8"), legacy);
-  });
-
   it("rejects coerced journal enums and impossible ownership events", async () => {
     const fixture = await mountedSeedFixture();
     await assert.rejects(
@@ -303,6 +256,8 @@ describe("seedMountedModule", () => {
     const last = events.at(-1);
     assert.ok(last !== undefined);
     const invalidSources = [
+      source.replaceAll('"schemaVersion":2', '"schemaVersion":1'),
+      source.replace('"ownership":', '"discarded":'),
       source.replace('"phase":"staging"', '"phase":["staging"]'),
       [
         ...events,

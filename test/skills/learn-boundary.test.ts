@@ -39,7 +39,7 @@ describe("the learn skill", () => {
     ]);
     assert.match(
       router.replace(/\s+/gu, " "),
-      /For Teaching, use the installed `\/learn` reader for `00 Module Admin\/40 Source Map\.json`/u,
+      /installed `\/learn` reader for `00 Module Admin\/40 Source Map\.json`/u,
     );
     assert.match(
       procedure,

@@ -190,8 +190,9 @@ it("keeps the full compiled rule check out of standalone Coverage", async () => 
       }),
     })
     .parse(JSON.parse(index.stdout));
-  assert.deepEqual(profiles.coverage, ["rule-evidence:check"]);
-  assert.ok(profiles.full.includes("rule-coverage:check"));
+  assert.deepEqual(profiles.coverage, ["rule-coverage:check"]);
+  assert.ok(profiles.full.includes("test"));
+  assert.ok(!profiles.full.includes("rule-coverage:check"));
   assert.ok(
     !profiles.full.includes("build"),
     "Full already builds for rule coverage",
@@ -201,7 +202,10 @@ it("keeps the full compiled rule check out of standalone Coverage", async () => 
       scripts: z.object({
         "rule-coverage:check": z.string(),
         "prerule-coverage:check": z.literal("npm run build"),
-        "prerule-evidence:check": z.literal("npm run build"),
+        pretest: z.literal("npm run build"),
+        test: z.literal(
+          "node scripts/check-contract-rule-coverage.mjs --all-tests",
+        ),
       }),
     })
     .parse(JSON.parse(await readFile("package.json", "utf8")));

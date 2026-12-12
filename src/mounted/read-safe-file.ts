@@ -1,5 +1,6 @@
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 
 import { OperationalError } from "../operational-error.js";
@@ -83,4 +84,32 @@ export async function readNoFollow(
   } finally {
     await handle.close();
   }
+}
+
+export async function independentFile(path: string) {
+  const first = await lstat(path, { bigint: true });
+  let current = first;
+  const until = Math.min(Number(first.ctimeMs) + 15000, Date.now() + 12000);
+  for (
+    let wait = 100;
+    current.isFile() && current.nlink === 2n && Date.now() < until;
+    wait = Math.min(1000, wait * 2)
+  ) {
+    await delay(wait);
+    current = await lstat(path, { bigint: true });
+    if (
+      current.dev !== first.dev ||
+      current.ino !== first.ino ||
+      current.mtimeNs !== first.mtimeNs ||
+      current.size !== first.size
+    )
+      throw new Error(
+        "File changed during synchronization. Inspect it before retrying.",
+      );
+  }
+  if (!current.isFile() || current.nlink !== 1n)
+    throw new Error(
+      "Expected an independent regular file. Preserve any linked copies and retry after synchronization.",
+    );
+  return current;
 }

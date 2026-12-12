@@ -21,9 +21,8 @@ Drive for directories immediately below `Modules/Research/`:
 `$HOME/Library/CloudStorage/GoogleDrive-*/My Drive/Modules/Research/*` and
 `/Volumes/*/My Drive/Modules/Research/*`.
 
-The helper keeps directories carrying `00 Project Admin/10 Project Definition.json` or retained
-`00 Project Admin/10 Project Definition.yaml`, resolves aliases and prints each resolved path once. Do not use the working directory or
-configuration from the system that seeded them.
+The helper keeps directories carrying `00 Project Admin/10 Project Definition.json`, resolves
+aliases and prints each resolved path once.
 
 A machine can expose one Drive through both mount families. Compare every resolved candidate path,
 so one folder reached by two aliases remains one candidate.
@@ -33,10 +32,8 @@ so one folder reached by two aliases remains one candidate.
 Text before the first standalone `--` is the project identity. Text after it is the work request;
 when there is no `--`, the whole invocation is the identity and no work was supplied.
 
-Select `10 Project Definition.json` whenever that path exists. It is strict JSON and selects all
-five JSON metadata documents. An unreadable or malformed JSON Definition fails closed. Read
-`10 Project Definition.yaml` only when the JSON Definition is absent. Staged JSON registers alone
-do not change the selected authority. Mixed active-named controls require migration reconciliation.
+The Definition and the four registers use strict JSON. An unreadable, malformed or older-version
+Definition cannot establish the project identity.
 
 Read each candidate's Project Definition. If any Definition cannot be read or parsed, stop and name
 that candidate—the discovery set is not trustworthy. Match the invocation's project identity
@@ -51,8 +48,7 @@ Say the selected folder once before doing project work.
 ## 3. Load the project's controls
 
 Read the selected folder’s `AGENTS.md`. Check `00 Project Admin/00 Project Profile.md`
-and the selected `00 Project Admin/10 Project Definition.json` or retained
-`00 Project Admin/10 Project Definition.yaml` against the requested identity.
+and `00 Project Admin/10 Project Definition.json` against the requested identity.
 Read `docs/00 Structure and Naming.md` before any file operation.
 
 ## 4. Choose the route

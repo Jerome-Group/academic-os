@@ -199,7 +199,11 @@ it("reports scheduler usage with the actual installer paths", async () => {
   const actions = index.actions.filter((action) =>
     action.id.startsWith("schedule "),
   );
-  assert.equal(actions.length, 4);
+  assert.deepEqual(actions.map(({ id }) => id).sort(), [
+    "schedule morning-routine",
+    "schedule operations-server",
+    "schedule state-refresh",
+  ]);
   for (const action of actions) {
     const installer = join(process.cwd(), action.implementation);
     assert.deepEqual(action.usage, [
@@ -285,7 +289,7 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
     "tasks refresh",
     "calendar refresh",
     "textbooks catch-up",
-    "imports curate",
+    "imports file",
     "routine morning",
   ])
     assert.ok(
@@ -308,11 +312,6 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
     assert.ok(action.reads.includes("configured Google service"));
     assert.ok(action.prerequisites.some((item) => item.includes("read")));
   }
-  assert.ok(
-    JSON.stringify(capabilityIndex()).includes(
-      "does not prove scheduled maintenance recovery",
-    ),
-  );
   const actions = (capabilityIndex() as { actions: typeof cliCapabilities })
     .actions;
   for (const id of ["cheatsheet verify", "cheatsheet package-review"]) {
@@ -340,12 +339,9 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
   assert.ok(!morning.riskFlags.includes("external-write"));
 });
 
-it("distinguishes configured executable readiness from PATH presence and maintenance recovery", async () => {
+it("reports missing local tools separately from launchd state", async () => {
   const root = await mkdtemp(join(tmpdir(), "academic-health-"));
   try {
-    const executable = join(root, "synthetic-codex");
-    await writeFile(executable, "must never execute this synthetic file");
-    await chmod(executable, 0o700);
     const config = join(root, "private-config.json");
     await writeFile(
       config,
@@ -356,7 +352,6 @@ it("distinguishes configured executable readiness from PATH presence and mainten
         semesters: {
           SYNTHETIC: { root: "Modules", status: "active", modules: [] },
         },
-        routine: { codexPath: executable, ghPath: join(root, "missing-gh") },
       }),
     );
     const result = await runCliWithEnvironment(
@@ -374,17 +369,15 @@ it("distinguishes configured executable readiness from PATH presence and mainten
     );
     assert.equal(result.exitCode, 0);
     const health = JSON.parse(result.stdout);
-    assert.deepEqual(health.configuredExecutables.tools, [
-      { tool: "codex", status: "ready" },
-      { tool: "gh", status: "missing" },
-    ]);
     assert.ok(
       health.tools.every(
         (tool: { action: string; outcome: string }) =>
           tool.outcome === "unavailable",
       ),
     );
-    assert.ok(health.unverified.includes("maintenance recovery"));
+    assert.ok(
+      health.unverified.includes("scheduled host PATH and launchd state"),
+    );
     assert.ok(!result.stdout.includes(root));
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -500,10 +493,6 @@ it("refuses logs through aliases into a configured academic mount", async () => 
           stateRoot: join(root, "state"),
           semesters: {
             SYNTHETIC: { root: "Modules", status: "active", modules: [] },
-          },
-          routine: {
-            codexPath: join(root, "missing-codex"),
-            ghPath: join(root, "missing-gh"),
           },
         }),
       );

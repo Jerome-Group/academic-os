@@ -641,7 +641,6 @@ describe("academic-os seed", () => {
       "40 Projects and Labs/10 Projects/50 Submissions",
       "40 Projects and Labs/20 Labs/50 Submissions",
       "90 Resources/10 Formula Sheets",
-      "NTULearn_Tutorial",
     ]) {
       assert.equal(paths.includes(path), true, path);
     }

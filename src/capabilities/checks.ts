@@ -19,14 +19,14 @@ export const checkProfiles = {
   tests: ["test"],
   privacy: ["privacy:check"],
   templates: ["templates:check"],
-  coverage: ["rule-evidence:check"],
+  coverage: ["rule-coverage:check"],
   full: [
     "config:check",
     "format:check",
     "lint",
     "cheatsheet-runtime:check",
     "learn-runtime:check",
-    "rule-coverage:check",
+    "test",
     "templates:check",
   ],
 } as const;
@@ -34,7 +34,7 @@ export type CheckProfile = keyof typeof checkProfiles;
 
 const syntheticCheatsheetAction = "synthetic cheatsheet journey";
 function fullStageTimeoutMs(action: string): number {
-  return action === "rule-coverage:check"
+  return action === "test"
     ? 3 * CHECK_PROFILE_TIMEOUT_MS
     : DEFAULT_PROCESS_TIMEOUT_MS;
 }
@@ -180,7 +180,7 @@ export async function runChecks(
         // These two standalone commands build in npm pre-hooks. This process
         // already runs from the compiled checkout under test.
         arguments:
-          script === "rule-coverage:check" || script === "rule-evidence:check"
+          script === "rule-coverage:check" || script === "test"
             ? ["run", "--ignore-scripts", script]
             : ["run", script],
         cwd: root,
@@ -208,8 +208,8 @@ const workflowTests = {
     cli: /^(argument-safety|offering-readiness-cli|module-inspect-cli)\.test\.js$/u,
   },
   imports: {
-    areas: ["imports"],
-    cli: /^imports-(status|preflight|curate)-cli\.test\.js$/u,
+    areas: ["imports", "curation"],
+    cli: /^imports-(status|preflight|file)-cli\.test\.js$/u,
   },
   recovery: {
     areas: ["mounted", "seed", "pinned", "drive", "observation"],

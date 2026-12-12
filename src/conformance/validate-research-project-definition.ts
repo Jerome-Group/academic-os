@@ -1,7 +1,6 @@
 import type { ResolvedResearchProject } from "../config/index.js";
 import { readStrictJson } from "../controls/strict-json.js";
-import { readControlDocument } from "./control-document.js";
-import type { ResearchProjectRecordFormat } from "./research-project-control-paths.js";
+import { researchProjectControlPaths } from "./research-project-control-paths.js";
 import { researchEnforcementForRule } from "./research-rule-enforcement.js";
 import type {
   ResearchFinding,
@@ -9,22 +8,21 @@ import type {
 } from "./research-types.js";
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
 
-const definitionPath = "00 Project Admin/10 Project Definition.yaml";
+const definitionPath = researchProjectControlPaths.definition;
 export const supportedResearchContractVersion = 4 as const;
 
 export function validateResearchProjectDefinition(
   source: string | undefined,
   target: ResolvedResearchProject,
-  format?: ResearchProjectRecordFormat,
 ): ResearchFinding[] {
-  const parsed = parseDefinition(source, format);
+  const parsed = parseDefinition(source);
   if ("problems" in parsed) {
     return [
       finding(
         "RP-DEFINITION-001",
         "fail",
         parsed.problems.join(" "),
-        "The Definition must use the closed research-project v4 or retained v3 shape.",
+        "The Definition must use the closed Research project version-4 JSON shape.",
       ),
       finding(
         "RP-DEFINITION-002",
@@ -39,7 +37,7 @@ export function validateResearchProjectDefinition(
     "RP-DEFINITION-001",
     shapeProblems.length === 0 ? "pass" : "fail",
     shapeProblems.length === 0
-      ? `Definition uses the closed version ${String(parsed.value.contract_version)} shape.${parsed.value.contract_version === 3 ? " Retained v3 remains readable; migrate to v4 before declaring an import." : ""}`
+      ? `Definition uses the closed version ${String(parsed.value.contract_version)} JSON shape.`
       : shapeProblems.join(" "),
     "The Definition carries one supported machine-readable project declaration.",
   );
@@ -114,46 +112,19 @@ export function readResearchProjectNtulearnCourseId(
     : undefined;
 }
 
-export function readResearchProjectRecordFormat(
-  source: string,
-): ResearchProjectRecordFormat {
-  const document = readControlDocument(source);
-  return "value" in document &&
-    isRecord(document.value) &&
-    document.value.contract_version === 4
-    ? "json"
-    : "legacy-yaml";
-}
-
 function parseDefinition(
   source: string | undefined,
-  format?: ResearchProjectRecordFormat,
 ): { value: Record<string, unknown> } | { problems: string[] } {
   if (source === undefined) {
     return { problems: [`No readable control exists at ${definitionPath}.`] };
   }
-  const document = readControlDocument(source);
-  if ("problems" in document) return document;
-  if (!isRecord(document.value))
-    return { problems: ["The Definition root is not a mapping."] };
-  if (format === "legacy-yaml" && document.value.contract_version === 4) {
-    return {
-      problems: [
-        "Version 4 requires canonical JSON Definition authority at 10 Project Definition.json.",
-      ],
-    };
+  const parsed = readStrictJson(Buffer.from(source), definitionPath);
+  if (parsed.kind === "invalid") {
+    return { problems: parsed.diagnostics.map(({ message }) => message) };
   }
-  if (format === "json" || document.value.contract_version === 4) {
-    const json = readStrictJson(Buffer.from(source), definitionPath);
-    if (json.kind === "invalid")
-      return { problems: json.diagnostics.map(({ message }) => message) };
-    if (!isRecord(json.value) || json.value.contract_version !== 4)
-      return {
-        problems: ["Canonical JSON Definition requires contract_version 4."],
-      };
-    return { value: json.value };
-  }
-  return { value: document.value };
+  return isRecord(parsed.value)
+    ? { value: parsed.value }
+    : { problems: ["The Definition root is not an object."] };
 }
 
 function validateShape(value: Record<string, unknown>): string[] {
@@ -170,21 +141,8 @@ function validateShape(value: Record<string, unknown>): string[] {
     "Definition",
     problems,
   );
-  if (value.contract_version === 1) {
-    problems.push(
-      "contract_version 1 requires an explicit migration to meeting-centred version 4; preview the projected state and write the Definition last.",
-    );
-  } else if (value.contract_version === 2) {
-    problems.push(
-      "contract_version 2 requires reviewed acknowledgement in the Definition to version 4; folder structure is unchanged.",
-    );
-  } else if (
-    value.contract_version !== 3 &&
-    value.contract_version !== supportedResearchContractVersion
-  ) {
-    problems.push(
-      `contract_version is ${render(value.contract_version)}; supported versions are 3 and 4.`,
-    );
+  if (value.contract_version !== supportedResearchContractVersion) {
+    problems.push("Research Definition requires contract_version 4.");
   }
   if (!isRecord(value.project)) {
     problems.push("project must be a mapping.");
@@ -247,9 +205,6 @@ function validateImports(
   problems: string[],
 ): void {
   if (value.imports === undefined) return;
-  if (value.contract_version !== supportedResearchContractVersion) {
-    problems.push("imports requires contract_version 4.");
-  }
   if (!isRecord(value.imports)) {
     problems.push("imports must be a mapping.");
     return;

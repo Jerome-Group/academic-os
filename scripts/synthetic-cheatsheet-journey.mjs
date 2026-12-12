@@ -11,7 +11,7 @@ const workspace = await mkdtemp(
 const root = join(workspace, "Modules/Y2S1/MH2100");
 const personal = "10 Learning Materials/30 Personal Notes";
 const support = `${personal}/support/midterm-aid`;
-const issuedPath = "NTULearn/synthetic-notice.md";
+const issuedPath = "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md";
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const source = `Synthetic acceptance source; not actual MH2100 coursework.
 Assessment: synthetic midterm, one A4 color page, body >= 10pt, two columns allowed.
@@ -22,7 +22,7 @@ Q3: Explain why |x| has no derivative at zero using one-sided difference quotien
 Authority: synthetic issued assessment notice dated 2026-10-02; no actual exam permission asserted.`;
 const contract = await loadModuleContract();
 const definition = JSON.stringify({
-  schema_version: 2,
+  schema_version: 3,
   contract_version: contract.version,
   module: { code: "MH2100", title: "Synthetic calculus" },
   offering: { academic_year: "2026-2027", semester: 1, status: "active" },
@@ -36,15 +36,6 @@ const definition = JSON.stringify({
     projects: { enabled: false },
     labs: { enabled: false },
     resource_categories: [],
-  },
-  sources: {
-    ntulearn: [
-      {
-        role: "primary",
-        destination: "NTULearn",
-        evidence: ["synthetic-notice"],
-      },
-    ],
   },
   evidence: {
     "synthetic-notice": {
@@ -100,7 +91,8 @@ for (const operation of seedPlan.operations) {
 }
 await mkdir(join(root, support), { recursive: true });
 await writeFile(join(root, issuedPath), source);
-const annotatedPath = "NTULearn/annotated-lecture.md";
+const annotatedPath =
+  "10 Learning Materials/10 Lecture Materials/MH2100_Lecture_Annotated.md";
 await writeFile(
   join(root, annotatedPath),
   "# Synthetic annotated lecture\nCheck the domain before cancelling.\n",
@@ -348,7 +340,12 @@ await writeFile(
   join(root, support, "construction.json"),
   JSON.stringify({
     recipe: { path: `${support}/assemble.py`, sha256: hash(recipe) },
-    inputs: [{ path: "NTULearn/synthetic-notice.md", sha256: hash(source) }],
+    inputs: [
+      {
+        path: "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md",
+        sha256: hash(source),
+      },
+    ],
     base_tex_sha256: hash(tex),
     output_tex_sha256: hash(tex),
   }),
@@ -522,7 +519,7 @@ historicalRelease("package-review", [
 ]);
 let staleRefused = false;
 await writeFile(
-  join(root, "NTULearn/synthetic-notice.md"),
+  join(root, "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md"),
   `${source}\nChanged source`,
 );
 try {
@@ -531,7 +528,10 @@ try {
   staleRefused = true;
 }
 if (!staleRefused) throw new Error("Stale source was accepted.");
-await writeFile(join(root, "NTULearn/synthetic-notice.md"), source);
+await writeFile(
+  join(root, "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md"),
+  source,
+);
 const recovered = command("audit", ["--manifest", manifestPath]);
 if (recovered.texSha256 !== audit.texSha256)
   throw new Error("Recovery changed authoring identity.");
@@ -732,7 +732,7 @@ console.log(
         },
       },
       proposedSelection: {
-        source: "NTULearn/synthetic-notice.md",
+        source: "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md",
         locators: ["Q1", "Q2", "Q3"],
         authority: "synthetic issued-current",
         constraints: {

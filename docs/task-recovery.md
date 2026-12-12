@@ -9,23 +9,19 @@ sending. A failed capture parks the request before it reaches Google. Ordinary
 Module and Research-project register reads also capture history before publishing
 their refreshed registers. Direct snapshots have no exact-plan operation receipt.
 
-A pull keeps a disposable `task-pull-*.hint` under private state, separate from
-the receipt. Losing the hint costs one inventory scan. It binds one verified
-snapshot to the journal directory identity and nanosecond change times.
-A stable rescan updates this hint even when the snapshot remains identical.
-For an unchanged pull, the store rereads that one snapshot and checks its checksum,
-age and full projected contents under the existing writer lock. A journal directory
-change invalidates cached source mappings because every operation publishes by rename.
-Missing or expired snapshots and changed inputs take the ordinary capture path.
-Damaged selected evidence leaves the register stale. New captures and explicit history
-inspection check the inventory. An unchanged pull does not audit unrelated history.
-Provider writes always use the existing full capture path.
+A successful pull names its recovery snapshot in the private refresh receipt.
+On an unchanged pull the provider list, target, config and register generation
+must match. The store checks the selected snapshot's checksum, age and identity
+and compares the observed Tasks. The register is read back even if no write
+was needed. An expired or missing snapshot triggers a full capture. A damaged
+selected snapshot leaves the pull stale. New captures check all snapshots and
+read a stable operation history. Provider writes always require capture.
 
 Read the configured target's history with `tasks recovery --config <private-config> --target <configured-key> --json`. Read an exact historical version with `--snapshot <snapshot-id>` and keep that content private. The report also exposes current lifecycle revision and the last refresh receipt; obtain a fresh provider token through the ordinary register refresh before planning a restore.
 
-Check the selected version's capture time, target/list, exact original Task ID, provider status, local provenance, source occurrence and native-timing coverage. A snapshot's `live` rows are historical provider observations; its `register` is the local state observed before publication and can be stale. An ID absent from historical provider rows has no proved provider recovery state. A deleted provider row or a register-only title cannot prove what should be recreated. Expired snapshots report unavailable; do not substitute a title match.
+Check the selected version's capture time, target/list, exact original Task ID, provider status, local provenance and source occurrence. A snapshot's `live` rows are historical provider observations; its `register` is the local state observed before publication and can be stale. An ID absent from historical provider rows has no proved provider recovery state. A deleted provider row or a register-only title cannot prove what should be recreated. Expired snapshots report unavailable; do not substitute a title match.
 
-Coverage begins with successful installed captures. Changes made between refreshes may never have been observed. Coverage records the canonical planning timezone as `Asia/Singapore` independently of any observed interface zone. Native start/end/duration/timezone remain unknown unless that snapshot contains independently validated timing evidence. A Calendar projection ID does not identify a native Task. A cross-surface clock disagreement remains unresolved even after one UI surface persists its edit after reload. Preserve the surfaces, exact identities and observation times; verify the native editor before any timing reconstruction. When the host system zone differs from Calendar, use the Calendar-side Task editor and read back in the intended IANA timezone. Record both observed zones; shifting the actual Task to compensate would corrupt its schedule.
+Coverage begins with successful installed captures. Changes made between refreshes may never have been observed. Coverage records the canonical planning timezone as `Asia/Singapore` independently of any observed interface zone. Snapshots carry no native start, end, duration or timezone. A Calendar projection ID does not identify a native Task. A cross-surface clock disagreement remains unresolved even after one UI surface persists its edit after reload. Preserve the surfaces, exact identities and observation times; verify the native editor before any timing reconstruction. When the host system zone differs from Calendar, use the Calendar-side Task editor and read back in the intended IANA timezone. Record both observed zones; shifting the actual Task to compensate would corrupt its schedule.
 
 ## Review one restore
 
@@ -45,9 +41,9 @@ After an applied result, read the normal register and receipt, verify the new pr
 
 History lives under the configured private state root in `task-recovery`; restore-prefixed receipts and permanent duplicate claims live beside ordinary operation journals in `task-operations`. Default history retention is 90 days, 512 snapshots and 64 MiB globally. Unresolved sends hold durable references. Partial captures and interrupted pins require exact owned evidence review; they are never restorable versions or a reason to delete unrelated state. A failed capture leaves the target stale or the write unsent. Capacity pressure or unsafe files fail closed. Original `task-register-backups` and existing journals are separate evidence and are not silently purged by this policy.
 
-Install only from a clean reviewed revision after the existing morning routine and repository maintenance reach terminal idle. Retain the current source hash, built artifacts, original plist bytes and process/job status. Temporarily coordinate the existing services using the documented maintenance window, build once, reload the same Operations service and restore the unchanged refresh plist. Confirm the protocol catalog, source/build hashes, job cadence and all target capture/refresh receipts. A read-only provider refresh can establish initial coverage; synthetic restore acceptance supplies no authority for live deletion or recreation tests.
+Install only from a clean reviewed revision after the existing morning routine is idle. Retain the current source hash, built artifacts, original plist bytes and process/job status. Temporarily coordinate the existing services using the documented maintenance window, build once, reload the same Operations service and restore the unchanged refresh plist. Confirm the protocol catalog, source/build hashes, job cadence and all target capture/refresh receipts. A read-only provider refresh can establish initial coverage; synthetic restore acceptance supplies no authority for live deletion or recreation tests.
 
-Rollback reinstalls the retained source/build and identical services without removing new recovery history, restore claims or lifecycle mappings. Do not rewind real provider state or private journals. Existing task-plan/1 clients need no schema migration. Future restore clients must negotiate this separate schema and explicit native timing limitations.
+Rollback reinstalls the retained source/build and identical services without removing new recovery history, restore claims or lifecycle mappings. Do not rewind real provider state or private journals. Exact plans reject clock placement. Restore requests must explicitly acknowledge that timing cannot be recovered.
 
 The [Google Tasks resource](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks) exposes a date but no scheduling time. [Task insertion](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/insert) creates a new Task and cannot recreate Docs/Chat assignments. Assignment source IDs are retained as evidence; their recreation is unsupported.
 

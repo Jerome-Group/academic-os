@@ -1,4 +1,11 @@
 import assert from "node:assert/strict";
+import {
+  refreshTaskTarget,
+  type TaskRefreshReceipt,
+  type TaskRegister,
+  type TaskRegisterTarget,
+} from "../../src/tasks/index.js";
+import { taskRefreshReceipt } from "../../src/tasks/task-refresh-receipt.js";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
@@ -17,7 +24,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "node:test";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
-import type { NativeTaskTimingObservation } from "../../src/tasks/native-task-timing.js";
 import type {
   TaskRecoveryCapture,
   TaskRecoveryRetention,
@@ -129,6 +135,46 @@ it("publishes immutable private snapshots and deduplicates unchanged projected o
   );
   assert.deepEqual(await readdir(test.excluded), []);
   await assert.rejects(test.store.read("../outside"), /identity/u);
+});
+
+it("reuses unordered refresh observations and keeps exact restorable changes", async () => {
+  const test = await fixture();
+  const store = createFileTaskRecoveryStore({
+    ...test.input,
+    history: { revision: async () => "r1", read: async () => [] },
+  });
+  const original = capture();
+  original.live.push({ id: "task-0", position: "0002", etag: "first" });
+  const first = await store.capture(original);
+  const path = join(test.directory, `${first.snapshotId}.json`);
+  const bytes = await readFile(path);
+  await store.retain(first.snapshotId, "uncertain-send");
+
+  const reordered = { ...original, live: original.live.toReversed() };
+  const equivalent = await store.capture(reordered);
+  assert.equal(equivalent.snapshotId, first.snapshotId);
+  assert.deepEqual(await readFile(path), bytes);
+
+  const moved = structuredClone(reordered);
+  const task = moved.live[0];
+  assert.ok(task);
+  task.position = "0000";
+  const changed = await store.capture(moved);
+  assert.notEqual(changed.snapshotId, first.snapshotId);
+  assert.equal((await store.read(first.snapshotId)).live[1]?.position, "0002");
+  assert.equal(
+    (await store.read(changed.snapshotId)).live[0]?.position,
+    "0000",
+  );
+  assert.equal((await store.capture(reordered)).snapshotId, first.snapshotId);
+  assert.deepEqual(await readFile(path), bytes);
+
+  const preimage = await store.capture({
+    ...reordered,
+    reason: "before-operation",
+  });
+  assert.notEqual(preimage.snapshotId, first.snapshotId);
+  assert.deepEqual(preimage.live, reordered.live);
 });
 
 it("projects away raw auth, provider errors and unknown fields without changing caller data", async () => {
@@ -331,30 +377,103 @@ it("refuses excluded roots, public permissions and linked recovery directories",
   assert.deepEqual(await readdir(outside), []);
 });
 
-it("a refresh hint expires and never substitutes for an operation preimage", async () => {
+it("skips unchanged backup and register writes while refreshing receipts and catching intervening edits", async () => {
+  const { store } = await fixture();
+  let register: TaskRegister = { listId: "list", tasks: [] };
+  let receipt: TaskRefreshReceipt | undefined;
+  let writes = 0,
+    captures = 0,
+    receipts = 0;
+  const input: TaskRegisterTarget = {
+    identity: target,
+    registerStore: {
+      read: async () => register,
+      write: async (value) => {
+        writes++;
+        register = value;
+      },
+    },
+    recoveryStore: {
+      ...store,
+      capture: async (value) => {
+        captures++;
+        return store.capture(value);
+      },
+    },
+    receiptStore: {
+      read: async () => receipt,
+      record: async (attempt) => {
+        receipts++;
+        receipt = taskRefreshReceipt(attempt, receipt);
+        return receipt;
+      },
+    },
+  };
+  const live = [
+    { id: "1", title: "Read" },
+    { id: "2", title: "Draft" },
+  ];
+  const pull = () => refreshTaskTarget(input, { listTasks: async () => live });
+  assert.equal((await pull()).freshness, "fresh");
+  live.reverse();
+  assert.equal((await pull()).freshness, "fresh");
+  assert.deepEqual(
+    { writes, captures, receipts },
+    { writes: 1, captures: 1, receipts: 2 },
+  );
+  const task = live[0];
+  assert.ok(task);
+  task.title = "Discuss";
+  assert.equal((await pull()).freshness, "fresh");
+  assert.deepEqual(
+    { writes, captures, receipts },
+    { writes: 2, captures: 2, receipts: 3 },
+  );
+  const history = await store.list(target);
+  assert.equal(history.length, 2);
+  const prior = [];
+  for (const row of history) prior.push(await store.read(row.snapshotId));
+  assert.ok(
+    prior.some((s) => s.register.tasks.some((t) => t.title === "Draft")),
+  );
+  const stale = await refreshTaskTarget(input, {
+    listTasks: async () => {
+      register.tasks.push({ title: "My draft", status: "open" });
+      return live;
+    },
+  });
+  assert.equal(stale.freshness, "stale");
+  assert.equal(register.tasks.at(-1)?.title, "My draft");
+  assert.deepEqual(
+    { writes, captures, receipts },
+    { writes: 2, captures: 2, receipts: 4 },
+  );
+});
+
+it("a refresh snapshot expires and never substitutes for an operation preimage", async () => {
   const test = await fixture({
     maxAgeDays: 1,
     maxSnapshots: 10,
     maxBytes: 2_000_000,
   });
-  const hinted = createFileTaskRecoveryStore({
+  const store = createFileTaskRecoveryStore({
     ...test.input,
     history: { revision: async () => "r1", read: async () => [] },
   });
-  const first = await hinted.capture(capture());
-  assert.equal((await hinted.capture(capture())).snapshotId, first.snapshotId);
-  const direct = await hinted.capture({
+  const first = await store.capture(capture());
+  assert.equal((await store.capture(capture())).snapshotId, first.snapshotId);
+  const direct = await store.capture({
     ...capture(),
     reason: "before-operation",
   });
   assert.notEqual(direct.snapshotId, first.snapshotId);
   assert.equal(direct.reason, "before-operation");
   test.setTime("2026-10-30T08:00:00.000Z");
-  const fresh = await hinted.capture(capture());
+  const fresh = await store.capture(capture());
   assert.notEqual(fresh.snapshotId, first.snapshotId);
   assert.equal(fresh.capturedAt, "2026-10-30T08:00:00.000Z");
   test.setTime("2026-10-30T07:00:00.000Z");
-  const before = await hinted.capture(capture());
+  const before = await store.capture(capture());
   assert.notEqual(before.snapshotId, fresh.snapshotId);
   assert.equal(before.capturedAt, "2026-10-30T07:00:00.000Z");
 });
@@ -673,32 +792,8 @@ it("reconciles verified overlimit snapshots before another interrupted publicati
   assert.deepEqual(await readdir(test.directory), files);
 });
 
-it("preserves verified native timing and lifecycle mappings without inventing unavailable timing", async () => {
+it("preserves lifecycle mappings and refuses unsupported clock evidence", async () => {
   const test = await fixture();
-  const nativeTiming: NativeTaskTimingObservation = {
-    schemaVersion: 1,
-    status: "observed",
-    observedAt: initialTime,
-    timeZone: "UTC",
-    horizon: { start: "2026-10-28T00:00:00Z", end: "2026-10-29T00:00:00Z" },
-    complete: { tasks: true, busy: true, meals: true, protected: true },
-    tasks: [
-      {
-        identity: {
-          canonical: { listId: "synthetic-list", taskId: "task-1" },
-          aliases: [],
-        },
-        timing: { start: "2026-10-28T09:00:00Z", end: "2026-10-28T09:30:00Z" },
-        ownership: { kind: "manual" },
-        evidence: {
-          surface: "native-task-editor",
-          verifiedAt: initialTime,
-          reference: "synthetic-observation",
-        },
-      },
-    ],
-    protectedIntervals: [],
-  };
   const lifecycle = {
     schemaVersion: 1 as const,
     revision: 1,
@@ -723,32 +818,20 @@ it("preserves verified native timing and lifecycle mappings without inventing un
   assert.ok(lifecycleEntry);
   const snapshot = await test.store.capture({
     ...capture(),
-    nativeTiming,
     lifecycle,
   });
   const reopened = await createFileTaskRecoveryStore(test.input).read(
     snapshot.snapshotId,
   );
-  assert.deepEqual(reopened.nativeTiming, nativeTiming);
   assert.deepEqual(reopened.lifecycle, lifecycle);
-  assert.equal(reopened.coverage.nativeTiming, "observed");
+  assert.equal(reopened.coverage.nativeTiming, "unavailable");
+  const unrecognized = {
+    ...capture(),
+    nativeTiming: { status: "observed", tasks: [] },
+  };
   await assert.rejects(
-    test.store.capture({
-      ...capture(),
-      nativeTiming: {
-        ...nativeTiming,
-        status: "unknown",
-      } as unknown as NativeTaskTimingObservation,
-    }),
-  );
-  await assert.rejects(
-    test.store.capture({
-      ...capture(),
-      nativeTiming: {
-        ...nativeTiming,
-        complete: { ...nativeTiming.complete, busy: false },
-      } as unknown as NativeTaskTimingObservation,
-    }),
+    test.store.capture(unrecognized),
+    /Unsupported native Task timing/u,
   );
   await assert.rejects(
     test.store.capture({

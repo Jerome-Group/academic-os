@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { parse } from "yaml";
 
 import type { ResolvedResearchProject } from "../../src/config/index.js";
 import {
@@ -25,17 +26,17 @@ const target: ResolvedResearchProject = {
   profile: "ureca",
 };
 
-const definition = `contract_version: 3
-project:
-  key: example-project
-  folder: Example Project
-  title: Example title
-  status: active
-profile: ureca
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
-`;
+const definition = JSON.stringify({
+  contract_version: 4,
+  project: {
+    key: "example-project",
+    folder: "Example Project",
+    title: "Example title",
+    status: "active",
+  },
+  profile: "ureca",
+  evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+});
 
 const profile = `# Example Project — Example title
 
@@ -153,7 +154,9 @@ describe("research-project deterministic controls", () => {
   });
 
   it("validates Source-register rows rather than only the sources header", () => {
-    const valid = validateResearchProjectSourceRegister(`sources:
+    const valid = validateResearchProjectSourceRegister(
+      JSON.stringify(
+        parse(`sources:
   - id: source-1
     title: Primary reference
     authority: primary
@@ -164,8 +167,12 @@ describe("research-project deterministic controls", () => {
     citation_key: SourceOne
     status: reading
     evidence: Publisher record and local checksum.
-`);
-    const invalid = validateResearchProjectSourceRegister(`sources:
+`),
+      ),
+    );
+    const invalid = validateResearchProjectSourceRegister(
+      JSON.stringify(
+        parse(`sources:
   - id: source-1
     title: Primary reference
     authority: hearsay
@@ -183,7 +190,9 @@ describe("research-project deterministic controls", () => {
     locator: ../outside.pdf
     status: queued
     evidence: Index entry.
-`);
+`),
+      ),
+    );
 
     assert.equal(valid.status, "pass");
     assert.equal(invalid.status, "fail");
@@ -198,7 +207,8 @@ describe("research-project deterministic controls", () => {
   });
 
   it("checks every local source against inventory and its role or authority home", () => {
-    const sourceRegister = `sources:
+    const sourceRegister = JSON.stringify(
+      parse(`sources:
   - id: programme
     title: Programme guide
     authority: primary
@@ -247,7 +257,8 @@ describe("research-project deterministic controls", () => {
     citation_key: GeneratedAid
     status: queued
     evidence: Tool provenance.
-`;
+`),
+    );
     const paths = [
       "10 Source Materials/10 Programme and Project/guide.pdf",
       "10 Source Materials/20 Core Sources/core.pdf",
@@ -304,7 +315,9 @@ describe("research-project deterministic controls", () => {
   });
 
   it("validates the research Task row and its target-scoped provenance", () => {
-    const valid = validateResearchProjectTaskRegister(`list_id: list-1
+    const valid = validateResearchProjectTaskRegister(
+      JSON.stringify(
+        parse(`list_id: list-1
 tasks:
   - task_id: task-1
     title: Check a finite example
@@ -316,8 +329,12 @@ tasks:
       meeting: 20 Supervisor Meetings/2026-09-01 Scope/Meeting.md
       deliverable: paper
       milestone: Academic/paper-event
-`);
-    const invalid = validateResearchProjectTaskRegister(`list_id: list-1
+`),
+      ),
+    );
+    const invalid = validateResearchProjectTaskRegister(
+      JSON.stringify(
+        parse(`list_id: list-1
 tasks:
   - title: Check a finite example
     do_date: 2026-09-07T09:00
@@ -327,7 +344,9 @@ tasks:
       claim: 7
       meeting: meeting one
       invented: value
-`);
+`),
+      ),
+    );
 
     assert.equal(valid.status, "pass");
     assert.equal(invalid.status, "fail");
@@ -347,7 +366,8 @@ tasks:
 
   it("resolves Research-task provenance against registered control identities", () => {
     const controls = {
-      sourceRegister: `sources:
+      sourceRegister: JSON.stringify(
+        parse(`sources:
   - id: source-1
     title: Source
     authority: primary
@@ -357,20 +377,23 @@ tasks:
     citation_key: SourceOne
     status: reading
     evidence: Publisher record.
-`,
+`),
+      ),
       claims: `# Claims
 
 ## claim-1 — First claim
 
 - Status: candidate
 `,
-      deliverableRegister: `deliverables:
+      deliverableRegister: JSON.stringify(
+        parse(`deliverables:
   - key: paper
     folder: 30 Deliverables/30 Paper
     status: working
     authority: source-1
     milestone: Academic/paper-event
-`,
+`),
+      ),
       inventory: {
         projectKey: "example-project",
         entries: [
@@ -381,7 +404,8 @@ tasks:
         ],
       },
     };
-    const taskRegister = `list_id: list-1
+    const taskRegister = JSON.stringify(
+      parse(`list_id: list-1
 tasks:
   - task_id: task-1
     title: Check a finite example
@@ -392,17 +416,18 @@ tasks:
       meeting: 20 Supervisor Meetings/2026-09-01 Scope/Meeting.md
       deliverable: paper
       milestone: Academic/paper-event
-`;
+`),
+    );
     const valid = validateResearchProjectTaskProvenance({
       taskRegister,
       ...controls,
     });
     const invalid = validateResearchProjectTaskProvenance({
       taskRegister: taskRegister
-        .replace("source: source-1", "source: absent-source")
-        .replace("claim: claim-1", "claim: absent-claim")
+        .replace('"source":"source-1"', '"source":"absent-source"')
+        .replace('"claim":"claim-1"', '"claim":"absent-claim"')
         .replace("2026-09-01 Scope/Meeting.md", "2026-09-02 Missing/Meeting.md")
-        .replace("deliverable: paper", "deliverable: poster")
+        .replace('"deliverable":"paper"', '"deliverable":"poster"')
         .replace("Academic/paper-event", "paper-window"),
       ...controls,
     });
@@ -534,7 +559,8 @@ status: confirmed
   });
 
   it("validates typed meeting-centred Research-map rows", () => {
-    const sourceRegister = `sources:
+    const sourceRegister = JSON.stringify(
+      parse(`sources:
   - id: source-1
     title: Registered source
     authority: primary
@@ -544,7 +570,8 @@ status: confirmed
     citation_key: SourceOne
     status: reading
     evidence: Publisher record.
-`;
+`),
+    );
     const questions = `# Questions
 
 ## question-1 — First question
@@ -581,7 +608,8 @@ status: confirmed
       ],
     };
     const valid = validateResearchProjectMap({
-      source: `threads:
+      source: JSON.stringify(
+        parse(`threads:
   - key: thread-1
     order: 1
     title: First question
@@ -599,13 +627,15 @@ status: confirmed
     promoted:
       concepts: [70 Research/10 Concepts/thread-1/thread-1.tex]
       research_notes: [70 Research/20 Research Notes/thread-1/thread-1.tex]
-`,
+`),
+      ),
       sourceRegister,
       questions,
       inventory,
     });
     const invalid = validateResearchProjectMap({
-      source: `threads:
+      source: JSON.stringify(
+        parse(`threads:
   - key: thread-1
     order: 0
     title: First question
@@ -615,7 +645,8 @@ status: confirmed
     meeting_work: []
     promoted: []
     proof: done
-`,
+`),
+      ),
       sourceRegister,
       questions,
       inventory,
@@ -634,7 +665,8 @@ status: confirmed
 
   it("rejects absent Research-map identities and typed paths", () => {
     const result = validateResearchProjectMap({
-      source: `threads:
+      source: JSON.stringify(
+        parse(`threads:
   - key: thread-1
     order: 1
     title: First question
@@ -650,8 +682,9 @@ status: confirmed
     promoted:
       concepts: [70 Research/10 Concepts/other-thread/missing.tex]
       research_notes: []
-`,
-      sourceRegister: "sources: []\n",
+`),
+      ),
+      sourceRegister: '{"sources": []}\n',
       questions: `# Questions
 
 ## question-1 — First question
@@ -669,31 +702,37 @@ status: confirmed
 
   it("keeps URECA-derived Deliverable folders distinct from generic folders", () => {
     const ureca = validateResearchProjectDeliverableRegister(
-      `deliverables:
+      JSON.stringify(
+        parse(`deliverables:
   - key: paper
     folder: 30 Deliverables/30 Paper
     status: not-started
     authority: source-1
     milestone: Academic/paper-event
-`,
+`),
+      ),
       "ureca",
     );
     const wrongUreca = validateResearchProjectDeliverableRegister(
-      `deliverables:
+      JSON.stringify(
+        parse(`deliverables:
   - key: notes
     folder: 30 Deliverables/10 Working Notes
     status: working
     authority: source-1
-`,
+`),
+      ),
       "ureca",
     );
     const generic = validateResearchProjectDeliverableRegister(
-      `deliverables:
+      JSON.stringify(
+        parse(`deliverables:
   - key: notes
     folder: 30 Deliverables/10 Working Notes
     status: working
     authority: source-1
-`,
+`),
+      ),
       "generic",
     );
 
@@ -706,17 +745,17 @@ status: confirmed
 
   it("accepts every empty seeded register", () => {
     assert.equal(
-      validateResearchProjectSourceRegister("sources: []\n").status,
+      validateResearchProjectSourceRegister('{"sources": []}\n').status,
       "pass",
     );
     assert.equal(
-      validateResearchProjectTaskRegister("tasks: []\n").status,
+      validateResearchProjectTaskRegister('{"tasks": []}\n').status,
       "pass",
     );
     assert.equal(
       validateResearchProjectMap({
-        source: "threads: []\n",
-        sourceRegister: "sources: []\n",
+        source: '{"threads": []}\n',
+        sourceRegister: '{"sources": []}\n',
         questions: "# Questions\n",
         inventory: { projectKey: "example-project", entries: [] },
       }).status,
@@ -724,7 +763,7 @@ status: confirmed
     );
     assert.equal(
       validateResearchProjectDeliverableRegister(
-        "deliverables: []\n",
+        '{"deliverables": []}\n',
         "generic",
       ).status,
       "pass",

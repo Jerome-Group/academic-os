@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, basename } from "node:path";
 import { sha256 } from "../../src/checksum.js";
 import type { AcademicConfig } from "../../src/config/index.js";
 
@@ -9,6 +9,13 @@ export type Course = {
   courseId: string;
   destination: string;
   enabled?: boolean;
+  module?: string;
+  items?: {
+    id: string;
+    path: string;
+    body: string;
+    kind?: "attachment" | "announcement" | "page";
+  }[];
 };
 type Result = "complete" | "refused" | "failed" | "partial" | "running";
 export const attachment = "Example/Slides.pdf";
@@ -20,13 +27,34 @@ export async function publishFixture(
   results: Result[] = [],
   now = new Date(),
 ) {
+  const inventory = courses.map(
+    ({ key, courseId, destination, enabled, module }) => ({
+      key,
+      courseId,
+      destination,
+      enabled: enabled !== false,
+      module: module ?? "Y2S1/MH2100",
+    }),
+  );
+  const libraryRoot = join(config.stateRoot, "library");
+  await mkdir(libraryRoot, { recursive: true });
   const options = {
+    libraryRoot,
+    bindings: Object.fromEntries(
+      inventory.map((c) => [
+        c.courseId,
+        { module: c.module, role: basename(c.destination) },
+      ]),
+    ),
     coursesPath: join(config.stateRoot, "courses.json"),
     schedulePath: join(config.stateRoot, "latest.json"),
   };
   config.ntulearn = options;
   await writeFile(configPath, JSON.stringify(config));
-  await writeFile(options.coursesPath, JSON.stringify({ courses }));
+  await writeFile(
+    options.coursesPath,
+    JSON.stringify({ courses: inventory, libraryRoot }),
+  );
   const stamp = now.toISOString();
   const attempt = {
     schemaVersion: 2,
@@ -55,18 +83,17 @@ export async function publishFixture(
         : "excluded",
     });
     if (!enabled) continue;
-    const contents = "example slides";
-    const digest = sha256(contents);
-    const entries = [
-      {
-        kind: "attachment",
-        sourceIdentity: sha256("lecture-one"),
-        sha256: digest,
-        version: digest,
-        bytes: Buffer.byteLength(contents),
-        relativePath: attachment,
-      },
+    const material = course.items ?? [
+      { id: "lecture-one", path: attachment, body: "example slides" },
     ];
+    const entries = material.map(({ id, path, kind, body }) => ({
+      kind: kind ?? "attachment",
+      sourceIdentity: sha256(id),
+      sha256: sha256(body),
+      version: sha256(body),
+      bytes: Buffer.byteLength(body),
+      relativePath: path,
+    }));
     const manifest = `${JSON.stringify({
       schemaVersion: 1,
       siteId,
@@ -75,7 +102,10 @@ export async function publishFixture(
     })}\n`;
     const accepted = status === "complete" || status === "partial";
     if (accepted) {
-      await writeFile(join(destination, attachment), contents);
+      for (const { path, body } of material) {
+        await mkdir(join(destination, dirname(path)), { recursive: true });
+        await writeFile(join(destination, path), body);
+      }
       await writeFile(
         join(destination, "Course.md"),
         `- Source: https://ntulearn.ntu.edu.sg/ultra/courses/${courseId}/outline\n`,
@@ -95,9 +125,13 @@ export async function publishFixture(
             : new Date(now.getTime() - 86400000).toISOString(),
         counts: {
           downloaded: 0,
-          skipped: accepted ? 1 : 0,
+          skipped: accepted
+            ? entries.filter((e) => e.kind === "attachment").length
+            : 0,
           uncopied: 0,
-          markdown: 0,
+          markdown: accepted
+            ? entries.filter((e) => e.kind !== "attachment").length
+            : 0,
           failures: 0,
         },
         unread: status === "partial" ? ["announcements"] : [],

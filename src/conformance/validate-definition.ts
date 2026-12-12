@@ -5,9 +5,6 @@ import { writtenControlPaths } from "./control-paths.js";
 import {
   contextualAssessments,
   contextualWorkspaces,
-  type DeclaredImporterSource,
-  declaredImporterRoots,
-  declaredImporterSources,
   readDefinitionIdentity,
   type ValidatedDefinition,
   validateDefinitionShape,
@@ -16,7 +13,7 @@ import type { Finding } from "./types.js";
 import { isRecord, nonEmptyString } from "./value-shape.js";
 
 const definitionPath = writtenControlPaths.definition;
-export const supportedContractVersion = 9 as const;
+export const supportedContractVersion = 10 as const;
 export function isCompatibleContractVersion(
   version: unknown,
   requestedVersion: number = supportedContractVersion,
@@ -24,15 +21,11 @@ export function isCompatibleContractVersion(
   return version === requestedVersion;
 }
 
-export type {
-  DeclaredImporterSource,
-  ValidatedDefinition,
-} from "./definition-shape.js";
+export type { ValidatedDefinition } from "./definition-shape.js";
 
 export interface DefinitionValidation {
   findings: Finding[];
   definition?: ValidatedDefinition;
-  importerRoots: string[];
 }
 
 export function readDefinitionContractVersion(
@@ -50,29 +43,6 @@ export function readDefinitionContractVersion(
     : "unavailable";
 }
 
-// The importer roots a module declares, for a caller that needs where the mirrors are rather than
-// whether the Definition is conformant. An unreadable Definition still yields the root every module
-// has, so a mirror is never missed because its declaration is malformed.
-export function readDefinitionImporterRoots(
-  source: string | undefined,
-): string[] {
-  if (source === undefined) return declaredImporterRoots(undefined);
-  const parsed = parseDefinitionSource(source);
-  return declaredImporterRoots(
-    isRecord(parsed.value) ? parsed.value.sources : undefined,
-  );
-}
-
-export function readDefinitionImporterSources(
-  source: string | undefined,
-): DeclaredImporterSource[] {
-  if (source === undefined) return declaredImporterSources(undefined);
-  const parsed = parseDefinitionSource(source);
-  return declaredImporterSources(
-    isRecord(parsed.value) ? parsed.value.sources : undefined,
-  );
-}
-
 export function validateDefinition(
   source: string | undefined,
   expectedCode: string,
@@ -86,7 +56,6 @@ export function validateDefinition(
           `No readable control exists at ${definitionPath}.`,
         ]),
       ],
-      importerRoots: declaredImporterRoots(undefined),
     };
   }
 
@@ -96,7 +65,6 @@ export function validateDefinition(
       findings: [
         failedControl("MF-DEFINITION-001", definitionPath, parsed.errors),
       ],
-      importerRoots: declaredImporterRoots(undefined),
     };
   }
 
@@ -108,12 +76,10 @@ export function validateDefinition(
           "The JSON root is not an object.",
         ]),
       ],
-      importerRoots: declaredImporterRoots(undefined),
     };
   }
 
   const findings: Finding[] = [];
-  const importerRoots = declaredImporterRoots(value.sources);
   const versionProblems = validateVersions(value, expectedContractVersion);
   findings.push(
     versionProblems.length === 0
@@ -121,13 +87,13 @@ export function validateDefinition(
           "MF-DEFINITION-001",
           definitionPath,
           "pass",
-          `schema_version is 2 and contract_version is the requested version ${expectedContractVersion}.`,
+          `schema_version is 3 and contract_version is the requested version ${expectedContractVersion}.`,
           "The Definition uses supported schema and contract versions.",
         )
       : failedControl("MF-DEFINITION-001", definitionPath, versionProblems),
   );
   if (versionProblems.length > 0) {
-    return { findings, importerRoots };
+    return { findings };
   }
 
   const identity = readDefinitionIdentity(value);
@@ -138,7 +104,7 @@ export function validateDefinition(
           "MF-DEFINITION-001",
           definitionPath,
           "pass",
-          "Identity, offering, structure, importer roots, evidence, and exceptions match schema version 2.",
+          "Identity, offering, structure, evidence, and exceptions match schema version 3.",
           "The Definition contains the required machine-readable fields.",
         )
       : failedControl("MF-DEFINITION-001", definitionPath, shapeProblems),
@@ -184,7 +150,7 @@ export function validateDefinition(
           "MF-DEFINITION-002",
           definitionPath,
           "pass",
-          "Every enabled contextual category and importer root cites declared evidence; no structure is ambiguous.",
+          "Every enabled contextual category cites declared evidence; no structure is ambiguous.",
           "Context-derived structure has sufficient evidence.",
         )
       : controlFinding(
@@ -198,7 +164,6 @@ export function validateDefinition(
 
   return {
     findings,
-    importerRoots,
     ...(identity === undefined ? {} : { definition: identity }),
   };
 }
@@ -208,9 +173,9 @@ function validateVersions(
   expectedContractVersion: number,
 ): string[] {
   const problems: string[] = [];
-  if (value.schema_version !== 2) {
+  if (value.schema_version !== 3) {
     problems.push(
-      `Unsupported schema_version ${renderValue(value.schema_version)}; supported version is 2.`,
+      `Unsupported schema_version ${renderValue(value.schema_version)}; supported version is 3.`,
     );
   }
   if (
@@ -275,18 +240,6 @@ function validateContextEvidence(value: Record<string, unknown>): string[] {
         `structure.resource_categories[${index}]`,
         evidence,
         problems,
-      );
-    }
-  }
-  const sources = isRecord(value.sources) ? value.sources : {};
-  if (Array.isArray(sources.ntulearn)) {
-    for (const [index, root] of sources.ntulearn.entries()) {
-      validateEvidenceReferences(
-        root,
-        `sources.ntulearn[${index}]`,
-        evidence,
-        problems,
-        true,
       );
     }
   }

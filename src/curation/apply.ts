@@ -1,64 +1,43 @@
-import { resolveConfiguredAuditTarget } from "../cohort/plan-cohort-audit.js";
-import { resolveTarget } from "../mounted/resolve-target.js";
-import { moduleDecisions } from "../conformance/validate-curation-register.js";
-import { optionalLstat } from "../mounted/seed-file.js";
-import {
-  stageExclusive,
-  appendIfUnchanged,
-  withPublisher,
-  finishPrior,
-} from "./publication.js";
 import { constants } from "node:fs";
-import { open } from "node:fs/promises";
-import { dirname, extname, join, relative } from "node:path";
+import { lstat, open, realpath, unlink } from "node:fs/promises";
+import { basename, dirname, extname, join, relative } from "node:path";
 import { z } from "zod";
-import { resolveStateRoot, type AcademicConfig } from "../config/index.js";
+import { sha256 } from "../checksum.js";
 import { writtenControlPaths as paths } from "../conformance/control-paths.js";
+import { moduleDecisions } from "../conformance/validate-curation-register.js";
+import { verifyBytes, type VerifiedSite } from "../imports/observe.js";
 import {
-  observeImports,
-  verifyBytes,
-  type VerifiedSite,
-} from "../imports/observe.js";
-import { decode, editionKey, type Edition } from "../imports/records.js";
-import type { Route } from "../imports/targets.js";
+  decode,
+  edition as editionSchema,
+  editionKey,
+  type Edition,
+} from "../imports/records.js";
+import { reason, type Route } from "../imports/targets.js";
 import {
-  readNoFollow,
   readSafeFile,
+  readNoFollow,
   resolveSafeFile,
 } from "../mounted/read-safe-file.js";
-import { withMorningIndex } from "../routine/morning-index.js";
-import { checkDestination, components } from "./records.js";
-import { reviewSites } from "./review.js";
-
-const decision = z
-  .strictObject({
-    target: z.string().min(1),
-    edition: z.string().regex(/^[0-9a-f]{64}$/u),
-    evidence: z.string().trim().min(1).max(1024),
-    decision: z.enum(["source-only", "curated"]),
-    destination: z.string().min(1).max(2048).optional(),
-  })
-  .refine((d) => (d.decision === "curated") === (d.destination !== undefined));
-type Decision = z.infer<typeof decision>;
-
-function selection(verified: VerifiedSite[], input: Decision) {
-  for (const { route, entries, attemptId } of verified) {
-    if (route.target !== input.target || route.kind !== "module") continue;
-    const entry = entries.find(
-      (e) => editionKey(route.course.siteId, e) === input.edition,
-    );
-    if (entry) return { route, entry, attemptId };
-  }
-  throw new Error(
-    "No current verified Module edition matches this decision. Run imports curate again.",
-  );
-}
+import { optionalLstat } from "../mounted/seed-file.js";
+import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
+import { stageExclusive, replaceText } from "./publication.js";
+import {
+  checkDestination,
+  components,
+  record,
+  type Resolution,
+} from "./records.js";
+import { relate, studyMap } from "./relationships.js";
+import { linkedPage } from "./page.js";
+import { review } from "./review.js";
+import { publishCoursePage } from "./collection.js";
 
 async function ensureCopy(
   binary: string,
   route: Route,
   entry: Edition,
   destination: string,
+  page?: string,
 ) {
   const { root } = route;
   const target = join(root, destination);
@@ -93,6 +72,7 @@ async function ensureCopy(
     binary,
     target,
     async (file) => {
+      if (page !== undefined) return file.writeFile(page, "utf8");
       const original = await open(
         source,
         constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -114,133 +94,458 @@ async function ensureCopy(
   );
 }
 
-export async function curate(
-  config: AcademicConfig,
-  now: Date,
-  apply?: string,
+export async function checkCopy(
+  root: string,
+  path: string,
+  entry: Edition,
+  index: MorningIndex,
 ) {
-  if (!apply) {
-    const { report, verified } = await observeImports(config, now);
-    const { sites, gaps } = await reviewSites(verified);
-    return { sites, gaps: [...report.gaps, ...gaps] };
-  }
-  const input = decode(
-    await readNoFollow(apply, 16384),
-    decision,
-    "edition decision",
-  );
-  return withMorningIndex(
-    await resolveStateRoot(config),
-    now,
-    false,
-    async (index, directory) => {
-      const current = async () =>
-        selection(
-          (await observeImports(config, now, { index, compare: false }))
-            .verified,
-          input,
-        );
-      const [semester, code, extra] = input.target.split("/");
-      if (!semester || !code || extra !== undefined)
-        throw new Error("Expected a configured Module target.");
-      const { moduleRoot: root } = await resolveTarget(
-        resolveConfiguredAuditTarget(config, semester, code),
-      );
-      const register = await resolveSafeFile(
+  components(path);
+  await index.observe(
+    `copy/3/${root}/${path}`,
+    async () =>
+      JSON.stringify([
+        entry.sha256,
+        entry.bytes,
+        await fileStamp(root, path, true),
+      ]),
+    async () => {
+      await verifyBytes(
         root,
-        paths.curationRegister.split("/"),
-        "Curation Register",
+        { ...entry, relativePath: path },
+        "academic-copy",
       );
-      const before = await readNoFollow(register);
-      const prior = moduleDecisions(before).find(
-        (d) => d.key === input.edition,
-      );
-      const { destination } = input;
-      if (prior) {
-        if (prior.destination !== destination || !prior.digest)
-          throw new Error("This edition already has a different decision.");
-        if (destination)
-          await verifyBytes(
-            root,
-            { relativePath: destination, sha256: prior.digest, bytes: null },
-            "academic-copy",
-          );
-        // The importer may already have moved on. Clearing a proven capture
-        // does not publish anything or authorize another placement.
-        if (!(await finishPrior(register, before, input))) await current();
-        return { outcome: "unchanged", edition: input.edition, gaps: [] };
-      }
-      const { route, entry, attemptId } = await current();
-      if (route.root !== root)
-        throw new Error("Module root changed before placement.");
-      const { course } = route;
-      const definition = () =>
-        readSafeFile(root, paths.definition.split("/"), "Module Definition");
-      const approved = await definition();
-      await verifyBytes(course.destination, entry);
-      if (destination) {
-        if (
-          entry.kind !== "attachment" ||
-          extname(entry.relativePath).toLowerCase() !== extname(destination)
-        )
-          throw new Error(
-            "Only an attachment with a matching extension can be placed.",
-          );
-        checkDestination(destination, code, approved);
-      }
-      const confirm = async () => {
-        const next = await current();
-        if (
-          (await definition()) !== approved ||
-          next.route.root !== root ||
-          next.attemptId !== attemptId ||
-          next.route.destination !== route.destination ||
-          next.entry.relativePath !== entry.relativePath ||
-          (await resolveSafeFile(
-            root,
-            components(paths.curationRegister),
-            "Curation Register",
-          )) !== register
-        )
-          throw new Error(
-            "Import changed before recording. Inspect any placed copy and retry.",
-          );
-        if (destination)
-          await verifyBytes(
-            root,
-            { ...entry, relativePath: destination },
-            "academic-copy",
-          );
-      };
-      await withPublisher(directory, (binary) =>
-        appendIfUnchanged(
-          binary,
-          register,
-          before,
-          JSON.stringify({
-            schema_version: 3,
-            source_id: `ntulearn:edition:${input.edition}`,
-            site_id: course.siteId,
-            source_identity: entry.sourceIdentity,
-            version: entry.version,
-            attempt_id: attemptId,
-            integration: "ntulearn",
-            role: entry.kind,
-            source_path: entry.relativePath,
-            checksum: `sha256:${entry.sha256}`,
-            decision: input.decision,
-            destination,
-            evidence: input.evidence,
-            timestamp: now.toISOString(),
-          }),
-          async () => {
-            if (destination)
-              await ensureCopy(binary, route, entry, destination);
-          },
-          confirm,
-        ),
-      );
-      return { outcome: "recorded", edition: input.edition, gaps: [] };
+      return { digest: entry.sha256, value: null };
     },
   );
+}
+
+const controls = (root: string, path: string) =>
+  readSafeFile(root, path.split("/"), path);
+const change = z.strictObject({ before: z.string(), after: z.string() });
+const pending = z.strictObject({
+  site: z.string(),
+  root: z.string(),
+  definition: z.string(),
+  copies: z.array(
+    z.strictObject({
+      source: z.string(),
+      destination: z.string(),
+      page: z.string().optional(),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/u),
+      bytes: z.int().nonnegative(),
+    }),
+  ),
+  map: change,
+  register: change,
+});
+type Publication = z.infer<typeof pending>;
+
+async function publish(
+  binary: string,
+  path: string,
+  route: Route,
+  plan: Publication,
+) {
+  const { root, course } = route;
+  const definition = await controls(root, paths.definition);
+  if (
+    plan.site !== course.siteId ||
+    plan.root !== root ||
+    sha256(definition) !== plan.definition
+  )
+    throw new Error(
+      "Filing target changed. Reconcile the pending decision before continuing.",
+    );
+  const rows = moduleDecisions(plan.register.after);
+  studyMap(plan.map.after);
+  for (const [file, { before, after }] of [
+    [paths.sourceMap, plan.map],
+    [paths.curationRegister, plan.register],
+  ] as const) {
+    const current = await controls(root, file);
+    if (current !== before && current !== after)
+      throw new Error(
+        `${file} was edited during filing. Preserve the edit and reconcile ${path}.`,
+      );
+  }
+  for (const copy of plan.copies) {
+    checkDestination(copy.destination, basename(root), definition);
+    components(copy.source);
+    const row = [...rows.values()].find(
+      (row) =>
+        row.siteId === course.siteId &&
+        row.placement?.destination === copy.destination &&
+        (row.pageSha256 ?? row.sha256) === copy.sha256,
+    );
+    if (
+      !row ||
+      (row.kind !== "attachment") !== (copy.page !== undefined) ||
+      extname(copy.source).toLowerCase() !== extname(copy.destination)
+    )
+      throw new Error("Pending copy does not match the recorded material.");
+    if (copy.page !== undefined && sha256(copy.page) !== row.pageSha256)
+      throw new Error("Check the pending page digest before resuming.");
+    await ensureCopy(
+      binary,
+      route,
+      {
+        ...row,
+        sha256: copy.sha256,
+        relativePath: copy.source,
+        bytes: copy.bytes,
+      },
+      copy.destination,
+      copy.page,
+    );
+  }
+  await route.confirm();
+  for (const [file, { before, after }] of [
+    [paths.sourceMap, plan.map],
+    [paths.curationRegister, plan.register],
+  ] as const) {
+    if (before !== after)
+      await replaceText(binary, join(root, file), before, after);
+    if ((await controls(root, file)) !== after)
+      throw new Error(`Check changed ${file} before retrying.`);
+  }
+  await unlink(path);
+}
+
+async function archivedAttachment(route: Route, choice: Resolution) {
+  const ref = choice.archive;
+  if (!ref || route.course.siteId !== ref.siteId)
+    throw new Error("Check the retained site and receipt.");
+  const raw = await readNoFollow(
+    await resolveSafeFile(
+      route.course.destination,
+      ["Source editions", ref.sourceIdentity, `${ref.receipt}.json`],
+      "Retained attachment receipt",
+    ),
+    65536,
+  );
+  const journal = decode(
+    raw,
+    z.object({
+      schemaVersion: z.literal(2),
+      kind: z.literal("attachment"),
+      sourceIdentity: z.literal(ref.sourceIdentity),
+      sha256: z.string(),
+      relativePath: z.string(),
+      bytes: z.number(),
+      version: z.string().nullable(),
+    }),
+    "retained attachment receipt",
+  );
+  const { sourceIdentity, sha256: digest, relativePath, bytes, kind } = journal;
+  const row = editionSchema.parse({
+    kind,
+    sourceIdentity,
+    relativePath,
+    bytes,
+    sha256: digest,
+    version: journal.version ?? digest,
+  });
+  if (
+    sha256(raw) !== ref.receipt ||
+    editionKey(ref.siteId, row) !== choice.edition
+  )
+    throw new Error(
+      "Retained receipt and decision disagree. Check both digests.",
+    );
+  return row;
+}
+
+export async function reconcile(
+  site: VerifiedSite,
+  index: MorningIndex,
+  directory: string,
+  binary: string,
+  now: Date,
+  preview: boolean,
+  overrides: Map<string, Resolution>,
+  executable?: string,
+  weeks: readonly string[] = [],
+) {
+  const { route, attemptId } = site;
+  const { root, course } = route;
+  const pendingPath = join(directory, `${course.siteId}.pending.json`);
+  const resumed = !!(await optionalLstat(pendingPath));
+  if (resumed) {
+    if (preview)
+      throw new Error("Interrupted filing. Run without --preview to resume.");
+    await publish(
+      binary,
+      pendingPath,
+      route,
+      decode(
+        await readNoFollow(pendingPath, 64 * 1024 * 1024),
+        pending,
+        "pending filing",
+      ),
+    );
+  }
+  const definition = await controls(root, paths.definition);
+  const before = await controls(root, paths.curationRegister);
+  const prior = moduleDecisions(before);
+  const original = await controls(root, paths.sourceMap);
+  const map = studyMap(original);
+  const normalized = JSON.stringify(map);
+  const entries = [...site.entries];
+  const listed = new Set(entries.map((e) => editionKey(course.siteId, e)));
+  const archives = new Map<string, Resolution>();
+  for (const row of [...prior.values(), ...overrides.values()]) {
+    if (row.archive?.siteId === course.siteId && !listed.has(row.edition))
+      archives.set(row.edition, row);
+  }
+  const {
+    choices,
+    pending: issues,
+    runs,
+  } = await review(
+    site,
+    map,
+    definition,
+    prior,
+    overrides,
+    directory,
+    executable,
+  );
+  for (const row of archives.values()) {
+    try {
+      const entry = await archivedAttachment(route, row);
+      if (!prior.has(row.edition)) await verifyBytes(course.destination, entry);
+      entries.push(entry);
+      choices.set(row.edition, row);
+    } catch (error) {
+      issues.push({
+        edition: row.edition,
+        path: "Retained attachment",
+        reason: reason(error),
+      });
+    }
+  }
+  const surviving = new Set<string>();
+  for (const row of prior.values()) {
+    if (
+      row.siteId !== course.siteId ||
+      !row.placement ||
+      listed.has(row.edition) ||
+      archives.has(row.edition)
+    )
+      continue;
+    const { destination } = row.placement;
+    try {
+      const local = await optionalLstat(join(root, destination));
+      if (local) {
+        surviving.add(row.edition);
+        entries.push({ ...row, bytes: local.size });
+      } else {
+        const source = await resolveSafeFile(
+          course.destination,
+          row.relativePath.split("/"),
+          "Earlier source",
+        );
+        const entry = { ...row, bytes: (await lstat(source)).size };
+        await verifyBytes(course.destination, entry);
+        entries.push(entry);
+      }
+      choices.set(row.edition, row);
+    } catch {
+      issues.push({
+        edition: row.edition,
+        path: destination,
+        reason: `Restore the earlier edition from private storage. Missing or changed original ${row.relativePath} (SHA-256 ${row.sha256}).`,
+      });
+    }
+  }
+  const copies: Publication["copies"] = [];
+  const appended: string[] = [];
+  const notices: {
+    edition: string;
+    path: string;
+    summary: string;
+    active: boolean;
+  }[] = [];
+  const files: string[] = [];
+  const claimed = new Map<string, string>();
+  const proposals: Resolution[] = [];
+  const images = new Map<string, string>();
+  for (const entry of entries.toSorted(
+    (a, b) => Number(a.kind !== "attachment") - Number(b.kind !== "attachment"),
+  )) {
+    const edition = editionKey(course.siteId, entry);
+    const choice = choices.get(edition);
+    if (!choice) continue;
+    try {
+      const { decision, placement, evidence } = choice;
+      const previous = prior.get(edition);
+      const kept = surviving.has(edition);
+      const page =
+        !kept && entry.kind !== "attachment" && placement
+          ? await linkedPage(
+              course.destination,
+              entry,
+              placement.destination,
+              images,
+            )
+          : undefined;
+      const output = page
+        ? { ...entry, sha256: page.digest, bytes: page.size }
+        : kept && previous?.pageSha256
+          ? { ...entry, sha256: previous.pageSha256 }
+          : entry;
+      if (previous?.pageSha256 && previous.pageSha256 !== output.sha256)
+        throw new Error(
+          "The page's local figure paths changed. Check the current page before relinking it.",
+        );
+      const row = previous?.placement
+        ? previous
+        : record.parse({
+            schema_version: 4,
+            pageSha256: page?.digest,
+            siteId: course.siteId,
+            attempt: listed.has(edition) ? attemptId : null,
+            archive: listed.has(edition) ? undefined : choice.archive,
+            sourceIdentity: entry.sourceIdentity,
+            version: entry.version,
+            kind: entry.kind,
+            relativePath: entry.relativePath,
+            sha256: entry.sha256,
+            timestamp: now.toISOString(),
+            edition,
+            decision,
+            placement,
+            evidence,
+          });
+      if (placement) {
+        const { destination } = placement;
+        checkDestination(destination, basename(root), definition);
+        const parent = dirname(join(root, destination));
+        if (
+          (await realpath(parent)) !== parent ||
+          !(await lstat(parent)).isDirectory()
+        )
+          throw new Error(
+            "Verify the ordinary academic destination directory.",
+          );
+        if (extname(entry.relativePath).toLowerCase() !== extname(destination))
+          throw new Error("Attachment extension mismatch.");
+        const key = destination.normalize("NFKC").toLowerCase();
+        const occupied = claimed.get(key);
+        if (occupied && occupied !== output.sha256)
+          throw new Error(
+            "Two releases need distinct names. Confirm the edition label.",
+          );
+        const exists = !!(await optionalLstat(join(root, destination)));
+        if (kept && !exists)
+          throw new Error("Copy moved during verification. Retry filing.");
+        if (exists)
+          await checkCopy(root, destination, output, index).catch(() => {
+            throw new Error(
+              `${destination} has different bytes or a local edit. Keep it and check the edition.`,
+            );
+          });
+        relate(map, placement);
+        if (!exists && !occupied)
+          copies.push({
+            destination,
+            source: entry.relativePath,
+            sha256: output.sha256,
+            bytes: output.bytes,
+            page: page?.text,
+          });
+        claimed.set(key, output.sha256);
+        if (entry.kind === "attachment")
+          images.set(entry.relativePath, destination);
+        files.push(destination);
+      }
+      if (
+        !prior.has(edition) ||
+        (prior.get(edition)?.placement === undefined && placement)
+      ) {
+        appended.push(JSON.stringify(row));
+        proposals.push(choice);
+        if (decision === "notice")
+          notices.push({
+            edition,
+            path: entry.relativePath,
+            summary: evidence,
+            active: route.active,
+          });
+      }
+    } catch (error) {
+      issues.push({ edition, path: entry.relativePath, reason: reason(error) });
+    }
+  }
+  const changedMap = normalized !== JSON.stringify(map);
+  const changed = copies.length > 0 || appended.length > 0 || changedMap;
+  if (changed) {
+    const plan = {
+      site: course.siteId,
+      root,
+      definition: sha256(definition),
+      copies,
+      map: {
+        before: original,
+        after: changedMap ? `${JSON.stringify(map, null, 2)}\n` : original,
+      },
+      register: {
+        before,
+        after: appended.length
+          ? before +
+            (before && !before.endsWith("\n") ? "\n" : "") +
+            appended.join("\n") +
+            "\n"
+          : before,
+      },
+    };
+    moduleDecisions(plan.register.after);
+    studyMap(plan.map.after);
+    await route.confirm();
+    if (!preview) {
+      const payload = JSON.stringify(plan);
+      await stageExclusive(
+        binary,
+        pendingPath,
+        (file) => file.writeFile(payload),
+        async (temp) => {
+          if ((await readNoFollow(temp)) !== payload)
+            throw new Error("Incomplete filing checkpoint.");
+        },
+      );
+      await publish(binary, pendingPath, route, plan);
+    }
+  }
+  const overview = await publishCoursePage(
+    site,
+    choices,
+    files,
+    weeks,
+    definition,
+    binary,
+    preview,
+  ).catch((error) => {
+    issues.push({
+      edition: course.siteId,
+      path: "NTULearn overview",
+      reason: reason(error),
+    });
+  });
+  return {
+    key: course.key,
+    target: route.target,
+    overview,
+    retained: [...archives.keys()].filter((id) => choices.has(id)),
+    resumed,
+    changed: changed || overview?.changed === true,
+    changedMap,
+    recorded: appended.length,
+    placed: copies.map((c) => c.destination),
+    files,
+    notices,
+    issues,
+    runs,
+    ...(preview ? { proposals } : {}),
+  };
 }

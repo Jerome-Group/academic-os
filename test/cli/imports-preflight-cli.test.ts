@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
 import { morningFixture } from "../fixtures/morning.js";
@@ -11,8 +11,8 @@ import {
 } from "../fixtures/imports.js";
 import { runCli } from "../support/run-cli.js";
 
-it("checks active research by project identity alongside an explicitly configured past Module", async (t) => {
-  const { config, configPath, moduleRoot } = await morningFixture(t);
+it("binds manual archives and active research independently and never enrolls archives", async (t) => {
+  const { config, configPath } = await morningFixture(t);
   assert.ok(config.semesters.Y2S1);
   config.semesters.Y2S1.status = "past";
   config.activeSemester = "Y2S2";
@@ -21,70 +21,62 @@ it("checks active research by project identity alongside an explicitly configure
     status: "active",
     modules: [],
   };
-  const { project, path, bytes } = await researchFixture(config);
-  const { coursesPath } = await publishFixture(config, configPath, [
-    { key: "a", courseId: "one", destination: join(moduleRoot, "NTULearn") },
-    { key: "b", courseId: "_123_1", destination: join(project, "NTULearn") },
+  const { path, bytes } = await researchFixture(config);
+  const root = join(config.stateRoot, "library");
+  await publishFixture(config, configPath, [
+    { key: "a", courseId: "one", destination: join(root, "a") },
     {
-      key: "c",
-      courseId: "off",
-      destination: join(config.driveMount, "future/NTULearn"),
-      enabled: false,
+      key: "b",
+      courseId: "_123_1",
+      destination: join(root, "b"),
+      module: "Research/Example",
     },
   ]);
+  const run = (mode = "preflight") =>
+    runCli("imports", mode, "--config", configPath, "--json");
+  assert.match((await run()).stdout, /archived target/iu);
+  delete config.ntulearn?.schedulePath;
+  await writeFile(configPath, JSON.stringify(config));
   for (const mode of ["preflight", "status"]) {
-    const result = await runCli(
-      "imports",
-      mode,
-      "--config",
-      configPath,
-      "--json",
-    );
+    const result = await run(mode);
     assert.equal(result.exitCode, 0, result.stdout + result.stderr);
-    const rows = JSON.parse(result.stdout).sites;
     assert.deepEqual(
-      rows.map((s: { status: string }) => s.status).sort(),
-      [
-        "excluded",
-        ...Array(2).fill(mode === "preflight" ? "bound" : "current"),
-      ].sort(),
+      JSON.parse(result.stdout).sites.map((r: { status: string }) => r.status),
+      Array(2).fill(mode === "preflight" ? "bound" : "verified"),
     );
   }
-  await changeJson<{ courses: Course[] }>(coursesPath, (d) => {
-    assert.ok(d.courses[1]);
-    d.courses[1].courseId = "_999_1";
-  });
-  const bad = await runCli(
-    "imports",
-    "preflight",
-    "--config",
-    configPath,
-    "--json",
-  );
+  const mismatch = JSON.parse(bytes);
+  mismatch.imports.ntulearn.course_id = "_999_1";
+  await writeFile(path, JSON.stringify(mismatch));
+  const bad = await run();
   assert.notEqual(bad.exitCode, 0);
-  assert.match(bad.stdout, /course ID/u);
-  assert.equal(await readFile(path, "utf8"), bytes);
+  assert.match(bad.stdout, /Research Definition and course ID disagree/u);
+  assert.equal(await readFile(path, "utf8"), JSON.stringify(mismatch));
 });
 
-it("keeps undeclared and unconfigured roots visible and rejects overlapping routes", async (t) => {
-  const { config, configPath, moduleRoot } = await morningFixture(t);
+it("detects replaced site identities and overlapping collections before writing", async (t) => {
+  const { config, configPath } = await morningFixture(t);
   const first = {
     key: "a",
     courseId: "one",
-    destination: join(moduleRoot, "NTULearn Extra"),
+    destination: join(config.stateRoot, "library", "a"),
   };
   const { coursesPath } = await publishFixture(config, configPath, [first]);
   const check = () =>
     runCli("imports", "preflight", "--config", configPath, "--json");
+  assert.equal((await check()).exitCode, 0);
+  await changeJson<{ courses: Course[] }>(coursesPath, (d) => {
+    assert.ok(d.courses[0]);
+    d.courses[0].courseId = "different";
+  });
   const result = await check();
   assert.notEqual(result.exitCode, 0);
   assert.match(result.stdout, /unconfigured/u);
-  assert.match(result.stdout, /undeclared/u);
+  assert.match(result.stdout, /undeclared/iu);
   await changeJson<{ courses: Course[] }>(coursesPath, (d) =>
     d.courses.push({
       ...first,
       key: "b",
-      courseId: "two",
       destination: join(first.destination, "child"),
     }),
   );

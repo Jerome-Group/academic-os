@@ -7,9 +7,8 @@ import {
   findCheatsheetExecutable,
 } from "../cheatsheet/toolchain.js";
 import { parseArgumentTokens } from "../commands/argument-tokens.js";
-import { loadLocalConfig, resolveRoutineConfig } from "../config/index.js";
+import { loadLocalConfig } from "../config/index.js";
 import { OperationalError } from "../mounted/index.js";
-import { inspectRoutineExecutables } from "../routine/index.js";
 import { type Capability, capabilityIndex } from "./catalog.js";
 import {
   type CheckProfile,
@@ -117,15 +116,9 @@ export async function runCapabilitiesCommand(
       },
     };
   } else if (operation === "health") {
-    let configuredExecutables: object | undefined;
     const configPath = values.get("--config");
     if (configPath !== undefined) {
       const config = await loadLocalConfig(configPath);
-      configuredExecutables = {
-        tools: await inspectRoutineExecutables(resolveRoutineConfig(config)),
-        scope:
-          "configured executable filesystem access only; scheduler recovery unverified",
-      };
       if (typeof config.driveMount === "string") {
         excludedLogRoots.push(config.driveMount);
         if (log !== undefined)
@@ -173,19 +166,17 @@ export async function runCapabilitiesCommand(
       schemaVersion: 1,
       outcome: "observed",
       tools,
-      ...(configuredExecutables === undefined ? {} : { configuredExecutables }),
       unverified: [
         "credentials and authorization",
         "live Drive/Tasks/Calendar/MCP status",
         "scheduled host PATH and launchd state",
-        "maintenance recovery",
         "source freshness",
         "mathematical and visual artifact quality",
       ],
       evidenceScope:
         configPath === undefined
           ? "local executable invocation only; no config, credentials or live services read"
-          : "private configuration and configured executable filesystem access; local version invocation; no credentials or live services read",
+          : "private configuration and local executable invocation; no credentials or live services read",
     };
   } else {
     const profile = values.get("--profile") ?? "fast";
@@ -208,15 +199,14 @@ export async function runCapabilitiesCommand(
       coveredChecks:
         profile === "full"
           ? {
-              tests: "rule-coverage:check runs every compiled test",
+              tests: "npm test runs every compiled test",
               privacy: "privacy tests are part of that same test run",
               contract:
                 "coverage asserts behavioral rule evidence from that run",
             }
           : profile === "coverage"
             ? {
-                tests:
-                  "rule-evidence:check runs compiled tests with rule evidence",
+                tests: "rule-coverage:check runs only the recorder suites",
                 contract:
                   "coverage asserts exact Module and Research rule evidence and formal source bindings",
               }

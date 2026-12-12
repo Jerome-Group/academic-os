@@ -2,9 +2,6 @@ import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import { sha256 } from "../checksum.js";
-import { writeFileAtomically } from "../write-file-atomically.js";
-import type { TaskTargetIdentity } from "./types.js";
 export const maximumFileBytes = 64 * 1024 * 1024;
 export async function requireDirectory(path: string): Promise<void> {
   const info = await lstat(path);
@@ -94,28 +91,4 @@ export async function syncDirectory(path: string): Promise<void> {
 
 export function hasCode(error: unknown, code: string): boolean {
   return error instanceof Error && "code" in error && error.code === code;
-}
-
-export async function readPullHint(
-  root: string,
-  target: TaskTargetIdentity,
-  revision: string,
-) {
-  const key = sha256(JSON.stringify([target.kind, target.key]));
-  const path = join(root, `task-pull-${key}.hint`);
-  const previous = await readPrivateFile(path, 128).catch((error: unknown) =>
-    hasCode(error, "ENOENT") ? "" : undefined,
-  );
-  if (previous === undefined) return undefined;
-  const stamp = (id: string, digest: string) =>
-    `${id} ${sha256(JSON.stringify([id, digest, revision]))}`;
-  return {
-    snapshotId: previous.split(" ")[0],
-    matches: (id: string, digest: string) => previous === stamp(id, digest),
-    async remember(id: string, digest: string) {
-      const next = stamp(id, digest);
-      if (next !== previous)
-        await writeFileAtomically(path, next, 0o600).catch(() => undefined);
-    },
-  };
 }

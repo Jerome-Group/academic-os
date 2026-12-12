@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { ResearchProjectControls } from "../conformance/research-project-control-paths.js";
+import {
+  type ResearchProjectControls,
+  researchProjectControlPaths,
+} from "../conformance/research-project-control-paths.js";
 import { isMeetingNotePath } from "../conformance/research-project-controls/meeting-paths.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
 import { OperationalError } from "../operational-error.js";
@@ -16,14 +19,15 @@ export async function readResearchProjectControls(
 ): Promise<ResearchProjectControls> {
   const authority = await readResearchProjectAuthority(projectRoot);
   const entries = await Promise.all(
-    Object.entries(authority.paths).map(async ([name, relativePath]) => {
-      const contents = await readResearchProjectControl(
-        projectRoot,
-        relativePath,
-        authority.kind,
-      );
-      return contents === undefined ? undefined : [name, contents];
-    }),
+    Object.entries(researchProjectControlPaths).map(
+      async ([name, relativePath]) => {
+        const contents =
+          name === "definition"
+            ? authority.definitionSource
+            : await readResearchProjectControl(projectRoot, relativePath);
+        return contents === undefined ? undefined : [name, contents];
+      },
+    ),
   );
   const controls = Object.fromEntries(
     entries.filter((entry) => entry !== undefined),
@@ -48,10 +52,7 @@ export async function readResearchProjectControls(
     ),
   );
   const closing = await readResearchProjectAuthority(projectRoot);
-  if (
-    closing.kind !== authority.kind ||
-    closing.definitionSha256 !== authority.definitionSha256
-  ) {
+  if (closing.definitionSha256 !== authority.definitionSha256) {
     throw new OperationalError(
       "operational-failure",
       "Research Definition authority changed while controls were read.",
@@ -59,7 +60,6 @@ export async function readResearchProjectControls(
   }
   return {
     ...controls,
-    recordFormat: authority.kind,
     meetingNotes: Object.fromEntries(
       Object.entries(meetingNotes).filter(([, body]) => body !== undefined),
     ) as Record<string, string>,

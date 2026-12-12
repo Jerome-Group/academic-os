@@ -18,8 +18,12 @@ export const universalPaths = [
   ["70 Learning", "directory"],
   ["90 Resources", "directory"],
   ["90 Resources/00 Unclassified", "directory"],
+  ["Media Gallery", "directory"],
+  ...Array.from(
+    { length: 13 },
+    (_, index) => [`Media Gallery/Week ${index + 1}`, "directory"] as const,
+  ),
   [".scratch", "directory"],
-  ["NTULearn", "directory"],
   ["AGENTS.md", "file"],
   ["docs", "directory"],
   ["docs/00 Structure and Naming.md", "file"],

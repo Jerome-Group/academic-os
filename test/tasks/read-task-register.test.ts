@@ -224,7 +224,10 @@ describe("verified Task-register reads and private receipts", () => {
           },
         },
       },
-      reader: { listTasks: async () => live },
+      reader: {
+        listTasks: async () =>
+          live.map((row) => ({ ...row, title: "Provider revision" })),
+      },
     });
     assert.equal(result.outcome, "stale");
     assert.deepEqual(result.tasks, [

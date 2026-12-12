@@ -1,7 +1,7 @@
 # The research-project folder contract
 
 **Folder contract 5** governs layout and shared instructions for configured Research projects.
-The JSON Definition uses data contract 4. Retained version 3 projects use YAML.
+The JSON Definition uses data contract 4.
 Initial intake has its own manifest version. Updating folder guidance leaves record versions
 unchanged. Research projects need no semester, Module code or NTULearn site. Keep their contents
 outside this public repository.
@@ -151,74 +151,21 @@ mount artifacts rather than project content. Inventory and seeding omit and pres
 as MF-ROOT-003 does for Modules. Only a file qualifies: `.scratch/` remains required, and an
 `Icon\r` carrying bytes is content.
 
-### Optional programme importer
+### Optional course binding
 
-**RP-IMPORTS-001 (deterministic).** A valid version-4 Definition may declare one NTULearn course
-through `imports.ntulearn.course_id`. The closed mapping has exactly these fields:
+A version-4 Definition may include `"imports": {"ntulearn": {"course_id": "_123_1"}}`.
+Use the exact site ID from the private inventory. Keep the collection outside
+the project and Drive. Check the project key, folder, status, programme profile,
+site binding and [source receipts](import-status-contract.md#research).
+Preserve personal files and supervisor records. A new source needs review
+before it enters the Source Register. Only the project owns that decision.
 
-```json
-{"imports": {"ntulearn": {"course_id": "_123_1"}}}
-```
+### Research metadata
 
-The course ID uses `_` followed by a positive decimal integer, `_` and a positive decimal integer,
-with no leading zeros. A URL, path or arbitrary importer option is invalid. Both programme profiles
-may declare the binding. The configured project identity and Definition must agree before its
-optional root is admitted.
-
-`NTULearn/` is an optional ordinary project-root directory owned by the configured NTULearn
-importer. It may be absent before the first sync. A file, symlink, special entry or mirror without
-a valid binding fails audit. The importer owns its complete mirror and state. Seed does not create
-that directory or place intake files inside it. Programme-specific deliverables remain derived by
-`profile`.
-
-Before first sync, independently read the private NTULearn course configuration. Require the same
-course ID and a destination equal to this exact project's `NTULearn/`. Use the existing importer
-sync and verification actions, retain their receipts and reconcile the live source inventory.
-Folder audit establishes structure and declared ownership only. The operator verifies authentication,
-configuration parity and imported completeness through the importer.
-
-Curate from the retained mirror by copying original bytes into the appropriate Source Materials
-or meeting Sources home. Verify the copy digest, retain the mirror item and register its stable
-Source ID, authenticated course/content locator, original filename and importer receipt in the
-Source Register evidence. Register and review substantive programme notices as sources. The mirror
-itself supplies no completion, submission or reading status.
-
-### Version-4 transition
-
-Version 4 uses five ordinary UTF-8 JSON controls at the named Project Admin paths. They retain
-the existing Definition, Source, Task, Research-map and Deliverable field shapes. The current
-Definition adds the optional importer binding. Strict JSON requires unique keys, Unicode scalar
-strings and safe integer literals. Every selected metadata control uses that parser.
-
-The presence of `10 Project Definition.json` selects all five JSON documents. A present malformed,
-wrong-version or nonordinary JSON Definition fails closed. A legacy YAML Definition is consulted
-only when the canonical JSON Definition is absent. Staging JSON registers alone leaves legacy
-YAML authority selected. While both file families remain at their active names, audit reports
-Project Admin drift. Consumers continue the selected family until the journalled transition
-finishes. Canonical readback compares the Definition's bytes before and after the control read.
-
-A closed version-3 YAML Definition remains readable by audit, seed and Tasks with its prior unbound
-semantics. Its audit requests migration before importer linking. A legacy seed preserves its YAML
-format. New version-4 seeds publish the five named JSON controls; they never seed a mirror.
-
-For a v3-to-v4 transition:
-
-1. Retain exact-byte backups, hashes and a complete inventory of the original controls and
-   academic artifacts in private recovery storage. Record the approved target, source hashes and
-   projected controls in the migration journal. Preserve all stable IDs, task state and history.
-2. Validate the complete projected JSON project through ordinary conformance planning. Keep its
-   Research identity and programme profile. Review any updated Profile or source evidence.
-3. Under the shared project-record owner, recheck original hashes and publish the four JSON
-   registers with exclusive, journalled creation. Keep legacy authority selected at this stage.
-4. Publish the reviewed strict JSON Definition last. Its presence is the authority cutover.
-   Re-read the selected Definition digest and every JSON control before retiring an original.
-5. Verify the retained originals independently, retire the five YAML active names into verified
-   recovery, and refresh the shared controls for JSON through supported pinned refresh. The
-   journal records each effect and exact retry identity.
-6. Audit the live project, exercise the normal research router and Tasks readback, compare every
-   preserved academic file and retain the final receipt. Configure and sync the importer only
-   after this readback passes. An interrupted transition resumes from the exact journal and
-   selected authority, with no blind overwrite or rollback.
+The five Project Admin metadata controls use strict UTF-8 JSON at the named paths. The
+Definition's data contract is version 4. Strict JSON requires unique keys, Unicode scalar
+strings and safe integer literals. The mounted reader checks the Definition's bytes before
+and after reading the controls. Seed creates only the canonical JSON controls.
 
 ## Project controls
 
@@ -264,7 +211,7 @@ generic seed-source template never does.
 
 **RP-DEFINITION-001 (deterministic).** `10 Project Definition.json` is the closed machine authority
 for contract version, project identity, programme profile, identity-evidence status and optional
-import binding. Version 4 retains version 3's fields and permits the closed `imports` mapping above:
+import binding. Use version 4 and the optional binding above.
 
 ```json
 {
@@ -288,12 +235,6 @@ import binding. Version 4 retains version 3's fields and permits the closed `imp
 `owner-supplied` or `official-source`, and `evidence.confirmation` is `confirmed` or `unresolved`.
 The file has no paths outside the project, credentials, dates, Calendar IDs, Tasks IDs, arbitrary
 structure, inventories or research progress.
-
-A v1 Definition reports a migration requirement. Preview the complete meeting-centred projected
-state, preserve every historical artifact and pointer, then write the Definition last. Existing
-contents never satisfy the current contract merely because its paths happen to exist. A version-2
-folder keeps its layout and needs reviewed acknowledgement of version 4 in the Definition. A
-version-3 folder follows the version-4 transition above.
 
 **RP-DEFINITION-002 (deterministic).** Definition key, folder, status and profile agree with the
 configured target; an omitted configuration profile resolves to `generic`. The declared profile
@@ -564,10 +505,3 @@ inactive projects are explicit read-only targets. Module monitoring remains scop
 semester and is unchanged. One Research project's operational failure does not discard successful
 Module or Research-project reports. Observations carry paths and metadata, never project contents,
 and live outside git.
-
-**RP-TRANSITION-001 (judgment).** A pre-contract or v1 folder reaches version 3 through a private,
-target-scoped plan. Inventory it read-only; map existing meeting sources, Learning, Exercises,
-records and Research artifacts without changing their meaning; preserve originals and every stable
-identity. Preview exact paths, edit regions and hashes. Apply only under explicit target authority,
-with independent backups, fresh preconditions and a journal. Definition contract version moves
-last, after the projected target is complete and the migrated target audits conformant.

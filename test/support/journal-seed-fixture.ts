@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  validModuleControls,
   flatModuleDefinition,
+  validModuleControls,
 } from "../fixtures/module-controls.js";
 
 export async function journalSeedFixture(
@@ -46,10 +46,7 @@ export async function journalSeedFixture(
     }),
   );
   const profile = join(root, "profile.md");
-  const definition = join(
-    root,
-    kind === "module" ? "definition.json" : "definition.yaml",
-  );
+  const definition = join(root, "definition.json");
   const controls = validModuleControls();
   await writeFile(
     profile,
@@ -59,17 +56,17 @@ export async function journalSeedFixture(
     definition,
     kind === "module"
       ? flatModuleDefinition
-      : `contract_version: 3
-project:
-  key: example-project
-  folder: Example Project
-  title: Synthetic project
-  status: active
-profile: ureca
-evidence:
-  identity: owner-supplied
-  confirmation: unresolved
-`,
+      : JSON.stringify({
+          contract_version: 4,
+          project: {
+            key: "example-project",
+            folder: "Example Project",
+            title: "Synthetic project",
+            status: "active",
+          },
+          profile: "ureca",
+          evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+        }),
   );
   return {
     stateRoot,

@@ -41,7 +41,7 @@ export interface SeedPreconditions {
 }
 
 interface SeedJournalBase {
-  schemaVersion: 1 | 2;
+  schemaVersion: 2;
   runId: string;
   sequence: number;
   recordedAt: string;
@@ -54,7 +54,7 @@ export interface SeedJournalStarted extends SeedJournalBase {
   plan: SeedablePlan;
   preconditions: SeedPreconditions;
   stagingRoot: string;
-  ownership?: SeedOwnershipBaseline;
+  ownership: SeedOwnershipBaseline;
 }
 
 export interface SeedEntryIdentity {
@@ -236,38 +236,34 @@ export async function readSeedJournal(
   if (
     events.some(
       (event, index) =>
-        event.runId !== started.runId ||
-        event.sequence !== index ||
-        event.schemaVersion !== started.schemaVersion,
+        event.runId !== started.runId || event.sequence !== index,
     )
   ) {
     return {
       diagnostic: "Seed continuation has an ambiguous journal sequence.",
     };
   }
-  if (started.schemaVersion === 2 && started.ownership !== undefined) {
-    const paths = started.ownership.publicationDirectories.map(
-      (entry) => entry.path,
-    );
-    if (
-      new Set(paths).size !== paths.length ||
-      (started.preconditions.targetState === "absent"
-        ? paths.length !== 0
-        : !paths.includes("")) ||
-      paths.some(
-        (path) =>
-          path !== "" &&
-          !started.plan.operations.some(
-            (operation) =>
-              operation.kind === "directory" && operation.path === path,
-          ),
-      )
-    ) {
-      return {
-        diagnostic:
-          "Seed continuation has an ambiguous journal ownership baseline.",
-      };
-    }
+  const paths = started.ownership.publicationDirectories.map(
+    (entry) => entry.path,
+  );
+  if (
+    new Set(paths).size !== paths.length ||
+    (started.preconditions.targetState === "absent"
+      ? paths.length !== 0
+      : !paths.includes("")) ||
+    paths.some(
+      (path) =>
+        path !== "" &&
+        !started.plan.operations.some(
+          (operation) =>
+            operation.kind === "directory" && operation.path === path,
+        ),
+    )
+  ) {
+    return {
+      diagnostic:
+        "Seed continuation has an ambiguous journal ownership baseline.",
+    };
   }
   if (!hasValidJournalLifecycle(events)) {
     return {
@@ -315,7 +311,7 @@ function isSeedJournalEvent(value: unknown): value is SeedJournalEvent {
   const event = value as Record<string, unknown>;
   const target = event.target;
   if (
-    (event.schemaVersion !== 1 && event.schemaVersion !== 2) ||
+    event.schemaVersion !== 2 ||
     typeof event.runId !== "string" ||
     !Number.isInteger(event.sequence) ||
     typeof event.recordedAt !== "string" ||
@@ -334,7 +330,7 @@ function isSeedJournalEvent(value: unknown): value is SeedJournalEvent {
       typeof event.stagingRoot === "string" &&
       isSeedPlan(event.plan) &&
       isSeedPreconditions(event.preconditions) &&
-      (event.schemaVersion === 1 || isOwnershipBaseline(event.ownership))
+      isOwnershipBaseline(event.ownership)
     );
   }
   if (
@@ -346,7 +342,7 @@ function isSeedJournalEvent(value: unknown): value is SeedJournalEvent {
       "stage-cleaned",
     ].some((type) => type === event.type)
   ) {
-    return event.schemaVersion === 2 && isOwnershipEvent(event);
+    return isOwnershipEvent(event);
   }
   if (event.type === "root-claimed") {
     return (
@@ -469,7 +465,7 @@ function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
           event.generation !== 0 ||
           (started.preconditions.targetState === "absent" && !claimed) ||
           publicationEntries.has(event.operation.path) ||
-          started.ownership?.publicationDirectories.some(
+          started.ownership.publicationDirectories.some(
             (claim) => claim.path === event.operation.path,
           )
         )
@@ -502,7 +498,7 @@ function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
         return false;
       ownership.cleaned = true;
     }
-    if (started.schemaVersion === 2 && event.type === "operation-completed") {
+    if (event.type === "operation-completed") {
       if (
         !started.plan.operations.some(
           (operation) =>
@@ -530,18 +526,15 @@ function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
         return false;
     }
     if (
-      started.schemaVersion === 2 &&
       event.type === "outcome" &&
       event.outcome === "completed" &&
       !ownership.cleaned
     )
       return false;
     if (event.type === "root-claimed") {
-      const started = events[0];
       if (
         claimed ||
         published ||
-        started?.type !== "started" ||
         started.preconditions.targetState !== "absent"
       )
         return false;

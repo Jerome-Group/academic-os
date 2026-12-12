@@ -28,7 +28,7 @@ import type {
   TaskOperationJournalSession,
 } from "../../src/tasks/task-execution-types.js";
 
-it("one unrelated journal change triggers one history scan even when the snapshot is unchanged", async (t) => {
+it("refuses a racing history scan and preserves an unchanged snapshot after an unrelated journal change", async (t) => {
   const f = await fixture(t);
   const sibling = await mkdtemp(join(tmpdir(), "academic-os-excluded-"));
   t.after(() => rm(sibling, { recursive: true, force: true }));
@@ -68,9 +68,6 @@ it("one unrelated journal change triggers one history scan even when the snapsho
   await f.journal.withOwner(f.scope, async (session) =>
     session.write(f.record),
   );
-  assert.deepEqual(await pull(), original);
-  assert.equal(scans, 2);
-  assert.deepEqual(await pull(), original);
   assert.deepEqual(await pull(), original);
   assert.equal(scans, 2);
 });

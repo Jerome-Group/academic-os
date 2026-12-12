@@ -1072,6 +1072,7 @@
           "rejects neighboring assets and scans every marker combination",
           "detects credentials, academic content, and private state before publication",
           "keeps neighboring compiled PDFs outside the specimen allowance",
+          "keeps every tracked or untracked publication candidate inside the boundary",
           "scans retired documentation paths like any other Markdown"
         ]
       }

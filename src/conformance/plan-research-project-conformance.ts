@@ -377,7 +377,7 @@ function agentsRouterFinding(
     "## Routes",
     "## Safety",
     "## Verify the result",
-    "## Project-specific instructions",
+    "## Research-specific instructions",
   ];
   const headings = source?.match(/^#{1,2} .+$/gmu) ?? [];
   const routes = [

@@ -14,6 +14,6 @@
     "test/cli/pinned-refresh-cli.test.ts": "300a10232dc7bd0767f4ee4b8e2156e23607739a",
     "src/pinned/research-project-shared-control-refresh.ts": "b6e3305f018c97ca46ab6323014265e2708f55cb",
     "src/contract/research-project-structure.ts": "aecc3993e3481ff4977f86d62674b6de8dd7ffd2",
-    "seed-templates/research-project/AGENTS.template.md": "8c6fb369fdf17cb6cdd51b8819b0a63151cf8039"
+    "seed-templates/research-project/AGENTS.template.md": "7893f47d605397d2ffb010533143aa593cc104fc"
   }
 }

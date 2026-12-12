@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "src/conformance/validate-research-project-definition.ts": "47f9e42b03928d7754cb19b12bd00ae1c5b5f62e",
     "src/conformance/research-project-control-paths.ts": "d24d780e344965bb2d3826d93b4d16fe1101873e",
-    "src/conformance/plan-research-project-conformance.ts": "d4cda49cd004b3939c37c25b7f48cfc4e8e8d0bf",
+    "src/conformance/plan-research-project-conformance.ts": "50293467dc02ad14ef2506993a88180e2c44d9a6",
     "src/mounted/research-project-authority.ts": "30886bdb9424177266efb1c667d292d41cbd0e71",
     "src/mounted/read-research-project-controls.ts": "f419eb6da6d3494385b37d32cdc73fbdf0dad12b",
     "src/contract/research-project-structure.ts": "aecc3993e3481ff4977f86d62674b6de8dd7ffd2",
@@ -30,7 +30,7 @@
     ".agents/skills/research-import-binding/ignore-closing-kind.cfg": "47b4fa4902029829b608dae04df42b581d6326fe",
     ".agents/skills/research-import-binding/select-staged.cfg": "28654ae5cfdf3c7893a94f017d8d0293a8f4ceba",
     "skills/research-project/SKILL.md": "3a39765432f5c441866a403c6bd674455e50d920",
-    "seed-templates/research-project/AGENTS.template.md": "8c6fb369fdf17cb6cdd51b8819b0a63151cf8039",
+    "seed-templates/research-project/AGENTS.template.md": "7893f47d605397d2ffb010533143aa593cc104fc",
     "seed-templates/research-project/docs/30 Deliverables Procedure.template.md": "ef50eeaf0242397481c27835d52a2d24d9a38dff"
   },
   "verification": {

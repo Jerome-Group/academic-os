@@ -303,7 +303,7 @@ folder, and project content never becomes evidence for enabling a profile.
 ### Agent and domain controls
 
 **RP-AGENTS-001 (deterministic).** `AGENTS.md` starts with the exact project folder name.
-Start here, Routes, Safety, Verify the result and Project-specific instructions follow in order.
+Start here, Routes, Safety, Verify the result and Research-specific instructions follow in order.
 Point to `pstack:poteto-mode` and the Project Profile. Route Meeting cycle, Sources, Learning,
 Exercises, Research, Deliverables, Tasks and Maintenance to their owning procedures or files.
 

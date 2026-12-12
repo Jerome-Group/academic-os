@@ -60,7 +60,7 @@ Reread the record and artifact. Match the project, meeting, stable key, sources 
 intended result. Unit, exercise and record numbers are display order. Check rendered
 pages and trace claims to their evidence. Report unresolved questions and unchecked work.
 
-## Project-specific instructions
+## Research-specific instructions
 
 Keep project instructions and their sources in the Profile, mathematical vocabulary in
 `70 Research/GLOSSARY.md` and teaching preferences in `60 Templates/preferences.md`.

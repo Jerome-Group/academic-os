@@ -27,7 +27,7 @@
     "src/conformance/markdown-control-helpers.ts": "41b8835c69207ee4a448c6998120705de6f4a69a860db051dcdfc386851af42d",
     "src/conformance/module-contract.ts": "f95f0f9ad0cd6dbaf70ea7d270d0536ef131101cea8199eec73521c8938068d5",
     "src/conformance/plan-module-conformance.ts": "7921571315aae62050039006308889e6be3d3a4e810fb9e3c38608e39ae19401",
-    "src/conformance/plan-research-project-conformance.ts": "78fb3501dc2d1dc6bce338a187b5163f18380fdbdb4ff19281999be441eb9bd4",
+    "src/conformance/plan-research-project-conformance.ts": "24aa60450c68b26523426b07f8bb57112f29fb600c4c7af415f5eb232ec1dc80",
     "src/conformance/required-paths.ts": "cb1fd2a9e11ba24f3a867ccfe9677c6a81bc8c02a5f5867c0eb694d7c434523b",
     "src/conformance/research-project-contract.ts": "721d48ad8ebe25d37f184c32dc844eca70ec6eb6f4b51148d4badb399a953f7c",
     "src/conformance/research-project-control-paths.ts": "edd5706309c4b7049a1ecf4ff0e42059d4dac297d3cf0d10ef8f0e1677cb1bc9",
@@ -68,6 +68,6 @@
     "src/contract/importer-citations.ts": "5481fb31e3767d580d4133d84355c07d6619ea99e83fb68d14c13930f76da34a",
     "test/conformance/audit-module-controls.test.ts": "fb4a7c9a8e0cc3fbaf2e4bcbf54b6cd38ff5546d3ce406eebf4f91ef3aa4d96a",
     "docs/module-folder-contract.md": "c31cc11b8fd217a46cd3c6e1f8b264dfaa95b1f454a1baaff1ee5bb33e6465fe",
-    "docs/research-project-folder-contract.md": "10a9fa9a455afce9a8d94aba0a79a79def10c0d3e690d408361844e629e9c40b"
+    "docs/research-project-folder-contract.md": "98158fda7d3851b638c7e5b4bc8da057d02f28bbe4e3882dbd6b4d2573501c8b"
   }
 }

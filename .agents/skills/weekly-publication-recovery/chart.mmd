@@ -7,8 +7,10 @@ stateDiagram-v2
   s2: No matching publication observed
   s3: Matching publication observed
   s4: Untrusted publication ignored
-  s5: Exact trusted provider object reread
-  s6: Existing intent settled by receipt
+  s5: Direct read changed, intent stays pending
+  s6: Direct read unavailable, intent stays pending
+  s7: Exact trusted provider object reread
+  s8: Existing intent settled by receipt
   [*] --> s0
   s0 --> s1: retain intent before mutation
   s1 --> s2: send once
@@ -16,7 +18,15 @@ stateDiagram-v2
   s2 --> s4: enumerate current provider evidence
   s3 --> s2: enumerate current provider evidence
   s3 --> s4: enumerate current provider evidence
-  s3 --> s5: reread exact identity and body
+  s3 --> s5: request the direct readback
+  s3 --> s6: request the direct readback
+  s3 --> s7: request the direct readback
   s4 --> s2: enumerate current provider evidence
   s4 --> s3: enumerate current provider evidence
-  s5 --> s6: retain the receipt
+  s5 --> s2: enumerate current provider evidence
+  s5 --> s3: enumerate current provider evidence
+  s5 --> s4: enumerate current provider evidence
+  s6 --> s2: enumerate current provider evidence
+  s6 --> s3: enumerate current provider evidence
+  s6 --> s4: enumerate current provider evidence
+  s7 --> s8: retain the receipt

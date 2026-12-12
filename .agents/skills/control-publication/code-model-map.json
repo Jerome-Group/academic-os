@@ -2194,8 +2194,8 @@
       {
         "path": "test/migration/native-inventory-cli.test.ts",
         "symbol": "the synchronous scanner supports a C++ consumer",
-        "symbolOccurrences": [554],
-        "sha256": "cda7f653596f8b1f3f6650e118a2edcad67e9e5caabe7d8c6038d41f9ff17c64",
+        "symbolOccurrences": [556],
+        "sha256": "7e54e5d59c4a66fbcaad0b404b0bf2c2c6c90537d0a1840f929a25f4e92323a6",
         "gitBlob": "2fefc029201a11e8420825ca400b422bcfd333d7"
       },
       {
@@ -2451,9 +2451,9 @@
       {
         "path": "test/module-activity/journey.ts",
         "symbol": "activityFixture",
-        "sha256": "cea8ed9bbb7eb56c88be5ab8af8e5825dc6c49a670b3a204f16281d4b980bc0c",
+        "sha256": "a41765694044c06c4de67e5fbd19637a710a8c19f8815e9867b699765aff21a1",
         "gitBlob": "82aa90e4afab2f58420c07902b35bdd39fc72f1c",
-        "symbolOccurrences": [32, 95, 706]
+        "symbolOccurrences": [33, 96, 786]
       },
       {
         "path": "src/controls/authority-paths.ts",

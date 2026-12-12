@@ -8,6 +8,7 @@
     "src/textbooks/shelf-native-source.ts": "0d8a75c87dee4f5b6c891f5b9cadc55e510c2c86",
     "src/textbooks/shelf-native.ts": "ed5d4436add36ffc5ee0a7ff68652dc4192bf70a",
     "src/textbooks/shelf-run-journal.ts": "207ff4159885f9df3018da56a834ed0e9cc416c3",
-    "test/textbooks/shelf-preservation-process.test.ts": "d9d7fe2f36a2d468c97b4be8cfe44678374dd65b"
+    "test/textbooks/shelf-preservation-process.test.ts": "d9d7fe2f36a2d468c97b4be8cfe44678374dd65b",
+    "src/textbooks/types.ts": "799d2d34eb15bdff620d0ae8354e9ab502befb53"
   }
 }

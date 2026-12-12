@@ -33,10 +33,7 @@ import type {
   UnresolvedCurationModule,
 } from "./types.js";
 
-// The active cohort's Curation registers, and the source bytes the legacy lines among them name.
-// Read through the same target resolution `audit` uses, and materialized first: an undownloaded
-// Drive file lists and reads as empty, and hashing that would record a checksum of nothing as the
-// item's identity.
+// Materialize Drive placeholders before hashing. They can otherwise look like empty files.
 export async function observeCohortCurationRegisters(
   config: AcademicConfig,
 ): Promise<CohortCurationRegisters> {
@@ -113,9 +110,7 @@ async function observeModule(
   };
 }
 
-// Only the sources whose standing line still carries legacy identity are read. Everything else is
-// already joined, and a pass that hashed a whole mirror to prove that would be reading the Owner's
-// material for no decision it can reach.
+// Limit content reads to sources still carrying legacy identity.
 async function observeSources(
   moduleRoot: string,
   input: { mirror: MirrorIndex; items: readonly CurationItem[] },
@@ -148,9 +143,7 @@ export const ambiguous = Symbol("two files answer to one unnumbered path");
 type MirrorEntry = { sourcePath: string; location: string };
 type MirrorIndex = Map<string, MirrorEntry | typeof ambiguous>;
 
-// The mirror keyed the way contract-v4 identity names it, because the `NN ` prefix a standing line
-// recorded is exactly what shifts when material is inserted or renumbered upstream. Looking an item
-// up by the path it was filed under would miss the files legacy identity fails hardest for.
+// Upstream numbering can change without changing source identity.
 export async function indexMirror(
   moduleRoot: string,
   sources: readonly DeclaredImporterSource[],
@@ -168,8 +161,6 @@ export async function indexMirror(
         const sourcePath = relative(root, join(entry.parentPath, entry.name))
           .split(sep)
           .join("/");
-        // Keyed by the integration a register line records, so a mirror entry and the line naming
-        // the same source meet; the location keeps the destination, which is where it actually is.
         const key = `${integration}/${unnumberedSourcePath(sourcePath)}`;
         index.set(
           key,
@@ -197,7 +188,6 @@ function legacyItems(
       (item) => item.identity === "legacy" && !closed.has(item.key),
     );
   } catch {
-    // A register that will not parse is a blocker the plan reports; nothing is hashed for it.
     return [];
   }
 }

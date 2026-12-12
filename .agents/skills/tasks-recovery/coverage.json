@@ -40,32 +40,10 @@
     "src/tasks/read-task-register.ts": "6f752768363617da7d1b3fc542d2a8d7e6340b3b",
     "src/tasks/refresh-task-registers.ts": "cbe47f1ee9fb5fca0a85d3d635243bc889a48d46",
     "test/operations/configured-direct-task-recovery.test.ts": "f870afab458c16c455d103108a7dd410f837f77e",
-    "test/support/fake-tasks-preload.ts": "194d64adb71b8fcd38374b4c951227cfcbb86780"
+    "test/support/fake-tasks-preload.ts": "194d64adb71b8fcd38374b4c951227cfcbb86780",
+    "scripts/repository-runtime-controls.test.mjs": "0afa3accbcf5787dd8a7d5e76cfb09a01134c0b3",
+    "test/cli/tasks-recovery-cli.test.ts": "2890cdb015ab8a5991599377fb2f7c90549985ff"
   },
   "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f",
-  "directSyncRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b",
-  "existingPublicationGateApplicability": {
-    "baseRevision": "8bb32a9a7dded922124beec985997f3614e161e9",
-    "productRevision": "7b9a16213203ca4348b48ede1d9e3bd367ee3f37",
-    "scope": "Default journal-owner option, with ordinary compiled workflow compatibility. Existing historical proof retains its original identity.",
-    "previousBindings": {
-      "sourceHashes": {
-        "src/journal-mutation-owner.ts": "0e0123904932abca3bcb70c7a63503789c1b7fffa99f66e67e83c8ddeb885b1c"
-      },
-      "sourceBlobs": {
-        "src/journal-mutation-owner.ts": "fbc9f9e1d244ad5048b9987ecef674ede6c81748"
-      }
-    },
-    "currentBindings": {
-      "sourceHashes": {
-        "src/journal-mutation-owner.ts": "ced84ae09c8796b182b5998110a3b2c9061b0054bd5bc73b282cf98a94e87dff"
-      },
-      "sourceBlobs": {
-        "src/journal-mutation-owner.ts": "64477873cea3e2636ee2aa946f0bb61e2a010c3a"
-      }
-    },
-    "guardedTargetedLogSha256": "d031c3f7216bfe038cf947678d4034ad9c79d87ac3296e9e16e0d31200db2ccf",
-    "guardedSeedResultsSha256": "20e36030989bf56ebfc55c76c51eccb8129ba1648de95ca5d653e007a16aa799",
-    "proofLimit": "Guarded runtime applicability only. The recorded historical verification identity stays separate."
-  }
+  "directSyncRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b"
 }

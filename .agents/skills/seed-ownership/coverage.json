@@ -70,30 +70,6 @@
     "journalMutationOwner": "updated",
     "curationRegister": "updated"
   },
-  "fixtureTimingMaintenance": {
-    "previousSyncRevision": "4aaa3cde44d2c1e5fca1b3e0e8835889e4d0a5bc",
-    "testedRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
-    "changedPaths": [
-      "test/cli/journal-ownership-cli.test.ts",
-      "test/support/journal-ownership-preload.mjs",
-      "test/support/journal-process.ts"
-    ],
-    "recoveryResultsSha256": "d26d7be2b0e8d0f05cfe3d894a7e50dc345696b19eb54cb9dbcb91fb04812992"
-  },
-  "journalCompatibilityMaintenance": {
-    "previousSyncRevision": "bef1311f0b908ebc06fabe1014e4530d05107c5a",
-    "testedLocalCandidate": "cbbc7b186ddf8129ef3208a970c083b033605786",
-    "fetchableEquivalentProduct": "40f68f847ef51dd8ed2489fbd68cc5020cf39b0e",
-    "coveredSourceEquivalence": "All covered paths have identical Git blobs and SHA-256 bytes.",
-    "fullCandidateResultsSha256": "382d43b967ae80841986d305af9fefa9f34c885c86e5a9ff42aadcfef68d831c",
-    "retainedRedRevision": "5173a15e9fc23be48de4a17c8b980a548bad70a2",
-    "redApplicability": "The three repaired seed sources are byte-identical at protected base 80dc116.",
-    "supplementaryCompiledTests": 42,
-    "models": 19,
-    "filesystemSchedules": 34,
-    "journalTests": 33,
-    "survivingPids": []
-  },
   "directRepairAuthorityMaintenance": {
     "baseRevision": "e2967f83e23ce5d0de5c2a2d3229afce9f8aa97f",
     "productRevision": "7fd17e1414945977bfe22f3043d42b0d18f4c05f",
@@ -110,7 +86,7 @@
   },
   "guardedRun": {
     "productRevision": "81631fd8448d3f86a6d5d9d2ca9a44d8a3bb7b20",
-    "scope": "Current exact guarded Seed, journal, repair and Curation proof. These guarded source bytes also match the current maintenance candidate; the distinct complete Full result retains its compiled-stage failures.",
+    "scope": "Candidate source bindings awaiting guarded execution. Earlier results apply only to their recorded revision.",
     "resultsSha256": "81c74920410a8b7757c18e0579f74d1eb4934014d44af570ea95060ca8d1333c",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
@@ -133,7 +109,7 @@
       "src/repair/index.ts": "1a2bbe5b0697f9524d3221a914f977e0d06aebd0c641af1fe3c157521a3265aa",
       "src/commands/repair-command.ts": "957bfafd9220b974030ea3aa67d099f3e213d353359e24765d90b4d52e7e7c2f",
       "src/mounted/is-contained-by.ts": "a5816fbb55aa4957f2a25655c1603d0d5768b469d537cc5334551564e5863761",
-      "src/curation/append-proved-register-lines.ts": "c4d4651d710584277112c47567b2047deea64f0016d486ae5d7f7e4f37d7d66f",
+      "src/curation/append-proved-register-lines.ts": "5057a2ba4cac289bcfcdafd6d6c4bb0290cade14e03f770a7e364d09309e33c2",
       "src/curation/execute-curation-identity-migration.ts": "eb37006a67bdf42ad074efe3ff693c46a889a9abe39763cc4abedc48a4249c32",
       "src/curation/execute-curation-rederivation.ts": "f6d1fce07fefcb5ceef839eb7163fc3984a364b9dcefc918cca1f3e668fbcdee",
       "src/curation/curation-register-journal.ts": "01c68e9cfb2f46163731d10e8bd0997b83c4f3cfe96fca837db64bdfe34b0da3",
@@ -149,10 +125,10 @@
       "src/seed/create-module-seed-plan.ts": "dd84d9c5f4ec06a764ec89972fbddcd936e7e60ebcf934b0a4da4e805f3c595e",
       "test/cli/seed-cli.test.ts": "51ec79fa41ab435ffb2ed5bd0fc2409845aef5ddb64bbb608c7e51bd19002f8d",
       "test/mounted/seed-mounted-module.test.ts": "be92f9796c65c4e4ff1c422dd9ff0b3c79585a6afa3eddb2b94e2334e0340998",
-      "package.json": "e0dd73642defab3c77481edf649079cd770b5dd7b43e0d4cc7fe62576834ced9",
-      "package-lock.json": "9377e5dfddb6804030a5c972654dbbb1929bcec3644602a905c03cbc865b2934",
+      "package.json": "ed93a6474564ce5eeacbc9954c2981f38eb0b3210684faf4a23bd0a86f34b2b6",
+      "package-lock.json": "302733729309527a7d464053145129c96798b667a1f3e58ad75727b10d44fb65",
       "tsconfig.json": "7b398432abc5104e92985078c9ccb288fd8bf88d5805ff73e465bc202b6e6c3c",
-      "scripts/check-control-publication-imports.mjs": "f2c976507c338eb5fdc7ce43e7f09d4521c5c283d0ab4239f42060e47aca7783",
+      "scripts/check-control-publication-imports.mjs": "389d027ce4f9575ea43f6f78a9868ec840b6927697cd6c1435461b973bfe5eed",
       "scripts/clean-build-output.mjs": "c7aced2e08b11de662247ebdacf8049389f9d46ac37d46bcc1a16052cbff44f3",
       "scripts/build-native-inventory.mjs": "83396f1c85def0795bf1cc973926ec7c2ebea294111f2b6efc5a46b4cdddb8a5",
       "scripts/build-control-publication-native.mjs": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
@@ -242,12 +218,12 @@
       "test/fixtures/textbook-register.ts": "40c24ec8dc7be47c13e13432559043a9f77e9bd114c098859b49aa63176ef710",
       "test/fixtures/universal-structure.ts": "acd895113a9fa5ab6ab36754eb1395b9f3d02fca7ff2b8d6991ece523e463743",
       "test/fixtures/weekly-discussion.ts": "89184d238cb1f3293564de7c405a11d005f8a5935719551173b5bfa734ce629e",
-      "test/fixtures/weekly-gh-provider.ts": "2fef93e65bdcd464d1f6d0209d53e1c55ce9afc637392d89cf640e3983b2fb2a",
+      "test/fixtures/weekly-gh-provider.ts": "631b0e57686b9ef3c466f9896bcc01c851ff03fdff523ca6a7264bce2dc39db3",
       "test/support/calendar-journal-child.mjs": "aa5d2fff46f729099de0c569d77000aba045109240e39d38f2d2be446c25618d",
       "test/support/emmy-planning-fixtures/verification/academic-os-plan-fixtures.mjs": "1a5408b97b9ca870b8a641d09afef5d4edef29034b81f110ee0f4d499f8f48ca",
       "test/support/emmy-planning-fixtures/verification/academic-os-planning-fixtures.mjs": "a0f4b768b60de9571c80bc12fde4b40c4aab06cca13f83a3f3cf1d43c454ae81",
       "test/support/emmy-planning-source.ts": "e35d63a5485b1fddd0e24d4b56dadc907cb75e7564d7cb6afd98c33b21c04a97",
-      "test/support/fake-calendar-preload.ts": "a9b1e1ad1dd0fd89dd939f0158cb05a7d3411136f845ca317f6eadd879661709",
+      "test/support/fake-calendar-preload.ts": "1a377db0a72a72ca03c6ca6ca7d6cffa75fd2c524109f820ac95b08e5d514187",
       "test/support/fake-repair-drive-preload.ts": "017cf931d5dac3c37b6566cd72904523883bc8b24f1c385229665a3f8a74ac79",
       "test/support/fake-task-list.ts": "25aec6063bdda0dd1807c119f0508a564a4e1cabf765701aaa0e9b31988e021d",
       "test/support/fake-tasks-preload.ts": "0a60764d2fb4be77d91e07ce3ba5748991f1f3388a584f7b8606822218da91d4",
@@ -284,130 +260,7 @@
       ".agents/skills/seed-ownership/journal-owner-independent.cfg": "04955eec12152d26828efafda0a752169dbc8196516c578d9a277a521971022e"
     }
   },
-  "heldNativeVerificationCompilationApplicability": {
-    "baseRevision": "7009a22d47e7afe674ebd659b2539d4a7c0e7dae",
-    "productRevision": "e86868fb4e5cddfe4bc9dd51ec3b212be49ce1ea",
-    "scope": "Exact held acquisition checks using the current protected owner. Synthetic and portable roles keep their installed authority. The Seed candidate's 162 protected inputs agree byte-for-byte.",
-    "previousBindings": {
-      "scripts/check-control-publication-imports.mjs": "f3978a446c50f0f2dd269bed5c55778fd3262917fc7dcfa70161b18851e68f0c",
-      "src/cli.ts": "9e103444d3b5c96fe3aa4fb1d9ff65711c89b6300776ad2a79871ebf15f9bf29"
-    },
-    "currentBindings": {
-      "scripts/check-control-publication-imports.mjs": "2af36c83a2bcb9d48232796fe4dd5efccec878951dbbe5712150fe7a0b7ab8a2",
-      "src/cli.ts": "17e1b270cc9ebf6e3c14dba659743008e5313f527e53c35f6626e0858bcf8cd6"
-    },
-    "evidenceSha256": {
-      "focused.tap": "d3cb571996cb68311beeb256731ed328692882cd6eac6ff91c20a1c3b5a54609",
-      "held-cli-proof.json": "fcc6ffc3f893068d5a9868595b4d04f188246c5cc809583cfcd1871be4a2a155",
-      "protected-application-applicability.json": "91e0c0ead8a694eb8db1cf5d076dcd1beebc980500b85d01b853fb4dd54d43b6"
-    }
-  },
-  "heldAcquisitionRunApplicability": {
-    "baseRevision": "3141d3527e7a9a3a0bbea6493284a9e6854a690e",
-    "productRevision": "fa8205d0466d9f9bac2daa46818d975a05fd1a2d",
-    "executedRevision": "c7836bdbe849e51fbdb6473e3d3212a61615d47b",
-    "sourcePathsIdentical": 162,
-    "previousGuardedProductRevision": "7ad060865c7dfd0d42acdec81de9e82903ec6032",
-    "previousGuardedResultsSha256": "bc7e466bbeb173622c204a67b707d7e2c53af2a5297fc52d59afaa71c81c80b5",
-    "scope": "The exact guarded candidate exercised Seed and owner compatibility with the current CLI dispatch."
-  },
-  "externalCatalogBootstrapApplicability": {
-    "productRevision": "4595e578e30a9b11824d583892c2741d1521c310",
-    "previousBindings": {
-      "sha256": {
-        "scripts/build-control-publication-native.mjs": "64c3dfa77a8ff83029784707e5430c2c259cdf8c8f030c201e7c9c1870175c97"
-      }
-    },
-    "scope": "The existing default and fixture native build paths remain separate from opt-in external catalog addon compilation."
-  },
-  "externalCatalogSourceAdmissionApplicability": {
-    "productRevision": "abdcae90768af25e21d8c4ac55787d02364e44af",
-    "previousBindings": {
-      "sha256": {
-        "scripts/build-control-publication-native.mjs": "644d0b2076b96e154b21731090ff4c64d85864d569555183e528a9690a1a5c69"
-      }
-    },
-    "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."
-  },
-  "externalCatalogGeneratedGenesisApplicability": {
-    "productRevision": "3531692defee750f5b2271ff871ee38c1d8b97df",
-    "previousBindings": {
-      "sha256": {
-        "scripts/check-control-publication-imports.mjs": "c57e135490109fb40864cfff7d3bad6380d7979bdd85640f869555aa413fa5e5"
-      }
-    },
-    "scope": "Scope additions use opt-in external catalog addon compilation. The default and fixture compilation routes retain their contract."
-  },
-  "enrolledNamedPlacementApplicability": {
-    "baseRevision": "ef010bce17e31709027d89f8611ecead1f12f57d",
-    "productRevision": "fad5648befe82b696472084f5679e8bf91ac5918",
-    "previousBindings": {
-      "scripts/build-control-publication-native.mjs": "c5fb615c4e746804fa69fa928b00460913d984186af3f4482920caa4dfa4160f"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
-    },
-    "scope": "Bindings for installed named placement, its ordinary preparation and ordered group verification. Earlier guarded run identities are preserved."
-  },
-  "enrolledInitialContract9Applicability": {
-    "baseRevision": "dc0ea3e2c3b2398b7e030461ad50b838d6de088d",
-    "reviewedRuntimeRevision": "0d9f83acaa2073fa66d42e495ce930304d4c1a33",
-    "classification": "The native installer adds one fixed initial publication role. Guarded private installed coverage checks unchanged named placements, selected bytes and cold replay.",
-    "previousBindings": {
-      "scripts/build-control-publication-native.mjs": "618d02241a4179a12820092a52c5d3906a4504cfdf17d446c59069446d7a3557"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
-    },
-    "syntheticReviewSha256": "5d668f6aef7b562ad517a32fd2c30522832e2ebceb6dbac6159e0a9e81d2eec6"
-  },
-  "heldSelectedVerificationApplicability": {
-    "baseRevision": "5b31552d60b4e184cbabb63f596b5c9224f6b00d",
-    "classification": "Installed read-only qualification uses the ordinary held selected-catalog reader. The requested verifier owns only its separate run-evidence directory.",
-    "previousBindings": {
-      "scripts/build-control-publication-integrity.mjs": "39a3731209e1388c733cd095caec23fba0c026a2786a69f484f55f91c7dbc870",
-      "scripts/build-control-publication-native.mjs": "1c76e1e6da1bc236b9010363a269c6f2778497d391f67e79e4150f885641e18d"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-integrity.mjs": "d54852c0a5de8ac2b7a488f9ec41a3176a9be936572b960984f9047258ee95ef",
-      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
-    },
-    "privateCompiledEvidenceSha256": "51a8ead4b8d89ab4ee4a28f6ecf28dce935415b3c08be70c5d04755dfbe183bb"
-  },
-  "enrolledPlacementInputBoundsApplicability": {
-    "baseRevision": "19e5d79df56a96d9bc2191bb398eec953f352931",
-    "classification": "Enrolled approvals use the existing bounded journal-record reader. Larger exact ledger prefixes use the same streaming owner and retain exact scope, hash, row count and physical identity qualification.",
-    "previousBindings": {
-      "scripts/build-control-publication-native.mjs": "89acc5f892ef074ff5efd5b76576cc9ed5c3627fcdebcc28fc59e65301474143"
-    },
-    "currentBindings": {
-      "scripts/build-control-publication-native.mjs": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf"
-    }
-  },
-  "formattingApplicability": {
-    "baseRevision": "de8e13ff48375a332f153e199bb2226f62a29bba",
-    "classification": "Formatter-only changes preserve all ordered TypeScript/JavaScript AST node kinds and semantic scalar properties, flags and comments/directives. Models and state transitions are unchanged. Historical proof records remain historical; ordinary current focused and Full checks are recorded separately.",
-    "bindings": {
-      "scripts/build-control-publication-native.mjs": {
-        "before": "fc7264d3ec1ac2b890a5325afcb21c908f3e72da119188d1517d03ff15e707cf",
-        "after": "95ab32496b0effab0fc57042de880b85e22018175bdb4333261d77ecf169a90a",
-        "algorithm": "sha256"
-      }
-    },
-    "privateAstEquivalenceSha256": "dcb4bc9b215e096943922a6d171e1aa2f6cc01baa89eb9a576e8c3d52a3f505b",
-    "predecessorGuardedRun": {
-      "productRevision": "69a27d81ce9c35847da672c9f2f60d9cb99582fe",
-      "resultsSha256": "bb55eab626dabfad8ae3e1a028f6bb2a5bcdbd3cc28ee02a1edba8e32f718be1",
-      "coverageGitBlob": "06b5ee322cbaf506dbfe1b0eb189fd2506487a2b",
-      "guardedRunSha256": "5c2aa17ee4c77ede3fd9fa8b3a6ee378328d38f5ecf7f191f5df5ebfefa16620"
-    },
-    "currentOrdinaryFull": {
-      "outcome": "failed",
-      "privateResultSha256": "031b0304bfccf31d6f76336402992eae38e7715cb66c2951f7cfa8ae42186379",
-      "failedStage": "rule-coverage:check",
-      "guardedStage": "passed",
-      "guardedSourceCount": 162,
-      "guardedSourceBytesEqualCurrentCandidate": true
-    }
+  "sourceBlobs": {
+    "scripts/repository-runtime-controls.test.mjs": "0afa3accbcf5787dd8a7d5e76cfb09a01134c0b3"
   }
 }

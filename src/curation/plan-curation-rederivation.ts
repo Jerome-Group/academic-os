@@ -21,8 +21,6 @@ import type {
   StandingCuratedLine,
 } from "./rederivation-types.js";
 
-// What every module's register owes MF-CURATION-005, decided from bytes already read. Pure, so the
-// preview a run shows and the lines it would append are the same strings.
 export function planCurationRederivation(input: {
   modules: readonly ObservedModuleRederivation[];
   now: string;
@@ -125,10 +123,7 @@ type DecidedCandidate =
       evidence: string;
     };
 
-// A split is corrected only where the source still hashes to what its standing lines recorded.
-// Differing bytes are an update arrival — which issue the module should hold is the Owner's — and a
-// batch still on legacy identity belongs to `curation migrate` first, because a line this pass
-// appended under a path key would leave the Drive-ID lines standing beside it.
+// An updated source needs a fresh placement decision. Migrate legacy identities first.
 function decideCandidate(
   candidate: CurationSplitCandidate,
   observed: ObservedModuleRederivation,
@@ -165,11 +160,7 @@ function decideCandidate(
   }
   const sorted = sortDestinations(candidate.lines, observed, source);
   if (sorted.derived.length === 0) return { state: "settled" };
-  // Bytes alone cannot tell a chapter cut out of the source from the whole source placed and then
-  // annotated, and MF-CURATION-002 says the second is told rather than closed. A batch holding a
-  // destination that still hashes to the source has its whole copy accounted for, so everything
-  // else is what the work produced; a batch holding none could have had its whole copy worked on,
-  // and closing the item would retire a report the contract promises.
+  // Without a whole copy, a split is indistinguishable from an annotated original.
   if (sorted.copies.length === 0) {
     return {
       state: "unprovable",
@@ -179,15 +170,7 @@ function decideCandidate(
   return { state: "rederiving", source, ...sorted };
 }
 
-// Per destination, never per source: MF-CURATION-005's second paragraph, and the reason a split
-// source that was also placed whole keeps the `curated` line that placed it. A destination holding
-// the source's own bytes is a copy; one holding anything else is what the work produced.
-//
-// A destination the mount does not hold is named and left out of `derived`, because a `rederived`
-// line asserting a path nobody read is the assertion a `withdrawn` line's absent checksum refuses.
-// An unreadable recorded digest is named too, and costs its destination nothing: that digest is the
-// *source's*, so it says whether the batch can be trusted rather than what the destination holds —
-// refusing the item over one bad character would leave the whole source reporting every morning.
+// Classify each destination independently. A missing artifact cannot support a derived entry.
 function sortDestinations(
   lines: readonly StandingCuratedLine[],
   observed: ObservedModuleRederivation,
@@ -222,9 +205,7 @@ function sortDestinations(
   };
 }
 
-// The appended line is a decision written today rather than a standing event carried forward, so it
-// is built field by field. Spreading the superseded line would put its `destination` onto a
-// `rederived` line, which MF-CURATION-001 refuses and which would claim the item was both.
+// Copying the superseded event would leak its destination into a rederived event.
 function rederivation(
   candidate: CurationSplitCandidate,
   decided: Extract<DecidedCandidate, { state: "rederiving" }>,

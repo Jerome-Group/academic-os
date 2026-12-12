@@ -4,26 +4,6 @@ Issue [#261](https://github.com/Jerome-Group/academic-os/issues/261), baseline
 `2178f91df0e127e89086d495f04e6753cc8d2895`. This records evidence and limits; the machine-readable
 `capabilities index` remains the maintained action/effect/feature-to-verification map.
 
-## Repository coverage
-
-| Area | Evidence examined or exercised | Limit |
-| --- | --- | --- |
-| Contracts, ADRs and conformance | Module/research contracts, enforcement registries, pure planners, control validators and rule-evidence suites | Judgment findings expose evidence; structural pass does not certify academic meaning |
-| Configuration and dependencies | Exact target/root/state resolution; npm lock/install/audit; action pins and CI; executable readiness | Credentials never read; newer dependency releases not compatibility-tested |
-| CLI and capability discovery | Dispatch, strict argument/refusal tests, 53 indexed CLI/helper/MCP/script/quality actions; fresh-agent discovery | Two credential/bootstrap scripts explicitly untested |
-| MCP and network boundary | Dispatcher, task tools, Tailnet binding, origin/body limits and loopback fixture tests | Real network policy/client authorization untested; no public port opened |
-| Scheduling and morning maintenance | Installed-job metadata read-only; nine-domain evidence, schema, journaling, postflight, failure/recovery and launcher fixtures | Installation readiness differs from completed maintenance; no live rerun |
-| Imports | Receipt contract/evaluation, current/stale/running/partial/invalid/missing fixtures and CLI | Receipt freshness does not prove current upstream bytes or maintenance recovery |
-| Seed and repair | Module/research seed plans, exclusive identity, staging/conflict/resume, approved ID-bound repair and dual-recovery fixtures | Real Drive IDs, snapshots and sync convergence untested |
-| Refresh and curation | Pinned originals/checksums/backups/partial-write refusal; identity/split/withdrawal registers and provenance fixtures | Actual pinned copies and academic classification unchanged |
-| Tasks | Provider/merge/register/provision/operation CLI and MCP fixtures, interrupted writes and pagination recovery | Google remains live authority; no actual list operations |
-| Calendar | Setup/proposal/promotion/recurrence/idempotency/sync-expiry/partial-failure fixtures | Live calendars and deadlines unchanged |
-| Textbooks | Filename-derived catch-up, index, sweep/review/migration and checksum/refusal fixtures | Actual shelf and mathematical source quality untested |
-| Teaching and research | Routers, pinned procedures, unit/meeting/claim/source registers, author/adoption boundaries and templates | No real teaching session, assessed work or research adoption |
-| Cheatsheet preparation and release | Source/context/constraint discovery, coverage correspondence, compiled labels, native leading, portable comparison and dependency-complete private packages | Exhaustive source coverage and mathematics remain semantic review |
-| Privacy and instructions | Publication boundary, ignore rules, allowlisted public reports, canonical log containment, workflow/doc ownership and stale copied-skill guidance | Earlier public history is not erased by preventing future publication |
-| Site data | README/MAP state future homepage data intent; no producer files exist | Not implemented; no interface invented during this audit |
-
 ## Findings and measurements
 
 The audit reproduced and fixed unknown-command audit fallback, duplicate/unchecked CLI flags,

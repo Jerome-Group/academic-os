@@ -20,6 +20,93 @@
   },
   "supplemental_model_cases": "repo-model-cases.json",
   "subsystems": {
+    "artifact-naming": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/naming/resolve-artifact-names.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/artifact-naming/SKILL.md",
+        "bindings": ".agents/skills/artifact-naming/coverage.json",
+        "kind": "stateless",
+        "properties": {
+          "sources": [
+            "src/naming/artifact-metadata.ts",
+            "src/naming/collisions.ts",
+            "src/naming/destinations.ts",
+            "src/naming/filename.ts",
+            "src/naming/generated/naming-policy-1.d.ts",
+            "src/naming/generated/naming-request-1.d.ts",
+            "src/naming/generated/schemas.ts",
+            "src/naming/generated/unicode-16.ts",
+            "src/naming/index.ts",
+            "src/naming/legacy-filename.ts",
+            "src/naming/render-artifact-path.ts",
+            "src/naming/resolve-artifact-names.ts",
+            "src/naming/schema-registry.ts",
+            "src/naming/schemas/naming-policy-1.schema.json",
+            "src/naming/schemas/naming-request-1.schema.json",
+            "src/naming/temporal-tokens.ts",
+            "src/naming/types.ts",
+            "src/naming/unicode.ts"
+          ],
+          "positive": "resolves complete-set collisions using accepted meaning independent of enumeration",
+          "negative_control": "partitions name pairs independently of order and refuses every occupied path overlap"
+        }
+      },
+      "protected_runtime": {
+        "test/naming/resolve-artifact-names.test.ts": [
+          "resolves complete-set collisions using accepted meaning independent of enumeration",
+          "partitions name pairs independently of order and refuses every occupied path overlap",
+          "handles accent, decomposition, Greek sigma, sharp-s and compatibility collisions with pinned Unicode"
+        ],
+        "test/naming/naming-plan-cli.test.ts": [
+          "exposes unresolved and refused plans through actual CLI exit and structured outcome"
+        ]
+      }
+    },
+    "audit-observations": {
+      "journey": ".agents/skills/verify/features/folder-lifecycle.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/observation/compare-audit-observations.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/audit-observations/SKILL.md",
+        "bindings": ".agents/skills/audit-observations/coverage.json",
+        "kind": "stateless",
+        "properties": {
+          "sources": [
+            "src/observation/compare-audit-observations.ts",
+            "src/observation/compare-research-audit-observations.ts",
+            "src/observation/create-audit-observation.ts",
+            "src/observation/create-research-audit-observation.ts",
+            "src/observation/index.ts",
+            "src/observation/research-types.ts",
+            "src/observation/types.ts",
+            "src/observation/validate-audit-observation.ts",
+            "src/observation/validate-inventory.ts",
+            "src/observation/validate-research-audit-observation.ts",
+            "src/observation/validation-primitives.ts"
+          ],
+          "positive": "partitions every pair of finding subsets without promoting non-actionable rows",
+          "negative_control": "identifies a contract change instead of ordinary drift"
+        }
+      },
+      "protected_runtime": {
+        "test/observation/compare-audit-observations.test.ts": [
+          "partitions every pair of finding subsets without promoting non-actionable rows",
+          "identifies a contract change instead of ordinary drift"
+        ],
+        "test/observation/validate-observations.test.ts": [
+          "accepts every supported scalar enum for Modules and Research projects",
+          "rejects non-scalar finding and metadata enums for Modules and Research projects"
+        ]
+      }
+    },
     "calendar-promotion": {
       "journey": ".agents/skills/verify/features/services.md",
       "behavior": [
@@ -38,46 +125,52 @@
         "chart": ".agents/skills/calendar-promotion/chart.mmd",
         "controls": [
           ".agents/skills/calendar-promotion/MissingJournal.cfg",
-          ".agents/skills/calendar-promotion/MissingMirror.cfg"
+          ".agents/skills/calendar-promotion/MissingMirror.cfg",
+          ".agents/skills/calendar-promotion/MissingTombstone.cfg"
         ],
         "control_expectations": {
           ".agents/skills/calendar-promotion/MissingJournal.cfg": "CompletionBindsReceiptAndMirror",
-          ".agents/skills/calendar-promotion/MissingMirror.cfg": "CompletionBindsReceiptAndMirror"
+          ".agents/skills/calendar-promotion/MissingMirror.cfg": "CompletionBindsReceiptAndMirror",
+          ".agents/skills/calendar-promotion/MissingTombstone.cfg": "CancellationBindsTombstone"
         }
       },
       "protected_runtime": {
         "test/cli/calendar-promote-cli.test.ts": [
           "Refreshes, creates once, rereads, journals once, and Refreshes again",
-          "does not report success when post-Refresh omits the verified event"
+          "does not report success when post-Refresh omits the verified event",
+          "keeps cancellation blocked when final Refresh omits its tombstone"
         ],
         "scripts/repository-runtime-controls.test.mjs": [
-          "replays Calendar completion and rejects missing mirror and journal mutants"
+          "replays Calendar completion and rejects missing mirror, journal and tombstone mutants"
         ]
       }
     },
     "capability-discovery": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
       "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "index",
-        "--action",
-        "capabilities verify",
-        "--json"
+        "node",
+        "--test",
+        "dist/test/capabilities/capabilities.test.js"
       ],
       "formal": {
         "skill": ".agents/skills/capability-discovery/SKILL.md",
         "bindings": ".agents/skills/capability-discovery/coverage.json",
-        "model": ".agents/skills/capability-discovery/CapabilityLookup.tla",
-        "config": ".agents/skills/capability-discovery/normal.cfg",
-        "chart": ".agents/skills/capability-discovery/chart.mmd",
-        "controls": [".agents/skills/capability-discovery/allow-prefix.cfg"],
-        "control_expectations": {
-          ".agents/skills/capability-discovery/allow-prefix.cfg": "ExactActionOnly"
+        "kind": "stateless",
+        "properties": {
+          "sources": [
+            "src/capabilities/catalog.ts",
+            "src/capabilities/command.ts",
+            "src/commands/tasks-operate-command.ts",
+            "src/controls-publication/command.ts"
+          ],
+          "positive": "selects each exact catalog ID without changing its metadata",
+          "negative_control": "excludes unknown IDs and every non-action prefix"
         }
       },
       "protected_runtime": {
         "test/capabilities/capabilities.test.ts": [
+          "selects each exact catalog ID without changing its metadata",
+          "excludes unknown IDs and every non-action prefix",
           "discovers all repository wrapper commands through help and exact lookup",
           "returns the same action entry through focused and full discovery",
           "refuses unknown commands and unsafe log destinations before useful work"
@@ -124,6 +217,38 @@
         ]
       }
     },
+    "configuration": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/config/configuration-boundary.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/configuration/SKILL.md",
+        "bindings": ".agents/skills/configuration/coverage.json",
+        "kind": "stateless",
+        "properties": {
+          "sources": [
+            "scripts/generate-config-types.mjs",
+            "src/config/generated/configuration-1.d.ts",
+            "src/config/generated/schema.ts",
+            "src/config/parse-config.ts",
+            "src/config/schemas/configuration-1.schema.json",
+            "src/controls/strict-json.ts"
+          ],
+          "positive": "preserves supported local, cohort and service objects, order and optional defaults",
+          "negative_control": "rejects partial local/cohort declarations instead of interpreting them as service config"
+        }
+      },
+      "protected_runtime": {
+        "test/config/configuration-boundary.test.ts": [
+          "preserves supported local, cohort and service objects, order and optional defaults",
+          "rejects partial local/cohort declarations instead of interpreting them as service config",
+          "refuses malformed, duplicate, unsafe numeric and non-scalar UTF-8 JSON bytes with no payload in diagnostics"
+        ]
+      }
+    },
     "control-publication": {
       "journey": ".agents/skills/verify/features/controls-publication.md",
       "behavior": [
@@ -165,6 +290,9 @@
         ],
         "scripts/repository-runtime-controls.test.mjs": [
           "replays ownership, exact head, parent barriers and interrupted publication recovery"
+        ],
+        "test/controls-publication/enrolled-contract9.test.ts": [
+          "enrolled Contract 9 cold-replays its receipt and refuses an unrelated catalog suffix"
         ]
       }
     },
@@ -196,7 +324,131 @@
           "reports every Discovery stage within the shared budget",
           "reports a failing selected CLI journey and a clean retry through the public command",
           "keeps the full compiled rule check out of standalone Coverage",
-          "gives every Full stage its own deadline after a rule coverage timeout"
+          "gives every Full stage its own deadline after a rule coverage timeout",
+          "assigns every compiled suite once and includes every catalogued test",
+          "maps every executable workflow to a feature journey"
+        ]
+      }
+    },
+    "drive-inventory": {
+      "journey": ".agents/skills/verify/features/folder-lifecycle.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "recovery",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/drive-inventory/SKILL.md",
+        "bindings": ".agents/skills/drive-inventory/coverage.json",
+        "model": ".agents/skills/drive-inventory/DriveInventory.tla",
+        "config": ".agents/skills/drive-inventory/normal.cfg",
+        "chart": ".agents/skills/drive-inventory/chart.mmd",
+        "controls": [".agents/skills/drive-inventory/trust-partial.cfg"],
+        "control_expectations": {
+          ".agents/skills/drive-inventory/trust-partial.cfg": "NoPartialSuccess"
+        }
+      },
+      "protected_runtime": {
+        "test/drive/inventory-drive-module.test.ts": [
+          "uses metadata-only authorization and normalizes every listing page",
+          "stops incomplete and malformed Drive pages without exposing the cursor",
+          "stops a repeated pagination token",
+          "returns bounded evidence after a paginated rate limit"
+        ]
+      }
+    },
+    "folder-conformance": {
+      "journey": ".agents/skills/verify/features/teaching.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/conformance/audit-universal-structure.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/folder-conformance/SKILL.md",
+        "bindings": ".agents/skills/folder-conformance/coverage.json",
+        "kind": "stateless",
+        "properties": {
+          "sources": [
+            "scripts/check-control-publication-imports.mjs",
+            "src/conformance/audit-canonical-structure.ts",
+            "src/conformance/audit-contextual-structure.ts",
+            "src/conformance/audit-curated-naming.ts",
+            "src/conformance/audit-governed-content.ts",
+            "src/conformance/audit-latex-builds.ts",
+            "src/conformance/audit-learning-workspace.ts",
+            "src/conformance/audit-module-controls.ts",
+            "src/conformance/audit-module.ts",
+            "src/conformance/audit-structural-placement.ts",
+            "src/conformance/audit-textbook-chapters.ts",
+            "src/conformance/audit-universal-structure.ts",
+            "src/conformance/canonical-context-conformance.ts",
+            "src/conformance/contextual-structure.ts",
+            "src/conformance/contract-paths.ts",
+            "src/conformance/control-document.ts",
+            "src/conformance/control-finding.ts",
+            "src/conformance/control-paths.ts",
+            "src/conformance/definition-shape.ts",
+            "src/conformance/finding.ts",
+            "src/conformance/first-difference.ts",
+            "src/conformance/index.ts",
+            "src/conformance/inventory-paths.ts",
+            "src/conformance/markdown-control-helpers.ts",
+            "src/conformance/module-contract.ts",
+            "src/conformance/plan-module-conformance.ts",
+            "src/conformance/plan-research-project-conformance.ts",
+            "src/conformance/required-paths.ts",
+            "src/conformance/research-project-contract.ts",
+            "src/conformance/research-project-control-paths.ts",
+            "src/conformance/research-project-controls/deliverables.ts",
+            "src/conformance/research-project-controls/ledgers.ts",
+            "src/conformance/research-project-controls/meeting-paths.ts",
+            "src/conformance/research-project-controls/meetings.ts",
+            "src/conformance/research-project-controls/profile.ts",
+            "src/conformance/research-project-controls/research-map.ts",
+            "src/conformance/research-project-controls/shared.ts",
+            "src/conformance/research-project-controls/sources.ts",
+            "src/conformance/research-project-controls/tasks.ts",
+            "src/conformance/research-rule-enforcement.ts",
+            "src/conformance/research-types.ts",
+            "src/conformance/rule-enforcement.ts",
+            "src/conformance/selected-control-authority.ts",
+            "src/conformance/source-map.ts",
+            "src/conformance/types.ts",
+            "src/conformance/validate-agents.ts",
+            "src/conformance/validate-claude.ts",
+            "src/conformance/validate-context.ts",
+            "src/conformance/validate-curation-register.ts",
+            "src/conformance/validate-definition.ts",
+            "src/conformance/validate-pinned-documents.ts",
+            "src/conformance/validate-profile.ts",
+            "src/conformance/validate-research-project-controls.ts",
+            "src/conformance/validate-research-project-definition.ts",
+            "src/conformance/validate-source-map.ts",
+            "src/conformance/validate-task-register.ts",
+            "src/conformance/validate-textbook-register.ts",
+            "src/conformance/value-shape.ts",
+            "src/contract/universal-structure.ts"
+          ],
+          "positive": "reports the universal structure as conformant [MF-UNIVERSAL-001]",
+          "negative_control": "detects every missing or wrong-kind universal entry at its own path"
+        }
+      },
+      "protected_runtime": {
+        "test/conformance/audit-universal-structure.test.ts": [
+          "reports the universal structure as conformant [MF-UNIVERSAL-001]",
+          "detects every missing or wrong-kind universal entry at its own path"
+        ],
+        "test/conformance/plan-module-conformance.test.ts": [
+          "plans findings, operations, and observations through one pure seam",
+          "uses contract version and applicability as authoritative inputs"
+        ],
+        "test/conformance/plan-research-project-conformance.test.ts": [
+          "accepts the complete projected URECA seed through every applicable rule",
+          "does not admit a v4 binding stored under selected legacy authority"
         ]
       }
     },
@@ -262,7 +514,9 @@
         "test/launchd/install-launchd-job.test.ts": [
           "boots the running job out before replacing its plist",
           "retains the previous plist when unload cannot be confirmed",
-          "restores the previous bytes and job after replacement bootstrap fails"
+          "restores the previous bytes and job after replacement bootstrap fails",
+          "restores the prior plist without bootstrapping over an unconfirmed replacement",
+          "restarts the previous job when replacement cannot be written"
         ]
       }
     },
@@ -300,6 +554,9 @@
         "test/learning-materials/assess-learning-materials.test.ts": [
           "calls an absent reference missing only when inventory is complete",
           "does not infer absence when inventory provenance is unavailable"
+        ],
+        "test/cli/learning-exercise-cli.test.ts": [
+          "refuses a selected absent Source Map role despite a usable retained YAML exercise"
         ]
       }
     },
@@ -395,9 +652,13 @@
         "model": ".agents/skills/module-activity/ActivityCloseout.tla",
         "config": ".agents/skills/module-activity/normal.cfg",
         "chart": ".agents/skills/module-activity/chart.mmd",
-        "controls": [".agents/skills/module-activity/ignore-plan.cfg"],
+        "controls": [
+          ".agents/skills/module-activity/ignore-plan.cfg",
+          ".agents/skills/module-activity/ignore-release.cfg"
+        ],
         "control_expectations": {
-          ".agents/skills/module-activity/ignore-plan.cfg": "PublishedNeedsRederivedPlan"
+          ".agents/skills/module-activity/ignore-plan.cfg": "PublishedNeedsRederivedPlan",
+          ".agents/skills/module-activity/ignore-release.cfg": "RederivationRequiresActiveRelease"
         }
       },
       "protected_runtime": {
@@ -440,6 +701,9 @@
           "previews exact JSON record bytes and retains source map declaration order",
           "previews an unadmitted canonical Definition from exact legacy bytes",
           "preserves absent controls and refuses ambiguous targets and lossy scalars"
+        ],
+        "test/migration/record-activation-cli.test.ts": [
+          "withholds the activation receipt after selector installation until the exact source is restored"
         ]
       }
     },
@@ -508,6 +772,9 @@
       "protected_runtime": {
         "test/module-verification/individual-review-contexts.test.ts": [
           "built retained-run inspection reads exact fixed individual review contexts"
+        ],
+        "test/module-verification/ordinary-checker-custody.test.ts": [
+          "binds ordinary checker custody to the run, inspected theorem and accepted hypothesis"
         ]
       },
       "host_runtime": {
@@ -700,7 +967,8 @@
         "test/migration/native-inventory-cli.test.ts": [
           "native CLI includes all raw membership, bytes, link targets, ACL, xattrs and hardlinks without following links",
           "native CLI refuses changed source instead of returning a stale complete fingerprint",
-          "native CLI refuses changed membership observed between scanner passes"
+          "native CLI refuses changed membership observed between scanner passes",
+          "native CLI refuses source root aliases and external hardlink aliases"
         ]
       }
     },
@@ -777,33 +1045,34 @@
     "repository-publication-boundary": {
       "journey": ".agents/skills/verify/features/discovery-imports.md",
       "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "check",
-        "--profile",
-        "privacy",
-        "--json"
+        "node",
+        "--test",
+        "dist/test/privacy/publication-boundary.test.js"
       ],
       "formal": {
         "skill": ".agents/skills/repository-publication-boundary/SKILL.md",
         "bindings": ".agents/skills/repository-publication-boundary/coverage.json",
-        "model": ".agents/skills/repository-publication-boundary/RepositoryPublicationBoundary.tla",
-        "config": ".agents/skills/repository-publication-boundary/normal.cfg",
-        "chart": ".agents/skills/repository-publication-boundary/chart.mmd",
-        "controls": [
-          ".agents/skills/repository-publication-boundary/allow-neighbor.cfg",
-          ".agents/skills/repository-publication-boundary/skip-content.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/repository-publication-boundary/allow-neighbor.cfg": "ExactPathOnly",
-          ".agents/skills/repository-publication-boundary/skip-content.cfg": "ContentStillScanned"
+        "kind": "stateless",
+        "properties": {
+          "sources": [
+            "scripts/cheatsheet-template-assets.mjs",
+            "seed-templates/cheatsheet/mathematics-cheatsheet-finals-specimen.template.tex",
+            "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex",
+            "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex",
+            "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex",
+            "src/privacy/find-publication-boundary-violations.ts"
+          ],
+          "positive": "admits only the exact distributed cheatsheet assets",
+          "negative_control": "rejects neighboring assets and scans every marker combination"
         }
       },
       "protected_runtime": {
         "test/privacy/publication-boundary.test.ts": [
+          "admits only the exact distributed cheatsheet assets",
+          "rejects neighboring assets and scans every marker combination",
           "detects credentials, academic content, and private state before publication",
           "keeps neighboring compiled PDFs outside the specimen allowance",
-          "admits only the exact distributed cheatsheet assets and still scans their content"
+          "scans retired documentation paths like any other Markdown"
         ]
       }
     },
@@ -824,10 +1093,12 @@
         "config": ".agents/skills/repository-repair-admission/normal.cfg",
         "chart": ".agents/skills/repository-repair-admission/chart.mmd",
         "controls": [
-          ".agents/skills/repository-repair-admission/detached-repair.cfg"
+          ".agents/skills/repository-repair-admission/detached-repair.cfg",
+          ".agents/skills/repository-repair-admission/interrupted-repair.cfg"
         ],
         "control_expectations": {
-          ".agents/skills/repository-repair-admission/detached-repair.cfg": "DetachedBaselineNeverRepairs"
+          ".agents/skills/repository-repair-admission/detached-repair.cfg": "DetachedBaselineNeverRepairs",
+          ".agents/skills/repository-repair-admission/interrupted-repair.cfg": "InterruptedBaselineNeverRepairs"
         }
       },
       "protected_runtime": {
@@ -841,6 +1112,7 @@
           "policy drift, exact base drift, remote head drift and unresolved conversations withhold merge"
         ],
         "test/routine/repository-repair.test.ts": [
+          "interrupted baseline stays private and a completed retry can repair",
           "scheduled repair requires current local proof even with no hosted contexts",
           "scheduled repair refuses a hosted rule change during the local proof"
         ]
@@ -881,6 +1153,9 @@
         ],
         "test/cli/research-project-cli.test.ts": [
           "selects JSON at Definition cutover and audits mixed names until retirement"
+        ],
+        "test/mounted/research-project-authority.test.ts": [
+          "refuses a changed Research Definition kind or digest after reading controls"
         ]
       }
     },
@@ -1035,16 +1310,19 @@
         "config": ".agents/skills/weekly-publication-recovery/normal.cfg",
         "chart": ".agents/skills/weekly-publication-recovery/chart.mmd",
         "controls": [
-          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg"
+          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg",
+          ".agents/skills/weekly-publication-recovery/skip-direct-readback.cfg"
         ],
         "control_expectations": {
-          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg": "OneSendPerIntent"
+          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg": "OneSendPerIntent",
+          ".agents/skills/weekly-publication-recovery/skip-direct-readback.cfg": "ReceiptRequiresExactReadback"
         }
       },
       "protected_runtime": {
         "test/routine/weekly-publication-subprocess.test.ts": [
           "response lost after commit reuses exact trusted comment and unknown late commit stays fenced until found",
-          "provider spoof and pagination failures cannot trigger adoption or mutation"
+          "provider spoof and pagination failures cannot trigger adoption or mutation",
+          "exact weekly comment enumeration cannot settle an unavailable or edited direct readback"
         ],
         "test/routine/weekly-publication-admission.test.ts": [
           "insufficient replay evidence capacity retains the unknown intent without another POST"

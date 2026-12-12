@@ -100,64 +100,26 @@ product work starts in this checkout and uses its own tools and guidance.
 ## Repository-specific instructions
 
 <!-- repository-specific:start -->
-### Academic files and publication
-
-Academic OS is a public Jerome-Group repository. It owns the Module and Research
-folder contracts, Teaching workspaces, Tasks, Calendar, and the data
-`homepage` reads. The folder contracts serve undergraduate work and make
-room for postgraduate use. Keep academic inputs and outputs in their owning
-Module or Research folder on RAID0 or Drive. Keep coursework and provider
-state outside Git. Use ignored local configuration for academic paths. The installed `/learn` and
-`/research-project` routers discover folders and store the path locally.
-Read the [publication boundary](.agents/skills/repository-publication-boundary/SKILL.md)
+Keep coursework and provider state outside this public repository. Use ignored
+local configuration and keep academic files in their owning Module or Research
+folder on RAID0 or Drive. Read the [publication boundary](.agents/skills/repository-publication-boundary/SKILL.md)
 before force-adding ignored files.
 
-[`docs/module-folder-contract.md`](docs/module-folder-contract.md) is normative
-for Module layouts. The [Research folder contract](docs/research-project-folder-contract.md)
-owns Research layouts. NTULearn writes to Module paths. Before renaming a path in
-the contract, check NTULearn's destination handling and update the Module
-contract with the implementation.
+- Follow the [Module](docs/module-folder-contract.md) and
+  [Research](docs/research-project-folder-contract.md) folder contracts.
+  Check NTULearn destinations before renaming paths. Update the relevant
+  contract and implementation together.
+- Use [`/learn`](skills/learn/) and [`/cheatsheet`](skills/cheatsheet/) with the
+  selected Module's pinned procedures. [`/research-project`](skills/research-project/)
+  hands off to the synced project's router.
+- For Calendar, Tasks, Textbook Shelf and repair, use the [operator guide](docs/operator-guide.md).
+  Follow the [issue procedure](docs/agents/issue-tracker.md) for maintained queues.
+- Read [Drive safety](docs/agents/safe-drive-testing.md) before Drive writes or
+  integration runs and [operational storage](docs/agents/operational-storage.md)
+  before moving state or installing external LaunchAgents.
 
-### Build and verify
-
-Run `npm ci`, then `npm run build` with Node 24 or later. macOS native
-builds need Xcode Command Line Tools (`/usr/bin/xcrun clang`). The compiled
-inventory adapter runs without the compiler. Other platforms report native
-inventory unsupported.
-
-Use `bin/academic-os capabilities index --json` for action IDs, prerequisites,
-effects and evidence. Run `npm run check` for the full local quality profile.
-Use the [feature map](.agents/skills/verify/feature-map.json)
-and [verify skill](.agents/skills/verify/SKILL.md) for the owning journey.
-[Repository work](docs/agents/repository-work.md) covers local code rules,
-disposable build roots and binding checks. The [delivery gate](docs/agents/capabilities.md)
-documents `repo-verify` and protected squash. [`repo-schema.json`](repo-schema.json)
-records the approved public template tree.
-
-### Owner routes
-
-The Owner invokes `/learn`, `/research-project` and `/cheatsheet`.
-
-- **Teach a Module** through `/learn`. Follow that
-  Module’s pinned Teaching procedure via [`skills/learn/`](skills/learn/)
-  and the [Teaching workspace contract](docs/module-folder-contract.md#the-teaching-workspace).
-- **Work on a Research project** through `/research-project <project identity> [-- what to work on]`.
-  [`skills/research-project/`](skills/research-project/) resolves the synced
-  project and hands off to its live router. Follow the [Research folder contract](docs/research-project-folder-contract.md).
-- **Prepare or review a cheatsheet** through [`/cheatsheet`](skills/cheatsheet/).
-  Its selected Module’s `docs/40 Cheatsheet Procedure.md` owns create, revise,
-  audit, verify and package review. The [artifact contract](docs/module-folder-contract.md#cheatsheet-artifacts)
-  defines release boundaries.
-- **Manage semester or maintenance issues** through the [Academic OS issue
-  tracker procedure](docs/agents/issue-tracker.md). Follow the existing
-  automation’s procedure for labels and lifecycle it owns.
-- **Run Calendar, Tasks, Textbook Shelf or repair** through the [operator
-  guide](docs/operator-guide.md).
-- **Write to Drive or run a Drive integration test** only after reading the
-  [Drive safety procedure](docs/agents/safe-drive-testing.md). It owns fixture
-  isolation, exact-ID cleanup, interrupted-run reconciliation and Module
-  recovery boundaries.
-- **Install a LaunchAgent on external storage or move private state** through
-  the [storage procedure](docs/agents/operational-storage.md). Verify the
-  mounted volume and disk-image backing before service startup.
+Start with [verify](.agents/skills/verify/SKILL.md) and the
+[feature map](.agents/skills/verify/feature-map.json). See
+[repository work](docs/agents/repository-work.md) for checkout safety and
+[capability evidence](docs/agents/capabilities.md) for protected delivery.
 <!-- repository-specific:end -->

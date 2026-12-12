@@ -13,12 +13,12 @@ import {
 import { isAbsolute, join } from "node:path";
 import { isContainedBy } from "../mounted/is-contained-by.js";
 import { createRepositoryRepairPorts } from "./repository-repair-adapters.js";
-import {
-  type RepositoryCandidate,
-  type RepositoryPullRequestState,
-  type RepositoryRepairPorts,
-  type RepositoryRepairReport,
-  type RepositoryReview,
+import type {
+  RepositoryCandidate,
+  RepositoryPullRequestState,
+  RepositoryRepairPorts,
+  RepositoryRepairReport,
+  RepositoryReview,
 } from "./repository-repair-types.js";
 
 export type {
@@ -402,6 +402,15 @@ export async function runRepositoryRepair(input: {
         }),
       )
       .digest("hex");
+    if (baseline.actions.some((action) => action.exitCode === null)) {
+      await stage("blocked", { code: "checks-interrupted", baseline });
+      terminal = true;
+      return result("blocked", {
+        code: "checks-interrupted",
+        fingerprint,
+        evidence,
+      });
+    }
     if (baseline.diagnosticsComplete === false) {
       await stage("blocked", { code: "diagnostics-truncated" });
       terminal = true;

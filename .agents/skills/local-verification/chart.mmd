@@ -3,14 +3,22 @@ title: "Academic OS pull-request verification"
 ---
 stateDiagram-v2
   s0: Candidate selected
-  s1: Repository checks running
-  s2: Verification refused
-  s3: Results checked
-  s4: Reviewed squash admitted
+  s1: Stale candidate
+  s2: Repository checks running
+  s3: Verification refused
+  s4: Inputs moved during verification
+  s5: Results checked
+  s6: Evidence for an earlier revision
+  s7: Reviewed squash admitted
   [*] --> s0
-  s0 --> s1: verify candidate and start
-  s0 --> s2: refuse stale inputs before checks
-  s1 --> s3: finish template, scan, model and runtime checks
-  s2 --> s0: select a fresh candidate
-  s3 --> s2: refuse stale, failed or incomplete evidence
-  s3 --> s4: admit current template and passing proofs
+  s0 --> s1: head or protected base moves
+  s0 --> s2: verify candidate and start
+  s1 --> s3: refuse stale inputs before checks
+  s2 --> s4: head or protected base moves
+  s2 --> s3: scan or repository check fails
+  s2 --> s5: read template, model and runtime results
+  s3 --> s0: select a fresh candidate
+  s4 --> s3: scan or repository check fails
+  s4 --> s6: read template, model and runtime results
+  s5 --> s6: head or protected base moves
+  s5 --> s7: admit current template and passing proofs

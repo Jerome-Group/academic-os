@@ -30,12 +30,13 @@ The retention configurations must violate `CoversRetention` and `ArchivesControl
 | --- | --- |
 | Source | `compileNativeArtifactPlan` compares the expected observation digest, which includes the receipt, admission, manifest and preservation-policy digests, then checks the canonical member list against the manifest digest. |
 | Destination | The compiler checks the expected observation digest and different root ID. It compares the naming occupancy with that observation. |
+| Membership | `regularMembers` validates the raw parent tree before retention. |
 | Retention | `planRetainedMembers` binds exact member paths to evidence and routes reserved controls and verified Finder markers to archive dispositions. Planned retained files join destination occupancy before naming. |
-| Classification | `regularMembers` checks the parent tree. The compiler verifies exactly one retention disposition or reviewed naming artifact per regular member. |
+| Classification | The compiler verifies exactly one retention disposition or reviewed naming artifact per regular member. |
 | Naming | `resolveArtifactNames` resolves the full set and occupied paths. |
 | Output | The CLI emits the canonical report to stdout. The plan carries unadmitted authority. |
 
-The model checks all 32 combinations of five gate outcomes for one packet. It abstracts schema,
+The model checks all 64 combinations of six gate outcomes for one packet. It abstracts schema,
 ordering, file reads, collisions and digest mechanics. The compiled fixture drives those boundaries.
 Neither observation establishes on-disk custody. The owner must later bind the projected members to the actual native manifest and receipt. Host admission, execution and recovery need separate proof.
 
@@ -67,7 +68,7 @@ accepted archive contains an equivalent local overlay path.
 
 Run `HistoricalPreferencesProjection.tla` with `historical-preferences.cfg` and the
 matching view. The ignore-overlay configuration must violate `RequiresOverlayAbsence`.
-Replay with the guarded synthetic local overlay. The five-gate model abstracts byte and
+Replay with the guarded synthetic local overlay. The six-gate model abstracts byte and
 release checks, the closed archive, overlay path equivalence, and the closing read.
 
 ### Joined archive evidence

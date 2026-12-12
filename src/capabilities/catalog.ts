@@ -1523,7 +1523,7 @@ export const cliCapabilities: Capability[] = [
   },
 ];
 
-export function capabilityIndex() {
+export function capabilityIndex(actionId?: string) {
   const actions = [...cliCapabilities];
   for (const operation of [
     "register",
@@ -2378,7 +2378,7 @@ export function capabilityIndex() {
             ? "Local source-bound guarded seed, journal, repair and curation execution. Bounded models require expected counterexamples. Compiled schedules check contention, interruption, refusal and exact readback. Same-host canonical-state assumptions apply."
             : profile === "coverage"
               ? "Local exact Module and Research rule evidence from compiled recorder suites plus current formal source bindings."
-              : "Local per-check exit, duration, bounded output count/hash; full includes all compiled tests, privacy checks and guarded seed ownership verification. Hosted Organisation conformance supplies separate policy evidence.",
+              : "Local per-check exit, duration, bounded output count/hash; full includes all compiled tests, privacy checks and guarded seed ownership verification.",
     });
   return {
     schemaVersion: 1,
@@ -2387,7 +2387,10 @@ export function capabilityIndex() {
     health: "node dist/src/cli.js capabilities health --json",
     verification:
       "node dist/src/cli.js capabilities check --profile <profile> --json",
-    actions,
+    actions:
+      actionId === undefined
+        ? actions
+        : actions.filter(({ id }) => id === actionId),
     invariants: [
       "catalogued availability is not live health",
       "local tool presence does not prove scheduled maintenance recovery",

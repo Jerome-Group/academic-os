@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "src/observation/compare-audit-observations.ts": "b88f6327c79c55eacdbdd0dbe047f37b47dc184a64da01dc1209292a8cc338b2",
+    "src/observation/compare-research-audit-observations.ts": "69ca37a9103401925e519b005b3698ee9cf946f97c6d7bb439fe5176f35473d8",
+    "src/observation/create-audit-observation.ts": "8a58bf2d7c16037843322fe2fe6ce299533a95d2ad4918a30f5dc9182a65a7a6",
+    "src/observation/create-research-audit-observation.ts": "b1628c020a360b684b395254c3486a7af4a9ba61768ad95d42a2409591b3f667",
+    "src/observation/index.ts": "335f1f5a9d4f0e53a4e972e559c4b5515cf8e2ea653f596c17ebec3b7cc72d79",
+    "src/observation/research-types.ts": "15c2ccb4ee336281ee931a34e3e09b7b2062cb1635e19916a5153e9974e7386d",
+    "src/observation/types.ts": "b511cfb6ce7c70d501fff56ddc81c41f32f3e2491d88591f00e0ca01be88b45f",
+    "src/observation/validate-audit-observation.ts": "2d8dcbfc31fd250b4bbd4c572535366b72d5be6f49d21acb49db563375b3fb77",
+    "src/observation/validate-inventory.ts": "e76f703bc707665aea82c7104db545c7acae62193fbea6cf4b23c9c9cc354139",
+    "src/observation/validate-research-audit-observation.ts": "76f4852508f4508d52105c3a9b9436a9fedbeb9f2db0627248f5899121cbd63f",
+    "src/observation/validation-primitives.ts": "0b34cd315182e882dd5f5a8528439d8fdfcc14281013f064a3302a6de6de454e",
+    "test/observation/compare-audit-observations.test.ts": "7ccb0a84fcdf86272362f569410a7d4cf4acc4e18e2123af8025421c031d3846",
+    "test/observation/validate-observations.test.ts": "740b3bbcf15bbb8e2af02bb5431bd93c47dac0a7b1e59613594c2198120a2e4c"
+  }
+}

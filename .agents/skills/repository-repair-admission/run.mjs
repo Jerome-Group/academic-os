@@ -60,6 +60,12 @@ for (const [name, config, spec, broken] of [
     "RepositoryRepairAdmission.tla",
     "DetachedBaselineNeverRepairs",
   ],
+  [
+    "interrupted-repair",
+    "interrupted-repair.cfg",
+    "RepositoryRepairAdmission.tla",
+    "InterruptedBaselineNeverRepairs",
+  ],
   ["restored", "normal.cfg", "RepositoryRepairAdmission.tla"],
   ["tracking", "tracking.cfg", "DedicatedCheckout.tla"],
   [

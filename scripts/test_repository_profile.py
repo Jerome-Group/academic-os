@@ -138,11 +138,16 @@ class EvidenceTests(unittest.TestCase):
         formal["chart"] = ".agents/skills/verify/shared-flow.mmd"
         formal["controls"] = [".agents/skills/revision-property/broken.cfg"]
         formal["control_expectations"] = {formal["controls"][0]: "ExactRevision"}
-        self.write(formal["chart"], "stateDiagram-v2\n  [*] --> Observe\n")
+        self.write(formal["chart"], "stateDiagram-v2\n  [*] --> Observe\n  Unreachable --> Settled\n")
         self.write(formal["controls"][0], "INVARIANT ExactRevision\n")
         self.write_property_policy(area)
         with patch.dict(gate["profile"].__globals__, {"ROOT": self.root}):
             self.assertEqual(gate["profile"]()["subsystems"]["revision-property"]["formal"]["chart"], formal["chart"])
+        broken = subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
+                                capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(broken.returncode, 0)
+        self.assertIn("unreachable", broken.stderr)
+        self.write(formal["chart"], "stateDiagram-v2\n  [*] --> Observe\n  Observe --> Settled\n")
         subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
                        capture_output=True, text=True, check=True, timeout=30)
 

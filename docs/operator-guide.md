@@ -3,26 +3,17 @@
 For LaunchAgents backed by designated external storage, follow the private policy, migration and
 verification procedure in [`agents/operational-storage.md`](agents/operational-storage.md).
 
-The CLI has `seed`, `audit`, `calendar setup`, pull-only `calendar refresh`, private `calendar
-propose`, explicitly authorised `calendar promote`, `tasks provision`, pull-only `tasks refresh`,
-in-session exact `tasks apply-plan`, additive `textbooks
-catch-up`, read-only `imports status` and `offering readiness`, the unattended `routine morning`, previewed `pinned refresh`, previewed
-`curation migrate`, previewed `curation rederive` and separately gated `repair` commands. It does
-not orchestrate a week of study or evolve a module's instructions on its own.
+Run `bin/academic-os capabilities index --json` for supported commands, prerequisites and effects.
 
 ## Configure
 
 Copy `academic-os.config.example.json` to the gitignored `academic-os.config.json`. Set the Drive
-mount, a private state root outside both Drive and this repository, exactly one active semester,
-and explicit semester/module mappings. Optional `research` declares one containing root and a map
-of stable project keys to exact folders, status, profile and optional Tasks-list title. Active
-Research projects join cohort audit and Tasks refresh; the Morning routine remains Module-only.
-Omitting a project's `profile` selects `generic`; `profile: "ureca"` selects only the URECA
-additions in the research-project contract.
-Add `seedTarget` only for the approved legacy Module seed; a Research-project seed is selected by
-its CLI key. Optional Drive API inventory needs an exact target-folder ID under
-`driveApi.moduleFolderIds` or `driveApi.researchProjectFolderIds` and read-only
-application-default credentials; mounted inventory remains the baseline.
+mount, a private state root outside both Drive and this repository, and the target mappings.
+Active Research projects join cohort audit and Tasks refresh. The Morning routine covers Modules.
+Set `seedTarget` for a Module seed. Select a Research-project seed by its CLI key. For optional
+Drive API audit inventory, configure the exact folder IDs in `driveApi.moduleFolderIds` or
+`driveApi.researchProjectFolderIds` and authorize application-default credentials for
+`drive.metadata.readonly`.
 
 Repair additionally needs the exact module folder ID, a dedicated unmonitored Drive recovery-root
 ID, and an existing `snapshotRoot` on a physically separate volume. Its full-Drive OAuth scope is
@@ -69,9 +60,6 @@ change scopes. Provision apply, Tasks writes through the CLI and Operations,
 and direct Tasks recovery use `tasks.credentials.interactiveWrite` in an
 Owner-authorized session.
 
-The Operations server needs no credentials of its own: it runs the same task operations on the
-mini under the same pair.
-
 `textbooks catch-up` needs `textbooks.shelfRoot` — the Textbook shelf relative to the Drive mount,
 beside the semester roots, and the configured private `stateRoot` outside Drive. It needs no
 credentials. Actual appends need `cc` plus native exclusive rename, atomic exchange and directory
@@ -84,12 +72,8 @@ starts with a minimal `PATH`. Locate the current Codex executable with
 `command -v codex`, resolve any symlink, and run the configured executable
 with `--version` before installation. The routine uses the Tasks scheduled-read
 credential. Repository repair uses the login reported by `gh auth status`
-for the configured GitHub CLI.
-
-Set `routine.moduleConcurrency` to an integer from 1 through 4 to cap active Module sessions.
-The default is 1. The prelude runs once before any Module starts, and repository repair and
-reporting wait for all Module sessions. Start with two slots when measuring a parallel run.
-Each slot includes any correction pass and shares the host's and provider's limits.
+for the configured GitHub CLI. Set `routine.moduleConcurrency` to control how many Module sessions
+share the host and provider limits.
 
 Set `routine.repositoryCheckout` to a dedicated absolute checkout on the mounted external volume
 for scheduled and direct repository repair. A fresh repair fast-forwards that clean `main` to the
@@ -110,36 +94,19 @@ node dist/src/cli.js imports preflight --config academic-os.config.json \
   --ntulearn-config config/courses.json --ntulearn-root /absolute/ntulearn
 ```
 
-Supply all three options. Both relative NTULearn config filenames and relative course destinations
-resolve against `--ntulearn-root`, even when the config is external or the caller uses another
-working directory. The command reads JSON and filesystem metadata. It never executes code from
-the supplied checkout, loads credentials, contacts a provider or writes config, mounted files or
-private State. The existing mounted-target resolver requires a safe, existing private `stateRoot`.
+Both relative NTULearn config filenames and course destinations resolve against `--ntulearn-root`.
+The command reads the supplied JSON and mounted filesystem metadata. It requires an existing
+private `stateRoot` and fully validated Module Definitions. The exact declared importer root can
+have a configured route before its directory exists. A symlinked or non-directory root cannot
+certify coverage. Routes into a subdirectory or curated folder are mismatches. NTULearn validates all courses before selecting any, so past and future routes
+still count for collisions.
 
-Each active Module needs a safely readable, fully validated Definition. Complete normalized roots
-use exact case. Complete canonical aliases can cover the same root. An absent final importer
-directory has projected physical identity and can still have configured coverage. A symlinked or
-non-directory declared root cannot certify coverage. Interior and curated destinations are
-mismatches, and the exact expected root may independently be missing.
-
-Add `--json` for indexed course observations, per-root coverage, Module scope and findings with
-remedies. Malformed rows retain independently usable destinations. Duplicate keys and equal or
-nested destinations receive every pairwise conflict, with case folded for producer collisions.
-Past and future Modules and their identifiable routes are explicit exclusions. Those routes still
-participate in file-wide collisions because NTULearn validates all courses before selecting any.
-Unresolved mappings and unreadable Modules remain visible beside healthy siblings.
-
-Unknown evidence withholds only conclusions it could change. A missing destination claim needs
-every potentially covering course ruled out. An extra route needs every possible configured
-Module boundary ruled out. Known matches and independently established findings stay visible.
-Keys and site IDs never establish Module identity. Swapped IDs therefore cannot certify or
-disprove route ownership.
-
-Exit 0 means a nonempty resolved active cohort has exactly one covering route per safe declared
-root and no findings. Exit 1 means known actionable findings with complete evidence. Exit 2 means
-unobserved evidence, an empty cohort or an invalid request, retaining known findings where the
-report is available. Site-to-Module identity, live provider visibility and later sync safety remain
-explicitly unverified. `--apply`, `--semester` and other unsupported options are refused.
+Add `--json` for indexed course observations, coverage and suggested remedies. Exit 0 means every
+safe declared root in a resolved, nonempty cohort has exactly one covering route and no findings.
+Exit 1 means actionable findings with complete evidence. Exit 2 means unobserved or invalid
+input. Preserve known findings when investigating incomplete evidence. Match course identity
+separately before syncing. Preflight observes destinations without credentials, provider calls or
+writes. It supplies no evidence of site-to-Module identity or live sync safety.
 
 ## Import status
 
@@ -150,11 +117,9 @@ node dist/src/cli.js imports status --config academic-os.config.json
 node dist/src/cli.js imports status --config academic-os.config.json --max-age-hours 48 --json
 ```
 
-The command reads Module Definitions and each declared root's `Sync status.json`. It uses the
-same configured target boundaries as mounted audit, but writes no observations or other files
-and loads no credentials. Research projects and historical/future Modules are outside this
-command's cohort. Receipt data cannot substitute for a Module Definition: malformed or missing
-controls are reported instead of silently overlooking an additional tutorial site.
+The command reads each Definition-declared root's `Sync status.json`. Use the report to decide
+what to investigate. The [receipt contract](import-status-contract.md) defines freshness, exit
+codes, provider limits and rollout.
 
 | Result | Action |
 | --- | --- |
@@ -166,16 +131,7 @@ controls are reported instead of silently overlooking an additional tutorial sit
 | `missing` | Deploy the receipt-producing NTULearn version and let the next normal sync publish evidence |
 | `invalid` | Resolve the reported file/control/version/clock problem; no successful fallback was inferred |
 
-The default maximum age is 36 hours. It is measured from the complete attempt's `finishedAt`,
-with the exact boundary still current. Running, partial and failed attempts never become current
-because an earlier successful attempt was recent. The report retains that earlier success for
-diagnosis. Exit 0 means at least one Module was examined and all roots are current; 1 means
-attention; 2 means invalid or unreadable evidence, including an empty active Module cohort.
-
-The [shared interface](import-status-contract.md) defines fields and rollout. Deploying either
-repository independently is supported; missing receipts do not change Module conformance. The
-report does not trigger live sync, install schedules, refresh pinned documents or grant permission
-to curate or withdraw sources. For source-by-source work, run the module's existing Curation route.
+Run the Module's Curation route for source-by-source review.
 
 ## Offering readiness
 
@@ -184,28 +140,12 @@ node dist/src/cli.js offering readiness --config academic-os.config.json
 node dist/src/cli.js offering readiness --config academic-os.config.json --max-age-hours 48 --json
 ```
 
-The active Module cohort is grouped into `ready`, `attention` and `unobserved`, retaining excluded
-past/future Modules and unresolved mappings. Each Module carries independent control conformance,
-import receipt, ordered Source Map material and local Task-list binding evidence. A failed Module
-retains healthy siblings. Receipt observation can survive a failed mounted control inspection.
-
-`ready` requires all four checks. Known control deviations, warnings or decisions, material gaps,
-valid unbound Task Registers and stale, missing, running, partial or failed imports need `attention`. Missing or invalid
-Source Maps, invalid Task Registers, invalid or unreadable receipts, manual-review controls and
-failed inspections are `unobserved`. Unobserved evidence takes precedence over attention. An empty
-cohort or unresolved mapping also makes the report unobserved. Exit codes are 0, 1 and 2 respectively;
-invalid requests exit 2.
-
-Controls are compared with the current contract and canonical pinned bytes. They are not aged by
-mtime. The receipt window defaults to 36 hours and `--max-age-hours` applies only to imports.
-A Task-list ID counts only after the entire local register validates. It proves a recorded binding;
-live Google access and task freshness remain unverified. Destination preflight and learning mastery
-are also explicitly unverified. This command loads no credentials, calls no providers and writes
-no mounted controls, private history or other files.
-
-Suggested `audit`, `pinned refresh`, `imports status`, `learning materials` and `tasks provision`
-commands carry the enclosing Module identity. They are next steps to review and are never executed
-by readiness. Existing preview and authorization requirements still govern those commands.
+The report uses local controls, import receipts, ordered Source Map material and recorded
+Task-list binding. Exit 0 means `ready`, 1 means `attention`, and 2 means `unobserved` or invalid
+input. Unobserved evidence takes precedence over attention. `--max-age-hours` applies only to
+import receipts. A validated local binding supplies no live Google or Task freshness evidence.
+Check destinations independently with [preflight](#import-destination-preflight). Review suggested
+commands before running them.
 
 ## Learning materials
 
@@ -214,17 +154,10 @@ node dist/src/cli.js learning materials --config academic-os.config.json
 node dist/src/cli.js learning materials --config academic-os.config.json --json
 ```
 
-This read-only report preserves Source Map unit order, topics and source categories across the
-active Module cohort. It checks whether each declared reference resolves to a regular file and
-reports missing paths, non-files, empty units and the tutorial blocks' explicit `missing` evidence.
-Partial inventory leaves an unseen path `unavailable`; it does not establish absence. A broken
-Module retains the results of readable siblings.
-
-Exit 0 means at least one Module was examined and all assessed material is available, 1 means
-gaps, and 2 means invalid or incomplete evidence, including an empty active Module cohort.
-Availability checks paths, not the contents' correctness, a student's understanding or
-learning completion. Use the existing Source Map and Curation routes to reconcile evidence. This
-command writes no control, history, Task or Calendar entry and runs no teaching session.
+Exit 0 means at least one Module was examined and all assessed material is available. Exit 1 means
+gaps. Exit 2 means invalid or incomplete evidence, including an empty active Module cohort.
+Partial inventory reports an unseen path as `unavailable`. Use the Source Map and Curation routes
+to resolve gaps. File availability measures neither correctness nor learning completion.
 
 ## Calendar terms and authority
 
@@ -257,10 +190,7 @@ exact IDs beneath `stateRoot/calendar/`:
 node dist/src/cli.js calendar setup --config academic-os.config.json --apply
 ```
 
-Rerunning setup is safe: existing calendars are reused and no duplicates are created. The private
-workspace also records the Asia/Singapore default timezone and Management horizon. Use `--json`
-for the equivalent versioned result. Never commit the workspace, provider responses, credentials,
-or the local configuration.
+Keep the workspace, provider responses, credentials and configuration outside git.
 
 ## Calendar refresh
 
@@ -282,8 +212,7 @@ marked stale. Absence under a different query cannot create a tombstone or autho
 
 Repeated runs need no manual token reset. A nonzero result may still have advanced other calendars:
 read the named stale calendars and their last successful Refresh in either human or `--json`
-output. Do not use stale state for Promotion; rerun Refresh after fixing provider access. The
-freshness and deletion-safety boundary is recorded in ADR-0006.
+output. Rerun Refresh after fixing provider access before using the mirror for Promotion.
 
 ### Install periodic local state refresh (macOS)
 
@@ -546,11 +475,6 @@ Google provides no transaction spanning these observations and writes. Another a
 availability after assessment. Fixture checks establish the local request and recovery behavior;
 real-account Calendar parity requires separately authorized live verification.
 
-The CLI surface is `calendar setup`, `calendar refresh`, `calendar propose` and `calendar promote`.
-Only `calendar promote <id>` mutates events. Setup previews any calendar creation before applying
-it, and the initial Routine-series migration is one previewed Proposal rather than a special
-command.
-
 ## Tasks provision
 
 Preview one Module's Google Tasks list:
@@ -574,15 +498,9 @@ writes the target's Task Register with the exact list ID. Selected Modules use t
 JSON record and selector under their shared owner. Legacy Modules and Research projects
 use their existing Task Register file.
 
-Seeding writes the register before the list exists, so a register naming no list is one waiting
-for this command: provisioning adopts or creates the list and writes the ID into the skeleton it
-finds, keeping any rows already there.
-
-Rerunning is safe. Once the register names a list, provisioning verifies that list still exists,
-reports `bound` and leaves the register's rows alone — the persisted ID is the target's task-list
-identity from then on, and a retitled list stays the same list. Two lists sharing the requested
-title are a conflict the Owner resolves in Google; a register naming a list Google no longer has fails
-rather than silently adopting a different one.
+A seeded register without a list ID is ready for provisioning. Apply preserves its existing rows.
+Once bound, the ID remains the list identity through retitles. Resolve duplicate titles in Google.
+A missing bound list requires reconciliation before provisioning.
 
 ### Task terms and authority
 
@@ -605,16 +523,9 @@ projects—into their registers:
 node dist/src/cli.js tasks refresh --config academic-os.config.json
 ```
 
-Refresh uses only scheduled-read credentials and never writes to Google. The live list wins for
-every task Google knows: ticks, retitles and do-date changes land in the register, and a task
-created on the phone arrives as a new row. A row Google no longer has becomes `cancelled` rather
-than disappearing, and a row with no `task_id` — one an interactive session wrote but has not
-pushed — survives untouched. Provenance is the register's own, and a pull preserves it.
-
-Cancellation reaches the rows the register holds, so it takes two pulls to see: the one that first
-mirrors a task, then the one after it was deleted. A task created and deleted between the same two
-pulls never enters the register at all — a `cancelled` row exists to explain where a tracked task
-went, and inventing one for work the register never saw would say the opposite.
+Refresh uses scheduled-read credentials. It mirrors provider changes and preserves local
+provenance and unpublished rows without `task_id`. Deletion becomes `cancelled` only for a task
+already observed in a previous pull.
 
 Add `--semester` and `--module` to refresh one Module, or the mutually exclusive
 `--research-project` to refresh one project. A nonzero cohort result may still have refreshed other
@@ -676,8 +587,6 @@ node dist/src/cli.js tasks record-lifecycle --config academic-os.config.json --d
 
 The private decision is a TaskLifecycleEntry containing exact target/source occurrence, owner-dismissed or completed disposition, recordedAt, evidenceRef and retained canonical provider bindings. Aliases require verifiedAt and evidenceRef. This writes only private lifecycle evidence and never mutates Google or generated mirrors. Private owner identities belong in the decision file, never repository source. Titles alone cannot supply dismissal authority.
 
-Direct CLI create/change/complete/cancel aliases retain their exact-plan migration route. Ordinary MCP operation names accept normal arguments directly; `plan_json` is optional and selects the managed route. `tasks_sync_capabilities` advertises direct mode with `requiresPlan: false`; read-register still exposes snapshots for optional plans. Missing plans do not block ordinary MCP writes.
-
 Before rollout, refresh every client's tool schema and instructions, verify both Module and Research-project complete/change/create callers, then deliberately build/restart the resident runtime. A source checkout change does not update its already loaded process. The existing 30-minute pull job remains the periodic backstop. After authorized rollout, use official refresh/readback and separately verify current native placements and owner constraints.
 
 ## Operations server
@@ -698,21 +607,10 @@ is reachable again without anyone starting it. It writes its plist under `~/Libr
 With `--storage-policy`, its log is under the policy's `logRoot`; otherwise it logs to
 `~/Library/Logs/academic-os/operations-server.log`.
 
-The server binds the mini's tailnet addresses and only those, on port `8765`, and serves MCP over
-Streamable HTTP at `/mcp`. A mini signed out of Tailscale has no address to bind and the server
-refuses to start, which is the intended failure:
-reachability on the Tailnet is the whole of the authorisation, and there is no token to add
-(ADR-0011). Second machines register the URL once at user scope — `machine-setup.md` is their
-whole checklist.
-
-Four Module compatibility tools are served: `tasks_create`, `tasks_change`, `tasks_complete` and
-`tasks_read_register`. Four parallel Research tools are also declared:
-`research_tasks_create`, `research_tasks_change`, `research_tasks_complete` and
-`research_tasks_read_register`. The Module tools take `semester` and `module`; the Research tools
-take the stable `research_project` key. Research create additionally accepts `claim`, `meeting` and
-`deliverable` provenance beside the shared fields.
-
-Both surfaces use direct create/change/complete calls by default. A read pulls the live list and returns verified rows and provenance. Optional managed calls supply matching `plan_json` or use `tasks_apply_plan`; optional academic completion uses its separate preparation tools. Target configuration is reloaded for each call; missing targets are refused rather than guessed.
+The server binds to the mini's Tailnet addresses on port `8765` and serves MCP over Streamable
+HTTP at `/mcp`. Tailnet reachability grants access. For clients, follow
+[the second-machine checklist](machine-setup.md#the-second-machine-checklist). Use `tools/list` to
+inspect the live schema. Research create accepts `claim`, `meeting` and `deliverable` provenance.
 
 MCP `isError` marks a failed or uncertain direct operation. A verified provider write remains `applied` if its follow-up register refresh fails: refresh before another write rather than duplicating the effect. Inspect register freshness separately. Managed calls retain their original plan/operation ID for journal reconciliation. Lost responses never authorize a blind replacement create.
 
@@ -735,9 +633,8 @@ curl -s -X POST http://<mini-magicdns-name>:8765/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-Then create a task through the tool surface, watch it appear in Google Tasks on the phone, and
-read the register back: the row should carry the returned task ID and the provenance Google never
-saw.
+For an authorized live write check, create a test Task through MCP and read back the exact returned
+ID and local provenance. Confirm the Task in Google Tasks.
 
 Remove the exact job and plist:
 
@@ -756,26 +653,12 @@ Sweep the shelf into a review sheet:
 node dist/src/cli.js textbooks sweep --config academic-os.config.json
 ```
 
-The sweep reads the shelf and writes nothing but the sheet, at
-`stateRoot/textbooks/shelf-review.yaml`. It refuses to overwrite a sheet that is already there,
-because the second the sheet exists it is the Owner's working copy. Every book the index does not
-already name gets a line carrying its filename, its checksum and the Book key the sweep derived —
-and where the sweep cannot derive one, a `SETTLE` comment saying what to decide. Three things ask:
-a name the codified naming does not accept, a default key another book already holds, and bytes a
-book already on the shelf carries.
+The sweep writes `stateRoot/textbooks/shelf-review.yaml` and preserves any existing review sheet.
+Resolve every `SETTLE` entry before migration.
 
-Settle the sheet. `rename` is the filename the book should end up carrying and is left blank to
-keep the name it has; `key` is the Book key the Shelf index will hold it under. A key is immutable
-once a chapter filename cites it, so a collision is qualified here once — `Isaacs_FGT` beside
-`Isaacs_CT` — and never again. A blank key is unsettled and the migration refuses to run.
-`division` — the book's own word for how it divides itself — is asked of nobody and blank is the
-expected answer: no filename carries it and the first cut from a book without one parks until the
-Owner records it (ADR-0009). The sheet takes one where the Owner already knows it, which is the
-only saving on offer without opening the book.
-
-The settled collision keys and the approved renames are what the migration was authorised by, so
-they are recorded on the issue that ordered the migration — the sheet itself never leaves private
-state.
+Settle the sheet. Leave `rename` blank to keep the filename. Choose a unique permanent `key` before
+any chapter name cites it. Record `division` when known. The first chapter cut waits for that value.
+Keep the review sheet in private state.
 
 Preview the settled sheet:
 
@@ -783,12 +666,8 @@ Preview the settled sheet:
 node dist/src/cli.js textbooks migrate --config academic-os.config.json
 ```
 
-The preview holds the sheet against a fresh listing and a fresh checksum of every book in it, and
-reports everything left to settle at once rather than one problem per run. A shelf that has moved
-under the sheet — a book arrived, a book left, a copy was replaced — blocks the whole run, and the
-answer is to delete the sheet and sweep again. So does a rename that would land on a book that is
-still there, a rename that still does not follow the codified naming, and a key another book or an
-existing entry already holds. Blocking exits nonzero and touches nothing.
+If the shelf changed since sweep, preserve the existing review under a separate private name.
+Rerun sweep and settle the new sheet before applying.
 
 Apply it once the preview is clean:
 
@@ -839,24 +718,10 @@ Review what it would append, then add `--apply`. An append lands beneath the ent
 there, comments and ordering intact; renaming or removing an entry is the Owner's own edit, and
 the command has no path that does either.
 
-A book is appended when its filename follows `<Title> <N>e <Author surnames, comma-separated>.pdf`
-— the edition token only where the book has one, `Solutions` trailing a solutions manual — and its
-default Book key, the first author's surname, is free. Three things park instead: a name the
-codified naming does not accept, a key an entry already holds, and bytes already indexed under
-another name. Parking exits nonzero and stops nothing else: the clean books of the same run are
-appended, and the parked ones wait for the Owner. A book renamed on the shelf therefore parks as a
-duplicate rather than moving its entry.
-
-An appended entry carries no `division`. The book's own word for how it divides itself — Chapter,
-Lecture, Part — is in the book rather than in its filename, so the Owner records it once and the
-first chapter cut from that book parks until they do (ADR-0009).
-
-The shelf's `Archive/` is invisible to the catch-up, retired books and all — as is any other folder
-on the shelf, so books live directly on it. Everything else sitting directly on the shelf is read as
-a book, so anything there that is not a cleanly named PDF parks on every run until it is renamed or
-archived. Two exceptions are the mount's own artifacts rather than anything the Owner put there:
-dot-files, and the `Icon\r` that whatever set a folder's icon writes back. Neither is a park the
-Owner could ever clear, so neither is one (ADR-0010).
+See the [Textbook library contract](module-folder-contract.md#the-textbook-library) for naming,
+Book keys and `division`. Invalid names, occupied keys and duplicate bytes park without blocking
+valid appends. A renamed indexed book appears as a duplicate. Store books directly on the Shelf.
+Subdirectories, dot-files and the mount's `Icon\r` are ignored.
 
 A book the index already names by filename is left unread, which is what keeps a run from pulling
 the whole shelf down the Drive mount. Replacing a copy in place under its old name therefore leaves
@@ -865,38 +730,26 @@ where the Textbook procedure verifies the checksum before it cuts.
 
 ## Morning routine
 
-One firing maintains every active Module, including when no new material arrived, and leaves the
-Owner either silence or a single issue. A manual run starts real Module sessions and writes their
-permitted maintenance; use it only when intending that operational run:
+A manual run starts actual Maintenance sessions for active Modules, including when no new material
+arrived, and performs permitted writes.
 
 ```sh
 node dist/src/cli.js routine morning --config academic-os.config.json
 ```
 
-The order is fixed and every step is isolated from the next. First the deterministic prelude:
-importer health at a 24-hour maximum age, Shelf catch-up's clean appends and parks, then every
-cohort module's Task register pulled from its live list. Non-current importer evidence is visible
-independently of the model's report and defers withdrawal decisions. Then one headless Codex
-session per Module runs that Module's Maintenance route in its own folder.
-`routine.moduleConcurrency` caps parallel sessions at 1–4 and defaults to 1.
-Failures are retained in the report. Sessions have no elapsed-time limit. A log
-that stops accepting output or closing fails its session. Private
-`routine/run.lock` excludes overlapping runs. After
-interruption, check the lock and detached session processes before removing the
-exact lock. Same-day reruns retain separate attempts. The routine leaves LaTeX
-compilation and Google Tasks or Calendar writes to their own routes.
+The prelude checks [importer receipts](import-status-contract.md#interpretation), runs Shelf catch-up
+and pulls Task registers. Non-current receipts defer withdrawals. Each Module then runs its own Maintenance route. Sessions have no
+elapsed-time limit. After interruption, check the recorded process and detached sessions before
+removing the exact private `routine/run.lock`. Same-day reruns retain distinct attempts.
 
 When a valid first pass leaves only safely repairable deterministic findings, the controller can
 give it one fresh correction attempt before writing the private report. Both attempts preserve separate artifacts. Invalid journals, importer/preflight
 failures, unreadable results and Owner parks suppress this automatic retry. Earlier completed work
 is retained in the final report; only verified resolution removes the earlier audit failures.
 
-Before each session, the controller gathers a deterministic contract audit, importer observations
-and learning-material gaps into a private work order. It preserves readable original control bytes,
-then supplies the work order in the prompt. The session checks nine domains: import health;
-structure/controls; curation; tasks/calendar; learning sources; textbooks; assessments/projects;
-cheatsheets/builds; documentation/lifecycle. Every current Module rule belongs to exactly one
-domain, including rules whose action is an Owner-led transition rather than unattended repair.
+Each session receives a private work order with the before-audit, importer observations and learning
+material gaps. See the [Module maintenance contract](module-folder-contract.md#daily-module-maintenance)
+for domain coverage.
 
 The Maintenance route permits source-backed upkeep of mutable controls and references, existing
 precedented curation, and harmless missing empty directories already approved by the Definition.
@@ -906,59 +759,34 @@ Calendar writes stay with their existing Owner-led routes. After the session, a 
 residual deterministic failures and regressions even if the model reports success. This does not
 prove the semantic correctness of every edit; parked questions still require review.
 
-Each session runs on `gpt-6-luna` at max reasoning effort, sandboxed to the module folder it
-was pointed at, plus only its private per-attempt `write-journal/` directory. Model, effort and sandbox are all stated on the command line
-rather than taken from the machine's `~/.codex/config.toml`, so retuning Codex for something else on
-the mini cannot change what curates the degree. The pass reports through its final message, which
-the CLI validates against a schema and writes to `result.json` itself — the model is never asked to
-remember a file (ADR-0018).
-
-Then the routine runs bounded public repository repair, purges its own ordinary exhaust — session
-directories older than seven days, reports older than thirty — and writes the private daily report.
-Repository repair evidence and weekly migration snapshots remain outside those purge roots.
+The private report records the requested model, effort and sandbox. The routine runs bounded repository repair
+and retains ordinary sessions for seven days and reports for thirty. Repository repair and legacy
+weekly recovery evidence stay outside the purge roots.
 
 ### What lands where
 
 Under `stateRoot`, both named by the offering's calendar day:
 
-- `routine/reports/<date>.md` — the morning's full report, every day, in one fixed format: the
-  prelude's three steps, then per module its curated, rederived, superseded, withdrawn, parked, doc
-  writes, failures and noted, its nine-domain coverage, then what the purge removed.
-- `routine/sessions/<date>/<module>/attempt-*/` — that pass's `result.json`, the `result-schema.json` it was
-  held to, its `session.log`, `work-order.json`, `audit-before.json`, `audit-after.json`,
-  `validated-outcome.json` and
-  `original-controls/` backups and `write-journal/`. Each invocation preserves a separate recovery
-  snapshot, including same-day reruns. These remain private and share the session retention period.
-  The report includes independently detected failures as well as the model's result.
+- `routine/reports/<date>.md` records prelude results, Module outcomes, nine-domain coverage and
+  failures observed by the controller.
+- `routine/sessions/<date>/<module>/attempt-*/` stores the work order, before/after audits,
+  `result.json`, `validated-outcome.json`, `session.log`, `original-controls/` and `write-journal/`.
+  Keep these private when retaining an attempt for recovery.
 
 The fixed `write-journal/operations.jsonl` records paired intent/result entries for mounted writes.
 The controller checks its schema, paired operations and coverage of reported or observed changes;
 missing, malformed, refused or failed evidence remains visible. This checks the record and its
 observed correspondence, not the truth of every proof the model supplies.
 
-Nothing outside those two directories is ever purged, and inside them only entries named for a
-calendar day are (ADR-0018).
-
 ### Scheduled repository repair
 
-The morning writes private reports. The weekly model session reviews current protected main,
-resolves eligible originating issues autonomously, and asks for genuine Owner decisions in its
-Codex task. A failed-run notification carries no approval. Existing weekly issues keep their
-notes and evidence.
-[`docs/agents/weekly-maintenance.md`](agents/weekly-maintenance.md) describes the workflow
-and historical publication protocol.
-
-The same launcher runs repository checks after Module maintenance. Green checks dispatch no model
-workers. A new eligible failure gets a bounded implementer and independent reviewers; protected
-exact-head checks, fresh base and resolved findings gate automatic merge. Post-merge verification
-and clean primary rollout are separate outcomes. Unsupported or unverified work stays visible in
-private checkpoints and the originating issue. Discover the check-only and read-only status
-operations through `capabilities index`.
+Discover `routine repository-repair` and `routine repository-status` through the capability index.
+The [scheduled maintenance procedure](agents/weekly-maintenance.md) owns weekly operation and
+recovery of historical publications. A failed-run notification carries no approval.
 
 Module coverage still requires each domain exactly once with nonempty evidence. Quiet means
 `checked`, `maintained` or `not-applicable`, with no parks, failures or awaiting evidence. A narrow
-recovery cannot clear a broader scope. Historical unknown incidents survive rollover; retiring an
-issue after verified transfer records where its work went, not that it was fixed.
+recovery cannot clear a broader scope.
 
 A pass's `noted` bucket asks for no decision. Daily private reports, retained checkpoints and the
 read-only status operation distinguish missing evidence. Failure to write the private report
@@ -981,11 +809,8 @@ the schedule is pinned to the offering's clock:
 node scripts/install-morning-routine-launchd.mjs --config "$PWD/academic-os.config.json"
 ```
 
-It writes `com.jerome-group.academic-os.morning-routine` into `~/Library/LaunchAgents`, boots out any
-running copy first, and bootstraps the new plist into the user's GUI domain. `StartCalendarInterval`
-at 06:00, `RunAtLoad` false, both streams to `/dev/null` — the dated report is the record. launchd's
-stock coalescing applies: a slept-through 06:00 runs once on wake, and time powered off or logged
-out is not made up.
+The job runs at 06:00, or once on wake after a missed interval. Time powered off or logged out is
+not made up. Inspect the dated private report for its outcome.
 
 Reinstall after relocating a toolchain or changing the shell's `PATH`. A rebuild or kickstart
 keeps the loaded job's old environment. After installation, confirm `EnvironmentVariables.PATH`
@@ -1035,27 +860,6 @@ version-6 Modules and version-2 Research projects retain their layouts; delibera
 new contract and acknowledge its version in the locally authored Definition. Pinned refresh does
 not own that stamp. Earlier versions retain their structural transition requirements.
 
-Every seed includes `CONTEXT.md` as the module glossary and an initially empty `docs/adr/` for
-decisions; an empty ADR directory means no qualifying decision has yet been recorded. It also writes
-the six pinned files — the `AGENTS.md` router, the four `docs/` procedures and the teaching
-preferences in `70 Learning/templates/` — from this repository's `seed-templates/`, with
-`MODULE_CODE` replaced by the module's code. They are the module's whole instruction set, and audit
-diffs each copy back against its template. Module-specific facts and decisions belong in
-`CONTEXT.md`, `docs/adr/` or the Profile; an evidenced standing teaching preference may use the
-optional unseeded `70 Learning/preferences.local.md` overlay.
-
-The Teaching workspace is seeded whole, for every module, whether or not that module will use it:
-the four activity areas under `70 Learning` with their `records/`, the LaTeX template set and
-teaching preferences in `templates/`, and `GLOSSARY.md`, `RESOURCES.md` and `REVISIT.md`. Beside
-the workspace, `00 Module Admin/01 Module Records.json` selects the Definition and the
-three initially empty JSON records. Module research fills the ordered Source Map,
-`tasks provision` binds the unbound Task Register to its list, and the Textbook
-procedure appends each documented extraction. The
-eleven files in `templates/` are required by name, so the set survives; a `.tex` among them is the
-module's to edit where the difference is functional, so audit checks that it is there rather than
-diffing it back. `preferences.md` is the exception and is diffed, under MF-AGENTS-004 with the rest
-of the pinned set.
-
 Select a configured Research project explicitly by stable key:
 
 ```sh
@@ -1065,13 +869,8 @@ node dist/src/cli.js seed --config academic-os.config.json \
   --definition /path/to/approved-project-definition.yaml
 ```
 
-Research-project seed uses the same preview, `--apply`, `--resume` and `--json` boundary. It
-resolves the exact configured research root and folder, preserves mount artifacts, refuses every
-conflict, journals additions and verifies the published tree. The caller-supplied Profile and
-Definition replace their generic seed bodies; the remainder comes from
-`seed-templates/research-project/`, with `{{PROJECT_NAME}}` interpolated. The universal seed has no
-NTULearn directory. `profile: ureca` adds only the four URECA Deliverable workspaces and two
-Resource categories the research-project contract names.
+Use the same preview and apply/resume procedure. The [Research-project contract](research-project-folder-contract.md#seeding-a-research-project)
+owns the seed layout and allowed intake.
 
 Put approved starting controls and source files in the same seed with a private initial-files
 manifest:
@@ -1084,8 +883,6 @@ node dist/src/cli.js seed --config academic-os.config.json \
   --initial-files-manifest /path/to/intake/initial-files.json
 ```
 
-The closed manifest schema and allowed destinations are in
-[`docs/research-project-folder-contract.md`](research-project-folder-contract.md#seeding-a-research-project).
 Keep the manifest beside its relative source paths, record every source's exact SHA-256 and choose
 `utf8` only for strict text. The preview lists every derived directory and file without printing
 contents. Review that list before applying; keep the unchanged manifest and sources available for
@@ -1093,15 +890,17 @@ an interrupted `--apply --resume` so the plan digest can be reproduced.
 
 ## Audit
 
-`audit --config academic-os.config.json` selects the configured active cohort: active-semester
-Modules and active Research projects. Name both `--semester` and `--module` for an explicit
-read-only Module, including a past Module used for acceptance evidence. Add `--migration` only when
-that past Module should receive historical-migration interpretation; it never enrols or changes the
-Module.
+Audit the configured active cohort or one explicit target. Add `--migration` to assess a past
+Module against historical migration rules.
 
-Name `--research-project example-project` instead for one explicit Research project. It is mutually
-exclusive with the Module target and `--migration`. Mounted inventory is the default; add
-`--inventory drive-api` only after configuring that project's exact folder ID.
+```sh
+node dist/src/cli.js audit --config academic-os.config.json
+node dist/src/cli.js audit --config academic-os.config.json --semester Y2S2 --module MH2200
+node dist/src/cli.js audit --config academic-os.config.json --research-project example-project
+```
+
+Mounted inventory is the default. For one explicit target, add `--inventory drive-api` after
+configuring its exact folder ID.
 
 Human output is the default. `--json` emits the versioned report used by automation. Both expose
 the same findings, applicability, evidence and enforcement:
@@ -1113,18 +912,10 @@ the same findings, applicability, evidence and enforcement:
 | 2 | Unsafe/incomplete inventory, configuration or operation |
 | 3 | Human decision or manual review required |
 
-Every successful target audit appends a complete private observation under `stateRoot`. Module
-history remains at `observations/<sha256(module-root)>`; Research-project history uses the separate
-`observations/research-projects/<sha256(project-root)>` namespace and a Research-specific target
-schema. The report names the observation path, comparison, new/unchanged/resolved findings and any
-corrupt, incompatible or interrupted-history diagnostics. Drive API observations retain their
-provider provenance. A cohort isolates one target's operational failure and keeps every successful
-report.
-
-Reports and observations contain metadata and filenames, so do not commit them. Current mismatch
-is a **deviation**. Only a change between compatible observations is **drift**. A historical
-contract gap or contract-version upgrade is migration evidence, not permission to repair or change
-the contract.
+Successful audits append private observations under `stateRoot/observations/`. Research observations
+use `observations/research-projects/`. Keep reports private. Current mismatch is a **deviation**.
+A change between compatible observations is **drift**. A historical gap requires a reviewed
+transition or repair decision before writes.
 
 ## Pinned refresh
 
@@ -1168,26 +959,10 @@ node dist/src/cli.js pinned refresh --config academic-os.config.json --apply
 | 1 | A copy is stale or missing, and `--apply` would rewrite it |
 | 2 | The run was refused, stopped part-way, or cohort selection or reading was incomplete |
 
-Each write proves itself before it happens, under `docs/agents/safe-drive-testing.md`: the target
-resolves inside its exact configured target root, it is an ordinary file rather than a symlink, it holds real bytes
-rather than a dataless placeholder, and its checksum still matches what the preview read. A target
-that disagrees refuses the **run**, not the one file, and the whole proving pass finishes before
-anything is written. A copy that is there arrives through a temporary and one rename, so no reader
-meets it half-written; one that is missing is created exclusively, so a name that filled in since
-the preview is never clobbered. Before the first replacement, every existing original is copied
-under `stateRoot/backups/pinned-documents/<run>/`, reread and checksum-verified.
-The backup preserves raw bytes. Invalid UTF-8, a non-ordinary ancestor, a path outside the exact
-configured target or a source change immediately before publication refuses the write.
-
-Should a write still fail after earlier ones have landed — an unwritable folder, a full disk — the
-run stops and reports `partially-rewritten`. Nothing can unwrite the copies already replaced, so the
-journal is the record of exactly how far it got. Duplicate mappings and unreadable Modules appear
-as `Unresolved`. Preview reports `incomplete` and still shows readable copies. Apply refuses the
-whole cohort before any target, backup or journal write until every target resolves.
-
-Every rewrite is journalled under `stateRoot` at `journals/pinned-documents/<run>.jsonl`, carrying
-the checksum replaced, checksum written and backup path where an original existed. A target already
-current writes no journal or backup.
+Follow the [mounted-write procedure](agents/safe-drive-testing.md#prove-a-mounted-write-before-it-happens).
+An unresolved target blocks the full apply. For a `partially-rewritten` run, read the exact
+completed writes in `stateRoot/journals/pinned-documents/<run>.jsonl` and retain the verified
+originals under `stateRoot/backups/pinned-documents/<run>/`.
 
 ## Curation register identity
 
@@ -1234,18 +1009,9 @@ lines and all — [`docs/adr/0020-…`](https://github.com/Jerome-Group/academic
 | 2 | The run was refused, stopped part-way, a module could not be read, or a register is malformed |
 | 3 | Nothing left to migrate, and items only a decision or a walk can settle remain |
 
-Sources are looked up by their unnumbered path rather than by the path the standing line recorded,
-because that number is exactly what shifts when an importer renumbers a folder — an item filed under
-`03` and now under `04` still migrates, and the new line records where it actually is.
-
-Each write proves itself before it happens, under `docs/agents/safe-drive-testing.md`: the module is
-materialized before any source is hashed, the register resolves inside its own module folder on the
-Drive mount, it is an ordinary file, and its checksum still matches what the preview read — as does
-every source the run is about to name. Anything that disagrees refuses the **run**, not the one
-module, and the whole proving pass finishes before anything is written; the new contents arrive
-through a temporary and one rename, so no reader meets the file half-written. Every append is
-journalled under `stateRoot` at `journals/curation-identity/<run>.jsonl`, carrying the checksum
-replaced and the checksum written.
+Follow the [mounted-write procedure](agents/safe-drive-testing.md#prove-a-mounted-write-before-it-happens).
+After interruption, inspect `stateRoot/journals/curation-identity/<run>.jsonl` before retrying.
+The journal records the old and new register checksums.
 
 ## Curation register split sources
 
@@ -1295,13 +1061,8 @@ Four kinds of source are reported and deliberately left alone:
 | 2 | The run was refused, stopped part-way, a module could not be read, or a register is malformed |
 | 3 | Nothing left to correct, and sources only a decision or a walk can settle remain |
 
-Each write proves itself before it happens, under `docs/agents/safe-drive-testing.md`: the module is
-materialized before anything is hashed, the register resolves inside its own module folder on the
-Drive mount, it is an ordinary file, and its checksum still matches what the preview read — as does
-every source the run is about to name. Anything that disagrees refuses the **run**, not the one
-module. Every append is journalled under `stateRoot` at
-`journals/curation-rederivation/<run>.jsonl`, carrying the checksum replaced and the checksum
-written.
+Follow the [mounted-write procedure](agents/safe-drive-testing.md#prove-a-mounted-write-before-it-happens).
+After interruption, inspect `stateRoot/journals/curation-rederivation/<run>.jsonl` before retrying.
 
 ## The importer's sync stamp
 
@@ -1393,33 +1154,11 @@ snapshot supplies the read-only recovery record.
 
 ## Operate safely
 
-- Preview leaves the named live target unchanged. Some previews retain a
-  private plan, report or proposal. Use the operation's explicit apply flag
-  for writes to the target.
-- Calendar setup preview never mutates Google; apply may create only missing secondary Owned
-  calendars.
-- Calendar refresh uses only read-only event authority and never mutates Google.
-- Calendar propose uses only read-only authority and writes only private Proposal state.
-- Tasks refresh is pull-only. Provision apply, Tasks operations and direct
-  Tasks recovery write under the interactive-write credential in an
-  Owner-authorized session. Scheduled refresh and maintenance use scheduled-read.
-- Audit has no repair path and no write-capable Drive API dependency.
-- A contract change edits the applicable Module or Research-project folder contract; repair
-  resolves only an approved deviation and cannot change either contract.
-- Research-project seed is additive, exact-targeted and journalled under the same mounted-write
-  proof as Module seed; it preserves every existing artifact and mount artifact.
-- Transition brings one folder to the current contract version on the Owner's yes and leaves
-  academic contents where they are.
-- Curation migrate only appends to a register, and never decides an item whose source bytes have
-  changed — that is an update arrival for the curation walk.
-- Curation rederive only appends to a register, and moves no artifact: it corrects what a decision
-  said, never where anything sits.
-- A walk that re-reaches the decision already standing appends nothing, so movement in the morning
-  report's `Superseded` bucket means a decision changed.
-- For contract-rule changes, use the [rule evidence profile](agents/capabilities.md#profile-selection).
-  For publication-boundary changes, run `npm run privacy:check` with the
-  [publication skill](../.agents/skills/repository-publication-boundary/SKILL.md).
-- Follow `docs/agents/safe-drive-testing.md` before any Drive write or integration test.
+- Preview leaves the named live target unchanged. Some previews retain a private plan, report or
+  Proposal. Review it before applying the exact operation.
+- Follow [Drive safety](agents/safe-drive-testing.md) before any Drive write or integration test.
+- Use the [publication skill](../.agents/skills/repository-publication-boundary/SKILL.md) before
+  publishing potentially private material.
 
 ## Retire converted Module YAML
 

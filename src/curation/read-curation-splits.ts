@@ -2,14 +2,7 @@ import { readRecordedChecksum } from "./recorded-checksum.js";
 import type { CurationSplitCandidate } from "./rederivation-types.js";
 import type { CurationItem } from "./types.js";
 
-// The items whose standing batch is more than one `curated` line. A batch is what one pass appended
-// for one item — every line carrying that item's last `source_id` and `timestamp` — and a batch
-// naming several destinations is the shape MF-CURATION-005 governs: one source worked into several
-// artifacts, filed as though each artifact were a copy of it.
-//
-// Keyed off the last batch rather than off every `curated` line the register ever held, because the
-// earlier ones are superseded history: a destination a later pass moved away from is not a copy
-// this correction has anything to say about.
+// Only the latest batch can describe a current split.
 export function curationSplitCandidates(
   items: readonly CurationItem[],
 ): CurationSplitCandidate[] {
@@ -21,8 +14,6 @@ export function curationSplitCandidates(
   return candidates;
 }
 
-// One item's last batch, in register order. `Map` keeps insertion order, so the candidates a plan
-// reports come out in the order the register introduced them rather than in a hash's order.
 function standingBatches(
   items: readonly CurationItem[],
 ): Map<string, CurationItem[]> {
@@ -74,9 +65,7 @@ function splitCandidate(
   };
 }
 
-// A batch holding anything but `curated` lines is not a split. A `rederived` line already closed
-// the item, and a `withdrawn` or `source-only` one settled it some other way, so a batch mixing
-// them is history this correction has no reading of and leaves alone.
+// A mixed batch may already contain a superseding decision.
 function standingCuratedLine(item: CurationItem) {
   const { decision, destination } = item.standing;
   if (

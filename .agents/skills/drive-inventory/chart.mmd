@@ -1,0 +1,47 @@
+---
+title: "Drive folder inventory"
+---
+stateDiagram-v2
+  s0: Request first page
+  s1: Invalid cursor
+  s2: Fresh cursor
+  s3: Final page
+  s4: Incomplete search
+  s5: First page throttled
+  s6: Complete folder listing
+  s7: Retry first page
+  s8: Partial listing with diagnostics
+  s9: Request next page
+  s10: Retry exhausted
+  s11: Repeated cursor
+  s12: Next page throttled
+  s13: Retry next page
+  [*] --> s0
+  s0 --> s1: observe response
+  s0 --> s2: observe response
+  s0 --> s3: observe response
+  s0 --> s4: observe response
+  s0 --> s5: observe response
+  s1 --> s8: retain diagnostic
+  s2 --> s9: retain page and follow cursor
+  s3 --> s6: finish listing
+  s4 --> s8: retain diagnostic
+  s5 --> s7: wait and retry
+  s7 --> s1: observe response
+  s7 --> s2: observe response
+  s7 --> s3: observe response
+  s7 --> s4: observe response
+  s7 --> s10: observe response
+  s9 --> s1: observe response
+  s9 --> s11: observe response
+  s9 --> s3: observe response
+  s9 --> s4: observe response
+  s9 --> s12: observe response
+  s10 --> s8: retain diagnostic
+  s11 --> s8: retain diagnostic
+  s12 --> s13: wait and retry
+  s13 --> s1: observe response
+  s13 --> s11: observe response
+  s13 --> s3: observe response
+  s13 --> s4: observe response
+  s13 --> s10: observe response

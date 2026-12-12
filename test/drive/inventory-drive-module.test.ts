@@ -375,6 +375,25 @@ describe("Drive API inventory", () => {
     assert.equal(inventory.provenance.diagnostics[0]?.kind, "rate-limit");
   });
 
+  it("stops incomplete and malformed Drive pages without exposing the cursor", async () => {
+    for (const page of [
+      { incompleteSearch: true, nextPageToken: "private-cursor" },
+      { nextPageToken: "" },
+      JSON.parse('{"nextPageToken":42}') as DriveFilePage,
+      JSON.parse('{"nextPageToken":null}') as DriveFilePage,
+    ]) {
+      const client = new SyntheticDriveClient(new Map([["root:first", page]]));
+      const { provenance } = await inventoryDriveModule(
+        { moduleCode: "MH2100", moduleFolderId: "root" },
+        client,
+      );
+      assert.equal(provenance.completeness, "partial");
+      assert.equal(provenance.diagnostics[0]?.kind, "pagination-failure");
+      assert.equal(client.requests.length, 1);
+      assert.doesNotMatch(JSON.stringify(provenance), /private-cursor/u);
+    }
+  });
+
   it("stops a repeated pagination token", async () => {
     const client = new SyntheticDriveClient(
       new Map<string, DriveFilePage | Error>([
@@ -394,7 +413,7 @@ describe("Drive API inventory", () => {
         kind: "pagination-failure",
         severity: "error",
         evidence:
-          "Drive repeated pagination token repeat for parent module-root after page 2.",
+          "Drive returned an invalid or repeated pagination token for parent module-root after page 2.",
       },
     ]);
   });

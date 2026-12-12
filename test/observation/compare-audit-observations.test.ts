@@ -79,6 +79,32 @@ describe("audit observations", () => {
     });
   });
 
+  it("partitions every pair of finding subsets without promoting non-actionable rows", () => {
+    const universe = [missingFinals, unknownRoot];
+    const subset = (mask: number) =>
+      universe.filter((_, index) => mask & (1 << index));
+    const current = (mask: number) =>
+      observation(
+        [
+          ...subset(mask),
+          { ...missingFinals, status: "pass" },
+          { ...unknownRoot, status: "not-applicable" },
+        ],
+        "2026-08-11T01:00:00.000Z",
+      );
+    const keys = (rows: Finding[]) => rows.map(({ ruleId }) => ruleId).sort();
+    for (let before = 0; before < 4; before++)
+      for (let after = 0; after < 4; after++) {
+        const result = compareAuditObservations(
+          current(after),
+          current(before),
+        );
+        assert.deepEqual(keys(result.new), keys(subset(after & ~before)));
+        assert.deepEqual(keys(result.resolved), keys(subset(before & ~after)));
+        assert.deepEqual(keys(result.unchanged), keys(subset(before & after)));
+      }
+  });
+
   it("identifies a contract change instead of ordinary drift", () => {
     const previous = observation([missingFinals], "2026-08-11T01:00:00.000Z");
     const current = observation([unknownRoot], "2026-08-11T02:00:00.000Z", 3);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { unlinkSync, writeFileSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -19,6 +20,7 @@ import {
   readResearchProjectAuthority,
   readResearchProjectControl,
 } from "../../src/mounted/research-project-authority.js";
+import { readResearchProjectControls } from "../../src/mounted/read-research-project-controls.js";
 
 const definition = {
   contract_version: 4,
@@ -136,5 +138,48 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
     );
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("refuses a changed Research Definition kind or digest after reading controls", async (t) => {
+  for (const change of ["kind", "digest"] as const) {
+    await t.test(change, async (t) => {
+      const root = await mkdtemp(join(tmpdir(), "research-authority-read-"));
+      t.after(() => rm(root, { recursive: true, force: true }));
+      await mkdir(join(root, "00 Project Admin"));
+      const original = `${JSON.stringify(definition)}\n`;
+      const revised = `${JSON.stringify(definition, null, 2)}\n`;
+      const canonical = join(root, researchProjectJsonControlPaths.definition);
+      const retained = join(root, researchProjectControlPaths.definition);
+      await writeFile(canonical, original);
+      await writeFile(retained, original);
+      assert.equal(
+        (await readResearchProjectControls(root)).definition,
+        original,
+      );
+
+      const inventoryPaths = ["10 Meetings/00 Index.md"];
+      let mutations = 0;
+      Object.defineProperty(inventoryPaths, "0", {
+        get() {
+          mutations += 1;
+          if (change === "kind") unlinkSync(canonical);
+          else writeFileSync(canonical, revised);
+          return "10 Meetings/00 Index.md";
+        },
+      });
+      await assert.rejects(
+        readResearchProjectControls(root, inventoryPaths),
+        /Research Definition authority changed while controls were read/u,
+      );
+      assert.equal(mutations, 1);
+      const closing = await readResearchProjectAuthority(root);
+      assert.equal(closing.kind, change === "kind" ? "legacy-yaml" : "json");
+      assert.equal(
+        closing.definitionSha256,
+        sha256(change === "kind" ? original : revised),
+      );
+      assert.equal(await readFile(retained, "utf8"), original);
+    });
   }
 });

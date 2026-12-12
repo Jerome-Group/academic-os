@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   pinnedDocumentPaths,
   seedTemplatePath,
@@ -12,7 +13,7 @@ import {
   digest,
   encodeCanonicalJson,
 } from "../../src/controls/canonical-json.js";
-import { runCli } from "../support/run-cli.js";
+import { runCliWithEnvironment } from "../support/run-cli.js";
 import {
   type ArchivedFixtureFile,
   syntheticHistoricalArchive,
@@ -70,10 +71,29 @@ test(
     async function run(
       { packet, acceptance }: ReturnType<typeof fixture>,
       expected = pinSha256,
+      unavailableOnReread?: string,
     ) {
       const bytes = Buffer.from(encodeCanonicalJson(packet));
       await writeFile(packetPath, bytes);
-      const result = await runCli(
+      const hook = Buffer.from(`
+        import {promises} from "node:fs";
+        import {syncBuiltinESMExports} from "node:module";
+        const open = promises.open;
+        let reads = 0;
+        promises.open = async (file, ...options) => {
+          if (file === process.env.AOS_TEST_CLOSE_PATH && ++reads === 2)
+            throw Object.assign(new Error("fixture unavailable"), {code:"ENOENT"});
+          return open(file,...options);
+        };
+        syncBuiltinESMExports();
+      `).toString("base64");
+      const result = await runCliWithEnvironment(
+        unavailableOnReread
+          ? {
+              AOS_TEST_CLOSE_PATH: unavailableOnReread,
+              NODE_OPTIONS: `--import=data:text/javascript;base64,${hook}`,
+            }
+          : {},
         "migration",
         "project-historical-preferences",
         "--input",
@@ -97,8 +117,9 @@ test(
       archive: ReturnType<typeof fixture>,
       code: string,
       expected = pinSha256,
+      unavailableOnReread?: string,
     ) {
-      const result = await run(archive, expected);
+      const result = await run(archive, expected, unavailableOnReread);
       assert.equal(result.exitCode, 2, result.stdout);
       assert.deepEqual(JSON.parse(result.stdout), {
         schemaVersion: 1,
@@ -110,6 +131,13 @@ test(
     }
 
     const archive = fixture();
+    await refuse(archive, "archive-packet-changed", pinSha256, packetPath);
+    await refuse(
+      archive,
+      "governing-preferences-changed",
+      pinSha256,
+      fileURLToPath(template),
+    );
     const first = await run(archive);
     assert.equal(first.exitCode, 0, first.stdout);
     assert.equal((await run(archive)).stdout, first.stdout);

@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { ledgerRecords } from "../controls-publication/fixtures.js";
 import {
   activityBytes,
   digest,
@@ -537,6 +538,49 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
       /understanding-evidence-missing/,
     );
     await unchangedLedger("read-only-actions", beforeReadOnlyActions);
+    const beforeReleaseCheck = await readFile(ledger);
+    const moduleRelease = join(host, "src/module-activity/release.json");
+    const activeRelease = await readFile(moduleRelease);
+    const oldRelease = {
+      ...manifest,
+      sourceDigest: sha256(Buffer.from("synthetic previous activity release")),
+    };
+    const oldReleaseDigest = digest(oldRelease);
+    assert.notEqual(oldReleaseDigest, digest(manifest));
+    const publicationDirectory = join(host, "src/controls-publication");
+    const integrityPath = join(publicationDirectory, "runtime-integrity.json");
+    const activeIntegrity = await readFile(integrityPath);
+    const oldPlan = await (async () => {
+      try {
+        await writeFile(moduleRelease, encodeCanonicalJson(oldRelease));
+        await command([
+          await realpath(
+            join(repository, "scripts/build-control-publication-integrity.mjs"),
+          ),
+          host,
+          publicationDirectory,
+        ]);
+        const old = await activity("prepare", prepareRequest);
+        assert.equal(old.kind, "prepared");
+        assert.equal(old.preparation.releaseDigest, oldReleaseDigest);
+        return await activity(
+          "submit",
+          activitySubmission(
+            old.preparation as Preparation,
+            "old-release-close",
+          ),
+        );
+      } finally {
+        await writeFile(moduleRelease, activeRelease);
+        await writeFile(integrityPath, activeIntegrity);
+      }
+    })();
+    assert.equal(oldPlan.kind, "planned");
+    assert.equal(oldPlan.plan.releaseDigest, oldReleaseDigest);
+    const releaseRefused = await activity("close", { plan: oldPlan.plan }, 2);
+    assert.equal(releaseRefused.kind, "refused");
+    assert.equal(releaseRefused.code, "release-conflict");
+    await unchangedLedger("close-release-conflict", beforeReleaseCheck);
     const beforeFrozenPlanCheck = await readFile(ledger);
     const changedPlan = {
       ...planA.plan,
@@ -570,8 +614,44 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
     await unlink(checkpoint);
     const pending = await inspect(undefined, 2);
     assert.equal(pending.kind, "recovery-required");
+    const beforeStale = await readFile(ledger);
+    const pendingRecords = ledgerRecords(beforeStale);
+    const intentA = pendingRecords.find(
+      (record) =>
+        record.kind === "publication-intent" &&
+        record.requestId === planA.plan.requestId,
+    );
+    assert.ok(intentA?.kind === "publication-intent");
+    const receiptPath = join(
+      anchor,
+      "academic-os-control-publication",
+      "receipts",
+      `${intentA.receipt.receiptId}.json`,
+    );
+    await assert.rejects(readFile(receiptPath), { code: "ENOENT" });
     const staleClose = await activity("close", { plan: stale.plan }, 2);
     assert.equal(staleClose.code, "stale-head");
+    const afterStale = await readFile(ledger);
+    const settled = ledgerRecords(afterStale).find(
+      (record) =>
+        record.kind === "settled" && record.requestId === planA.plan.requestId,
+    );
+    assert.ok(
+      settled?.kind === "settled",
+      "stale B did not settle A before its refusal",
+    );
+    assert.equal(settled.planDigest, intentA.planDigest);
+    const receiptAfterStale = await readFile(receiptPath);
+    assert.deepEqual(
+      receiptAfterStale,
+      Buffer.from(activityBytes(intentA.pendingReceipt)),
+    );
+    await writeFile(join(evidence, "stale-b-before.jsonl"), beforeStale);
+    await writeFile(join(evidence, "stale-b-after.jsonl"), afterStale);
+    await writeFile(
+      join(evidence, "stale-b-a-receipt.json"),
+      receiptAfterStale,
+    );
     const settledA = await activity("close", { plan: planA.plan });
     assert.equal(settledA.kind, "published");
     assert.equal(settledA.replayed, true);
@@ -795,6 +875,7 @@ export function loadPublicationNative(){const value=createRequire(import.meta.ur
             "public preparation and submission failure matrix without writes",
             "contiguous block requires explicit grouping",
             "coverage without unaided attempt",
+            "different release CLOSE refuses without ledger mutation",
             "selected-before-receipt kill",
             "pending A settles before stale B refusal",
             "completed A after B original receipt and logical replay",

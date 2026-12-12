@@ -38,7 +38,6 @@ const safeFields = new Set(
 );
 
 export function parseConfig(bytes: Uint8Array): LoadedConfig {
-  // Configuration v1 has no numeric fields except its safe integer version.
   const read = readStrictJson(bytes, "configuration");
   if (read.kind === "invalid") {
     throw failure(

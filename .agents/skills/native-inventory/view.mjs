@@ -7,12 +7,14 @@ const states = {
   FirstObserved: "First walk recorded",
   CompareWalks: "Compare both walks",
   Observed: "Complete observation with fingerprint",
-  Refused: "Changed source refused",
+  Refused: "Source or observation refused",
   Incomplete: "Incomplete observation without a fingerprint",
 };
 
 const steps = {
   CheckAdapter: "check the installed scanner",
+  RejectRoot: "refuse a root alias",
+  InvalidOutput: "reject malformed helper output",
   FirstWalk: "observe the physical root",
   SecondWalk: "observe the same root again",
   Report: "decide from the two observations",

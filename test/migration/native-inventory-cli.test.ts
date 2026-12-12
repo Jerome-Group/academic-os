@@ -84,6 +84,8 @@ test("native CLI reports unsupported platforms explicitly", {
   const { report, exit } = await inventory(root);
   assert.equal(exit, 2);
   assert.equal(report.complete, false);
+  assert.equal(report.outcome, "incomplete");
+  assert.equal(report.sourceFingerprint, null);
   assert(
     report.diagnostics.some((item) => item.code === "unsupported-platform"),
   );

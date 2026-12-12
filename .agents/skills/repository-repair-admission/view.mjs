@@ -3,6 +3,7 @@ const states = {
   Observed: "Observe the chosen checkout and upstream",
   Candidate: "Check isolated candidate",
   FailedBaseline: "Baseline failed",
+  Interrupted: "Baseline interrupted, evidence retained",
   Healthy: "Healthy baseline",
   Refused: "Checkout refused",
   Blocked: "Mutable repair checkout required",

@@ -384,6 +384,11 @@
   ],
   "module-record-migration": [
     {
+      "config": ".agents/skills/module-record-migration/activation-ignore-closing-source.cfg",
+      "expected": "ReceiptBindsCurrentSource",
+      "model": ".agents/skills/module-record-migration/RecordActivation.tla"
+    },
+    {
       "config": ".agents/skills/module-record-migration/activation-ignore-source.cfg",
       "expected": "SelectionBindsCurrentSource",
       "model": ".agents/skills/module-record-migration/RecordActivation.tla"
@@ -780,6 +785,11 @@
       "model": ".agents/skills/native-artifact-plan/HistoricalControllerProjection.tla"
     },
     {
+      "config": ".agents/skills/native-artifact-plan/historical-preferences-ignore-closing.cfg",
+      "model": ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla",
+      "expected": "ConfirmsReadback"
+    },
+    {
       "config": ".agents/skills/native-artifact-plan/historical-preferences-ignore-overlay.cfg",
       "expected": "RequiresOverlayAbsence",
       "model": ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla"
@@ -788,6 +798,11 @@
       "config": ".agents/skills/native-artifact-plan/historical-preferences.cfg",
       "expected": null,
       "model": ".agents/skills/native-artifact-plan/HistoricalPreferencesProjection.tla"
+    },
+    {
+      "config": ".agents/skills/native-artifact-plan/ignore-tree.cfg",
+      "model": ".agents/skills/native-artifact-plan/ArtifactPlan.tla",
+      "expected": "CoversMembers"
     }
   ],
   "repository-repair-admission": [
@@ -851,6 +866,16 @@
     {
       "config": ".agents/skills/research-import-binding/fallback-invalid.cfg",
       "expected": "InvalidNeverFallsBack",
+      "model": ".agents/skills/research-import-binding/AuthoritySelection.tla"
+    },
+    {
+      "config": ".agents/skills/research-import-binding/ignore-closing-digest.cfg",
+      "expected": "ReturnedControlsRequireStableAuthority",
+      "model": ".agents/skills/research-import-binding/AuthoritySelection.tla"
+    },
+    {
+      "config": ".agents/skills/research-import-binding/ignore-closing-kind.cfg",
+      "expected": "ReturnedControlsRequireStableAuthority",
       "model": ".agents/skills/research-import-binding/AuthoritySelection.tla"
     },
     {

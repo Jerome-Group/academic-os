@@ -7,6 +7,19 @@ import {
 } from "../../src/controls-publication/codec.js";
 import type { PublicationBundle } from "../../src/controls-publication/generated/publication-contract-1.js";
 
+import {
+  parseBytes,
+  validateEvent,
+} from "../../src/controls-publication/schema.js";
+
+export function ledgerRecords(bytes: Buffer) {
+  return bytes
+    .toString("utf8")
+    .trimEnd()
+    .split("\n")
+    .map((row) => parseBytes(Buffer.from(row), validateEvent).record);
+}
+
 export function publicationFixture(
   title = "Synthetic private controls",
   dataVersion: 1 | 2 = 1,

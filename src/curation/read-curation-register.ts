@@ -8,8 +8,6 @@ import type {
 } from "./types.js";
 import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 
-// Throws on a line that is not a JSON object, which is a register no pass may append to; the
-// caller's own validation is what turns that into a reported blocker.
 export function readCurationRegisterEvents(
   source: string,
 ): CurationRegisterEvent[] {
@@ -24,13 +22,7 @@ export function readCurationRegisterEvents(
   });
 }
 
-// Every event an arrival walk could meet, in the order the register holds them. An event whose
-// integration is not a declared one — `historical-migration`, say — names something no walk goes
-// looking for, so it can never be rediscovered as an arrival and is not one of these.
-//
-// The match is against the Definition's **integration keys**, which is what a register line records
-// in `integration`. The destination folders those sources write into are a different vocabulary —
-// `ntulearn` writes into `NTULearn` — and matching a line against one of those keeps nothing.
+// Match integration keys such as ntulearn, even when the importer writes to NTULearn.
 export function walkedCurationItems(
   events: readonly CurationRegisterEvent[],
   integrations: readonly string[],
@@ -40,18 +32,14 @@ export function walkedCurationItems(
     .filter((item): item is CurationItem => item !== undefined);
 }
 
-// One item per contract-v4 path, carrying the event that currently stands for it. The register is
-// append-only history read top to bottom, so the last event about an item is its standing decision
-// and every earlier one is the past that produced it.
+// Append order determines which decision stands.
 export function standingCurationItems(
   items: readonly CurationItem[],
 ): CurationItem[] {
   return [...new Map(items.map((item) => [item.key, item])).values()];
 }
 
-// A withdrawn item's source has left the importer mirror, so a later walk meets nothing that
-// answers to it and no pass has anything left to decide. Reading one as still open is what reported
-// a departed source as missing every single morning.
+// A withdrawn item no longer participates in the importer walk.
 export function closedCurationKeys(
   items: readonly CurationItem[],
 ): ReadonlySet<string> {

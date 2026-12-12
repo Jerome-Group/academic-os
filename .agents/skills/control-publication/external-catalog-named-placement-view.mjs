@@ -44,5 +44,5 @@ export function group(value) {
 }
 
 export function step(action) {
-  return stepNames[action] ?? null;
+  return stepNames[action.split("(")[0]] ?? null;
 }

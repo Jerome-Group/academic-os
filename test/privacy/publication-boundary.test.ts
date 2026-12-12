@@ -187,40 +187,56 @@ it("rejects private Calendar workspace and provider-response files", () => {
   ]);
 });
 
-it("admits only the exact distributed cheatsheet assets and still scans their content", () => {
-  const paths = [
-    "skills/cheatsheet/assets/mathematics-cheatsheet-authoring.tex",
-    "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex",
-    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex",
-  ];
-  assert.deepEqual(
-    findPublicationBoundaryViolations(
-      paths.map((path) => ({ path, contents: "\\documentclass{article}" })),
-    ),
-    [],
-  );
-  const neighboringPaths = [
-    "skills/cheatsheet/assets/neighbor.tex",
-    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen-copy.tex",
-    "modules/AB1234/mathematics-cheatsheet-finals-specimen.tex",
-  ];
-  assert.deepEqual(
-    findPublicationBoundaryViolations(
-      neighboringPaths.map((path) => ({ path, contents: "" })),
-    ),
-    neighboringPaths.map((path) => ({ path, kind: "academic-content" })),
-  );
-  const privateKeyMarker = ["-----BEGIN", " PRIVATE KEY-----"].join("");
-  assert.deepEqual(
-    findPublicationBoundaryViolations(
-      paths.map((path) => ({
-        path,
-        contents: `% Exercise 1: simulated content\n${privateKeyMarker}`,
-      })),
-    ),
-    paths.flatMap((path) => [
-      { path, kind: "academic-content" },
-      { path, kind: "credential" },
-    ]),
-  );
+const assets = [
+  "chatgpt-logo",
+  "mathematics-cheatsheet-authoring",
+  "mathematics-cheatsheet-finals",
+  "mathematics-cheatsheet-finals-specimen",
+  "mathematics-cheatsheet-preamble",
+].map((name) => `skills/cheatsheet/assets/${name}.tex`);
+
+it("admits only the exact distributed cheatsheet assets", () => {
+  const clean = assets.map((path) => ({
+    path,
+    contents: "\\documentclass{article}",
+  }));
+  assert.deepEqual(findPublicationBoundaryViolations(clean), []);
+});
+
+it("rejects neighboring assets and scans every marker combination", () => {
+  const key = ["-----BEGIN", " PRIVATE KEY-----"].join("");
+  for (const asset of assets) {
+    for (const path of [
+      asset,
+      asset.replace(".tex", "-copy.tex"),
+      `modules/AB1234/${asset}`,
+    ]) {
+      for (const academic of ["", "% Exercise 1: simulated content"]) {
+        for (const credential of ["", key]) {
+          const contents = `${academic}\n${credential}`;
+          const expected = [];
+          if (path !== asset || academic)
+            expected.push({ path, kind: "academic-content" });
+          if (credential) expected.push({ path, kind: "credential" });
+          assert.deepEqual(
+            findPublicationBoundaryViolations([{ path, contents }]),
+            expected,
+          );
+        }
+      }
+    }
+  }
+});
+
+it("scans retired documentation paths like any other Markdown", () => {
+  for (const path of [
+    "CONTEXT.md",
+    "docs/adr/0006-google-calendar-is-the-live-authority.md",
+    "docs/adr/0007-ntu-academic-timetable-import.md",
+  ]) {
+    assert.deepEqual(
+      findPublicationBoundaryViolations([{ path, contents: "# Proof" }]),
+      [{ path, kind: "academic-content" }],
+    );
+  }
 });

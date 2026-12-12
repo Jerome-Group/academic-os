@@ -9,10 +9,12 @@
     },
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Reports both core and controls-publication stages with exit codes and digests. The imports workflow covers absent, stale, malformed and fresh receipts.",
+      "observation": "Discovery checks command routing, configuration, naming and control publication. Imports covers absent, stale, malformed and fresh receipts.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
+        "artifact-naming",
         "capability-discovery",
+        "configuration",
         "discovery-workflow",
         "import-receipts",
         "repository-publication-boundary",
@@ -21,9 +23,11 @@
     },
     "folder-lifecycle": {
       "entryPoint": "bin/academic-os capabilities verify --workflow recovery --json",
-      "observation": "Reports a passed journey only after seeding, retry and pinned refresh fixtures validate retained files, manifests and refusal of conflicting ownership.",
+      "observation": "Recovery checks synthetic Drive pagination, audit comparisons, seed publication, pinned refresh and repair refusals.",
       "workflows": ["recovery"],
       "formalSkills": [
+        "audit-observations",
+        "drive-inventory",
         "pinned-refresh",
         "research-import-binding",
         "research-seed-intake",
@@ -33,7 +37,7 @@
     "local-verification": {
       "entryPoint": "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
       "observation": "Writes an exact head, base and tree report with the protected template check, named evidence and log digests. An omitted, failed or stale check blocks the repo-local squash preflight.",
-      "workflows": ["discovery"],
+      "workflows": [],
       "formalSkills": ["local-verification"]
     },
     "maintenance": {
@@ -78,7 +82,7 @@
     },
     "native-inventory": {
       "entryPoint": "bin/academic-os migration inventory --root <physical-root> --json",
-      "observation": "Returns native inventory and its digest, or a refusal for unsupported or changed roots. The Discovery fixtures compare inventory with independent file observations.",
+      "observation": "A stable complete walk yields a fingerprint. Unsupported platforms report incomplete. Changed sources and root aliases are refused. Neither exposes a fingerprint.",
       "workflows": ["discovery"],
       "formalSkills": ["native-inventory"]
     },
@@ -97,7 +101,11 @@
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
       "observation": "Reports both the Teaching fixtures and cheatsheet journey. They inspect selected material hashes, review refusal and the built release artifacts.",
       "workflows": ["teaching"],
-      "formalSkills": ["cheatsheet-review", "learning-material-availability"]
+      "formalSkills": [
+        "cheatsheet-review",
+        "folder-conformance",
+        "learning-material-availability"
+      ]
     }
   }
 }

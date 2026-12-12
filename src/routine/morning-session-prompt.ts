@@ -1,7 +1,5 @@
 import type { ModuleMaintenanceWorkOrder } from "./module-maintenance-work-order.js";
 
-// The folder owns its detailed procedures. This prompt supplies the unattended authority boundary
-// and the private, bounded evidence gathered immediately before the pass.
 export function morningSessionPrompt(
   module: string,
   workOrder: ModuleMaintenanceWorkOrder,

@@ -110,107 +110,14 @@ P4 requires a sound pending classifier. `UnrelatedPendingHasNoFreshStarter` asse
 
 Source-order maintenance distinguishes immutable promotion's source-parent barrier, destination-parent barrier and destination readback before observation. Both blobs then perform final owned read, file sync and parent sync. Only policy appends a native generation settlement and selector intent. Registration skips those rows. Selector move observation is followed by its own owned read before native settlement. Policy receipt settlement is followed by a separate owned read before success. The intentional move-order break omits only move-intent append/sync; archive intent and physical expected-old guards remain enabled.
 
-## Direct Google Tasks applicability
+## Other entry points
 
-Normal calls without `plan_json` delegate to existing Google Tasks provider and generated Task-register operations.
-They do not acquire control-publication ownership or alter its ledger, claims, candidates, heads or receipts.
-The explicit-plan branch and modeled properties and bounds remain unchanged.
-`taskDirectMaintenance` records the one changed source binding and preserves historical proof provenance.
-This applicability update claims no fresh complete formal-suite pass or broader ownership theorem.
-
-The delivery integration also updates capability metadata and binds both changed executing sources.
-The 162 remaining publisher bindings and all 23 seed bindings remain unchanged.
-An ordinary complete run on the integrated source is required before delivery.
-
-## Shared scanner applicability
-
-The retained ordinary native-policy proof on `3f8e5429c010de152d32b0215f6a7e16caa7e7ea`
-discharges the preceding integration requirement. Its 164 source bindings, 21 model cases,
-16 mutant families and 115 interrupted schedules remain historical proof at that revision.
-`sharedScannerMaintenance` records its result digest and the subsequent scanner-only comparison.
-
-Scanner integration changes seven covered files and adds eight source/test bindings. The formatter
-delegates read-only filesystem observation to `scan-core.c` through the C header. The TypeScript
-loader checks the ordered three-source v2 binding before executing the helper. The supported v1
-route requires the pinned legacy formatter hash. Builders copy the new sources and label them as
-`scanner-source`; installed inventory and digest checks run before account resolution. The source
-map records the actual functions, blob identities and symbol occurrences.
-The source-map guard compares every declared symbol occurrence with the current file before TLC
-or runtime work. It also checks each mapped source hash. These are navigation checks, not semantic
-correspondence. Issue 488 retains the inherited M1 location drift that motivated this guard.
-
-No modeled owner, request, ledger, selector, receipt, planner or replay transition changes.
-The models, properties and bounds remain byte-identical. `RuntimeArtifactValidation` still represents
-the complete installed-input check; it does not prove the enumerator, digest implementation or scanner.
-The new source closure therefore needs fresh runtime sensitivity, not an invented scanner theorem.
-Public discovery checks the C++ callback consumer, bounded fragments, callback stop and descriptor
-recovery, source changes, native metadata and public inventory. The supplemental scanner-binding
-journey checks malformed ordered bindings and exact restoration through a physically copied CLI.
-Host and actual produced/extracted package tests check core/header change and absence refusals,
-unchanged production scanner bytes, restored installation and historical retry.
-The formal fixture copier and retained artifact hashes also include the core and header in both
-layouts. The package receipt driver compares those bytes after extraction. A selected early-receipt
-mutant and restored package control exercise these maintained drivers without replaying all schedules.
-
-Read-only scans may advance access times; optional inventory logs create private external files.
-Neither acquires publication ownership. Arbitrary hostile races, native memory safety, exhaustive
-callback behavior, device/dataless fixtures, acquisition and preservation remain outside this claim.
-The prior full schedules are source-applicable evidence, not a newly executed complete scanner run.
-
-## Versioned Module control applicability
-
-`moduleVerificationMaintenance` binds the approved Module change and its executing validation closure.
-The source set grows from 172 to 202 files. Seventeen inherited bindings change, and 30 are added.
-The 44 local execution inputs include 13 previously implicit helpers whose bytes remain unchanged.
-Schema sources, generated declarations, CLI reporting and relevant fixture dependencies are also bound.
-Every mapped symbol has its current hash, Git blob and literal line occurrences.
-
-The registry supports 20 role/schema pairs across the same 18 roles. Only verification and learning
-records gain v2 alternatives. The seven prior control, activity and publication schemas remain exact.
-Generated filenames, request identity widths and head contract version 8 remain unchanged.
-V1 inspection keeps its output shape. V2 reports verification as `not-implemented`.
-
-The new checks validate canonical references, declared source bindings, fragment hash contradictions,
-known local decision scope and numeric assessment structure. They add diagnostics before a new plan
-append. Matching retries retain their original binding and settlement path. No owner, ledger,
-selector, receipt or recovery transition changes, so all three models and their bounds remain exact.
-Module record preservation and assessment semantics remain runtime obligations outside these models.
-
-Replay accounting keeps its 16704-byte row charge and conditional 18-membership/32-slot profile.
-The eight mixed-history maps/sets, pending settled set and two store caches remain unchanged.
-Generated, host and policy settlement keys remain at most 90, 80 and 78 code units within 256 charged.
-Pending descriptors still have three properties within four charged. The unchanged native planner
-reserves 49 registration rows or 70 policy rows, including six selector-move rows.
-Generated completion iterates actual plan files and dependencies, including their encoded bytes.
-It has no fixed role-count allocation shortcut or added attempt ceiling. New validation temporaries
-are outside the replay account, which proves neither total heap usage nor unlimited history access.
-
-Fresh discovery and Module activity drives check public CLI, HTTP MCP, unchanged refusal inputs,
-ledger snapshots and current/pinned readers. Produced-package readbacks retain exact executable
-bundles and scanner core/header bytes under declared fixed-account fixture adaptations.
-Six rich assessment variants have pure transition preservation/refusal evidence only; native-source
-admission remains closed. Structural checks establish no extraction provenance, rubric truth,
-grading accuracy, mathematical proof, verification execution or accepted evaluation.
-The 21 bounded model cases and stale-symbol negative control supplement the retained native full
-proof. A model-only run remains incomplete and exits 1. The 115 crash schedules and 16 actual-code
-mutant families are historical evidence at their recorded revision, not fresh Module execution.
-
-## Seed journal ownership applicability
-
-The historical Module seed-plan read moved from the CLI into the acquired journal owner.
-The mounted adapter now selects the matching historical plan before inspecting or auditing it.
-This restores the seed owner model's existing read boundary.
-The complete seed ownership candidate passed; `seedJournalOwnershipMaintenance` records its exact local candidate, fetchable equivalent source revision and result digest.
-The two affected seed applicability hashes advance. The publisher-native proof retains its recorded source revision.
-
-## Direct repair applicability
-
-The direct repair CLI adds a Module record owner outside the existing change-set owner.
-Both cover repair effects through verification and journal settlement. The publisher
-owner, native writer, ledger, models and source mappings retain their prior bytes.
-Follow the [bounded repair applicability procedure](../seed-ownership/repair-authority/coverage.md#parent-ownership-applicability)
-and the separate direct repair maintenance records. This scope preserves the recorded
-full publisher proof and requires the ordinary full gate for a fresh full result.
+| Boundary | Evidence outside the publication model |
+| --- | --- |
+| Shared scanner | Installation checks the core and header before account resolution. Exercise missing, changed and restored bytes in produced and extracted packages. Check callback stop and descriptor recovery in native inventory. |
+| Versioned Module controls | [Module activity](../verify/features/module-activity.md) checks the pure transition before a new plan. A matching retry retains its original binding. Schema admission alone establishes no mathematical or grading judgment. |
+| Tasks without an explicit plan | [Task recovery](../tasks-recovery/SKILL.md) owns provider operations. The call does not acquire the publication ledger. |
+| Seed and direct repair | The [outer journal owner](../seed-ownership/coverage.md#journal-owner-composition) and [saved plan](../seed-ownership/repair-authority/coverage.md#parent-ownership-applicability) govern those writes. Shared hashes measure applicability only. |
 
 ## Pending Finder archive placement
 

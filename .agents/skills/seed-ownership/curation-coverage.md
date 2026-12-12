@@ -5,22 +5,6 @@ Otherwise two curation commands can each report one successful append while the 
 This is a separate state machine because curation writes intent before target reproof and replacement.
 The seed and repair models retain their original order, properties, configurations, and bounds.
 
-## Source and history
-
-The inspection runs from `d726ae44dc433f932f0f561d74f55d8d073af011` through `4bde27955b2fb250adf7d9bac778f0068ea71567`.
-All 13 previously covered files retain identical bytes, despite intervening squash commit messages in `55ed6c06cc2d2eca2ee99855fbb4ae5cdad1bcea` and `359061e45338f9eda4783a5c1d7fca2074c184c7`.
-Those checks are in sync. The former coverage statement that the helper has no additional callers is stale.
-`4e72cfd9282d6b2fd8dd00385ebb09afa37bccce` adds Shelf ownership.
-`15b71cd7cc6f19711df2862f298e11b635ee1aee` adds weekly publication ownership, later extended by `78f350b029c5e7b39522244a55b42e5df60097f3`.
-`359061e45338f9eda4783a5c1d7fca2074c184c7` adds Calendar receipt ownership.
-Those caller semantics remain excluded. The shared helper's proof alone does not verify them.
-
-`4bde27955b2fb250adf7d9bac778f0068ea71567` intentionally extends curation's append-only promise to competing commands.
-Its message identifies the lost-decision counterexample and requires ownership through replacement, readback and durable journal settlement.
-Both execution callers now pass the resolved cohort `stateRoot` into `appendProvedRegisterLines`.
-The whole-cohort proof still completes outside ownership before any register write.
-The new model and compiled controls update a missing verification description. No existing property changes wording or becomes weaker.
-
 ## Identity and owner interval
 
 For canonical module root `M`, the ordinary-file and containment proof returns `T = realpath(join(M, writtenControlPaths.curationRegister))`.
@@ -95,12 +79,3 @@ Curation fixtures retain raw JSON and JSONL files in `owner-curation-*` evidence
 An exception, source hash mismatch or compilation error does not satisfy this control.
 After restoring the helper and rebuilding, all ten CLI schedules must pass for each mutation.
 The fresh ordinary run follows only after candidate gates pass, the exact source hashes are recorded and verification is committed.
-
-## Reporting maintenance
-
-The completion-report change in `4b87383783d8250830b22483db275efa9dc7254b` is **No effect** on these ownership actions.
-Both executors add a pure classifier only while constructing their preview or final report.
-Removing that import and the two outcome expressions restores each prior executor byte for byte.
-No await, pending selection, owner callback, append argument, journal result or replacement step changes.
-The complete candidate gate passed against the exact covered bytes before the source hashes advanced.
-Completion prose, discrepancy classification and planner correctness remain outside this model.

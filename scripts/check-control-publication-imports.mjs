@@ -50,7 +50,16 @@ function violations(importer, imports) {
     importer.startsWith("test/controls-publication/")
   )
     return [];
+  const conformance = importer.startsWith("src/conformance/");
+  const adapterError = (specifier) => [
+    `${importer} imports ${specifier}. Pass observed data into conformance and keep I/O in the adapter.`,
+  ];
   return imports.flatMap(({ path: specifier }) => {
+    if (
+      conformance &&
+      /^(?:node:)?(?:fs|child_process|net|http|https)(?:\/|$)/u.test(specifier)
+    )
+      return adapterError(specifier);
     if (
       !specifier.startsWith(".") &&
       !specifier.startsWith("file:") &&
@@ -66,6 +75,13 @@ function violations(importer, imports) {
       .toLowerCase()
       .replace(/^dist\//u, "")
       .replace(/\.(?:[cm]?js|tsx?)$/u, "");
+    if (
+      conformance &&
+      /^src\/(?:drive|mounted|calendar|operations|launchd|tasks\/google-tasks-client)(?:\/|$)/u.test(
+        target,
+      )
+    )
+      return adapterError(specifier);
     if (
       !target.startsWith("src/controls-publication/") ||
       target === "src/controls-publication/index" ||

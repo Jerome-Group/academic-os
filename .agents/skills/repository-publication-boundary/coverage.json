@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "sourceBlobs": {
-    "scripts/cheatsheet-template-assets.mjs": "5442c2b95a864aadc134bef82967fc1450fc9f7c",
-    "seed-templates/cheatsheet/mathematics-cheatsheet-finals-specimen.template.tex": "56ad5ac70200e6d224c4cdb88c4ef19273335d2b",
-    "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex": "02c248a1999ec627a11ea91c9504fbb61fde6a5a",
-    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex": "56ad5ac70200e6d224c4cdb88c4ef19273335d2b",
-    "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex": "02c248a1999ec627a11ea91c9504fbb61fde6a5a",
-    "src/privacy/find-publication-boundary-violations.ts": "fad8808360f6700fc018090b4ad4083a484ccc51",
-    "test/privacy/publication-boundary.test.ts": "7c12cfb712a88f17964b466f33391f82c8515c05"
+  "sourceHashes": {
+    "scripts/cheatsheet-template-assets.mjs": "2d76b938d15d33bb2adbd08e738d1d1693098d4548d43e2b56c3c4df093250cb",
+    "seed-templates/cheatsheet/mathematics-cheatsheet-finals-specimen.template.tex": "d6117bf023a3ed072a37a468d0df22277a35315df4d5a4ec994995a17907d95a",
+    "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex": "e79e791571518d5bbd0f5a9ea979e6b5ee5f96f81499762b0a715b3ce8f48f79",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex": "d6117bf023a3ed072a37a468d0df22277a35315df4d5a4ec994995a17907d95a",
+    "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex": "e79e791571518d5bbd0f5a9ea979e6b5ee5f96f81499762b0a715b3ce8f48f79",
+    "src/privacy/find-publication-boundary-violations.ts": "13bbe96cd2360fd41dac3fb46a5a9845a72bbd338e3132d5633dba95d1a0274d",
+    "test/privacy/publication-boundary.test.ts": "33f4c5a93bb18012230beac595c62920b91d89cb822663e10c7b1c58e3322b73"
   }
 }

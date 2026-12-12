@@ -17,7 +17,7 @@ node .agents/skills/tasks-recovery/run.mjs
 
 Require the positive and restored probes to report 30 schedules; both `task-id` and `plan-digest` source mutants must fail `exact journal identity mutation must be rejected`. Require positive TLC exit 0 and broken model exit 12 with `IdentityPreserved` violated. Inspect the printed evidence directory's `results.json`. A source hash refusal alone is not mutation evidence. The runner changes bundle inputs in memory; it never edits production source.
 
-Read every TLA+ result with pstack `/statechart`, using `view.mjs`. The checked chart has nine states, eighteen arrows; it hides only steps staying within one displayed state. Recreate the chart through that skill's current runner, not a copied invocation here.
+Compare the [recovery flow](chart.mmd) with the executed model using Pstack statechart and `view.mjs`. The view groups steps within one displayed state.
 
 ## Direct operations
 

@@ -34,7 +34,6 @@ export const checkProfiles = {
     "config:check",
     "format:check",
     "lint",
-    "build",
     "cheatsheet-runtime:check",
     "learn-runtime:check",
     "rule-coverage:check",
@@ -229,6 +228,9 @@ const workflowTests = {
   discovery: {
     areas: [
       "capabilities",
+      "commands",
+      "privacy",
+      "support",
       "controls",
       controlsPublicationArea,
       "config",
@@ -242,7 +244,7 @@ const workflowTests = {
     cli: /^imports-(status|preflight)-cli\.test\.js$/u,
   },
   recovery: {
-    areas: ["mounted", "repair", "seed", "pinned"],
+    areas: ["mounted", "repair", "seed", "pinned", "drive", "observation"],
     cli: /^(audit|cohort-audit|research-project|pinned-refresh|repair|seed|journal-ownership)-cli\.test\.js$/u,
   },
   services: {
@@ -260,7 +262,7 @@ const workflowTests = {
     cli: /^learning-(materials|exercise)-cli\.test\.js$/u,
   },
   maintenance: {
-    areas: ["routine", "observation", "textbooks", "curation"],
+    areas: ["routine", "textbooks", "curation"],
     cli: /^(routine-.+|textbooks-.+|curation-.+)-cli\.test\.js$/u,
   },
 };

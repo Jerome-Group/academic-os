@@ -30,6 +30,7 @@ interface FakeCalendarState {
   nextSyncTokens?: Record<string, string>;
   nextId?: number;
   omitCreatedFromIncremental?: boolean;
+  omitDeletedFromIncremental?: boolean;
   patchFailures?: string[];
   deleteFailures?: string[];
   reverseRecurrenceOnPatch?: string[];
@@ -149,14 +150,15 @@ prototype.request = async function (options) {
             event.recurringEventId === eventId)),
     );
     for (const event of deleted) events.splice(events.indexOf(event), 1);
-    publishIncremental(
-      state,
-      calendarId,
-      deleted.map((event) => ({
-        id: isRecord(event) ? event.id : eventId,
-        status: "cancelled",
-      })),
-    );
+    if (state.omitDeletedFromIncremental !== true)
+      publishIncremental(
+        state,
+        calendarId,
+        deleted.map((event) => ({
+          id: isRecord(event) ? event.id : eventId,
+          status: "cancelled",
+        })),
+      );
     await writeFile(statePath, `${JSON.stringify(state)}\n`);
     return { data: {} };
   }

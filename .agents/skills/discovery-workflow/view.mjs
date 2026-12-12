@@ -5,6 +5,10 @@ export function state({ phase, checks, outcome, remaining }) {
   const failed = observed.some((result) => result !== "passed");
   if (phase === "Reported")
     return outcome === "passed" ? "Discovery passed" : "Discovery failed";
+  if (observed.length === 0 && remaining === 0)
+    return phase === "Ready"
+      ? "Budget exhausted before core check"
+      : "Core started after budget expiry";
   if (observed.length === 0)
     return phase === "Ready"
       ? "Ready for core fixtures"

@@ -31,6 +31,7 @@ export async function checkFormalBindings() {
     if (formal?.kind !== "stateless") {
       if (!(await chartExists(root, skills, formal?.chart)))
         diagnostics.push(`${directory}: important flow statechart missing`);
+      else await checkReachability(formal.chart);
       if (!modeled || !files.some((file) => file.endsWith(".cfg")))
         diagnostics.push(`${directory}: model or configuration missing`);
       if (
@@ -91,6 +92,29 @@ async function chartExists(root, skills, path) {
   return entry?.isFile() && (await realpath(absolute)) === absolute;
 }
 
+async function checkReachability(path) {
+  const source = await readFile(path, "utf8");
+  const edges = new Map();
+  for (const line of source.split("\n")) {
+    if (!line.includes("-->")) continue;
+    const match =
+      /^\s*(\[\*\]|[\w-]+)\s*-->\s*(\[\*\]|[\w-]+)\s*(?::.*)?$/u.exec(line);
+    if (!match)
+      throw new Error(`${path}: expected a state transition, found ${line}`);
+    const [, from, to] = match;
+    if (!edges.has(from)) edges.set(from, []);
+    edges.get(from).push(to);
+  }
+  if (!/^stateDiagram-v2\s*$/mu.test(source) || !edges.has("[*]"))
+    throw new Error(`${path}: start the flow with [*] --> initialState`);
+  const reached = new Set(["[*]"]);
+  for (const state of reached)
+    for (const next of edges.get(state) ?? []) reached.add(next);
+  for (const state of edges.keys())
+    if (!reached.has(state))
+      throw new Error(`${path}: unreachable transition from ${state}`);
+}
+
 async function checkFeatureMap(skills, formalSkills) {
   const directory = `${skills}/verify`;
   const path = `${directory}/feature-map.json`;
@@ -116,7 +140,13 @@ async function checkFeatureMap(skills, formalSkills) {
     `${path}: feature IDs must match the journey pages`,
   );
   for (const [name, feature] of features) {
-    if (!isIdList(feature?.workflows) || !isIdList(feature?.formalSkills))
+    const standalone =
+      typeof feature?.entryPoint === "string" &&
+      feature.entryPoint.startsWith("bin/academic-os repo-verify ");
+    if (
+      !isIdList(feature?.workflows, standalone) ||
+      !isIdList(feature?.formalSkills)
+    )
       throw new Error(
         `${path}: ${name} requires distinct workflow and formal skill IDs`,
       );
@@ -138,10 +168,10 @@ async function checkFeatureMap(skills, formalSkills) {
   );
 }
 
-function isIdList(value) {
+function isIdList(value, allowEmpty = false) {
   return (
     Array.isArray(value) &&
-    value.length > 0 &&
+    (allowEmpty || value.length > 0) &&
     value.every(
       (id) => typeof id === "string" && /^[a-z][a-z0-9-]*$/u.test(id),
     ) &&

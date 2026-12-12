@@ -262,9 +262,22 @@ describe("LaunchAgent installation", () => {
         return 0;
       },
     });
+    const vacancyChecks: string[] = [];
+    const port = {
+      ...launchctl.port,
+      waitForUnload: async (target: string) => {
+        vacancyChecks.push(target);
+        return true;
+      },
+    };
     try {
-      await assert.rejects(installLaunchdJob(plan, launchctl.port), /EACCES/u);
+      await assert.rejects(installLaunchdJob(plan, port), /EACCES/u);
       assert.deepEqual(seen, ["previous plist bytes"]);
+      assert.deepEqual(vacancyChecks, [plan.serviceTarget]);
+      assert.deepEqual(launchctl.calls, [
+        ["bootout", plan.serviceTarget],
+        ["bootstrap", "gui/501", plan.plistPath],
+      ]);
       assert.equal(
         await readFile(plan.plistPath, "utf8"),
         "previous plist bytes",

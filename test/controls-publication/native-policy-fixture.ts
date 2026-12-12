@@ -30,9 +30,9 @@ import { bindFixtureRuntime } from "./runtime-fixture.js";
 export const repository = resolve(".");
 export const raw = (value: string) => Buffer.from(value).toString("base64");
 
-export async function fixture(name: string) {
+export async function fixture(name: string, parent = tmpdir()) {
   const root = await mkdtemp(
-    join(await realpath(tmpdir()), `native-policy-${name}-`),
+    join(await realpath(parent), `native-policy-${name}-`),
   );
   await chmod(root, 0o700);
   const host = join(root, "host"),

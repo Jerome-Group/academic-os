@@ -6,7 +6,7 @@
     "src/config/generated/schema.ts": "54f521a7fdea2ae40969258acf96cd6a9617becf",
     "src/config/schemas/configuration-1.schema.json": "3081fd449613c474c3bf4d1f498f7c456d9bbfdc",
     "src/routine/run-morning-routine.ts": "87b0a95dc92f1dd6e20a50fc4338614e25d5ed99",
-    "test/config/configuration-boundary.test.ts": "929808c65000dcb65e71e3fb8a765bc9f0c11884",
+    "test/config/configuration-boundary.test.ts": "dfc3e964835798450e7be8f7ed92d9ebb6e3560d",
     "test/routine/run-morning-routine.test.ts": "1d77bb64a3a997f205a72183454be2a779b2ab66"
   }
 }

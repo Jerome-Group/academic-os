@@ -10,7 +10,7 @@
     "src/contract/load-research-project-contract.ts": "63ea50eb71ce0f10d84929d640e86887122fa9a4",
     "src/seed/create-research-project-seed-plan.ts": "27d9b1c820387dc72db887b55fb0088022fdea41",
     "src/mounted/research-project-seed-target-state.ts": "1f84c23a4f86ed3a89e9417e1f52cff5a8485086",
-    "test/mounted/research-project-authority.test.ts": "f4f8f66b1bd57f240cdfdeb76351dcfabd73e993",
+    "test/mounted/research-project-authority.test.ts": "6165a1ab1c5e21e26afd5d72da4a33003cf9ca29",
     "test/conformance/validate-research-project-definition.test.ts": "ad1741828ee616f2ab8b3fffb66bc045ad3d6c89",
     "test/conformance/plan-research-project-conformance.test.ts": "8b030347f33c10c33ffa531d1850c1ba52abd4f7",
     "test/cli/research-project-cli.test.ts": "c8fe62d6b6a84ab697e2a16b29ba50eac8374418",
@@ -22,7 +22,15 @@
     "seed-templates/research-project-v3/00 Project Admin/10 Project Definition.template.json": "ffa0e026a9f7e97bcdfcc2a80a6f490ea7f9481f",
     "seed-templates/research-project-v3/docs/30 Deliverables Procedure.template.md": "431d00762cfde9f4709134fa9dcb4cfef0b1fae0",
     "seed-templates/research-project-v3/docs/00 Structure and Naming.template.md": "d4619a9376f65bf461075e35f4e78d9c10bad5ed",
-    "seed-templates/research-project-v3/docs/10 Sources and Provenance.template.md": "ee087b5ce843de074606c26ebaef8c950bc107fe"
+    "seed-templates/research-project-v3/docs/10 Sources and Provenance.template.md": "ee087b5ce843de074606c26ebaef8c950bc107fe",
+    ".agents/skills/research-import-binding/AuthoritySelection.tla": "2431ae5cd8efd2a80561794f433d029e8ed4c852",
+    ".agents/skills/research-import-binding/authority-chart.mmd": "2408c1ee6ec44a575fc18f3253086d25f4c3faef",
+    ".agents/skills/research-import-binding/authority-view.mjs": "c6579aac841f331a30a9d4c1b52f6a504d6c043b",
+    ".agents/skills/research-import-binding/authority.cfg": "0702a8bb697a1f9f0597adcb4b2bee87addfb3c7",
+    ".agents/skills/research-import-binding/fallback-invalid.cfg": "7e756115ed0810e4d5de133fcbffd5afc5aa6c60",
+    ".agents/skills/research-import-binding/ignore-closing-digest.cfg": "3da5adbc81286aa9bb3d6cfb617de4b6de4e8fe8",
+    ".agents/skills/research-import-binding/ignore-closing-kind.cfg": "47b4fa4902029829b608dae04df42b581d6326fe",
+    ".agents/skills/research-import-binding/select-staged.cfg": "28654ae5cfdf3c7893a94f017d8d0293a8f4ceba"
   },
   "verification": {
     "models": {
@@ -34,17 +42,20 @@
         ]
       },
       "AuthoritySelection": {
-        "states": 13,
+        "states": 45,
         "expectedCounterexamples": [
           "InvalidNeverFallsBack",
-          "StagingDoesNotSelect"
+          "StagingDoesNotSelect",
+          "ReturnedControlsRequireStableAuthority"
         ]
       }
     },
     "compiledFaults": [
       "undeclared mirror admitted",
       "declared file admitted",
-      "legacy selected despite canonical Definition"
+      "legacy selected despite canonical Definition",
+      "changed closing kind ignored",
+      "changed closing digest ignored"
     ],
     "restoredCompiled": "passed",
     "bounds": "Synthetic metadata and mounted fixtures. Live importer completeness, shared mutation ownership and crash durability require separate evidence.",

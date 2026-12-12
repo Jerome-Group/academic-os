@@ -6,20 +6,31 @@ stateDiagram-v2
   s1: Changed frozen plan
   s2: Exact frozen plan
   s3: Plan belongs to a different release
-  s4: Plan rederived and admitted
-  s5: Refused with ledger unchanged
-  s6: Generation selected before receipt
-  s7: Original receipt retained
-  s8: A later generation is current
-  s9: Original receipt returned
+  s4: Release refused with ledger unchanged
+  s5: Release admitted, before plan rederivation
+  s6: Plan rederived and admitted
+  s7: Changed plan refused with ledger unchanged
+  s8: Generation selected before receipt
+  s9: Stale close starts by reconciling pending selection
+  s10: Original receipt retained
+  s11: A later generation is current
+  s12: Original receipt retained before checking stale head
+  s13: Original receipt returned
+  s14: Stale close refused, original receipt already retained
   [*] --> s0
   s0 --> s1: read the submitted plan
   s0 --> s2: read the submitted plan
   s0 --> s3: read the submitted plan
-  s1 --> s5: check release and rederive closeout
-  s2 --> s4: check release and rederive closeout
-  s3 --> s5: check release and rederive closeout
-  s4 --> s6: select a complete generation
-  s6 --> s7: retain the selected receipt
-  s7 --> s8: select a later generation
-  s8 --> s9: replay the original request
+  s1 --> s5: check the active release
+  s2 --> s5: check the active release
+  s3 --> s4: check the active release
+  s5 --> s7: rederive the full frozen plan
+  s5 --> s6: rederive the full frozen plan
+  s6 --> s8: select a complete generation
+  s8 --> s9: receive stale close
+  s8 --> s10: retain the selected receipt
+  s9 --> s12: settle the selected original request
+  s10 --> s11: select a later generation
+  s11 --> s13: replay the original request
+  s12 --> s14: refuse the stale head
+  s14 --> s10: return the original receipt on retry

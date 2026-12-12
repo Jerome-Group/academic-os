@@ -12,6 +12,8 @@
     "test/migration/selected-consumers.test.ts": "13cd537e69e381bb1026cb2081624752912915bf",
     "src/mounted/read-module-control-view.ts": "f8b8a0dbd7f5e8f857dd7ba45dacbee233f78f80",
     "src/mounted/read-selected-control.ts": "8bb3ae20f9a69a343df2790b5aa2af2e0177456d",
-    "src/conformance/selected-control-authority.ts": "648242bc8e3cbd153723acf9b93d83f86d07c612"
+    "src/conformance/selected-control-authority.ts": "648242bc8e3cbd153723acf9b93d83f86d07c612",
+    "src/commands/learning-exercise-command.ts": "fdfc413057831b5d4f4dcc8a3a4180c1292382a8",
+    "test/cli/learning-exercise-cli.test.ts": "03d881c1ed51c95cf204be2af9b8099c82d891ae"
   }
 }

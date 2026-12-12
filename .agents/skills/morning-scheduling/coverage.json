@@ -10,6 +10,8 @@
     "src/routine/run-morning-routine.ts": "80e2e37b1d9c23221a7a1ff02208b359eead57ea",
     "test/config/configuration-boundary.test.ts": "8a78927c101fe2dfd4d7a2fccb5bee70c033ba8d",
     "test/fixtures/morning.ts": "d06a333ac6b647564405137177174e4745638c39",
-    "test/routine/run-morning-routine.test.ts": "7c9127b1353f74de7c043bfa8e8c14b0c591ebbc"
+    "test/routine/run-morning-routine.test.ts": "a85dc42c3b1ed1c4947f65c77cc733fff0672047",
+    "src/tasks/configured-task-targets.ts": "36393e6a38632a8b220b4731f576d8f18383a989",
+    "test/fixtures/imports.ts": "e836613dc65745c49ba43c9ddf7999834e96dc39"
   }
 }

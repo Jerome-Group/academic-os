@@ -11,6 +11,9 @@ a content read. Require a visible gap for a bad file and a retry after repair.
 The fixtures cover an empty Module cohort with active Research, a competing
 writer, transaction rollback and deletion of the derived database. Check that a
 stale provider receipt or broken study record leaves due Tasks visible.
+Use separate Operations and Morning settings for the same pull. Changing
+unrelated client settings must retain freshness. Switching the reader or
+project root must invalidate the previous binding, including on cache hits.
 
 Run `bin/academic-os repo-models --subsystem morning-scheduling --output "$new_output"`.
 Compare [the chart](chart.mmd) to `MorningScheduling.tla` using `view.mjs` and

@@ -5,7 +5,12 @@ import { test } from "node:test";
 import { withMorningIndex } from "../../src/routine/morning-index.js";
 import { runMorningRoutine } from "../../src/routine/run-morning-routine.js";
 import { morningFixture } from "../fixtures/morning.js";
-import { configuredTaskTarget } from "../../src/tasks/configured-task-targets.js";
+import { researchFixture } from "../fixtures/imports.js";
+import { refreshTaskTargets } from "../../src/tasks/refresh-task-registers.js";
+import {
+  activeTaskRegisterTargets,
+  configuredTaskTarget,
+} from "../../src/tasks/configured-task-targets.js";
 import { taskRegisterGeneration } from "../../src/tasks/task-refresh-receipt.js";
 import { writtenControlPaths } from "../../src/conformance/control-paths.js";
 import { runCli } from "../support/run-cli.js";
@@ -199,4 +204,58 @@ test("provider evidence must be fresh for this register even on cache hits", asy
     (await runMorningRoutine(f.config, nextDay)).gaps.join(" "),
     /freshness/u,
   );
+});
+
+test("a pull stays fresh across clients only for the same reader and register target", async (t) => {
+  const f = await morningFixture(t);
+  const { project } = await researchFixture(f.config);
+  await writeFile(
+    join(project, "00 Project Admin/30 Task Register.json"),
+    JSON.stringify({ list_id: "research", tasks: [] }),
+  );
+  await writeFile(f.register, JSON.stringify({ list_id: "module", tasks: [] }));
+  f.config.tasks = {
+    credentials: { scheduledRead: "/reader", interactiveWrite: "/writer" },
+  };
+  const operations = {
+    ...f.config,
+    routine: { codexPath: "/tools/codex", ghPath: "/tools/gh" },
+  };
+  const targets = activeTaskRegisterTargets(operations);
+  const lists: string[] = [];
+  const results = await refreshTaskTargets({
+    targets,
+    reader: {
+      async listTasks({ listId }) {
+        lists.push(listId);
+        return [];
+      },
+    },
+  });
+  assert.deepEqual(lists, ["module", "research"]);
+  assert.deepEqual(
+    results.map((r) => r.freshness),
+    ["fresh", "fresh"],
+  );
+  await writeFile(f.configPath, JSON.stringify(f.config));
+  const check = () =>
+    runCli("routine", "morning", "--config", f.configPath, "--json");
+  const same = await check();
+  assert.equal(same.exitCode, 0, same.stdout + same.stderr);
+  assert.equal(JSON.parse(same.stdout).covered, 2);
+  const moved = structuredClone(f.config);
+  assert.ok(moved.research);
+  moved.research.root = "Another project root";
+  assert.notEqual(
+    activeTaskRegisterTargets(moved)[1]?.configBinding,
+    targets[1]?.configBinding,
+  );
+  f.config.tasks.credentials.scheduledRead = "/another-reader";
+  await writeFile(f.configPath, JSON.stringify(f.config));
+  const switched = await check();
+  assert.equal(switched.exitCode, 2);
+  const { work, gaps } = JSON.parse(switched.stdout);
+  assert.equal(work.checked, 0);
+  assert.equal(gaps.length, 2);
+  assert.ok(gaps.every((line: string) => line.includes("freshness unknown")));
 });

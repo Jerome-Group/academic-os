@@ -515,7 +515,8 @@
           "active Research remains visible with no active Module, including after a CLI rebuild",
           "an interrupted index update rolls back and concurrent writers cannot both publish",
           "a broken Source Map or absent textbook list never hides an open Task",
-          "provider evidence must be fresh for this register even on cache hits"
+          "provider evidence must be fresh for this register even on cache hits",
+          "a pull stays fresh across clients only for the same reader and register target"
         ]
       }
     },

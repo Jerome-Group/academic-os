@@ -18,9 +18,10 @@ import {
 } from "../mounted/index.js";
 import { createDeferredTaskRegisterStore } from "./deferred-task-register-store.js";
 import { createResearchTaskRegisterStore } from "./research-task-register-store.js";
-import type {
-  TaskRefreshTarget,
-  TaskRegisterTarget,
+import {
+  moduleTaskRegisterTarget,
+  type TaskRefreshTarget,
+  type TaskRegisterTarget,
 } from "./refresh-task-registers.js";
 
 export function configuredTaskTarget(
@@ -28,19 +29,22 @@ export function configuredTaskTarget(
   module: ConfiguredModule,
 ): TaskRefreshTarget {
   return taskTarget(
+    config,
     resolveConfiguredAuditTarget(config, module.semester, module.module),
   );
 }
 
 export function cohortTaskTargets(config: AcademicConfig): TaskRefreshTarget[] {
-  return planCohortAudit(config).targets.map(taskTarget);
+  return planCohortAudit(config).targets.map((target) =>
+    taskTarget(config, target),
+  );
 }
 
 export function activeTaskRegisterTargets(
   config: AcademicConfig,
 ): TaskRegisterTarget[] {
   return [
-    ...planCohortAudit(config).targets.map(taskRegisterTarget),
+    ...cohortTaskTargets(config).map(moduleTaskRegisterTarget),
     ...activeResearchProjectTaskTargets(config),
   ];
 }
@@ -69,32 +73,23 @@ export function activeResearchProjectTaskTargets(
     .map((project) => researchTaskTarget(config, project));
 }
 
-function taskTarget(target: LocalConfig): TaskRefreshTarget {
-  return {
+function taskTarget(
+  config: AcademicConfig,
+  target: LocalConfig,
+): TaskRefreshTarget {
+  const registerTarget = {
     semester: target.semester,
     module: target.module,
     registerStore: createDeferredTaskRegisterStore(target),
-    ...refreshEvidence(target, {
-      kind: "module",
-      key: `${target.semester}/${target.module}`,
-      title: target.module,
-    }),
   };
-}
-
-function taskRegisterTarget(target: LocalConfig): TaskRegisterTarget {
   return {
-    identity: {
-      kind: "module",
-      key: `${target.semester}/${target.module}`,
-      title: target.module,
-    },
-    registerStore: createDeferredTaskRegisterStore(target),
-    ...refreshEvidence(target, {
-      kind: "module",
-      key: `${target.semester}/${target.module}`,
-      title: target.module,
-    }),
+    ...registerTarget,
+    ...refreshEvidence(
+      config,
+      moduleTaskRegisterTarget(registerTarget).identity,
+      target.semesterRoots[target.semester],
+      target.module,
+    ),
   };
 }
 
@@ -102,17 +97,14 @@ function researchTaskTarget(
   config: AcademicConfig,
   project: ResolvedResearchProject,
 ): TaskRegisterTarget {
+  const identity: TaskRegisterTarget["identity"] = {
+    kind: "research-project",
+    key: project.key,
+    title: project.taskListTitle ?? project.folder,
+  };
   return {
-    identity: {
-      kind: "research-project",
-      key: project.key,
-      title: project.taskListTitle ?? project.folder,
-    },
-    ...refreshEvidence(config, {
-      kind: "research-project",
-      key: project.key,
-      title: project.taskListTitle ?? project.folder,
-    }),
+    identity,
+    ...refreshEvidence(config, identity, project.root, project.folder),
     registerStore: createResearchTaskRegisterStore({
       project,
       resolveRoot: async () =>
@@ -127,8 +119,10 @@ function researchTaskTarget(
 }
 
 function refreshEvidence(
-  config: { stateRoot: string; driveMount: string },
-  target: { kind: "module" | "research-project"; key: string; title: string },
+  config: AcademicConfig,
+  target: TaskRegisterTarget["identity"],
+  root: string | undefined,
+  folder: string,
 ) {
   return {
     recoveryStore: configuredTaskRecoveryStore(config),
@@ -137,6 +131,15 @@ function refreshEvidence(
       driveMount: config.driveMount,
       target,
     }),
-    configBinding: sha256(JSON.stringify(config)),
+    configBinding: sha256(
+      JSON.stringify({
+        stateRoot: config.stateRoot,
+        driveMount: config.driveMount,
+        root,
+        folder,
+        target,
+        scheduledRead: config.tasks?.credentials.scheduledRead,
+      }),
+    ),
   };
 }

@@ -363,7 +363,12 @@
         "test/imports/schedule.test.ts": [
           "uses the scheduled start for grace missed interrupted and catch-up outcomes",
           "does not release editions if a same-attempt receipt or schedule changes during observation",
-          "validates identities, paths, chronology and accepted counts before reading material"
+          "validates identities, paths, chronology and accepted counts before reading material",
+          "does not require a new receipt for unvisited sites",
+          "counts additions and revisions only on the first accepted read, including after an interrupted inspection"
+        ],
+        "test/cli/offering-readiness-cli.test.ts": [
+          "withholds readiness when a sibling route is absent from the schedule"
         ]
       }
     },

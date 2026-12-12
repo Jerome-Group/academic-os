@@ -1,36 +1,57 @@
-export const title = "Module edition placement";
-const labels = {
-  Check: "Read Curation Register",
-  Place: "Take or verify the chosen name",
-  Stage: "Stage extended register",
-  Recheck: "Recheck copy and import",
-  Exchange: "Exchange register files",
-  Compare: "Verify captured edit",
-  Done: "Decision recorded",
-  Held: "Conflict or changed evidence",
-};
-export function state({ phase }) {
-  return labels[phase];
+export const title = "Module edition filing";
+
+export function state({ phase, swap, edited }) {
+  if (phase === "Check" && edited)
+    return "Interrupted filing with a local edit";
+  if (phase === "Map" && swap === "mapPrepared") return "Study map staged";
+  if (phase === "Map" && swap === "mapCaptured") return "Study map exchanged";
+  if (phase === "Register" && swap === "registerPrepared")
+    return "Register staged";
+  if (phase === "Register" && swap === "registerCaptured")
+    return "Register exchanged";
+  return {
+    Check: "Read filing state",
+    Checkpoint: "Prepare filing checkpoint",
+    Validate: "Check target and recorded controls",
+    VerifyCopy: "Place or verify the copy",
+    ConfirmTarget: "Confirm Module binding",
+    Map: "Publish study map",
+    Register: "Publish Curation Register",
+    ClearCheckpoint: "Clear verified checkpoint",
+    Held: "Preserve conflict for reconciliation",
+    Done: "Decision recorded",
+  }[phase];
 }
-export function step(action, _from, to) {
-  if (action === "Restart") return "retry";
-  if (action === "Check")
-    return {
+
+export function step(action, from, to) {
+  if (
+    action === "Restart" &&
+    from.phase !== "Done" &&
+    from.phase !== "Held" &&
+    !(from.phase === "Register" && from.swap === "registerPrepared")
+  )
+    return null;
+  return {
+    ReadPlan: {
       Done: "already recorded",
-      Compare: "finish interrupted exchange",
-      Held: "unresolved edit",
-      Place: "new or prepared",
-    }[to.phase];
-  if (action === "Place")
-    return to.phase === "Held"
-      ? "different bytes"
-      : "exclusive copy or existing match";
-  if (action === "Stage")
-    return to.phase === "Held" ? "incomplete write" : "verify prepared file";
-  if (action === "Readback")
-    return to.phase === "Held" ? "cannot confirm" : "evidence agrees";
-  if (action === "Exchange") return "atomic exchange";
-  if (action === "Compare")
-    return to.phase === "Held" ? "retain conflict" : "clear verified capture";
-  throw new Error("Unknown transition");
+      Validate: "resume checkpoint",
+      Checkpoint: "new decision",
+    }[to.phase],
+    Checkpoint: "persist plan before publication",
+    Validate: to.phase === "Held" ? "local edit found" : "controls agree",
+    VerifyCopy:
+      to.phase === "Held" ? "destination conflicts" : "verified copy available",
+    ConfirmTarget: "binding confirmed",
+    StageMap: "stage planned map",
+    ExchangeMap: "exchange map files",
+    VerifyMap: "verify map readback",
+    StageRegister: "stage planned register",
+    ExchangeRegister: "exchange register files",
+    VerifyRegister: "verify register readback",
+    ClearCheckpoint: "remove completed plan",
+    Restart: "retry filing",
+    EditMap: "edit map while stopped",
+    RestoreMap: "restore recorded map bytes",
+    Done: "finish filing",
+  }[action];
 }

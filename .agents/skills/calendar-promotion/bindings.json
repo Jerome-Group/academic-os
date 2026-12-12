@@ -47,8 +47,8 @@
       "sha256": "75d02015775f229419b9e1f4aa1feb877521088c9e76c2fd9c553b285ec40d6e"
     },
     "src/calendar/promote-calendar-proposal.ts": {
-      "gitBlob": "35d78b735897b89588e8e2f1a4d9f31b187732d4",
-      "sha256": "5ba602d7fb19ed87437439cf9b00e7c6cd65f1798a741b44bdf739d1d32b2f2d"
+      "gitBlob": "7e15f8fe0932b5dd7151fe931ee5dbe109574465",
+      "sha256": "cb7f81813995c2d48676d7b2b5d83c5b97352370ee36446563626eb8c538961d"
     },
     "src/commands/calendar-promote-command.ts": {
       "gitBlob": "1c43845c1441112f93b9a5898a85374d069f75e3",
@@ -63,8 +63,8 @@
       "sha256": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49"
     },
     "test/cli/calendar-promote-cli.test.ts": {
-      "gitBlob": "b111cceb6be572b23ab39de2a68ec4c2540ba8e0",
-      "sha256": "d1229c28602f65c23b6c0b65f5920ba013b95294d0e674d6ce1bf29662ca589a"
+      "gitBlob": "0926419ed096a1c23472888a5c5e2336f378085c",
+      "sha256": "73efd76518500f885a910549cf020aa4868bf4a7649c116d461fa7b202fcbcde"
     },
     "test/support/fake-calendar-preload.ts": {
       "gitBlob": "034ca9299cf82d9059dc06afa290b6c9a984d4e4",

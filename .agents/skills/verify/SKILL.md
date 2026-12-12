@@ -46,13 +46,14 @@ Use Java 21 and the repository’s pinned TLC for formal verification.
 
 Choose the journey from the [feature index](features/README.md).
 Use `actions[].tests` in the capability index to find mapped assertions.
-Use the mapped CLI, service, or shipped runtime entry point. Use `npm run check` once for broad integration or scheduled repository maintenance.
+Use the mapped CLI, service, or shipped runtime entry point. Use `npm run check` once for broad integration.
 For exact PR proof, follow [repository verification](features/local-verification.md).
 
 ## Evidence
 
-Record each command, exit code, and private evidence path. Require
-`outcome: passed` and passed child checks. Check skips against the coverage claim.
+Record each command, exit code, and private evidence path. For capability workflows check
+`outcome: passed` and all child results. For `repo-verify` check `passed: true`
+and the evidence for each check. Check skips against the coverage claim.
 Read the mapped output, state, or provider assertions before claiming a mutation
 or byte-preserving preview. Record real prerequisites that prevented a drive as
 `verified-unreachable` with the attempted route. Preserve failed evidence.

@@ -21,11 +21,14 @@ Record the transport exercised. Use the default transport on a normal host.
 
 ## Evidence
 
+Inspect the state-refresh job and its per-reader status. It must select only
+active Calendar and Tasks work. Calendar failure must still allow Tasks to run.
+
 Check provider and local readback. Failed recovery capture must leave provider Tasks
 unchanged. Inspect the refresh receipt and verify recovery after a missing or
-damaged snapshot. For the bundled Emmy producer, require both mapped suites to run without
-skips. Retain the producer revision and manifest digest.
-[Producer provenance](../../../../vendor/emmy-planning/9235befe/UPSTREAM.md)
+damaged snapshot. Check that direct Tasks calls reject a plan argument and that the exact-plan
+route refuses a new Module completion while allowing a previously sent completion to reconcile
+without another provider write.
 
 For covered changes, follow the matching formal skill.
 [Task recovery](../../tasks-recovery/SKILL.md) ·
@@ -63,7 +66,7 @@ This evidence applies to the exact caller, target, and observation time.
 
 Synthetic Google and scheduler fixtures prove local behavior. Interactive
 `credentials authorize` and `calendar local setup` require the Owner's session.
-Test the resident service, native timing adapter, launchd, Tailnet, and scheduled PATH
+Test the resident service, launchd, Tailnet, and scheduled PATH
 on their installed hosts when applicable. Use separately scoped targets and cleanup
 for any live provider write. Google allows races between observation and mutation.
 [Calendar refresh snapshot procedure](../../../../docs/operator-guide.md#calendar-refresh)

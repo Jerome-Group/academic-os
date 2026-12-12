@@ -19,6 +19,11 @@ Require the positive and restored probes to report 30 schedules; both `task-id` 
 
 Compare the [recovery flow](chart.mmd) with the executed model using Pstack statechart and `view.mjs`. The view groups steps within one displayed state.
 
+Run `node --test dist/test/cli/tasks-apply-plan-cli.test.js` for exact-plan completion recovery.
+New and prepared Module completion plans must refuse before provider access. An uncertain
+historic send requires exact provider readback and the original plan before publishing
+local completion. Replaying its applied journal must send no provider mutation.
+
 ## Direct operations
 
 Build the CLI, then run `node .agents/skills/tasks-recovery/run-direct.mjs`. The configured
@@ -27,16 +32,14 @@ An interrupted or unsafe capture must leave the provider untouched. The Module r
 the selected Task Register advances with verified recovery history and a freshness receipt.
 The configured Research operation also updates its selected JSON Task Register and retains the
 same provider preimage and freshness receipt. Run the Research store and CLI fixtures to verify
-legacy selection before cutover, strict JSON refusal, retained annotations and stale-authority refusal:
+strict JSON refusal, retained annotations and stale-authority refusal.
 
 ```sh
 node --test dist/test/tasks/research-task-register-store.test.js dist/test/cli/research-tasks-cli.test.js
 ```
 
-Research register writes and migration use `withResearchProjectRecordOwner` with the canonical
-project root. Rechecking the Definition digest under that owner prevents a writer that observed
-legacy YAML from writing after JSON selection. The direct recovery model keeps its existing send
-boundary and bounds; authority-cutover refusal is exercised by the compiled store fixtures.
+Research register writes use `withResearchProjectRecordOwner` on the canonical
+project root and recheck the Definition digest before publication.
 
 Require the positive and restored fixtures to pass and the compiled mutation omitting the capture
 to fail the zero-writes assertion. Read the retained `results.json`. Run pstack `statechart` on
@@ -52,10 +55,11 @@ unrelated Google editor. Direct calls use the recovery store without the exact-p
 ## Read-only refresh
 
 Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-task-recovery-store.test.js dist/test/tasks/task-operation-journal-file.test.js`.
-On a repeated pull the selected private snapshot must verify. Check the missing,
-expired, damaged and changed-journal cases. A racing scan must refuse
-publication. A stable scan must refresh the hint even for an old snapshot. The runtime checks own these observations. The delivery model
-continues to cover the independent pre-send capture.
+A repeated pull must read back the register and verify the selected snapshot.
+Remove that snapshot and check that a complete capture replaces it. Corrupt it
+and check for a stale receipt. A changing journal or unreadable history must
+block a new capture. The runtime fixtures check these observations. The model
+covers the independent pre-send capture.
 
 ## Coverage and limits
 

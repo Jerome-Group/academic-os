@@ -1,16 +1,25 @@
 ---
-title: "Research project NTULearn ownership"
+title: "Research Definition and project-root NTULearn checks"
 ---
 stateDiagram-v2
-  s0: Awaiting project controls
-  s1: Definition observed
-  s2: Mirror entry observed
-  s3: Mirror refused
-  s4: No mirror present
-  s5: Optional mirror admitted
+  s0: Awaiting Research audit or import
+  s1: Controls read refused
+  s2: Research route refused
+  s3: Course routed to the Research project
+  s4: Canonical Definition accepted
+  s5: Controls read
+  s6: Definition recheck passed
+  s7: No project-root mirror flagged
+  s8: Project-root directory requires classification
+  s9: Non-directory entry fails audit
   [*] --> s0
-  s0 --> s1: validate closed Definition and configured identity
-  s1 --> s2: inspect exact mirror path and entry kind
-  s2 --> s4: evaluate mirror ownership
-  s2 --> s5: evaluate mirror ownership
-  s2 --> s3: evaluate mirror ownership
+  s0 --> s1: canonical Definition invalid or canonical Definition missing or canonical Definition path has unsafe kind
+  s0 --> s2: Definition has no course ID or course ID differs from the Definition or configured project differs from the Definition
+  s0 --> s3: configured project and course ID match the Definition
+  s0 --> s4: read the closed JSON Definition
+  s4 --> s5: read the project controls
+  s5 --> s1: Definition digest changed or Definition became invalid or Definition disappeared or Definition became nonordinary
+  s5 --> s6: reread the same ordinary Definition bytes
+  s6 --> s7: NTULearn is absent
+  s6 --> s8: find an unclassified NTULearn directory
+  s6 --> s9: find a non-directory NTULearn entry

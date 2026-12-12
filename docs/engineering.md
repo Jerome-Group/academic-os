@@ -98,14 +98,3 @@ supplies both the shared text and the last recorded license choice.
 Make the guard part of the repo's own reviewed delivery path. A mere success
 message from a candidate copy does not establish admission. Keep evidence
 of the exact inputs and the protected invocation.
-
-## Verification profile
-
-The owner approved lightweight verification on 12 December 2026. Run the
-[feature](../.agents/skills/verify/features/README.md) you changed. For delivery,
-`repo-verify` selects the affected subsystems from the protected and proposed
-files and runs their bound models or properties and named runtime checks.
-Retiring an owner selects all remaining subsystems and checks for orphaned
-implementation files. Use `npm run check` for broad integration and the weekly
-repository check. It already runs the compiled tests and template journey.
-Keep live provider and installed-host evidence separate.

@@ -72,3 +72,14 @@ Teaching release review binds observations to the rendered PDF's exact digest.
 
 For [scheduled repair](weekly-maintenance.md), inspect read-only status and
 private receipts before running a separate check-only diagnosis.
+
+## Verification profile
+
+The owner approved lightweight verification on 12 December 2026. Run the
+[feature](../../.agents/skills/verify/features/README.md) you changed. For delivery,
+`repo-verify` selects the affected subsystems from the protected and proposed
+files and runs their bound models or properties and named runtime checks.
+Retiring an owner selects all remaining subsystems and checks for orphaned
+implementation files. Use `npm run check` for broad integration and the weekly
+repository check. It already runs the compiled tests and template journey.
+Keep live provider and installed-host evidence separate.

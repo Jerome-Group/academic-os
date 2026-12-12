@@ -28,7 +28,7 @@ release. `bin/academic-os schema` uses Python 3.11 or newer. See the
 [verify skill](.agents/skills/verify/SKILL.md) for evidence and fixture limits.
 
 Use `npm run check` for the full offline test suite. See the
-[verification profile](docs/engineering.md#verification-profile) for focused checks.
+[verification profile](docs/agents/capabilities.md#verification-profile) for focused checks.
 
 ## Open a Module
 

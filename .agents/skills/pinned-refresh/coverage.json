@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "seed-templates/AGENTS.template.md": "a6dec73a0db965ecf826bcac3a723637cd2cbb53",
+    "seed-templates/AGENTS.template.md": "e7a0a535f411421b30be87e48ca817eccaf73602",
     "seed-templates/research-project/AGENTS.template.md": "7893f47d605397d2ffb010533143aa593cc104fc",
     "src/cohort/plan-cohort-audit.ts": "a7f53e3f3634bd216e723fb9cc7b68ff50ba6b9c",
     "src/commands/pinned-refresh-command.ts": "1683e30e170c3d1861a69638a0b3480c4692fe26",

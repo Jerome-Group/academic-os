@@ -7,11 +7,8 @@ import {
   type SeedJournal,
   type SeedRootClaim,
 } from "./seed-operation-journal.js";
-import {
-  inspectSeedOperation,
-  optionalLstat,
-  publicSeedOperation,
-} from "./seed-target-state.js";
+import { inspectSeedOperation, optionalLstat } from "./seed-file.js";
+import { publicSeedOperation } from "./seed-target-state.js";
 import {
   claimSeedStage,
   createOwnedSeedOperation,

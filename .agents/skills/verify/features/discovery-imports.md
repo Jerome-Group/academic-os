@@ -2,7 +2,7 @@
 
 Use `--help` and `capabilities index --json` to find action usage, effects, and mapped tests.
 Look up `config validate`, `module inspect`,
-`offering readiness`, `imports status`, and `imports preflight`.
+`offering readiness`, `imports status`, `imports curate` and `imports preflight`.
 
 ## Drive
 
@@ -44,4 +44,7 @@ Set the two NTULearn configuration paths in synthetic state.
 Preflight checks declared roots and project identity without calling the producer.
 Compare site outcomes with status, readiness and morning. For an opt-in offline
 replay with a separate release, follow [the paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
+For [source curation](../../source-curation/SKILL.md), run the copy interruption
+and retry through the CLI. Compare academic files and register length before
+and after losing local state. Confirm Research remains read-only.
 Live authentication, upstream completeness and Task freshness need separate evidence.

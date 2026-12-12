@@ -782,6 +782,41 @@
         ]
       }
     },
+    "source-curation": {
+      "journey": ".agents/skills/verify/features/discovery-imports.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "imports",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/source-curation/SKILL.md",
+        "bindings": ".agents/skills/source-curation/coverage.json",
+        "model": ".agents/skills/source-curation/EditionPlacement.tla",
+        "config": ".agents/skills/source-curation/normal.cfg",
+        "chart": ".agents/skills/source-curation/chart.mmd",
+        "controls": [".agents/skills/source-curation/ignore-register.cfg"],
+        "control_expectations": {
+          ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition"
+        }
+      },
+      "protected_runtime": {
+        "test/cli/imports-curate-cli.test.ts": [
+          "resumes after exclusive placement and commits one decision across SQLite loss",
+          "refuses occupied unsafe stale or unrelated placements without touching originals",
+          "reuses one verified academic copy while preserving the second source identity",
+          "matches independent Research evidence without changing reading or project status",
+          "does not repeat a source-only decision on a warm read or rebuild",
+          "protects the register from a short stage and recovers both sides of an interrupted exchange",
+          "requires an unambiguous site, standing decision and exact content for unsited history",
+          "shows competing copy paths instead of silently choosing a matching digest",
+          "retains a concurrent register edit across exchange and blocks further writes"
+        ]
+      }
+    },
     "tasks-recovery": {
       "journey": ".agents/skills/verify/features/services.md",
       "behavior": [

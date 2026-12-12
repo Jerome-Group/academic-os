@@ -27,9 +27,9 @@ import {
   type SeedJournal,
   type SeedTargetIdentity,
 } from "./seed-operation-journal.js";
+import { optionalLstat } from "./seed-file.js";
 import {
   inspectSeedOperationState,
-  optionalLstat,
   publicSeedOperation,
   type OperationState,
 } from "./seed-target-state.js";

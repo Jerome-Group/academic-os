@@ -102,7 +102,9 @@ try {
     await runRoutineRepositoryStatusCommand(arguments_.slice(1), json);
   } else if (
     arguments_[0] === "imports" &&
-    (arguments_[1] === "preflight" || arguments_[1] === "status")
+    (arguments_[1] === "preflight" ||
+      arguments_[1] === "status" ||
+      arguments_[1] === "curate")
   ) {
     await runImportsCommand(arguments_[1], arguments_.slice(1), json);
   } else if (arguments_[0] === "learning" && arguments_[1] === "exercise") {

@@ -25,6 +25,7 @@
     "test/cheatsheet/manifest-coverage-fit.test.ts": "d4207608bb7d38f02d97baec45879848106fd6d0",
     "test/cheatsheet/manifest-json.test.ts": "c8d6a8cb4c70d6bd8fa00d0c1cfd6b2629a70282",
     "test/cheatsheet/prepare.test.ts": "7f2d0c387e389fa9a88e0558a2eccae24d158b37",
-    "test/seed-templates/cheatsheet-procedure.test.ts": "fa258e89b3b9a0b78f3d592375558c321ce9cd85"
+    "test/seed-templates/cheatsheet-procedure.test.ts": "fa258e89b3b9a0b78f3d592375558c321ce9cd85",
+    "src/mounted/seed-file.ts": "69008d9b9a5791b9c70656b714b9b9220841baa2"
   }
 }

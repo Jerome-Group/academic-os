@@ -9,6 +9,7 @@ import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
 import {
   decode,
   type Edition,
+  editionKey,
   manifestRecord,
   receiptRecord,
   type Schedule,
@@ -40,7 +41,11 @@ function requireEvidence(
   if (!condition) throw new Error(message);
 }
 
-async function verifyBytes(root: string, entry: Edition) {
+export async function verifyBytes(
+  root: string,
+  entry: Pick<Edition, "relativePath" | "sha256"> & { bytes: number | null },
+  purpose: "mirror" | "academic-copy" = "mirror",
+) {
   const path = await resolveSafeFile(
     root,
     entry.relativePath.split("/"),
@@ -52,8 +57,15 @@ async function verifyBytes(root: string, entry: Edition) {
   );
   try {
     const info = await file.stat();
+    if (purpose === "academic-copy")
+      requireEvidence(
+        info.nlink === 1,
+        "The academic copy shares an inode with another file. Keep an independent copy.",
+      );
     requireEvidence(
-      info.isFile() && info.size === entry.bytes,
+      info.isFile() &&
+        (info.size === entry.bytes ||
+          (purpose === "academic-copy" && entry.bytes === null)),
       "Source bytes differ from the manifest.",
     );
     const hash = createHash("sha256");
@@ -66,12 +78,6 @@ async function verifyBytes(root: string, entry: Edition) {
   } finally {
     await file.close();
   }
-}
-
-export function editionKey(siteId: string, entry: Edition) {
-  return sha256(
-    JSON.stringify([siteId, entry.sourceIdentity, entry.version, entry.sha256]),
-  );
 }
 
 async function inspectSite(
@@ -212,7 +218,11 @@ async function inspectSite(
 export async function observeImports(
   config: AcademicConfig,
   now: Date,
-  options: { preflight?: boolean; index?: MorningIndex } = {},
+  options: {
+    preflight?: boolean;
+    index?: MorningIndex;
+    compare?: boolean;
+  } = {},
 ) {
   const report: ImportReport = {
     schemaVersion: 2,
@@ -313,7 +323,7 @@ export async function observeImports(
       if (s.status === "current" || s.status === "bound") s.status = "invalid";
     report.gaps.push(reason(error));
   }
-  if (options.index) {
+  if (options.index && options.compare !== false) {
     for (const site of verified) {
       const { siteId } = site.route.course;
       const row = report.sites.find((s) => s.siteId === siteId);

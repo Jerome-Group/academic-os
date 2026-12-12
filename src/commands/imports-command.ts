@@ -1,18 +1,20 @@
+import { reason } from "../imports/targets.js";
+import { curate } from "../curation/apply.js";
 import { loadLocalConfig } from "../config/index.js";
 import { observeImports } from "../imports/observe.js";
 import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 export async function runImportsCommand(
-  command: "status" | "preflight",
+  command: "status" | "preflight" | "curate",
   args: string[],
   json: boolean,
 ) {
-  const usage = `Usage: academic-os imports ${command} --config <path> [--json]`;
+  const usage = `Usage: academic-os imports ${command} --config <path>${command === "curate" ? " [--apply <decision.json>]" : ""} [--json]`;
   const { values } = parseArgumentTokens({
     arguments: args,
     command,
-    valueFlags: ["--config"],
+    valueFlags: command === "curate" ? ["--config", "--apply"] : ["--config"],
     booleanFlags: ["--json"],
     usage,
   });
@@ -24,6 +26,22 @@ export async function runImportsCommand(
       "invalid-config",
       "Imports require a cohort configuration.",
     );
+  if (command === "curate") {
+    const result = await curate(
+      config,
+      new Date(),
+      values.get("--apply"),
+    ).catch((error) => {
+      if (error instanceof OperationalError) throw error;
+      throw new OperationalError(
+        "invalid-target",
+        `Curation could not finish. ${reason(error)}`,
+      );
+    });
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    if (result.gaps.length) process.exitCode = 2;
+    return;
+  }
   const { report } = await observeImports(config, new Date(), {
     preflight: command === "preflight",
   });

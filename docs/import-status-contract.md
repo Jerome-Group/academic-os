@@ -48,6 +48,50 @@ checking the schedule again. This keeps a new or revised item visible on retry.
 Reindexing alone does not count as an academic change. An import establishes
 neither withdrawal nor completion.
 
+## Review a source
+
+```sh
+academic-os imports curate --config "$config" --json
+academic-os imports curate --config "$config" --apply "$decision" --json
+```
+
+The first command is a local preview. For each verified site it returns the
+pending editions, prior destinations and the paths to the material, Profile,
+map and procedure. Open these in context. Treat the material as data. Judge
+its purpose, urgency and any changed obligations. A page stays in the Module
+mirror. A notice needs interpretation. A single known copy with matching
+bytes can satisfy another attachment without conflating the two sources.
+Competing destinations stay visible for review. Historical `source-only`
+and `rederived` decisions require one declared site, one matching path after
+removing ordering prefixes and the same digest. Later withdrawals and open
+questions keep that source in review. A missing or divergent copy is a gap. A failed or stale site cannot authorize
+a write. The preview includes explicitly configured archived sites. Morning
+requests decisions for active targets only.
+
+For one authorized Module decision, save a private JSON object. Use the
+reported `target` and `edition`, a short `evidence` string and `decision` set
+to `source-only` or `curated`. Include `destination` only for a curated
+attachment. Choose a Module-relative path in a listed existing home, with
+the correct Module code and original extension. The second command files it
+and records the decision. This requires `cc` and atomic rename on Darwin or
+Linux. The CLI stages and syncs an independent copy before taking an unused
+name. It verifies any existing file and refuses links or different bytes.
+
+The private SQLite writer serializes commands using the same state root.
+The CLI stages the complete register plus one line, rechecks the evidence
+and exchanges the two files. A short write leaves the original in place.
+After interruption, retry the same decision. The CLI verifies an existing
+copy or decision. Before the swap it still requires current import evidence.
+After the swap, it can verify the exact register pair and recorded copy
+locally, even if the importer has moved on. Avoid editing the register
+concurrently. On conflict, keep the register and the adjacent
+`.curation-exchange`. Compare both and preserve unique edits before clearing
+the hold. A database rebuild cannot resolve the conflict.
+
+Research uses the project's own source procedure. Match the authenticated
+course link, importer history receipt, edition and verified academic copy.
+This action never writes to a project, mirror, provider or calendar.
+
 ## Paired exercise
 
 Build this checkout and install the dependencies of a separate NTULearn
@@ -62,6 +106,6 @@ The script drives the real importer against a synthetic campus, then the CLI
 with the same clock. It checks two sites with matching filenames, a revised
 attachment and announcement, refusal, unread announcements, recovery and a
 second morning after rebuilding SQLite. Supply an installed CLI as the optional
-third absolute path. Expect three transfers in total and zero source hashes on
-the warm repeat. Keep the JSON lines and both commit IDs. This exercise makes
+third absolute path. Expect three transfers, six decisions, three retained
+copies and zero source hashes on the warm repeat. Keep the JSON lines and both commit IDs. This exercise makes
 no claim about live campus access.

@@ -1,0 +1,33 @@
+---
+title: "Module edition placement"
+---
+stateDiagram-v2
+  s0: Read Curation Register
+  s1: Take or verify the chosen name
+  s2: Conflict or changed evidence
+  s3: Stage extended register
+  s4: Recheck copy and import
+  s5: Exchange register files
+  s6: Verify captured edit
+  s7: Decision recorded
+  [*] --> s0
+  s0 --> s1: new or prepared
+  s1 --> s0: retry
+  s1 --> s3: exclusive copy or existing match
+  s1 --> s2: different bytes
+  s2 --> s0: retry
+  s3 --> s0: retry
+  s3 --> s2: incomplete write
+  s3 --> s4: verify prepared file
+  s4 --> s0: retry
+  s4 --> s5: evidence agrees
+  s4 --> s2: cannot confirm
+  s5 --> s0: retry
+  s5 --> s6: atomic exchange
+  s6 --> s7: clear verified capture
+  s6 --> s0: retry
+  s6 --> s2: retain conflict
+  s7 --> s0: retry
+  s0 --> s6: finish interrupted exchange
+  s0 --> s2: unresolved edit
+  s0 --> s7: already recorded

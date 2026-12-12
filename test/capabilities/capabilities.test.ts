@@ -285,6 +285,7 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
     "tasks refresh",
     "calendar refresh",
     "textbooks catch-up",
+    "imports curate",
     "routine morning",
   ])
     assert.ok(

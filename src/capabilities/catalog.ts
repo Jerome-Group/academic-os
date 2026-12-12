@@ -564,6 +564,24 @@ export const cliCapabilities: Capability[] = [
   },
   {
     ...cli(
+      "imports curate",
+      [
+        "private morning index",
+        "Module academic content and Curation Register only with --apply",
+      ],
+      ["verified scheduled site and local academic records"],
+      "imports curate without --apply",
+      ["test/cli/imports-curate-cli.test.ts"],
+    ),
+    implementation: "src/commands/imports-command.ts",
+    reads: ["verified site editions, project evidence and academic decisions"],
+    invocation:
+      "node dist/src/cli.js imports curate --config <private-config> [--apply <decision.json>] --json",
+    result:
+      "Preview pending interpretations. Apply one explicit Module decision. No Research, mirror or provider writes.",
+  },
+  {
+    ...cli(
       "imports preflight",
       [],
       ["NTULearn coursesPath and schedulePath"],

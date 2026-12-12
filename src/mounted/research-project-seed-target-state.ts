@@ -21,7 +21,7 @@ import { inventoryDirectory } from "./inventory-mounted-module.js";
 import { readResearchProjectControls } from "./read-research-project-controls.js";
 import type { ResolvedConfiguredResearchProjectRoots } from "./resolve-configured-research-project-roots.js";
 import type { ResearchProjectSeedTargetIdentity } from "./seed-operation-journal.js";
-import { optionalLstat } from "./seed-target-state.js";
+import { optionalLstat } from "./seed-file.js";
 
 export function researchProjectSeedTargetIdentity(
   roots: ResolvedConfiguredResearchProjectRoots,

@@ -1,3 +1,4 @@
+import type { ResearchProjectProfile } from "../conformance/research-types.js";
 import { lstat, realpath } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { sha256 } from "../checksum.js";
@@ -24,12 +25,14 @@ import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
 import { type Course, decode, pathKey, settings } from "./records.js";
 
 export type Owner = {
-  kind: "module" | "research-project";
   target: string;
   root: string;
   active: boolean;
-};
-export type Route = Owner & { destination: string; course: Course };
+} & (
+  | { kind: "module" }
+  | { kind: "research-project"; profile: ResearchProjectProfile }
+);
+export type Route = Declaration & { course: Course };
 export type SiteReport = {
   target: string;
   destination: string;
@@ -43,7 +46,11 @@ export type SiteReport = {
   entries?: number;
   changed?: number;
 };
-type Declaration = Owner & { destination: string; courseId?: string };
+type Declaration = Owner & {
+  destination: string;
+  courseId?: string;
+  singleSite: boolean;
+};
 export function reason(error: unknown) {
   return error instanceof Error && !("errno" in error)
     ? error.message
@@ -146,6 +153,7 @@ export async function importPlan(config: AcademicConfig, index?: MorningIndex) {
       }
       declarations.set(key, {
         ...owner,
+        singleSite: value.roots.length === 1,
         destination,
         ...(value.courseId ? { courseId: value.courseId } : {}),
       });
@@ -207,7 +215,13 @@ export async function importPlan(config: AcademicConfig, index?: MorningIndex) {
       const kind = await researchProjectFormat(root);
       const path = researchProjectPaths(kind).definition;
       await definitions(
-        { target, active, root, kind: "research-project" },
+        {
+          target,
+          active,
+          root,
+          kind: "research-project",
+          profile: project.profile ?? "generic",
+        },
         path,
         async () => {
           const authority = await readResearchProjectAuthority(root);

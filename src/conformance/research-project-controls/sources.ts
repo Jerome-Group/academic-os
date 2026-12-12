@@ -177,24 +177,8 @@ export function validateResearchProjectSourcePlacement(input: {
             `Source ${position} local_file ${localFile} does not identify an inventoried file.`,
           );
         }
-        if (row.storage === "meeting") {
-          if (!isMeetingSourcePath(localFile)) {
-            rowProblems.push(
-              `Source ${position} local_file ${localFile} must be beneath a dated meeting Sources directory.`,
-            );
-          }
-        } else {
-          const homes = sourceHomes(row, input.profile);
-          if (homes.length === 0) {
-            rowProblems.push(
-              `Source ${position} has no valid project placement because its authority or role is unsupported.`,
-            );
-          } else if (!homes.some((home) => isBeneath(localFile, home))) {
-            rowProblems.push(
-              `Source ${position} local_file ${localFile} must be beneath ${homes.join(" or ")}.`,
-            );
-          }
-        }
+        const issue = sourcePlacementIssue(row, localFile, input.profile);
+        if (issue) rowProblems.push(`Source ${position} ${issue}`);
       }
     }
     if (Array.isArray(row.related_files)) {
@@ -269,6 +253,23 @@ function relatedFileProblems(
       seen.add(related.path);
     }
   }
+}
+
+export function sourcePlacementIssue(
+  row: Record<string, unknown>,
+  localFile: string,
+  profile: ResearchProjectProfile,
+) {
+  if (row.storage === "meeting")
+    return isMeetingSourcePath(localFile)
+      ? undefined
+      : `local_file ${localFile} must be beneath a dated meeting Sources directory.`;
+  const homes = sourceHomes(row, profile);
+  if (!homes.length)
+    return "has no valid project placement because its authority or role is unsupported.";
+  return homes.some((home) => isBeneath(localFile, home))
+    ? undefined
+    : `local_file ${localFile} must be beneath ${homes.join(" or ")}.`;
 }
 
 function sourceHomes(

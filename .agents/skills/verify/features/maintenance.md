@@ -1,47 +1,23 @@
-# Maintenance and curation
+# Morning, repository maintenance and Shelf
 
-Use the index's routine, curation, and textbooks actions. Inspect effects first.
-Check-only commands can retain private state. Use disposable fixture runners and
-repositories for verification.
-
-## Drive
-
-Follow the parent skill's launch and doctor steps. On Linux, the launcher fixture
-requires `/usr/bin/python3` and `plistlib` to decode the plist. Native Shelf mutation cases need
-the compiler and a filesystem with exclusive moves and exchange.
+Follow the parent launch and doctor steps. Use isolated file trees, private
+SQLite state, fake GitHub responses and temporary launchd homes. Shelf
+publication needs a filesystem that supports exclusive rename and atomic
+exchange. Use Python 3 with `plistlib` to inspect the job arguments.
 
 ```sh
 bin/academic-os capabilities verify --workflow maintenance --json --log "$aos_proof/maintenance.json"
 ```
 
-Check the independent curation postflight, including `curation-pending` when a
-successful child leaves a pending imported attachment.
-For repository admission, read the final checkout identity and any
-`checkout-fast-forward.json` receipt. For response-loss or Shelf recovery, read the
-retained intent and final state before calling the operation recovered.
+- [Morning](../../morning-scheduling/SKILL.md) must report a newly due Task on
+  a cache hit. Check the same result after deleting the derived database.
+  A changed, malformed record must surface and be tried again. A cache hit checks file metadata.
+- [Repository maintenance](../../repository-repair-admission/SKILL.md)
+  must leave failed verification visible and prevent an unreviewed merge.
+  Inspect the private check receipt. Test doubles cannot establish live admission.
+- [Shelf publication](../../textbook-shelf-publication/SKILL.md) must preserve
+  concurrent arrivals. After interruption, inspect the journal and captured
+  index before resuming.
 
-## Evidence
-
-Choose the owning boundary for focused checks.
-[Morning scheduling](../../morning-scheduling/SKILL.md) ·
-[Maintenance curation](../../maintenance-curation/SKILL.md) ·
-[Repository admission](../../repository-repair-admission/SKILL.md) ·
-[Shelf publication](../../textbook-shelf-publication/SKILL.md) ·
-[Weekly recovery](../../weekly-publication-recovery/SKILL.md)
-
-For generated Contract 9, confirm a private structural receipt and zero coursework
-dispatch. For reuse of a historical register decision, verify the exact NTULearn root
-and source digest. Retain the original history. The legacy-register number checks
-belong to conformance, outside the maintenance workflow.
-[Generated maintenance check](../../maintenance-curation/SKILL.md#generated-contract-9-maintenance) ·
-[Historical register keys](../../maintenance-curation/SKILL.md#historical-ntulearn-root-keys)
-
-## Gotchas
-
-The fake GitHub transport proves local recovery and admission. GitHub issue edits can
-race the last prewrite read. Shelf captures are recovery evidence. Preserve them.
-The synthetic launcher verifies plist-to-runner environment transfer. Native launchd,
-real model judgment, and protected GitHub delivery need installed or live evidence.
-Use separately authorized Module scope for recovery and inspect each session journal
-before resolving a failure. Keep live morning jobs, retention operations, and
-LaunchAgent changes out of fixture verification.
+A plist exercise checks arguments and environment. Check the installed job
+and its fresh result separately when the deployment changes.

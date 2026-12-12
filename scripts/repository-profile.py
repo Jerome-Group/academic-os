@@ -29,8 +29,8 @@ REPOSITORY = "Jerome-Group/academic-os"
 TEMPLATE_GUARD = "bin/check-template"
 
 FAST_CHECKS = {
-    "format:check", "lint", "build", "cheatsheet-runtime:check",
-    "learn-runtime:check", "controls:check", "config:check",
+    "format:check", "lint", "cheatsheet-runtime:check",
+    "learn-runtime:check", "config:check",
 }
 
 
@@ -98,8 +98,15 @@ def profile():
     record = json.loads((ROOT / "repo-schema.json").read_text())
     if (type(record["schema_version"]) is not int or record["schema_version"] != 1
             or type(record["proof_version"]) is not int or record["proof_version"] != 1
-            or record["profile"] != "formal"):
-        raise ValueError("Expected repository schema v1, formal profile and proof v1")
+            or record["profile"] not in {"formal", "lightweight"}):
+        raise ValueError("Expected repository schema v1 and proof v1")
+    if record["profile"] == "lightweight":
+        decision = record.get("user_choice", {})
+        if not isinstance(decision, dict) or any(
+            not isinstance(decision.get(key), str) or not decision[key].strip()
+            for key in ("owner", "reference")
+        ):
+            raise ValueError("Lightweight verification requires the owner's explicit decision")
     baseline = record["template_baseline"]
     if baseline["seed"] not in {"public", "private"} or not re.fullmatch(r"[0-9a-f]{40}", baseline["tree"]):
         raise ValueError("Expected a recorded approved template baseline")
@@ -269,13 +276,28 @@ def bound_sources(manifest):
             | set(manifest["files"] if isinstance(manifest.get("files"), dict) else {}))
 
 
+def validate_retired_formal_owners(retired, prior_owners, current_owners, base):
+    retained = set().union(*(bound_sources(json.loads(
+        (ROOT / area["formal"]["bindings"]).read_text()
+    )) for area in current_owners.values()))
+    for name in sorted(retired):
+        binding = prior_owners[name]["formal"]["bindings"]
+        sources = bound_sources(json.loads(git("show", f"{base}:{binding}")))
+        orphaned = sorted(path for path in sources - retained
+                          if path.startswith("src/") and (ROOT / path).exists())
+        if orphaned or (ROOT / SKILLS / name).exists():
+            raise ValueError(f"Protected owner {name} still has a skill or live sources: {orphaned}")
+
+
 def proof_selection(policy, base):
     protected = json.loads(git("show", f"{base}:repo-schema.json"))
     changed = set(git("diff", "--no-renames", "--name-only", "-z", base, "HEAD").split("\0")) - {""}
     current_owners = policy["subsystems"]
     prior_owners = protected["subsystems"]
-    if set(prior_owners) - set(current_owners):
-        raise ValueError("The candidate omitted protected formal owners")
+    retired = set(prior_owners) - set(current_owners)
+    if retired:
+        validate_retired_formal_owners(retired, prior_owners, current_owners, base)
+        return sorted(current_owners)
     if changed & PROOF_INPUTS:
         return sorted(current_owners)
     selected = {"local-verification"}

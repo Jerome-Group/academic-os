@@ -129,11 +129,11 @@ describe("the cheatsheet router skill", () => {
         recursive: true,
       });
       await symlink(module, join(volumes, "Disk/My Drive/Modules/Y2S1/MH2500"));
-      const { stdout } = await run(finderPath, ["MH2500", cloud, volumes]);
-      assert.deepEqual(stdout.trim().split("\n"), [await realpath(module)]);
       const admin = join(module, "00 Module Admin");
       await mkdir(admin);
-      await writeFile(join(admin, "10 Module Definition.yaml"), "fixture");
+      await writeFile(join(admin, "10 Module Definition.json"), "{}");
+      const { stdout } = await run(finderPath, ["MH2500", cloud, volumes]);
+      assert.deepEqual(stdout.trim().split("\n"), [await realpath(module)]);
       const local = await run(resolve(finderPath), [], { cwd: admin });
       assert.equal(local.stdout.trim(), await realpath(module));
     } finally {
@@ -142,10 +142,12 @@ describe("the cheatsheet router skill", () => {
   });
 });
 
-it("discovers selector-only Modules from an actual copied skill without YAML fallback", {
+it("copied finder requires the direct Definition file", {
   skip: process.platform !== "darwin",
 }, async () => {
-  const root = await mkdtemp(join(tmpdir(), "cheatsheet-selector-discovery-"));
+  const root = await mkdtemp(
+    join(tmpdir(), "cheatsheet-definition-discovery-"),
+  );
   try {
     const installed = join(root, "installed");
     await cp("skills/cheatsheet", installed, { recursive: true });
@@ -160,21 +162,25 @@ it("discovers selector-only Modules from an actual copied skill without YAML fal
       join(module, "docs/40 Cheatsheet Procedure.md"),
       "procedure",
     );
-    for (const selector of ["01 Module Records.json", "00 Module.json"]) {
-      await writeFile(join(admin, selector), "{}");
-      const local = await run(
-        join(installed, "scripts/find-candidates.zsh"),
-        [],
-        { cwd: admin },
-      );
-      assert.equal(local.stdout.trim(), await realpath(module));
-      const explicit = await run(
-        join(installed, "scripts/find-candidates.zsh"),
-        ["MH2500", join(root, "cloud"), join(root, "volumes")],
-      );
-      assert.equal(explicit.stdout.trim(), await realpath(module));
-      await rm(join(admin, selector));
+    const finder = join(installed, "scripts/find-candidates.zsh");
+    const args = ["MH2500", join(root, "cloud"), join(root, "volumes")];
+    for (const obsolete of [
+      "01 Module Records.json",
+      "00 Module.json",
+      "10 Module Definition.yaml",
+    ]) {
+      await writeFile(join(admin, obsolete), "{}");
     }
+    assert.equal((await run(finder, [], { cwd: admin })).stdout, "");
+    assert.equal((await run(finder, args)).stdout, "");
+
+    await writeFile(join(admin, "10 Module Definition.json"), "{}");
+    const expected = await realpath(module);
+    assert.equal(
+      (await run(finder, [], { cwd: admin })).stdout.trim(),
+      expected,
+    );
+    assert.equal((await run(finder, args)).stdout.trim(), expected);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

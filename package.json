@@ -7,10 +7,7 @@
     "academic-os": "bin/academic-os"
   },
   "scripts": {
-    "build": "node scripts/check-control-publication-imports.mjs && node scripts/clean-build-output.mjs && tsc && node scripts/build-native-inventory.mjs && node scripts/build-control-publication-native.mjs && node scripts/build-module-verification-release.mjs && node scripts/build-control-publication-release.mjs",
-    "controls-publication:imports": "node scripts/check-control-publication-imports.mjs",
-    "controls-publication:standalone": "node scripts/build-control-publication-standalone.mjs",
-    "controls-publication:check": "npm run build && node --test dist/test/controls-publication/*.test.js",
+    "build": "node scripts/clean-build-output.mjs && tsc",
     "cheatsheet-runtime:build": "node scripts/build-cheatsheet-skill-runtime.mjs",
     "cheatsheet-runtime:check": "node scripts/build-cheatsheet-skill-runtime.mjs --check",
     "learn-runtime:build": "node scripts/build-learn-skill-runtime.mjs",
@@ -19,19 +16,14 @@
     "format:check": "node scripts/format-yaml.mjs --check && biome format .",
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test --test-concurrency=4 dist/test/**/*.test.js",
-    "rule-coverage:check": "npm run build && node scripts/check-contract-rule-coverage.mjs",
-    "rule-evidence:check": "npm run build && node scripts/check-contract-rule-coverage.mjs --rule-evidence-only",
+    "test": "npm run build && node --test --test-concurrency=2 dist/test/**/*.test.js",
+    "rule-coverage:check": "node scripts/check-contract-rule-coverage.mjs",
+    "rule-evidence:check": "node scripts/check-contract-rule-coverage.mjs --rule-evidence-only",
     "templates:check": "node scripts/compile-seed-templates.mjs",
-    "privacy:check": "npm run build && node --test --test-concurrency=4 dist/test/privacy/*.test.js",
-    "seed-ownership:check": "node .agents/skills/seed-ownership/run.mjs",
-    "control-publication:check": "node .agents/skills/control-publication/run.mjs",
+    "privacy:check": "npm run build && node --test --test-concurrency=2 dist/test/privacy/*.test.js",
     "check": "npm run build && node dist/src/cli.js capabilities check --profile full --json",
-    "controls:generate": "node scripts/generate-control-types.mjs",
-    "controls:check": "node scripts/generate-control-types.mjs --check",
     "config:generate": "node scripts/generate-config-types.mjs",
-    "config:check": "node scripts/generate-config-types.mjs --check",
-    "module-activity:check": "npm run build && node --test dist/test/module-activity/*.test.js"
+    "config:check": "node scripts/generate-config-types.mjs --check"
   },
   "engines": {
     "node": ">=24"

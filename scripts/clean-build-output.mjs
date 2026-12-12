@@ -39,28 +39,7 @@ async function inspectArtifacts(directory) {
     if (entry.name === ".DS_Store") {
       if (!entry.isFile()) refuse(path);
     } else if (entry.isDirectory()) await inspectArtifacts(path);
-    else if (
-      !entry.isFile() ||
-      (!/\.(js|d\.ts)$/u.test(entry.name) &&
-        path !==
-          join(
-            output,
-            "src/controls-publication/native/publication-native.node",
-          ) &&
-        path !== join(output, "src/controls-publication/release.json") &&
-        path !==
-          join(output, "src/controls-publication/runtime-integrity.json") &&
-        path !== join(output, "src/module-activity/release.json") &&
-        path !== join(output, "src/module-verification/release/anchor.json") &&
-        path !== join(output, "src/module-verification/release/package.json") &&
-        path !==
-          join(output, "src/migration/native-inventory/native/scan.native") &&
-        path !== join(output, "src/migration/native-inventory/native/scan.c") &&
-        path !==
-          join(output, "src/migration/native-inventory/native/scan-core.c") &&
-        path !==
-          join(output, "src/migration/native-inventory/native/scan-core.h"))
-    )
+    else if (!entry.isFile() || !/\.(js|d\.ts)$/u.test(entry.name))
       refuse(path);
   }
 }

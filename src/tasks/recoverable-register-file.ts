@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { constants } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -7,10 +8,8 @@ import {
   realpath,
   rename,
   unlink,
-  writeFile,
 } from "node:fs/promises";
-import { homedir } from "node:os";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { sha256 } from "../checksum.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
@@ -19,33 +18,42 @@ import { OperationalError } from "../operational-error.js";
 export function recoverableRegisterFile(input: {
   targetRoot: string;
   registerPath: string;
-  stateRoot?: string;
+  stateRoot: string;
 }): {
   read(): Promise<string | undefined>;
-  replace(original: string | undefined, contents: string): Promise<void>;
+  replace(
+    original: string | undefined,
+    contents: string,
+    assertAuthority?: () => Promise<void>,
+  ): Promise<void>;
 } {
   const path = join(input.targetRoot, input.registerPath);
-  const backupRoot = join(
-    input.stateRoot ??
-      process.env.XDG_STATE_HOME ??
-      join(homedir(), ".local/state/academic-os"),
-    "task-register-backups",
-  );
+  const backupRoot = join(input.stateRoot, "task-register-backups");
   const read = async (): Promise<string | undefined> => {
     if (!(await assertOrdinaryPath(input.targetRoot, input.registerPath)))
       return undefined;
     try {
-      await ensureMaterialized(path);
-      const bytes = await readFile(path);
+      await ensureMaterialized(path, "entry");
+      const handle = await open(
+        path,
+        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+      );
       try {
-        return new TextDecoder("utf-8", {
-          fatal: true,
-          ignoreBOM: true,
-        }).decode(bytes);
-      } catch {
-        throw failure(
-          "The Task register is not valid UTF-8; original bytes retained.",
-        );
+        if (!(await handle.stat()).isFile())
+          throw failure("The Task register is not a regular file.");
+        const bytes = await handle.readFile();
+        try {
+          return new TextDecoder("utf-8", {
+            fatal: true,
+            ignoreBOM: true,
+          }).decode(bytes);
+        } catch {
+          throw failure(
+            "The Task register is not valid UTF-8; original bytes retained.",
+          );
+        }
+      } finally {
+        await handle.close();
       }
     } catch (error) {
       if (hasCode(error, "ENOENT")) return undefined;
@@ -54,9 +62,20 @@ export function recoverableRegisterFile(input: {
   };
   return {
     read,
-    replace: async (original, contents) => {
-      await mkdir(backupRoot, { recursive: true, mode: 0o700 });
+    replace: async (original, contents, assertAuthority) => {
+      const assertExpected = async () => {
+        await assertAuthority?.();
+        await assertUnchanged(read, original);
+      };
+      await assertExpected();
+      if (original === contents) return;
       const root = await realpath(input.targetRoot);
+      const state = await realpath(input.stateRoot);
+      if (isInside(root, state))
+        throw failure(
+          "Recovery storage must be outside the Task-register target.",
+        );
+      await mkdir(backupRoot, { recursive: true, mode: 0o700 });
       const recovery = await realpath(backupRoot);
       if (isInside(root, recovery))
         throw failure(
@@ -77,8 +96,7 @@ export function recoverableRegisterFile(input: {
       });
       const temporary = `${path}.${randomUUID()}.tmp`;
       try {
-        await assertUnchanged(read, original);
-        if (original === contents) return;
+        await assertExpected();
         const id = randomUUID();
         const journal = join(recovery, `${id}.json`);
         const backup =
@@ -95,28 +113,30 @@ export function recoverableRegisterFile(input: {
           backup: backup ?? null,
           createdAt: new Date().toISOString(),
         };
-        await writeFile(
+        await writeSyncedExclusively(
           journal,
           `${JSON.stringify({ ...evidence, status: "prepared" }, null, 2)}\n`,
-          { flag: "wx", mode: 0o600 },
         );
+        await syncDirectory(recovery);
+        await syncDirectory(state);
         if (original === undefined) {
-          await assertUnchanged(read, original);
+          await assertExpected();
           await writeSyncedExclusively(path, contents);
         } else {
           await writeSyncedExclusively(temporary, contents);
-          await assertUnchanged(read, original);
+          await assertExpected();
           await rename(temporary, path);
         }
         if ((await read()) !== contents)
           throw failure(
             "Task-register publication did not verify; retain its recovery journal.",
           );
-        await writeFile(
+        await syncDirectory(dirname(path));
+        await writeSyncedExclusively(
           join(recovery, `${id}.verified.json`),
           `${JSON.stringify({ ...evidence, status: "verified" }, null, 2)}\n`,
-          { flag: "wx", mode: 0o600 },
         );
+        await syncDirectory(recovery);
       } finally {
         await unlink(temporary).catch(() => undefined);
         await lock.close();
@@ -136,6 +156,18 @@ async function writeSyncedExclusively(
     await file.sync();
   } finally {
     await file.close();
+  }
+}
+
+async function syncDirectory(path: string): Promise<void> {
+  const handle = await open(
+    path,
+    constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+  );
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
   }
 }
 

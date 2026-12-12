@@ -2,24 +2,20 @@
 
 Folder contract 10.
 
-Where a file goes in the MODULE_CODE folder, what it is called, and what may move once it is
-there. Every route in `AGENTS.md` presumes these rules; work that cannot satisfy one parks.
-
-Before writing, name the source object, destination, and exact rename, move, row, key, or section.
-Authorization for the requested task persists through routine reversible steps. Ask when the rules
-below leave a material choice unresolved.
+Name the source, destination and intended change before writing. Bring unresolved choices
+about placement, overwrites or new categories to the Owner.
 
 ## The universal tree
-
-This is the shared tree with selected JSON records. Legacy Module control paths follow below.
 
 ```text
 MODULE_CODE/
 ├── 00 Module Admin/
 │   ├── 00 Module Profile.md
-│   ├── 01 Module Records.json
-│   └── 20 Curation Register.jsonl
-├── .academic-os/module-records/
+│   ├── 10 Module Definition.json
+│   ├── 20 Curation Register.jsonl
+│   ├── 30 Task Register.json
+│   ├── 40 Source Map.json
+│   └── 50 Textbook Register.json
 ├── 10 Learning Materials/
 │   ├── 10 Lecture Materials/
 │   ├── 20 Textbook Chapters/
@@ -68,16 +64,10 @@ MODULE_CODE/
 | `NTULearn/` | The importer's mirror — read-only, and the source curation copies out of. |
 | `docs/` | The five shared procedures. |
 
-The JSON selector names immutable Definition, Source Map, Task and Textbook records in
-`.academic-os/module-records/`. Read them through the authority route in `AGENTS.md`.
-Only when no selector exists, use the legacy paths under `00 Module Admin/`:
-
-| Role | Legacy file |
-| --- | --- |
-| Definition | `10 Module Definition.yaml` |
-| Task Register | `30 Task Register.yaml` |
-| Source Map | `40 Source Map.yaml` |
-| Textbook Register | `50 Textbook Register.yaml` |
+The four JSON controls each hold one payload. The Definition uses `schema_version: 2` and
+`contract_version: 9`. The Source Map's `units` array is in teaching order, with `unit`
+and `source` in each entry. Preserve unrelated values on edit. Validate as directed in
+`AGENTS.md`.
 
 **A mount artifact is not module content.** Finder leaves a `.DS_Store` in any folder it displays,
 and a folder given a custom icon holds a zero-byte `Icon\r` — inside an importer root as much as
@@ -130,9 +120,8 @@ MODULE_CODE_Assignment_01_Draft_02.docx
 MODULE_CODE_Quiz_02_2026-09-14_Graded.pdf
 ```
 
-Exempt from all of it: everything inside an importer root, `.scratch/`, an optional module-root
-`.agents/` for tool-owned local skills, a `build/`, `docs/` and `70 Learning/`, plus the three
-root control files. Importer names stay the importer's, and the
+Curated-name rules exempt everything inside an importer root, `.scratch/`, an optional module-root
+`.agents/` for tool-owned local skills, a `build/`, `docs/` and `70 Learning/`, plus Module Admin controls and `AGENTS.md`. Importer names stay the importer's, and the
 Teaching workspace names by its own procedure.
 
 Directories use the exact spelling and case written above — in the tree, and in what the Definition

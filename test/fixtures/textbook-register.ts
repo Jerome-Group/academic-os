@@ -1,1 +1,1 @@
-export const seededTextbookRegister = "extractions: []\n";
+export const seededTextbookRegister = '{"extractions":[]}\n';

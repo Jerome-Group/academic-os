@@ -4,10 +4,10 @@ import { textbookRegisterPath } from "../contract/textbook-register.js";
 
 export const writtenControlPaths = {
   profile: "00 Module Admin/00 Module Profile.md",
-  definition: "00 Module Admin/10 Module Definition.yaml",
+  definition: "00 Module Admin/10 Module Definition.json",
   curationRegister: "00 Module Admin/20 Curation Register.jsonl",
   taskRegister: taskRegisterPath,
-  sourceMap: "00 Module Admin/40 Source Map.yaml",
+  sourceMap: "00 Module Admin/40 Source Map.json",
   textbookRegister: textbookRegisterPath,
 } as const;
 

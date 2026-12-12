@@ -59,9 +59,10 @@ function renderHuman(report: LearningMaterialsReport): string {
       continue;
     }
     if (module.sourceMap !== undefined) {
-      const selected = module.sourceMap;
       lines.push(
-        `  Source Map: ${selected.record === null ? "absent" : `${selected.record.path}; SHA256 ${selected.record.sha256}`} (selector ${selected.selectorPath}; SHA256 ${selected.selectorSha256})`,
+        module.sourceMap === null
+          ? "  Source Map: absent"
+          : `  Source Map: ${module.sourceMap.path}; SHA256 ${module.sourceMap.sha256}`,
       );
     }
     const assessment = module.assessment;

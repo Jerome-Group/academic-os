@@ -3,7 +3,8 @@ import { createReadStream } from "node:fs";
 import { lstat, opendir, realpath } from "node:fs/promises";
 import { extname, join, posix } from "node:path";
 
-import { readControlDocument } from "../conformance/control-document.js";
+import { readModuleRecord } from "../conformance/control-document.js";
+import { moduleControlPaths } from "../conformance/control-paths.js";
 import { readDefinitionIdentity } from "../conformance/definition-shape.js";
 import {
   firstDirectTableRows,
@@ -27,12 +28,6 @@ export interface CheatsheetCandidate {
   role: string;
   missing: string[];
   availability: "observed" | "unavailable";
-  sourceUse?: {
-    sourceId: string;
-    artifactId: string;
-    unitId: string;
-    tutorialBlockId?: string;
-  };
   sha256?: string;
   reason?: string;
 }
@@ -103,71 +98,32 @@ export async function prepareCheatsheet(input: {
   moduleCode: string;
   assessment: string;
 }) {
-  const { selectedControl, selectedControlEvidence } = await import(
-    "../mounted/read-selected-control.js"
-  );
-  const { readMountedRecordSelection } = await import(
-    "../mounted/read-mounted-record-selection.js"
-  );
-  const selection = await readMountedRecordSelection(
-    input.moduleRoot,
-    input.moduleCode,
-  );
-  if (selection.kind === "canonical") {
-    const requested = input.assessment.trim().toLowerCase();
-    if (requested === "") throw new Error("An assessment name is required.");
-    const { readCanonicalPreparation } = await import("./prepare-canonical.js");
-    const { moduleControlPaths } = await import(
-      "../conformance/control-paths.js"
-    );
-    const { candidates, unresolved, revalidate, ...context } =
-      await readCanonicalPreparation(input, selection, requested);
-    const observed = await observeSources(input.moduleRoot, candidates, [
-      ...context.controls.map(({ path }) => path),
-      ...Object.values(moduleControlPaths),
+  const requested = input.assessment.trim().toLowerCase();
+  if (requested === "") throw new Error("An assessment name is required.");
+  const readControl = async (path: string) => ({
+    path,
+    ...(await readCheatsheetModuleText(input.moduleRoot, path)),
+  });
+  const [profileControl, definitionControl, sourceMapControl] =
+    await Promise.all([
+      readControl(moduleControlPaths.profile),
+      readControl(moduleControlPaths.definition),
+      readControl(moduleControlPaths.sourceMap),
     ]);
-    await revalidate();
-    const remaining = [...unresolved, ...observed.unresolved];
-    return {
-      status: remaining.length > 0 ? "needs-choice" : "context-discovered",
-      ...context,
-      assessmentRequest: input.assessment,
-      candidates,
-      inventory: observed.inventory,
-      unresolved: remaining,
-      limits: [...preparationLimits],
-    };
-  }
-  const selected = selection.kind === "selected" ? selection : undefined;
-  const paths = {
-    profile: "00 Module Admin/00 Module Profile.md",
-    definition: "00 Module Admin/10 Module Definition.yaml",
-    sourceMap: "00 Module Admin/40 Source Map.yaml",
-  };
-  const controls = await Promise.all(
-    Object.entries(paths).map(async ([kind, path]) => ({
-      kind,
-      path,
-      ...(selected && (kind === "definition" || kind === "sourceMap")
-        ? selectedControl(
-            selected,
-            kind === "definition" ? "definition" : "source-map",
-          )
-        : await readCheatsheetModuleText(input.moduleRoot, path)),
-    })),
-  );
-  const profile = controls.find(({ kind }) => kind === "profile")?.text ?? "";
-  const definition = readControlDocument(
-    controls.find(({ kind }) => kind === "definition")?.text ?? "",
-  );
-  const identity =
-    "value" in definition && isRecord(definition.value)
-      ? readDefinitionIdentity(definition.value)
-      : undefined;
+  const controls = [profileControl, definitionControl, sourceMapControl];
+  const profile = profileControl.text;
+  const definition = readModuleRecord(definitionControl.text);
+  if ("problems" in definition)
+    throw new Error(
+      `Invalid Module Definition. ${definition.problems.join(" ")}`,
+    );
+  const identity = isRecord(definition.value)
+    ? readDefinitionIdentity(definition.value)
+    : undefined;
   if (identity?.code !== input.moduleCode)
     throw new Error("Requested module disagrees with Definition identity.");
   const definitionValidation = validateDefinition(
-    controls.find(({ kind }) => kind === "definition")?.text,
+    definitionControl.text,
     input.moduleCode,
     `S${identity.semester}`,
   );
@@ -175,28 +131,23 @@ export async function prepareCheatsheet(input: {
     ...definitionValidation.findings,
     ...validateProfile(profile, identity, definitionValidation.importerRoots),
   ];
-  const sourceMap =
-    controls.find(({ kind }) => kind === "sourceMap")?.text ?? "";
-  const read = readSourceMap(sourceMap);
-  if (read.kind === "invalid") throw new Error(read.finding.evidence);
-  const units = selected
-    ? selected.unitOrder.flatMap((unit) =>
-        read.units.filter((entry) => entry.unit === unit),
-      )
-    : read.units;
-  const candidates = units.flatMap(declaredCandidates);
+  const map = readSourceMap(sourceMapControl.text);
+  if (map.kind === "invalid") throw new Error(map.finding.evidence);
+  const candidates = map.units.flatMap(declaredCandidates);
   const observed = await observeSources(
     input.moduleRoot,
     candidates,
-    Object.values(paths),
+    Object.values(moduleControlPaths),
   );
+  for (const { path, sha256 } of controls) {
+    if ((await readControl(path)).sha256 !== sha256)
+      throw new Error(`Control changed during preparation: ${path}.`);
+  }
   const rows = firstDirectTableRows(
     sectionBody(profile, "Assessment Structure"),
   );
   const header = rows[0] ?? [];
   const component = header.indexOf("Component");
-  const requested = input.assessment.trim().toLowerCase();
-  if (requested === "") throw new Error("An assessment name is required.");
   const componentName = (row: string[]) =>
     (row[component] ?? "").trim().toLowerCase();
   const exactMatches = rows
@@ -230,9 +181,6 @@ export async function prepareCheatsheet(input: {
   return {
     status: unresolved.length > 0 ? "needs-choice" : "context-discovered",
     module: identity,
-    ...(selected
-      ? { selectedControls: selectedControlEvidence(selected) }
-      : {}),
     assessmentRequest: input.assessment,
     assessments,
     controlFindings,

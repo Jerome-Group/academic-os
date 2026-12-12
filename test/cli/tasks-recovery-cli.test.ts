@@ -12,6 +12,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test, type TestContext } from "node:test";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
+import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
 async function fixture(t: TestContext) {
@@ -19,11 +21,12 @@ async function fixture(t: TestContext) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const driveMount = join(root, "Drive"),
     stateRoot = join(root, "State");
-  const admin = join(driveMount, "Semester/MH2100/00 Module Admin");
-  await mkdir(admin, { recursive: true });
+  const moduleRoot = join(driveMount, "Semester/MH2100");
+  await mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true });
   await mkdir(stateRoot, { mode: 0o700 });
-  const registerPath = join(admin, "30 Task Register.yaml");
-  await writeFile(registerPath, "list_id: fixture-list\ntasks: []\n");
+  const registerPath = join(moduleRoot, taskRegisterPath);
+  await writeTaskModuleDefinition(moduleRoot, "MH2100");
+  await writeFile(registerPath, '{"list_id":"fixture-list","tasks":[]}\n');
   const configPath = join(root, "config.json"),
     providerPath = join(root, "provider.json");
   await writeFile(
@@ -240,7 +243,10 @@ test("compiled configured write fails before sending when its independent recove
   );
   const refresh = await f.run("refresh");
   assert.equal(refresh.exitCode, 2);
-  assert.match(await readFile(f.registerPath, "utf8"), /tasks: \[\]/);
+  assert.deepEqual(
+    JSON.parse(await readFile(f.registerPath, "utf8")).tasks,
+    [],
+  );
 });
 
 test("an unknown restore outcome blocks ordinary exact-plan creation of the same source occurrence", async (t) => {

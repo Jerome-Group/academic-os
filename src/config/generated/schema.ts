@@ -164,7 +164,6 @@ export const configurationSchema = {
       properties: {
         codexPath: { type: "string", format: "absolute-path" },
         ghPath: { type: "string", format: "absolute-path" },
-        moduleConcurrency: { enum: [1, 2, 3, 4] },
         repositoryCheckout: { type: "string", format: "absolute-path" },
       },
       required: ["codexPath", "ghPath"],
@@ -178,15 +177,25 @@ export const configurationSchema = {
       additionalProperties: false,
       title: "TextbooksConfig",
     },
-    RepairConfig: {
+    NtulearnConfig: {
       type: "object",
       properties: {
-        driveRecoveryRootId: { type: "string", minLength: 1 },
-        snapshotRoot: { type: "string", minLength: 1 },
+        coursesPath: {
+          type: "string",
+          minLength: 1,
+          format: "absolute-path",
+          pattern: "^[^\\u0000]+$",
+        },
+        schedulePath: {
+          type: "string",
+          minLength: 1,
+          format: "absolute-path",
+          pattern: "^[^\\u0000]+$",
+        },
       },
-      required: ["driveRecoveryRootId", "snapshotRoot"],
+      required: ["coursesPath", "schedulePath"],
       additionalProperties: false,
-      title: "RepairConfig",
+      title: "NtulearnConfig",
     },
     ServiceConfig: {
       type: "object",
@@ -271,7 +280,7 @@ export const configurationSchema = {
           required: ["moduleFolderIds"],
           additionalProperties: false,
         },
-        repair: { $ref: "#/definitions/RepairConfig" },
+        ntulearn: { $ref: "#/definitions/NtulearnConfig" },
       },
       required: ["driveMount", "stateRoot", "activeSemester", "semesters"],
       additionalProperties: false,

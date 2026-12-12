@@ -96,58 +96,6 @@ describe("real Shelf processes and native boundaries", () => {
     );
   });
 
-  it("native exclusion preserves an arrival after the helper checked its source", async () => {
-    const f = await fixture({ migration: true });
-    const library = await compileShelfInterposer(f.root);
-    const process = startShelfProcess(f, {
-      interposer: library,
-      target: shelfBook,
-    });
-    await waitShelfBarrier(f);
-    await writeFile(join(f.shelfRoot, shelfBook), "foreign target arrival");
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    assert.equal(result.code, 0, result.stderr);
-    const report = JSON.parse(result.stdout);
-    assert.equal(report.outcome, "partial", result.stdout);
-    assert.equal(report.index, "not-written");
-    assert.equal(
-      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
-      "foreign target arrival",
-    );
-    assert.equal(
-      await readFile(join(f.shelfRoot, "old.pdf"), "utf8"),
-      "approved book",
-    );
-    assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
-  });
-
-  it("negative control proves ordinary book rename clobbers the arrival and falsely reports success", async () => {
-    const f = await fixture({ migration: true });
-    const library = await compileShelfInterposer(f.root);
-    const process = startShelfProcess(f, {
-      interposer: library,
-      target: shelfBook,
-      unsafe: true,
-    });
-    await waitShelfBarrier(f);
-    await writeFile(
-      join(f.shelfRoot, shelfBook),
-      "foreign bytes destroyed by control",
-    );
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    assert.equal(JSON.parse(result.stdout).outcome, "migrated", result.stderr);
-    assert.equal(
-      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
-      "approved book",
-    );
-    assert.equal(
-      (await readdir(f.shelfRoot)).some((name) => name.includes("foreign")),
-      false,
-    );
-  });
-
   it("negative control proves ordinary index replacement destroys a late edit and leaves no captured original", async () => {
     const f = await fixture({ existingIndex: true });
     const library = await compileShelfInterposer(f.root);
@@ -171,90 +119,6 @@ describe("real Shelf processes and native boundaries", () => {
     );
     await assert.rejects(readFile(report.mutation.captures[0]));
   });
-
-  it("detects a substituted source at the syscall boundary and withholds the entire index", async () => {
-    const f = await fixture({ migration: true });
-    const library = await compileShelfInterposer(f.root);
-    const process = startShelfProcess(f, {
-      interposer: library,
-      target: shelfBook,
-    });
-    await waitShelfBarrier(f);
-    await rename(
-      join(f.shelfRoot, "old.pdf"),
-      join(f.root, "approved-original.pdf"),
-    );
-    await writeFile(join(f.shelfRoot, "old.pdf"), "substituted source");
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    assert.equal(JSON.parse(result.stdout).outcome, "partial", result.stderr);
-    assert.equal(JSON.parse(result.stdout).index, "not-written");
-    assert.equal(
-      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
-      "substituted source",
-    );
-    assert.equal(
-      await readFile(join(f.root, "approved-original.pdf"), "utf8"),
-      "approved book",
-    );
-    assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
-  });
-
-  it("detects an arrival at the vacated source after a real book move", async () => {
-    const f = await fixture({ migration: true });
-    const process = startShelfProcess(f, { phase: "book-observed" });
-    await waitShelfBarrier(f);
-    await writeFile(join(f.shelfRoot, "old.pdf"), "new source arrival");
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    const report = JSON.parse(result.stdout);
-    assert.equal(report.outcome, "partial", result.stderr);
-    assert.equal(report.index, "not-written");
-    assert.equal(
-      await readFile(join(f.shelfRoot, "old.pdf"), "utf8"),
-      "new source arrival",
-    );
-    assert.equal(
-      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
-      "approved book",
-    );
-    const fresh = await startShelfProcess(f).finished;
-    assert.equal(JSON.parse(fresh.stdout).outcome, "refused", fresh.stderr);
-    assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
-  });
-
-  for (const drift of ["changed", "missing"]) {
-    it(`checks a later unchanged-name source ${drift} after planning before the first move`, async () => {
-      const f = await fixture({ migration: true });
-      const later = "Analysis I Tao.pdf";
-      await writeFile(join(f.shelfRoot, later), "second approved");
-      const request = JSON.parse(await readFile(f.request, "utf8"));
-      const checksum = (
-        await import("../support/shelf-process-fixture.js")
-      ).shelfHash("second approved");
-      request.review.books.push({ file: later, key: "Tao", sha256: checksum });
-      await writeFile(f.request, JSON.stringify(request));
-      const process = startShelfProcess(f, { phase: "started" });
-      await waitShelfBarrier(f);
-      if (drift === "changed")
-        await writeFile(join(f.shelfRoot, later), "later changed bytes");
-      else
-        await rename(
-          join(f.shelfRoot, later),
-          join(f.root, "removed-later.pdf"),
-        );
-      await releaseShelfBarrier(f);
-      const result = await process.finished;
-      const report = JSON.parse(result.stdout);
-      assert.equal(report.outcome, "partial", result.stderr);
-      assert.equal(report.index, "not-written");
-      assert.equal(
-        await readFile(join(f.shelfRoot, "old.pdf"), "utf8"),
-        "approved book",
-      );
-      assert.equal((await readdir(f.shelfRoot)).includes(shelfBook), false);
-    });
-  }
 
   it("rechecks catch-up bytes after planning and withholds stale hashes", async () => {
     const f = await fixture();
@@ -291,70 +155,6 @@ describe("real Shelf processes and native boundaries", () => {
       (await readdir(f.shelfRoot)).sort(),
       ["Analysis I Tao.pdf", shelfBook].sort(),
     );
-  });
-
-  it("keeps already-indexed reviewed rows in a mixed retry's byte obligations", async () => {
-    const f = await fixture({ existingIndex: true });
-    const first = await startShelfProcess(f).finished;
-    assert.equal(JSON.parse(first.stdout).outcome, "caught-up", first.stderr);
-    await writeFile(join(f.shelfRoot, "old.pdf"), "next book");
-    const hash = (await import("../support/shelf-process-fixture.js"))
-      .shelfHash;
-    const request = JSON.parse(await readFile(f.request, "utf8"));
-    await writeFile(
-      f.request,
-      JSON.stringify({
-        ...request,
-        operation: "migrate",
-        review: {
-          books: [
-            { file: shelfBook, key: "Axler", sha256: hash("approved book") },
-            {
-              file: "old.pdf",
-              rename: "Analysis I Tao.pdf",
-              key: "Tao",
-              sha256: hash("next book"),
-            },
-          ],
-        },
-      }),
-    );
-    const process = startShelfProcess(f, { phase: "started" });
-    await waitShelfBarrier(f);
-    await writeFile(
-      join(f.shelfRoot, shelfBook),
-      "already-indexed bytes changed",
-    );
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    assert.equal(JSON.parse(result.stdout).outcome, "partial", result.stderr);
-    assert.equal(
-      await readFile(join(f.shelfRoot, "old.pdf"), "utf8"),
-      "next book",
-    );
-    assert.equal(
-      (await createFileShelfIndexReader(f.shelfRoot).read()).books.Tao,
-      undefined,
-    );
-  });
-
-  it("withholds the whole index batch after final book digest drift", async () => {
-    const f = await fixture({ migration: true });
-    const process = startShelfProcess(f, { phase: "book-observed" });
-    await waitShelfBarrier(f);
-    await writeFile(
-      join(f.shelfRoot, shelfBook),
-      "final externally changed bytes",
-    );
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    assert.equal(JSON.parse(result.stdout).outcome, "partial", result.stderr);
-    assert.equal(JSON.parse(result.stdout).index, "not-written");
-    assert.equal(
-      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
-      "final externally changed bytes",
-    );
-    assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
   });
 
   for (const edit of ["in-place", "atomic", "old-descriptor"]) {
@@ -499,7 +299,7 @@ describe("real Shelf processes and native boundaries", () => {
   });
 
   it("never adopts a substituted probe file as owned cleanup material", async () => {
-    const f = await fixture({ migration: true });
+    const f = await fixture();
     const process = startShelfProcess(f, { phase: "after-probe-write" });
     await waitShelfBarrier(f);
     const run = await latestShelfRun(f);
@@ -515,18 +315,18 @@ describe("real Shelf processes and native boundaries", () => {
     assert.equal(JSON.parse(result.stdout).outcome, "partial", result.stderr);
     assert.equal(await readFile(probe, "utf8"), "foreign probe bytes");
     assert.equal(
-      await readFile(join(f.shelfRoot, "old.pdf"), "utf8"),
+      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
       "approved book",
     );
     assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
   });
 
-  it("pins native moves to the opened root and reports pathname replacement drift", async () => {
-    const f = await fixture({ migration: true });
+  it("pins index publication to the opened root and reports pathname replacement drift", async () => {
+    const f = await fixture();
     const library = await compileShelfInterposer(f.root);
     const process = startShelfProcess(f, {
       interposer: library,
-      target: shelfBook,
+      target: "00 Index.yaml",
     });
     await waitShelfBarrier(f);
     await rename(f.shelfRoot, join(f.root, "moved-shelf"));
@@ -544,6 +344,13 @@ describe("real Shelf processes and native boundaries", () => {
       await readFile(join(f.shelfRoot, "foreign.pdf"), "utf8"),
       "replacement root bytes",
     );
+    assert.match(
+      await readFile(join(f.root, "moved-shelf", "00 Index.yaml"), "utf8"),
+      /Axler:/u,
+    );
+    await assert.rejects(readFile(join(f.shelfRoot, "00 Index.yaml")), {
+      code: "ENOENT",
+    });
     assert.match(
       JSON.stringify(report.mutation.recovery),
       /root identity changed/u,
@@ -621,12 +428,12 @@ describe("real Shelf processes and native boundaries", () => {
   });
 
   it("needs no compiler for preview/no-op, and refuses actual append before mounted effects without cc", async () => {
-    const f = await fixture({ migration: true });
+    const f = await fixture();
     const emptyPath = join(f.root, "empty-path");
     await mkdir(emptyPath);
     const refused = await startShelfProcess(f, { path: emptyPath }).finished;
     assert.equal(JSON.parse(refused.stdout).outcome, "refused", refused.stderr);
-    assert.deepEqual(await readdir(f.shelfRoot), ["old.pdf"]);
+    assert.deepEqual(await readdir(f.shelfRoot), [shelfBook]);
     const request = JSON.parse(await readFile(f.request, "utf8"));
     await writeFile(f.request, JSON.stringify({ ...request, mode: "preview" }));
     const preview = await startShelfProcess(f, { path: emptyPath }).finished;
@@ -639,16 +446,16 @@ describe("real Shelf processes and native boundaries", () => {
     const completed = await startShelfProcess(f).finished;
     assert.equal(
       JSON.parse(completed.stdout).outcome,
-      "migrated",
+      "caught-up",
       completed.stderr,
     );
     const noop = await startShelfProcess(f, { path: emptyPath }).finished;
-    assert.equal(JSON.parse(noop.stdout).outcome, "migrated", noop.stderr);
+    assert.equal(JSON.parse(noop.stdout).outcome, "caught-up", noop.stderr);
     assert.equal(JSON.parse(noop.stdout).index, "not-written");
   });
 
-  it("refuses unsupported native operations before book effects and retains exact probe evidence", async () => {
-    const f = await fixture({ migration: true });
+  it("refuses unsupported native operations before index publication and retains exact probe evidence", async () => {
+    const f = await fixture();
     const library = await compileShelfInterposer(f.root);
     await releaseShelfBarrier(f);
     const result = await startShelfProcess(f, {
@@ -660,57 +467,25 @@ describe("real Shelf processes and native boundaries", () => {
     assert.equal(report.outcome, "partial", result.stderr);
     assert.equal(report.index, "not-written");
     assert.equal(
-      await readFile(join(f.shelfRoot, "old.pdf"), "utf8"),
+      await readFile(join(f.shelfRoot, shelfBook), "utf8"),
       "approved book",
     );
-    assert.equal((await readdir(f.shelfRoot)).includes(shelfBook), false);
+    assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
     assert.match(
       JSON.stringify(report.mutation.recovery),
       /capability probe needs exact-path inspection/u,
     );
   });
 
-  it("daily prelude carries partial publication and exact recovery paths", async () => {
-    const f = await fixture({ existingIndex: true });
-    const request = JSON.parse(await readFile(f.request, "utf8"));
-    await writeFile(
-      f.request,
-      JSON.stringify({ ...request, operation: "prelude" }),
-    );
-    const library = await compileShelfInterposer(f.root);
-    const process = startShelfProcess(f, {
-      interposer: library,
-      target: "00 Index.yaml",
-    });
-    await waitShelfBarrier(f);
-    await writeFile(
-      join(f.shelfRoot, "00 Index.yaml"),
-      "late: daily-preserved\nbooks: {}\n",
-    );
-    await releaseShelfBarrier(f);
-    const result = await process.finished;
-    const report = JSON.parse(result.stdout);
-    assert.equal(report.outcome, "partial", result.stderr);
-    assert.equal(report.failure.code, "shelf-mutation-incomplete");
-    assert.match(report.detail.join("\n"), /index published-unconfirmed/u);
-    assert.match(
-      report.detail.join("\n"),
-      /Retained index capture\/proposal:/u,
-    );
-    assert.match(report.detail.join("\n"), /Recovery:/u);
-  });
-
   for (const phase of [
     "started",
-    "book-intent",
-    "book-observed",
+    "after-proposal-write",
     "publication-intent",
     "after-exchange",
-    "observed",
     "before-terminal",
   ]) {
     it(`freshly reconciles SIGKILL at ${phase} and fences genuine partial work`, async () => {
-      const f = await fixture({ existingIndex: true, migration: true });
+      const f = await fixture({ existingIndex: true });
       const process = startShelfProcess(f, { phase });
       await waitShelfBarrier(f);
       process.child.kill("SIGKILL");
@@ -718,9 +493,9 @@ describe("real Shelf processes and native boundaries", () => {
       const run = await latestShelfRun(f);
       const shelf = await openFileShelf(f);
       const observation = await shelf.reconcile({ runId: run.runId });
-      const expected = ["started", "book-intent"].includes(phase)
+      const expected = ["started", "publication-intent"].includes(phase)
         ? "unapplied"
-        : ["book-observed", "publication-intent"].includes(phase)
+        : phase === "after-proposal-write"
           ? "partial"
           : "applied";
       assert.equal(observation.state, expected, JSON.stringify(observation));
@@ -732,7 +507,7 @@ describe("real Shelf processes and native boundaries", () => {
       const report = JSON.parse(fresh.stdout);
       assert.equal(
         report.outcome,
-        expected === "partial" ? "refused" : "migrated",
+        expected === "partial" ? "refused" : "caught-up",
         fresh.stderr,
       );
       if (captureBefore !== undefined)

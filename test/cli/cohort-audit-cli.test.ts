@@ -47,7 +47,7 @@ async function writeConformantModule(
     return semester.endsWith("S2")
       ? selectedModule
           .replace("| Semester | 1 |", "| Semester | 2 |")
-          .replace("semester: 1", "semester: 2")
+          .replace('"semester": 1', '"semester": 2')
       : selectedModule;
   };
   const controlContents = new Map(
@@ -128,13 +128,13 @@ async function declareContractVersion(
   const definitionPath = join(
     moduleRoot,
     "00 Module Admin",
-    "10 Module Definition.yaml",
+    "10 Module Definition.json",
   );
   await writeFile(
     definitionPath,
     (await readFile(definitionPath, "utf8")).replace(
-      /^contract_version: \d+$/mu,
-      `contract_version: ${version}`,
+      /"contract_version": \d+/u,
+      `"contract_version": ${version}`,
     ),
   );
 }
@@ -441,7 +441,7 @@ it("lifts a research decision into the aggregate cohort outcome", async () => {
   assert.equal(report.researchProjects[0].outcome, "requires-decision");
 });
 
-it("queues a lagging cohort module for transition and touches nothing [MF-TRANSITION-001]", async () => {
+it("rejects incompatible records and leaves them untouched [MF-TRANSITION-001]", async () => {
   const { configPath, driveMount } = await cohortFixture();
   const moduleRoot = join(driveMount, "Modules", "Y2S1", "MH2100");
   await declareContractVersion(moduleRoot, 3);
@@ -457,10 +457,8 @@ it("queues a lagging cohort module for transition and touches nothing [MF-TRANSI
     /contract_version 3 requires upgrade to requested version 9/u,
   );
   recordBehaviorEvidence("MF-TRANSITION-001", () => {
-    assert.equal(
-      module.lifecycle.contractRelationship,
-      "contract-version-upgrade",
-    );
+    assert.equal(module.outcome, "deviation");
+    assert.equal(module.observation.contractVersion, 3);
   });
   assert.deepEqual(await moduleMetadata(moduleRoot), before);
 });
@@ -591,58 +589,6 @@ it("audits past and future modules only through an explicit target", async () =>
   });
 });
 
-it("audits historical migrations read-only and distinguishes contract relationships", async () => {
-  const { configPath, driveMount } = await cohortFixture();
-  const moduleRoot = await writeConformantModule(driveMount, "Y1S2", "MH1100");
-  await declareContractVersion(moduleRoot, 9);
-  const arguments_ = [
-    "audit",
-    "--config",
-    configPath,
-    "--semester",
-    "Y1S2",
-    "--module",
-    "MH1100",
-    "--migration",
-    "--json",
-  ];
-
-  const baseline = await runCli(...arguments_);
-  assert.equal(
-    JSON.parse(baseline.stdout).lifecycle.contractRelationship,
-    "same-contract",
-  );
-
-  await rm(join(moduleRoot, "30 Assessments", "40 Finals"), {
-    recursive: true,
-  });
-  const before = await moduleMetadata(moduleRoot);
-
-  const sameContract = await runCli(...arguments_);
-
-  assert.equal(sameContract.exitCode, 1);
-  assert.equal(JSON.parse(sameContract.stdout).mode, "migration");
-  assert.equal(
-    JSON.parse(sameContract.stdout).lifecycle.contractRelationship,
-    "same-contract-drift",
-  );
-  assert.deepEqual(await moduleMetadata(moduleRoot), before);
-
-  await declareContractVersion(moduleRoot, 1);
-  const upgrade = await runCli(...arguments_);
-  assert.equal(
-    JSON.parse(upgrade.stdout).lifecycle.contractRelationship,
-    "contract-version-upgrade",
-  );
-
-  await rm(join(moduleRoot, "00 Module Admin", "10 Module Definition.yaml"));
-  const gap = await runCli(...arguments_);
-  assert.equal(
-    JSON.parse(gap.stdout).lifecycle.contractRelationship,
-    "historical-contract-gap",
-  );
-});
-
 it("preserves each module's findings in mixed-result human and JSON reports", async () => {
   const { configPath, driveMount } = await cohortFixture();
   await writeConformantModule(driveMount, "Y2S1", "MH2101");
@@ -682,26 +628,4 @@ it("preserves each module's findings in mixed-result human and JSON reports", as
   );
   assert.match(human.stdout, /Audit MH2100 \(Y2S1\)[\s\S]*MF-UNIVERSAL-001/u);
   assert.match(human.stdout, /Audit MH2101 \(Y2S1\)[\s\S]*MF-UNIVERSAL-001/u);
-});
-
-it("does not call an unavailable current contract version an upgrade", async () => {
-  const { configPath, driveMount } = await cohortFixture();
-  await rm(
-    join(
-      driveMount,
-      "Modules",
-      "Y2S1",
-      "MH2100",
-      "00 Module Admin",
-      "10 Module Definition.yaml",
-    ),
-  );
-
-  const result = await runCli("audit", "--config", configPath, "--json");
-
-  assert.equal(result.exitCode, 1);
-  assert.equal(
-    JSON.parse(result.stdout).modules[0].lifecycle.contractRelationship,
-    "contract-version-unavailable",
-  );
 });

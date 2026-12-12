@@ -1,18 +1,7 @@
 # Textbook Procedure
 
-For a Module with `00 Module Admin/01 Module Records.json`, read the exact selected
-records through `migration read-records --root <module-root> --json`. For Definition,
-ordered Source Map or Textbook changes, prepare a canonical JSON record envelope in
-private scratch. Use `module records preview` then `module records apply` with the same
-`--config`, `--semester`, `--module`, `--role`, `--candidate`,
-`--expected-selector-sha256` and `--candidate-sha256`. Proceed only for an Owner-authorized
-content change. Preserve other roles; Textbook append keeps every existing extraction in
-order. Keep retained YAML and immutable history. Task records use the provider-aware Task
-writer. When no record selector exists, follow the legacy YAML steps below.
-
-"Get me chapter 3 of Rosen", in the MODULE_CODE folder: one division of a book on the Textbook
-shelf becomes a PDF in `10 Learning Materials/20 Textbook Chapters/` and an entry in
-the Textbook Register.
+Cut one indexed division of a shelf book into `10 Learning Materials/20 Textbook Chapters/`
+and append an entry to `00 Module Admin/50 Textbook Register.json`.
 
 Before writing, name the indexed book, page range, destination file, and register append. The shelf
 stays read-only and the register preserves unrelated entries. Authorization for the requested cut
@@ -70,20 +59,30 @@ Five steps, in order. A step that cannot complete parks the request where it sta
    where the book prints roman, and appendix letters stay as printed. Titles are the book's own
    table-of-contents titles, Title_Cased, and may be shortened here because the register keeps the
    full one. The edition stays out of the filename — the key resolves it.
-5. **Record the cut.** Append through the register route above:
+5. **Record the cut.** Append to the register's `extractions` array without changing existing
+   entries. Use the Book key, printed number, full contents title, inclusive absolute page
+   range, output basename and full source SHA-256. Example payload:
 
-   ```yaml
-   extractions:
-     - book: Rosen              # the key, into the Shelf index
-       number: 3                # as the book prints it; roman recorded verbatim
-       title: Algorithms        # the full table-of-contents title
-       pages: [187, 244]        # absolute PDF pages, inclusive
-       file: MODULE_CODE_Rosen_Chapter_03_Algorithms.pdf
-       source_sha256: <the book's checksum at cut time>
+   ```json
+   {
+     "extractions": [
+       {
+         "book": "Rosen",
+         "number": 3,
+         "title": "Algorithms",
+         "pages": [
+           187,
+           244
+         ],
+         "file": "MODULE_CODE_Rosen_Chapter_03_Algorithms.pdf",
+         "source_sha256": "123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"
+       }
+     ]
+   }
    ```
 
-   `source_sha256` is what later makes a chapter cut from a superseded copy of the book findable:
-   compare it against the index's current checksum.
+   Compare `source_sha256` with the current index to find cuts from superseded books. Validate
+   the JSON controls through the check in `AGENTS.md`.
 
 ## Requirements, not tools
 

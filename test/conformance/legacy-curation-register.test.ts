@@ -3,12 +3,6 @@ import { describe, it } from "node:test";
 
 import { sha256 } from "../../src/checksum.js";
 import { validateCurationRegister } from "../../src/conformance/validate-curation-register.js";
-import {
-  planCurationIdentityMigration,
-  readCurationRegisterEvents,
-  standingCurationItems,
-  walkedCurationItems,
-} from "../../src/curation/index.js";
 
 const old = {
   schema_version: 2,
@@ -61,46 +55,10 @@ function numericPair(oldToken: string, currentToken: string): [string, string] {
 }
 
 describe("legacy Curation Register reconciliation", () => {
-  it("accepts only the later exact raw-line correction and reads it as standing", () => {
+  it("accepts only the later exact raw-line correction", () => {
     const source = register(oldRaw, JSON.stringify(current));
     assert.equal(validateCurationRegister(source).status, "pass");
     assert.equal(source.slice(0, oldRaw.length), oldRaw);
-    const items = standingCurationItems(
-      walkedCurationItems(readCurationRegisterEvents(source), ["ntulearn"]),
-    );
-    assert.equal(items.length, 1);
-    assert.equal(items[0]?.standing.timestamp, current.timestamp);
-    assert.equal(items[0]?.standing.destination, old.destination);
-    assert.equal(
-      items[0]?.standing.extra && JSON.stringify(items[0]?.standing.extra),
-      JSON.stringify(old.extra),
-    );
-    const plan = planCurationIdentityMigration({
-      now: "2026-11-13T12:01:00Z",
-      modules: [
-        {
-          module: "AA1001",
-          semester: "Y2S1",
-          register: source,
-          integrations: ["ntulearn"],
-          sources: new Map([
-            [
-              "ntulearn/Lectures/Week 9 Annotated.pdf",
-              {
-                sourcePath: old.source_path,
-                location: `NTULearn/${old.source_path}`,
-                sha256: "a".repeat(64),
-                md5: "b".repeat(32),
-              },
-            ],
-          ]),
-          ambiguousSources: new Set(),
-        },
-      ],
-    });
-    assert.deepEqual(plan.modules[0]?.blockers, []);
-    assert.equal(plan.modules[0]?.migrations.length, 0);
-    assert.equal(plan.modules[0]?.counts["contract-v4"], 1);
     assert.equal(
       validateCurationRegister(`${oldRaw}\r\n${JSON.stringify(current)}\r\n`)
         .status,
@@ -193,10 +151,6 @@ describe("legacy Curation Register reconciliation", () => {
       timestamp: "2026-10-22 22:45:49Z",
     });
     assert.equal(finding(manual).status, "pass");
-    assert.equal(
-      readCurationRegisterEvents(register(manual))[0]?.timestamp,
-      "2026-10-22 22:45:49Z",
-    );
     for (const bad of [
       ordinary({
         integration: "owner-downloads",

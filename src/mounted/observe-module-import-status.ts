@@ -2,30 +2,17 @@ import { lstat, realpath } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
-  semesterNumber,
-  validateDefinition,
-} from "../conformance/validate-definition.js";
-import {
   actionForImportStatus,
   evaluateImportStatusReceipt,
   type ImportRootStatus,
 } from "../imports/index.js";
 import { OperationalError } from "../operational-error.js";
 import { isContainedBy } from "./is-contained-by.js";
-import { readMountedCanonicalGeneration } from "./read-mounted-canonical-generation.js";
-import { readMountedRecordSelection } from "./read-mounted-record-selection.js";
-import { readNoFollow, readSafeFile } from "./read-safe-file.js";
-import {
-  selectedControl,
-  selectedControlEvidence,
-} from "./read-selected-control.js";
+import { observeModuleImportDestinations } from "./observe-module-import-destinations.js";
+import { readNoFollow } from "./read-safe-file.js";
 import { resolveTarget } from "./resolve-target.js";
 import type { LocalConfig } from "./types.js";
 
-const definitionComponents = [
-  "00 Module Admin",
-  "10 Module Definition.yaml",
-] as const;
 const receiptName = "Sync status.json";
 const maximumReceiptBytes = 16 * 1024;
 
@@ -36,89 +23,11 @@ export async function observeModuleImportStatus(input: {
 }): Promise<{
   module: { semester: string; module: string };
   roots: ImportRootStatus[];
-  selectedControls?: ReturnType<typeof selectedControlEvidence>;
 }> {
   const target = await resolveTarget(input.config);
-  const selection = await readMountedRecordSelection(
-    target.moduleRoot,
-    target.module,
-    target.semester,
-  );
-  if (selection.kind === "canonical") {
-    const { read, revalidate } = await readMountedCanonicalGeneration({
-      root: target.moduleRoot,
-      moduleCode: target.module,
-      headSha256: selection.headSha256,
-    });
-    const definition =
-      read.kind === "canonical" &&
-      read.coverage === "validated-module-data" &&
-      read.shape.head.contractVersion === 9
-        ? read.controls.find(
-            ({ value }) => "role" in value && value.role === "definition",
-          )?.value
-        : undefined;
-    if (
-      !definition ||
-      !("role" in definition) ||
-      definition.role !== "definition"
-    )
-      throw new OperationalError(
-        "invalid-target",
-        "Importer status requires a validated generated Contract 9 Definition.",
-      );
-    const semester = definition.offering.semester;
-    if (
-      semester.kind === "known" &&
-      semester.value !== semesterNumber(target.semester)
-    )
-      throw new OperationalError(
-        "invalid-target",
-        "Generated Definition conflicts with the configured semester.",
-      );
-    const roots = await Promise.all(
-      definition.importers.map(({ root }) =>
-        observeRoot(
-          target.moduleRoot,
-          root,
-          input.observedAt,
-          input.maxAgeHours,
-        ),
-      ),
-    );
-    await revalidate();
-    return {
-      module: { semester: target.semester, module: target.module },
-      roots,
-    };
-  }
-  const selected = selection.kind === "selected" ? selection : undefined;
-  const definition = selected
-    ? selectedControl(selected, "definition").text
-    : await readSafeFile(
-        target.moduleRoot,
-        definitionComponents,
-        "Module Definition",
-      );
-  const validation = validateDefinition(
-    definition,
-    target.module,
-    target.semester,
-  );
-  const definitionProblems = validation.findings.filter(
-    ({ status }) => status !== "pass",
-  );
-  if (definitionProblems.length > 0) {
-    throw new OperationalError(
-      "invalid-target",
-      `Module Definition is invalid for ${target.module}: ${definitionProblems
-        .map(({ evidence }) => evidence)
-        .join(" ")}`,
-    );
-  }
-  const importerRoots = validation.importerRoots;
+  const declared = await observeModuleImportDestinations(input.config);
   const roots = await Promise.all(
-    importerRoots.map((destination) =>
+    declared.roots.map(({ destination }) =>
       observeRoot(
         target.moduleRoot,
         destination,
@@ -128,9 +37,6 @@ export async function observeModuleImportStatus(input: {
     ),
   );
   return {
-    ...(selected
-      ? { selectedControls: selectedControlEvidence(selected) }
-      : {}),
     module: { semester: target.semester, module: target.module },
     roots,
   };

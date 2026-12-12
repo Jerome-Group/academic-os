@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -17,8 +17,12 @@ import { afterEach, describe, it } from "node:test";
 import {
   createFileShelfIndexReader,
   openFileShelf,
-  type ShelfReview,
 } from "../../src/textbooks/index.js";
+
+import {
+  appendShelfRun,
+  readShelfRuns,
+} from "../../src/textbooks/shelf-run-journal.js";
 
 const roots: string[] = [];
 const final = "Linear Algebra 4e Axler.pdf";
@@ -33,21 +37,21 @@ describe("the sole file Shelf mutation owner", () => {
   it("previews without private or mounted writes", async () => {
     const fixture = await shelfFixture();
     const shelf = await openFileShelf(fixture);
-    const report = await shelf.migrate({ review: review(), mode: "preview" });
+    const report = await shelf.catchUp({ mode: "preview" });
     assert.equal(report.outcome, "previewed");
     assert.deepEqual(await readdir(fixture.stateRoot), []);
-    assert.deepEqual(await readdir(fixture.shelfRoot), ["old.pdf"]);
+    assert.deepEqual(await readdir(fixture.shelfRoot), [final]);
   });
 
-  it("requires actual native exclusive/exchange/directory sync before migration", async () => {
+  it("requires actual native exclusive/exchange/directory sync before publishing the index", async () => {
     assert.ok(
       ["darwin", "linux"].includes(process.platform),
       "Native Shelf verification must execute on Darwin or Linux.",
     );
     const fixture = await shelfFixture();
     const shelf = await openFileShelf(fixture);
-    const report = await shelf.migrate({ review: review(), mode: "apply" });
-    assert.equal(report.outcome, "migrated", JSON.stringify(report));
+    const report = await shelf.catchUp({ mode: "apply" });
+    assert.equal(report.outcome, "caught-up", JSON.stringify(report));
     assert.equal(report.index, "written");
     assert.deepEqual(report.mutation?.captures, []);
     assert.equal(
@@ -63,15 +67,37 @@ describe("the sole file Shelf mutation owner", () => {
       (await readdir(fixture.shelfRoot)).some((name) => name.includes("probe")),
       false,
     );
-    const runId = report.mutation?.runId;
-    assert.ok(runId);
-    assert.equal((await shelf.reconcile({ runId })).state, "applied");
+    const mutation = report.mutation;
+    assert.ok(mutation?.runId);
+    assert.equal(
+      (await shelf.reconcile({ runId: mutation.runId })).state,
+      "applied",
+    );
+    const completed = (await readShelfRuns(mutation.journal)).get(
+      mutation.runId,
+    );
+    assert.ok(completed);
+    const legacyId = randomUUID();
+    const oldName = "Original filename.pdf";
+    await appendShelfRun(mutation.journal, {
+      ...completed,
+      runId: legacyId,
+      operation: "migrate",
+      listing: [oldName],
+      probe: `.legacy-probe-${legacyId}`,
+      books: completed.books.map((book) => ({
+        ...book,
+        row: { ...book.row, source: oldName },
+      })),
+    });
+    assert.equal((await shelf.reconcile({ runId: legacyId })).state, "applied");
+    assert.equal((await readdir(fixture.shelfRoot)).includes(oldName), false);
     await writeFile(
       join(fixture.shelfRoot, "00 Index.yaml"),
       `${await readFile(join(fixture.shelfRoot, "00 Index.yaml"), "utf8")}owner: retained\n`,
     );
-    const retry = await shelf.migrate({ review: review(), mode: "apply" });
-    assert.equal(retry.outcome, "migrated", JSON.stringify(retry));
+    const retry = await shelf.catchUp({ mode: "apply" });
+    assert.equal(retry.outcome, "caught-up", JSON.stringify(retry));
     assert.equal(retry.index, "not-written");
     assert.match(
       await readFile(join(fixture.shelfRoot, "00 Index.yaml"), "utf8"),
@@ -80,7 +106,7 @@ describe("the sole file Shelf mutation owner", () => {
   });
 
   it("preserves one original generation and later writes through its old descriptor", async () => {
-    const fixture = await shelfFixture(final);
+    const fixture = await shelfFixture();
     const original = "# Owner comment\nowner: extra\nbooks: {}\n";
     const path = join(fixture.shelfRoot, "00 Index.yaml");
     await writeFile(path, original);
@@ -106,61 +132,23 @@ describe("the sole file Shelf mutation owner", () => {
     }
   });
 
-  it("refuses a changed later reviewed source before any rename", async () => {
-    const fixture = await shelfFixture();
-    const second = "Analysis I Tao.pdf";
-    await writeFile(join(fixture.shelfRoot, second), "changed");
-    const report = await (await openFileShelf(fixture)).migrate({
-      review: {
-        books: [
-          ...review().books,
-          { file: second, sha256: hash("approved"), key: "Tao" },
-        ],
-      },
-      mode: "apply",
-    });
-    assert.equal(report.outcome, "requires-decision");
-    assert.equal(
-      await readFile(join(fixture.shelfRoot, "old.pdf"), "utf8"),
-      "book",
-    );
-    assert.equal(
-      await readFile(join(fixture.shelfRoot, second), "utf8"),
-      "changed",
-    );
-    assert.equal((await readdir(fixture.shelfRoot)).includes(final), false);
-  });
-
-  it("checks unchanged-name reviewed bytes", async () => {
-    const fixture = await shelfFixture(final);
-    const report = await (await openFileShelf(fixture)).migrate({
-      review: { books: [{ file: final, sha256: hash("older"), key: "Axler" }] },
-      mode: "apply",
-    });
-    assert.equal(report.outcome, "requires-decision");
-    assert.equal(report.index, "not-written");
-  });
-
   for (const kind of ["directory", "symlink", "invalid-utf8", "invalid-yaml"]) {
-    it(`rejects a ${kind} canonical index before books move`, async () => {
+    it(`rejects a ${kind} canonical index before publication`, async () => {
       const fixture = await shelfFixture();
       const index = join(fixture.shelfRoot, "00 Index.yaml");
       if (kind === "directory") await mkdir(index);
       else if (kind === "symlink")
-        await symlink(join(fixture.shelfRoot, "old.pdf"), index);
+        await symlink(join(fixture.shelfRoot, final), index);
       else
         await writeFile(
           index,
           kind === "invalid-utf8" ? Buffer.from([0xff]) : "books: [",
         );
       await assert.rejects(
-        (await openFileShelf(fixture)).migrate({
-          review: review(),
-          mode: "apply",
-        }),
+        (await openFileShelf(fixture)).catchUp({ mode: "apply" }),
       );
       assert.equal(
-        await readFile(join(fixture.shelfRoot, "old.pdf"), "utf8"),
+        await readFile(join(fixture.shelfRoot, final), "utf8"),
         "book",
       );
     });
@@ -173,26 +161,22 @@ describe("the sole file Shelf mutation owner", () => {
       "createFileShelfIndexStore",
       "createFileShelfMigrationJournal",
       "executeShelfMigration",
+      "planShelfMigration",
+      "planShelfSweep",
+      "readShelfReviewSheet",
       "executeShelfCatchUp",
     ])
       assert.equal(name in api, false, name);
   });
 });
 
-function review(): ShelfReview {
-  return {
-    books: [
-      { file: "old.pdf", rename: final, sha256: hash("book"), key: "Axler" },
-    ],
-  };
-}
-async function shelfFixture(file = "old.pdf") {
+async function shelfFixture() {
   const root = await mkdtemp(join(tmpdir(), "academic-os-shelf-owner-"));
   roots.push(root);
   const shelfRoot = join(root, "shelf");
   const stateRoot = join(root, "state");
   await mkdir(shelfRoot);
   await mkdir(stateRoot);
-  await writeFile(join(shelfRoot, file), "book");
+  await writeFile(join(shelfRoot, final), "book");
   return { shelfRoot, stateRoot };
 }

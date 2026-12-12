@@ -91,7 +91,7 @@ it("uses contract version and applicability as authoritative inputs", () => {
     observedAt: "2026-08-12T00:00:00.000Z",
   });
 
-  assert.equal(plan.observation.contractVersion, 8);
+  assert.equal(plan.observation.contractVersion, 9);
   assert.equal(
     plan.findings.some(({ ruleId }) => ruleId === "MF-UNIVERSAL-001"),
     false,

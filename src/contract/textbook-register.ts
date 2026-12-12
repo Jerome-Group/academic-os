@@ -1,4 +1,4 @@
-export const textbookRegisterPath = "00 Module Admin/50 Textbook Register.yaml";
+export const textbookRegisterPath = "00 Module Admin/50 Textbook Register.json";
 
 export const extractionKeys = [
   "book",

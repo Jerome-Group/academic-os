@@ -44,7 +44,6 @@ export interface TaskPlanningConfig {
 export interface RoutineConfig {
   codexPath: string;
   ghPath: string;
-  moduleConcurrency?: 1 | 2 | 3 | 4;
   repositoryCheckout?: string;
 }
 export interface TextbooksConfig {
@@ -74,7 +73,7 @@ export interface AcademicConfig {
       [k: string]: string;
     };
   };
-  repair?: RepairConfig;
+  ntulearn?: NtulearnConfig;
 }
 export interface SemesterConfig {
   root: string;
@@ -97,9 +96,9 @@ export interface ConfiguredModule {
   semester: string;
   module: string;
 }
-export interface RepairConfig {
-  driveRecoveryRootId: string;
-  snapshotRoot: string;
+export interface NtulearnConfig {
+  coursesPath: string;
+  schedulePath: string;
 }
 export interface ServiceConfig {
   schemaVersion?: 1;

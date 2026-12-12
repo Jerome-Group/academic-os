@@ -74,7 +74,9 @@ export async function readNoFollow(
     if (maximumBytes !== undefined && bytes.byteLength > maximumBytes) {
       throw new Error("File exceeds the permitted size.");
     }
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      bytes,
+    );
   } finally {
     await handle.close();
   }

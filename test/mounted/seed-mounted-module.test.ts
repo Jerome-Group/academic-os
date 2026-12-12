@@ -21,7 +21,10 @@ import {
   type SeedExecutionCheckpoint,
 } from "../../src/mounted/index.js";
 import { createModuleSeedPlan } from "../../src/seed/index.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  validModuleControls,
+  flatModuleDefinition,
+} from "../fixtures/module-controls.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 
 import { seedOwnershipTests } from "../support/seed-ownership.js";
@@ -36,9 +39,7 @@ afterEach(async () => {
 });
 
 const interruptionPoints: SeedExecutionCheckpoint[] = [
-  "before-staging",
   "during-staging",
-  "before-publication",
   "during-publication",
   "after-publication",
 ];
@@ -98,7 +99,7 @@ describe("seedMountedModule", () => {
           (await readdir(fixture.semesterRoot)).filter((name) =>
             name.startsWith(".academic-os-stage-"),
           ).length,
-          interruptionPoint === "before-staging" ? 0 : 1,
+          1,
         );
       }
 
@@ -145,7 +146,7 @@ describe("seedMountedModule", () => {
         journal[0]?.stagingRoot ?? "",
         /\.academic-os-stage-MH2100-[0-9a-f-]+$/u,
       );
-      assert.equal(journal[0]?.preconditions?.contractVersion, 8);
+      assert.equal(journal[0]?.preconditions?.contractVersion, 9);
       assert.equal(journal.at(-1)?.outcome, "completed");
     });
   }
@@ -715,7 +716,7 @@ describe("seedMountedModule", () => {
           if (!injected && checkpoint === "during-publication") {
             injected = true;
             await writeFile(
-              join(moduleAdmin, "01 Module Records.json"),
+              join(moduleAdmin, "50 Textbook Register.json"),
               "conflict\n",
             );
           }
@@ -739,7 +740,7 @@ describe("seedMountedModule", () => {
       true,
     );
 
-    await rm(join(moduleAdmin, "01 Module Records.json"));
+    await rm(join(moduleAdmin, "50 Textbook Register.json"));
     const inspected = await seedMountedModule(
       fixture.config,
       fixture.plan,
@@ -770,10 +771,7 @@ async function mountedSeedFixture() {
     module: "MH2100",
     semester: "Y2S1",
     profile: controls.profile ?? "",
-    definition: (controls.definition ?? "").replace(
-      "quizzes: {enabled: true, evidence: [assessment-profile]}",
-      "quizzes: {enabled: false}",
-    ),
+    definition: flatModuleDefinition,
     contract: testModuleContract,
   });
   return {

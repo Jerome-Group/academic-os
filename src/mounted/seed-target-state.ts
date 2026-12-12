@@ -8,14 +8,6 @@ import {
   type ModuleControls,
 } from "../conformance/index.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
-import { controlEvidence } from "../controls/evidence.js";
-import { moduleHeadPath } from "../controls/authority-paths.js";
-import {
-  readRecordAuthority,
-  readSelectedModuleRecords,
-  recordSelectorPath,
-} from "../controls/record-selection.js";
-import { legacySeedRecordPaths } from "../seed/create-module-seed-plan.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
 import type { SeedOperation, SeedPlan } from "../seed/index.js";
 import {
@@ -26,14 +18,6 @@ import { ensureMaterialized } from "./ensure-materialized.js";
 import { inventoryDirectory } from "./inventory-mounted-module.js";
 import { OperationalError } from "../operational-error.js";
 import { readModuleControls } from "./read-module-controls.js";
-import {
-  readModuleControlView,
-  selectedControlNames,
-} from "./read-module-control-view.js";
-import {
-  selectedControl,
-  selectedControlEvidence,
-} from "./read-selected-control.js";
 import type { ModuleSeedTargetIdentity } from "./seed-operation-journal.js";
 
 export interface OperationState {
@@ -115,16 +99,6 @@ export async function inspectSeedTarget(
       `Existing target contains symbolic links: ${symlinks.map(({ path }) => path).join(", ")}.`,
     ];
   }
-  if (
-    plan.operations.some(({ path }) => path === recordSelectorPath) &&
-    entries.some(
-      ({ path }) => path === moduleHeadPath || legacySeedRecordPaths.has(path),
-    )
-  )
-    return [
-      "An existing record authority requires Module migration rather than seeding.",
-    ];
-
   const approvedRootPaths = new Set(
     plan.operations
       .map(({ path }) => path)
@@ -209,26 +183,12 @@ export async function auditSeedRoot(
     moduleCode: plan.module,
     entries: await inventoryDirectory(root),
   };
-  let observed: Pick<ModuleAuditInput, "controls" | "selectedControls">;
-  if (plan.operations.some(({ path }) => path === recordSelectorPath)) {
-    if (inventory.entries.some(({ path }) => legacySeedRecordPaths.has(path)))
-      return ["A legacy Module record appeared during JSON seed publication."];
-    const view = await readModuleControlView(root, inventory, plan.semester);
-    if (view.kind !== "selected")
-      return ["Seeded JSON authority could not be read back."];
-    observed = {
-      controls: view.controls,
-      selectedControls: view.selectedControls,
-    };
-  } else {
-    observed = { controls: await readModuleControls(root) };
-  }
   const audit = auditModule(
     {
       moduleCode: plan.module,
       semester: plan.semester,
       inventory,
-      ...observed,
+      controls: await readModuleControls(root),
     },
     await loadModuleContract(),
   );
@@ -241,7 +201,7 @@ export async function auditSeedRoot(
 
 function projectedSeedControls(
   plan: SeedPlan,
-): Pick<ModuleAuditInput, "controls" | "selectedControls"> {
+): Pick<ModuleAuditInput, "controls"> {
   const contentsByPath = new Map(
     plan.operations.flatMap(({ path, contents }) =>
       contents === undefined ? [] : [[path, contents] as const],
@@ -253,36 +213,7 @@ function projectedSeedControls(
       return contents === undefined ? [] : [[name, contents]];
     }),
   ) as ModuleControls;
-  const files = plan.operations.flatMap((operation) =>
-    operation.kind === "file" &&
-    (operation.path === recordSelectorPath ||
-      operation.path.startsWith(".academic-os/module-records/"))
-      ? [
-          {
-            kind: "file" as const,
-            path: operation.path,
-            bytes: seedFileBytes(operation),
-          },
-        ]
-      : [],
-  );
-  const authority = readRecordAuthority(plan.module, files);
-  if (authority.kind !== "selected") return { controls };
-  const selection = {
-    ...authority,
-    ...readSelectedModuleRecords(authority, files),
-    evidence: controlEvidence(files),
-  };
-  Object.assign(
-    controls,
-    Object.fromEntries(
-      Object.entries(selectedControlNames).map(([name, kind]) => [
-        name,
-        selectedControl(selection, kind).text,
-      ]),
-    ),
-  );
-  return { controls, selectedControls: selectedControlEvidence(selection) };
+  return { controls };
 }
 
 export async function inspectSeedOperation(

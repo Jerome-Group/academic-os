@@ -211,7 +211,6 @@ describe("academic-os pinned refresh", () => {
         "AB1234",
       ),
     );
-    assert.match(current, /capabilities index --action/u);
     const retained = (await readFile(result.journal, "utf8"))
       .trimEnd()
       .split("\n")

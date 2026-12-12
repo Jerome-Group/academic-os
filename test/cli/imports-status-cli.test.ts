@@ -13,7 +13,10 @@ import { join } from "node:path";
 import { afterEach, it } from "node:test";
 
 import type { ImportStatusReceipt } from "../../src/imports/index.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  validModuleControls,
+  editModuleDefinition,
+} from "../fixtures/module-controls.js";
 import { runCli } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
@@ -68,20 +71,19 @@ async function writeDefinition(
   moduleRoot: string,
   roots: string[],
 ): Promise<void> {
-  const module = moduleRoot.split("/").at(-1) ?? "MH2100";
-  const source = (validModuleControls().definition ?? "")
-    .replaceAll("MH2100", module)
-    .replace(
-      "    - {role: primary, destination: NTULearn, evidence: [course-site]}",
-      roots
-        .map(
-          (destination, index) =>
-            `    - {role: ${index === 0 ? "primary" : "secondary"}, destination: ${destination}, evidence: [course-site]}`,
-        )
-        .join("\n"),
-    );
+  const source = editModuleDefinition((value) => ({
+    ...value,
+    module: { ...value.module, code: moduleRoot.split("/").at(-1) },
+    sources: {
+      ntulearn: roots.map((destination, index) => ({
+        destination,
+        role: index === 0 ? "primary" : "tutorials",
+        evidence: ["course-site"],
+      })),
+    },
+  }));
   await writeFile(
-    join(moduleRoot, "00 Module Admin", "10 Module Definition.yaml"),
+    join(moduleRoot, "00 Module Admin", "10 Module Definition.json"),
     source,
   );
 }
@@ -448,7 +450,7 @@ it("preserves healthy siblings when targets or Definitions are invalid", async (
   });
   await mkdir(join(invalidDefinitionRoot, "NTULearn"));
   await writeFile(
-    join(invalidDefinitionRoot, "00 Module Admin", "10 Module Definition.yaml"),
+    join(invalidDefinitionRoot, "00 Module Admin", "10 Module Definition.json"),
     "sources: {ntulearn: [{destination: ../unsafe}]}\n",
   );
 
@@ -485,7 +487,7 @@ it("rejects symlinked Definition and importer-root components", async () => {
   const definitionPath = join(
     definitionTarget.moduleRoot,
     "00 Module Admin",
-    "10 Module Definition.yaml",
+    "10 Module Definition.json",
   );
   const outsideDefinition = join(definitionTarget.root, "Definition.yaml");
   await writeFile(outsideDefinition, validModuleControls().definition ?? "");

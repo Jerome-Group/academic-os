@@ -24,9 +24,6 @@ import {
   observeProcess,
   privateProcessDiagnostics,
 } from "../../src/capabilities/checks.js";
-import { createModuleActivityTools } from "../../src/module-activity/actions.js";
-import { moduleVerificationCompileTool } from "../../src/module-verification/compile-tool.js";
-import { moduleVerificationRunTool } from "../../src/module-verification/run-tool.js";
 import { createMcpDispatcher } from "../../src/operations/index.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -140,7 +137,7 @@ it("reports complete capability usage with executable workflow names", async () 
   assert.equal(actions.length, 4);
   for (const action of actions)
     assert.deepEqual(action.usage, [
-      "Usage: academic-os capabilities index|health|check|verify [index: --action <exact-id>] [health: --config <private-config>] [--profile fast|tests|privacy|templates|coverage|formal|publication|module-activity|publication-formal|full] [--workflow module-activity|module-verification|discovery|imports|recovery|services|teaching|maintenance] [--log <private-new-file>] [--json]",
+      "Usage: academic-os capabilities index|health|check|verify [index: --action <exact-id>] [health: --config <private-config>] [--profile fast|tests|privacy|templates|coverage|full] [--workflow discovery|imports|recovery|services|teaching|maintenance] [--log <private-new-file>] [--json]",
     ]);
 });
 
@@ -167,10 +164,7 @@ it("returns the same action entry through focused and full discovery", async () 
   const full = await runCli("capabilities", "index", "--json");
   assert.equal(full.exitCode, 0, full.stdout);
   const index: { actions: { id: string }[] } = JSON.parse(full.stdout);
-  for (const actionId of [
-    "controls inspect-candidate",
-    "module_activity_prepare",
-  ]) {
+  for (const actionId of ["module inspect", "module_read_records"]) {
     const focused = await runCli(
       "capabilities",
       "index",
@@ -188,95 +182,11 @@ it("returns the same action entry through focused and full discovery", async () 
     ["index", "--action", "controls"],
     ["index", "--action", ""],
     ["index", "--action", "not-an-action"],
-    ["health", "--action", "controls inspect-candidate"],
+    ["health", "--action", "module inspect"],
   ]) {
     const refused = await runCli("capabilities", ...args, "--json");
     assert.equal(refused.exitCode, 2);
     assert.equal(JSON.parse(refused.stdout).error.code, "invalid-arguments");
-  }
-});
-
-it("advertises usable activity and publication arguments and the retired Tasks refusal", async () => {
-  const result = await runCli("capabilities", "index", "--json");
-  assert.equal(result.exitCode, 0, result.stdout);
-  const index: {
-    actions: {
-      id: string;
-      surface: string;
-      invocation: string;
-      usage: string[];
-      result: string;
-    }[];
-  } = JSON.parse(result.stdout);
-  for (const action of index.actions.filter(({ surface }) => surface === "cli"))
-    assert.ok(action.usage.length > 0, `${action.id} has no usage`);
-
-  const action = (id: string) => {
-    const entry = index.actions.find((value) => value.id === id);
-    assert.ok(entry, `Missing ${id}`);
-    return entry;
-  };
-  for (const operation of ["prepare", "submit", "close"]) {
-    const entry = action(`module activity ${operation}`);
-    assert.match(entry.usage[0] ?? "", /--input <packet\.json\|->/u);
-    const response = await runCli("module", "activity", operation, "--json");
-    assert.equal(response.exitCode, 2);
-    assert.match(response.stdout, /Supply --input/u);
-  }
-  assert.match(
-    action("controls create-generated-candidate").invocation,
-    /--request <request-id> --identity <identity\.json>/u,
-  );
-  assert.match(
-    action("controls publish-generation").invocation,
-    /--request <request-id> --candidate <candidate-id> --bundle <bundle> \(--expect-absent \| --expected-head <sha256>\)/u,
-  );
-  assert.match(
-    action("controls inspect-candidate").invocation,
-    /--candidate <candidate-id>/u,
-  );
-  for (const operation of ["create", "change", "complete", "cancel"]) {
-    const entry = action(`tasks ${operation}`);
-    assert.doesNotMatch(entry.invocation, /--config/u);
-    const refused = await runCli("tasks", operation, "--json");
-    assert.equal(refused.exitCode, 2);
-    const response = JSON.parse(refused.stdout);
-    assert.equal(response.code, "exact-plan-required");
-    assert.equal(entry.result, response.message);
-  }
-});
-
-it("reports module usage matching each public argument refusal", async () => {
-  const result = await runCli("capabilities", "index", "--json");
-  assert.equal(result.exitCode, 0, result.stdout);
-  const index: { actions: { id: string; usage: string[] }[] } = JSON.parse(
-    result.stdout,
-  );
-  for (const operation of ["inspect", "validate"]) {
-    const refused = await runCli("module", operation, "--json");
-    assert.equal(refused.exitCode, 2, refused.stdout);
-    const report: { error: { code: string; message: string } } = JSON.parse(
-      refused.stdout,
-    );
-    assert.equal(report.error.code, "invalid-arguments");
-    assert.deepEqual(
-      index.actions.find(({ id }) => id === `module ${operation}`)?.usage,
-      [report.error.message],
-    );
-    assert.ok(
-      report.error.message.startsWith(
-        `Usage: academic-os module ${operation} `,
-      ),
-    );
-  }
-  for (const operation of ["compile", "run"]) {
-    const refused = await runCli("module", "verification", operation);
-    assert.equal(refused.exitCode, 2, refused.stdout);
-    const report = JSON.parse(refused.stdout);
-    const available = index.actions.find(
-      ({ id }) => id === `module verification ${operation}`,
-    );
-    assert.deepEqual(report.refusal.diagnostics, available?.usage);
   }
 });
 
@@ -298,32 +208,7 @@ it("reports scheduler usage with the actual installer paths", async () => {
   }
 });
 
-it("discovers formal verification prerequisites and observes the selected Java executable", async () => {
-  const discovered = await runCli("capabilities", "index", "--json");
-  assert.equal(discovered.exitCode, 0, discovered.stdout);
-  const index: { actions: typeof cliCapabilities } = JSON.parse(
-    discovered.stdout,
-  );
-  const formal = index.actions.find(({ id }) => id === "quality formal");
-  assert.ok(formal);
-  assert.match(formal.invocation, /--profile formal --json/u);
-  assert.ok(formal.prerequisites.some((item) => item.includes("Java 21")));
-  assert.match(formal.result, /source-bound guarded seed/iu);
-  assert.match(
-    formal.result,
-    /bounded models require expected counterexamples/iu,
-  );
-  assert.match(formal.result, /refusal and exact readback/iu);
-  const publisher = index.actions.find(
-    ({ id }) => id === "quality publication-formal",
-  );
-  assert.ok(publisher);
-  assert.match(publisher.invocation, /--profile publication-formal --json/u);
-  assert.ok(
-    publisher.prerequisites.includes(
-      "follow .agents/skills/control-publication/SKILL.md",
-    ),
-  );
+it("reports readiness of the selected Java executable for repo-models", async () => {
   const root = await mkdtemp(join(tmpdir(), "academic-formal-health-"));
   try {
     const java = join(root, "selected-java");
@@ -361,15 +246,9 @@ it("describes MCP result fields returned by Operations", async () => {
   );
   const actions = index.actions.filter((action) => action.surface === "mcp");
   assert.ok(actions.length > 0);
-  const verificationTools = [
-    moduleVerificationCompileTool(),
-    moduleVerificationRunTool(),
-  ];
   const dispatch = createMcpDispatcher({
     serverInfo: { name: "fixture", title: "Fixture", version: "1" },
     tools: [
-      ...createModuleActivityTools(),
-      ...verificationTools,
       {
         name: "observe",
         title: "Observe",
@@ -386,37 +265,8 @@ it("describes MCP result fields returned by Operations", async () => {
     params: { name: "observe" },
   });
   assert.ok(response?.result !== null && typeof response?.result === "object");
-  const schemaResponse = await dispatch({
-    jsonrpc: "2.0",
-    id: 2,
-    method: "tools/call",
-    params: { name: "module_activity_submit", arguments: {} },
-  });
-  assert.ok(
-    schemaResponse?.result && typeof schemaResponse.result === "object",
-  );
-  const verificationResults = new Map<string, object>();
-  for (const { name } of verificationTools) {
-    const refusal = await dispatch({
-      jsonrpc: "2.0",
-      id: 3,
-      method: "tools/call",
-      params: { name, arguments: {} },
-    });
-    assert.ok(refusal?.result && typeof refusal.result === "object");
-    assert.equal(Reflect.get(refusal.result, "isError"), true);
-    assert.equal(
-      Reflect.get(refusal.result, "structuredContent")?.kind,
-      "refused",
-    );
-    verificationResults.set(name, refusal.result);
-  }
   for (const action of actions) {
-    const actual: object =
-      verificationResults.get(action.id) ??
-      (action.id.startsWith("module_activity_")
-        ? schemaResponse.result
-        : response.result);
+    const actual: object = response.result;
     const fields = action.result.match(
       /\b(?:structuredContent|content|isError)\b/gu,
     );
@@ -434,7 +284,7 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
     "audit",
     "tasks refresh",
     "calendar refresh",
-    "textbooks sweep",
+    "textbooks catch-up",
     "routine morning",
   ])
     assert.ok(
@@ -486,34 +336,7 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
   }
   const morning = actions.find((action) => action.id === "routine morning");
   assert.ok(morning);
-  assert.ok(morning.writes.some((effect) => effect.includes("GitHub repair")));
-  assert.ok(morning.riskFlags.includes("external-write"));
-  assert.deepEqual(
-    morning.riskFlags.filter(
-      (flag) => flag === "requires-target-authorization",
-    ),
-    ["requires-target-authorization"],
-  );
-  assert.deepEqual(Object.keys(morning?.options ?? {}).sort(), [
-    "--model",
-    "--modules-only",
-    "--reasoning-effort",
-    "--retain-artifacts",
-  ]);
-  assert.ok(morning?.writes.some((effect) => effect.includes("removed")));
-  assert.ok(morning?.riskFlags.includes("retention-purge"));
-  assert.ok(morning?.tests.includes("test/routine/cohort-prelude.test.ts"));
-});
-
-it("declares both curation register writes and private apply journals", async () => {
-  const result = await runCli("capabilities", "index", "--json");
-  assert.equal(result.exitCode, 0, result.stdout);
-  const index: { actions: typeof cliCapabilities } = JSON.parse(result.stdout);
-  for (const id of ["curation migrate", "curation rederive"])
-    assert.deepEqual(index.actions.find((action) => action.id === id)?.writes, [
-      "private curation journal with --apply",
-      "mounted register content with --apply",
-    ]);
+  assert.ok(!morning.riskFlags.includes("external-write"));
 });
 
 it("distinguishes configured executable readiness from PATH presence and maintenance recovery", async () => {
@@ -557,10 +380,7 @@ it("distinguishes configured executable readiness from PATH presence and mainten
     assert.ok(
       health.tools.every(
         (tool: { action: string; outcome: string }) =>
-          tool.outcome ===
-          (tool.action === "native-inventory-compiler"
-            ? "failed"
-            : "unavailable"),
+          tool.outcome === "unavailable",
       ),
     );
     assert.ok(health.unverified.includes("maintenance recovery"));
@@ -709,37 +529,4 @@ it("refuses logs through aliases into a configured academic mount", async () => 
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
-
-it("observes native inventory compiler readiness only for rebuilding", async () => {
-  const result = await runCli("capabilities", "health", "--json");
-  assert.equal(result.exitCode, 0, result.stdout);
-  const health: {
-    tools: { action: string; outcome: string }[];
-    nativeInventory: { rebuild: string };
-  } = JSON.parse(result.stdout);
-  const compiler = health.tools.find(
-    ({ action }) => action === "native-inventory-compiler",
-  );
-  if (process.platform !== "darwin") {
-    assert.equal(compiler, undefined);
-    assert.equal(health.nativeInventory.rebuild, "unsupported-platform");
-    return;
-  }
-  assert.equal(compiler?.outcome, "passed");
-  assert.equal(health.nativeInventory.rebuild, "compiler-observed");
-  const unavailable = await runCliWithEnvironment(
-    { DEVELOPER_DIR: join(process.cwd(), "missing-native-toolchain") },
-    "capabilities",
-    "health",
-    "--json",
-  );
-  assert.equal(unavailable.exitCode, 0, unavailable.stdout);
-  const missing: typeof health = JSON.parse(unavailable.stdout);
-  assert.notEqual(
-    missing.tools.find(({ action }) => action === "native-inventory-compiler")
-      ?.outcome,
-    "passed",
-  );
-  assert.equal(missing.nativeInventory.rebuild, "compiler-unavailable");
 });

@@ -12,7 +12,6 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   checkProfiles,
   FULL_CHECK_PROFILE_TIMEOUT_MS,
@@ -710,24 +709,5 @@ test("detached baseline refuses a previous mutable publication resume and preser
     assert.equal(await readFile(statePath, "utf8"), state);
   } finally {
     await f.close();
-  }
-});
-
-test("repository repair admission formal source bindings match compiled maintenance sources", async () => {
-  const root = fileURLToPath(new URL("../../../", import.meta.url));
-  const coverage: { sourceHashes: Record<string, string> } = JSON.parse(
-    await readFile(
-      join(root, ".agents/skills/repository-repair-admission/coverage.json"),
-      "utf8",
-    ),
-  );
-  for (const [file, expected] of Object.entries(coverage.sourceHashes)) {
-    assert.equal(
-      createHash("sha256")
-        .update(await readFile(join(root, file)))
-        .digest("hex"),
-      expected,
-      file,
-    );
   }
 });

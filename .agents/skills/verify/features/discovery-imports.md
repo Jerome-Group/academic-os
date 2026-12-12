@@ -1,7 +1,7 @@
 # Discovery, readiness and importer observations
 
 Use `--help` and `capabilities index --json` to find action usage, effects, and mapped tests.
-Look up `config validate`, `naming plan`, `module inspect`, `module validate`,
+Look up `config validate`, `module inspect`,
 `offering readiness`, `imports status`, and `imports preflight`.
 
 ## Drive
@@ -17,17 +17,15 @@ bin/academic-os capabilities verify --workflow imports --json --log "$aos_proof/
 Compare the focused lookup with its full-index entry. A prefix such as `capabilities`
 must exit 2 with `invalid-arguments`. For changes to dispatch, stage selection, or freshness,
 follow the [action lookup](../../capability-discovery/SKILL.md), [configuration](../../configuration/SKILL.md),
-[naming](../../artifact-naming/SKILL.md),
-[Discovery workflow](../../discovery-workflow/SKILL.md), or
+or
 [import receipt](../../import-receipts/SKILL.md) skill.
 
 ## Evidence
 
-Read both Discovery stage results, including after a failure in the first stage.
-For a read-only or preview claim, check the mapped fixture's unchanged-state assertions.
-For selected Modules, confirm the exact control generation and the coverage reported by
-the action. Structural validation does not qualify native bytes, academic evidence,
-or mathematical correctness.
+Inspect the compiled fixture result. For `module inspect` compare CLI and
+Operations payloads with the four files. Changing a Task Register must
+affect only its own record. A read should leave all four files intact.
+The register describes recorded work. It cannot establish student mastery.
 
 ## Select local quality checks
 
@@ -44,5 +42,5 @@ Configuration validation checks shape. Follow the owning action for containment,
 cohort consistency, and credentials. Import receipts record producer observations.
 Preflight needs explicit NTULearn configuration and a checkout root. Existing private
 state must already be present. Preflight checks route agreement and does not run NTULearn.
-Readiness uses local controls and recorded Task bindings. Verify provider access,
+Readiness checks local controls, material inventory, receipts and recorded Task bindings. Run destination preflight separately. Verify provider access,
 current attachments, and real Task freshness separately.

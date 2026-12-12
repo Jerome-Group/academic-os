@@ -1,7 +1,3 @@
-import {
-  selectedAuthorityFindings,
-  selectedAuthorityStructure,
-} from "./selected-control-authority.js";
 import { auditLearningWorkspace } from "./audit-learning-workspace.js";
 import { auditModuleControls } from "./audit-module-controls.js";
 import { auditContextualStructure } from "./audit-contextual-structure.js";
@@ -24,10 +20,7 @@ export function auditModule(
   const structure = auditUniversalStructure(
     input.inventory,
     contextualExpectation.rootPaths,
-    selectedAuthorityStructure(
-      contract.universalStructure,
-      input.selectedControls,
-    ),
+    contract.universalStructure,
   );
   const workspace = auditLearningWorkspace(
     input.inventory,
@@ -39,32 +32,16 @@ export function auditModule(
   );
   const controls = auditModuleControls(input, contract);
   const governed = auditGovernedContent(
-    input.selectedControls === undefined
-      ? input.inventory
-      : {
-          ...input.inventory,
-          entries: input.inventory.entries.filter(
-            ({ path }) => path !== "00 Module Admin/01 Module Records.json",
-          ),
-        },
+    input.inventory,
     input.controls.definition,
   );
   const applicable = applicableRuleIds(contract);
-  const findings = selectedAuthorityFindings(
-    [
-      ...structure.findings,
-      ...workspace,
-      ...contextual.findings,
-      ...controls.findings,
-      ...governed.findings,
-    ].filter(({ ruleId }) => applicable.has(ruleId)),
-    input.selectedControls,
-  );
-  return {
-    outcome: outcomeFor(findings),
-    findings,
-    ...(input.selectedControls === undefined
-      ? {}
-      : { selectedControls: input.selectedControls }),
-  };
+  const findings = [
+    ...structure.findings,
+    ...workspace,
+    ...contextual.findings,
+    ...controls.findings,
+    ...governed.findings,
+  ].filter(({ ruleId }) => applicable.has(ruleId));
+  return { outcome: outcomeFor(findings), findings };
 }

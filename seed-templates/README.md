@@ -1,14 +1,8 @@
 # Seed-source templates
 
-The canonical bodies of pinned files seeded into Module and Research-project folders. Seeding writes
-them into a new target; audit diffs each pinned copy back against its aggregate's templates. These
-files, and never a copy in Drive, are what "pinned" means.
-
-## What reads them
-
-`AGENTS.md` and the five `docs/` templates are what `src/seed/create-module-seed-plan.ts` writes
-into a module folder, and what `src/conformance/validate-pinned-documents.ts` diffs each module's
-copy back against under MF-AGENTS-004.
+Seed writes pinned files into Module and Research-project folders. Audit checks each shared copy
+against its template. The Module router, five procedures in `docs/` and shared teaching
+preferences are pinned under MF-AGENTS-004.
 
 `research-project/` mirrors a Research-project folder. Its `AGENTS.md` and four numbered
 procedures are pinned under RP-AGENTS-004; its controls and Research templates are canonical seed
@@ -20,17 +14,14 @@ user-invoked `/cheatsheet` router.
 
 ## The path is the destination
 
-A template's path here is its path inside the module folder, with `.template` before the
-extension: `AGENTS.template.md` seeds `AGENTS.md`, and `docs/00 Structure and Naming.template.md`
-seeds `docs/00 Structure and Naming.md`. The infix is what keeps a module's router from being read
-as instructions for this repository, and it is what marks a file as seeded — this README carries no
-infix and reaches no module.
+Remove the `.template` infix to get the Module destination. For example,
+`docs/00 Structure and Naming.template.md` seeds `docs/00 Structure and Naming.md`.
 
 Render `MODULE_CODE` in Modules and `{{PROJECT_NAME}}` in Research projects. The shared
 Research router uses JSON record paths. The renderer substitutes the retained YAML paths for
 version 3. Only format-specific seed bodies need a version override.
 
-## Editing and publication
+## Editing shared files
 
 Keep the shared router in `AGENTS.template.md`. Put local rules and evidence in the owning
 Profile, one-off decisions in registers and teaching preferences in the local preference file.
@@ -40,22 +31,11 @@ contract with the implementation. Preview a [scoped refresh](../docs/operator-gu
 preserve local knowledge before replacing shared files. Locally editable templates and existing
 academic artifacts stay with their owners.
 
-## The LaTeX set
+## LaTeX templates
 
-`70 Learning/templates/` seeds seven artifact types, their preambles, a portable logo dependency
-and `preferences.md`. The six ordinary teaching types retain their shared `preamble.tex` and
-existing appearance. `mathematics-cheatsheet.tex` is the filled original specimen for the separate
-compact monochrome interface in `mathematics-cheatsheet-preamble.tex`; `chatgpt-logo.tex` carries
-its local vector asset. Type files carry semantic structure and content. Their selected preamble
-carries visual decisions, including fixed typography and the actual font sizes used by large
-operators.
+The ordinary teaching types use `preamble.tex`. The cheatsheet specimen uses
+`mathematics-cheatsheet-preamble.tex` and `chatgpt-logo.tex`. A type file loads its preamble
+beside itself in `templates/` or two levels above a working copy.
 
-Two things a reader would otherwise find out the hard way:
-
-- **A type file reaches its selected preamble from either place.** Its input line tries the
-  preamble beside it and falls back two levels up, so the same file compiles here in `templates/`
-  and as a copy in a unit folder, with no path to edit.
-- **They compile in their seeded form, not this one** — here support files still carry the
-  `.template` infix. `npm run templates:check` materializes seeded filenames in a temporary
-  workspace and compiles each document against its declared support files. CI runs the same check
-  after installing TeX Live.
+Run `npm run templates:check` to compile the seeded filenames and support files in an isolated
+workspace.

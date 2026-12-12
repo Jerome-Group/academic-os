@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { auditModule, type Inventory } from "../../src/conformance/index.js";
 import {
   contextualModuleDefinition,
+  flatModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
@@ -119,10 +120,7 @@ describe("auditModule context-derived structure", () => {
     );
 
     const flat = validModuleControls();
-    flat.definition = (flat.definition ?? "").replace(
-      "quizzes: {enabled: true, evidence: [assessment-profile]}",
-      "quizzes: {enabled: false}",
-    );
+    flat.definition = flatModuleDefinition;
     const flatResult = auditModule(
       {
         moduleCode: "MH2100",
@@ -143,10 +141,7 @@ describe("auditModule context-derived structure", () => {
 
   it("rejects disabled fixed categories and requests decisions for undeclared opaque names", () => {
     const controls = validModuleControls();
-    controls.definition = (controls.definition ?? "").replace(
-      "quizzes: {enabled: true, evidence: [assessment-profile]}",
-      "quizzes: {enabled: false}",
-    );
+    controls.definition = flatModuleDefinition;
     const entries = universalInventory().entries;
     entries.push(
       ...inventory([

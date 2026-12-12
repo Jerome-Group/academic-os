@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "formal",
+  "profile": "lightweight",
   "proof_version": 1,
   "capabilities": {
     "cli": "bin/academic-os",
@@ -20,53 +20,6 @@
   },
   "supplemental_model_cases": "repo-model-cases.json",
   "subsystems": {
-    "artifact-naming": {
-      "journey": ".agents/skills/verify/features/discovery-imports.md",
-      "behavior": [
-        "node",
-        "--test",
-        "dist/test/naming/resolve-artifact-names.test.js"
-      ],
-      "formal": {
-        "skill": ".agents/skills/artifact-naming/SKILL.md",
-        "bindings": ".agents/skills/artifact-naming/coverage.json",
-        "kind": "stateless",
-        "properties": {
-          "sources": [
-            "src/naming/artifact-metadata.ts",
-            "src/naming/collisions.ts",
-            "src/naming/destinations.ts",
-            "src/naming/filename.ts",
-            "src/naming/generated/naming-policy-1.d.ts",
-            "src/naming/generated/naming-request-1.d.ts",
-            "src/naming/generated/schemas.ts",
-            "src/naming/generated/unicode-16.ts",
-            "src/naming/index.ts",
-            "src/naming/legacy-filename.ts",
-            "src/naming/render-artifact-path.ts",
-            "src/naming/resolve-artifact-names.ts",
-            "src/naming/schema-registry.ts",
-            "src/naming/schemas/naming-policy-1.schema.json",
-            "src/naming/schemas/naming-request-1.schema.json",
-            "src/naming/temporal-tokens.ts",
-            "src/naming/types.ts",
-            "src/naming/unicode.ts"
-          ],
-          "positive": "resolves complete-set collisions using accepted meaning independent of enumeration",
-          "negative_control": "partitions name pairs independently of order and refuses every occupied path overlap"
-        }
-      },
-      "protected_runtime": {
-        "test/naming/resolve-artifact-names.test.ts": [
-          "resolves complete-set collisions using accepted meaning independent of enumeration",
-          "partitions name pairs independently of order and refuses every occupied path overlap",
-          "handles accent, decomposition, Greek sigma, sharp-s and compatibility collisions with pinned Unicode"
-        ],
-        "test/naming/naming-plan-cli.test.ts": [
-          "exposes unresolved and refused plans through actual CLI exit and structured outcome"
-        ]
-      }
-    },
     "audit-observations": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
       "behavior": [
@@ -161,7 +114,8 @@
             "src/capabilities/catalog.ts",
             "src/capabilities/command.ts",
             "src/commands/tasks-operate-command.ts",
-            "src/controls-publication/command.ts"
+            "src/capabilities/checks.ts",
+            "src/capabilities/workflow-test-reporter.ts"
           ],
           "positive": "selects each exact catalog ID without changing its metadata",
           "negative_control": "excludes unknown IDs and every non-action prefix"
@@ -174,6 +128,14 @@
           "discovers all repository wrapper commands through help and exact lookup",
           "returns the same action entry through focused and full discovery",
           "refuses unknown commands and unsafe log destinations before useful work"
+        ],
+        "test/capabilities/workflow-checks.test.ts": [
+          "assigns every compiled suite once and includes every catalogued test",
+          "maps every executable workflow to a feature journey",
+          "reports a failing selected CLI journey and a clean retry through the public command"
+        ],
+        "test/cli/module-inspect-cli.test.ts": [
+          "CLI and Operations agree on exact bytes and teaching order, and reject ambiguous JSON"
         ]
       }
     },
@@ -249,87 +211,6 @@
         ]
       }
     },
-    "control-publication": {
-      "journey": ".agents/skills/verify/features/controls-publication.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "discovery",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/control-publication/SKILL.md",
-        "bindings": ".agents/skills/control-publication/coverage.json",
-        "model": ".agents/skills/control-publication/PublicationBoundary.tla",
-        "config": ".agents/skills/control-publication/chart.cfg",
-        "chart": ".agents/skills/control-publication/chart.mmd",
-        "controls": [
-          ".agents/skills/control-publication/chart-ignore-expected.cfg",
-          ".agents/skills/control-publication/chart-settle-early.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/control-publication/chart-ignore-expected.cfg": "ExpectedHeadBeforeSelection",
-          ".agents/skills/control-publication/chart-settle-early.cfg": "SettlementHasReadbackAndReceipt"
-        }
-      },
-      "protected_runtime": {
-        "test/controls-publication/publication.test.ts": [
-          "binds the actual complete 18-role reader and all immutable evidence bytes",
-          "refuses duplicate JSON, unsafe numbers, bad byte bindings, incomplete roles and unsupported effects",
-          "reads only selected ledger kinds in retained order and refuses a changed kind"
-        ]
-      },
-      "host_runtime": {
-        "test/controls-publication/contract9-generated-genesis.test.ts": [
-          "publishes and cold-replays an initial Contract 9 generation through the guarded package"
-        ],
-        "test/controls-publication/runtime-consistency.test.ts": [
-          "binds complete actual host and extracted artifact sets and refuses missing, modified or omitted bytes before account owner entry"
-        ],
-        "scripts/repository-runtime-controls.test.mjs": [
-          "replays ownership, exact head, parent barriers and interrupted publication recovery"
-        ],
-        "test/controls-publication/enrolled-contract9.test.ts": [
-          "enrolled Contract 9 cold-replays its receipt and refuses an unrelated catalog suffix"
-        ]
-      }
-    },
-    "discovery-workflow": {
-      "journey": ".agents/skills/verify/features/discovery-imports.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "discovery",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/discovery-workflow/SKILL.md",
-        "bindings": ".agents/skills/discovery-workflow/coverage.json",
-        "model": ".agents/skills/discovery-workflow/DiscoveryWorkflow.tla",
-        "config": ".agents/skills/discovery-workflow/normal.cfg",
-        "chart": ".agents/skills/discovery-workflow/chart.mmd",
-        "controls": [
-          ".agents/skills/discovery-workflow/ignore-earlier-failure.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/discovery-workflow/ignore-earlier-failure.cfg": "ReliableReport"
-        }
-      },
-      "protected_runtime": {
-        "test/capabilities/workflow-checks.test.ts": [
-          "reports every Discovery stage within the shared budget",
-          "reports a failing selected CLI journey and a clean retry through the public command",
-          "keeps the full compiled rule check out of standalone Coverage",
-          "gives every Full stage its own deadline after a rule coverage timeout",
-          "assigns every compiled suite once and includes every catalogued test",
-          "maps every executable workflow to a feature journey"
-        ]
-      }
-    },
     "drive-inventory": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
       "behavior": [
@@ -373,8 +254,6 @@
         "kind": "stateless",
         "properties": {
           "sources": [
-            "scripts/check-control-publication-imports.mjs",
-            "src/conformance/audit-canonical-structure.ts",
             "src/conformance/audit-contextual-structure.ts",
             "src/conformance/audit-curated-naming.ts",
             "src/conformance/audit-governed-content.ts",
@@ -385,7 +264,6 @@
             "src/conformance/audit-structural-placement.ts",
             "src/conformance/audit-textbook-chapters.ts",
             "src/conformance/audit-universal-structure.ts",
-            "src/conformance/canonical-context-conformance.ts",
             "src/conformance/contextual-structure.ts",
             "src/conformance/contract-paths.ts",
             "src/conformance/control-document.ts",
@@ -415,7 +293,6 @@
             "src/conformance/research-rule-enforcement.ts",
             "src/conformance/research-types.ts",
             "src/conformance/rule-enforcement.ts",
-            "src/conformance/selected-control-authority.ts",
             "src/conformance/source-map.ts",
             "src/conformance/types.ts",
             "src/conformance/validate-agents.ts",
@@ -546,17 +423,14 @@
       "protected_runtime": {
         "test/cli/learning-materials-cli.test.ts": [
           "reports study-source gaps in human and JSON output without writing",
-          "reads YAML-free selected Source Maps in exact order and isolates missing, absent and corrupt records"
-        ],
-        "test/migration/selected-consumers.test.ts": [
-          "selected imports, exercise and cheatsheet use immutable records over retained YAML and refuse damaged authority"
+          "reports colliding Source Maps as invalid with no units at the compiled CLI"
         ],
         "test/learning-materials/assess-learning-materials.test.ts": [
           "calls an absent reference missing only when inventory is complete",
           "does not infer absence when inventory provenance is unavailable"
         ],
         "test/cli/learning-exercise-cli.test.ts": [
-          "refuses a selected absent Source Map role despite a usable retained YAML exercise"
+          "selects a multi-unit review exercise without creating coverage; refuses invalid or unavailable sources"
         ]
       }
     },
@@ -599,266 +473,8 @@
           "test_template_source_is_protected_base_or_reviewed_first_adoption_tree",
           "test_ready_candidate_rejects_a_moved_head_or_base_before_squash",
           "test_stateless_property_runs_bound_cases_without_a_chart",
-          "test_important_flow_without_a_chart_is_refused"
-        ]
-      }
-    },
-    "maintenance-curation": {
-      "journey": ".agents/skills/verify/features/maintenance.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "maintenance",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/maintenance-curation/SKILL.md",
-        "bindings": ".agents/skills/maintenance-curation/coverage.json",
-        "model": ".agents/skills/maintenance-curation/CurationHandoff.tla",
-        "config": ".agents/skills/maintenance-curation/normal.cfg",
-        "chart": ".agents/skills/maintenance-curation/chart.mmd",
-        "controls": [".agents/skills/maintenance-curation/retain-bulk.cfg"],
-        "control_expectations": {
-          ".agents/skills/maintenance-curation/retain-bulk.cfg": "BulkRemainsObservation"
-        }
-      },
-      "protected_runtime": {
-        "test/routine/observe-maintenance-curation.test.ts": [
-          "reconciles historical root keys only for exact ordinary bytes in the declared root",
-          "keeps pending, ambiguity and missing outputs distinct from source-only and exact metadata",
-          "requires complete receipt coverage and rejects importer destinations while excluding only ordinary metadata"
-        ],
-        "test/routine/codex-module-session.test.ts": [
-          "supplies the complete assignment once and starts the Module pass",
-          "avoids sending a second copy of a large work order"
-        ]
-      }
-    },
-    "module-activity": {
-      "journey": ".agents/skills/verify/features/module-activity.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "module-activity",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/module-activity/SKILL.md",
-        "bindings": ".agents/skills/module-activity/coverage.json",
-        "model": ".agents/skills/module-activity/ActivityCloseout.tla",
-        "config": ".agents/skills/module-activity/normal.cfg",
-        "chart": ".agents/skills/module-activity/chart.mmd",
-        "controls": [
-          ".agents/skills/module-activity/ignore-plan.cfg",
-          ".agents/skills/module-activity/ignore-release.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/module-activity/ignore-plan.cfg": "PublishedNeedsRederivedPlan",
-          ".agents/skills/module-activity/ignore-release.cfg": "RederivationRequiresActiveRelease"
-        }
-      },
-      "protected_runtime": {
-        "test/module-activity/module-activity.test.ts": [
-          "reconstructs raw closeout evidence and exact append regions from the actual predecessor",
-          "refuses metadata rebinding, unknown effects, invalid understanding and uncovered supersession"
-        ]
-      },
-      "host_runtime": {
-        "test/module-activity/journey.test.ts": [
-          "drives v2 structural Module controls and generated activities through compiled CLI, HTTP MCP, recovery and extracted readers"
-        ]
-      }
-    },
-    "module-record-migration": {
-      "journey": ".agents/skills/verify/features/module-record-migration.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "discovery",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/module-record-migration/SKILL.md",
-        "bindings": ".agents/skills/module-record-migration/coverage.json",
-        "model": ".agents/skills/module-record-migration/RecordPreview.tla",
-        "config": ".agents/skills/module-record-migration/normal.cfg",
-        "chart": ".agents/skills/module-record-migration/chart.mmd",
-        "controls": [
-          ".agents/skills/module-record-migration/ignore-destination.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/module-record-migration/ignore-destination.cfg": "CandidateHasSoleLegacyAuthority"
-        }
-      },
-      "protected_runtime": {
-        "test/migration/module-records-cli.test.ts": [
-          "previews exact JSON record bytes and retains source map declaration order",
-          "previews an unadmitted canonical Definition from exact legacy bytes",
-          "preserves absent controls and refuses ambiguous targets and lossy scalars"
-        ],
-        "test/migration/record-activation-cli.test.ts": [
-          "withholds the activation receipt after selector installation until the exact source is restored"
-        ],
-        "test/skills/learn-boundary.test.ts": [
-          "uses the copied reader through the pinned Teaching route",
-          "preserves complete issued questions and gives rigorous, explanatory solutions"
-        ]
-      }
-    },
-    "module-verification-evaluation": {
-      "journey": ".agents/skills/verify/features/module-verification.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "module-verification",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/module-verification-evaluation/SKILL.md",
-        "bindings": ".agents/skills/module-verification-evaluation/coverage.json",
-        "model": ".agents/skills/module-verification-evaluation/EvaluationInvocation.tla",
-        "config": ".agents/skills/module-verification-evaluation/normal.cfg",
-        "chart": ".agents/skills/module-verification-evaluation/chart.mmd",
-        "controls": [
-          ".agents/skills/module-verification-evaluation/ignore-context-identity.cfg",
-          ".agents/skills/module-verification-evaluation/ignore-checker-evidence.cfg",
-          ".agents/skills/module-verification-evaluation/ignore-receipt-closure.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/module-verification-evaluation/ignore-context-identity.cfg": "VerifiedContextMatchesLaunch",
-          ".agents/skills/module-verification-evaluation/ignore-checker-evidence.cfg": "VerifiedCheckerEvidenceMatchesFreeze",
-          ".agents/skills/module-verification-evaluation/ignore-receipt-closure.cfg": "VerifiedReceiptHasExactClosure"
-        }
-      },
-      "protected_runtime": {
-        "test/module-verification/evaluation-invocation.test.ts": [
-          "constructs finite exact bytes for all frozen cases before binding the receipt",
-          "an absent independent anchor cannot authorize evidence reads",
-          "built evaluation status reads only fixed exact custody for the installed release"
-        ]
-      }
-    },
-    "module-verification-run": {
-      "journey": ".agents/skills/verify/features/module-verification.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "module-verification",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/module-verification-run/SKILL.md",
-        "bindings": ".agents/skills/module-verification-run/coverage.json",
-        "model": ".agents/skills/module-verification-run/VerificationRun.tla",
-        "config": ".agents/skills/module-verification-run/normal.cfg",
-        "chart": ".agents/skills/module-verification-run/chart.mmd",
-        "controls": [
-          ".agents/skills/module-verification-run/ignore-admission.cfg",
-          ".agents/skills/module-verification-run/ignore-owner-scope.cfg",
-          ".agents/skills/module-verification-run/keep-child.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/module-verification-run/ignore-admission.cfg": "ClaimRequiresAdmission",
-          ".agents/skills/module-verification-run/ignore-owner-scope.cfg": "ClaimRequiresMatchingOwner",
-          ".agents/skills/module-verification-run/keep-child.cfg": "ReadBackRequiresDrain"
-        }
-      },
-      "protected_runtime": {
-        "test/module-verification/individual-review-contexts.test.ts": [
-          "built retained-run inspection reads exact fixed individual review contexts"
-        ],
-        "test/module-verification/ordinary-checker-custody.test.ts": [
-          "binds ordinary checker custody to the run, inspected theorem and accepted hypothesis"
-        ]
-      },
-      "host_runtime": {
-        "test/controls-publication/verification-acquired-run.test.ts": [
-          "runs the exact settled Contract 9 kit under a distinct acquired evidence owner"
-        ]
-      }
-    },
-    "module-verification-structure": {
-      "journey": ".agents/skills/verify/features/module-verification.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "module-verification",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/module-verification-structure/SKILL.md",
-        "bindings": ".agents/skills/module-verification-structure/coverage.json",
-        "model": ".agents/skills/module-verification-structure/StructuralKit.tla",
-        "config": ".agents/skills/module-verification-structure/normal.cfg",
-        "chart": ".agents/skills/module-verification-structure/chart.mmd",
-        "controls": [
-          ".agents/skills/module-verification-structure/caller-fixture.cfg",
-          ".agents/skills/module-verification-structure/stale-acquisition.cfg",
-          ".agents/skills/module-verification-structure/unsettled-publication.cfg",
-          ".agents/skills/module-verification-structure/changed-kit.cfg",
-          ".agents/skills/module-verification-structure/absent-drive-authority.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/module-verification-structure/caller-fixture.cfg": "KitRequiresInstalledFixture",
-          ".agents/skills/module-verification-structure/stale-acquisition.cfg": "KitRequiresExactAcquisition",
-          ".agents/skills/module-verification-structure/unsettled-publication.cfg": "PublicationKitRequiresSettledSelection",
-          ".agents/skills/module-verification-structure/changed-kit.cfg": "HealthyRequiresMatchingKit",
-          ".agents/skills/module-verification-structure/absent-drive-authority.cfg": "DriveRequiresInstalledAuthority"
-        }
-      },
-      "protected_runtime": {
-        "test/module-verification/compile-structure.test.ts": [
-          "binds checkout sources across a dependency alias and refuses escaped release paths",
-          "compiles the exact selected synthetic generation and runs the extracted structural doctor"
-        ]
-      }
-    },
-    "module-yaml-retirement": {
-      "journey": ".agents/skills/verify/features/module-record-migration.md",
-      "behavior": [
-        "node",
-        "--test",
-        "dist/test/migration/retire-module-yaml-cli.test.js"
-      ],
-      "formal": {
-        "skill": ".agents/skills/module-yaml-retirement/SKILL.md",
-        "bindings": ".agents/skills/module-yaml-retirement/coverage.json",
-        "model": ".agents/skills/module-yaml-retirement/RetireYaml.tla",
-        "config": ".agents/skills/module-yaml-retirement/normal.cfg",
-        "chart": ".agents/skills/module-yaml-retirement/chart.mmd",
-        "controls": [
-          ".agents/skills/module-yaml-retirement/ignore-backup.cfg",
-          ".agents/skills/module-yaml-retirement/ignore-empty-plan.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/module-yaml-retirement/ignore-backup.cfg": "RetirementRequiresIndependentBackup",
-          ".agents/skills/module-yaml-retirement/ignore-empty-plan.cfg": "NoArtifactsForEmptyPlan"
-        }
-      },
-      "protected_runtime": {
-        "test/migration/retire-module-yaml-cli.test.ts": [
-          "refuses backup on the Module filesystem"
-        ]
-      },
-      "host_runtime": {
-        "test/migration/retire-module-yaml-cli.test.ts": [
-          "retirement preserves every YAML byte in independent backup and mounted recovery, including historical Task lineage",
-          "refuses changed YAML or selector and corrupt backup without removing originals",
-          "resumes an interrupted mounted retirement from exact independent originals",
-          "refuses an unproven YAML role before staging or retirement",
-          "rejects changed selector before any retirement"
+          "test_important_flow_without_a_chart_is_refused",
+          "test_removing_an_owner_requires_retiring_or_rebinding_its_implementation"
         ]
       }
     },
@@ -878,101 +494,16 @@
         "model": ".agents/skills/morning-scheduling/MorningScheduling.tla",
         "config": ".agents/skills/morning-scheduling/normal.cfg",
         "chart": ".agents/skills/morning-scheduling/chart.mmd",
-        "controls": [
-          ".agents/skills/morning-scheduling/ignore-capacity.cfg",
-          ".agents/skills/morning-scheduling/report-early.cfg"
-        ],
+        "controls": [".agents/skills/morning-scheduling/skip-clock.cfg"],
         "control_expectations": {
-          ".agents/skills/morning-scheduling/ignore-capacity.cfg": "WithinCapacity",
-          ".agents/skills/morning-scheduling/report-early.cfg": "ReportAfterAllModules"
+          ".agents/skills/morning-scheduling/skip-clock.cfg": "DueWorkSurvivesReuse"
         }
       },
       "protected_runtime": {
         "test/routine/run-morning-routine.test.ts": [
-          "runs the prelude, then a session per cohort module in sequence, then reports",
-          "limits active modules while retaining report order across out-of-order failure and completion",
-          "keeps repeated Module identities serial even when the config permits overlap",
-          "cannot call incomplete or failed maintenance quiet"
-        ]
-      }
-    },
-    "native-artifact-plan": {
-      "journey": ".agents/skills/verify/features/native-artifact-plan.md",
-      "behavior": [
-        "node",
-        "--test",
-        "dist/test/migration/native-artifact-plan-cli.test.js"
-      ],
-      "formal": {
-        "skill": ".agents/skills/native-artifact-plan/SKILL.md",
-        "bindings": ".agents/skills/native-artifact-plan/coverage.json",
-        "model": ".agents/skills/native-artifact-plan/ArtifactPlan.tla",
-        "config": ".agents/skills/native-artifact-plan/normal.cfg",
-        "chart": ".agents/skills/native-artifact-plan/chart.mmd",
-        "controls": [
-          ".agents/skills/native-artifact-plan/ignore-source.cfg",
-          ".agents/skills/native-artifact-plan/ignore-destination.cfg",
-          ".agents/skills/native-artifact-plan/ignore-members.cfg",
-          ".agents/skills/native-artifact-plan/ignore-naming.cfg",
-          ".agents/skills/native-artifact-plan/ignore-retention.cfg",
-          ".agents/skills/native-artifact-plan/route-control-to-module.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/native-artifact-plan/ignore-source.cfg": "BindsSource",
-          ".agents/skills/native-artifact-plan/ignore-destination.cfg": "BindsDestination",
-          ".agents/skills/native-artifact-plan/ignore-members.cfg": "CoversMembers",
-          ".agents/skills/native-artifact-plan/ignore-naming.cfg": "ResolvesNames",
-          ".agents/skills/native-artifact-plan/ignore-retention.cfg": "CoversRetention",
-          ".agents/skills/native-artifact-plan/route-control-to-module.cfg": "ArchivesControls"
-        }
-      },
-      "protected_runtime": {
-        "test/migration/native-artifact-plan-cli.test.ts": [
-          "plans mixed artifact, retained file and reserved-control dispositions",
-          "compiles exact native observations and leaves both synthetic roots unchanged",
-          "archives explicit Finder metadata while preserving its bound membership and evidence"
-        ],
-        "test/migration/historical-controller-projection-cli.test.ts": [
-          "projects complete detached archive inputs through the guarded migration CLI",
-          "refuses equivalent archived authorities and expanded Profile output"
-        ],
-        "test/migration/historical-preferences-projection-cli.test.ts": [
-          "projects the exact historical shared Preferences pin and refuses stale or local inputs"
-        ]
-      }
-    },
-    "native-inventory": {
-      "journey": ".agents/skills/verify/features/native-inventory.md",
-      "behavior": [
-        "node",
-        "--test",
-        "dist/test/migration/native-inventory.test.js",
-        "dist/test/migration/native-inventory-cli.test.js"
-      ],
-      "formal": {
-        "skill": ".agents/skills/native-inventory/SKILL.md",
-        "bindings": ".agents/skills/native-inventory/coverage.json",
-        "model": ".agents/skills/native-inventory/InventoryAdmission.tla",
-        "config": ".agents/skills/native-inventory/normal.cfg",
-        "chart": ".agents/skills/native-inventory/chart.mmd",
-        "controls": [".agents/skills/native-inventory/accept-changed.cfg"],
-        "control_expectations": {
-          ".agents/skills/native-inventory/accept-changed.cfg": "FingerprintRequiresEqualCompleteWalks"
-        }
-      },
-      "protected_runtime": {
-        "test/migration/native-inventory.test.ts": [
-          "portable boundary refuses invalid membership, metadata payloads and changed sources",
-          "portable schema and aggregation preserve raw non-UTF8 paths and ns integers exactly",
-          "portable missing metadata, data, dataless and unknown kinds remain incomplete"
-        ]
-      },
-      "host_runtime": {
-        "test/migration/native-inventory-cli.test.ts": [
-          "native CLI includes all raw membership, bytes, link targets, ACL, xattrs and hardlinks without following links",
-          "native CLI refuses changed source instead of returning a stale complete fingerprint",
-          "native CLI refuses changed membership observed between scanner passes",
-          "native CLI refuses source root aliases and external hardlink aliases"
+          "the clock advances without reopening controls, and a changed register is retried after failure",
+          "active Research remains visible with no active Module, including after a CLI rebuild",
+          "an interrupted index update rolls back and concurrent writers cannot both publish"
         ]
       }
     },
@@ -1229,12 +760,13 @@
         }
       },
       "protected_runtime": {
-        "scripts/repository-runtime-controls.test.mjs": [
-          "runs the guarded seed filesystem, Curation and provider schedules"
-        ],
         "test/cli/seed-cli.test.ts": [
           "stages, audits, and publishes a conformant module only with --apply [MF-DOCS-001] [MF-AGENTS-003]",
-          "refuses an incompatible existing target without changing its content [MF-SEED-002]"
+          "refuses an incompatible existing target without changing its content [MF-SEED-002]",
+          "reports an interrupted JSON seed deterministically through the compiled CLI before resume"
+        ],
+        "test/cli/journal-ownership-cli.test.ts": [
+          "module CLI owns continuation through publication and refuses a competing resume without effects"
         ]
       }
     },
@@ -1299,44 +831,8 @@
       "protected_runtime": {
         "test/textbooks/shelf-preservation-process.test.ts": [
           "contends across cold canonical aliases and retry preserves both entries and Owner nodes",
-          "negative control proves ordinary book rename clobbers the arrival and falsely reports success",
+          "retains a late atomic Owner edit and reports published-unconfirmed",
           "negative control proves ordinary index replacement destroys a late edit and leaves no captured original"
-        ]
-      }
-    },
-    "weekly-publication-recovery": {
-      "journey": ".agents/skills/verify/features/maintenance.md",
-      "behavior": [
-        "bin/academic-os",
-        "capabilities",
-        "verify",
-        "--workflow",
-        "maintenance",
-        "--json"
-      ],
-      "formal": {
-        "skill": ".agents/skills/weekly-publication-recovery/SKILL.md",
-        "bindings": ".agents/skills/weekly-publication-recovery/coverage.json",
-        "model": ".agents/skills/weekly-publication-recovery/WeeklyPublicationRecovery.tla",
-        "config": ".agents/skills/weekly-publication-recovery/normal.cfg",
-        "chart": ".agents/skills/weekly-publication-recovery/chart.mmd",
-        "controls": [
-          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg",
-          ".agents/skills/weekly-publication-recovery/skip-direct-readback.cfg"
-        ],
-        "control_expectations": {
-          ".agents/skills/weekly-publication-recovery/retry-unknown.cfg": "OneSendPerIntent",
-          ".agents/skills/weekly-publication-recovery/skip-direct-readback.cfg": "ReceiptRequiresExactReadback"
-        }
-      },
-      "protected_runtime": {
-        "test/routine/weekly-publication-subprocess.test.ts": [
-          "response lost after commit reuses exact trusted comment and unknown late commit stays fenced until found",
-          "provider spoof and pagination failures cannot trigger adoption or mutation",
-          "exact weekly comment enumeration cannot settle an unavailable or edited direct readback"
-        ],
-        "test/routine/weekly-publication-admission.test.ts": [
-          "insufficient replay evidence capacity retains the unknown intent without another POST"
         ]
       }
     },
@@ -1368,5 +864,9 @@
   "template_baseline": {
     "seed": "public",
     "tree": "48eed5ae9d9356af362f65fa46bd9d99dd890f3a"
+  },
+  "user_choice": {
+    "owner": "jerome-queck",
+    "reference": "docs/engineering.md#verification-profile"
   }
 }

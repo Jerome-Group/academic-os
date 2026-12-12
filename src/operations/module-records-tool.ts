@@ -1,16 +1,16 @@
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import { loadLocalConfig } from "../config/index.js";
 import { resolveTarget } from "../mounted/index.js";
-import { readMountedRecordReport } from "../mounted/read-mounted-record-selection.js";
+import { readMountedRecordReport } from "../mounted/module-records.js";
 import { OperationalError } from "../operational-error.js";
 import type { OperationTool } from "./types.js";
 
 export function createModuleRecordsTool(configPath: string): OperationTool {
   return {
     name: "module_read_records",
-    title: "Read selected Module records",
+    title: "Read Module records",
     description:
-      "Observe the record authority of a configured Module. Returns selected record digests and Source Map unit order when the JSON record selector is present.",
+      "Validate the four JSON records of one configured Module. Return their paths, digests and Source Map unit order.",
     fields: [
       {
         name: "semester",

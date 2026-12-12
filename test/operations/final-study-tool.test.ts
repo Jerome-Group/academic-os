@@ -10,13 +10,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { parse } from "yaml";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
 import {
   createConfiguredOperationsTools,
   OPERATIONS_SERVER_INFO,
 } from "../../src/operations/run-operations-server.js";
+
+import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 
 test("configured final study preserves a legacy attempt and reconciles renamed and recreated reviews", async (t) => {
   const root = await realpath(
@@ -36,6 +37,7 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   const grading = join(records, "0001-full-attempt.md");
   await mkdir(stateRoot, { mode: 0o700 });
   await mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true });
+  await writeTaskModuleDefinition(moduleRoot, "XX1234");
   await mkdir(join(moduleRoot, finals), { recursive: true });
   await mkdir(records, { recursive: true });
   await writeFile(grading, "Legacy attempt and feedback: 64/100.\n");
@@ -44,23 +46,24 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   await writeFile(join(moduleRoot, later), "Synthetic later questions");
   await writeFile(
     register,
-    [
-      "list_id: module-list",
-      "tasks:",
-      "  - task_id: legacy",
-      "    title: XX1234 21/22 Final",
-      "    status: open",
-      "    notes: Prior grading notes.",
-      "  - task_id: same-id",
-      "    title: XX1234 21/22 Final",
-      "    status: open",
-      "    provenance:",
-      "      source: Prior session plan",
-      "  - task_id: removed-id",
-      "    title: XX1234 23/24 Final",
-      "    status: open",
-      "",
-    ].join("\n"),
+    JSON.stringify({
+      list_id: "module-list",
+      tasks: [
+        {
+          task_id: "legacy",
+          title: "XX1234 21/22 Final",
+          status: "open",
+          notes: "Prior grading notes.",
+        },
+        {
+          task_id: "same-id",
+          title: "XX1234 21/22 Final",
+          status: "open",
+          provenance: { source: "Prior session plan" },
+        },
+        { task_id: "removed-id", title: "XX1234 23/24 Final", status: "open" },
+      ],
+    }),
   );
   const config = join(root, "config.json");
   await writeFile(
@@ -159,7 +162,7 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
         body,
       ]);
   };
-  const status = async () => parse(await readFile(register, "utf8")).tasks;
+  const status = async () => JSON.parse(await readFile(register, "utf8")).tasks;
   const recordReview = async (number: string, taskId: string, file: string) => {
     await writeFile(
       join(records, `${number}-final-review.md`),

@@ -2,13 +2,37 @@
   "schemaVersion": 1,
   "base": "6171c328a644d008fca653efcd7f62969a1c9c1a",
   "files": {
-    "src/commands/calendar-promote-command.ts": {
-      "gitBlob": "1c43845c1441112f93b9a5898a85374d069f75e3",
-      "sha256": "c159d24771b14036332f60a8ea2342d0d5e32e53f562474acd79f2f99b015e58"
+    ".agents/skills/calendar-promotion/MissingJournal.cfg": {
+      "gitBlob": "ca778a10723627e08e8a5bf5ff82cb993fbf4f66",
+      "sha256": "b6ffb04710b7c36c09495d8c685e98dee0addd478a2e5fb7d255049a44d7fcc4"
     },
-    "src/calendar/promote-calendar-proposal.ts": {
-      "gitBlob": "35d78b735897b89588e8e2f1a4d9f31b187732d4",
-      "sha256": "5ba602d7fb19ed87437439cf9b00e7c6cd65f1798a741b44bdf739d1d32b2f2d"
+    ".agents/skills/calendar-promotion/MissingMirror.cfg": {
+      "gitBlob": "246ae601be8ebe44407364278178b3ee1ea5d26c",
+      "sha256": "92c13886fd36ba86436d0d232b0504dc10a046e18a276055f9d55559947d0fc4"
+    },
+    ".agents/skills/calendar-promotion/MissingTombstone.cfg": {
+      "gitBlob": "32cc1e2ee7ac5ee1e302c1dd64451ae3156d8e7f",
+      "sha256": "c15b0bdc0836fcadb9f23b97b41fcd8e6fb4bbe66899615a2a6e9b1ccee8fe5c"
+    },
+    ".agents/skills/calendar-promotion/Promotion.cfg": {
+      "gitBlob": "d43c7e23f8433cc2e33f586829bf1c6cf222471a",
+      "sha256": "a5d4ae163c4430f0ed2527cb8bb84fcaa2c2492b9a2f2ca1307275f66564b072"
+    },
+    ".agents/skills/calendar-promotion/Promotion.tla": {
+      "gitBlob": "51fbc66aa71dd81a0f87d7ab597230c273a15ec5",
+      "sha256": "d2878b5b32f70ae652b0fd51932a9ca89e638acabf4134f54fdc0396e1276b23"
+    },
+    ".agents/skills/calendar-promotion/chart.mmd": {
+      "gitBlob": "9f6742fded2f444e01e6d6523ca1d29bb2040d90",
+      "sha256": "664f29882cb1d784c9ef91ebe3516b81a292b6ba6ca560cd8baadc2eed2dc058"
+    },
+    ".agents/skills/calendar-promotion/view.mjs": {
+      "gitBlob": "468e08885f0985be9236ab0495db50eba88cccd8",
+      "sha256": "73930a92a9c8ea41059080df5290260562287c9c012c4e9c9b20ad6a3b8d5313"
+    },
+    "scripts/repository-runtime-controls.test.mjs": {
+      "gitBlob": "67a5bea507f03abf2f27e598ee8e6464c9a5d3e4",
+      "sha256": "54628f4d2a0fdc73e005b8f32593f3f790f06fd0925594bce00acc4d82baad4c"
     },
     "src/calendar/calendar-occupancy.ts": {
       "gitBlob": "9d38c7e694493b99ccae1e1345515bad2bc9db8d",
@@ -18,65 +42,41 @@
       "gitBlob": "4f0c2f9eea069912543c7db457d59582c81f1201",
       "sha256": "2f3564f3a8748358c3e5368e1650b90e87c4cc5656290a00cef4c923419fd6a1"
     },
+    "src/calendar/google-calendar-client.ts": {
+      "gitBlob": "1618f4998af9e75e69f47efc4262a7daa4d4e96e",
+      "sha256": "75d02015775f229419b9e1f4aa1feb877521088c9e76c2fd9c553b285ec40d6e"
+    },
+    "src/calendar/promote-calendar-proposal.ts": {
+      "gitBlob": "35d78b735897b89588e8e2f1a4d9f31b187732d4",
+      "sha256": "5ba602d7fb19ed87437439cf9b00e7c6cd65f1798a741b44bdf739d1d32b2f2d"
+    },
+    "src/commands/calendar-promote-command.ts": {
+      "gitBlob": "1c43845c1441112f93b9a5898a85374d069f75e3",
+      "sha256": "c159d24771b14036332f60a8ea2342d0d5e32e53f562474acd79f2f99b015e58"
+    },
+    "src/google-user-requester.ts": {
+      "gitBlob": "f60069e0da11492e28ccd37b2a5c68d2f239a923",
+      "sha256": "b08cd9c9b59c3867106ecd72c7dea6d3163b958eaaf0a65c9cfdb538f29114fe"
+    },
+    "src/provider-page-token.ts": {
+      "gitBlob": "68dec9d42eae37d2df14fa6f3d02767d42122b53",
+      "sha256": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49"
+    },
     "test/cli/calendar-promote-cli.test.ts": {
       "gitBlob": "b111cceb6be572b23ab39de2a68ec4c2540ba8e0",
       "sha256": "d1229c28602f65c23b6c0b65f5920ba013b95294d0e674d6ce1bf29662ca589a"
-    },
-    "test/support/run-cli.ts": {
-      "gitBlob": "859f8c2bb7c7301ad4eb3aad0494ed1bb96a140a",
-      "sha256": "a08e23a808956759f4881002cc64d7edc451fac101cd7c283ba2b5d8fbe261e9"
     },
     "test/support/fake-calendar-preload.ts": {
       "gitBlob": "034ca9299cf82d9059dc06afa290b6c9a984d4e4",
       "sha256": "92d76f6539b8f7b88d52c5a54b3d0c7c31d152669fe810ddf54aff759063f2e9"
     },
-    ".agents/skills/calendar-promotion/MissingJournal.cfg": {
-      "sha256": "b6ffb04710b7c36c09495d8c685e98dee0addd478a2e5fb7d255049a44d7fcc4",
-      "gitBlob": "ca778a10723627e08e8a5bf5ff82cb993fbf4f66"
-    },
-    ".agents/skills/calendar-promotion/MissingMirror.cfg": {
-      "sha256": "92c13886fd36ba86436d0d232b0504dc10a046e18a276055f9d55559947d0fc4",
-      "gitBlob": "246ae601be8ebe44407364278178b3ee1ea5d26c"
-    },
-    ".agents/skills/calendar-promotion/MissingTombstone.cfg": {
-      "sha256": "c15b0bdc0836fcadb9f23b97b41fcd8e6fb4bbe66899615a2a6e9b1ccee8fe5c",
-      "gitBlob": "32cc1e2ee7ac5ee1e302c1dd64451ae3156d8e7f"
-    },
-    ".agents/skills/calendar-promotion/Promotion.cfg": {
-      "sha256": "a5d4ae163c4430f0ed2527cb8bb84fcaa2c2492b9a2f2ca1307275f66564b072",
-      "gitBlob": "d43c7e23f8433cc2e33f586829bf1c6cf222471a"
-    },
-    ".agents/skills/calendar-promotion/Promotion.tla": {
-      "sha256": "d2878b5b32f70ae652b0fd51932a9ca89e638acabf4134f54fdc0396e1276b23",
-      "gitBlob": "51fbc66aa71dd81a0f87d7ab597230c273a15ec5"
-    },
-    ".agents/skills/calendar-promotion/chart.mmd": {
-      "sha256": "664f29882cb1d784c9ef91ebe3516b81a292b6ba6ca560cd8baadc2eed2dc058",
-      "gitBlob": "9f6742fded2f444e01e6d6523ca1d29bb2040d90"
-    },
-    ".agents/skills/calendar-promotion/view.mjs": {
-      "sha256": "73930a92a9c8ea41059080df5290260562287c9c012c4e9c9b20ad6a3b8d5313",
-      "gitBlob": "468e08885f0985be9236ab0495db50eba88cccd8"
-    },
-    "scripts/repository-runtime-controls.test.mjs": {
-      "sha256": "7a9e3abc65d3a6d52b4c7defbfab7564a014311ae07d5edb7121b3d971646732",
-      "gitBlob": "0afa3accbcf5787dd8a7d5e76cfb09a01134c0b3"
-    },
-    "src/google-user-requester.ts": {
-      "sha256": "b08cd9c9b59c3867106ecd72c7dea6d3163b958eaaf0a65c9cfdb538f29114fe",
-      "gitBlob": "f60069e0da11492e28ccd37b2a5c68d2f239a923"
+    "test/support/run-cli.ts": {
+      "gitBlob": "859f8c2bb7c7301ad4eb3aad0494ed1bb96a140a",
+      "sha256": "a08e23a808956759f4881002cc64d7edc451fac101cd7c283ba2b5d8fbe261e9"
     },
     "test/tasks/google-user-credentials.test.ts": {
-      "sha256": "1374a2f7c021be14420362ee35b41d328ff527c0e8e0e5acf5bc9d40fbf2bed6",
-      "gitBlob": "cd1fb06893579f1280d736e33c4272a1c57b0f0d"
-    },
-    "src/calendar/google-calendar-client.ts": {
-      "sha256": "75d02015775f229419b9e1f4aa1feb877521088c9e76c2fd9c553b285ec40d6e",
-      "gitBlob": "1618f4998af9e75e69f47efc4262a7daa4d4e96e"
-    },
-    "src/provider-page-token.ts": {
-      "sha256": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49",
-      "gitBlob": "68dec9d42eae37d2df14fa6f3d02767d42122b53"
+      "gitBlob": "cd1fb06893579f1280d736e33c4272a1c57b0f0d",
+      "sha256": "1374a2f7c021be14420362ee35b41d328ff527c0e8e0e5acf5bc9d40fbf2bed6"
     }
   }
 }

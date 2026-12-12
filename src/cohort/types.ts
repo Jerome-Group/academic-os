@@ -1,6 +1,5 @@
 import type { ConfiguredModule } from "../config/index.js";
 import type {
-  CanonicalStructuralAuditReport,
   JsonAuditReport,
   ResearchProjectAuditReport,
 } from "../report/index.js";
@@ -27,12 +26,9 @@ export interface CohortAuditReport {
     | "conformant"
     | "deviation"
     | "requires-decision"
-    | "partial"
     | "operational-failure";
   selection: CohortSelection;
-  modules: Array<
-    JsonAuditReport | CanonicalStructuralAuditReport | ModuleOperationalFailure
-  >;
+  modules: Array<JsonAuditReport | ModuleOperationalFailure>;
   researchSelection?: ResearchProjectSelection;
   researchProjects?: Array<
     ResearchProjectAuditReport | ResearchProjectOperationalFailure

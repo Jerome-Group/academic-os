@@ -26,8 +26,7 @@ it("keeps independent source enumeration, preservation and frozen review gates e
     procedure,
     /every full page and enlarged images of every column/u,
   );
-  assert.match(procedure, /failure inspected/u);
-  assert.match(procedure, /Restore original bytes/u);
+  assert.match(procedure, /repeat review against the new digest/u);
 });
 
 it("keeps transformed generation under one authority and current build evidence", async () => {

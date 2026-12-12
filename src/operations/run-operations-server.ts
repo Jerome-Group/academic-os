@@ -1,16 +1,11 @@
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCohortTasksConfig } from "../commands/load-cohort-tasks-config.js";
-import { createPublicationTools } from "../controls-publication/tools.js";
-import { createModuleActivityTools } from "../module-activity/actions.js";
-import { configuredModuleVerificationTools } from "../module-verification/compile-tool.js";
 import { applyConfiguredTaskPlan } from "../tasks/configured-task-executor.js";
 import { createConfiguredCompletionPlanning } from "./configured-completion-planning.js";
 import { configuredTaskTools } from "./configured-task-tools.js";
 import { createMcpDispatcher } from "./dispatch-mcp-message.js";
 import { createModuleCompletionTools } from "./module-completion-tools.js";
 import { createModuleRecordsTool } from "./module-records-tool.js";
-import { createNamingTools } from "./naming-tools.js";
 import {
   OPERATIONS_PORT,
   type OperationsServerHandle,
@@ -73,26 +68,10 @@ export async function createConfiguredOperationsTools(
     throw new Error("Official module register tool unavailable.");
   const { config } = await loadCohortTasksConfig(configPath);
   const completion = createConfiguredCompletionPlanning(config, readRegister);
-  const publicationContext = {
-    exclusionPaths: [
-      config.driveMount,
-      ...Object.values(config.semesters).map((semester) =>
-        join(config.driveMount, semester.root),
-      ),
-      ...("research" in config && config.research
-        ? [join(config.driveMount, config.research.root)]
-        : []),
-      ...(config.textbooks ? [config.textbooks.shelfRoot] : []),
-    ],
-  };
   return [
     ...guarded,
     ...createModuleCompletionTools(completion?.port),
     createModuleRecordsTool(configPath),
-    ...createNamingTools(),
-    ...createModuleActivityTools(publicationContext),
-    ...configuredModuleVerificationTools(),
-    ...createPublicationTools(publicationContext),
   ];
 }
 

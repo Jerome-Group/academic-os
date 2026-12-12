@@ -89,16 +89,9 @@ targets were resolved; 1 means attention is needed; 2 means invalid or unreadabl
 including an empty active Module cohort. Human and JSON reports describe the same observation.
 The command authenticates nowhere and writes nothing.
 
-The morning routine uses this same assessment with a 24-hour freshness window. A non-current
-root raises attention independently of the LLM result and defers withdrawal decisions; other
-maintenance continues. This window detects old evidence, not whether a particular scheduled
-invocation ran. The standalone command retains its 36-hour default.
-An intentionally empty, fully resolved morning cohort has no import work and remains current.
-
 A receipt records the result the importer observed. It proves neither exhaustive upstream
 visibility nor the current bytes of every file. A complete receipt is not permission to withdraw
-sources, overwrite curated work or skip the module's full curation walk. The existing contract and precedent still govern those
-decisions. Reports may be stale immediately after observation, especially across Drive sync.
+sources, overwrite curated work or mark an assignment complete. Reports may be stale immediately after observation, especially across Drive sync.
 
 ## Rollout
 

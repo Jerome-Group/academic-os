@@ -1,5 +1,4 @@
 import {
-  supportedContractVersion,
   type AuditResult,
   type Finding,
   type InventoryProvenance,
@@ -10,15 +9,10 @@ import type {
   ResolvedTarget,
 } from "../mounted/index.js";
 import type { ObservationComparison } from "../observation/index.js";
-import { auditCanonicalStructure } from "../conformance/audit-canonical-structure.js";
-import type { Inventory } from "../conformance/types.js";
-import type { ModuleContract } from "../conformance/module-contract.js";
-import type { ControlRead } from "../controls/types.js";
 
 export interface JsonAuditReport {
-  selectedControls?: AuditResult["selectedControls"];
   schemaVersion: 1;
-  mode: "monitoring" | "target" | "migration";
+  mode: "monitoring" | "target";
   module: {
     code: string;
     semester: string;
@@ -34,52 +28,6 @@ export interface JsonAuditReport {
     contractVersion: number | "unavailable";
     reportProvenance: RecordedAuditObservation["observation"]["reportProvenance"];
   };
-  lifecycle: {
-    contractRelationship:
-      | "same-contract"
-      | "same-contract-deviation"
-      | "same-contract-drift"
-      | "historical-contract-gap"
-      | "contract-version-unavailable"
-      | "contract-version-upgrade";
-  };
-}
-
-export type CanonicalStructuralAuditReport = NonNullable<
-  ReturnType<typeof createCanonicalStructuralAuditReport>
->;
-
-export function createCanonicalStructuralAuditReport(
-  target: ResolvedTarget,
-  read: ControlRead,
-  inventory: Inventory,
-  contract: ModuleContract,
-  mode: JsonAuditReport["mode"],
-) {
-  const result = auditCanonicalStructure(read, inventory, contract);
-  if (!result) return undefined;
-  return {
-    schemaVersion: 1 as const,
-    mode,
-    module: { code: target.module, semester: target.semester },
-    ...result,
-  };
-}
-
-export function renderHumanCanonicalStructuralAuditReport(
-  report: CanonicalStructuralAuditReport,
-): string {
-  return [
-    `Audit ${report.module.code} (${report.module.semester})`,
-    `Mode: ${report.mode}`,
-    `Outcome: ${report.outcome}; canonical structure: ${report.structuralOutcome}`,
-    `Selected generation: ${report.controlShape.head.generation.id}; inventory: ${report.inventoryProvenance.source}.`,
-    `Coverage: ${report.evaluatedRules.join(", ")}. Unavailable: ${report.unavailable.join(", ")}.`,
-    ...report.findings.flatMap((finding) => [
-      `[${finding.status}] ${finding.ruleId} ${finding.path}`,
-      ...findingDetailLines(finding),
-    ]),
-  ].join("\n");
 }
 
 export function createJsonAuditReport(
@@ -97,9 +45,6 @@ export function createJsonAuditReport(
     },
     outcome: result.outcome,
     findings: result.findings,
-    ...(result.selectedControls === undefined
-      ? {}
-      : { selectedControls: result.selectedControls }),
     comparison: recorded.comparison,
     historyDiagnostics: recorded.historyDiagnostics,
     inventoryProvenance:
@@ -109,9 +54,6 @@ export function createJsonAuditReport(
       ruleSetVersion: recorded.observation.ruleSetVersion,
       contractVersion: recorded.observation.contractVersion,
       reportProvenance: recorded.observation.reportProvenance,
-    },
-    lifecycle: {
-      contractRelationship: contractRelationship(result, recorded, mode),
     },
   };
 }
@@ -136,11 +78,6 @@ export function renderHumanJsonAuditReport(report: JsonAuditReport): string {
     `Audit ${report.module.code} (${report.module.semester})`,
     `Mode: ${report.mode}`,
     `Outcome: ${report.outcome}`,
-    ...(report.selectedControls === undefined
-      ? []
-      : [
-          `Selected authority: ${report.selectedControls.selectorPath}; SHA256 ${report.selectedControls.selectorSha256}.`,
-        ]),
     `Inventory: ${report.inventoryProvenance.source} (${report.inventoryProvenance.completeness})`,
     `Inventory target: ${report.inventoryProvenance.target}`,
     `Excluded trashed items: ${report.inventoryProvenance.excludedTrashedItems}`,
@@ -148,7 +85,6 @@ export function renderHumanJsonAuditReport(report: JsonAuditReport): string {
       ({ kind, severity, evidence }) =>
         `Inventory [${severity}] ${kind}: ${evidence}`,
     ),
-    `Contract relationship: ${report.lifecycle.contractRelationship}`,
     `Comparison: ${report.comparison.basis}`,
     `New findings: ${report.comparison.new.length}`,
     `Unchanged findings: ${report.comparison.unchanged.length}`,
@@ -170,36 +106,6 @@ function syntheticProvenance(target: ResolvedTarget): InventoryProvenance {
     diagnostics: [],
     excludedTrashedItems: 0,
   };
-}
-
-function contractRelationship(
-  result: AuditResult,
-  recorded: RecordedAuditObservation,
-  mode: JsonAuditReport["mode"],
-): JsonAuditReport["lifecycle"]["contractRelationship"] {
-  const contractVersion = recorded.observation.contractVersion;
-  if (mode === "migration" && contractVersion === "unavailable") {
-    return "historical-contract-gap";
-  }
-  if (contractVersion === "unavailable") {
-    return "contract-version-unavailable";
-  }
-  if (contractVersion !== supportedContractVersion) {
-    return "contract-version-upgrade";
-  }
-  const comparison = recorded.comparison;
-  if (
-    comparison.basis === "compatible-observation" &&
-    (comparison.new.length > 0 || comparison.resolved.length > 0)
-  ) {
-    return "same-contract-drift";
-  }
-  if (mode === "migration" && result.outcome !== "conformant") {
-    return "historical-contract-gap";
-  }
-  return result.outcome === "conformant"
-    ? "same-contract"
-    : "same-contract-deviation";
 }
 
 function contractChangeLines(comparison: ObservationComparison): string[] {

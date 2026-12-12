@@ -1,6 +1,6 @@
 import { taskProvenanceKeys, taskStatuses } from "../contract/task-register.js";
 import { isDoDate } from "../tasks/do-date.js";
-import { readControlDocument } from "./control-document.js";
+import { readModuleRecord } from "./control-document.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";
@@ -19,7 +19,7 @@ export function validateTaskRegister(
       `No readable control exists at ${registerPath}.`,
     ]);
   }
-  const parsed = readControlDocument(source);
+  const parsed = readModuleRecord(source);
   if ("problems" in parsed) {
     return failedControl("MF-TASKS-001", registerPath, parsed.problems);
   }

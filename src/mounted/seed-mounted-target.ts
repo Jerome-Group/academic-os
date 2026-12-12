@@ -55,7 +55,6 @@ export interface MountedSeedAdapter {
   contractVersion: number | "unavailable";
   stagingPrefix: string;
   planningBlockers?: string[];
-  adapterForPlanDigest?(digest: string): MountedSeedAdapter | undefined;
   inspectTarget(): Promise<string[]>;
   auditProjectedTarget(): Promise<string[]>;
   auditRoot(root: string): Promise<string[]>;
@@ -102,14 +101,6 @@ async function inspectAndSeedTarget(
     throw error;
   }
   const journalRead = await readSeedJournal(journalPath);
-  if (
-    journalRead.journal !== undefined &&
-    journalRead.journal.started.planDigest !== seedPlanDigest(adapter.plan)
-  ) {
-    adapter =
-      adapter.adapterForPlanDigest?.(journalRead.journal.started.planDigest) ??
-      adapter;
-  }
   const planningBlockers = [
     ...adapter.plan.blockers,
     ...(adapter.planningBlockers ?? []),

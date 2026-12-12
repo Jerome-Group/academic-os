@@ -22,18 +22,10 @@ describe("the learn skill", () => {
       skill,
       /\/usr\/bin\/osascript -l JavaScript "<learn-skill-directory>\/scripts\/read-source-map\.js" "<module-root>"/u,
     );
-    assert.match(skill, /When the Owner supplies an absolute folder path/u);
-    assert.match(
-      skill,
-      /every required file in step 2 are materialized and readable/u,
-    );
-    assert.match(
-      skill,
-      /never create them or silently choose a different folder/u,
-    );
-    assert.match(skill, /Otherwise use the module-code search below/u);
-    assert.match(skill, /A folder path must be absolute/u);
-    assert.match(skill, /For either branch, say the resolved folder once/u);
+    assert.match(skill, /For an absolute path, resolve that exact directory/u);
+    assert.match(skill, /Ask when a path is relative/u);
+    assert.match(skill, /State the resolved\s+folder/u);
+    assert.match(skill, /Stop on absence or an unresolved placeholder/u);
   });
 
   it("reads no configuration of the system that seeded the folders", async () => {
@@ -47,7 +39,7 @@ describe("the learn skill", () => {
     ]);
     assert.match(
       router.replace(/\s+/gu, " "),
-      /`00 Module Admin\/01 Module Records\.json`, [^.]*`\/learn`[^.]*Source Map reader for Teaching/u,
+      /For Teaching, use the installed `\/learn` reader for `00 Module Admin\/40 Source Map\.json`/u,
     );
     assert.match(
       procedure,

@@ -17,12 +17,26 @@ export async function reportCohort(
   await mkdir(stateRoot);
   const contents = [
     [
-      "00 Module Admin/10 Module Definition.yaml",
+      "00 Module Admin/10 Module Definition.json",
       validModuleControls().definition ?? "",
     ],
     [
-      "00 Module Admin/40 Source Map.yaml",
-      "units:\n  first:\n    topics: [Synthetic]\n    lectures: [10 Learning Materials/10 Lecture Materials/synthetic.pdf]\n    textbook: []\n    tutorials: []\n",
+      "00 Module Admin/40 Source Map.json",
+      JSON.stringify({
+        units: [
+          {
+            unit: "first",
+            source: {
+              topics: ["Synthetic"],
+              lectures: [
+                "10 Learning Materials/10 Lecture Materials/synthetic.pdf",
+              ],
+              textbook: [],
+              tutorials: [],
+            },
+          },
+        ],
+      }),
     ],
     ["10 Learning Materials/10 Lecture Materials/synthetic.pdf", "synthetic"],
     [

@@ -1,18 +1,24 @@
 ---
-title: "Morning Module session scheduling"
+title: "Daily records and due work"
 ---
 stateDiagram-v2
-  s0: Shared prelude
-  s1: Ready for Module work
-  s2: 1 Module sessions active
-  s3: 2 Module sessions active
-  s4: Every Module finished
-  s5: Report published
+  s0: Check record fingerprints
+  s1: Validate current files
+  s2: Reuse recent records
+  s3: Missing or invalid records
+  s4: Valid records
+  s5: Check open work against today's date
+  s6: Report a gap
+  s7: Report due work
   [*] --> s0
-  s0 --> s1: finish the prelude
-  s1 --> s2: start the next configured Module
-  s2 --> s1: record a Module outcome
-  s2 --> s3: start the next configured Module
-  s3 --> s2: record a Module outcome
-  s2 --> s4: record a Module outcome
-  s4 --> s5: publish the cohort report
+  s0 --> s1: new, changed or expired
+  s0 --> s2: unchanged
+  s1 --> s3: cannot verify
+  s1 --> s4: read succeeds
+  s2 --> s5: evaluate the current date
+  s3 --> s6: write the private report
+  s4 --> s5: evaluate the current date
+  s5 --> s0: retry after interruption
+  s5 --> s7: write the private report
+  s6 --> s0: start another morning
+  s7 --> s0: start another morning

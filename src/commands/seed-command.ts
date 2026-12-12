@@ -161,10 +161,6 @@ async function runModuleSeed(
     parsed.apply ? "apply" : "preview",
     {
       resume: parsed.resume,
-      legacyPlan: createModuleSeedPlan({
-        ...input,
-        recordFormat: "legacy-yaml",
-      }),
     },
   );
 }

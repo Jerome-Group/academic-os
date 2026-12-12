@@ -1,35 +1,23 @@
 # Teaching Procedure
 
-For the Source Map in a `/learn` session, use the copied skill's reader. For other reads
-with `00 Module Admin/01 Module Records.json`, use the exact selected records through
-`migration read-records --root <module-root> --json`. For Definition, ordered Source Map
-or Textbook changes, prepare a canonical JSON record envelope in
-private scratch. Use `module records preview` then `module records apply` with the same
-`--config`, `--semester`, `--module`, `--role`, `--candidate`,
-`--expected-selector-sha256` and `--candidate-sha256`. Proceed only for an Owner-authorized
-content change. Preserve other roles; Textbook append keeps every existing extraction in
-order. Keep retained YAML and immutable history. Task records use the provider-aware Task
-writer. With valid legacy authority, follow the YAML steps below.
+Work one MODULE_CODE target in `70 Learning/` from its exact sources.
 
-How MODULE_CODE is worked through in `70 Learning/`. A session selects one activity target, works
-from its exact sources, leaves durable artifacts, and records only what happened.
-
-Read the Source Map through the authority route above and read
-`70 Learning/templates/preferences.md` before every session. If
-`70 Learning/preferences.local.md` exists, read it afterwards; it may refine the shared preferences
-for this module. `docs/00 Structure and Naming.md` governs anything that leaves this workspace.
+For the Source Map in a `/learn` session, use the copied skill's reader. It reads
+`00 Module Admin/40 Source Map.json`. Follow its unit order. Read
+`70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
+Use `docs/00 Structure and Naming.md` for work outside Teaching.
 
 ## Activity targets
 
 | Area              | Target                                                  | Pattern  |
 | ----------------- | ------------------------------------------------------- | -------- |
-| `10 Lectures/`    | Source-map unit key                                     | lecture  |
+| `10 Lectures/`    | Source Map unit name                                     | lecture  |
 | `20 Tutorials/`   | tutorial path, tutorial block, or module `exercise_sets` block | tutorial |
 | `20 Tutorials/`   | exact issued assignment                                | tutorial |
-| `30 Revision/`    | exact Source-map topic                                  | lecture  |
+| `30 Revision/`    | exact Source Map topic                                  | lecture  |
 | `40 Past Papers/` | exact paper or paper folder                             | tutorial or Final Review |
 
-A target is the item worked. A unit-level target's `unit` is the Source-map key that governs it.
+A target is the item worked. A unit-level target's `unit` is the governing Source Map unit name.
 A module-level exercise set carries its declared `units` scope; never assign the whole set to one
 handout. It uses the tutorial pattern and its own named folder in `20 Tutorials/`, retaining its
 review identity even when its issued sources live in Finals. Select it with
@@ -149,7 +137,8 @@ Name every file and exact region this session may change before writing:
 - importer material, issued sources, and Owner attempts: read or copy; retain original bytes;
 - generated `.tex`, PDFs, and feedback: create or update only inside the resolved target folder;
 - `GLOSSARY.md`, `RESOURCES.md`, and `REVISIT.md`: append or change the identified entry;
-- Source Map: update the identified unit, target, or source entry while preserving every other key;
+- Source Map: for an authorized edit, change the identified entry in place. Preserve other entries
+  and their order. Validate the JSON controls through the check in `AGENTS.md`;
 - records: append a new numbered record, or append a replacement naming `supersedes`.
 
 Authorization for the requested session persists through these routine reversible steps. Ask only
@@ -237,7 +226,7 @@ Append `NNNN-slug.md` in the area's `records/`, sequential within that area:
 ```yaml
 ---
 date: 2026-08-17
-unit: <Source-map key>
+unit: <Source Map unit name>
 target: <exact activity target>
 sources:
   - file: <module-relative source path>
@@ -267,8 +256,8 @@ exam-important question the Owner accepts; keep the existing no-date, no-order f
 
 Reconcile only work explicitly completed and next actions the Owner accepted through the Tasks
 protocol in `AGENTS.md`. Verify API/register success there; a conflict or uncertain result remains
-unresolved. Date-only Task updates use ordinary API calls. Clock-time placement follows its separate
-authorized native UI delegation and evidence gate. Resolve authoritative assessment dates through
+unresolved. Date-only Task updates use ordinary API calls. Clock-time placement requires authorized
+native UI delegation and evidence of the resulting time. Resolve authoritative assessment dates through
 Calendar preview and promotion. Preserve task IDs, manual changes, dismissals and unrelated fields.
 Never infer mastery, silently reschedule overdue work, or turn an unaccepted suggestion into a task.
 

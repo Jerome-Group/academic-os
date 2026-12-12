@@ -2,15 +2,24 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { parseDocument } from "yaml";
 
-import { readControlDocument } from "../../src/conformance/control-document.js";
 import {
-  validateSourceMap,
-  validateTaskRegister,
-} from "../../src/conformance/index.js";
-import {
-  collidingSourceMaps,
-  identityUnit,
-} from "../fixtures/source-map-identity.js";
+  readControlDocument,
+  readModuleRecord,
+} from "../../src/conformance/control-document.js";
+
+it("reads direct JSON and rejects ambiguous or non-JSON records", () => {
+  assert.deepEqual(readModuleRecord('{"units":[]}'), { value: { units: [] } });
+  for (const source of [
+    "units: []",
+    '{"units":[],"units":[]}',
+    '{"units":[{"source":{"topics":[],"topics":[]}}]}',
+    '{"version":9007199254740992}',
+    '{"version":9.0}',
+    '{"invalid":"\\uD800"}',
+    `{"invalid":"${String.fromCharCode(0xd800)}"}`,
+  ])
+    assert.ok("problems" in readModuleRecord(source), source);
+});
 
 it("refuses distinct scalar identities lost at object conversion in either order", () => {
   for (const [left, right] of [
@@ -50,27 +59,12 @@ it("refuses repeated native identities before Map or Set conversion", () => {
   }
 });
 
-it("refuses alias scalar collisions and nested collisions at public validators", () => {
+it("refuses alias scalar collisions in YAML", () => {
   for (const source of [
     "anchor: &key 1\nmap: { *key : first, '1': second }",
     "map: { &key 1: first, '1': second }",
   ])
     assert.ok("problems" in readControlDocument(source), source);
-  for (const source of [
-    ...collidingSourceMaps,
-    `units: { Unit: { 1: malformed, '1': ignored, topics: [], lectures: [], textbook: [], tutorials: [] } }`,
-    `units: { Unit: { topics: [], lectures: [], textbook: [], tutorials: [{ block: A, exercises: Q1, sources: [{ 1: malformed, '1': ignored, file: source.md, locator: Q1, role: questions }] }] } }`,
-    `units: { 1: malformed, '1': ${identityUnit("second")} }`,
-  ]) {
-    const finding = validateSourceMap(source);
-    assert.equal(finding.status, "fail", source);
-    assert.match(finding.evidence, /YAML mapping keys/u);
-  }
-  const task = validateTaskRegister(
-    "list_id: null\ntasks: [{ 1: invalid, '1': ignored }]\n",
-  );
-  assert.equal(task.status, "fail");
-  assert.match(task.evidence, /YAML mapping keys/u);
 });
 
 it("checks final merge property provenance rather than cardinality or presumed keys", () => {
@@ -190,17 +184,4 @@ it("retains malformed, unresolved, collection-key, circular and alias-limit refu
     `anchor: &a [one]\naliases: [${Array.from({ length: 101 }, () => "*a").join(", ")}]`,
   ])
     assert.ok("problems" in readControlDocument(source), source);
-});
-
-it("refuses native collection values where the Source Map requires a record", () => {
-  for (const source of [
-    "units: !!set {}",
-    "units: !!omap []",
-    "units: !!timestamp 2026-01-01",
-    "units: !!binary SGVsbG8=",
-  ]) {
-    const finding = validateSourceMap(source);
-    assert.equal(finding.status, "fail", source);
-    assert.match(finding.evidence, /requires a units mapping/u);
-  }
 });

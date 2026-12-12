@@ -5,7 +5,6 @@ import { planCohortAudit, type CohortSelection } from "../cohort/index.js";
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
 import { OperationalError } from "../operational-error.js";
 import { observeModuleImportDestinations } from "./observe-module-import-destinations.js";
-import type { selectedControlEvidence } from "./read-selected-control.js";
 
 export interface Problem {
   code: string;
@@ -39,7 +38,6 @@ export type ModuleObservation = { module: ConfiguredModule } & (
   | {
       kind: "observed";
       roots: DeclaredRoot[];
-      selectedControls?: ReturnType<typeof selectedControlEvidence>;
     }
   | { kind: "unobserved"; problems: Problem[] }
 );
@@ -74,9 +72,6 @@ export async function observeImportPreflight(input: {
       modules.push({
         module,
         kind: "observed",
-        ...(observed.selectedControls
-          ? { selectedControls: observed.selectedControls }
-          : {}),
         roots: observed.roots.map(({ destination, physical }) => ({
           destination,
           path: {

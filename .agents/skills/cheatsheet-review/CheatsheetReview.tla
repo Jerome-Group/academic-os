@@ -5,22 +5,21 @@ CONSTANTS SkipGrayscale, AcceptStaleReview
 
 VARIABLES pdf, checked, phase, reviewed
 vars == <<pdf, checked, phase, reviewed>>
-Checks == {"sources", "fit", "driver", "formal", "color", "grayscale"}
+Checks == {"sources", "fit", "build", "color", "grayscale"}
 
 Init == /\ pdf = 1
         /\ checked = {}
         /\ phase = "Draft"
         /\ reviewed = 0
 
-Inspect(check) == /\ phase = "Draft"
+Inspect(check) == /\ phase = "Frozen"
                   /\ check \notin checked
                   /\ checked' = checked \cup {check}
                   /\ UNCHANGED <<pdf, phase, reviewed>>
 
 CheckSources == Inspect("sources")
 CheckFit == Inspect("fit")
-RunDriver == Inspect("driver")
-RunFormal == Inspect("formal")
+CheckBuild == Inspect("build")
 InspectColor == Inspect("color")
 InspectGrayscale == Inspect("grayscale")
 
@@ -32,11 +31,11 @@ Revise == /\ pdf = 1
           /\ UNCHANGED reviewed
 
 Freeze == /\ phase = "Draft"
-          /\ (IF SkipGrayscale THEN Checks \ {"grayscale"} ELSE Checks) \subseteq checked
           /\ phase' = "Frozen"
           /\ UNCHANGED <<pdf, checked, reviewed>>
 
 Accept == /\ phase = "Frozen"
+          /\ (IF SkipGrayscale THEN Checks \ {"grayscale"} ELSE Checks) \subseteq checked
           /\ \E submitted \in 1..pdf:
                /\ AcceptStaleReview \/ submitted = pdf
                /\ reviewed' = submitted
@@ -46,9 +45,9 @@ Accept == /\ phase = "Frozen"
 Done == /\ phase = "Passed"
         /\ UNCHANGED vars
 
-Next == \/ CheckSources \/ CheckFit \/ RunDriver \/ RunFormal
+Next == \/ CheckSources \/ CheckFit \/ CheckBuild
         \/ InspectColor \/ InspectGrayscale \/ Revise \/ Freeze \/ Accept \/ Done
 
-CurrentChecks == phase \in {"Frozen", "Passed"} => checked = Checks
+CurrentChecks == phase = "Passed" => checked = Checks
 ExactReviewedPdf == phase = "Passed" => reviewed = pdf
 ====

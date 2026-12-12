@@ -112,7 +112,7 @@ before force-adding ignored files.
 - Use [`/learn`](skills/learn/) and [`/cheatsheet`](skills/cheatsheet/) with the
   selected Module's pinned procedures. [`/research-project`](skills/research-project/)
   hands off to the synced project's router.
-- For Calendar, Tasks, Textbook Shelf and repair, use the [operator guide](docs/operator-guide.md).
+- For Calendar, Tasks, Textbook Shelf and morning checks, use the [operator guide](docs/operator-guide.md).
   Follow the [issue procedure](docs/agents/issue-tracker.md) for maintained queues.
 - Read [Drive safety](docs/agents/safe-drive-testing.md) before Drive writes or
   integration runs and [operational storage](docs/agents/operational-storage.md)

@@ -9,37 +9,58 @@ import {
   orderedUnits,
 } from "../fixtures/source-map-identity.js";
 
-const sourceMap = `units:
-  Week 02:
-    topics: [Limits, Continuity]
-    teaching_weeks: [2]
-    lectures:
-      - 10 Learning Materials/10 Lecture Materials/MH2100_Lecture_02.pdf
-      - 10 Learning Materials/10 Lecture Materials/MH2100_Broken_Link.pdf
-    textbook:
-      - 10 Learning Materials/20 Textbook Chapters/MH2100_Chapter_02.pdf
-    tutorials:
-      - block: Block A
-        exercises: Exercises 1-2
-        sources:
-          - file: 20 Tutorials/MH2100_Tutorial_02_Questions.pdf
-            locator: questions 1-2
-            role: questions
-          - file: 20 Tutorials/MH2100_Tutorial_02_Solutions.pdf
-            locator: solutions 1-2
-            role: solutions
-            missing: [Exercise 2]
-    supplementary_materials:
-      - 10 Learning Materials/10 Lecture Materials/MH2100_Recap.pdf
-    past_papers: []
-    practice_tests: []
-    historical_reference: []
-  Week 03:
-    topics: [Derivatives]
-    lectures: []
-    textbook: []
-    tutorials: []
-`;
+const sourceMap = JSON.stringify({
+  units: [
+    {
+      unit: "Week 02",
+      source: {
+        topics: ["Limits", "Continuity"],
+        teaching_weeks: [2],
+        lectures: [
+          "10 Learning Materials/10 Lecture Materials/MH2100_Lecture_02.pdf",
+          "10 Learning Materials/10 Lecture Materials/MH2100_Broken_Link.pdf",
+        ],
+        textbook: [
+          "10 Learning Materials/20 Textbook Chapters/MH2100_Chapter_02.pdf",
+        ],
+        tutorials: [
+          {
+            block: "Block A",
+            exercises: "Exercises 1-2",
+            sources: [
+              {
+                file: "20 Tutorials/MH2100_Tutorial_02_Questions.pdf",
+                locator: "questions 1-2",
+                role: "questions",
+              },
+              {
+                file: "20 Tutorials/MH2100_Tutorial_02_Solutions.pdf",
+                locator: "solutions 1-2",
+                role: "solutions",
+                missing: ["Exercise 2"],
+              },
+            ],
+          },
+        ],
+        supplementary_materials: [
+          "10 Learning Materials/10 Lecture Materials/MH2100_Recap.pdf",
+        ],
+        past_papers: [],
+        practice_tests: [],
+        historical_reference: [],
+      },
+    },
+    {
+      unit: "Week 03",
+      source: {
+        topics: ["Derivatives"],
+        lectures: [],
+        textbook: [],
+        tutorials: [],
+      },
+    },
+  ],
+});
 
 const presentPaths = [
   "10 Learning Materials/10 Lecture Materials/MH2100_Lecture_02.pdf",
@@ -78,7 +99,7 @@ function inventory(completeness: "complete" | "partial"): Inventory {
 }
 
 describe("learning-material availability", () => {
-  it("preserves complete numeric, named and aliased unit payload correspondence", () => {
+  it("preserves ordered numeric and named unit payloads", () => {
     const observed = inventory("complete");
     observed.entries = orderedUnits.flatMap(([, label]) => [
       { path: `${label}.md`, kind: "file" },
@@ -129,7 +150,10 @@ describe("learning-material availability", () => {
       const assessed = assessLearningMaterials(source, inventory("complete"));
       assert.equal(assessed.outcome, "invalid", source);
       assert.deepEqual(assessed.units, []);
-      assert.match(assessed.problems.join(" "), /YAML mapping keys/u);
+      assert.match(
+        assessed.problems.join(" "),
+        /occurs more than once|Duplicate object key/u,
+      );
     }
   });
 
@@ -221,63 +245,18 @@ describe("learning-material availability", () => {
 
   it("reports invalid maps and an empty valid map without inventing units", () => {
     const invalid = assessLearningMaterials(
-      "units: [\n",
+      '{"units":[',
       inventory("complete"),
     );
-    const empty = assessLearningMaterials("units: {}\n", inventory("complete"));
+    const empty = assessLearningMaterials(
+      '{"units":[]}',
+      inventory("complete"),
+    );
 
     assert.equal(invalid.outcome, "invalid");
-    assert.match(invalid.problems[0] ?? "", /YAML parser reported/u);
+    assert.match(invalid.problems[0] ?? "", /JSON/u);
     assert.equal(empty.outcome, "gaps");
     assert.equal(empty.noUnits, true);
     assert.deepEqual(empty.units, []);
-  });
-
-  it("reports unresolved aliases and collection unit keys as invalid", () => {
-    for (const source of [
-      "units: *missing\n",
-      "units:\n  ? [one, two]\n  : {topics: [], lectures: [], textbook: [], tutorials: []}\n",
-    ]) {
-      const assessed = assessLearningMaterials(source, inventory("complete"));
-      assert.equal(assessed.outcome, "invalid");
-      assert.ok(assessed.problems.length > 0);
-      assert.deepEqual(assessed.units, []);
-    }
-  });
-
-  it("retains valid repeated aliases to shared unit fields", () => {
-    const assessed = assessLearningMaterials(
-      "units:\n  One: &unit {topics: [], lectures: [], textbook: [], tutorials: []}\n  Two: *unit\n",
-      inventory("complete"),
-    );
-    assert.equal(assessed.outcome, "gaps");
-    assert.deepEqual(
-      assessed.units.map(({ unit }) => unit),
-      ["One", "Two"],
-    );
-    assert.deepEqual(assessed.problems, []);
-  });
-
-  it("keeps YAML unit order when a unit key looks numeric", () => {
-    const assessed = assessLearningMaterials(
-      `units:
-  Week 02:
-    topics: []
-    lectures: []
-    textbook: []
-    tutorials: []
-  1:
-    topics: []
-    lectures: []
-    textbook: []
-    tutorials: []
-`,
-      inventory("complete"),
-    );
-
-    assert.deepEqual(
-      assessed.units.map(({ unit }) => unit),
-      ["Week 02", "1"],
-    );
   });
 });

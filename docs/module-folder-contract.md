@@ -1,12 +1,11 @@
 # The module folder contract
 
 **Folder contract 10** governs Module layout, shared instructions and the Textbook shelf at
-`Modules/Textbooks`. The Definition still uses data contract 9, with version 8 compatibility.
-The Curation Register uses schema 3. Updating folder guidance leaves record versions unchanged.
+`Modules/Textbooks`. The Module Definition uses schema 2 and data contract 9. New Curation
+Register events use schema 3.
 
-Keep academic work outside this repository. Change historical Y1S1 and Y1S2 folders only in
-an explicitly approved migration. For an NTU offering, use `YYYY-MM-DD` in `Asia/Singapore` for a
-calendar date. Record instants such as a curation timestamp with their time and zone.
+Keep academic work outside this repository. For an NTU offering, record calendar dates as
+`YYYY-MM-DD` in `Asia/Singapore` and instants with their time and zone.
 
 ## Seeding a module
 
@@ -19,18 +18,12 @@ calendar date. Record instants such as a curation timestamp with their time and 
 5. Obtain confirmation.
 6. Preview the complete seed plan; apply only on explicit instruction.
 
-New Modules receive the four canonical JSON records and select them after all four
-payloads exist. The Source Map, Task Register and Textbook Register start empty. A
-legacy seed can resume only when the reconstructed plan exactly matches its retained
-journal. Use record migration for existing legacy Modules.
+Seed writes the four JSON files at their fixed paths. The Source Map and Task and Textbook
+registers start empty.
 
-**MF-SEED-002 (deterministic).** Seed is additive. A conflict blocks all planned creation. A new
-module is built in a uniquely marked staging folder and validated before its final directory is
-claimed exclusively. The journal records the root device/inode before additive publication, preserving
-a target that appeared after approval rather than replacing it through directory rename. Partial
-publication is visible; resume requires the same recorded root. Additions to an existing folder are
-journalled and idempotent; interruption is reported and resumed rather than hidden. Seed never
-renames or removes existing material.
+**MF-SEED-002 (deterministic).** Seed is additive. A conflict blocks creation. Seed validates a
+new Module in staging before claiming its final directory. Resume uses the retained journal
+and the same target identity. Seed preserves existing contents.
 
 **MF-SEED-003 (deterministic).** Without reliable context, enable no context-derived assessment,
 project, lab or resource category. Midterms and Finals remain universal.
@@ -42,17 +35,17 @@ root and uses the uppercase module code alone. Resolve it only beneath the exact
 reject root escapes, symlinks, duplicate targets, case variants and unresolved cloud placeholders
 before inventory or writes.
 
-**MF-UNIVERSAL-001 (deterministic).** A Module with selected records contains the shared tree below.
-Legacy Module record paths are listed in [Module controls](#module-controls).
-In a validated native generation, the selected record paths replace their legacy counterparts.
+**MF-UNIVERSAL-001 (deterministic).** Each Module contains the shared tree below.
 
 ```text
 MODULE_CODE/
 ├── 00 Module Admin/
 │   ├── 00 Module Profile.md
-│   ├── 01 Module Records.json
-│   └── 20 Curation Register.jsonl
-├── .academic-os/module-records/
+│   ├── 10 Module Definition.json
+│   ├── 20 Curation Register.jsonl
+│   ├── 30 Task Register.json
+│   ├── 40 Source Map.json
+│   └── 50 Textbook Register.json
 ├── 10 Learning Materials/
 │   ├── 10 Lecture Materials/
 │   ├── 20 Textbook Chapters/
@@ -95,64 +88,22 @@ skills. It is not seeded. A file, symlink or other kind at that path fails; othe
 directories remain unknown and require classification. This allowance does not apply to nested
 `.scratch`, a module-root `build/`, or arbitrary hidden directories.
 
-**MF-ROOT-003 (deterministic).** What the mount writes into a folder by itself is not module content,
-and a walk that judges what it finds omits it — an inventory this contract is audited against, and
-the arrival walk MF-CURATION-002 governs: a dot-named **file**, and the zero-byte `Icon\r` a custom
-folder icon leaves behind. Finder writes a `.DS_Store` into any directory it displays and whatever
-set a folder's icon writes its `Icon\r` back, so a rule reaching them would fail on a folder nobody
-had done anything wrong to, and no deletion would settle it. Deletion is wrong on its own terms as
-well: an `Icon\r` is a rendered icon rather than debris, so removing one takes a folder's appearance
-away with it. Only a file is ever one of these — `.scratch` is a dot-name MF-UNIVERSAL-001 requires,
-and an `Icon\r` carrying bytes is content under a name Finder happens to use. A walk that only
-accounts for bytes is a different question and is unbound by this rule: repair inventories every
-local-only artifact precisely so a recovery snapshot is complete. The Drive API returns none of
-them, so this rule is the mount's alone.
+**MF-ROOT-003 (deterministic).** Ignore dot-named files and zero-byte `Icon\r` files on
+mounted inventory and curation walks. Leave them in place. A directory or a nonempty
+`Icon\r` is ordinary content.
 
 ## Module controls
 
-### Selected JSON records
+Each of the four numbered JSON controls in `00 Module Admin/` contains one UTF-8 JSON
+object. Use the paths in the tree and write the object directly. The Source Map preserves
+unit order in its `units` array. The Task Register is written by the Tasks operations.
 
-`00 Module Admin/01 Module Records.json` selects the Module Definition, Source Map,
-Task Register and Textbook Register. Without a selector or native Module head, the
-legacy YAML paths below supply those controls.
+After an authorized edit, validate the four records together. Require `outcome: valid` and compare
+the reported paths, digests and Source Map unit order with the intended result.
 
-The version 1 selector binds the Module code, academic year and semester. It names
-each role by SHA-256 or by explicit `null` for an absent optional record. The
-Definition is required. Each digest names the exact
-`.academic-os/module-records/<role>/<sha256>.json` file. The record envelope
-contains `kind`, `record` and `schemaVersion`. Encode the selector and each envelope
-as UTF-8 JSON with sorted object keys and one final LF. A Source Map uses an ordered
-`units` array with `unit` and `source` per entry.
-
-Readers verify the offering, role and digest and confirm that the selector stayed
-current during observation. A damaged selection or coexistence with the native
-`00 Module.json` head makes the authority invalid. An optional null role stays
-absent when a retained legacy file exists.
-
-`migration stage-records` retains one configured Module's originals and projected
-records in private state. `migration apply-records` confirms that exact plan digest,
-rechecks the sources and installs the selector after retaining all selected bytes.
-Retain original YAML and annotations until an explicitly authorized retirement below. Module Profile, Curation Register, and
-Markdown procedure paths continue to follow their own rules below.
-
-For an already selected Module, `module records preview` and `module records apply`
-bind one configured offering, the approved current selector digest and candidate digest.
-They update one Definition, ordered Source Map or Textbook Register under the shared
-Module mutation owner, validate the resulting selection, retain prior immutable records
-and verify the exact selected readback. Ordinary Textbook append preserves all existing
-extraction entries in order. Task records use the provider-aware Task writer.
-
-`module records retire-yaml --stage` binds all four legacy YAML paths to valid selected JSON
-and byte-exact current or immutable historical JSON lineage. Apply the exact staged digest with
-`--backup-root` naming a canonical independent filesystem outside Drive. Before moving a live
-path, sync and independently reread every raw YAML backup. Move originals into the per-plan
-`.academic-os/retired-yaml/<plan-sha256>/<role>/original.bytes` recovery tree under the shared
-Module owner. Recheck sources, selector and configured directory identities. Keep both backups
-and mounted originals; uncertain or changed lineage refuses and requires reconciliation.
-Task provider updates can advance the selected digest without invalidating the original immutable
-conversion. Retirement does not change selected JSON, Profile or the Curation JSONL register.
-An apply whose staged plan contains no legacy YAML returns `current` after validating the plan
-against the live paths. It creates neither a mounted capture nor an independent backup directory.
+```sh
+academic-os module inspect --root <module> --json
+```
 
 ### Profile
 
@@ -204,40 +155,92 @@ the same value.
 
 ### Definition
 
-**MF-DEFINITION-001 (deterministic).** The selected Definition or legacy `10 Module Definition.yaml` is the machine authority for
+**MF-DEFINITION-001 (deterministic).** `10 Module Definition.json` is the machine authority for
 schema and contract versions, module identity, offering, applicable context-derived structure,
 declared importer roots and their evidence. It contains module-relative paths only: no absolute
 Drive paths, credentials, deadlines, prose workflows, inventories or learner progress.
 
 The schema version 2 shape for contract version 9 is:
 
-```yaml
-schema_version: 2
-contract_version: 9
-module: { code: MH2100, title: Calculus III }
-offering: { academic_year: 2026-2027, semester: 1, status: active }
-structure:
-  tutorials:
-    { layout: grouped, groups: [CC0001, CC0002], evidence: [course-site] }
-  assessments:
-    quizzes: { enabled: true, evidence: [assessment-profile] }
-    tests: { enabled: false }
-    assignments: { enabled: true, evidence: [assessment-profile] }
-  projects: { enabled: false }
-  labs: { enabled: false }
-  resource_categories:
-    - { name: 10 Formula Sheets, evidence: [course-site] }
-sources:
-  ntulearn:
-    - { role: primary, destination: NTULearn, evidence: [course-site] }
-evidence:
-  assessment-profile:
-    source: <official URL or NTULearn reference>
-    checked_at: 2026-08-11
-  course-site:
-    source: <official URL or NTULearn reference>
-    checked_at: 2026-08-11
-exceptions: []
+```json
+{
+  "schema_version": 2,
+  "contract_version": 9,
+  "module": {
+    "code": "MH2100",
+    "title": "Calculus III"
+  },
+  "offering": {
+    "academic_year": "2026-2027",
+    "semester": 1,
+    "status": "active"
+  },
+  "structure": {
+    "tutorials": {
+      "layout": "grouped",
+      "groups": [
+        "CC0001",
+        "CC0002"
+      ],
+      "evidence": [
+        "course-site"
+      ]
+    },
+    "assessments": {
+      "quizzes": {
+        "enabled": true,
+        "evidence": [
+          "assessment-profile"
+        ]
+      },
+      "tests": {
+        "enabled": false
+      },
+      "assignments": {
+        "enabled": true,
+        "evidence": [
+          "assessment-profile"
+        ]
+      }
+    },
+    "projects": {
+      "enabled": false
+    },
+    "labs": {
+      "enabled": false
+    },
+    "resource_categories": [
+      {
+        "name": "10 Formula Sheets",
+        "evidence": [
+          "course-site"
+        ]
+      }
+    ]
+  },
+  "sources": {
+    "ntulearn": [
+      {
+        "role": "primary",
+        "destination": "NTULearn",
+        "evidence": [
+          "course-site"
+        ]
+      }
+    ]
+  },
+  "evidence": {
+    "assessment-profile": {
+      "source": "NTULearn assessment profile",
+      "checked_at": "2026-08-11"
+    },
+    "course-site": {
+      "source": "NTULearn course site",
+      "checked_at": "2026-08-11"
+    }
+  },
+  "exceptions": []
+}
 ```
 
 Every evidence entry has a non-empty `source` and a `checked_at` date in `YYYY-MM-DD` form.
@@ -260,8 +263,7 @@ file. Keep repository workflows in Academic OS.
 **MF-AGENTS-002 (deterministic).** `AGENTS.md` is the sole root instruction file.
 The [audit](../src/contract/instruction-paths.ts) flags retired instruction paths.
 Keep specific naming and placement instructions and their sources in the Profile's Scope.
-For a fully validated native data contract 9 generation, use its selected Terms and Decisions.
-Structural validation alone does not authorize a write.
+
 
 **MF-AGENTS-003 (judgment).** Own routine reversible work under the request. Ask the Owner
 about material risk, changes of direction and academic judgment. Keep individual placements in
@@ -350,28 +352,31 @@ and cannot be null; non-null fields still obey their decision-specific rules. Wr
 optional fields. This compatible read interpretation leaves stored event bytes unchanged.
 
 Every version is valid in one file. A version 1 or version 2 line stays history exactly as it
-stands, so nothing migrates one and a register mixing versions is conformant.
+stands. Keep mixed versions and retain the exact historical bytes.
 
 ### Task register
 
-**MF-TASKS-001 (deterministic).** The Task Register mirrors one Module's Google Tasks list and
-carries its local provenance. Each pull rewrites the rows Google owns. Read the
-[`task-register` selected record](#selected-json-records) or the legacy
-`00 Module Admin/30 Task Register.yaml` for an unselected Module. The following example shows
-the record fields in legacy encoding.
+**MF-TASKS-001 (deterministic).** `00 Module Admin/30 Task Register.json` mirrors one Module's
+Google Tasks list and carries local provenance. Use the Tasks operations to reconcile changes.
 
-```yaml
-list_id: <exact Google Tasks list ID>
-tasks:
-  - task_id: <Google task ID; absent until the row is first pushed>
-    title: Read the Week 03 notes
-    do_date: 2026-08-21
-    status: open | completed | cancelled
-    notes: <mirrored Google notes>
-    provenance:
-      assessment: <assessment-category artifact>
-      source: <NTULearn item or Curation-register pointer>
-      milestone: <related Calendar milestone>
+```json
+{
+  "list_id": "example-list",
+  "tasks": [
+    {
+      "task_id": "example-task",
+      "title": "Read Week 03 notes",
+      "do_date": "2026-08-21",
+      "status": "open",
+      "notes": "Read Sections 1 and 2",
+      "provenance": {
+        "assessment": "30 Assessments/30 Midterms",
+        "source": "NTULearn",
+        "milestone": "Midterm review"
+      }
+    }
+  ]
+}
 ```
 
 Seeding writes an empty `tasks` array and leaves the header's `list_id` out, because the module's list exists
@@ -417,16 +422,15 @@ Enforcement stops at the activity area. What a folder inside one holds — a Lec
 tutorial, a revision topic, a past paper — is the seeded Teaching procedure's business, and this
 contract reads none of it.
 
-**MF-LEARNING-002 (deterministic).** The Source Map declares the workspace's sources. Read the
-[`source-map` selected record](#selected-json-records), whose `units` is an ordered array, or
-legacy `00 Module Admin/40 Source Map.yaml`, whose `units` is a mapping. Both accept optional
-`exercise_sets`. Version 8 records remain compatible. The generated module-data/1 contract
-stays pinned to version 8. The Source Map workflow reads this extension.
+**MF-LEARNING-002 (deterministic).** `00 Module Admin/40 Source Map.json` declares the
+workspace's sources. Each entry in the ordered `units` array has a unique `unit` name and
+its `source` object. The optional `exercise_sets` array describes module-wide sets.
+
 Name each unit as the Module names its Lecture-units. Every unit carries
 `topics`, `lectures`, `textbook` and `tutorials`, each of them a sequence, written out even when
 empty — a unit with no textbook chapter says `textbook: []`, so a missing key is a malformed unit
 rather than a quiet nothing. `topics` names ideas in the module's language. `lectures` and
-`textbook` hold module-relative paths. Each `tutorials` entry is either a legacy module-relative
+`textbook` hold module-relative paths. Each `tutorials` entry is either a module-relative
 path or a typed block with a non-empty `block`, non-empty `exercises` locator, and non-empty `sources`.
 A source has a module-relative `file`, a `locator`, a free module role, and optional non-empty
 `missing` descriptions. These closed fields keep source roles and missing-solution evidence without
@@ -439,39 +443,58 @@ review and other exercise sets without inventing a governing handout or official
 Finals preparation questions and hints belong flat in `30 Assessments/40 Finals/`, retaining
 `Review_Part_NN` identity rather than `Final` or `Tutorial_NN`. Working artifacts use the tutorial
 pattern in `70 Learning/20 Tutorials/<block>/`. Their new records carry `units` instead of `unit`;
-legacy single-unit records remain valid. Selection and migration alone create no coverage.
+existing single-unit records remain valid. A resolved exercise set establishes source scope.
 
 A unit may additionally carry `teaching_weeks`, as unique positive integers, and module-relative
 path sequences named `supplementary_materials`, `past_papers`, `practice_tests`, or
 `historical_reference`. The names distinguish current teaching sources, assessment practice, and
 historical context while leaving undeclared machine fields detectable.
 
-The legacy encoding illustrates the unit fields. The selected record stores each unit name under
-`unit` and its fields under `source`.
-
-```yaml
-units:
-  Week 03:
-    topics: [Partial derivatives, Chain rule]
-    lectures:
-      - 10 Learning Materials/10 Lecture Materials/MH2100_Lecture_03A_Partial_Derivatives.pdf
-    textbook:
-      - 10 Learning Materials/20 Textbook Chapters/MH2100_Stewart_Chapter_14.pdf
-    tutorials:
-      - block: Block A
-        exercises: Exercises 1-2
-        sources:
-          - file: 20 Tutorials/MH2100_Tutorial_03_Questions.pdf
-            locator: questions 1-2
-            role: questions
-          - file: 20 Tutorials/MH2100_Tutorial_03_Solutions.pdf
-            locator: solutions 1-2
-            role: solutions
-            missing: [Exercise 2]
+```json
+{
+  "units": [
+    {
+      "unit": "Week 03",
+      "source": {
+        "topics": [
+          "Partial derivatives",
+          "Chain rule"
+        ],
+        "lectures": [
+          "10 Learning Materials/10 Lecture Materials/MH2100_Lecture_03A_Partial_Derivatives.pdf"
+        ],
+        "textbook": [
+          "10 Learning Materials/20 Textbook Chapters/MH2100_Stewart_Chapter_14.pdf"
+        ],
+        "tutorials": [
+          {
+            "block": "Block A",
+            "exercises": "Exercises 1-2",
+            "sources": [
+              {
+                "file": "20 Tutorials/MH2100_Tutorial_03_Questions.pdf",
+                "locator": "questions 1-2",
+                "role": "questions"
+              },
+              {
+                "file": "20 Tutorials/MH2100_Tutorial_03_Solutions.pdf",
+                "locator": "solutions 1-2",
+                "role": "solutions",
+                "missing": [
+                  "Exercise 2"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
 ```
 
 Seeding writes an empty `units`, which grows as the module's material lands. A folder in
-`10 Lectures` is named for a key here. Every unit-level Learning record names its governing `unit` and its
+`10 Lectures` uses the Source Map unit name. Every unit-level Learning record names its governing `unit` and its
 activity `target`; tutorial and past-paper targets remain distinct even when they share a unit.
 
 ## Cheatsheet artifacts
@@ -483,11 +506,12 @@ under `.scratch/cheatsheets/<artifact-id>/<run-id>/`. A release TeX compiles whe
 fresh directory; required TeX-distribution packages are declared prerequisites rather than hidden
 file dependencies.
 
-**MF-CHEATSHEET-002 (deterministic).** `support/<artifact-id>/manifest.yaml` declares schema version
+**MF-CHEATSHEET-002 (deterministic).** `support/<artifact-id>/manifest.json` declares schema version
 1, the release pair, user constraints, sources with module-relative paths, locators, SHA-256 digests
 and authority, a coverage table, exactly one authoring authority, release hashes and review state.
 The authority is either the self-contained release TeX or an ordered list of digested fragments
 under `support/<artifact-id>/content/`. A passed review names the exact released PDF hash.
+Unchanged historical releases retain their issued YAML manifests.
 
 **MF-CHEATSHEET-003 (deterministic).** Coverage records every required item or question part and
 every exclusion with a source, locator, stable topic ID, priority, disposition and artifact locator
@@ -555,20 +579,26 @@ Part — which no filename carries. A key defaults to the first author's surname
 where two books would collide (`Isaacs_FGT`, `Tao_I`, `Axler_Solutions`); it is **immutable once any
 chapter filename cites it**. Entries are appended, and renaming or removing one is the Owner's.
 
-**MF-TEXTBOOK-003 (deterministic).** The Textbook Register records one entry per cut. Seeding
-writes an empty `extractions` array. Read the
-[`textbook-register` selected record](#selected-json-records) or the legacy
-`00 Module Admin/50 Textbook Register.yaml` for an unselected Module. The following example
-shows the record fields in legacy encoding.
+**MF-TEXTBOOK-003 (deterministic).** `00 Module Admin/50 Textbook Register.json` records one
+entry per cut. Seeding writes `{"extractions":[]}`. Append entries in order and retain prior
+entries.
 
-```yaml
-extractions:
-  - book: Rosen # the key, into the Shelf index
-    number: 3 # as the book prints it; roman recorded verbatim
-    title: Algorithms # the full table-of-contents title
-    pages: [187, 244] # absolute PDF pages, inclusive
-    file: MODULE_CODE_Rosen_Chapter_03_Algorithms.pdf
-    source_sha256: <the book's checksum at cut time>
+```json
+{
+  "extractions": [
+    {
+      "book": "Rosen",
+      "number": 3,
+      "title": "Algorithms",
+      "pages": [
+        187,
+        244
+      ],
+      "file": "MH2100_Rosen_Chapter_03_Algorithms.pdf",
+      "source_sha256": "123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"
+    }
+  ]
+}
 ```
 
 An entry carries those six keys and no others: every book-level fact stays in the Shelf index the
@@ -656,26 +686,6 @@ children allow nesting. The interiors of `docs`, `.scratch` and every declared i
 open below the required paths. Apply MF-AGENTS-002 and MF-DOCS-001 to `docs/`. Disposable builds inside `.scratch` follow MF-LATEX-001. `70 Learning`
 is enforced as deep as MF-LEARNING-001 reaches and open below it.
 
-## Daily Module maintenance
-
-The scheduled Module pass follows the existing Maintenance route across the whole Module, even
-when no new source arrived. Its operational coverage is import health, structure/controls,
-curation, tasks/calendar, learning sources, textbooks, assessments/projects, cheatsheets/builds
-and documentation/lifecycle. Each domain reports what it checked, maintained, parked, failed to
-check or found inapplicable, with evidence. Coverage organises the rules below and introduces no
-new universal folder or pinned file.
-
-Mutable controls and references may be reconciled against current sources under their existing
-procedures and mounted-write requirements. The approved Definition remains authority for empty
-required directories. Owner-led routes retain category decisions, transitions, pinned refresh,
-destructive corrections, annotated work, teaching/academic authoring and external Task/Calendar
-operations. A material's presence never records mastery or learning completion.
-
-The implementation supplies deterministic evidence before the session and checks conformance
-after it. Those checks establish neither arbitrary byte preservation nor semantic correctness of
-every edit. See [the morning operator procedure](operator-guide.md#morning-routine) for work orders,
-private recovery artifacts, required domain evidence and the conditions for a quiet report.
-
 ## Importer roots and curation
 
 **MF-IMPORTER-001 (deterministic).** `NTULearn` is universal. Definition may declare additional
@@ -691,7 +701,7 @@ operational gap reported by `imports status`.
 In a declared NTULearn root, paths of the form
 `Source editions/<64 lowercase hex>/<64 lowercase hex>.json` are reserved for importer provenance.
 Schema validity, source classification and byte fidelity require their own evidence. One or two
-`.part-<UUID>` suffixes on a reserved path indicate incomplete publication. Other files remain
+`.part-<UUID>` suffixes on a reserved path mark an incomplete import. Other files remain
 source candidates.
 
 A control cites a mirror by one of three forms, and never by a path into its interior: an importer
@@ -828,16 +838,7 @@ including build output and runtime dependencies. Do not seed a module-root `buil
 `.scratch`, create `build/` beside each compilation workspace only when LaTeX appears. Simple files sharing a directory may share its build directory; independent
 projects use independent builds. Put user-facing PDFs beside their source or in `50 Submissions`.
 
-## Audit language
-
-A deviation is a current mismatch with an applicable contract rule. Drift is a change between
-observations. An audit observation preserves inventory and conformance evidence; restoration
-requires the separately verified recovery copies in the repair procedure.
-
-A pinned control is checked against the seed source. A written control is checked against
-its own required structure. Keep target-specific facts in the target's controls.
-
-## Auditing and lifecycle
+## Audit
 
 **MF-AUDIT-001 (deterministic).** Audit evaluates rules, not exact-tree equality. A rule result is
 `pass`, `fail`, `warning`, `manual-review`, `requires-decision` or `not-applicable`; every non-pass
@@ -847,26 +848,9 @@ includes evidence and applicability reasoning. Missing/unavailable metadata is n
 between complete observations. Observations contain paths and metadata, never file contents, and
 are append-only outside git until explicit compaction is approved.
 
-**MF-AUDIT-003 (deterministic).** Only the configured active-semester monitoring cohort is audited
-continuously. Past and future modules are audited or changed only after a user request or an agent
-proposal the user accepts. Historical migration findings are enabled explicitly and never mutate
-their target.
+**MF-AUDIT-003 (deterministic).** An ordinary cohort audit uses the configured active semester.
+Auditing past or future Modules requires an explicit target.
 
-**MF-TRANSITION-001 (judgment).** A folder whose Definition lags the current contract version
-reaches it by **transition**, one module at a time. Compare the current structure with the target. Keep local facts and actionable instructions
-in the Profile. Confirm the scope and preserve originals before changing files.
-Transition writes the control files this repository authors and moves
-documents; it reads academic contents and leaves them where they are, so it binds no recovery
-snapshot and no Drive-ID inventory — that evidence is repair's, proportionate to relocating real
-coursework. Every write follows `docs/agents/safe-drive-testing.md`. The Definition's
-`contract_version` moves last, once the structure it declares is there.
-
-## Deferred work
-
-Two remainders are future work. **Weekly whole-session study orchestration** — planning a week of
-study across a module's units and driving the sessions that carry it out — is not what the daily
-curation procedure delivers; that procedure places the day's arrivals and stops there. **Autonomous
-module-specific instruction evolution** — a module rewriting the procedures it runs on from what it
-learns — stays outside every agent's authority; a pinned file changes in this repository and
-reaches modules by seeding. The contract defines the interfaces both must respect; it does not
-claim they exist.
+**MF-TRANSITION-001 (judgment).** A Definition outside schema 2 and contract 9 needs an
+Owner-approved correction. Compare the actual structure and local instructions before changing
+its record. Keep the original and verify the corrected files with `module inspect`.

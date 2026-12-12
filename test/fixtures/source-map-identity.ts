@@ -1,27 +1,35 @@
-export function identityUnit(label: string): string {
-  return `{ topics: [${label}], lectures: [${label}.md], textbook: [], tutorials: [{ block: ${label}, exercises: ${label}-exercises, sources: [{ file: ${label}-tutorial.md, locator: ${label}-locator, role: ${label}-role, missing: [${label}-missing] }] }] }`;
+export function identityUnit(label: string) {
+  return {
+    topics: [label],
+    lectures: [`${label}.md`],
+    textbook: [],
+    tutorials: [
+      {
+        block: label,
+        exercises: `${label}-exercises`,
+        sources: [
+          {
+            file: `${label}-tutorial.md`,
+            locator: `${label}-locator`,
+            role: `${label}-role`,
+            missing: [`${label}-missing`],
+          },
+        ],
+      },
+    ],
+  };
 }
 
 export const collidingSourceMaps = [
-  `units: { 1: ${identityUnit("first")}, '1': ${identityUnit("second")} }`,
-  `units: { '1': ${identityUnit("first")}, 1: ${identityUnit("second")} }`,
-  `%YAML 1.1\n---\nunits: { <<: { 1: ${identityUnit("first")} }, '1': ${identityUnit("second")} }`,
-  `%YAML 1.1\n---\nunits: { <<: [{ '1': ${identityUnit("first")} }, { 1: ${identityUnit("second")} }] }`,
-  `%YAML 1.1\n---\nunits: { <<: { null: ${identityUnit("first")}, 1: ${identityUnit("second")} }, null: ${identityUnit("third")}, '1': ${identityUnit("fourth")} }`,
-  `%YAML 1.1\n---\nunits: { <<: { null: ${identityUnit("first")}, 'null': ${identityUnit("second")} }, null: ${identityUnit("third")} }`,
-  `units: { &number 1: ${identityUnit("first")}, '1': ${identityUnit("second")} }`,
-  `units: { First: { topics: [&number 1], lectures: [], textbook: [], tutorials: [] }, *number : ${identityUnit("first")}, '1': ${identityUnit("second")} }`,
-  `%YAML 1.1\n---\nunits: { !!str <<: { 1: ${identityUnit("first")} }, '1': ${identityUnit("second")} }`,
-  `%YAML 1.1\n---\nunits: { '1': ${identityUnit("second")}, !!str <<: { 1: ${identityUnit("first")} } }`,
-  `%YAML 1.1\n---\nunits: { !!str <<: { 1: malformed }, '1': ${identityUnit("second")} }`,
-  `%YAML 1.1\n---\nunits: { !!str <<: { null: ${identityUnit("first")}, 1: ${identityUnit("second")} }, null: ${identityUnit("third")}, '1': ${identityUnit("fourth")} }`,
-  `%YAML 1.1\n---\nunits: { !!str <<: { null: ${identityUnit("first")}, 'null': ${identityUnit("second")} }, null: ${identityUnit("third")} }`,
-  `%YAML 1.1\n---\nunits: { null: ${identityUnit("third")}, !!str <<: { null: ${identityUnit("first")}, 'null': ${identityUnit("second")} } }`,
-  `%YAML 1.1\n---\nunits: { !!str <<: [{ null: ${identityUnit("first")} }, { 'null': ${identityUnit("second")} }] }`,
-  `%YAML 1.1\n---\nunits: { !!str <<: [{ 'null': ${identityUnit("second")} }, { null: ${identityUnit("first")} }] }`,
+  JSON.stringify({
+    units: [
+      { unit: "1", source: identityUnit("first") },
+      { unit: "1", source: identityUnit("second") },
+    ],
+  }),
+  '{"units":[],"units":[]}',
+  '{"units":[{"unit":"first","unit":"second","source":{}}]}',
 ] as const;
-
-export const orderedSourceMap = `units:\n  Stage B: &first ${identityUnit("first").replace("[first]", "[&name first]")}\n  2: ${identityUnit("second")}\n  '1': ${identityUnit("third")}\n  '01': ${identityUnit("fourth")}\n  Stage C: ${identityUnit("fifth")}\n  *name : ${identityUnit("sixth")}\n  Repeat: *first\n`;
 
 export const orderedUnits = [
   ["Stage B", "first"],
@@ -33,15 +41,35 @@ export const orderedUnits = [
   ["Repeat", "first"],
 ] as const;
 
+export const orderedSourceMap = JSON.stringify({
+  units: orderedUnits.map(([unit, label]) => ({
+    unit,
+    source: identityUnit(label),
+  })),
+});
+
 export const nativeObjectUnits = [
-  [String(new Date("2026-01-01")), "alpha"],
-  ["*day", "beta"],
+  ["Day One", "alpha"],
+  ["Day Two", "beta"],
 ] as const;
 
-const completeUnit = (label: string, week: number) =>
-  `{ topics: [${label}], historical_reference: [${label}-history.md], teaching_weeks: [${week}], tutorials: [{ block: ${label}-block, exercises: ${label}-exercises, sources: [{ file: ${label}-tutorial.md, locator: ${label}-locator, role: ${label}-role, missing: [${label}-missing] }] }], lectures: [${label}.md], supplementary_materials: [${label}-supplement.md], textbook: [${label}-textbook.md], practice_tests: [${label}-practice.md], past_papers: [${label}-past.md] }`;
-
-export const nativeObjectSourceMap = `%YAML 1.1\n---\nunits:\n  <<:\n    &day !!timestamp 2026-01-01: ${completeUnit("alpha", 1)}\n  *day : ${completeUnit("beta", 2)}\n`;
+export const nativeObjectSourceMap = JSON.stringify({
+  units: nativeObjectUnits.map(([unit, label], index) => ({
+    unit,
+    source: {
+      ...identityUnit(label),
+      historical_reference: [`${label}-history.md`],
+      teaching_weeks: [index + 1],
+      tutorials: [
+        { ...identityUnit(label).tutorials[0], block: `${label}-block` },
+      ],
+      supplementary_materials: [`${label}-supplement.md`],
+      textbook: [`${label}-textbook.md`],
+      practice_tests: [`${label}-practice.md`],
+      past_papers: [`${label}-past.md`],
+    },
+  })),
+});
 
 export const completeCategories = [
   ["historical_reference", "history"],

@@ -1,41 +1,13 @@
-import { parseDocument } from "yaml";
 import { deriveContextualStructure } from "../conformance/contextual-structure.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import type { ModuleContract } from "../conformance/module-contract.js";
-import {
-  type ValidatedDefinition,
-  validateDefinition,
-} from "../conformance/validate-definition.js";
+import { validateDefinition } from "../conformance/validate-definition.js";
 import {
   interpolateModuleCode,
   pinnedDocumentNames,
   pinnedDocumentPaths,
 } from "../contract/pinned-documents.js";
-import { sha256 } from "../controls/canonical-json.js";
-import type { ModuleJsonRecord } from "../controls/generated/module-json-record-1.js";
-import type { ModuleRecordSelector } from "../controls/generated/module-record-selector-1.js";
-import {
-  recordSelectorPath,
-  selectedRecordReferences,
-} from "../controls/record-selection.js";
-import { projectModuleRecord } from "../migration/module-records.js";
-import { line } from "../migration/record-activation-plan.js";
 import type { SeedOperation, SeedPlan } from "./types.js";
-
-const seededTaskRegister = `# The module's Google Tasks list, mirrored. The live list is the authority; \`tasks provision\`
-# writes its exact ID above these rows, and each pull rewrites what Google owns.
-tasks: []
-`;
-
-const seededSourceMap = `# The module's Lecture-units, keyed exactly as the module numbers them.
-# Each unit carries its topics, its lecture and textbook files, and its tutorials.
-units: {}
-`;
-
-const seededTextbookRegister = `# The chapters this module has cut from the Textbook shelf, one entry per cut.
-# Each cites a Book key in the shelf's own index and never repeats what that index holds.
-extractions: []
-`;
 
 export function createModuleSeedPlan(input: {
   module: string;
@@ -43,13 +15,12 @@ export function createModuleSeedPlan(input: {
   profile: string;
   definition: string;
   contract: ModuleContract;
-  recordFormat?: "legacy-yaml";
 }): SeedPlan {
-  const definition = readSeedDefinition(input);
-  const useLegacy = input.recordFormat === "legacy-yaml";
-  const selected = useLegacy
-    ? undefined
-    : seedSelectedRecords(input.definition, definition);
+  const definition = validateDefinition(
+    input.definition,
+    input.module,
+    input.semester,
+  );
   const contextualStructure = deriveContextualStructure(input.definition);
   const workspaceFiles = new Map(
     Object.entries(input.contract.learningWorkspaceFiles).map(
@@ -65,14 +36,10 @@ export function createModuleSeedPlan(input: {
   const contentsByPath = new Map<string, string>([
     ["00 Module Admin/00 Module Profile.md", input.profile],
     ["00 Module Admin/20 Curation Register.jsonl", ""],
-    ...(useLegacy
-      ? ([
-          [writtenControlPaths.definition, input.definition],
-          [writtenControlPaths.taskRegister, seededTaskRegister],
-          [writtenControlPaths.sourceMap, seededSourceMap],
-          [writtenControlPaths.textbookRegister, seededTextbookRegister],
-        ] as const)
-      : []),
+    [writtenControlPaths.definition, input.definition],
+    [writtenControlPaths.taskRegister, '{"tasks":[]}\n'],
+    [writtenControlPaths.sourceMap, '{"units":[]}\n'],
+    [writtenControlPaths.textbookRegister, '{"extractions":[]}\n'],
     ...pinnedDocumentNames.map((name): [string, string] => [
       pinnedDocumentPaths[name],
       interpolateModuleCode(input.contract.pinnedDocuments[name], input.module),
@@ -81,16 +48,11 @@ export function createModuleSeedPlan(input: {
   return {
     module: input.module,
     semester: input.semester,
-    blockers: [...definition.blockers, ...(selected?.blockers ?? [])],
+    blockers: definition.findings
+      .filter(({ status }) => status !== "pass")
+      .map(({ evidence }) => evidence),
     operations: [
-      ...structureOperations(
-        useLegacy
-          ? input.contract.universalStructure
-          : input.contract.universalStructure.filter(
-              ([path]) => !legacySeedRecordPaths.has(path),
-            ),
-        contentsByPath,
-      ),
+      ...structureOperations(input.contract.universalStructure, contentsByPath),
       ...structureOperations(input.contract.learningWorkspace, workspaceFiles),
       ...[...workspaceFiles]
         .filter(([path]) => !workspaceStructure.has(path))
@@ -99,92 +61,8 @@ export function createModuleSeedPlan(input: {
         kind: "directory" as const,
         path,
       })),
-      ...(selected?.operations ?? []),
     ],
   };
-}
-
-export const legacySeedRecordPaths = new Set<string>([
-  writtenControlPaths.definition,
-  writtenControlPaths.sourceMap,
-  writtenControlPaths.taskRegister,
-  writtenControlPaths.textbookRegister,
-]);
-
-function seedSelectedRecords(
-  source: string,
-  definition: ReturnType<typeof readSeedDefinition>,
-): { blockers: string[]; operations: SeedOperation[] } {
-  const empty: SeedOperation[] = [];
-  const identity = definition.identity;
-  if (!identity || definition.blockers.length > 0)
-    return { blockers: [], operations: empty };
-  if (identity.semester !== 1 && identity.semester !== 2)
-    return {
-      blockers: ["Selected Module seed requires a numbered offering semester."],
-      operations: empty,
-    };
-
-  const candidate = projectModuleRecord(
-    "definition",
-    identity.code,
-    Buffer.from(source),
-  );
-  if (candidate.outcome !== "projected")
-    return {
-      blockers: [
-        `Definition cannot be projected to canonical JSON (${candidate.code}).`,
-      ],
-      operations: empty,
-    };
-
-  const payloads = {
-    definition: Buffer.from(candidate.bytes),
-    "source-map": seedRecord("source-map", { units: [] }),
-    "task-register": seedRecord("task-register", { tasks: [] }),
-    "textbook-register": seedRecord("textbook-register", { extractions: [] }),
-  };
-  const selector: ModuleRecordSelector = {
-    kind: "module-record-selector",
-    schemaVersion: 1,
-    identity: {
-      code: identity.code,
-      academicYear: identity.academicYear,
-      semester: identity.semester,
-    },
-    records: {
-      definition: sha256(payloads.definition),
-      "source-map": sha256(payloads["source-map"]),
-      "task-register": sha256(payloads["task-register"]),
-      "textbook-register": sha256(payloads["textbook-register"]),
-    },
-  };
-  const operations: SeedOperation[] = [
-    { kind: "directory", path: ".academic-os" },
-    { kind: "directory", path: ".academic-os/module-records" },
-  ];
-  const payloadByRole = new Map(Object.entries(payloads));
-  for (const { kind, path } of selectedRecordReferences(selector)) {
-    const payload = payloadByRole.get(kind);
-    if (payload === undefined) throw new Error("Invalid seed record role.");
-    operations.push(
-      { kind: "directory", path: `.academic-os/module-records/${kind}` },
-      { kind: "file", path, contents: payload.toString("utf8") },
-    );
-  }
-  operations.push({
-    kind: "file",
-    path: recordSelectorPath,
-    contents: line(selector).toString("utf8"),
-  });
-  return { blockers: [], operations };
-}
-
-function seedRecord(
-  kind: ModuleJsonRecord["kind"],
-  record: Record<string, unknown>,
-) {
-  return line({ kind, record, schemaVersion: 1 });
 }
 
 function structureOperations(
@@ -196,53 +74,4 @@ function structureOperations(
     path,
     ...(kind === "file" ? { contents: bodies.get(path) ?? "" } : {}),
   }));
-}
-
-function readSeedDefinition(input: {
-  module: string;
-  semester: string;
-  definition: string;
-}): {
-  title: string;
-  identity?: ValidatedDefinition;
-  blockers: string[];
-} {
-  const document = parseDocument(input.definition, {
-    prettyErrors: false,
-    uniqueKeys: true,
-  });
-  const value: unknown = document.toJS();
-  if (
-    document.errors.length > 0 ||
-    typeof value !== "object" ||
-    value === null ||
-    !("module" in value) ||
-    typeof value.module !== "object" ||
-    value.module === null ||
-    !("title" in value.module) ||
-    typeof value.module.title !== "string" ||
-    value.module.title.length === 0
-  ) {
-    return {
-      title: "Unresolved Module Title",
-      blockers: [
-        "Definition is malformed or lacks a module title; requires a human decision before seeding.",
-      ],
-    };
-  }
-  const validation = validateDefinition(
-    input.definition,
-    input.module,
-    input.semester,
-  );
-  return {
-    title: value.module.title,
-    ...(validation.definition ? { identity: validation.definition } : {}),
-    blockers: validation.findings
-      .filter(({ status }) => status !== "pass")
-      .map(
-        ({ status, evidence }) =>
-          `Definition ${status}; requires a human decision before seeding: ${evidence}`,
-      ),
-  };
 }

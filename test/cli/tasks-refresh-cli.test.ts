@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import {
   lstat,
   mkdir,
@@ -9,9 +8,14 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
+import { taskRegisterPath } from "../../src/contract/task-register.js";
+import {
+  seededTaskRegister,
+  writeTaskModuleDefinition,
+} from "../fixtures/task-register.js";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 
 import { runCliWithEnvironment } from "../support/run-cli.js";
@@ -22,32 +26,37 @@ const fakeTasksPreload = new URL(
   import.meta.url,
 ).href;
 
-const seededRegister = [
-  "list_id: first-list",
-  "tasks:",
-  "  - task_id: ticked",
-  "    title: Read chapter",
-  "    do_date: 2026-08-21",
-  "    status: open",
-  "    notes: Deadline Friday",
-  "    provenance:",
-  "      assessment: Midterm",
-  "      source: Announcements",
-  "      milestone: Submission",
-  "  - task_id: removed",
-  "    title: Print the notes",
-  "    do_date: 2026-08-22",
-  "    status: open",
-  "  - task_id: purged",
-  "    title: Collect the handout",
-  "    status: open",
-  "  - title: Draft the summary",
-  "    do_date: 2026-08-25",
-  "    status: open",
-  "    provenance:",
-  "      source: Session decision",
-  "",
-].join("\n");
+const seededRows = [
+  {
+    task_id: "ticked",
+    title: "Read chapter",
+    do_date: "2026-08-21",
+    status: "open",
+    notes: "Deadline Friday",
+    provenance: {
+      assessment: "Midterm",
+      source: "Announcements",
+      milestone: "Submission",
+    },
+  },
+  {
+    task_id: "removed",
+    title: "Print the notes",
+    do_date: "2026-08-22",
+    status: "open",
+  },
+  { task_id: "purged", title: "Collect the handout", status: "open" },
+  {
+    title: "Draft the summary",
+    do_date: "2026-08-25",
+    status: "open",
+    provenance: { source: "Session decision" },
+  },
+];
+const seededRegister = JSON.stringify({
+  list_id: "first-list",
+  tasks: seededRows,
+});
 
 afterEach(async () => {
   await Promise.all(
@@ -56,59 +65,10 @@ afterEach(async () => {
 });
 
 describe("academic-os tasks refresh", () => {
-  it("pulls real CLI observations into selected JSON and keeps the original YAML", async () => {
+  it("refreshes the direct JSON register and leaves an unchanged replay byte-identical", async () => {
     const fixture = await setupFixture();
-    const legacy = fixture.registers.MH2100;
-    await writeFile(legacy, seededRegister);
-    const admin = dirname(legacy);
-    const recordsRoot = join(dirname(admin), ".academic-os", "module-records");
-    const hash = (value: string) =>
-      createHash("sha256").update(value).digest("hex");
-    const record = async (kind: string, value: unknown) => {
-      const contents = `${JSON.stringify({ kind, record: value, schemaVersion: 1 })}\n`;
-      const digest = hash(contents);
-      await mkdir(join(recordsRoot, kind), { recursive: true });
-      await writeFile(join(recordsRoot, kind, `${digest}.json`), contents);
-      return { contents, digest };
-    };
-    const definition = await record("definition", {
-      contract_version: 3,
-      module: { code: "MH2100", title: "Synthetic module" },
-      offering: { academic_year: "2026-2027", semester: 1, status: "active" },
-      schema_version: 2,
-    });
-    const original = await record("task-register", {
-      list_id: "first-list",
-      tasks: [
-        {
-          do_date: "2026-08-21",
-          notes: "Deadline Friday",
-          provenance: {
-            assessment: "Midterm",
-            milestone: "Submission",
-            source: "Announcements",
-          },
-          status: "open",
-          task_id: "ticked",
-          title: "Read chapter",
-        },
-      ],
-    });
-    const selectorPath = join(admin, "01 Module Records.json");
-    await writeFile(
-      selectorPath,
-      `${JSON.stringify({
-        identity: { academicYear: "2026-2027", code: "MH2100", semester: 1 },
-        kind: "module-record-selector",
-        records: {
-          definition: definition.digest,
-          "source-map": null,
-          "task-register": original.digest,
-          "textbook-register": null,
-        },
-        schemaVersion: 1,
-      })}\n`,
-    );
+    const path = fixture.registers.MH2100;
+    await writeFile(path, seededRegister);
     const refresh = () =>
       runTasksRefresh(
         fixture,
@@ -121,38 +81,19 @@ describe("academic-os tasks refresh", () => {
     const result = await refresh();
     assert.equal(result.exitCode, 0, JSON.stringify(result));
     assert.equal(JSON.parse(result.stdout).modules[0].freshness, "fresh");
-    const selected = JSON.parse(await readFile(selectorPath, "utf8"));
-    const digest = selected.records["task-register"];
-    assert.notEqual(digest, original.digest);
-    const updated = await readFile(
-      join(recordsRoot, "task-register", `${digest}.json`),
-      "utf8",
-    );
-    assert.equal(hash(updated), digest);
-    assert.deepEqual(JSON.parse(updated).record.tasks[0], {
-      do_date: "2026-08-24",
-      notes: "Deadline Friday",
-      provenance: {
-        assessment: "Midterm",
-        milestone: "Submission",
-        source: "Announcements",
-      },
-      status: "completed",
-      task_id: "ticked",
+    const updated = await readFile(path, "utf8");
+    assert.deepEqual(JSON.parse(updated).tasks[0], {
+      ...seededRows[0],
       title: "Read chapter after the lecture",
+      do_date: "2026-08-24",
+      status: "completed",
     });
-    const selectorStat = await lstat(selectorPath);
+    const observed = await lstat(path);
     const repeated = await refresh();
     assert.equal(repeated.exitCode, 0, JSON.stringify(repeated));
-    assert.equal((await lstat(selectorPath)).ino, selectorStat.ino);
-    assert.equal(await readFile(legacy, "utf8"), seededRegister);
-    assert.equal(
-      await readFile(
-        join(recordsRoot, "task-register", `${original.digest}.json`),
-        "utf8",
-      ),
-      original.contents,
-    );
+    assert.equal(await readFile(path, "utf8"), updated);
+    assert.equal((await lstat(path)).ino, observed.ino);
+    assert.equal((await lstat(path)).mtimeMs, observed.mtimeMs);
     const provider = await readProvider(fixture);
     assert.ok(provider.requests.length >= 2);
     assert.ok(provider.requests.every(({ method }) => method === "GET"));
@@ -163,7 +104,7 @@ describe("academic-os tasks refresh", () => {
     await writeFile(fixture.registers.MH2100, seededRegister);
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const jsonResult = await runTasksRefresh(fixture, "--json");
@@ -214,38 +155,28 @@ describe("academic-os tasks refresh", () => {
       changes: { added: 1, updated: 1, cancelled: 2 },
     });
 
-    assert.equal(
-      await readFile(fixture.registers.MH2100, "utf8"),
-      [
-        "list_id: first-list",
-        "tasks:",
-        "  - task_id: ticked",
-        "    title: Read chapter after the lecture",
-        "    do_date: 2026-08-24",
-        "    status: completed",
-        "    notes: Deadline Friday",
-        "    provenance:",
-        "      assessment: Midterm",
-        "      source: Announcements",
-        "      milestone: Submission",
-        "  - task_id: removed",
-        "    title: Print the notes",
-        "    do_date: 2026-08-22",
-        "    status: cancelled",
-        "  - task_id: purged",
-        "    title: Collect the handout",
-        "    status: cancelled",
-        "  - title: Draft the summary",
-        "    do_date: 2026-08-25",
-        "    status: open",
-        "    provenance:",
-        "      source: Session decision",
-        "  - task_id: added-on-the-phone",
-        "    title: Buy the textbook",
-        "    do_date: 2026-08-30",
-        "    status: open",
-        "",
-      ].join("\n"),
+    assert.deepEqual(
+      JSON.parse(await readFile(fixture.registers.MH2100, "utf8")),
+      {
+        list_id: "first-list",
+        tasks: [
+          {
+            ...seededRows[0],
+            title: "Read chapter after the lecture",
+            do_date: "2026-08-24",
+            status: "completed",
+          },
+          { ...seededRows[1], status: "cancelled" },
+          { ...seededRows[2], status: "cancelled" },
+          seededRows[3],
+          {
+            task_id: "added-on-the-phone",
+            title: "Buy the textbook",
+            do_date: "2026-08-30",
+            status: "open",
+          },
+        ],
+      },
     );
 
     const provider = await readProvider(fixture);
@@ -272,11 +203,11 @@ describe("academic-os tasks refresh", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.registers.MH2100,
-      "list_id: first-list\ntasks: []\n",
+      '{"list_id":"first-list","tasks":[]}\n',
     );
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const first = await runTasksRefresh(fixture, "--json");
@@ -289,7 +220,7 @@ describe("academic-os tasks refresh", () => {
     });
     assert.match(
       await readFile(fixture.registers.MH2100, "utf8"),
-      /task_id: added-on-the-phone/u,
+      /"task_id": "added-on-the-phone"/u,
     );
 
     const provider = await readProvider(fixture);
@@ -309,16 +240,19 @@ describe("academic-os tasks refresh", () => {
       updated: 0,
       cancelled: 1,
     });
-    assert.ok(
-      (await readFile(fixture.registers.MH2100, "utf8")).includes(
-        [
-          "  - task_id: added-on-the-phone",
-          "    title: Buy the textbook",
-          "    do_date: 2026-08-30",
-          "    status: cancelled",
-          "",
-        ].join("\n"),
+    const contents = JSON.parse(
+      await readFile(fixture.registers.MH2100, "utf8"),
+    );
+    assert.deepEqual(
+      contents.tasks.find(
+        (row: { task_id?: string }) => row.task_id === "added-on-the-phone",
       ),
+      {
+        task_id: "added-on-the-phone",
+        title: "Buy the textbook",
+        do_date: "2026-08-30",
+        status: "cancelled",
+      },
     );
   });
 
@@ -326,11 +260,11 @@ describe("academic-os tasks refresh", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.registers.MH2100,
-      "list_id: first-list\ntasks: []\n",
+      '{"list_id":"first-list","tasks":[]}\n',
     );
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const result = await runTasksRefresh(fixture, "--json");
@@ -349,11 +283,11 @@ describe("academic-os tasks refresh", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.registers.MH2100,
-      "list_id: first-list\ntasks: []\n",
+      '{"list_id":"first-list","tasks":[]}\n',
     );
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
     const provider = await readProvider(fixture);
     provider.taskPageSizes = { "first-list": 2 };
@@ -376,7 +310,7 @@ describe("academic-os tasks refresh", () => {
     await writeFile(fixture.registers.MH2100, seededRegister);
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
     const provider = await readProvider(fixture);
     provider.taskReadFailures = ["first-list"];
@@ -416,7 +350,7 @@ describe("academic-os tasks refresh", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const result = await runTasksRefresh(fixture, "--json");
@@ -435,11 +369,11 @@ describe("academic-os tasks refresh", () => {
 
   it("reports a seeded register as awaiting provisioning rather than malformed", async () => {
     const fixture = await setupFixture();
-    const seeded = "# Seeded before the list existed.\ntasks: []\n";
+    const seeded = seededTaskRegister;
     await writeFile(fixture.registers.MH2100, seeded);
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const result = await runTasksRefresh(fixture, "--json");
@@ -455,12 +389,12 @@ describe("academic-os tasks refresh", () => {
     );
     assert.equal(await readFile(fixture.registers.MH2100, "utf8"), seeded);
 
-    await writeFile(fixture.registers.MH2100, 'list_id: ""\ntasks: []\n');
+    await writeFile(fixture.registers.MH2100, '{"list_id":"","tasks":[]}\n');
     const emptied = await runTasksRefresh(fixture, "--json");
 
     assert.match(
       JSON.parse(emptied.stdout).modules[0].failure.message,
-      /is not a readable Task register/u,
+      /Task register/u,
     );
   });
 
@@ -468,11 +402,11 @@ describe("academic-os tasks refresh", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.registers.MH2100,
-      "list_id: first-list\ntasks: []\n",
+      '{"list_id":"first-list","tasks":[]}\n',
     );
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const result = await runTasksRefresh(
@@ -492,7 +426,7 @@ describe("academic-os tasks refresh", () => {
     );
     assert.equal(
       await readFile(fixture.registers.MH2100, "utf8"),
-      "list_id: first-list\ntasks: []\n",
+      '{"list_id":"first-list","tasks":[]}\n',
     );
   });
 
@@ -500,19 +434,14 @@ describe("academic-os tasks refresh", () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.registers.MH2100,
-      [
-        "list_id: first-list",
-        "tasks:",
-        "  - task_id: ticked",
-        "    title: Read chapter",
-        "    do_date: 2026-08-21T09:00:00+08:00",
-        "    status: open",
-        "",
-      ].join("\n"),
+      JSON.stringify({
+        list_id: "first-list",
+        tasks: [{ ...seededRows[0], do_date: "2026-08-21T09:00:00+08:00" }],
+      }),
     );
     await writeFile(
       fixture.registers.MH2101,
-      "list_id: second-list\ntasks: []\n",
+      '{"list_id":"second-list","tasks":[]}\n',
     );
 
     const result = await runTasksRefresh(fixture, "--json");
@@ -542,6 +471,11 @@ async function setupFixture(): Promise<TasksFixture> {
     mkdir(join(semesterRoot, "MH2101", "00 Module Admin"), { recursive: true }),
     mkdir(stateRoot, { mode: 0o700 }),
   ]);
+  await Promise.all(
+    ["MH2100", "MH2101"].map((code) =>
+      writeTaskModuleDefinition(join(semesterRoot, code), code),
+    ),
+  );
   const configPath = join(root, "academic-os.config.json");
   const readCredential = join(root, "tasks-read.credentials.json");
   await writeFile(
@@ -601,18 +535,8 @@ async function setupFixture(): Promise<TasksFixture> {
     providerPath,
     readCredential,
     registers: {
-      MH2100: join(
-        semesterRoot,
-        "MH2100",
-        "00 Module Admin",
-        "30 Task Register.yaml",
-      ),
-      MH2101: join(
-        semesterRoot,
-        "MH2101",
-        "00 Module Admin",
-        "30 Task Register.yaml",
-      ),
+      MH2100: join(semesterRoot, "MH2100", taskRegisterPath),
+      MH2101: join(semesterRoot, "MH2101", taskRegisterPath),
     },
   };
 }

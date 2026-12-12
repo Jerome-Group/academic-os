@@ -195,21 +195,15 @@ it("refuses an output location outside the owned build directory", async (contex
 });
 
 async function buildFixture(context: TestContext) {
-  const { root, installation } = await fixtureRoot(context);
-  await mkdir(join(installation, "src"), { recursive: true });
+  const { root, installation } = await cleanerFixture(context);
+  await mkdir(join(installation, "src"));
   await mkdir(join(installation, "test/build"), { recursive: true });
-  for (const name of [
-    "package.json",
-    "package-lock.json",
-    "tsconfig.json",
-    "scripts",
-    "src",
-  ])
-    await cp(name, join(installation, name), { recursive: true });
-  await cp(resolve("node_modules"), join(installation, "node_modules"), {
-    recursive: true,
-    verbatimSymlinks: true,
-  });
+  await cp("package.json", join(installation, "package.json"));
+  await symlink(
+    resolve("node_modules"),
+    join(installation, "node_modules"),
+    "junction",
+  );
   await writeFile(
     join(installation, "src/entry.ts"),
     'export const value = "current";\n',
@@ -232,7 +226,7 @@ async function cleanerFixture(context: TestContext) {
 
 async function fixtureRoot(context: TestContext) {
   const root = await mkdtemp(join(tmpdir(), "academic-build-provenance-"));
-  context.diagnostic(`Retained build fixture ${root}`);
+  context.after(() => rm(root, { recursive: true, force: true }));
   const installation = join(root, "installation with spaces");
   return { root, installation };
 }

@@ -26,7 +26,6 @@ export interface MountedInventoryResult {
 
 export interface MountedAuditInputResult extends MountedInventoryResult {
   controls: ModuleControls;
-  selectedControls?: import("./read-selected-control.js").SelectedControlEvidence;
 }
 
 export interface RecordMountedAuditObservationInput

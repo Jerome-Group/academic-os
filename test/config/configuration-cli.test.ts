@@ -13,6 +13,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { writtenControlPaths } from "../../src/conformance/control-paths.js";
+import { validModuleControls } from "../fixtures/module-controls.js";
 import { runCli } from "../support/run-cli.js";
 
 const roots: string[] = [];
@@ -116,6 +118,10 @@ describe("configuration through actual compiled CLI routes", () => {
           semesters: {
             Y2S1: { root: "Modules/Y2S1", status: "active", modules: [] },
           },
+          ntulearn: {
+            coursesPath: join(target.root, "Courses.json"),
+            schedulePath: join(target.root, "Schedule.json"),
+          },
         },
       ],
     ] as const) {
@@ -192,6 +198,20 @@ describe("configuration through actual compiled CLI routes", () => {
 
   it("reads supported unversioned and versioned local and cohort targets without rewriting config or module", async () => {
     const target = await fixture();
+    await mkdir(join(target.moduleRoot, "00 Module Admin"));
+    const controls = validModuleControls();
+    const records = (
+      ["definition", "sourceMap", "taskRegister", "textbookRegister"] as const
+    ).map((role) => {
+      const contents = controls[role];
+      assert.ok(contents);
+      return { path: writtenControlPaths[role], contents };
+    });
+    await Promise.all(
+      records.map(({ path, contents }) =>
+        writeFile(join(target.moduleRoot, path), contents),
+      ),
+    );
     const cohort = {
       driveMount: target.config.driveMount,
       stateRoot: target.stateRoot,
@@ -219,9 +239,16 @@ describe("configuration through actual compiled CLI routes", () => {
         "--json",
       );
       assert.equal(result.exitCode, 0, result.stdout + result.stderr);
-      assert.equal(JSON.parse(result.stdout).kind, "legacy");
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.outcome, "valid");
+      assert.equal(report.module, "MH2100");
       assert.equal(sha(await readFile(target.path)), before);
-      assert.deepEqual(await readdir(target.moduleRoot), []);
+      assert.deepEqual(await readdir(target.moduleRoot), ["00 Module Admin"]);
+      for (const { path, contents } of records)
+        assert.equal(
+          await readFile(join(target.moduleRoot, path), "utf8"),
+          contents,
+        );
       assert.deepEqual(await readdir(target.stateRoot), []);
     }
   });

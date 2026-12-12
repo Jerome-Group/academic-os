@@ -1,41 +1,32 @@
------------------------------- MODULE MorningScheduling ------------------------------
-CONSTANTS IgnoreCapacity, PublishEarly
-Targets == {1, 2, 3}
-VARIABLES phase, active, completed
-vars == <<phase, active, completed>>
-Assigned == active \cup completed
-NextTarget == CASE 1 \notin Assigned -> 1
-                [] 2 \notin Assigned -> 2
-                [] OTHER -> 3
-HasSlot == active = {} \/ \E module \in Targets: active = {module}
+--------------------------- MODULE MorningScheduling ---------------------------
+CONSTANT SkipClock
+VARIABLES phase, cached, due, surfaced
+vars == <<phase, cached, due, surfaced>>
 
-Init == /\ phase = "Prelude"
-        /\ active = {}
-        /\ completed = {}
+Init == /\ phase = "Start" /\ cached \in BOOLEAN
+        /\ due = FALSE /\ surfaced = FALSE
 
-Begin == /\ phase = "Prelude" /\ phase' = "Modules"
-         /\ UNCHANGED <<active, completed>>
+Check == /\ phase = "Start"
+         /\ phase' = IF cached THEN "Reuse" ELSE "Read"
+         /\ UNCHANGED <<cached, due, surfaced>>
 
-Start == /\ phase = "Modules" /\ Assigned # Targets
-         /\ (HasSlot \/ IgnoreCapacity)
-         /\ active' = active \cup {NextTarget}
-         /\ UNCHANGED <<phase, completed>>
+Read == /\ phase = "Read" /\ phase' \in {"Observed", "Gap"}
+        /\ UNCHANGED <<cached, due, surfaced>>
 
-Finish == /\ phase = "Modules"
-          /\ \E module \in active:
-               /\ active' = active \ {module}
-               /\ completed' = completed \cup {module}
-          /\ UNCHANGED phase
+Review == /\ phase \in {"Observed", "Reuse"}
+          /\ due' \in BOOLEAN
+          /\ surfaced' = (due' /\ ~(cached /\ SkipClock))
+          /\ phase' = "Checked"
+          /\ UNCHANGED cached
 
-Report == /\ phase = "Modules"
-          /\ (completed = Targets \/ (PublishEarly /\ active # {}))
-          /\ phase' = "Reported" /\ UNCHANGED <<active, completed>>
+Publish == /\ phase \in {"Checked", "Gap"}
+           /\ phase' = IF phase = "Gap" THEN "Incomplete" ELSE "Reported"
+           /\ UNCHANGED <<cached, due, surfaced>>
 
-Done == phase = "Reported" /\ UNCHANGED vars
-Next == Begin \/ Start \/ Finish \/ Report \/ Done
+Restart == /\ phase \in {"Reported", "Incomplete", "Checked"}
+           /\ phase' = "Start" /\ cached' \in BOOLEAN
+           /\ due' = FALSE /\ surfaced' = FALSE
 
-WithinCapacity == active # Targets
-OnePassPerTarget == active \cap completed = {} /\ Assigned \in {{}, {1}, {1, 2}, Targets}
-PreludeBeforeModules == phase # "Prelude" \/ (active = {} /\ completed = {})
-ReportAfterAllModules == phase # "Reported" \/ completed = Targets
+Next == Check \/ Read \/ Review \/ Publish \/ Restart
+DueWorkSurvivesReuse == phase = "Reported" => (surfaced = due)
 =============================================================================

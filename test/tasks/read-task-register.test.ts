@@ -12,7 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
-import { createFileTaskRegisterStore } from "../../src/tasks/file-task-register-store.js";
+import { taskProvenanceKeys } from "../../src/contract/task-register.js";
+import { createJsonTaskRegisterStore } from "../../src/tasks/json-task-register-store.js";
 import {
   readTaskRegister,
   readTaskTargetRegister,
@@ -50,30 +51,30 @@ async function fixture() {
   const targetRoot = join(driveMount, "module");
   await mkdir(targetRoot, { recursive: true });
   await mkdir(stateRoot);
-  const path = join(targetRoot, "tasks.yaml");
+  const path = join(targetRoot, "tasks.json");
   await writeFile(
     path,
-    [
-      "# owner annotation",
-      "list_id: list-1",
-      "local_policy: keep",
-      "tasks:",
-      "  - task_id: task-1",
-      "    title: Old task",
-      "    status: open",
-      "    dismissed: true",
-      "  - title: Manual draft",
-      "    status: open",
-      "    manual_evidence: keep",
-      "",
-    ].join("\n"),
+    JSON.stringify({
+      owner_annotation: "keep",
+      list_id: "list-1",
+      local_policy: "keep",
+      tasks: [
+        {
+          task_id: "task-1",
+          title: "Old task",
+          status: "open",
+          dismissed: true,
+        },
+        { title: "Manual draft", status: "open", manual_evidence: "keep" },
+      ],
+    }),
   );
-  const registerStore = createFileTaskRegisterStore(
+  const registerStore = createJsonTaskRegisterStore({
     targetRoot,
-    "tasks.yaml",
-    undefined,
-    { stateRoot },
-  );
+    registerPath: "tasks.json",
+    provenanceKeys: taskProvenanceKeys,
+    stateRoot,
+  });
   const receiptStore = createFileTaskRefreshReceiptStore({
     stateRoot,
     driveMount,
@@ -97,7 +98,7 @@ async function fixture() {
 }
 
 describe("verified Task-register reads and private receipts", () => {
-  it("returns rows, counts and receipt from one readback while retaining owner YAML", async () => {
+  it("returns rows, counts and receipt from one readback while retaining owner JSON", async () => {
     const f = await fixture();
     let reads = 0;
     const store: TaskRegisterStore = {
@@ -138,9 +139,10 @@ describe("verified Task-register reads and private receipts", () => {
     assert.equal(receipt?.configBinding, "fixture-config");
     assert.equal(receipt?.lastSuccess?.generation, result.register.generation);
     const bytes = await readFile(f.path, "utf8");
-    assert.match(bytes, /# owner annotation/u);
-    assert.match(bytes, /dismissed: true/u);
-    assert.match(bytes, /manual_evidence: keep/u);
+    const persisted = JSON.parse(bytes);
+    assert.equal(persisted.owner_annotation, "keep");
+    assert.equal(persisted.tasks[0].dismissed, true);
+    assert.equal(persisted.tasks[1].manual_evidence, "keep");
     const before = await stat(f.path);
     const repeat = await readTaskTargetRegister({
       target: f.target,
@@ -214,7 +216,10 @@ describe("verified Task-register reads and private receipts", () => {
             await f.registerStore.write(register);
             await writeFile(
               f.path,
-              "list_id: list-1\ntasks:\n  - title: Owner replacement\n    status: open\n",
+              JSON.stringify({
+                list_id: "list-1",
+                tasks: [{ title: "Owner replacement", status: "open" }],
+              }),
             );
           },
         },
@@ -309,8 +314,8 @@ describe("verified Task-register reads and private receipts", () => {
     const targetRoot = join(f.driveMount, "research");
     await mkdir(targetRoot);
     await writeFile(
-      join(targetRoot, "tasks.yaml"),
-      "list_id: research-list\ntasks: []\n",
+      join(targetRoot, "tasks.json"),
+      JSON.stringify({ list_id: "research-list", tasks: [] }),
     );
     const receiptStore = createFileTaskRefreshReceiptStore({
       stateRoot: f.stateRoot,
@@ -319,12 +324,12 @@ describe("verified Task-register reads and private receipts", () => {
     });
     const other = {
       identity: otherIdentity,
-      registerStore: createFileTaskRegisterStore(
+      registerStore: createJsonTaskRegisterStore({
         targetRoot,
-        "tasks.yaml",
-        undefined,
-        { stateRoot: f.stateRoot },
-      ),
+        registerPath: "tasks.json",
+        provenanceKeys: taskProvenanceKeys,
+        stateRoot: f.stateRoot,
+      }),
       receiptStore,
     };
     const reports = await refreshTaskTargets({

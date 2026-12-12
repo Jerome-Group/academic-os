@@ -84,22 +84,73 @@ describe("schema-derived configuration boundary", () => {
       refused({ ...local, schemaVersion }, "unsupported-config-version");
   });
 
-  it("validates optional bounded morning Module concurrency", () => {
+  it("supports independent cohort NTULearn input paths", () => {
+    const ntulearn = {
+      coursesPath: "/synthetic/import sources/Courses.json",
+      schedulePath: "/synthetic/import sources/Schedule.json",
+    };
+    const configured = { ...academic, ntulearn };
+    assert.deepEqual(parseConfig(bytes(configured)), configured);
+    assert.deepEqual(parseConfig(bytes(academic)), academic);
+
+    for (const invalid of [
+      {},
+      { schedulePath: ntulearn.schedulePath },
+      { coursesPath: ntulearn.coursesPath },
+      { ...ntulearn, unknown: true },
+      null,
+      [ntulearn],
+    ]) {
+      assert.throws(
+        () => parseConfig(bytes({ ...academic, ntulearn: invalid })),
+        ConfigurationError,
+      );
+    }
+    for (const field of ["coursesPath", "schedulePath"] as const) {
+      for (const value of ["", "relative.json", "/invalid\0name.json", 42]) {
+        assert.throws(
+          () =>
+            parseConfig(
+              bytes({ ...academic, ntulearn: { ...ntulearn, [field]: value } }),
+            ),
+          ConfigurationError,
+        );
+      }
+    }
+    for (const config of [base, local]) {
+      assert.throws(
+        () => parseConfig(bytes({ ...config, ntulearn })),
+        ConfigurationError,
+      );
+    }
+  });
+
+  it("rejects retired Module repair and morning concurrency configuration", () => {
     const routine = { codexPath: "/codex", ghPath: "/gh" };
     assert.deepEqual(parseConfig(bytes({ ...base, routine })), {
       ...base,
       routine,
     });
-    for (const moduleConcurrency of [1, 2, 3, 4]) {
-      const configured = {
-        ...base,
-        routine: { ...routine, moduleConcurrency },
-      };
-      assert.deepEqual(parseConfig(bytes(configured)), configured);
-    }
-    for (const moduleConcurrency of [0, 5, 1.5, "2"]) {
-      refused({ ...base, routine: { ...routine, moduleConcurrency } });
-    }
+    assert.throws(
+      () =>
+        parseConfig(
+          bytes({ ...base, routine: { ...routine, moduleConcurrency: 2 } }),
+        ),
+      ConfigurationError,
+    );
+    assert.throws(
+      () =>
+        parseConfig(
+          bytes({
+            ...academic,
+            repair: {
+              driveRecoveryRootId: "synthetic-id",
+              snapshotRoot: "/synthetic/recovery",
+            },
+          }),
+        ),
+      ConfigurationError,
+    );
   });
 
   it("requires an absolute optional repository repair checkout", () => {
@@ -158,7 +209,6 @@ describe("schema-derived configuration boundary", () => {
       },
       { ...academic, seedTarget: { semester: "Y2S1", module: "wrong" } },
       { ...academic, driveApi: { moduleFolderIds: { Y2S1: { MH2100: [] } } } },
-      { ...academic, repair: { driveRecoveryRootId: "id" } },
       {
         ...base,
         tasks: {

@@ -1,6 +1,9 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
+    "src/cohort/run-cohort-audit.ts": "27a1739176ce70ed53a622dbe4ec3aa5bf7062bdeeaf9ccfb3ef213e251a5b48",
+    "src/cohort/types.ts": "5483ee39d4a9c2defa4974d8b855f28be380b33e621c57f1d787c9f9b391f8f4",
+    "src/commands/audit-command.ts": "7364e716b9bffe84bf73ab3374342d719c9e397241457f04ea7ffca31be2539d",
     "src/observation/compare-audit-observations.ts": "b88f6327c79c55eacdbdd0dbe047f37b47dc184a64da01dc1209292a8cc338b2",
     "src/observation/compare-research-audit-observations.ts": "69ca37a9103401925e519b005b3698ee9cf946f97c6d7bb439fe5176f35473d8",
     "src/observation/create-audit-observation.ts": "8a58bf2d7c16037843322fe2fe6ce299533a95d2ad4918a30f5dc9182a65a7a6",
@@ -12,11 +15,12 @@
     "src/observation/validate-inventory.ts": "e76f703bc707665aea82c7104db545c7acae62193fbea6cf4b23c9c9cc354139",
     "src/observation/validate-research-audit-observation.ts": "76f4852508f4508d52105c3a9b9436a9fedbeb9f2db0627248f5899121cbd63f",
     "src/observation/validation-primitives.ts": "0b34cd315182e882dd5f5a8528439d8fdfcc14281013f064a3302a6de6de454e",
-    "test/observation/compare-audit-observations.test.ts": "7ccb0a84fcdf86272362f569410a7d4cf4acc4e18e2123af8025421c031d3846",
-    "test/observation/validate-observations.test.ts": "740b3bbcf15bbb8e2af02bb5431bd93c47dac0a7b1e59613594c2198120a2e4c",
-    "src/report/audit-report.ts": "267145b7fc8eb0416580a63741c852d9e90adee84e7ffa6e84fcb7b66dec3617",
+    "src/report/audit-report.ts": "39a5ae0f190c64f57aebc8cd97560804a76d503a1db7e4bf49404cc6bb88b110",
+    "src/report/cohort-audit-report.ts": "c30132483c51a10a8272cb44b25343b08f40f433feaaea7be3834b52edc0884f",
     "src/report/research-project-audit-report.ts": "bab034792aa8f988aa753bd33cce77479e12acc6b91ab3de95d9f84a2faae59a",
     "test/mounted/record-audit-observation.test.ts": "0c609f55d43e5e12187272ae6ef4d8141a7d10cc8a157c77a45f5c8ac7b9ee83",
-    "test/mounted/record-research-audit-observation.test.ts": "1820152082a4851c8fc227640e48a5e3c26bd6c1175a36c038c4ffb075e92687"
+    "test/mounted/record-research-audit-observation.test.ts": "1820152082a4851c8fc227640e48a5e3c26bd6c1175a36c038c4ffb075e92687",
+    "test/observation/compare-audit-observations.test.ts": "7ccb0a84fcdf86272362f569410a7d4cf4acc4e18e2123af8025421c031d3846",
+    "test/observation/validate-observations.test.ts": "740b3bbcf15bbb8e2af02bb5431bd93c47dac0a7b1e59613594c2198120a2e4c"
   }
 }

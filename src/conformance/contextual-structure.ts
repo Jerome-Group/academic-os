@@ -2,7 +2,7 @@ import {
   artifactHomes,
   workspaceChildren,
 } from "../contract/artifact-homes.js";
-import { readControlDocument } from "./control-document.js";
+import { readModuleRecord } from "./control-document.js";
 
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
 
@@ -32,7 +32,7 @@ export function deriveContextualStructure(
       rootPaths: new Set(),
       importerRoots: new Set(["NTULearn"]),
     };
-  const parsed = readControlDocument(definitionSource);
+  const parsed = readModuleRecord(definitionSource);
   const value = "problems" in parsed ? undefined : parsed.value;
   if (!isRecord(value)) {
     return {

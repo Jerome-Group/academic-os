@@ -16,7 +16,7 @@ import {
   renderRepositoryRepairIssue,
   runRepositoryProcess,
 } from "../../src/routine/repository-repair-adapters.js";
-import { type RepositoryRepairPorts } from "../../src/routine/repository-repair-types.js";
+import type { RepositoryRepairPorts } from "../../src/routine/repository-repair-types.js";
 import { conformanceReady } from "../support/repository-repair-hosted-state.js";
 
 const conclusion = {

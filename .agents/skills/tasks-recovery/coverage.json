@@ -10,7 +10,7 @@
     "src/operations/task-tools.ts": "1006f449b298f7c13a669e938564205d3fefd026fbbb5488e14042bbf061adf2",
     "src/tasks/apply-task-operation.ts": "91ca0637179c8f24f8ad04daaf2890b9d4f60b8406ab57efe8b46370c456b1f7",
     "src/tasks/configured-task-recovery.ts": "d426ded8fc177eba78d446e5d7459d003301582b3c92b49bf797a9a12a5114a4",
-    "src/tasks/configured-task-targets.ts": "e7e3356f283ec8cf02dbf3b911a50f733a5d10c9fad596bacfebb180277bdfdb",
+    "src/tasks/configured-task-targets.ts": "51dbb9e2d4a53127b3a78af7ef38088d0c1d731eaaf44d781074b3b0b7a3f302",
     "src/tasks/deferred-task-register-store.ts": "6fa2c33a08bc19ac0beee45e8b30d1ac195a216a5e38030d983a79445dbf24be",
     "src/tasks/file-task-recovery-store.ts": "64f3c5a3b6654d3bec2cc835602bf930f54d7db8f31925262e69231280098369",
     "src/tasks/google-tasks-client.ts": "50ec2c440100b6e1ef50a462fe11fb46ac5cd2def6ec846d7dc5122c2b0a75c5",

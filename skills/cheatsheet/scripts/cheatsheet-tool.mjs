@@ -30442,7 +30442,11 @@ var workspacePaths = {
 
 // src/contract/instruction-paths.ts
 var historicalContextPath = "CONTEXT.md";
-var retiredInstructionFiles = ["CLAUDE.md", historicalContextPath];
+var retiredInstructionFiles = [
+  "AGENTS.override.md",
+  "CLAUDE.md",
+  historicalContextPath
+];
 var retiredInstructionDirectory = "docs/adr";
 var retiredPaths = new Set(
   [...retiredInstructionFiles, retiredInstructionDirectory].map(

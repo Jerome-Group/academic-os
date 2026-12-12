@@ -1,10 +1,7 @@
 import { mkdir, readFile, readdir, realpath } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 
-import {
-  createSeedOperation,
-  optionalLstat,
-} from "../mounted/seed-target-state.js";
+import { createSeedOperation, optionalLstat } from "../mounted/seed-file.js";
 import type { SeedOperation } from "../seed/types.js";
 
 interface DirectoryIdentity {

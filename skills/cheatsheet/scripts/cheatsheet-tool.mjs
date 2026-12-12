@@ -7247,7 +7247,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument3(source, options = {}) {
+    function parseDocument2(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -7273,7 +7273,7 @@ var require_public_api = __commonJS({
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument3(src, options);
+      const doc = parseDocument2(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
@@ -7309,7 +7309,7 @@ var require_public_api = __commonJS({
     }
     exports.parse = parse3;
     exports.parseAllDocuments = parseAllDocuments;
-    exports.parseDocument = parseDocument3;
+    exports.parseDocument = parseDocument2;
     exports.stringify = stringify;
   }
 });
@@ -7658,8 +7658,8 @@ function assertCanonicalCheatsheetTemplate(input) {
 // src/cheatsheet/cli.ts
 import { readFile as readFile11 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { execFile as execFile4 } from "node:child_process";
-import { promisify as promisify4 } from "node:util";
+import { execFile as execFile3 } from "node:child_process";
+import { promisify as promisify3 } from "node:util";
 
 // src/checksum.ts
 import { createHash } from "node:crypto";
@@ -9983,7 +9983,6 @@ var pinnedDocumentNames = Object.keys(
 
 // src/contract/task-register.ts
 var taskRegisterPath = "00 Module Admin/30 Task Register.json";
-var taskStatuses = ["open", "completed", "cancelled"];
 var moduleTaskProvenanceKeys = [
   "assessment",
   "source",
@@ -9998,15 +9997,6 @@ var researchTaskProvenanceKeys = [
 
 // src/contract/textbook-register.ts
 var textbookRegisterPath = "00 Module Admin/50 Textbook Register.json";
-var extractionKeys = [
-  "book",
-  "number",
-  "title",
-  "pages",
-  "file",
-  "source_sha256"
-];
-var shelfOwnedKeys = ["edition", "authors", "division", "sha256"];
 
 // src/conformance/control-paths.ts
 var writtenControlPaths = {
@@ -10021,9 +10011,6 @@ var moduleControlPaths = {
   ...writtenControlPaths,
   ...pinnedDocumentPaths
 };
-function isGovernedControlHome(path) {
-  return !path.includes("/") || path.startsWith("00 Module Admin/");
-}
 
 // src/conformance/definition-shape.ts
 import { isAbsolute as isAbsolute2, win32 } from "node:path";
@@ -11382,7 +11369,7 @@ var preparationLimits = [
   "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
   "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work."
 ];
-async function observeSources(moduleRoot, candidates, controlPaths2) {
+async function observeSources(moduleRoot, candidates, controlPaths) {
   const digests = /* @__PURE__ */ new Map();
   for (const candidate of candidates) {
     try {
@@ -11402,7 +11389,7 @@ async function observeSources(moduleRoot, candidates, controlPaths2) {
   }
   const inventory = await inventorySources(
     moduleRoot,
-    /* @__PURE__ */ new Set([...candidates.map(({ path }) => path), ...controlPaths2])
+    /* @__PURE__ */ new Set([...candidates.map(({ path }) => path), ...controlPaths])
   );
   const unresolved = [
     ...candidates.length === 0 ? ["Source Map has no candidate sources."] : [],
@@ -12136,82 +12123,15 @@ async function verifyPortableCheatsheetRelease(input) {
 // src/cheatsheet/review-package.ts
 import { randomUUID } from "node:crypto";
 import { lstat as lstat5, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname5, join as join10 } from "node:path";
+import { basename as basename3, dirname as dirname5, join as join9 } from "node:path";
 
 // src/cheatsheet/package-publication.ts
-import { mkdir as mkdir3, readFile as readFile9, readdir as readdir4, realpath as realpath4 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname4, join as join9, resolve as resolve4 } from "node:path";
+import { mkdir as mkdir3, readFile as readFile9, readdir as readdir3, realpath as realpath4 } from "node:fs/promises";
+import { basename as basename2, dirname as dirname4, join as join8, resolve as resolve4 } from "node:path";
 
-// src/mounted/seed-target-state.ts
-import { lstat as lstat4, mkdir as mkdir2, readFile as readFile8, readdir as readdir3, writeFile as writeFile3 } from "node:fs/promises";
-import { dirname as dirname3, isAbsolute as isAbsolute4, join as join8, relative as relative3, resolve as resolve3 } from "node:path";
-
-// src/conformance/contextual-structure.ts
-var assessmentPaths = {
-  quizzes: artifactHomes.quiz,
-  tests: artifactHomes.test,
-  assignments: artifactHomes.assignment
-};
-var workspacePaths = {
-  projects: artifactHomes.project,
-  labs: artifactHomes.lab
-};
-
-// src/contract/instruction-paths.ts
-var historicalContextPath = "CONTEXT.md";
-var retiredInstructionFiles = [
-  "AGENTS.override.md",
-  "CLAUDE.md",
-  historicalContextPath
-];
-var retiredInstructionDirectory = "docs/adr";
-var retiredPaths = new Set(
-  [...retiredInstructionFiles, retiredInstructionDirectory].map(
-    (path) => path.toLowerCase()
-  )
-);
-
-// src/contract/learning-workspace.ts
-var learningWorkspacePaths = [
-  ["70 Learning/10 Lectures", "directory"],
-  ["70 Learning/10 Lectures/records", "directory"],
-  ["70 Learning/20 Tutorials", "directory"],
-  ["70 Learning/20 Tutorials/records", "directory"],
-  ["70 Learning/30 Revision", "directory"],
-  ["70 Learning/30 Revision/records", "directory"],
-  ["70 Learning/40 Past Papers", "directory"],
-  ["70 Learning/40 Past Papers/records", "directory"],
-  ["70 Learning/GLOSSARY.md", "file"],
-  ["70 Learning/RESOURCES.md", "file"],
-  ["70 Learning/REVISIT.md", "file"],
-  ["70 Learning/templates", "directory"],
-  ["70 Learning/templates/chatgpt-logo.tex", "file"],
-  ["70 Learning/templates/graded-feedback.tex", "file"],
-  ["70 Learning/templates/lecture-walkthrough.tex", "file"],
-  ["70 Learning/templates/mathematics-cheatsheet-preamble.tex", "file"],
-  ["70 Learning/templates/mathematics-cheatsheet.tex", "file"],
-  ["70 Learning/templates/preamble.tex", "file"],
-  ["70 Learning/templates/preferences.md", "file"],
-  ["70 Learning/templates/reference-sheet.tex", "file"],
-  ["70 Learning/templates/revision-notes.tex", "file"],
-  ["70 Learning/templates/tutorial-concepts-consolidation.tex", "file"],
-  ["70 Learning/templates/tutorial-solution-writeup.tex", "file"]
-];
-
-// src/conformance/validate-agents.ts
-var agentsPath = pinnedDocumentPaths.agents;
-
-// src/conformance/validate-curation-register.ts
-var registerPath = writtenControlPaths.curationRegister;
-var version1Decisions = ["curated", "source-only", "requires-decision"];
-var version2Decisions = [...version1Decisions, "rederived"];
-var version3Decisions = [...version2Decisions, "withdrawn"];
-var decisionsByVersion = /* @__PURE__ */ new Map([
-  [1, version1Decisions],
-  [2, version2Decisions],
-  [3, version3Decisions]
-]);
-var supportedVersions = [...decisionsByVersion.keys()];
+// src/mounted/seed-file.ts
+import { lstat as lstat4, mkdir as mkdir2, readFile as readFile8, writeFile as writeFile3 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute4, relative as relative3, resolve as resolve3 } from "node:path";
 
 // src/operational-error.ts
 var OperationalError = class extends Error {
@@ -12224,73 +12144,6 @@ var OperationalError = class extends Error {
   code;
   details;
 };
-
-// src/conformance/validate-task-register.ts
-var registerPath2 = writtenControlPaths.taskRegister;
-var statuses = new Set(taskStatuses);
-
-// src/contract/textbook-chapters.ts
-var NAME_TOKEN = new RegExp("^\\p{Lu}[\\p{L}\\p{M}\\p{N}'\u2019-]*$", "u");
-var DIVISION = new RegExp("^\\p{Lu}\\p{Ll}+$", "u");
-var NUMBER = new RegExp("^(?:\\d{2}|\\p{Lu})$", "u");
-
-// src/conformance/validate-textbook-register.ts
-var registerPath3 = writtenControlPaths.textbookRegister;
-var shelfOwned = new Set(shelfOwnedKeys);
-var recordedKeys = new Set(extractionKeys);
-var PRINTED_NUMBER = new RegExp("^(?:[IVXLCDM]+|\\p{Lu})$", "u");
-
-// src/conformance/contract-paths.ts
-import { posix as posix2 } from "node:path";
-var controlPaths = new Map(
-  Object.values(moduleControlPaths).filter(isGovernedControlHome).sort().map((path) => [posix2.basename(path), path])
-);
-var fixedPaths = new Map(
-  [...universalStructurePaths, ...learningWorkspacePaths].map(([path]) => [
-    path.toLowerCase(),
-    path
-  ])
-);
-var assessmentHomes = /* @__PURE__ */ new Set([
-  artifactHomes.quiz,
-  artifactHomes.test,
-  artifactHomes.midterm,
-  artifactHomes.final,
-  artifactHomes.assignment
-]);
-
-// src/conformance/research-project-control-paths.ts
-var researchProjectControlPaths = {
-  profile: "00 Project Admin/00 Project Profile.md",
-  definition: "00 Project Admin/10 Project Definition.yaml",
-  sourceRegister: "00 Project Admin/20 Source Register.yaml",
-  taskRegister: "00 Project Admin/30 Task Register.yaml",
-  researchMap: "00 Project Admin/40 Research Map.yaml",
-  deliverableRegister: "00 Project Admin/50 Deliverable Register.yaml",
-  contributionAndAiUse: "00 Project Admin/60 Contribution and AI Use.md",
-  claims: "70 Research/CLAIMS.md",
-  questions: "70 Research/QUESTIONS.md",
-  schedule: "20 Supervisor Meetings/SCHEDULE.md",
-  agents: "AGENTS.md",
-  structureAndNaming: "docs/00 Structure and Naming.md",
-  sourcesAndProvenance: "docs/10 Sources and Provenance.md",
-  researchProcedure: "docs/20 Research Procedure.md",
-  deliverablesProcedure: "docs/30 Deliverables Procedure.md"
-};
-var researchProjectJsonControlPaths = {
-  ...researchProjectControlPaths,
-  definition: "00 Project Admin/10 Project Definition.json",
-  sourceRegister: "00 Project Admin/20 Source Register.json",
-  taskRegister: "00 Project Admin/30 Task Register.json",
-  researchMap: "00 Project Admin/40 Research Map.json",
-  deliverableRegister: "00 Project Admin/50 Deliverable Register.json"
-};
-
-// src/conformance/research-project-controls/meetings.ts
-var import_yaml4 = __toESM(require_dist(), 1);
-
-// src/contract/load-module-contract.ts
-var seedTemplateRoot = new URL("../../../seed-templates/", import.meta.url);
 
 // src/seed/seed-operation-bytes.ts
 function seedFileBytes(operation) {
@@ -12316,12 +12169,7 @@ function isCanonicalBase64(source) {
   return Buffer.from(source, "base64").toString("base64") === source;
 }
 
-// src/mounted/ensure-materialized.ts
-import { execFile as execFile3 } from "node:child_process";
-import { promisify as promisify3 } from "node:util";
-var executeFile = promisify3(execFile3);
-
-// src/mounted/seed-target-state.ts
+// src/mounted/seed-file.ts
 async function createSeedOperation(root, operation) {
   const path = containedSeedPath(root, operation.path);
   if (operation.kind === "directory") {
@@ -12357,7 +12205,7 @@ function isNodeError(error) {
 // src/cheatsheet/package-publication.ts
 async function publishCheatsheetPackage(staging, destination, checkpoint) {
   const requested = resolve4(destination);
-  const root = join9(await realpath4(dirname4(requested)), basename2(requested));
+  const root = join8(await realpath4(dirname4(requested)), basename2(requested));
   await mkdir3(root);
   const identities = /* @__PURE__ */ new Map();
   try {
@@ -12384,7 +12232,7 @@ async function publishCheatsheetPackage(staging, destination, checkpoint) {
   }
 }
 async function copyTree(staging, destination, path, identities) {
-  for (const entry of (await readdir4(join9(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of (await readdir3(join8(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
     const child = path === "" ? entry.name : `${path}/${entry.name}`;
     await verifyDirectories(identities);
     let operation;
@@ -12393,7 +12241,7 @@ async function copyTree(staging, destination, path, identities) {
       operation = {
         kind: "file",
         path: child,
-        contentsBase64: (await readFile9(join9(staging, child))).toString(
+        contentsBase64: (await readFile9(join8(staging, child))).toString(
           "base64"
         )
       };
@@ -12402,7 +12250,7 @@ async function copyTree(staging, destination, path, identities) {
     await verifyDirectories(identities);
     await createSeedOperation(destination, operation);
     if (operation.kind === "directory") {
-      await recordDirectoryIdentity(join9(destination, child), identities);
+      await recordDirectoryIdentity(join8(destination, child), identities);
       await copyTree(staging, destination, child, identities);
     }
     await verifyDirectories(identities);
@@ -12430,7 +12278,7 @@ async function verifyDirectories(identities) {
 
 // src/cheatsheet/review-package.ts
 async function addFile(input) {
-  const destination = join10(input.root, input.path);
+  const destination = join9(input.root, input.path);
   await mkdir4(dirname5(destination), { recursive: true });
   await writeFile4(destination, input.bytes);
   input.checksums.push(
@@ -12442,7 +12290,7 @@ async function verifyChecksums(root, checksums) {
     const separator = line.indexOf("  ");
     const expected = line.slice(0, separator);
     const path = line.slice(separator + 2);
-    if (sha256Bytes(await readFile10(join10(root, path))) !== expected) {
+    if (sha256Bytes(await readFile10(join9(root, path))) !== expected) {
       throw new Error(`Packaged checksum failed for ${path}.`);
     }
   }
@@ -12462,7 +12310,7 @@ async function createCheatsheetReviewPackage(input) {
   }
   const parent = dirname5(input.destination);
   await mkdir4(parent, { recursive: true });
-  const staging = join10(parent, `.cheatsheet-review-${randomUUID()}`);
+  const staging = join9(parent, `.cheatsheet-review-${randomUUID()}`);
   await mkdir4(staging);
   try {
     const checksums = [];
@@ -12570,10 +12418,10 @@ async function createCheatsheetReviewPackage(input) {
     const verification = await verifyPortableCheatsheetRelease({
       requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
       source: decodeCheatsheetText(
-        await readFile10(join10(staging, texName)),
+        await readFile10(join9(staging, texName)),
         texName
       ),
-      releasedPdf: await readFile10(join10(staging, pdfName)),
+      releasedPdf: await readFile10(join9(staging, pdfName)),
       filename: texName,
       constraints: evidence.manifest.constraints,
       requiredLabels: evidence.coverage.flatMap(
@@ -12590,14 +12438,14 @@ async function createCheatsheetReviewPackage(input) {
     });
     checksums.sort();
     await writeFile4(
-      join10(staging, "SHA256SUMS"),
+      join9(staging, "SHA256SUMS"),
       `${checksums.join("\n")}
 `,
       "utf8"
     );
     await verifyChecksums(staging, checksums);
     await writeFile4(
-      join10(staging, "README.md"),
+      join9(staging, "README.md"),
       `# Cheatsheet review package
 
 This exact package passed isolated compilation and release comparison. Recompile its single dependency-free top-level release source from this directory:
@@ -12736,7 +12584,7 @@ var inputSchema = {
   measurements: cheatsheetMeasurementSchema
 };
 async function doctor() {
-  const run3 = promisify4(execFile4);
+  const run3 = promisify3(execFile3);
   const executables = await Promise.all(
     cheatsheetExecutables.map(async (name) => {
       const path = findCheatsheetExecutable(name);

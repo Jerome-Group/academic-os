@@ -32,7 +32,7 @@ export type Owner = {
   | { kind: "module" }
   | { kind: "research-project"; profile: ResearchProjectProfile }
 );
-export type Route = Owner & { destination: string; course: Course };
+export type Route = Declaration & { course: Course };
 export type SiteReport = {
   target: string;
   destination: string;
@@ -46,7 +46,11 @@ export type SiteReport = {
   entries?: number;
   changed?: number;
 };
-type Declaration = Owner & { destination: string; courseId?: string };
+type Declaration = Owner & {
+  destination: string;
+  courseId?: string;
+  singleSite: boolean;
+};
 export function reason(error: unknown) {
   return error instanceof Error && !("errno" in error)
     ? error.message
@@ -149,6 +153,7 @@ export async function importPlan(config: AcademicConfig, index?: MorningIndex) {
       }
       declarations.set(key, {
         ...owner,
+        singleSite: value.roots.length === 1,
         destination,
         ...(value.courseId ? { courseId: value.courseId } : {}),
       });

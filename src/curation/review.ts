@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { assertSettled } from "./publication.js";
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
 import { sha256 } from "../checksum.js";
 import { moduleControlPaths as modulePaths } from "../conformance/control-paths.js";
@@ -7,7 +9,8 @@ import { editionKey, type Edition } from "../imports/records.js";
 import { reason, type Route } from "../imports/targets.js";
 import { readSafeFile } from "../mounted/read-safe-file.js";
 import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
-import { allowedHomes, components } from "./records.js";
+import { unnumberedSourcePath } from "./unnumbered-source-path.js";
+import { allowedHomes, components, moduleLookup } from "./records.js";
 import { citesEdition, researchDecisions } from "./research.js";
 
 async function register(route: Route, index?: MorningIndex) {
@@ -16,6 +19,7 @@ async function register(route: Route, index?: MorningIndex) {
   const path = research
     ? researchPaths.sourceRegister
     : modulePaths.curationRegister;
+  if (!research) await assertSettled(join(root, path));
   const read = async () => {
     const text = await readSafeFile(root, path.split("/"), "Source register");
     const value = research
@@ -28,7 +32,7 @@ async function register(route: Route, index?: MorningIndex) {
   };
   return index
     ? index.observe(
-        `decisions/2/${root}/${research ? course.siteId + route.profile : "module"}`,
+        `decisions/3/${root}/${research ? course.siteId + route.profile : "module"}`,
         () => fileStamp(root, path),
         read,
       )
@@ -43,13 +47,13 @@ async function checkCopy(
 ) {
   components(path);
   const read = async () => {
-    await verifyBytes(root, { ...entry, relativePath: path });
+    await verifyBytes(root, { ...entry, relativePath: path }, "academic-copy");
     return { digest: entry.sha256, value: null };
   };
   if (!index) await read();
   else
     await index.observe(
-      `copy/1/${root}/${path}`,
+      `copy/2/${root}/${path}`,
       async () =>
         JSON.stringify([
           entry.sha256,
@@ -96,6 +100,15 @@ async function reviewSite(
     root,
     course: { siteId },
   } = route;
+  const module =
+    value.type === "module" ? moduleLookup(value.rows, siteId) : undefined;
+  const citations =
+    value.type === "research"
+      ? Map.groupBy(value.rows, (r) => r.source)
+      : undefined;
+  const paths = Map.groupBy(entries, (e) =>
+    unnumberedSourcePath(e.relativePath),
+  );
   const pending = [];
   let recorded = 0,
     duplicates = 0,
@@ -103,10 +116,12 @@ async function reviewSite(
   for (const entry of entries) {
     const edition = editionKey(siteId, entry);
     const source = entry.sourceIdentity;
-    const prior: string[] = [];
+    const prior = new Set<string>();
+    const matches = new Set<string>();
+    let why: string | undefined;
     try {
-      if (value.type === "module") {
-        const row = value.rows.find((r) => r.key === edition);
+      if (module) {
+        const row = module.editions.get(edition);
         if (row) {
           if (row.destination)
             await checkCopy(root, row.destination, entry, index);
@@ -117,40 +132,44 @@ async function reviewSite(
           mirrorOnly++;
           continue;
         }
+        const path = unnumberedSourcePath(entry.relativePath);
+        const previous = module.historical.get(path);
+        const action = previous?.historical?.decision;
+        const single = route.singleSite && paths.get(path)?.length === 1;
+        if (previous?.destination) prior.add(previous.destination);
+        if (previous && !single)
+          why = "Previous decision does not identify a unique site and source.";
+        else if (action === "withdrawn" || action === "requires-decision")
+          why = "Source returned or previously required a decision.";
+        else if (
+          (action === "source-only" || action === "rederived") &&
+          previous?.digest === entry.sha256
+        ) {
+          recorded++;
+          continue;
+        }
+        for (const path of module.bySource.get(source) ?? []) prior.add(path);
         if (entry.kind === "attachment") {
-          const matches = new Set<string>();
-          for (const row of value.rows) {
-            if (!row.destination) continue;
-            if (row.digest === entry.sha256) matches.add(row.destination);
-            if (row.source === source && row.site === siteId)
-              prior.push(row.destination);
-          }
-          if (matches.size === 1) {
-            const [path] = matches;
-            if (path) {
-              await checkCopy(root, path, entry, index);
-              duplicates++;
-              continue;
-            }
-          }
+          for (const path of module.byDigest.get(entry.sha256) ?? [])
+            matches.add(path);
         }
       } else {
-        const references = new Set<string>();
-        for (const row of value.rows) {
-          if (row.source !== source) continue;
-          prior.push(row.destination);
+        for (const row of citations?.get(source) ?? []) {
+          prior.add(row.destination);
           if (
             row.digest === entry.sha256 &&
             (await citesEdition(route, entry, row.receipt, index))
           )
-            references.add(row.destination);
+            matches.add(row.destination);
         }
-        if (references.size === 1) {
-          for (const path of references)
-            await checkCopy(root, path, entry, index);
-          recorded++;
-          continue;
-        }
+      }
+      if (matches.size > 1)
+        why = "Multiple academic copies match. Inspect the destinations.";
+      if (!why && matches.size === 1) {
+        for (const path of matches) await checkCopy(root, path, entry, index);
+        if (module) duplicates++;
+        else recorded++;
+        continue;
       }
     } catch (error) {
       gaps.push(
@@ -163,7 +182,8 @@ async function reviewSite(
       kind: entry.kind,
       path: entry.relativePath,
       sha256: entry.sha256,
-      prior: [...new Set(prior)],
+      prior: [...prior],
+      ...(why ? { reason: why, matches: [...matches] } : {}),
     });
   }
   return {

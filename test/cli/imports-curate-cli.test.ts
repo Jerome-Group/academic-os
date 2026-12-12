@@ -1,7 +1,9 @@
+import { editModuleDefinition } from "../fixtures/module-controls.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 import assert from "node:assert/strict";
 import {
   mkdir,
+  link,
   readFile,
   writeFile,
   rm,
@@ -72,7 +74,7 @@ it("resumes after exclusive placement and commits one decision across SQLite los
   const f = await fixture(t);
   const preload = `import fs from "node:fs/promises";import {syncBuiltinESMExports} from "node:module";
  const open=fs.open;fs.open=async(p,flags,...args)=>{
- if(p===${JSON.stringify(f.register)} && (flags & fs.constants.O_APPEND))process.exit(71);
+ if(p.startsWith(${JSON.stringify(join(dirname(f.register), ".curation-"))}) && flags==="wx")process.exit(71);
  return open(p,flags,...args);
  };syncBuiltinESMExports();`;
   const interrupted = await f.apply({
@@ -131,6 +133,11 @@ it("refuses occupied unsafe stale or unrelated placements without touching origi
   assert.equal(refused.exitCode, 2);
   assert.match(refused.stdout, /Destination occupied/u);
   assert.equal(await readFile(f.copy, "utf8"), "unique notes");
+  await rm(f.copy);
+  await link(f.source, f.copy);
+  const linked = await f.apply();
+  assert.equal(linked.exitCode, 2);
+  assert.match(linked.stdout, /linked/u);
   await rm(f.copy);
   await symlink(f.source, f.copy);
   assert.notEqual((await f.apply()).exitCode, 0);
@@ -296,4 +303,177 @@ it("does not repeat a source-only decision on a warm read or rebuild", async (t)
     assert.equal(after, before);
     assert.deepEqual(review.pending, []);
   });
+});
+
+it("protects the register from a short stage and recovers both sides of an interrupted exchange", async (t) => {
+  const f = await fixture(t);
+  const directory = dirname(f.register);
+  const pending = join(directory, ".curation-exchange");
+  const preload = `import fs from "node:fs/promises"; import {syncBuiltinESMExports} from "node:module";
+ const open=fs.open;fs.open=async(p,flags,...args)=>{
+  const file=await open(p,flags,...args);
+  if(p.startsWith(${JSON.stringify(join(directory, ".curation-"))})&&flags==="wx"){
+   const write=file.writeFile.bind(file);
+   file.writeFile=text=>write(text.slice(0,27));
+  }
+  return file;
+ };syncBuiltinESMExports();`;
+  const short = await f.apply({
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(preload)}`,
+  });
+  assert.equal(short.exitCode, 2);
+  assert.match(short.stdout, /Incomplete decision/u);
+  assert.equal(await readFile(f.register, "utf8"), "");
+  const stop = `import proc from "node:child_process";import {syncBuiltinESMExports} from "node:module";
+ const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
+  if(args[0]==="exchange"&&args[1]===".curation-exchange")process.exit(72);
+  return spawn(file,args,options);
+ };syncBuiltinESMExports();`;
+  const staged = await f.apply({
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stop)}`,
+  });
+  assert.equal(staged.exitCode, 72, staged.stdout + staged.stderr);
+  assert.equal(await readFile(f.register, "utf8"), "");
+  const next = await readFile(pending, "utf8");
+  assert.equal(validateCurationRegister(next).status, "pass");
+  const readback = await runCli(
+    "routine",
+    "morning",
+    "--config",
+    f.configPath,
+    "--json",
+  );
+  assert.match(readback.stdout, /publication interrupted/u);
+  const after = `import fs from "node:fs/promises";import {syncBuiltinESMExports} from "node:module";
+ const unlink=fs.unlink;fs.unlink=async p=>{if(p===${JSON.stringify(pending)})process.exit(73);return unlink(p);};syncBuiltinESMExports();`;
+  await rm(f.index);
+  const committed = await f.apply({
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(after)}`,
+  });
+  assert.equal(committed.exitCode, 73, committed.stdout + committed.stderr);
+  assert.equal(await readFile(f.register, "utf8"), next);
+  assert.equal(await readFile(pending, "utf8"), "");
+  await rm(f.index);
+  const retry = await f.apply();
+  assert.equal(JSON.parse(retry.stdout).outcome, "unchanged");
+  assert.equal(await readFile(f.register, "utf8"), next);
+  await assert.rejects(stat(pending), { code: "ENOENT" });
+});
+
+function history(decision: string, checksum?: string, path?: string) {
+  return `${JSON.stringify({
+    schema_version: 3,
+    integration: "ntulearn",
+    source_id: "example",
+    source_path: "03 Example/Slides.pdf",
+    role: "lecture",
+    timestamp: "2026-01-01T00:00:00Z",
+    decision,
+    checksum,
+    destination: path,
+    evidence: "Module owner reviewed this source.",
+    ...(decision === "rederived"
+      ? { derived: ["00 Module Admin/40 Source Map.json"] }
+      : {}),
+  })}\n`;
+}
+
+it("requires an unambiguous site, standing decision and exact content for unsited history", async (t) => {
+  const f = await fixture(t);
+  const digest = sha256(await readFile(f.source, "utf8"));
+  for (const action of ["source-only", "rederived"]) {
+    await writeFile(f.register, history(action, digest));
+    const site = await f.preview();
+    assert.equal(site.recorded, 1);
+    assert.deepEqual(site.pending, []);
+  }
+  const old = history("source-only", digest);
+  for (const rows of [
+    history("source-only", sha256("different")),
+    old + history("withdrawn"),
+    old + history("requires-decision", digest),
+  ]) {
+    await writeFile(f.register, rows);
+    assert.equal((await f.preview()).pending.length, 1);
+  }
+  await writeFile(f.register, old);
+  await writeFile(
+    join(f.moduleRoot, writtenControlPaths.definition),
+    editModuleDefinition((d) => ({
+      ...d,
+      sources: {
+        ntulearn: [
+          {
+            role: "primary",
+            destination: "NTULearn",
+            evidence: ["course-site"],
+          },
+          {
+            role: "tutorials",
+            destination: "NTULearn Extra",
+            evidence: ["course-site"],
+          },
+        ],
+      },
+    })),
+  );
+  await publishFixture(f.config, f.configPath, [
+    { key: "Example", courseId: "one", destination: f.mirror },
+    {
+      key: "Extra",
+      courseId: "two",
+      destination: join(f.moduleRoot, "NTULearn Extra"),
+    },
+  ]);
+  const ambiguous = await f.preview();
+  assert.equal(ambiguous.pending.length, 1);
+  assert.match(ambiguous.pending[0].reason, /site/u);
+});
+
+it("shows competing copy paths instead of silently choosing a matching digest", async (t) => {
+  const f = await fixture(t);
+  const digest = sha256(await readFile(f.source, "utf8"));
+  const other = destination.replace("01.pdf", "02.pdf");
+  await writeFile(
+    f.register,
+    history("curated", digest, destination) +
+      history("curated", digest, other).replace("03 Example/", "04 Other/"),
+  );
+  const site = await f.preview();
+  assert.equal(site.duplicates, 0);
+  assert.deepEqual(site.pending[0].matches, [destination, other]);
+  assert.match(site.pending[0].reason, /multiple/i);
+});
+
+it("retains a concurrent register edit across exchange and blocks further writes", async (t) => {
+  const f = await fixture(t);
+  const pending = join(dirname(f.register), ".curation-exchange");
+  const manual = history("requires-decision");
+  const inject = `import proc from "node:child_process";import {appendFileSync} from "node:fs";import {syncBuiltinESMExports} from "node:module";
+ const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
+ if(args[0]==="exchange"&&args[1]===".curation-exchange")appendFileSync(${JSON.stringify(f.register)},${JSON.stringify(manual)});
+ return spawn(file,args,options);
+ };syncBuiltinESMExports();`;
+  const r = await f.apply({
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(inject)}`,
+  });
+  assert.equal(r.exitCode, 2, r.stdout + r.stderr);
+  assert.match(r.stdout, /inspect .curation-exchange/u);
+  const current = await readFile(f.register, "utf8");
+  assert.equal(
+    JSON.parse(current).source_id,
+    `ntulearn:edition:${f.input.edition}`,
+  );
+  await rm(f.index);
+  assert.equal((await f.apply()).exitCode, 2);
+  assert.equal(await readFile(f.register, "utf8"), current);
+  assert.equal(await readFile(pending, "utf8"), manual);
+  const morning = await runCli(
+    "routine",
+    "morning",
+    "--config",
+    f.configPath,
+    "--json",
+  );
+  assert.match(morning.stdout, /publication interrupted/u);
 });

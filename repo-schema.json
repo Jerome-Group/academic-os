@@ -809,7 +809,11 @@
           "refuses occupied unsafe stale or unrelated placements without touching originals",
           "reuses one verified academic copy while preserving the second source identity",
           "matches independent Research evidence without changing reading or project status",
-          "does not repeat a source-only decision on a warm read or rebuild"
+          "does not repeat a source-only decision on a warm read or rebuild",
+          "protects the register from a short stage and recovers both sides of an interrupted exchange",
+          "requires an unambiguous site, standing decision and exact content for unsited history",
+          "shows competing copy paths instead of silently choosing a matching digest",
+          "retains a concurrent register edit across exchange and blocks further writes"
         ]
       }
     },

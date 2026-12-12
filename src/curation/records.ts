@@ -1,3 +1,4 @@
+import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 import { editionKey } from "../imports/records.js";
 import { basename, dirname } from "node:path";
 import { z } from "zod";
@@ -66,7 +67,8 @@ export type Decision = {
   key?: string;
   source?: string;
   site?: string;
-  digest: string;
+  digest?: string;
+  historical?: { path: string; decision: string };
   destination?: string;
 };
 const hex = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -129,14 +131,49 @@ export function editionOrHistoricalCopy(
       ...(r.destination ? { destination: r.destination } : {}),
     };
   }
-  if (
+  const digest =
+    typeof row.checksum === "string"
+      ? /^(?:sha256:)?([a-f0-9]{64})$/u.exec(row.checksum)?.[1]
+      : undefined;
+  const historical =
+    typeof row.integration === "string" &&
+    row.integration.toLowerCase() === "ntulearn" &&
+    typeof row.source_path === "string" &&
+    typeof row.decision === "string"
+      ? { path: unnumberedSourcePath(row.source_path), decision: row.decision }
+      : undefined;
+  const destination =
+    digest &&
     row.decision === "curated" &&
     typeof row.destination === "string" &&
-    typeof row.checksum === "string"
-  ) {
-    const digest = /^(?:sha256:)?([a-f0-9]{64})$/u.exec(row.checksum)?.[1];
-    if (digest && isAcademicCopy(row.destination))
-      return { digest, destination: row.destination };
+    isAcademicCopy(row.destination)
+      ? row.destination
+      : undefined;
+  if (!historical && !destination) return undefined;
+  return {
+    ...(digest ? { digest } : {}),
+    ...(historical ? { historical } : {}),
+    ...(destination ? { destination } : {}),
+  };
+}
+
+export function moduleLookup(rows: Decision[], siteId: string) {
+  const editions = new Map<string, Decision>();
+  const historical = new Map<string, Decision>();
+  const bySource = new Map<string, Set<string>>();
+  const byDigest = new Map<string, Set<string>>();
+  function include(map: Map<string, Set<string>>, key: string, path: string) {
+    const set = map.get(key) ?? new Set<string>();
+    set.add(path);
+    map.set(key, set);
   }
-  return undefined;
+  for (const row of rows) {
+    if (row.key) editions.set(row.key, row);
+    if (row.historical) historical.set(row.historical.path, row);
+    if (!row.destination) continue;
+    if (row.source && row.site === siteId)
+      include(bySource, row.source, row.destination);
+    if (row.digest) include(byDigest, row.digest, row.destination);
+  }
+  return { editions, historical, bySource, byDigest };
 }

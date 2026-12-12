@@ -41,9 +41,10 @@ academic-os imports curate --config "$config" --apply "$decision" --json
 ```
 
 The CLI checks the selected edition again, takes an unused name or verifies an
-identical file, and appends one line to `00 Module Admin/20 Curation Register.jsonl`.
-If interrupted, retry the same file. Stop on different bytes, a different prior
-decision or an invalid register. Never truncate history. A new edition needs
+identical file, then publishes `00 Module Admin/20 Curation Register.jsonl`
+with one additional line. If interrupted, retry the same decision file. If
+the CLI reports a conflict, retain the register and `.curation-exchange`
+for inspection. Never truncate history. A new edition needs
 its own review. Report the actual copy, register result and remaining gaps.
 
 A transformation such as splitting one document into chapters needs a manual

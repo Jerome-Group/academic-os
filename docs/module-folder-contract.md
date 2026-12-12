@@ -306,6 +306,10 @@ uses `integration` equal to `ntulearn`, `role` equal to the manifest kind and
 `ntulearn:edition:` followed by the SHA-256 of the UTF-8 JSON array
 `[site_id,source_identity,version,digest]` without whitespace. Each edition
 admits one decision. The attempt and observed path can change on later runs.
+[The CLI](import-status-contract.md) publishes the full register with one
+additional line by atomic exchange. Retain `.curation-exchange` beside it
+if an interruption or competing edit prevents confirmation. Retry the same
+decision first. Preserve any differing history before resolving a conflict.
 
 An exceptional historical line with the `timestamp` key absent remains visible only when a later
 fully valid version 3 event reconciles it. That event sets `reconciliation` to

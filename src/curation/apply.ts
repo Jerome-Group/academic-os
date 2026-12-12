@@ -1,8 +1,14 @@
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
-import { randomUUID } from "node:crypto";
+import { optionalLstat } from "../mounted/seed-file.js";
+import {
+  stageExclusive,
+  appendIfUnchanged,
+  withPublisher,
+  finishPrior,
+} from "./publication.js";
 import { constants } from "node:fs";
-import { link, lstat, open, realpath, unlink } from "node:fs/promises";
-import { dirname, extname, join } from "node:path";
+import { open } from "node:fs/promises";
+import { dirname, extname, join, relative } from "node:path";
 import { z } from "zod";
 import { resolveStateRoot, type AcademicConfig } from "../config/index.js";
 import { writtenControlPaths as paths } from "../conformance/control-paths.js";
@@ -46,90 +52,64 @@ function selection(verified: VerifiedSite[], input: Decision) {
   );
 }
 
-async function ensureCopy(route: Route, entry: Edition, destination: string) {
+async function ensureCopy(
+  binary: string,
+  route: Route,
+  entry: Edition,
+  destination: string,
+) {
   const { root } = route;
   const target = join(root, destination);
-  const parent = dirname(target);
-  if ((await realpath(parent)) !== parent)
-    throw new Error("Use an existing ordinary academic folder.");
-  const verify = () =>
-    verifyBytes(root, { ...entry, relativePath: destination });
-  const existing = await lstat(target).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  const existing = await optionalLstat(target);
   if (existing) {
-    await verify().catch(() => {
+    await verifyBytes(
+      root,
+      { ...entry, relativePath: destination },
+      "academic-copy",
+    ).catch(() => {
       throw new Error(
-        "Destination occupied by a different or unreadable file. Preserve it and choose another name.",
+        "Destination occupied by different, linked or unreadable material. Preserve it and choose another name.",
       );
     });
+    const directory = await open(
+      dirname(target),
+      constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+    );
+    try {
+      await directory.sync();
+    } finally {
+      await directory.close();
+    }
     return;
   }
-  const temporary = join(dirname(destination), `.curation-${randomUUID()}`);
-  const stage = join(root, temporary);
   const source = await resolveSafeFile(
     route.course.destination,
     entry.relativePath.split("/"),
     "Source",
   );
-  const file = await open(stage, "wx", 0o600);
-  try {
-    const original = await open(
-      source,
-      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-    );
-    try {
-      if (!(await original.stat()).isFile())
-        throw new Error("Expected an ordinary attachment.");
-      await file.writeFile(original.createReadStream({ autoClose: false }));
-      await file.sync();
-    } finally {
-      await original.close();
-    }
-    await verifyBytes(root, { ...entry, relativePath: temporary });
-    // A hard link takes an unused name atomically. An occupied name never changes.
-    await link(stage, target);
-    await verify();
-  } finally {
-    const opened = await file.stat({ bigint: true });
-    await file.close();
-    const present = await lstat(stage, { bigint: true });
-    if (present.dev === opened.dev && present.ino === opened.ino)
-      await unlink(stage);
-  }
-}
-
-async function appendIfUnchanged(path: string, before: string, event: string) {
-  const line = `${(before && !before.endsWith("\n") ? "\n" : "") + event}\n`;
-  const expected = before + line;
-  moduleDecisions(expected);
-  const file = await open(
-    path,
-    constants.O_RDWR |
-      constants.O_APPEND |
-      constants.O_NOFOLLOW |
-      constants.O_NONBLOCK,
-  );
-  try {
-    const stat = await file.stat();
-    if (
-      !stat.isFile() ||
-      stat.nlink !== 1 ||
-      (await file.readFile("utf8")) !== before
-    )
-      throw new Error("Curation Register changed. Review it before retrying.");
-    const written = await file.write(line);
-    await file.sync();
-    if (
-      written.bytesWritten !== Buffer.byteLength(line) ||
-      (await readNoFollow(path)) !== expected
-    )
-      throw new Error(
-        "Curation Register readback failed. Inspect the last line before retrying.",
+  await stageExclusive(
+    binary,
+    target,
+    async (file) => {
+      const original = await open(
+        source,
+        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
       );
-  } finally {
-    await file.close();
-  }
+      try {
+        if (!(await original.stat()).isFile())
+          throw new Error("Expected an ordinary attachment.");
+        await file.writeFile(original.createReadStream({ autoClose: false }));
+      } finally {
+        await original.close();
+      }
+    },
+    (temporary) =>
+      verifyBytes(
+        root,
+        { ...entry, relativePath: relative(root, temporary) },
+        "academic-copy",
+      ),
+  );
 }
 
 export async function curate(
@@ -151,7 +131,7 @@ export async function curate(
     await resolveStateRoot(config),
     now,
     false,
-    async (index) => {
+    async (index, directory) => {
       const current = async () =>
         selection(
           (await observeImports(config, now, { index, compare: false }))
@@ -188,48 +168,67 @@ export async function curate(
           );
         checkDestination(destination, code, approved);
         if (prior)
-          await verifyBytes(root, { ...entry, relativePath: destination });
-        else await ensureCopy(route, entry, destination);
+          await verifyBytes(
+            root,
+            { ...entry, relativePath: destination },
+            "academic-copy",
+          );
       }
-      if (prior)
+      if (prior) {
+        await finishPrior(register, before, input.edition);
         return { outcome: "unchanged", edition: input.edition, gaps: [] };
-      const next = await current();
-      if (
-        (await definition()) !== approved ||
-        next.route.root !== root ||
-        next.attemptId !== attemptId ||
-        next.route.destination !== route.destination ||
-        next.entry.relativePath !== entry.relativePath ||
-        (await resolveSafeFile(
-          root,
-          components(paths.curationRegister),
-          "Curation Register",
-        )) !== register
-      )
-        throw new Error(
-          "Import changed before recording. Inspect any placed copy and retry.",
-        );
-      if (destination)
-        await verifyBytes(root, { ...entry, relativePath: destination });
-      await appendIfUnchanged(
-        register,
-        before,
-        JSON.stringify({
-          schema_version: 3,
-          source_id: `ntulearn:edition:${input.edition}`,
-          site_id: course.siteId,
-          source_identity: entry.sourceIdentity,
-          version: entry.version,
-          attempt_id: attemptId,
-          integration: "ntulearn",
-          role: entry.kind,
-          source_path: entry.relativePath,
-          checksum: `sha256:${entry.sha256}`,
-          decision: input.decision,
-          destination,
-          evidence: input.evidence,
-          timestamp: now.toISOString(),
-        }),
+      }
+      const confirm = async () => {
+        const next = await current();
+        if (
+          (await definition()) !== approved ||
+          next.route.root !== root ||
+          next.attemptId !== attemptId ||
+          next.route.destination !== route.destination ||
+          next.entry.relativePath !== entry.relativePath ||
+          (await resolveSafeFile(
+            root,
+            components(paths.curationRegister),
+            "Curation Register",
+          )) !== register
+        )
+          throw new Error(
+            "Import changed before recording. Inspect any placed copy and retry.",
+          );
+        if (destination)
+          await verifyBytes(
+            root,
+            { ...entry, relativePath: destination },
+            "academic-copy",
+          );
+      };
+      await withPublisher(directory, (binary) =>
+        appendIfUnchanged(
+          binary,
+          register,
+          before,
+          JSON.stringify({
+            schema_version: 3,
+            source_id: `ntulearn:edition:${input.edition}`,
+            site_id: course.siteId,
+            source_identity: entry.sourceIdentity,
+            version: entry.version,
+            attempt_id: attemptId,
+            integration: "ntulearn",
+            role: entry.kind,
+            source_path: entry.relativePath,
+            checksum: `sha256:${entry.sha256}`,
+            decision: input.decision,
+            destination,
+            evidence: input.evidence,
+            timestamp: now.toISOString(),
+          }),
+          async () => {
+            if (destination)
+              await ensureCopy(binary, route, entry, destination);
+          },
+          confirm,
+        ),
       );
       return { outcome: "recorded", edition: input.edition, gaps: [] };
     },

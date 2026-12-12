@@ -56,7 +56,8 @@ Set `ntulearn.coursesPath` and `ntulearn.schedulePath` in private configuration.
 [scheduled import evidence](docs/import-status-contract.md). Morning reuses verified
 source hashes until a file, identity or edition changes, or the weekly recheck falls due.
 Use `imports curate` to review unresolved attachments and notices, then record
-one Module decision at a time. Research retains its own Source Register.
+one Module decision at a time. Applying a decision requires `cc` and atomic
+rename support. Research retains its own Source Register.
 An import cannot mark work complete.
 
 ## Contracts

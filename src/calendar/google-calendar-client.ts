@@ -1,21 +1,18 @@
-import { GoogleAuth } from "google-auth-library";
-
-import { checkedNextPageToken } from "../provider-page-token.js";
-
+import { GoogleUserRequester } from "../google-user-requester.js";
 import { OperationalError } from "../operational-error.js";
-
+import { checkedNextPageToken } from "../provider-page-token.js";
+import {
+  idempotentExtendedProperties,
+  isCalendarEvent,
+} from "./calendar-event-helpers.js";
 import { CalendarSyncTokenExpiredError } from "./calendar-refresh-error.js";
 import { CALENDAR_REFRESH_QUERY } from "./calendar-refresh-query.js";
-import {
-  isCalendarEvent,
-  idempotentExtendedProperties,
-} from "./calendar-event-helpers.js";
 import type {
   CalendarEvent,
   CalendarEventPatch,
   CalendarListEntry,
-  CalendarProposalReader,
   CalendarPromotionWriter,
+  CalendarProposalReader,
   CalendarRefreshReader,
   CalendarSetupReader,
   CalendarSetupWriter,
@@ -67,7 +64,7 @@ export interface CalendarHttpRequest {
 
 export function createGoogleCalendarPromotionWriter(
   credentialPath: string,
-  requester: CalendarRequester = defaultRequester(
+  requester: CalendarRequester = new GoogleUserRequester(
     credentialPath,
     CALENDAR_EVENTS_WRITE_SCOPE,
   ),
@@ -168,7 +165,7 @@ export interface CalendarRequester {
 
 export function createGoogleCalendarSetupReader(
   credentialPath: string,
-  requester: CalendarRequester = defaultRequester(
+  requester: CalendarRequester = new GoogleUserRequester(
     credentialPath,
     CALENDAR_LIST_READONLY_SCOPE,
   ),
@@ -180,7 +177,7 @@ export function createGoogleCalendarSetupReader(
 
 export function createGoogleCalendarProposalReader(
   credentialPath: string,
-  requester: CalendarRequester = defaultRequester(credentialPath, [
+  requester: CalendarRequester = new GoogleUserRequester(credentialPath, [
     CALENDAR_LIST_READONLY_SCOPE,
     CALENDAR_EVENTS_READONLY_SCOPE,
   ]),
@@ -249,7 +246,7 @@ export function createGoogleCalendarProposalReader(
 
 export function createGoogleCalendarSetupWriter(
   credentialPath: string,
-  requester: CalendarRequester = defaultRequester(
+  requester: CalendarRequester = new GoogleUserRequester(
     credentialPath,
     CALENDAR_PROPERTIES_WRITE_SCOPE,
   ),
@@ -271,7 +268,7 @@ export function createGoogleCalendarSetupWriter(
 
 export function createGoogleCalendarRefreshReader(
   credentialPath: string,
-  requester: CalendarRequester = defaultRequester(
+  requester: CalendarRequester = new GoogleUserRequester(
     credentialPath,
     CALENDAR_EVENTS_READONLY_SCOPE,
   ),
@@ -371,16 +368,6 @@ function isMissingEventError(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const value = error as { code?: unknown; response?: { status?: unknown } };
   return value.code === 404 || value.response?.status === 404;
-}
-
-function defaultRequester(
-  credentialPath: string,
-  scope: string | string[],
-): CalendarRequester {
-  return new GoogleAuth({
-    keyFile: credentialPath,
-    scopes: typeof scope === "string" ? [scope] : scope,
-  });
 }
 
 async function listCalendars(

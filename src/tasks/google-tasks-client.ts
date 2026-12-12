@@ -1,5 +1,4 @@
-import { GoogleAuth } from "google-auth-library";
-
+import { GoogleUserRequester } from "../google-user-requester.js";
 import { checkedNextPageToken } from "../provider-page-token.js";
 
 import type {
@@ -7,8 +6,8 @@ import type {
   TaskList,
   TaskListReader,
   TaskListWriter,
-  TaskRefreshReader,
   TaskOperationWriter,
+  TaskRefreshReader,
 } from "./types.js";
 
 export const TASKS_READONLY_SCOPE =
@@ -53,7 +52,7 @@ interface TaskPage {
 
 export function createGoogleTaskListReader(
   credentialPath: string,
-  requester: TasksRequester = defaultRequester(
+  requester: TasksRequester = new GoogleUserRequester(
     credentialPath,
     TASKS_READONLY_SCOPE,
   ),
@@ -76,7 +75,7 @@ export function createGoogleTaskListReader(
 
 export function createGoogleTaskListWriter(
   credentialPath: string,
-  requester: TasksRequester = defaultRequester(
+  requester: TasksRequester = new GoogleUserRequester(
     credentialPath,
     TASKS_WRITE_SCOPE,
   ),
@@ -98,7 +97,7 @@ export function createGoogleTaskListWriter(
 
 export function createGoogleTaskRefreshReader(
   credentialPath: string,
-  requester: TasksRequester = defaultRequester(
+  requester: TasksRequester = new GoogleUserRequester(
     credentialPath,
     TASKS_READONLY_SCOPE,
   ),
@@ -127,7 +126,7 @@ export function createGoogleTaskRefreshReader(
 
 export function createGoogleTaskOperationWriter(
   credentialPath: string,
-  requester: TasksRequester = defaultRequester(
+  requester: TasksRequester = new GoogleUserRequester(
     credentialPath,
     TASKS_WRITE_SCOPE,
   ),
@@ -201,11 +200,4 @@ async function readPages<TItem>(
     pageToken = checkedNextPageToken(page.nextPageToken, seenPageTokens);
   } while (pageToken !== undefined);
   return items;
-}
-
-function defaultRequester(
-  credentialPath: string,
-  scope: string,
-): TasksRequester {
-  return new GoogleAuth({ keyFile: credentialPath, scopes: [scope] });
 }

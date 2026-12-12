@@ -27,8 +27,8 @@
       "sha256": "a08e23a808956759f4881002cc64d7edc451fac101cd7c283ba2b5d8fbe261e9"
     },
     "test/support/fake-calendar-preload.ts": {
-      "gitBlob": "c1d49190fc472a00cae8f651221b9f0d3e289db4",
-      "sha256": "1a377db0a72a72ca03c6ca6ca7d6cffa75fd2c524109f820ac95b08e5d514187"
+      "gitBlob": "034ca9299cf82d9059dc06afa290b6c9a984d4e4",
+      "sha256": "92d76f6539b8f7b88d52c5a54b3d0c7c31d152669fe810ddf54aff759063f2e9"
     },
     ".agents/skills/calendar-promotion/MissingJournal.cfg": {
       "sha256": "b6ffb04710b7c36c09495d8c685e98dee0addd478a2e5fb7d255049a44d7fcc4",
@@ -61,6 +61,14 @@
     "scripts/repository-runtime-controls.test.mjs": {
       "sha256": "7a9e3abc65d3a6d52b4c7defbfab7564a014311ae07d5edb7121b3d971646732",
       "gitBlob": "0afa3accbcf5787dd8a7d5e76cfb09a01134c0b3"
+    },
+    "src/google-user-requester.ts": {
+      "sha256": "b08cd9c9b59c3867106ecd72c7dea6d3163b958eaaf0a65c9cfdb538f29114fe",
+      "gitBlob": "f60069e0da11492e28ccd37b2a5c68d2f239a923"
+    },
+    "test/tasks/google-user-credentials.test.ts": {
+      "sha256": "1374a2f7c021be14420362ee35b41d328ff527c0e8e0e5acf5bc9d40fbf2bed6",
+      "gitBlob": "cd1fb06893579f1280d736e33c4272a1c57b0f0d"
     }
   }
 }

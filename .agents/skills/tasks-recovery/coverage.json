@@ -44,7 +44,8 @@
     "scripts/repository-runtime-controls.test.mjs": "0afa3accbcf5787dd8a7d5e76cfb09a01134c0b3",
     "test/cli/tasks-recovery-cli.test.ts": "2890cdb015ab8a5991599377fb2f7c90549985ff",
     "src/google-user-requester.ts": "f60069e0da11492e28ccd37b2a5c68d2f239a923",
-    "test/tasks/google-user-credentials.test.ts": "cd1fb06893579f1280d736e33c4272a1c57b0f0d"
+    "test/tasks/google-user-credentials.test.ts": "cd1fb06893579f1280d736e33c4272a1c57b0f0d",
+    "src/provider-page-token.ts": "68dec9d42eae37d2df14fa6f3d02767d42122b53"
   },
   "tlcSha256": "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f",
   "directSyncRevision": "4951b209b8659adb60f5da98aa08941e4bccca6b"

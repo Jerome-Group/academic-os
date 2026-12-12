@@ -69,6 +69,14 @@
     "test/tasks/google-user-credentials.test.ts": {
       "sha256": "1374a2f7c021be14420362ee35b41d328ff527c0e8e0e5acf5bc9d40fbf2bed6",
       "gitBlob": "cd1fb06893579f1280d736e33c4272a1c57b0f0d"
+    },
+    "src/calendar/google-calendar-client.ts": {
+      "sha256": "75d02015775f229419b9e1f4aa1feb877521088c9e76c2fd9c553b285ec40d6e",
+      "gitBlob": "1618f4998af9e75e69f47efc4262a7daa4d4e96e"
+    },
+    "src/provider-page-token.ts": {
+      "sha256": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49",
+      "gitBlob": "68dec9d42eae37d2df14fa6f3d02767d42122b53"
     }
   }
 }

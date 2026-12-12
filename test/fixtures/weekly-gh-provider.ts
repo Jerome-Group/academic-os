@@ -78,7 +78,9 @@ else if(args.includes('--include')) {
  let headers='HTTP/2.0 200 OK\r\n';
  if(more) headers+='Link: <https://api.github.com/'+endpoint.replace('repos/{owner}/{repo}','repos/fixture/repo').replace(/page=\d+$/,'page='+(page+1))+'>; rel="next"\r\n';
  if(state.badPage) headers='';
- process.stdout.write(headers+'\r\n'+JSON.stringify(values));
+ const pageRows=values.map(row=>Number.isSafeInteger(row?.body?.fixtureBytes)
+   ? {...row,body:'x'.repeat(row.body.fixtureBytes)} : row);
+ process.stdout.write(headers+'\r\n'+JSON.stringify(pageRows));
 } else throw Error('unhandled '+JSON.stringify(args));
 save();
 } finally { fs.rmdirSync(lock); }

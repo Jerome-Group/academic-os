@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { type BigIntStats, constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rename, rm } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import {
@@ -9,13 +9,20 @@ import {
   galleryStructure,
   galleryWeekPaths,
 } from "../contract/media-gallery.js";
-import { isContainedBy } from "../mounted/is-contained-by.js";
-import { readNoFollow, independentFile } from "../mounted/read-safe-file.js";
+import { independentFile, readNoFollow } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-import { replaceText, stageExclusive } from "./publication.js";
+import {
+  checkIllustrations,
+  lessonFields,
+  restoreAttachment,
+  restoreCrops,
+  sha,
+  sha256,
+  sourcePath,
+} from "./gallery-lesson.js";
+import { finishExchange, replaceText, stageExclusive } from "./publication.js";
 
 const textLimit = 16 * 1024 * 1024;
-const sha = z.string().regex(/^[a-f0-9]{64}$/u);
 const identity = z
   .string()
   .min(1)
@@ -30,18 +37,21 @@ const purpose = z
     /^[\p{L}\p{N}][\p{L}\p{M}\p{N} &'’(),+_.-]*[\p{L}\p{M}\p{N})]$|^[\p{L}\p{N}]$/u,
   )
   .refine((value) => Buffer.byteLength(value) <= 150);
-const recording = z.object({
-  id: identity,
-  title: z.string(),
-  date: date.nullable(),
-  week: week.nullable(),
-  purpose: purpose.nullable(),
-  videoPath: z.string(),
-  videoSha256: sha,
-  textPath: z.string(),
-  textSha256: sha,
-  notes: z.string(),
-});
+const recording = z
+  .object({
+    id: identity,
+    title: z.string(),
+    date: date.nullable(),
+    dateBasis: z.literal("teaching-monday").optional(),
+    week: week.nullable(),
+    purpose: purpose.nullable(),
+    videoPath: z.string(),
+    videoSha256: sha,
+    textPath: z.string(),
+    textSha256: sha,
+    notes: z.string(),
+  })
+  .and(lessonFields);
 const manifestSchema = z.object({
   siteId: sha,
   status: z.enum(["complete", "partial", "failed", "refused"]),
@@ -60,6 +70,7 @@ const reservation = z.object({
   videoIdentity: z.string(),
   digest: sha.nullable(),
   pending: sha.nullable(),
+  lesson: z.object({ source: sha, legacy: z.boolean() }).optional(),
 });
 const stateSchema = z.object({
   version: z.literal(1),
@@ -82,10 +93,6 @@ type GalleryResult = {
   changed: number;
   issues: string[];
 };
-
-function sha256(value: string | Buffer) {
-  return createHash("sha256").update(value).digest("hex");
-}
 
 async function ordinaryDirectory(
   path: string,
@@ -153,44 +160,27 @@ async function verifyVideo(root: string, item: Recording, prior?: Reservation) {
   }
 }
 
-async function sourcePath(root: string, path: string) {
-  if (
-    !isAbsolute(path) ||
-    /[\r\n\0]/u.test(path) ||
-    path === root ||
-    !isContainedBy(root, path) ||
-    (await realpath(path)) !== path
-  )
-    throw new Error(
-      "Recording paths must identify ordinary files inside this site.",
-    );
-  return path;
-}
-
-async function transcript(root: string, item: Recording) {
-  const path = await sourcePath(root, item.textPath);
+async function transcript(root: string, file: string, digest: string) {
+  const path = await sourcePath(root, file);
   const info = await lstat(path);
   if (!info.isFile() || info.nlink !== 1)
     throw new Error("Transcript source must be an independent file.");
   const raw = await readNoFollow(path, textLimit);
-  if (sha256(raw) !== item.textSha256 || (await realpath(path)) !== path)
+  if (sha256(raw) !== digest || (await realpath(path)) !== path)
     throw new Error("Transcript digest mismatch.");
   const body = raw.replace(/^\uFEFF/u, "").trim();
   if (!body || /\p{Cc}/u.test(body.replace(/[\t\r\n]/gu, "")))
     throw new Error("Transcript must contain readable text.");
-  if (
-    /^WEBVTT\b|^\d\d:\d\d:\d\d[.,]\d+\s+-->/mu.test(body) ||
-    /(.{20,120}?)(?:\s*\1){5}/iu.test(body.slice(0, 64000))
-  )
-    throw new Error(
-      "Unprocessed cues or repeated speech. Check the local transcript.",
-    );
   return body;
 }
 
-function location(code: string, row: Reservation) {
+function location(
+  code: string,
+  row: Reservation,
+  format = row.lesson ? "md" : "txt",
+) {
   const name = row.part === 1 ? row.purpose : `${row.purpose} Part ${row.part}`;
-  return `${galleryWeekPaths[row.week - 1]}/${code}-${row.date}-${name}.txt`;
+  return `${galleryWeekPaths[row.week - 1]}/${code}-${row.date}-${name}.${format}`;
 }
 
 function filenameKey(path: string) {
@@ -208,7 +198,7 @@ async function readState(path: string, code: string) {
   );
   const paths = new Set<string>();
   for (const row of state.reservations) {
-    const key = filenameKey(location(code, row));
+    const key = filenameKey(location(code, row, "txt"));
     if (rows.has(row.key) || paths.has(key))
       throw new Error("Conflicting Media Gallery reservations.");
     rows.set(row.key, row);
@@ -241,14 +231,19 @@ async function reserve(
   row: Reservation,
 ) {
   const paths = new Set(
-    [...rows.values()].map((entry) => filenameKey(location(input.code, entry))),
+    [...rows.values()].map((entry) =>
+      filenameKey(location(input.code, entry, "txt")),
+    ),
   );
   for (let part = 1; part <= 9999; part++) {
     const candidate = { ...row, part };
-    const path = location(input.code, candidate);
+    const path = location(input.code, candidate, "txt");
     if (
       !paths.has(filenameKey(path)) &&
-      !(await optionalLstat(join(input.moduleRoot, path)))
+      !(await optionalLstat(join(input.moduleRoot, path))) &&
+      !(await optionalLstat(
+        join(input.moduleRoot, location(input.code, candidate, "md")),
+      ))
     )
       return candidate;
   }
@@ -274,6 +269,8 @@ async function fileRecording(
     throw new Error(
       "Session date, instructional week and purpose need evidence.",
     );
+  if (item.dateBasis && new Date(item.date).getUTCDay() !== 1)
+    throw new Error("A teaching-week date must be a Monday.");
   const key = sha256(JSON.stringify([input.siteId, item.id]));
   const prior = rows.get(key);
   const weekPath = galleryWeekPaths[(prior?.week ?? item.week) - 1];
@@ -284,7 +281,21 @@ async function fileRecording(
       "Session date or week changed. Verify placement before moving the existing transcript.",
     );
 
-  const body = await transcript(input.siteRoot, item);
+  const body = await transcript(input.siteRoot, item.textPath, item.textSha256);
+  const lesson =
+    item.markdownPath === undefined
+      ? null
+      : await transcript(
+          input.siteRoot,
+          item.markdownPath,
+          item.markdownSha256,
+        );
+  if (lesson !== null) checkIllustrations(lesson, item.assets ?? []);
+  if (prior?.lesson && (!lesson || prior.video !== item.videoSha256)) {
+    throw new Error(
+      "The filed lesson is frozen. Keep the original video and Markdown or review a new recording.",
+    );
+  }
   const videoIdentity = await verifyVideo(input.siteRoot, item, prior);
   const duplicate = [...rows.values()].find(
     (row) => row.key !== key && row.video === item.videoSha256,
@@ -334,32 +345,127 @@ async function fileRecording(
       digest: null,
       pending: null,
     }));
-  const path = location(input.code, row);
+  const path = location(input.code, row, lesson === null ? "txt" : "md");
   const target = join(input.moduleRoot, path);
   const before = await currentText(target);
   const current = before === null ? null : sha256(before);
-  const updated = [
-    `${input.code} | ${row.date} (Singapore) | ${row.purpose}${row.part > 1 ? ` Part ${row.part}` : ""}`,
-    `Recording: ${row.title} [${key.slice(0, 16)}]`,
-    `Video: ${pathToFileURL(item.videoPath).href}`,
-    `Mac video path: ${item.videoPath}`,
-    "",
-    body,
-    "",
-  ].join("\n");
+  const when = item.dateBasis
+    ? `${row.date} (teaching-week Monday, recording date unknown)`
+    : `${row.date} (Singapore)`;
+  const purpose = row.purpose + (row.part > 1 ? ` Part ${row.part}` : "");
+  const localText = (video: string) =>
+    [
+      `${input.code} | ${when} | ${purpose}`,
+      `Recording: ${row.title} [${key.slice(0, 16)}]`,
+      `Video: ${pathToFileURL(video).href}`,
+      `Mac video path: ${video}`,
+      "",
+      body,
+      "",
+    ].join("\n");
+  const plain = localText(item.videoPath);
+  const legacy = row.lesson?.legacy ?? row.digest === sha256(plain);
+  const source = sha256(
+    JSON.stringify([item.markdownSha256, item.textSha256, item.dateBasis]),
+  );
+  const textName = basename(location(input.code, row, "txt"));
+  const words = (legacy ? "./" : "./assets/") + encodeURIComponent(textName);
+  const updated =
+    lesson === null
+      ? plain
+      : [
+          `# ${input.code} · ${purpose}`,
+          "",
+          `Week ${row.week} · ${when}`,
+          "",
+          `[Play recording](<${pathToFileURL(item.videoPath).href}>) · [Plain text](<${words}>)`,
+          "",
+          lesson,
+          "",
+        ].join("\n");
   const digest = sha256(updated);
-  if (current !== null && current !== row.digest && current !== row.pending)
-    throw new Error(
-      "Preserved the edited transcript. Compare local edits with the producer text.",
-    );
-
+  if (
+    current !== null &&
+    ((lesson !== null && !row.lesson) ||
+      (current !== row.digest && current !== row.pending))
+  ) {
+    if (!prior || !before?.trim() || (lesson !== null && !row.lesson))
+      throw new Error(
+        "A local document already owns the lesson path. Review its contents.",
+      );
+    return {
+      path,
+      changed: false,
+      issue:
+        "Preserved the edited transcript. Compare local edits with the producer text.",
+    };
+  }
+  if (row.lesson && row.lesson.source !== source) {
+    const issue =
+      "The published lesson is frozen. Review the changed source separately.";
+    if (before === null) throw new Error(issue);
+    return { path, changed: false, issue };
+  }
   const write = current !== digest;
   const media = {
+    ...(lesson !== null ? { lesson: { source, legacy } } : {}),
     video: item.videoSha256,
     videoPath: item.videoPath,
     videoIdentity,
   };
   const next = { ...row, ...media, digest, pending: null };
+  let repaired = false;
+  if (lesson !== null) {
+    const folder = dirname(target);
+    const assets = join(folder, "assets");
+    await ordinaryDirectory(assets, true, input.preview);
+    repaired = await restoreCrops(input, assets, item.assets ?? []);
+    const textPath = join(legacy ? folder : assets, textName);
+    if (
+      row.lesson &&
+      row.videoPath !== item.videoPath &&
+      (await currentText(textPath)) === localText(row.videoPath)
+    ) {
+      if (!input.preview)
+        await replaceText(
+          input.binary,
+          textPath,
+          localText(row.videoPath),
+          plain,
+        );
+      repaired = true;
+    } else if (
+      await restoreAttachment(
+        input.binary,
+        textPath,
+        Buffer.from(plain),
+        input.preview,
+      )
+    )
+      repaired = true;
+    else if (
+      row.lesson &&
+      row.videoPath !== item.videoPath &&
+      (await finishExchange(
+        textPath,
+        plain,
+        (old) => old === localText(row.videoPath),
+        input.preview,
+      ))
+    )
+      repaired = true;
+  }
+  if (
+    before !== null &&
+    row.pending === current &&
+    (await finishExchange(
+      target,
+      before,
+      (old) => sha256(old) === row.digest,
+      input.preview,
+    ))
+  )
+    repaired = true;
   if (write && !input.preview) {
     rows.set(key, { ...row, ...media, digest: current, pending: digest });
     await writeState(statePath, rows);
@@ -382,7 +488,7 @@ async function fileRecording(
   rows.set(key, next);
   if (!input.preview && JSON.stringify(prior) !== JSON.stringify(next))
     await writeState(statePath, rows);
-  return { path, changed: write };
+  return { path, changed: write || repaired };
 }
 
 function reason(error: unknown) {
@@ -482,6 +588,8 @@ export async function fileGallery(input: GalleryInput): Promise<GalleryResult> {
           unavailableWeeks,
           planned,
         );
+        if ("issue" in filed && filed.issue)
+          result.issues.push(`${item.id} · ${filed.issue}`);
         if (!result.files.includes(filed.path)) result.files.push(filed.path);
         if (filed.changed) {
           result.changed++;

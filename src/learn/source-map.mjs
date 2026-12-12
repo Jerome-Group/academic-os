@@ -47,18 +47,23 @@ export function run(args) {
         module,
         week,
         folder,
-        transcripts: list(folder).map((name) => {
-          const parts = /^(\w+)-(\d{4}-\d{2}-\d{2})-([^/\r\n]+)\.txt$/u.exec(
-            name,
-          );
-          if (!parts || parts[1] !== module)
-            throw new Error("Check the course and transcript name.");
-          return {
-            date: parts[2],
-            purpose: parts[3],
-            path: folder + "/" + name,
-          };
-        }),
+        transcripts: list(folder)
+          .filter(
+            (name, _, names) =>
+              !name.endsWith(".txt") ||
+              !names.includes(`${name.slice(0, -4)}.md`),
+          )
+          .map((name) => {
+            const parts =
+              /^(\w+)-(\d{4}-\d{2}-\d{2})-([^/\r\n]+)\.(?:txt|md)$/u.exec(name);
+            if (!parts || parts[1] !== module)
+              throw new Error("Check the course and transcript name.");
+            return {
+              date: parts[2],
+              purpose: parts[3],
+              path: `${folder}/${name}`,
+            };
+          }),
       })),
     );
   }

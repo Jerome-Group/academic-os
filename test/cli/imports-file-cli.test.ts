@@ -1,25 +1,25 @@
 import assert from "node:assert/strict";
 import {
   mkdir,
+  readdir,
   readFile,
   rm,
-  writeFile,
   symlink,
-  readdir,
+  writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import { writtenControlPaths as paths } from "../../src/conformance/control-paths.js";
-import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
 import { readSourceMap } from "../../src/conformance/source-map.js";
+import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
 import { editionKey } from "../../src/imports/records.js";
-import { morningFixture } from "../fixtures/morning.js";
 import {
+  type Course,
   publishFixture,
   researchFixture,
-  type Course,
 } from "../fixtures/imports.js";
+import { morningFixture } from "../fixtures/morning.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -205,6 +205,21 @@ it("opens a static module index without contacting the provider and preserves lo
   assert.doesNotMatch(html, /<script|https?:\/\//iu);
   const again = await f.file();
   assert.equal(again.modules[0].overview.changed, false);
+  const capture = join(f.moduleRoot, `.swap-${sha256("NTULearn.html")}`);
+  await writeFile(capture, "personal notes");
+  const held = await f.file(2);
+  assert.match(held.gaps.join(" "), /exchange/u);
+  assert.equal(await read(capture), "personal notes");
+  const body = html.slice(html.indexOf("\n") + 1);
+  const prior = `${body} earlier`;
+  await writeFile(
+    capture,
+    html.replace(sha256(body), sha256(prior)).replace(body, prior),
+  );
+  const finished = await f.file();
+  assert.equal(finished.modules[0].overview.changed, true);
+  await assert.rejects(read(capture), { code: "ENOENT" });
+  assert.equal(await read(index), html);
   await rm(index);
   const restore = await f.file();
   assert.equal(restore.modules[0].overview.changed, true);

@@ -1,24 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import {
+  type FileHandle,
   lstat,
   mkdtemp,
   open,
   realpath,
   rm,
   unlink,
-  type FileHandle,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { sha256 } from "../checksum.js";
-import { readNoFollow, independentFile } from "../mounted/read-safe-file.js";
+import { independentFile, readNoFollow } from "../mounted/read-safe-file.js";
+import { optionalLstat } from "../mounted/seed-file.js";
 import {
   compileNativeRename,
+  type FileIdentity,
   identity,
   runNativeRename,
-  type FileIdentity,
 } from "../native-rename.js";
-import { optionalLstat } from "../mounted/seed-file.js";
 
 export async function withPublisher<T>(
   directory: string,
@@ -100,17 +100,43 @@ export async function stageExclusive(
   }
 }
 
+function swapPath(path: string) {
+  return join(dirname(path), `.swap-${sha256(basename(path))}`);
+}
+
+function conflict(path: string) {
+  return new Error(
+    `Concurrent edit or incomplete exchange. Preserve ${basename(path)} and ${basename(swapPath(path))} and retry the recorded operation.`,
+  );
+}
+
+export async function finishExchange(
+  path: string,
+  after: string,
+  owns: (old: string) => boolean,
+  preview: boolean,
+  exchanged?: FileIdentity,
+) {
+  const capture = swapPath(path);
+  if (!exchanged && !(await optionalLstat(capture))) return false;
+  const old = await ordinary(capture);
+  if (
+    (exchanged && (old.dev !== exchanged.dev || old.ino !== exchanged.ino)) ||
+    !owns(await readNoFollow(capture, 64 * 1024 * 1024)) ||
+    (await readNoFollow(path)) !== after
+  )
+    throw conflict(path);
+  if (!preview) await unlink(capture);
+  return true;
+}
+
 export async function replaceText(
   binary: string,
   path: string,
   before: string,
   after: string,
 ) {
-  const capture = join(dirname(path), `.swap-${sha256(basename(path))}`);
-  const conflict = () =>
-    new Error(
-      `Concurrent edit or incomplete exchange. Preserve ${basename(path)} and ${basename(capture)} and retry the recorded operation.`,
-    );
+  const capture = swapPath(path);
   const original = await ordinary(path);
   const current = await readNoFollow(path);
   const pending = await optionalLstat(capture);
@@ -122,7 +148,7 @@ export async function replaceText(
         capture,
         (file) => file.writeFile(after, "utf8"),
         async (temp) => {
-          if ((await readNoFollow(temp)) !== after) throw conflict();
+          if ((await readNoFollow(temp)) !== after) throw conflict(path);
         },
       );
     const staged = await ordinary(capture);
@@ -130,16 +156,14 @@ export async function replaceText(
       (await readNoFollow(path)) !== before ||
       (await readNoFollow(capture)) !== after
     )
-      throw conflict();
+      throw conflict(path);
     await move(binary, capture, path, staged, original);
-  } else if (current !== after || !pending) throw conflict();
-  const old = await ordinary(capture);
-  if (
-    (current === before &&
-      (old.dev !== original.dev || old.ino !== original.ino)) ||
-    (await readNoFollow(capture)) !== before ||
-    (await readNoFollow(path)) !== after
-  )
-    throw conflict();
-  await unlink(capture);
+  } else if (current !== after || !pending) throw conflict(path);
+  await finishExchange(
+    path,
+    after,
+    (old) => old === before,
+    false,
+    current === before ? original : undefined,
+  );
 }

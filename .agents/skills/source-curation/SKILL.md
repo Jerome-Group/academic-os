@@ -15,13 +15,15 @@ node --test --test-name-pattern='leaves staged and interrupted|resumes an interr
 
 Use Java 21, the pinned [TLC jar](../seed-ownership/vendor/tla2tools.jar), and
 the host's external scratch. From this directory, set `jar` to the absolute
-jar path and `out` to an empty private output directory. Use both configs:
+jar path and `out` to an empty private output directory. Use all three configs:
 
 ```sh
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/normal" -config normal.cfg EditionPlacement.tla
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/ignore-register" -config ignore-register.cfg EditionPlacement.tla
+java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
+  -workers 1 -noGenerateSpecTE -metadir "$out/skip-assets" -config skip-assets.cfg EditionPlacement.tla
 ```
 
 `normal.cfg` must pass. `ignore-register.cfg` must report
@@ -30,6 +32,15 @@ validation lets a retry publish a second decision. In a disposable compiled
 copy, force the append branch in `curation/apply.js` to run even for
 prior decisions. The interrupted exchange fixture must fail on a duplicate
 edition. Restore the file and require the fixture to pass again.
+
+`skip-assets.cfg` must violate `LessonHasAttachments`. The weekly branch
+checks one supplied lesson with its text and images as one dependency.
+A conflict holds publication. Rechecking can restore missing attachments.
+Run `node --test dist/test/curation/gallery.test.js`, then the
+[paired CLI replay](../../../docs/import-status-contract.md#paired-exercise)
+with the lesson fixture. Compare the received body, moving link, asset bytes
+and edited copy. The model abstracts image count, link paths and pending
+file exchange. It makes no claim about upstream transcription quality.
 
 Generate the [chart](chart.mmd) with Pstack statechart, using `EditionPlacement.tla`,
 `normal.cfg` and `view.mjs`. Give the runner the same pinned jar and Java
@@ -53,6 +64,6 @@ a conflicting destination as failed exclusive placement, and a stopped
 process as losing only its execution position. It models a map edit while
 stopped before register publication. It excludes failed I/O within an exchange,
 edits racing with a running exchange, power loss, multiple writers and
-editions, existing decision upgrades, preview, galleries, and Research.
+editions, existing decision upgrades, preview and Research.
 Review the [bound sources](coverage.json) before refreshing them and use
 `/maintain-formal-verification-skill` when behavior changes.

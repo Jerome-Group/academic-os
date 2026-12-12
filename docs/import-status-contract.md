@@ -48,9 +48,25 @@ version and digest identify an edition across a reorder or rename.
 Open `NTULearn.html` or `NTULearn Tutorial.html` from the mounted Module.
 Use the listed local copies and notice excerpts. Read the original before
 acting on a changed date. Keep issued answers separate from attempts.
-Each `Media Gallery/Week N` folder holds that week’s transcripts. The original
-and video links require the Mac and private library. The TXT remains
-readable elsewhere. Keep manual changes outside generated pages.
+
+## Weekly recordings
+
+NTULearn produces and freezes the lesson during `ntulearn pull KEY`. It owns
+caption selection, speech recognition, screen reading and week-based dates.
+Academic OS reads the finished files in `recordings.json`. It checks identity
+and bytes, assigns names and restores missing files. It can repair a moved
+video link when the recording and lesson content still match. Keep personal
+edits. Compare any reported conflict before choosing a replacement.
+
+A visual entry adds `markdownPath`, `markdownSha256` and `assets` together.
+Every asset names an in-site `path`, its `sha256` and a `name` of that digest
+plus `.png` or `.jpg`. The body references each once under `./assets/`.
+`dateBasis` is `teaching-monday` only for a known teaching week without a
+recording date. Otherwise omit it. A week without evidence remains unfiled.
+
+Use a Markdown reader with TeX support. **Play recording** opens the private
+video on this Mac. **Plain text** opens the local TXT. Keep each lesson and
+its `assets` directory together. Keep manual changes outside generated pages.
 
 ## Review a source
 
@@ -102,4 +118,6 @@ node scripts/verify-import-pair.mjs "$producer_output" "$new_private_directory"
 Require the disconnected run to leave the first copy untouched. Compare
 manual and scheduled results for the revised room notice, two distinct PDFs,
 six edition decisions and identical map links. The immediate repeat must
-leave the register unchanged and hash no unchanged source files.
+leave the register unchanged and hash no unchanged source files. With the
+producer’s `--lesson` fixture, also check the rendered equation, crop,
+plain text and local video link after the library moves.

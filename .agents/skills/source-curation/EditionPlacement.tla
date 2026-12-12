@@ -1,10 +1,10 @@
 ------------------------- MODULE EditionPlacement -------------------------
 EXTENDS Naturals
-CONSTANT IgnoreRegister
+CONSTANTS IgnoreRegister, SkipAssets
 VARIABLES phase, plan, copy, map, lines, swap, edited
 vars == <<phase, plan, copy, map, lines, swap, edited>>
 
-Init == /\ phase = "Check" /\ plan = 0
+Init == /\ phase \in {"Check", "CheckLesson"} /\ plan = 0
         /\ copy = "empty"
         /\ map = FALSE /\ lines = 0 /\ swap = "none" /\ edited = FALSE
 
@@ -59,7 +59,26 @@ VerifyRegister == /\ phase = "Register" /\ lines = plan
 ClearCheckpoint == /\ phase = "ClearCheckpoint" /\ plan' = 0 /\ phase' = "Done"
                    /\ UNCHANGED <<copy, map, lines, swap, edited>>
 
-Restart == /\ phase # "Check" /\ phase' = "Check"
+LessonPhases == {"CheckLesson", "CheckAssets", "SaveLesson", "LessonReady", "LessonHeld"}
+
+CheckLesson == /\ phase = "CheckLesson"
+               /\ phase' \in {"CheckAssets", "LessonHeld"}
+               /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
+
+CheckAssets == /\ phase = "CheckAssets"
+               /\ phase' \in {"SaveLesson", "LessonHeld"}
+               /\ copy' = IF phase' = "SaveLesson" /\ ~SkipAssets THEN "matching" ELSE copy
+               /\ UNCHANGED <<plan, map, lines, swap, edited>>
+
+SaveLesson == /\ phase = "SaveLesson" /\ phase' = "LessonReady"
+              /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
+
+RecheckLesson == /\ phase \in LessonPhases \ {"CheckLesson"}
+                 /\ phase' = "CheckLesson"
+                 /\ copy' \in {"empty", copy}
+                 /\ UNCHANGED <<plan, map, lines, swap, edited>>
+
+Restart == /\ phase \notin LessonPhases /\ phase # "Check" /\ phase' = "Check"
            /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
 
 EditMap == /\ phase = "Check" /\ plan > lines /\ map /\ ~edited
@@ -75,6 +94,9 @@ Next == ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
         \/ StageMap \/ ExchangeMap \/ VerifyMap
         \/ StageRegister \/ ExchangeRegister \/ VerifyRegister \/ ClearCheckpoint
         \/ Restart \/ EditMap \/ RestoreMap \/ Done
+        \/ CheckLesson \/ CheckAssets \/ SaveLesson \/ RecheckLesson
+
+LessonHasAttachments == phase = "LessonReady" => copy = "matching"
 
 OneDecisionPerEdition == /\ lines <= 1
                          /\ (lines > 0 => copy = "matching" /\ map)

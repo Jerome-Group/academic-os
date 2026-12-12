@@ -5,7 +5,6 @@ export interface ParsedShelfBook {
   solutions: boolean;
 }
 
-// Only the book supplies its division term. The Owner may add it at review.
 export interface ShelfIndexEntry {
   file: string;
   title: string;
@@ -24,7 +23,6 @@ export interface ShelfIndexAppend {
   entry: ShelfIndexEntry;
 }
 
-// Listing separately avoids reading indexed books over Drive.
 export interface ShelfReader {
   listBooks(): Promise<string[]>;
   checksum(file: string): Promise<string>;
@@ -73,7 +71,6 @@ export interface ShelfCatchUpReport {
   parked: ParkedShelfBook[];
 }
 
-// Leave the key unset when the Owner must choose it.
 export interface SweptShelfBook {
   file: string;
   sha256: string;

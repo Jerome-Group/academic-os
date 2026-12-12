@@ -2,7 +2,6 @@ import { readRecordedChecksum } from "./recorded-checksum.js";
 import type { CurationSplitCandidate } from "./rederivation-types.js";
 import type { CurationItem } from "./types.js";
 
-// Only the latest batch can describe a current split.
 export function curationSplitCandidates(
   items: readonly CurationItem[],
 ): CurationSplitCandidate[] {
@@ -65,7 +64,6 @@ function splitCandidate(
   };
 }
 
-// A mixed batch may already contain a superseding decision.
 function standingCuratedLine(item: CurationItem) {
   const { decision, destination } = item.standing;
   if (

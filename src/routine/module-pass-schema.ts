@@ -56,7 +56,6 @@ export const MODULE_PASS_SCHEMA = {
       { item: text, derived: { type: "array", items: text, minItems: 1 } },
       ["item", "derived"],
     ),
-    // Only a superseded curated decision can name a destination.
     superseded: entries({ item: text, destination: optionalText }, [
       "item",
       "destination",

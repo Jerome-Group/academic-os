@@ -87,7 +87,7 @@ function planModule(
   const discrepancies: CurationSplitDiscrepancy[] = [];
   for (const candidate of curationSplitCandidates(walked)) {
     if (closed.has(candidate.key)) continue;
-    const decided = decideCandidate(candidate, observed);
+    const decided = classifySplit(candidate, observed);
     counts[decided.state] += 1;
     if (decided.state === "rederiving") {
       rederivations.push(rederivation(candidate, decided, now));
@@ -123,8 +123,7 @@ type DecidedCandidate =
       evidence: string;
     };
 
-// An updated source needs a fresh placement decision. Migrate legacy identities first.
-function decideCandidate(
+function classifySplit(
   candidate: CurationSplitCandidate,
   observed: ObservedModuleRederivation,
 ): DecidedCandidate {
@@ -160,7 +159,6 @@ function decideCandidate(
   }
   const sorted = sortDestinations(candidate.lines, observed, source);
   if (sorted.derived.length === 0) return { state: "settled" };
-  // Without a whole copy, a split is indistinguishable from an annotated original.
   if (sorted.copies.length === 0) {
     return {
       state: "unprovable",
@@ -170,7 +168,6 @@ function decideCandidate(
   return { state: "rederiving", source, ...sorted };
 }
 
-// Classify each destination independently. A missing artifact cannot support a derived entry.
 function sortDestinations(
   lines: readonly StandingCuratedLine[],
   observed: ObservedModuleRederivation,
@@ -205,7 +202,6 @@ function sortDestinations(
   };
 }
 
-// Copying the superseded event would leak its destination into a rederived event.
 function rederivation(
   candidate: CurationSplitCandidate,
   decided: Extract<DecidedCandidate, { state: "rederiving" }>,
@@ -228,6 +224,10 @@ function rederivation(
     evidence: `MF-CURATION-005: one source worked into ${decided.derived.length} artifacts was recorded as a curated line apiece, so every walk compared each artifact against the whole source and reported a divergence the work itself put there. The superseded batch stays as the record of what was decided when.${copiesClause(decided.copies)}`,
     timestamp: now,
     supersedes,
+  } satisfies Record<string, unknown> & {
+    decision: "rederived";
+    derived: string[];
+    destination?: never;
   };
   return {
     key: candidate.key,

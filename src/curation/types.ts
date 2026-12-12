@@ -1,10 +1,8 @@
 import type { IncompleteCurationOutcome } from "./incomplete-curation-outcome.js";
 import type { RecordedChecksum } from "./recorded-checksum.js";
 
-// Interpret nullable optional fields on read. Preserve unknown fields in superseding events.
 export type CurationRegisterEvent = Record<string, unknown>;
 
-// Legacy Drive IDs and MD5 cannot join a v4 arrival keyed by unnumbered path and SHA-256.
 export type CurationIdentity = "contract-v4" | "legacy";
 
 export interface CurationItem {
@@ -19,9 +17,7 @@ export interface CurationItem {
 }
 
 export interface ObservedCurationSource {
-  // Importer-relative path after any upstream renumbering.
   sourcePath: string;
-  // Module-relative path to the same bytes.
   location: string;
   sha256: string;
   md5: string;
@@ -31,7 +27,6 @@ export interface ObservedModuleRegister {
   module: string;
   semester: string;
   register: string;
-  // Register integration keys differ from importer directory names.
   integrations: readonly string[];
   sources: ReadonlyMap<string, ObservedCurationSource>;
   ambiguousSources: ReadonlySet<string>;
@@ -83,7 +78,6 @@ export interface CurationDiscrepancy {
 export interface ModuleCurationIdentityPlan {
   module: string;
   semester: string;
-  // Count superseded lines separately from current items.
   legacyLines: number;
   counts: CurationIdentityCounts;
   migrations: PlannedCurationMigration[];

@@ -33,7 +33,6 @@ import type {
   UnresolvedCurationModule,
 } from "./types.js";
 
-// Materialize Drive placeholders before hashing. They can otherwise look like empty files.
 export async function observeCohortCurationRegisters(
   config: AcademicConfig,
 ): Promise<CohortCurationRegisters> {
@@ -110,7 +109,6 @@ async function observeModule(
   };
 }
 
-// Limit content reads to sources still carrying legacy identity.
 async function observeSources(
   moduleRoot: string,
   input: { mirror: MirrorIndex; items: readonly CurationItem[] },
@@ -143,7 +141,6 @@ export const ambiguous = Symbol("two files answer to one unnumbered path");
 type MirrorEntry = { sourcePath: string; location: string };
 type MirrorIndex = Map<string, MirrorEntry | typeof ambiguous>;
 
-// Upstream numbering can change without changing source identity.
 export async function indexMirror(
   moduleRoot: string,
   sources: readonly DeclaredImporterSource[],

@@ -28,13 +28,10 @@ export interface RegisterAppendRoots {
   moduleRoots: ReadonlyMap<string, string>;
 }
 
-export interface RegisterAppendOutcome {
+interface RegisterAppendOutcome {
   appended: number;
   written: Set<string>;
-  // Preflight refusals leave every register unchanged.
   refusals: string[];
-  // A stopped write may follow confirmed appends. Never roll them back.
-  stopped?: { module: string; evidence: string };
 }
 
 export async function appendProvedRegisterLines(input: {
@@ -126,7 +123,6 @@ export async function appendProvedRegisterLines(input: {
         appended,
         written,
         refusals: [`${pending.module} ${registerPath}: ${evidence}`],
-        stopped: { module: pending.module, evidence },
       };
     }
     written.add(pending.module);
@@ -231,7 +227,6 @@ async function proveRegister(
   return { target: resolved, current };
 }
 
-// Preserve existing line endings and terminate an unfinished line before appending.
 function appendedRegister(current: string, lines: readonly string[]): string {
   const history =
     current === "" || current.endsWith("\n") ? current : `${current}\n`;

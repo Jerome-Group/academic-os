@@ -16,7 +16,6 @@ export type PreludeStepName =
   | "textbook-shelf-catch-up"
   | "task-register-pull";
 
-// The wrapper reports failure when a step cannot produce its own outcome.
 export type PreludeStepOutcome =
   | ImportStatusReport["outcome"]
   | ShelfCatchUpReport["outcome"]
@@ -47,7 +46,6 @@ export interface RederivedItem {
   derived: string[];
 }
 
-// Withdrawal closes the source and leaves its placed copy intact.
 export interface WithdrawnItem {
   item: string;
   evidence: string;
@@ -144,7 +142,6 @@ export interface ModuleSessionPort {
   run(module: ConfiguredModule): Promise<ModulePassReport>;
 }
 
-// Date keys constrain purges to daily artifacts.
 export interface RoutineArtifactStore {
   writeReport(input: { date: string; text: string }): Promise<string>;
   listSessionDates(): Promise<string[]>;

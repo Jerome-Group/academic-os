@@ -86,8 +86,7 @@ function planModule(
   const closed = closedCurationKeys(walked);
   const open = (item: CurationItem): boolean => !closed.has(item.key);
   const items = standing.filter(open);
-  // Closed entries still establish the checksum notation.
-  const notation = registerNotation(standing);
+  const notation = standingChecksumNotation(standing);
   const counts = emptyCounts();
   const migrations: PlannedCurationMigration[] = [];
   const discrepancies: CurationDiscrepancy[] = [];
@@ -130,7 +129,6 @@ type DecidedItem =
       evidence: string;
     };
 
-// A changed source needs a new curation decision.
 function decideItem(
   item: CurationItem,
   observed: ObservedModuleRegister,
@@ -202,8 +200,7 @@ function migration(
   };
 }
 
-// Arrival matching compares the recorded checksum string, including its prefix.
-function registerNotation(
+function standingChecksumNotation(
   items: readonly CurationItem[],
 ): RecordedChecksum["notation"] {
   return items.some(

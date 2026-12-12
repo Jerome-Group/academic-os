@@ -22,7 +22,6 @@ export function readCurationRegisterEvents(
   });
 }
 
-// Match integration keys such as ntulearn, even when the importer writes to NTULearn.
 export function walkedCurationItems(
   events: readonly CurationRegisterEvent[],
   integrations: readonly string[],
@@ -32,14 +31,12 @@ export function walkedCurationItems(
     .filter((item): item is CurationItem => item !== undefined);
 }
 
-// Append order determines which decision stands.
 export function standingCurationItems(
   items: readonly CurationItem[],
 ): CurationItem[] {
   return [...new Map(items.map((item) => [item.key, item])).values()];
 }
 
-// A withdrawn item no longer participates in the importer walk.
 export function closedCurationKeys(
   items: readonly CurationItem[],
 ): ReadonlySet<string> {

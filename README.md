@@ -9,7 +9,7 @@ system. The coursework it organises lives elsewhere and never enters this reposi
 A [Jerome-Group](https://github.com/Jerome-Group) repository. Start with the
 [operator guide](docs/operator-guide.md) for supported workflows or the
 [feature map](.agents/skills/verify/feature-map.json) for verification and source entry points.
-Read [AGENTS.md](AGENTS.md) before changing this repository.
+Read [AGENTS.md](AGENTS.md) and [the contribution guide](CONTRIBUTING.md) before changing this repository.
 
 ## Discover and verify capabilities
 

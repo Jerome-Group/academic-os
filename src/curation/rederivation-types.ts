@@ -1,10 +1,8 @@
 import type { IncompleteCurationOutcome } from "./incomplete-curation-outcome.js";
 import type { CurationRegisterEvent } from "./types.js";
 
-// One batch shares a source ID and timestamp. Only its last version is current.
 export interface StandingCuratedLine {
   destination: string;
-  // A missing source digest leaves the destination independently observable.
   recordedSha256: string | undefined;
 }
 

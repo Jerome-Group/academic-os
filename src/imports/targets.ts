@@ -276,10 +276,16 @@ export async function importPlan(config: AcademicConfig, index?: MorningIndex) {
     try {
       const path = join(binding.root, binding.destination);
       const verify = async () => {
-        if (
-          !(await lstat(path)).isDirectory() ||
-          (await realpath(path)) !== course.destination
-        )
+        const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+          return undefined;
+        });
+        // A declared mirror may be created by the first sync. Project only
+        // the last component, under an existing physical academic root.
+        const actual = info
+          ? await realpath(path)
+          : join(await realpath(binding.root), binding.destination);
+        if ((info && !info.isDirectory()) || actual !== course.destination)
           throw new Error(
             "Mirror must be an ordinary directory at the declared destination.",
           );

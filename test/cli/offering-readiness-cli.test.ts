@@ -17,7 +17,11 @@ import { afterEach, it } from "node:test";
 
 import type { AcademicConfig } from "../../src/config/index.js";
 import { moduleControlPaths } from "../../src/conformance/control-paths.js";
-import { publishFixture } from "../fixtures/imports.js";
+import {
+  changeJson,
+  publishFixture,
+  type Course,
+} from "../fixtures/imports.js";
 import type { OfferingReadinessReport } from "../../src/offering/readiness.js";
 import {
   moduleControlContents,
@@ -440,6 +444,25 @@ it("validates the complete Task Register before accepting a local list ID", asyn
   );
 });
 
+it("withholds readiness when a sibling route is absent from the schedule", async () => {
+  const target = await fixture();
+  const { coursesPath } = await target.publish();
+  await changeJson<{ courses: Course[] }>(coursesPath, ({ courses }) =>
+    courses.push({
+      key: "extra",
+      courseId: "off",
+      enabled: false,
+      destination: join(target.config.driveMount, "parked"),
+    }),
+  );
+  const result = await run(target);
+  assert.notEqual(result.exitCode, 0);
+  assert.equal(
+    firstModule(JSON.parse(result.stdout)).checks.imports.status,
+    "unobserved",
+  );
+});
+
 it("agrees with import status after a refused site and missing evidence", async () => {
   const target = await fixture();
   await target.publish(["refused"]);
@@ -486,8 +509,11 @@ it("refuses unsafe Module, Source Map and receipt symlinks without following the
   );
   assert.deepEqual(
     missing.modules.map(({ outcome }) => outcome),
-    ["ready", "unobserved"],
+    ["unobserved", "unobserved"],
   );
+  // Redirecting a configured root invalidates the scheduled destination set.
+  assert.match(JSON.stringify(missing), /configuration-changed/u);
+  await rm(target.moduleRoot("MH2101"));
   const sourceMap = join(target.moduleRoot(), moduleControlPaths.sourceMap);
   await rm(sourceMap);
   await symlink(join(outside, "sentinel"), sourceMap);

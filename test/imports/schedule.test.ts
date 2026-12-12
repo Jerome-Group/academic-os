@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 import type { Edition, Receipt, Schedule } from "../../src/imports/records.js";
@@ -86,6 +86,79 @@ it("does not release editions if a same-attempt receipt or schedule changes duri
       assert.deepEqual(result.verified, []);
     });
   }
+});
+
+it("does not require a new receipt for unvisited sites", async (t) => {
+  const { check, schedulePath, receipt } = await site(t);
+  await changeJson<Schedule>(schedulePath, (d) => {
+    assert.ok(d.sites[0]);
+    d.sites[0].status = "pending";
+    d.status = "running";
+    d.finishedAt = null;
+  });
+  assert.equal((await check()).sites[0]?.status, "pending");
+  await rm(receipt);
+  assert.equal((await check(31)).sites[0]?.status, "interrupted");
+  await changeJson<Schedule>(schedulePath, (d) => {
+    d.status = "skipped";
+    d.finishedAt = d.startedAt;
+  });
+  assert.equal((await check()).outcome, "attention");
+  assert.equal((await check()).sites[0]?.status, "skipped");
+});
+
+it("counts additions and revisions only on the first accepted read, including after an interrupted inspection", async (t) => {
+  const { config, receipt, manifest, schedulePath, destination } =
+    await site(t);
+  const count = (race = false, rebuild = false) =>
+    withMorningIndex(config.stateRoot, start, rebuild, async (index) => {
+      if (race) {
+        const observe = index.observe.bind(index);
+        index.observe = async (key, ...args) => {
+          const value = await observe(key, ...args);
+          if (key.startsWith("edition/"))
+            await writeFile(
+              schedulePath,
+              `${await readFile(schedulePath, "utf8")} `,
+            );
+          return value;
+        };
+      }
+      const { report } = await observeImports(config, start, { index });
+      assert.equal(report.outcome, race ? "unobserved" : "current");
+      return report.sites[0]?.changed;
+    });
+  assert.equal(await count(), 0);
+  const update = async () => {
+    const digest = sha256(await readFile(manifest, "utf8"));
+    await changeJson<Receipt>(receipt, (d) => {
+      d.manifestSha256 = digest;
+      d.counts.skipped = 2;
+    });
+  };
+  type Manifest = { entries: [Edition, ...Edition[]] };
+  const added = "new.pdf";
+  await changeJson<Manifest>(manifest, (d) => {
+    d.entries.push({
+      ...d.entries[0],
+      relativePath: added,
+      sourceIdentity: sha256("added"),
+    });
+  });
+  await writeFile(join(destination, added), "example slides");
+  await update();
+  assert.equal(await count(), 1);
+  await changeJson<Manifest>(manifest, (d) => {
+    assert.ok(d.entries[1]);
+    d.entries[1].sha256 = d.entries[1].version = sha256("revision");
+    d.entries[1].bytes = 8;
+  });
+  await writeFile(join(destination, added), "revision");
+  await update();
+  assert.equal(await count(true), undefined);
+  assert.equal(await count(), 1);
+  assert.equal(await count(), 0);
+  assert.equal(await count(false, true), 0);
 });
 
 it("validates identities, paths, chronology and accepted counts before reading material", async (t) => {

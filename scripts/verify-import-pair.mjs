@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, writeFile, readFile, realpath } from "node:fs/promises";
+import { mkdir, writeFile, readFile, realpath, rmdir } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   validModuleControls,
   editModuleDefinition,
@@ -89,16 +89,24 @@ const steps = [
 ];
 for (const [step, minute, schedule, statuses, transfers] of steps) {
   const time = `2026-06-${step === "repeat" ? "11" : "10"}T21:0${minute}:00.000Z`;
-  const result = spawnSync(
-    process.execPath,
-    ["scripts/demo.ts", step, campus, time],
-    { cwd: producer, encoding: "utf8" },
+  // The synthetic driver normally creates empty mirrors during initialization.
+  // Exercise preflight before the first producer write, with both leaves absent.
+  const demo = await import(
+    pathToFileURL(join(producer, "scripts/demo.ts")).href
   );
-  assert.equal(result.status, 0, result.stderr + result.stdout);
   if (step === "first") {
+    demo.initialize(campus);
     await configure();
+    for (const relative of demo.mirrors) await rmdir(join(campus, relative));
     assert.equal(consume(time, 0, "imports", "preflight").outcome, "ready");
+    for (const relative of demo.mirrors) await mkdir(join(campus, relative));
   }
+  const result = demo.invoke(campus, step, ["watchdog"], time);
+  assert.equal(
+    result.status,
+    schedule === "complete" ? 0 : 1,
+    result.stderr + result.stdout,
+  );
   const success = schedule === "complete";
   const status = consume(time, success ? 0 : 1, "imports", "status");
   const report = consume(

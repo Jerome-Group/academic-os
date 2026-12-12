@@ -6,15 +6,15 @@
     "src/offering/readiness.ts": "6a98e0cee7dea6f3aeb6a8aa678a734515c71785",
     "test/cli/imports-preflight-cli.test.ts": "55eb4b12ff6d3efb5cd5acd01e527bddaefc1edf",
     "test/cli/imports-status-cli.test.ts": "e439f0dc1189bc7e5a71a8ea248cad89afa5b51f",
-    "scripts/verify-import-pair.mjs": "700346a968bbcca0472286549a390a1a11c69cbe",
+    "scripts/verify-import-pair.mjs": "46349ffe21478f158fe5184adb4065fbce469042",
     "src/commands/imports-command.ts": "171f0388609e16c84f0fdcdf9a9c1159a1aa7b48",
     "src/controls/strict-json.ts": "5140b2c1a5489f5a6e07ff7b3cf28eba2878cb0a",
-    "src/imports/observe.ts": "3ae2ca4bceb72821bc695a0281822e019d274b21",
+    "src/imports/observe.ts": "7b2a1104fbf03ddfbcb1b578cf55fb16fe6d1f84",
     "src/imports/records.ts": "8e1c34144aae98f92fc40ef55db920543d57d6ea",
-    "src/imports/targets.ts": "5ceb51628ef7113cf95aa8712e4113d10e284fba",
+    "src/imports/targets.ts": "6909d017ce361e10cd6e563d83783dc470e9c0a0",
     "src/mounted/read-safe-file.ts": "20f7caf66b955985a9ff5442dfcff87a8e531d05",
-    "test/cli/offering-readiness-cli.test.ts": "e5774fca8ab1f2d4842c3ddf693b30331cf0a120",
+    "test/cli/offering-readiness-cli.test.ts": "ef926ea4a18f428b1924447faa49831843483738",
     "test/fixtures/imports.ts": "5374673f218bea2442638705f0ed542ecb680a1b",
-    "test/imports/schedule.test.ts": "7f25b04d456be0a0c3faeecca4cbedc24c0fedb3"
+    "test/imports/schedule.test.ts": "5a4b02f9328c49c7b3286307c8f587637c6047f3"
   }
 }

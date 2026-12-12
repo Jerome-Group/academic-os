@@ -87,6 +87,11 @@ async function inspectSite(
   }
 > {
   const { course } = route;
+  const row = run.sites.find((s) => s.siteId === course.siteId);
+  // The producer has not committed a receipt for a pending site. Its mirror
+  // can legitimately be absent or belong to the previous attempt.
+  if (row?.status === "pending")
+    return { status: due === "running" ? "pending" : due };
   const root = course.destination;
   const control = async (name: string, limit: number) =>
     readNoFollow(await resolveSafeFile(root, [name], name), limit);
@@ -102,14 +107,12 @@ async function inspectSite(
   const r = decode(opening, receiptRecord, "site receipt");
   if (r.schemaVersion === 1)
     return { status: "legacy", error: "Await a verified scheduled import." };
-  const row = run.sites.find((s) => s.siteId === course.siteId);
   requireEvidence(
     row &&
       row.destinationSha256 === course.destinationSha256 &&
       r.siteId === row.siteId &&
       r.attemptId === run.attemptId &&
-      (r.status === row.status ||
-        (r.status === "running" && row.status === "pending")) &&
+      r.status === row.status &&
       run.startedAt &&
       r.startedAt >= run.startedAt &&
       r.startedAt <= now.toISOString() &&
@@ -154,7 +157,6 @@ async function inspectSite(
     bindings.length === 1 && bindings[0]?.[1] === course.courseId,
     "Course.md and the configured course ID disagree.",
   );
-  let changed = 0;
   for (const entry of m.entries) {
     const digest = editionKey(course.siteId, entry);
     const stamp = async () =>
@@ -173,12 +175,11 @@ async function inspectSite(
     };
     if (index) {
       const hashed = work.hashed;
-      const result = await index.observe(
+      await index.observe(
         `edition/1/${course.siteId}/${entry.sourceIdentity}`,
         stamp,
         read,
       );
-      if (result.changed) changed++;
       if (work.hashed === hashed) work.reused++;
     } else {
       const before = await stamp();
@@ -201,7 +202,6 @@ async function inspectSite(
     ...info,
     status,
     entries: m.entries.length,
-    ...(index ? { changed } : {}),
     verified:
       status === "current"
         ? { route, entries: m.entries, attemptId: m.attemptId }
@@ -250,7 +250,7 @@ export async function observeImports(
           report.sites.push({ ...site, status: "bound" });
           continue;
         }
-        requireEvidence(due !== "future", `Invalid schedule · ${due}.`);
+        requireEvidence(!invalid, `Invalid schedule · ${report.schedule}.`);
         const { verified: observation, ...result } = await inspectSite(
           route,
           run,
@@ -260,7 +260,7 @@ export async function observeImports(
           options.index,
         );
         report.sites.push({ ...site, ...result });
-        if (observation && !mismatch) verified.push(observation);
+        if (observation) verified.push(observation);
       } catch (error) {
         report.sites.push({ ...site, status: "invalid", error: reason(error) });
       }
@@ -312,6 +312,17 @@ export async function observeImports(
     for (const s of report.sites)
       if (s.status === "current" || s.status === "bound") s.status = "invalid";
     report.gaps.push(reason(error));
+  }
+  if (options.index) {
+    for (const site of verified) {
+      const { siteId } = site.route.course;
+      const row = report.sites.find((s) => s.siteId === siteId);
+      if (row)
+        row.changed = options.index.acceptEditions(
+          siteId,
+          site.entries.map((e) => editionKey(siteId, e)),
+        );
+    }
   }
   return { report, verified };
 }

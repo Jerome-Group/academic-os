@@ -8,10 +8,7 @@
     "verify_skill": ".agents/skills/verify/SKILL.md"
   },
   "verification_adapter": {
-    "schema": [
-      "bin/academic-os",
-      "schema"
-    ],
+    "schema": ["bin/academic-os", "schema"],
     "verify": [
       "bin/academic-os",
       "repo-verify",
@@ -230,9 +227,7 @@
         "model": ".agents/skills/drive-inventory/DriveInventory.tla",
         "config": ".agents/skills/drive-inventory/normal.cfg",
         "chart": ".agents/skills/drive-inventory/chart.mmd",
-        "controls": [
-          ".agents/skills/drive-inventory/trust-partial.cfg"
-        ],
+        "controls": [".agents/skills/drive-inventory/trust-partial.cfg"],
         "control_expectations": {
           ".agents/skills/drive-inventory/trust-partial.cfg": "NoPartialSuccess"
         }
@@ -350,9 +345,7 @@
         "model": ".agents/skills/import-receipts/ImportReceiptFreshness.tla",
         "config": ".agents/skills/import-receipts/normal.cfg",
         "chart": ".agents/skills/import-receipts/chart.mmd",
-        "controls": [
-          ".agents/skills/import-receipts/ignore-freshness.cfg"
-        ],
+        "controls": [".agents/skills/import-receipts/ignore-freshness.cfg"],
         "control_expectations": {
           ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresVerifiedScheduledCompletion"
         }
@@ -506,9 +499,7 @@
         "model": ".agents/skills/morning-scheduling/MorningScheduling.tla",
         "config": ".agents/skills/morning-scheduling/normal.cfg",
         "chart": ".agents/skills/morning-scheduling/chart.mmd",
-        "controls": [
-          ".agents/skills/morning-scheduling/skip-clock.cfg"
-        ],
+        "controls": [".agents/skills/morning-scheduling/skip-clock.cfg"],
         "control_expectations": {
           ".agents/skills/morning-scheduling/skip-clock.cfg": "DueWorkSurvivesReuse"
         }
@@ -770,9 +761,7 @@
         "model": ".agents/skills/seed-ownership/SeedPublicationBoundary.tla",
         "config": ".agents/skills/seed-ownership/chart.cfg",
         "chart": ".agents/skills/seed-ownership/chart.mmd",
-        "controls": [
-          ".agents/skills/seed-ownership/chart-skip-claim.cfg"
-        ],
+        "controls": [".agents/skills/seed-ownership/chart-skip-claim.cfg"],
         "control_expectations": {
           ".agents/skills/seed-ownership/chart-skip-claim.cfg": "ClaimBeforeStageEffect"
         }
@@ -804,9 +793,7 @@
         "model": ".agents/skills/tasks-recovery/DirectRecovery.tla",
         "config": ".agents/skills/tasks-recovery/DirectRecovery.cfg",
         "chart": ".agents/skills/tasks-recovery/direct-chart.mmd",
-        "controls": [
-          ".agents/skills/tasks-recovery/direct-missing-backup.cfg"
-        ],
+        "controls": [".agents/skills/tasks-recovery/direct-missing-backup.cfg"],
         "control_expectations": {
           ".agents/skills/tasks-recovery/direct-missing-backup.cfg": "SendRequiresBackup"
         }
@@ -885,9 +872,7 @@
         "model": ".agents/skills/yaml-format/YamlFormat.tla",
         "config": ".agents/skills/yaml-format/normal.cfg",
         "chart": ".agents/skills/yaml-format/chart.mmd",
-        "controls": [
-          ".agents/skills/yaml-format/write-early.cfg"
-        ],
+        "controls": [".agents/skills/yaml-format/write-early.cfg"],
         "control_expectations": {
           ".agents/skills/yaml-format/write-early.cfg": "WritesRequireValidation"
         }

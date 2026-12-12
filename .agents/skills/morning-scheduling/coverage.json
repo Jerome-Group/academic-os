@@ -5,7 +5,7 @@
     "src/config/generated/configuration-1.d.ts": "88307de181d894e2485ac6c02e5db3c54e1d4c99",
     "src/config/generated/schema.ts": "783f179fa8c3fb6ad7ffb505f9fee5c385b7e573",
     "src/config/schemas/configuration-1.schema.json": "65081c4d4d4b8bfe2315aef3ac394f266b02aa74",
-    "src/routine/morning-index.ts": "c7af873e66a4a7dda9fb03d624969995a7805776",
+    "src/routine/morning-index.ts": "1b2d21d24ab28e06fc74c3fcf896df0a85a9ab25",
     "src/routine/offering-calendar-day.ts": "174938441b1cd574263538c5c04d447d61b529ea",
     "src/routine/run-morning-routine.ts": "9ec846aeb9971b838381175b394a22c30c2c4243",
     "test/config/configuration-boundary.test.ts": "8a78927c101fe2dfd4d7a2fccb5bee70c033ba8d",

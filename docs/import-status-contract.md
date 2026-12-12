@@ -11,7 +11,8 @@ destinations for the courses. No producer code runs during a local observation.
 
 Run `imports preflight --config "$config" --json` to compare the enabled routes
 with the exact destinations in Module Definitions and the optional Research
-binding. Research requires the configured project identity and course ID.
+binding. The final mirror folder can be absent before first sync.
+Research requires the configured project identity and course ID.
 A registered course in a past semester still counts. The active Tasks cohort
 does not select the producer's expected sites.
 
@@ -25,7 +26,9 @@ known gap. Exit 2 means some evidence is invalid or unavailable.
 
 - The current run starts at or after 05:00 Singapore time. An older start is
   pending until 05:30 and then missed. A run still in progress after 30 minutes
-  is interrupted. A later successful start is a catch-up.
+  is interrupted. An unvisited site needs no new receipt while the run is
+  pending. A change to the expected site set invalidates that schedule for
+  all consumers. A later successful start is a catch-up.
 - Schedule and receipt version 2 identify a single attempt. Match each site
   to the SHA-256 of the UTF-8 course ID and each schedule destination to the
   SHA-256 of the absolute physical path. Verify the course link in `Course.md`.
@@ -40,6 +43,8 @@ known gap. Exit 2 means some evidence is invalid or unavailable.
 `routine morning` reuses verified hashes in private SQLite. It checks file
 identity, size, nanosecond timestamps and the edition on each run, then reads
 bytes again on a change or after seven days. `--rebuild` discards the cache.
+Morning compares each verified site with its last accepted editions only after
+checking the schedule again. This keeps a new or revised item visible on retry.
 Reindexing alone does not count as an academic change. An import establishes
 neither withdrawal nor completion.
 

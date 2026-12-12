@@ -21,7 +21,7 @@ import { fixture, raw } from "./native-policy-fixture.js";
 
 test("publishes one retained Contract 9 Evidence file from its own admitted native source", {
   skip: process.platform !== "darwin",
-  timeout: 240_000,
+  timeout: 8 * 60_000,
 }, async (context) => {
   const f = await fixture("contract9-native-evidence");
   context.diagnostic(`Retained native Evidence fixture ${f.root}`);

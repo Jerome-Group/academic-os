@@ -245,16 +245,15 @@ function assessTasks(
 }
 
 function assessImports(roots: SiteReport[]): ReadinessCheck<SiteReport[]> {
-  const required = roots.filter((s) => s.status !== "excluded");
   return {
     kind: "observed",
     status:
-      required.length === 0 ||
-      required.some((s) =>
+      roots.length === 0 ||
+      roots.some((s) =>
         ["missing", "invalid", "unconfigured", "legacy"].includes(s.status),
       )
         ? "unobserved"
-        : required.every((s) => s.status === "current")
+        : roots.every((s) => s.status === "current" || s.status === "excluded")
           ? "ready"
           : "attention",
     evidence: roots,

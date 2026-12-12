@@ -444,6 +444,44 @@ it("validates the complete Task Register before accepting a local list ID", asyn
   );
 });
 
+it("accepts explicit exclusions without treating an unknown route as excluded", async () => {
+  const target = await fixture(["MH2100", "MH2101"]);
+  const courses = ["MH2100", "MH2101"].map((code) => ({
+    key: code,
+    courseId: code,
+    destination: join(target.moduleRoot(code), "NTULearn"),
+    enabled: code !== "MH2100",
+  }));
+  const { schedulePath } = await publishFixture(
+    target.config,
+    target.configPath,
+    courses,
+  );
+  const result = await run(target);
+  const module = firstModule(JSON.parse(result.stdout));
+  assert.equal(module.checks.imports.kind, "observed");
+  assert.equal(module.checks.imports.evidence[0]?.status, "excluded");
+  assert.equal(module.checks.imports.status, "ready");
+  assert.deepEqual(module.nextActions, []);
+  assert.equal(result.exitCode, 0);
+
+  await changeJson<{ sites: unknown[] }>(schedulePath, ({ sites }) =>
+    sites.shift(),
+  );
+  const mismatch = await run(target);
+  assert.equal(
+    firstModule(JSON.parse(mismatch.stdout)).checks.imports.status,
+    "unobserved",
+  );
+
+  await publishFixture(target.config, target.configPath, courses.slice(1));
+  const missing = firstModule(JSON.parse((await run(target)).stdout));
+  assert.equal(missing.checks.imports.status, "unobserved");
+  assert.ok(
+    missing.nextActions.some(({ command }) => command === "imports status"),
+  );
+});
+
 it("withholds readiness when a sibling route is absent from the schedule", async () => {
   const target = await fixture();
   const { coursesPath } = await target.publish();

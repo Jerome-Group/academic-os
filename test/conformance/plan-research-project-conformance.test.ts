@@ -93,7 +93,13 @@ describe("planResearchProjectConformance", () => {
       input.controls.agents ?? "",
       /(?:CLAUDE|CONTEXT)\.md|docs\/adr/iu,
     );
-    for (const path of ["CLAUDE.md", "CONTEXT.md", "docs/adr"]) {
+    for (const path of [
+      "AGENTS.override.md",
+      "Agents.OVERRIDE.md",
+      "CLAUDE.md",
+      "CONTEXT.md",
+      "docs/adr",
+    ]) {
       assert.ok(
         !input.inventory.entries.some((entry) => entry.path === path),
         path,

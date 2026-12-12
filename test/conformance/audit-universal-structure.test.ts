@@ -22,7 +22,14 @@ function conformantInventory(): Inventory {
 
 describe("auditUniversalStructure", () => {
   it("rejects retired instruction files and the decision directory [MF-AGENTS-002]", () => {
-    for (const path of ["CLAUDE.md", "CONTEXT.md", "docs/adr", "Context.md"]) {
+    for (const path of [
+      "AGENTS.override.md",
+      "Agents.OVERRIDE.md",
+      "CLAUDE.md",
+      "CONTEXT.md",
+      "docs/adr",
+      "Context.md",
+    ]) {
       const inventory = conformantInventory();
       inventory.entries.push({
         path,

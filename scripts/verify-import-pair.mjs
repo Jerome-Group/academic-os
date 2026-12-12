@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { mkdir, writeFile, readFile, realpath, rmdir } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
@@ -27,6 +28,11 @@ const moduleRoot = join(campus, "Modules/Y1S1/AB1234");
 
 async function configure() {
   await mkdir(state, { mode: 0o700 });
+  for (const home of [
+    "10 Learning Materials/10 Lecture Materials",
+    "20 Tutorials",
+  ])
+    await mkdir(join(moduleRoot, home), { recursive: true });
   const controls = validModuleControls();
   controls.definition = editModuleDefinition((d) => ({
     ...d,
@@ -77,6 +83,54 @@ function consume(time, expected, ...args) {
   });
   assert.equal(result.status, expected, result.stderr + result.stdout);
   return JSON.parse(result.stdout);
+}
+
+const register = join(moduleRoot, "00 Module Admin/20 Curation Register.jsonl");
+const copies = new Map();
+let revisedDecision;
+async function settle(step, time) {
+  const preview = consume(time, 0, "imports", "curate");
+  const arrivals = preview.sites.flatMap((s) =>
+    s.pending.map((entry) => ({
+      ...entry,
+      target: s.target,
+      destination: s.destination,
+    })),
+  );
+  assert.equal(arrivals.length, step === "first" ? 4 : 2);
+  for (const item of arrivals) {
+    const extra = item.destination === "NTULearn Extra";
+    if (step === "revised") assert(!extra);
+    const placement = extra
+      ? "20 Tutorials/AB1234_Tutorial_01.pdf"
+      : `10 Learning Materials/10 Lecture Materials/AB1234_Lecture_01${step === "revised" ? "_Revised" : ""}.pdf`;
+    const attachment = item.kind === "attachment";
+    const path = join(root, `${item.edition}.json`);
+    await writeFile(
+      path,
+      JSON.stringify({
+        target: item.target,
+        edition: item.edition,
+        decision: attachment ? "curated" : "source-only",
+        ...(attachment ? { destination: placement } : {}),
+        evidence: attachment
+          ? "Slides for this teaching site. Keep the previous issue."
+          : "Workshop room notice reviewed. Read it in the mirror.",
+      }),
+      { flag: "wx", mode: 0o600 },
+    );
+    if (step === "revised" && attachment) revisedDecision = path;
+    assert.equal(
+      consume(time, 0, "imports", "curate", "--apply", path).outcome,
+      "recorded",
+    );
+    if (attachment) copies.set(placement, item.sha256);
+  }
+  assert(
+    consume(time, 0, "imports", "curate").sites.every(
+      (s) => s.pending.length === 0,
+    ),
+  );
 }
 
 const steps = [
@@ -134,12 +188,42 @@ for (const [step, minute, schedule, statuses, transfers] of steps) {
   const { hashed, reused } = report.imports;
   const changed = report.imports.sites.map((s) => s.changed ?? 0);
   if (step === "revised") assert.deepEqual(changed, [2, 0, 0]);
+  if (step === "first" || step === "revised") {
+    assert.equal(
+      report.decisions.filter((s) => s.includes("imports curate")).length,
+      step === "first" ? 2 : 1,
+    );
+    await settle(step, time);
+  }
+  const history = await readFile(register, "utf8");
+  const decisions = history
+    .trim()
+    .split("\n")
+    .map((s) => JSON.parse(s));
+  assert.equal(decisions.length, step === "first" ? 4 : 6);
+  assert.equal(
+    new Set(decisions.map((d) => d.source_id)).size,
+    decisions.length,
+  );
+  assert.equal(copies.size, step === "first" ? 2 : 3);
+  for (const [path, digest] of copies) {
+    const bytes = await readFile(join(moduleRoot, path));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), digest);
+  }
+  let warmHashed;
   if (step === "repeat") {
     assert.deepEqual(report.changed, []);
     assert.deepEqual(changed, [0, 0, 0]);
     const warm = consume(time, 0, "routine", "morning");
     assert.equal(warm.imports.hashed, 0);
     assert.deepEqual(warm.changed, []);
+    assert(!warm.decisions.some((s) => s.includes("imports curate")));
+    warmHashed = warm.imports.hashed;
+    assert.equal(
+      consume(time, 0, "imports", "curate", "--apply", revisedDecision).outcome,
+      "unchanged",
+    );
+    assert.equal(await readFile(register, "utf8"), history);
   }
   console.log(
     JSON.stringify({
@@ -150,6 +234,9 @@ for (const [step, minute, schedule, statuses, transfers] of steps) {
       hashed,
       reused,
       changed,
+      decisions: decisions.length,
+      copies: copies.size,
+      warmHashed,
       gaps: report.gaps,
     }),
   );

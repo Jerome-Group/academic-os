@@ -13,8 +13,8 @@ installed `/learn` reader for `00 Module Admin/40 Source Map.json`.
 
 ## Routes
 
-- **Curation** — Follow `docs/10 Curation Procedure.md` and append decisions to
-  `00 Module Admin/20 Curation Register.jsonl`.
+- **Curation** — Follow `docs/10 Curation Procedure.md`. Review the editions
+  listed by `academic-os imports curate` and apply only authorized decisions.
 - **Teaching** — Resolve the target in the Source Map and follow `docs/20 Teaching Procedure.md`.
 - **Cheatsheets** — Use `/cheatsheet` and `docs/40 Cheatsheet Procedure.md` for creation,
   revision and package review. Start from the installed template and inspect the render.

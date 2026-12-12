@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "28be103b93b65ddf596a5b93d1d09ec85b931876c032bbab8194ad42ab4ff4f2",
+    "docs/module-folder-contract.md": "28e320d539d2be296cf6b492ed7889e63da8d966eb406eb527c1e3e77ba7c863",
     "docs/research-project-folder-contract.md": "98158fda7d3851b638c7e5b4bc8da057d02f28bbe4e3882dbd6b4d2573501c8b",
     "src/commands/module-inspect-command.ts": "8ff9e8c3cf7f000aec149706e280bb63643d7af9ba0f5d8e759cac3205451cd8",
     "src/conformance/audit-contextual-structure.ts": "b6a19bc7e0bce450dd24cc83273fc06fd885b853c697a16ecd5d8074ef4d5376",
@@ -39,7 +39,7 @@
     "src/conformance/research-project-controls/profile.ts": "32095ec3b1c4205fb97826a2f085da1cd6b58e9bab66bbaf85d03d2659e2e007",
     "src/conformance/research-project-controls/research-map.ts": "269ff5c9bda7d17816270480eb9412c6ee894030992088a4541c2ea70da20f17",
     "src/conformance/research-project-controls/shared.ts": "8e42333130f1ddbfe4fe5dc24ab5944e912d3b8ed27c1ced9efee33b45cef060",
-    "src/conformance/research-project-controls/sources.ts": "e71423ed1a3cd2062f76cf2fdf0ab5462a5ca4897e8f7a2156262d8a50f60909",
+    "src/conformance/research-project-controls/sources.ts": "87748e325ef472b5622f9d5bddb342d26a6b421dba7090af51ed0066c3c05be3",
     "src/conformance/research-project-controls/tasks.ts": "e4627d9b99b2b47c74d6679bebdabb00616a94408ce6f9b143b1c06eb4fdca71",
     "src/conformance/research-rule-enforcement.ts": "53dfb2ac63361248a452a8058fbcd04ecad84dbf2de216fe4377f7c5ba9d4ce7",
     "src/conformance/research-types.ts": "86b670261dfe977bb063f2c8082360ba24420f21cc7dbe337f5057a437b4cb2a",
@@ -47,7 +47,7 @@
     "src/conformance/source-map.ts": "f6315727ce2c5df463bfc9cc14472c9f3d29bfaf54888be6a5e21c0834839b48",
     "src/conformance/types.ts": "3a5e715dddfec4f32872c709f23a4b65ce905b5bd5110ac37989dd827afea0b0",
     "src/conformance/validate-agents.ts": "741ca3173af383751a84353050dbb2e9ebf12bf626ed3d26785949521f0e42d6",
-    "src/conformance/validate-curation-register.ts": "6d38332ea785b9f80d29e297bcc9e2a4dddf4255a58bc0ad8a764ee4d161d71c",
+    "src/conformance/validate-curation-register.ts": "ecd0e993f0508a84b0b6d9e27ca201dc537deb8fa3c782408cdb95988c2469d2",
     "src/conformance/validate-definition.ts": "125796a0bc4a7a7f912b7772c0c84424b7b99b6f88f7f23881bf621b95e656cd",
     "src/conformance/validate-pinned-documents.ts": "e7ce56ffb6d7cbaef896224895fa75c005a8149edaa1504ba606fcb2dc0e5a8d",
     "src/conformance/validate-profile.ts": "b82640f95514b10b689905bc412e73d6f548c9739b67b98b0022a7c042ef9049",

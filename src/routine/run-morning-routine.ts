@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { reviewSites } from "../curation/review.js";
 import { observeImports } from "../imports/observe.js";
 import { sha256 } from "../checksum.js";
 import { planCohortAudit } from "../cohort/index.js";
@@ -212,11 +213,32 @@ export async function runMorningRoutine(
         await assertNoRegisterHold(stateRoot, root, paths.taskRegister);
       });
     }
-    const imports = config.ntulearn
-      ? (await observeImports(config, now, { index })).report
+    const observations = config.ntulearn
+      ? await observeImports(config, now, { index })
       : undefined;
-    if (imports) {
+    const imports = observations?.report;
+    if (observations && imports) {
       gaps.push(...imports.gaps);
+      const review = await reviewSites(
+        observations.verified.filter((s) => s.route.active),
+        index,
+      );
+      gaps.push(...review.gaps);
+      for (const site of review.sites) {
+        if (site.registerChanged)
+          changed.add(`${site.target} · academic source decisions`);
+        if (site.pending.length) {
+          const notices = site.pending.filter(
+            (e) => e.kind === "announcement",
+          ).length;
+          const detail = notices
+            ? ` (${notices} notice${notices === 1 ? "" : "s"})`
+            : "";
+          decisions.push(
+            `${site.target}/${site.destination} · ${site.pending.length} to review${detail} with imports curate`,
+          );
+        }
+      }
       for (const site of imports.sites)
         if (site.changed && site.status === "current")
           changed.add(

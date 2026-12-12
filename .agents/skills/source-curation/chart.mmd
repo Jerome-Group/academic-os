@@ -1,0 +1,22 @@
+---
+title: "Module edition placement"
+---
+stateDiagram-v2
+  s0: Read Curation Register
+  s1: Take or verify the chosen name
+  s2: Recheck copy and import
+  s3: Conflict or changed evidence
+  s4: Ready to append
+  s5: Decision recorded
+  [*] --> s0
+  s0 --> s1: new decision
+  s1 --> s2: exclusive copy or existing match
+  s1 --> s3: different bytes
+  s2 --> s4: evidence agrees
+  s2 --> s0: interrupted, retry
+  s2 --> s3: cannot confirm
+  s3 --> s0: retry
+  s4 --> s0: interrupted, retry
+  s4 --> s5: append and sync one line
+  s5 --> s0: retry
+  s0 --> s5: already recorded

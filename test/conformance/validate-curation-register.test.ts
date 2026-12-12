@@ -139,7 +139,10 @@ describe("validateCurationRegister", () => {
       /Line 1 rederived decision requires a non-empty derived list/u,
     );
     assert.match(empty.evidence, /requires a non-empty derived list/u);
-    assert.match(escaping.evidence, /must be module-relative/u);
+    recordBehaviorEvidence("MF-CURATION-005", () => {
+      assert.match(escaping.evidence, /must be module-relative/u);
+      assert.equal(validateCurationRegister(rederived).status, "pass");
+    });
   });
 
   it("carries withdrawn at version 3 and keeps it out of version 2", () => {

@@ -135,3 +135,29 @@ export async function changeJson<T = Record<string, unknown>>(
   apply(parsed);
   await writeFile(path, JSON.stringify(parsed));
 }
+
+export async function researchFixture(config: AcademicConfig) {
+  config.research = {
+    root: "Modules/Research",
+    projects: {
+      example: { folder: "Example", status: "active", profile: "ureca" },
+    },
+  };
+  const project = join(config.driveMount, "Modules/Research/Example");
+  await mkdir(join(project, "00 Project Admin"), { recursive: true });
+  const path = join(project, "00 Project Admin/10 Project Definition.json");
+  const bytes = JSON.stringify({
+    contract_version: 4,
+    project: {
+      key: "example",
+      folder: "Example",
+      title: "Sample",
+      status: "active",
+    },
+    profile: "ureca",
+    evidence: { identity: "owner-supplied", confirmation: "unresolved" },
+    imports: { ntulearn: { course_id: "_123_1" } },
+  });
+  await writeFile(path, bytes);
+  return { project, path, bytes };
+}

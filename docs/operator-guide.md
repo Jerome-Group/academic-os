@@ -309,6 +309,10 @@ Morning checks local records for active Modules and independently configured act
 projects. It reports open Tasks due on or before the Singapore date, missing do-dates and checks
 that could not finish. It uses the local mirrors and writes `stateRoot/morning/index.sqlite` and
 `latest.json`. It performs no provider or public writes. Use `--rebuild` to reobserve all targets.
+For configured imports, it compares active sites with academic decisions and checks
+the matching copies. Archived sites remain in coverage. Use
+[`imports curate`](import-status-contract.md#review-a-source) to inspect pending
+work or apply one Module decision. Morning itself leaves academic files unchanged.
 Exit 2 means at least one check had a gap. When Tasks is configured the current
 register must match a successful pull for this configuration within one hour.
 [Periodic state refresh](#install-periodic-local-state-refresh-macos) pulls every

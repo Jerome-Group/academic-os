@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "sourceHashes": {
+    "scripts/verify-import-pair.mjs": "d066c6999136e9ce307ea506a84e14ecd67de05b5ccc90f093fb0012ac0bdb36",
+    "src/commands/imports-command.ts": "d926ff536c107c6319b9f9929be2105824e49c3758d358103cc0307e1e5885a3",
+    "src/conformance/contextual-structure.ts": "88961c1189e2a6ad4dba9df7064d6d8523f47454a6f64202de310fbf2ea3f5e2",
+    "src/conformance/research-project-controls/sources.ts": "87748e325ef472b5622f9d5bddb342d26a6b421dba7090af51ed0066c3c05be3",
+    "src/conformance/validate-curation-register.ts": "ecd0e993f0508a84b0b6d9e27ca201dc537deb8fa3c782408cdb95988c2469d2",
+    "src/curation/apply.ts": "8b352db06a130c4b16bbb67c91cdf45febce9f1e2c6e211b2d2f607cfde8ac0a",
+    "src/curation/normalize-curation-event-optionals.ts": "718b8ee9ed34511208b84c1716d1c3c9f446a0d697fed93fa0bc0c803b1c433d",
+    "src/curation/records.ts": "e27811393614ce1e1fecb448eeacba5a3578c6ed9602216fbfa8dfb3efb23065",
+    "src/curation/research.ts": "c77f2a4ba2cfd9d963e3b6096576bb870c2cd136fe798a91a96a41440c27900d",
+    "src/curation/review.ts": "9adc9d8dcbfc8de43e6f5dcb67879e47c7847e50e868fa459af7fb69c291b415",
+    "src/curation/unnumbered-source-path.ts": "5ddfa83f9fc82bfe7e95c1f035655b97b78f027327bb5ca807877afbeeda04dd",
+    "src/imports/observe.ts": "8a0859cb9dc80c46dc17d37d806795615b2481c74f933366c19cb9bc2d34db88",
+    "src/imports/targets.ts": "8a24964f7c4d3284bda329c2d605d1ad049bc5fde21f0c3f37b76e1fb9cab518",
+    "src/routine/morning-index.ts": "c59577400db28f0f0e9675157334b91618fe9d2e9dbe771c59def6250fd3b577",
+    "src/routine/run-morning-routine.ts": "80b0885e267b0034ed349bc1f82b1793b1056cce8234dd281ab40ce96bbc548c",
+    "test/cli/imports-curate-cli.test.ts": "d5d1f9a51e76690476a2794282eea48fe8eccc7c5fca6a3bd1d86b43de2bc2e5",
+    "test/fixtures/imports.ts": "8c6ddf0272b490250bfa4fe9b8260d76be5794c411ea1b9c702e07fbf6d88263",
+    "src/imports/records.ts": "89d17097e59d13c38b07230bf7e058503966e3c90cef7890e911b8f627f2221f"
+  }
+}

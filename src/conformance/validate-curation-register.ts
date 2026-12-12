@@ -1,3 +1,4 @@
+import { editionOrHistoricalCopy, type Decision } from "../curation/records.js";
 import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../checksum.js";
 import { normalizeCurationEventOptionals } from "../curation/normalize-curation-event-optionals.js";
@@ -23,7 +24,21 @@ const decisionsByVersion = new Map([
 const supportedVersions = [...decisionsByVersion.keys()];
 const newestDecisions = version3Decisions;
 
+export function moduleDecisions(text: string) {
+  const decisions: Decision[] = [];
+  const finding = inspectRegister(text, decisions);
+  if (finding.status !== "pass") throw new Error(finding.evidence);
+  return decisions;
+}
+
 export function validateCurationRegister(source: string | undefined): Finding {
+  return inspectRegister(source);
+}
+
+function inspectRegister(
+  source: string | undefined,
+  decisions?: Decision[],
+): Finding {
   if (source === undefined) {
     return failedControl("MF-CURATION-001", registerPath, [
       `No readable control exists at ${registerPath}.`,
@@ -42,6 +57,7 @@ export function validateCurationRegister(source: string | undefined): Finding {
   if (lines.at(-1) === "") lines.pop();
   const records = lines.map((line) => ({ line, problems: [] as string[] }));
   const parsed: Array<Record<string, unknown> | undefined> = [];
+  const editions = new Set<string>();
   const hashes = new Map<string, number[]>();
   const eventProblems: string[][] = [];
   for (const [index, { line, problems }] of records.entries()) {
@@ -64,6 +80,21 @@ export function validateCurationRegister(source: string | undefined): Finding {
     const hash = sha256(line);
     hashes.set(hash, [...(hashes.get(hash) ?? []), index]);
     eventProblems[index] = validateEvent(value, lineNumber);
+    if (isRecord(value)) {
+      try {
+        const decision = editionOrHistoricalCopy(value);
+        if (decision?.key) {
+          if (editions.has(decision.key))
+            problems.push(`Line ${lineNumber} repeats an NTULearn edition.`);
+          editions.add(decision.key);
+        }
+        if (decision) decisions?.push(decision);
+      } catch {
+        problems.push(
+          `Line ${lineNumber} has invalid NTULearn edition evidence.`,
+        );
+      }
+    }
   }
   const reconciled = new Set<number>();
   const destinationsReconciled = new Set<number>();

@@ -299,6 +299,14 @@ manual origin; new lines use `user` or a `-manual` name. The timestamp is an ISO
 the exact historical UTC spelling `YYYY-MM-DD HH:mm:ssZ` is read as the same instant with `T` in
 memory. Other free-form and invalid dates fail. A curated event requires a destination.
 
+For scheduled NTULearn decisions, `imports curate` writes version 3. Each line
+uses `integration` equal to `ntulearn`, `role` equal to the manifest kind and
+`checksum` equal to `sha256:` plus the accepted digest. Store `site_id`,
+`source_identity`, `version` and `attempt_id`. The `source_id` is
+`ntulearn:edition:` followed by the SHA-256 of the UTF-8 JSON array
+`[site_id,source_identity,version,digest]` without whitespace. Each edition
+admits one decision. The attempt and observed path can change on later runs.
+
 An exceptional historical line with the `timestamp` key absent remains visible only when a later
 fully valid version 3 event reconciles it. That event sets `reconciliation` to
 `original-decision-time-unrecorded` and `supersedes` to `raw-sha256:<hex>`, where the hex is the
@@ -713,41 +721,17 @@ Task row's `provenance.source`. The Curation register is untouched: an importer 
 `source_path` records where the walk saw an item, while a `user` or `-manual` line may preserve the
 absolute place the Owner supplied it. Both are observations rather than pointers.
 
-**MF-CURATION-002 (judgment).** Curation preserves an importer source and creates a renamed copy in
-its canonical destination. Every source item becomes one of the decisions its schema version
-carries. What the mount writes into an importer root by itself is not a source item: the arrival
-walk passes over what MF-ROOT-003 names, so a mount artifact is neither curated nor parked and
-nothing deletes one. Show ambiguous placements with evidence and leave them uncopied until resolved.
+**MF-CURATION-002 (judgment).** Resolve only verified editions. Leave importer
+originals intact. Read the material, Profile and relevant precedents. An
+authorized placement may use an existing approved folder with an unoccupied
+name. Record the decision only after verifying the copy. Reuse an identical
+copy on retry. Report competing or edited content as standing divergence.
+Never replace, withdraw or delete it in the morning routine. A changed edition
+needs fresh evidence. A missing item alone establishes no withdrawal.
 
-An Owner-authorized unattended work order may delegate additive placement in existing approved
-folders. Use the current source, Module context and relevant precedents to choose the canonical
-destination. When the evidence supports one destination, the work order supplies the local
-procedure's approval and the agent places the file, including when there is no identical precedent.
-Preserve importer originals and take new names exclusively. Conflicts carry the evidence and
-concrete alternatives. Occupied or edited content, destructive actions, new Definition categories
-and external Task or Calendar writes remain outside this delegation.
-
-A source update never silently overwrites a curated copy
-since annotated, graded or otherwise modified; a disappeared source does not delete its curated
-copy, and its departure is recorded as a `withdrawn` decision that closes the item and moves
-nothing. A withdrawn item is settled for every later walk, which is what ends the daily report of a
-source that is never coming back, and a source that reappears afterwards walks in as a new arrival
-and is classified as one.
-
-A withdrawal rests on a walk that completed over every declared importer root. A root that would not
-read, or an importer that half-ran, leaves a mirror missing sources the site still holds, so a walk
-that could not finish reports a failure and withdraws nothing, and a walk finding many standing
-sources gone at once is an ambiguity to park rather than a run of withdrawals. Precedent governs a
-withdrawal as it governs every other decision: the first in a module is the Owner's ruling, and
-later ones follow it.
-
-A placed copy differing from a source nothing has re-issued is a **standing divergence**, and it is
-reported rather than decided. The source still hashes to what its standing line recorded and the
-copy was annotated, graded or edited after it was placed, so this is a fact about the module's own
-material rather than a question about what to curate. It takes no register line: the `curated`
-decision that placed the copy still stands, and the source and the copy stay where they are. An
-arrival is the other case and parks — there new bytes upstream meet a worked-on copy, and which issue the module
-holds is the Owner's.
+Raise questions for ambiguous placements, new categories, work that would
+alter an existing artifact and external actions. Leave unresolved editions
+visible for review. A confirmed withdrawal is a separate manual observation.
 
 **MF-CURATION-003 (judgment).** Where a module issues material both clean and annotated, the
 annotated copy is a second curated item, sharing the clean copy's number and topic and
@@ -764,35 +748,14 @@ rather than a release's, so it holds across a reissue and a source's revision da
 line's evidence. Two sources holding different material are two items, and two sources with nothing
 to say which is newer are an ambiguity to park.
 
-**MF-CURATION-005 (judgment).** Where one source is worked into several module artifacts — a
-combined document cut into a chapter apiece — the item is one `rederived` decision naming every
-artifact in `derived`, and not a `curated` line per artifact. A `curated` line asserts its
-destination holds the source's content, so a cut filed as one is a divergence every later walk finds
-and none can settle. A `rederived` line closes the item, and a closed item owes no destination
-comparison: MF-CURATION-002's standing-divergence walk reads `curated` lines, so a `rederived` item
-is not reported as diverging.
+**MF-CURATION-005 (judgment).** If one source becomes multiple artifacts, record one
+manual `rederived` event and name every result in `derived`. A `curated` event
+requires a byte-identical copy. Compare the copy only for that decision.
 
-This is decided per destination rather than per source, because a source cut into artifacts is often
-also placed whole. A destination holding the source's own bytes is a copy and its `curated` line
-stands beside the `rederived` one. MF-CURATION-003 and MF-CURATION-004 govern the neighbouring shapes, where two
-sources build one or two artifacts; this one runs the other way.
-
-**MF-CURATION-006 (judgment).** An update arrival that a walk decides `source-only` again appends no
-register line. Supersession records that a decision changed; a `source-only` line says the item stays
-in the mirror and is read there, so writing it a second time records only that bytes moved, and a
-register read top to bottom for a module's precedent gains nothing from a line that adds none. Every
-other decision still appends, because each records something the arrival changed: a `curated` copy
-was replaced, a `rederived` item's artifacts were worked again, a parked item's evidence is this
-arrival's.
-
-The importer's sync stamp is `source-only`: it carries no course material, and its content is not
-rederived into a module doc, because MF-PROFILE-002 has the Profile cite that file rather than a
-value read out of it. Its standing line and its MF-IMPORTER-001 landmark are both untouched — what
-stops is the second copy of a decision already recorded.
-
-The optional `Sync status.json` receipt is the same kind of importer-owned operational evidence:
-`source-only`, cited by its file name and kept out of derived module prose. Reading it for an
-operational status report creates no curation decision and changes no withdrawal precondition.
+**MF-CURATION-006 (judgment).** A second observation of a decided edition makes
+no new decision. This includes `source-only`. A revised notice needs review.
+Course pages, sync metadata and importer receipts stay in the mirror. The
+Profile may cite the sync landmark without copying its changing timestamp.
 
 ## Naming
 

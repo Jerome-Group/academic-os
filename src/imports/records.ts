@@ -1,3 +1,4 @@
+import { sha256 } from "../checksum.js";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { readStrictJson } from "../controls/strict-json.js";
@@ -200,6 +201,15 @@ const edition = z
   })
   .refine((e) => e.kind !== "attachment" || e.version === e.sha256);
 export type Edition = z.infer<typeof edition>;
+
+export function editionKey(
+  siteId: string,
+  entry: Pick<Edition, "sourceIdentity" | "version" | "sha256">,
+) {
+  return sha256(
+    JSON.stringify([siteId, entry.sourceIdentity, entry.version, entry.sha256]),
+  );
+}
 
 export const manifestRecord = z
   .strictObject({

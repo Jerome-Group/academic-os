@@ -7,8 +7,7 @@ import { runCalendarProposeCommand } from "./commands/calendar-propose-command.j
 import { runCalendarRefreshCommand } from "./commands/calendar-refresh-command.js";
 import { runCalendarSetupCommand } from "./commands/calendar-setup-command.js";
 import { runConfigValidateCommand } from "./commands/config-validate-command.js";
-import { runImportsPreflightCommand } from "./commands/imports-preflight-command.js";
-import { runImportsStatusCommand } from "./commands/imports-status-command.js";
+import { runImportsCommand } from "./commands/imports-command.js";
 import { runLearningExerciseCommand } from "./commands/learning-exercise-command.js";
 import { runLearningMaterialsCommand } from "./commands/learning-materials-command.js";
 import { runModuleInspectCommand } from "./commands/module-inspect-command.js";
@@ -101,10 +100,11 @@ try {
     arguments_[1] === "repository-status"
   ) {
     await runRoutineRepositoryStatusCommand(arguments_.slice(1), json);
-  } else if (arguments_[0] === "imports" && arguments_[1] === "preflight") {
-    await runImportsPreflightCommand(arguments_.slice(1), json);
-  } else if (arguments_[0] === "imports" && arguments_[1] === "status") {
-    await runImportsStatusCommand(arguments_.slice(1), json);
+  } else if (
+    arguments_[0] === "imports" &&
+    (arguments_[1] === "preflight" || arguments_[1] === "status")
+  ) {
+    await runImportsCommand(arguments_[1], arguments_.slice(1), json);
   } else if (arguments_[0] === "learning" && arguments_[1] === "exercise") {
     await runLearningExerciseCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "learning" && arguments_[1] === "materials") {

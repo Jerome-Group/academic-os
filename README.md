@@ -48,6 +48,15 @@ Morning displays local due work even if a study record is unreadable. When Tasks
 configured it also checks the last verified pull. An unchanged pull verifies its
 previous recovery snapshot without reading the entire history. See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
+## Check imports
+
+Set `ntulearn.coursesPath` and `ntulearn.schedulePath` in private configuration.
+`imports preflight` checks declared destinations and Research course IDs.
+`imports status`, `offering readiness` and `routine morning` use the same
+[scheduled import evidence](docs/import-status-contract.md). Morning reuses verified
+source hashes until a file, identity or edition changes, or the weekly recheck falls due.
+An import cannot mark work complete.
+
 ## Contracts
 
 [`docs/module-folder-contract.md`](docs/module-folder-contract.md) — the folder and naming

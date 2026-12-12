@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "src/capabilities/catalog.ts": "3891919b27c84c8942af84ae80c352937d9dcac6c39e948d3f4bb772468a8837",
+    "src/capabilities/catalog.ts": "2f5674678ecc6740a4c37b5f27903c6fbb9a54bf6e9a20c427109b5a6fd26f86",
     "src/capabilities/checks.ts": "dc1435b1e002e0aa0b559fc6b45a8441d73bb7d7f7ee3183b979ffd72799b4d9",
     "src/capabilities/command.ts": "780805ecc56e0efa494b7100d8da061aff790330e6f617cb88198eb40621b794",
     "src/capabilities/workflow-test-reporter.ts": "e05351f69a9888b861fcbe4a7676df45015b42af8db466f61269fa0e2b41b086",
-    "src/cli.ts": "e912b3f4c72d9181cd656b43e5b3d5e9dbf9be3691b9b1bd440bae3b387ee939",
+    "src/cli.ts": "27f6b2f6b17c491bef05bbdb65978af6547ae98259fa133adc131692f1b2b6ea",
     "src/commands/tasks-operate-command.ts": "dbaa3196df76f1b7f2a87a657b551db832f8cbd558a0fdf501951475942e94fa",
     "test/capabilities/capabilities.test.ts": "507d07b244f45e114a53bdb10256f72245e8fee6db8508032f01a4663f8c8425",
     "test/capabilities/workflow-checks.test.ts": "5113ac4c7555b75efd0e51fbca392902e54e42b2503846f91fff68d56b5d369f",

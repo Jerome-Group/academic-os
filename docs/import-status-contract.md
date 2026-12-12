@@ -1,102 +1,62 @@
-# Import status receipts
+# Check NTULearn imports
 
-`Sync status.json` is importer-owned operational metadata at the root of one NTULearn
-destination. NTULearn writes it; Academic OS reads it. It records one attempt and a retained
-successful-attempt timestamp, independently of the human-facing `Last synced.md`.
+NTULearn owns acquisition, accepted bytes, editions and the schedule. Academic OS
+owns academic decisions. Both products can work from files alone.
 
-This document owns the v1 interface. Both repositories test the legacy example at
-`test/fixtures/import-status-v1.json` and the optional source-count example at
-`test/fixtures/import-status-v1-source-counts.json`. Changes to either shape require coordinated
-producer and consumer tests. Folder contract and receipt versions are independent.
+## Configure
 
-## Version 1
+Point `ntulearn.coursesPath` and `ntulearn.schedulePath` in the private Academic OS
+configuration to the producer's course file and `latest.json`. Use absolute
+destinations for the courses. No producer code runs during a local observation.
 
-```json
-{
-  "schemaVersion": 1,
-  "producer": "ntulearn",
-  "status": "complete",
-  "startedAt": "2026-09-08T00:00:00.000Z",
-  "finishedAt": "2026-09-08T00:01:00.000Z",
-  "lastSuccessfulAt": "2026-09-08T00:01:00.000Z",
-  "counts": {
-    "downloaded": 2,
-    "skipped": 3,
-    "markdown": 4,
-    "uncopied": 0,
-    "failures": 0
-  },
-  "unread": []
-}
-```
-
-The object has exactly these fields. The five shown `counts` fields are required. `counts` may also
-contain `newEditions`, `reusedFiles`, `unresolvedIdentity`, and `publicationConflicts`; these four
-source-edition counters are optional, and no other fields are allowed. The UTF-8 JSON document is
-at most 16 KiB. Every present count is a nonnegative safe integer. `markdown` counts expected
-ordinary Markdown documents, including unchanged documents; it is the existing sync tally, not
-`markdownWritten`.
-`uncopied` counts stand-ins for items with nothing downloadable. Neither operational file
-contributes to these counts. `failures` counts failed document or attachment publications; a thrown
-read or filesystem error is represented by `failed`, even when this count is zero. The optional
-source counters do not change the receipt's lifecycle status.
-
-`unread` is a sorted, duplicate-free subset of `announcements` and `conversations`. These name
-unavailable optional reads, not empty categories. New categories or fields beyond those listed
-above require a new version.
-No course identifier, path, URL, source text or raw exception belongs in a receipt.
-
-Timestamps are canonical UTC instants as emitted by `Date.toISOString()` with four-digit years
-and millisecond precision. They must parse to that exact string and must not lie after the
-reader's observation time. `finishedAt` must be at or after `startedAt`. A retained
-`lastSuccessfulAt` must be at or before `startedAt`, except for `complete`, where it must equal
-`finishedAt`.
-
-## Lifecycle
-
-| Status | Meaning | Required fields |
-| --- | --- | --- |
-| `running` | Published atomically before reading the course | `finishedAt: null`, zero counts, empty `unread` |
-| `complete` | The walk and writes returned with zero publication failures and no unread categories | Non-null `finishedAt`; `lastSuccessfulAt` equals it |
-| `partial` | The walk returned with publication failures or unread categories | Non-null `finishedAt`; at least one failure or unread category |
-| `failed` | A read, walk or write threw before successful terminal publication | Non-null `finishedAt`; no raw exception |
-
-Before `running`, validate the prior receipt against this interface and the new attempt's
-start time. Preserve its `lastSuccessfulAt` only when valid; otherwise use `null`. Only
-`complete` advances that timestamp. An interrupted process leaves `running`. If publishing a
-terminal receipt fails, the attempt remains unsuccessful and its error propagates; publishing
-`failed` must preserve the original course error if that publication also fails.
-
-Each publication replaces the receipt atomically. A reader sees a whole old or new document.
-The receipt is a last-writer observation: overlapping manual and scheduled syncs are not
-serialized by this interface. `lastSuccessfulAt` is the success recorded by this attempt when
-complete, or the value preserved from the receipt it read at startup. Overlapping attempts can
-therefore replace a newer retained success with an older one or `null`; the field is not a
-monotonic history across processes. Read the receipt again when freshness matters.
+Run `imports preflight --config "$config" --json` to compare the enabled routes
+with the exact destinations in Module Definitions and the optional Research
+binding. Research requires the configured project identity and course ID.
+A registered course in a past semester still counts. The active Tasks cohort
+does not select the producer's expected sites.
 
 ## Interpretation
 
-Academic OS's `imports status` reads only configured active Module targets and their
-Definition-declared importer roots. It reports the lifecycle status directly, except a
-`complete` receipt becomes `current` or `stale` using `finishedAt` and the selected maximum age
-(36 hours by default, inclusive at the boundary). It shows counts and the last known success.
-Missing receipts mean `missing`; malformed, unsupported, future-dated or unreadable evidence
-means `invalid`. One broken target retains its siblings' results. Missing or invalid Module
-Definitions cannot silently hide additional importer roots.
+Run `imports status --config "$config" --json` to check scheduled coverage.
+A successful check requires an enabled site, the full configured schedule and
+matching evidence for every expected site. Disabled sites are excluded.
+An active declaration without a route has unknown coverage. Exit 1 means a
+known gap. Exit 2 means some evidence is invalid or unavailable.
 
-Exit 0 means at least one Module was examined, every observed root is current and all active
-targets were resolved; 1 means attention is needed; 2 means invalid or unreadable evidence,
-including an empty active Module cohort. Human and JSON reports describe the same observation.
-The command authenticates nowhere and writes nothing.
+- The current run starts at or after 05:00 Singapore time. An older start is
+  pending until 05:30 and then missed. A run still in progress after 30 minutes
+  is interrupted. A later successful start is a catch-up.
+- Schedule and receipt version 2 identify a single attempt. Match each site
+  to the SHA-256 of the UTF-8 course ID and each schedule destination to the
+  SHA-256 of the absolute physical path. Verify the course link in `Course.md`.
+- `Sync status.json` binds the exact bytes of `Source manifest.json` version 1.
+  Check file counts, unique paths and identities, sizes and SHA-256. Read the
+  receipt, manifest and schedule again to detect a concurrent update.
+- The site and source identity identify an item. Version and accepted digest
+  identify its edition. Identical paths or bytes can belong to different sites.
+  Keep previous decisions on refusal, missing material, unread feeds and
+  incomplete runs. A legacy receipt cannot prove current coverage.
 
-A receipt records the result the importer observed. It proves neither exhaustive upstream
-visibility nor the current bytes of every file. A complete receipt is not permission to withdraw
-sources, overwrite curated work or mark an assignment complete. Reports may be stale immediately after observation, especially across Drive sync.
+`routine morning` reuses verified hashes in private SQLite. It checks file
+identity, size, nanosecond timestamps and the edition on each run, then reads
+bytes again on a change or after seven days. `--rebuild` discards the cache.
+Reindexing alone does not count as an academic change. An import establishes
+neither withdrawal nor completion.
 
-## Rollout
+## Paired exercise
 
-Deploy NTULearn first; each destination gains its receipt during the next Owner-run or already
-scheduled sync. Academic OS can deploy independently: older mirrors report `missing` and remain
-valid module folders. Existing Academic OS versions continue to see the receipt as importer-owned
-material. No migration, automatic sync, scheduler installation or module-control rewrite is part
-of installing the command. The Markdown stamp retains its existing meaning and citation rules.
+Build this checkout and install the dependencies of a separate NTULearn
+release with `scripts/demo.ts`. Use a new directory on private scratch storage.
+Only this optional exercise needs a producer checkout.
+
+```sh
+node scripts/verify-import-pair.mjs "$producer" "$new_root"
+```
+
+The script drives the real importer against a synthetic campus, then the CLI
+with the same clock. It checks two sites with matching filenames, a revised
+attachment and announcement, refusal, unread announcements, recovery and a
+second morning after rebuilding SQLite. Supply an installed CLI as the optional
+third absolute path. Expect three transfers in total and zero source hashes on
+the warm repeat. Keep the JSON lines and both commit IDs. This exercise makes
+no claim about live campus access.

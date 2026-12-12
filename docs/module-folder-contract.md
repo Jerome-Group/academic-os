@@ -692,11 +692,10 @@ is enforced as deep as MF-LEARNING-001 reaches and open below it.
 exact automation-owned roots such as `NTULearn_Tutorial`. Their internal names are importer-owned
 and exempt from folder and file naming rules. An undeclared `NTULearn_*` root requires a decision.
 
-An importer may expose operational metadata inside its own root. NTULearn's optional
-`Sync status.json` follows the separate [import-status interface](import-status-contract.md): it
-reports an attempt's outcome, while `Last synced.md` is the human-readable attempt stamp.
-Use the complete source walk for inventory and withdrawal evidence. A missing receipt is an
-operational gap reported by `imports status`.
+`imports status` verifies the [scheduled attempt](import-status-contract.md)
+using `Sync status.json`, `Source manifest.json` and current file bytes. The two
+JSON files are operational metadata. A missing or old receipt leaves an import gap.
+No absence by itself establishes withdrawal.
 
 In a declared NTULearn root, paths of the form
 `Source editions/<64 lowercase hex>/<64 lowercase hex>.json` are reserved for importer provenance.

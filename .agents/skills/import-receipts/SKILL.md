@@ -1,42 +1,35 @@
 ---
 name: import-receipts
-description: Verify NTULearn receipt freshness after changes to importer root selection, receipt schemas, lifecycle, timestamps or status reporting.
+description: Verify the binding, schedule, site evidence and material used by Academic OS.
 ---
 
-# NTULearn import receipt freshness
+# Scheduled imports
 
-A configured root reports current only after reading a complete valid producer receipt within
-the configured freshness bound. Missing, invalid, running, partial, failed and stale remain
-distinct observations. The producer still owns the upstream synchronization.
-
-## Run
-
-Build with [verify](../verify/SKILL.md) in owned external scratch. Run the compiled import workflow.
+Follow [verify](../verify/SKILL.md) and run these commands in owned scratch.
 
 ```sh
-node dist/src/cli.js capabilities verify --workflow imports --json
+bin/academic-os capabilities verify --workflow imports --json
+node --test dist/test/cli/offering-readiness-cli.test.js
+bin/academic-os repo-models --subsystem import-receipts --output "$new_output"
 ```
 
-Read the actual configured CLI fixture output. Require ahead-of-clock, unreadable, missing and
-partially completed evidence to stay visible. Check freshness at its inclusive deadline and
-that changing the configured deadline can turn a completed receipt from current to stale.
-Verify invalid roots and healthy siblings retain their separate results.
+Require separate outcomes for two sites with the same filename, a bound
+project without an active Module, a missed start, refusal, unread announcements,
+a changed schedule and a same-length edit. A race must release no affected
+editions. Compare a warm run with the first check. For release integration
+use the [paired exercise](../../../docs/import-status-contract.md#paired-exercise).
 
-Run pstack `/statechart` on [ImportReceiptFreshness.tla](ImportReceiptFreshness.tla) with
-`normal.cfg` and `view.mjs`. Compare [chart.mmd](chart.mmd). `ignore-freshness.cfg` must violate
-`CurrentRequiresValidRecentCompletion`. In a compiled scratch copy, make the completed receipt
-branch always return current. The actual CLI stale case must fail. Restore and rerun.
+Compare [the chart](chart.mmd) with `ImportReceiptFreshness.tla` using Pstack
+statechart, `normal.cfg` and `view.mjs`. The model reduces one enabled site to
+verified, invalid, legacy or absent evidence. Its window groups a timely run
+and a successful catch-up. An old start represents missed coverage.
+`ignore-freshness.cfg` must violate `CurrentRequiresVerifiedScheduledCompletion`.
 
-## Source and bounds
+In an isolated compiled copy, change the complete-site branch of `inspectSite`
+to report current outside its window. The scheduled-start test and the CLI
+readiness test must reject the false current result. Restore and rerun.
 
-`observeModuleImportStatus` derives roots from the admitted Definition and reads the ordinary
-receipt under each exact root. `validateImportStatusReceipt` checks producer, lifecycle, counts
-and UTC chronology. `evaluateImportStatusReceipt` applies the age limit after completion.
-`runImportStatus` retains sibling status and selection errors in the cohort report.
-
-The model covers one declared root. Time is reduced to recent and old completed receipts;
-compiled cases exercise actual timestamps and safe filesystem observations. A read-only
-configured `imports status` proves current receipt observations for the sampled sources.
-Upstream completeness and producer-side sync execution need separate evidence.
-
-Update [coverage.json](coverage.json), the model and chart together after scoped changes.
+The model abstracts file reads, hashing and time. Runtime tests exercise
+the declared paths, actual bytes and clock boundaries. Check the private
+course configuration separately for local acceptance. Only the owner can
+verify live upstream acquisition.

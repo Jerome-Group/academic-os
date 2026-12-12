@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { it, type TestContext } from "node:test";
+import type { Edition, Receipt, Schedule } from "../../src/imports/records.js";
+import { sha256 } from "../../src/checksum.js";
+import { observeImports } from "../../src/imports/observe.js";
+import { withMorningIndex } from "../../src/routine/morning-index.js";
+import { changeJson, publishFixture } from "../fixtures/imports.js";
+import { morningFixture } from "../fixtures/morning.js";
+
+const start = new Date("2026-06-10T21:00:00.000Z");
+const later = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+async function site(t: TestContext) {
+  const { config, configPath, moduleRoot } = await morningFixture(t);
+  const destination = join(moduleRoot, "NTULearn");
+  const publish = (
+    at = start,
+    result: Parameters<typeof publishFixture>[3] = [],
+  ) =>
+    publishFixture(
+      config,
+      configPath,
+      [{ key: "Example", courseId: "one", destination }],
+      result,
+      at,
+    );
+  const { schedulePath } = await publish();
+  const check = async (minute = 1) =>
+    (await observeImports(config, later(minute))).report;
+  return {
+    config,
+    publish,
+    schedulePath,
+    check,
+    destination,
+    receipt: join(destination, "Sync status.json"),
+    manifest: join(destination, "Source manifest.json"),
+  };
+}
+
+it("uses the scheduled start for grace missed interrupted and catch-up outcomes", async (t) => {
+  const { check, publish, schedulePath, config } = await site(t);
+  assert.equal((await check(-1)).outcome, "unobserved");
+  assert.equal((await check(0)).schedule, "complete");
+  await publish(later(-1));
+  await changeJson<Schedule>(schedulePath, (d) => {
+    d.finishedAt = later(2).toISOString();
+  });
+  assert.equal((await check(29)).schedule, "pending");
+  const stale = await check(30);
+  assert.equal(stale.schedule, "missed");
+  assert.equal(stale.sites[0]?.status, "missed");
+  const missed = await observeImports(config, later(30));
+  assert.deepEqual(missed.verified, []);
+  assert.equal(stale.outcome, "attention");
+  await publish(later(5), ["running"]);
+  assert.equal((await check(34)).schedule, "running");
+  assert.equal((await check(35)).schedule, "interrupted");
+  await publish(later(36));
+  const recovered = await check(36);
+  assert.equal(recovered.schedule, "catch-up");
+  assert.equal(recovered.outcome, "current");
+  await changeJson<Schedule>(schedulePath, (d) => {
+    assert.ok(d.sites[0]);
+    d.sites[0].destinationSha256 = "f".repeat(64);
+  });
+  assert.equal((await check(37)).schedule, "configuration-changed");
+  assert.equal((await check(37)).outcome, "unobserved");
+});
+
+it("does not release editions if a same-attempt receipt or schedule changes during observation", async (t) => {
+  const { config, schedulePath, receipt } = await site(t);
+  for (const path of [schedulePath, receipt]) {
+    await withMorningIndex(config.stateRoot, start, true, async (index) => {
+      const observe = index.observe.bind(index);
+      index.observe = async (key, ...args) => {
+        const value = await observe(key, ...args);
+        if (key.startsWith("edition/"))
+          await writeFile(path, `${await readFile(path, "utf8")} `);
+        return value;
+      };
+      const result = await observeImports(config, start, { index });
+      assert.equal(result.report.outcome, "unobserved");
+      assert.match(result.report.gaps.join(), /changed during inspection/u);
+      assert.deepEqual(result.verified, []);
+    });
+  }
+});
+
+it("validates identities, paths, chronology and accepted counts before reading material", async (t) => {
+  const { check, receipt, manifest, publish, destination } = await site(t);
+  type Manifest = { entries: [Edition, ...Edition[]]; siteId: string };
+  for (const mutate of [
+    (d: Manifest) => {
+      d.entries[0].relativePath = "../secret";
+    },
+    (d: Manifest) => {
+      d.entries[0].relativePath = "Source editions/v1.pdf";
+    },
+    (d: Manifest) => {
+      d.entries.push({ ...d.entries[0], relativePath: "other.pdf" });
+    },
+    (d: Manifest) => {
+      d.entries.push({
+        ...d.entries[0],
+        relativePath: "example/slides.pdf",
+        sourceIdentity: "a".repeat(64),
+      });
+    },
+    (d: Manifest) => {
+      d.entries[0].version = "a".repeat(64);
+    },
+    (d: Manifest) => {
+      d.siteId = "c".repeat(64);
+    },
+  ]) {
+    await publish();
+    await changeJson(manifest, mutate);
+    const hash = sha256(await readFile(manifest, "utf8"));
+    await changeJson(receipt, (d) => {
+      d.manifestSha256 = hash;
+    });
+    const result = await check();
+    assert.equal(result.outcome, "unobserved");
+    assert.equal(result.hashed, 0);
+  }
+  for (const mutate of [
+    (d: Receipt) => {
+      d.counts.failures = 1;
+    },
+    (d: Receipt) => {
+      d.counts.uncopied = 1;
+    },
+    (d: Receipt) => {
+      d.counts.skipped = 0;
+    },
+    (d: Receipt) => {
+      d.counts.markdown = 1;
+    },
+    (d: Receipt) => {
+      d.unread = ["announcements"];
+    },
+    (d: Receipt) => {
+      d.verification = "failed";
+    },
+    (d: Receipt) => {
+      d.startedAt = later(-1).toISOString();
+    },
+    (d: Receipt) => {
+      d.finishedAt = later(2).toISOString();
+    },
+  ]) {
+    await publish();
+    await changeJson(receipt, mutate);
+    assert.equal((await check()).outcome, "unobserved");
+  }
+  await publish();
+  await writeFile(
+    join(destination, "Course.md"),
+    "- Source: https://ntulearn.ntu.edu.sg/ultra/courses/other/outline\n",
+  );
+  assert.match((await check()).gaps.join(), /Course.md/u);
+});

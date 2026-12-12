@@ -9,7 +9,7 @@
     "src/config/parse-config.ts": "8e55ea78726c308d5ada64e4a76aa1d0ac89351b7dc0f26536bf081b9939e323",
     "src/config/resolve-state-root.ts": "5ccb7ef1995d77ae513bc67d2ba6388a18f845f0e421af965c2d6a2adea2d148",
     "src/config/schemas/configuration-1.schema.json": "e4050101a0f3ed3bd3f16f3ea8ce85b6a4adb61ff7a5e579980bdb4218c6301b",
-    "src/controls/strict-json.ts": "da9937bb9e913979d71f60432d23d5f8226cf91d69cb0224eff688963358d4d2",
+    "src/controls/strict-json.ts": "2eded8fc225ffc87aca5576e2032e629c1069d0b9d8095d3925b3640e433aa7c",
     "src/mounted/resolve-configured-roots.ts": "5d64f1d468471cf5bfa46beb210644034fe9f87ba67fe38901ddd6a84556113a",
     "src/mounted/resolve-target.ts": "49d0c793fd7fb28363372c068e0a3da9a3cf088db45d8bc0031239131c42c67e",
     "test/config/configuration-boundary.test.ts": "d0b36d51e197ce127c5f3c5e4d07c771e3a5f8e488cfc4dee5c7d36175cc7d3f",

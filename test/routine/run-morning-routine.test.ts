@@ -27,7 +27,7 @@ test("the clock advances without reopening controls, and a changed register is r
   await writeFile(f.register, register);
   const first = await runMorningRoutine(f.config, before);
   assert.deepEqual(first.gaps, []);
-  assert.deepEqual(first.changed, ["Y2S1/MH2100"]);
+  assert.deepEqual(first.changed, []);
   assert.deepEqual(first.due, []);
   const cached = await runMorningRoutine(f.config, nextDay);
   assert.deepEqual(cached.work, { checked: 0, reused: 2 });
@@ -42,11 +42,12 @@ test("the clock advances without reopening controls, and a changed register is r
   await writeFile(f.register, register.replace("Read chapter", "Read preface"));
   const changed = await runMorningRoutine(f.config, nextDay);
   assert.equal(changed.due[0]?.title, "Read preface");
-  assert.deepEqual(changed.changed, first.changed);
+  assert.deepEqual(changed.changed, ["Y2S1/MH2100"]);
   const canonical = await readFile(f.register);
   await rm(f.index);
   const rebuilt = await runMorningRoutine(f.config, nextDay);
   assert.deepEqual(rebuilt.due, changed.due);
+  assert.deepEqual(rebuilt.changed, []);
   assert.deepEqual(await readFile(f.register), canonical);
   const reread = await runMorningRoutine(
     f.config,

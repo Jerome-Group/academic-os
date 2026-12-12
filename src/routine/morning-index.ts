@@ -69,7 +69,11 @@ export class MorningIndex {
         json,
         sha256(key + before + digest + json),
       );
-    return { value, digest, changed: row?.digest !== digest };
+    return {
+      value,
+      digest,
+      changed: row !== undefined && row.digest !== digest,
+    };
   }
 }
 

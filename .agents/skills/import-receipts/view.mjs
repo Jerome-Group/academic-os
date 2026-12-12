@@ -1,28 +1,30 @@
-export const title = "NTULearn import receipt freshness";
+export const title = "NTULearn scheduled site coverage";
 
 const labels = {
   missing: "Receipt missing",
-  invalid: "Receipt invalid",
+  legacy: "Unverified legacy receipt",
+  refused: "Site refused",
+  invalid: "Invalid or changing evidence",
   running: "Importer still running",
   partial: "Importer completed partially",
   failed: "Importer failed",
   current: "Current completed receipt",
-  stale: "Completed receipt too old",
+  missed: "Missed scheduled coverage",
 };
 
-export function state({ phase, source, lifecycle, age, status }) {
+export function state({ phase, source, lifecycle, window, status }) {
   if (phase === "Awaiting") return "Awaiting configured import root";
   if (phase === "Reported") return `${labels[status]} reported`;
   if (source !== "valid") return labels[source];
   if (lifecycle !== "complete") return labels[lifecycle];
-  return age === "recent"
-    ? "Recent completed evidence"
-    : "Older completed evidence";
+  return window === "scheduled"
+    ? "Verified scheduled completion"
+    : "Completion outside current run";
 }
 
 export const step = (action) =>
   ({
     Observe: "read configured producer evidence",
-    Report: "validate status and freshness",
+    Report: "check attempt and coverage",
     Done: "return the observation",
   })[action];

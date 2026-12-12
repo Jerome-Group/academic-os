@@ -1,0 +1,317 @@
+import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import { lstat, open } from "node:fs/promises";
+import { join } from "node:path";
+import { sha256 } from "../checksum.js";
+import type { AcademicConfig } from "../config/index.js";
+import { readNoFollow, resolveSafeFile } from "../mounted/read-safe-file.js";
+import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
+import {
+  decode,
+  type Edition,
+  manifestRecord,
+  receiptRecord,
+  type Schedule,
+  scheduleRecord,
+  scheduleStatus,
+  sameCourses,
+} from "./records.js";
+import { importPlan, reason, type Route, type SiteReport } from "./targets.js";
+
+export type VerifiedSite = {
+  route: Route;
+  entries: Edition[];
+  attemptId: string;
+};
+type Work = { hashed: number; reused: number };
+export type ImportReport = Work & {
+  schemaVersion: 2;
+  outcome: "ready" | "current" | "attention" | "unobserved";
+  schedule: string | null;
+  latestAttempt?: Schedule["status"];
+  sites: SiteReport[];
+  gaps: string[];
+};
+
+function requireEvidence(
+  condition: unknown,
+  message: string,
+): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+async function verifyBytes(root: string, entry: Edition) {
+  const path = await resolveSafeFile(
+    root,
+    entry.relativePath.split("/"),
+    "Manifest file",
+  );
+  const file = await open(
+    path,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const info = await file.stat();
+    requireEvidence(
+      info.isFile() && info.size === entry.bytes,
+      "Source bytes differ from the manifest.",
+    );
+    const hash = createHash("sha256");
+    for await (const block of file.createReadStream({ autoClose: false }))
+      hash.update(block);
+    requireEvidence(
+      hash.digest("hex") === entry.sha256,
+      "Source digest differs from the manifest.",
+    );
+  } finally {
+    await file.close();
+  }
+}
+
+export function editionKey(siteId: string, entry: Edition) {
+  return sha256(
+    JSON.stringify([siteId, entry.sourceIdentity, entry.version, entry.sha256]),
+  );
+}
+
+async function inspectSite(
+  route: Route,
+  run: Schedule,
+  due: ReturnType<typeof scheduleStatus>,
+  now: Date,
+  work: Work,
+  index?: MorningIndex,
+): Promise<
+  Omit<SiteReport, "target" | "destination"> & {
+    verified?: VerifiedSite | undefined;
+  }
+> {
+  const { course } = route;
+  const root = course.destination;
+  const control = async (name: string, limit: number) =>
+    readNoFollow(await resolveSafeFile(root, [name], name), limit);
+  const readReceipt = () => control("Sync status.json", 16384);
+  try {
+    await lstat(join(root, "Sync status.json"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT")
+      return { status: "missing" };
+    throw error;
+  }
+  const opening = await readReceipt();
+  const r = decode(opening, receiptRecord, "site receipt");
+  if (r.schemaVersion === 1)
+    return { status: "legacy", error: "Await a verified scheduled import." };
+  const row = run.sites.find((s) => s.siteId === course.siteId);
+  requireEvidence(
+    row &&
+      row.destinationSha256 === course.destinationSha256 &&
+      r.siteId === row.siteId &&
+      r.attemptId === run.attemptId &&
+      (r.status === row.status ||
+        (r.status === "running" && row.status === "pending")) &&
+      run.startedAt &&
+      r.startedAt >= run.startedAt &&
+      r.startedAt <= now.toISOString() &&
+      (!r.finishedAt || r.finishedAt <= (run.finishedAt ?? now.toISOString())),
+    "Receipt and scheduled attempt disagree.",
+  );
+  const info = {
+    finishedAt: r.finishedAt,
+    lastSuccessfulAt: r.lastSuccessfulAt,
+    unread: r.unread,
+  };
+  if (!r.manifestSha256) {
+    requireEvidence(
+      (await readReceipt()) === opening,
+      "Receipt changed during inspection.",
+    );
+    return { ...info, status: r.status };
+  }
+  const manifest = () => control("Source manifest.json", 32 * 1024 * 1024);
+  const source = await manifest();
+  requireEvidence(
+    sha256(source) === r.manifestSha256,
+    "Manifest digest differs from the receipt.",
+  );
+  const m = decode(source, manifestRecord, "source manifest");
+  const files = m.entries.filter((e) => e.kind === "attachment").length;
+  requireEvidence(
+    m.siteId === course.siteId &&
+      m.attemptId === r.attemptId &&
+      files === r.counts.downloaded + r.counts.skipped &&
+      files + r.counts.markdown === m.entries.length,
+    "Manifest ownership or counts disagree.",
+  );
+  const courseFile = () => control("Course.md", 8 * 1024 * 1024);
+  const header = await courseFile();
+  const bindings = [
+    ...header.matchAll(
+      /^- Source: https:\/\/ntulearn\.ntu\.edu\.sg\/ultra\/courses\/([^/\s]+)\/outline$/gmu,
+    ),
+  ];
+  requireEvidence(
+    bindings.length === 1 && bindings[0]?.[1] === course.courseId,
+    "Course.md and the configured course ID disagree.",
+  );
+  let changed = 0;
+  for (const entry of m.entries) {
+    const digest = editionKey(course.siteId, entry);
+    const stamp = async () =>
+      JSON.stringify([
+        root,
+        entry.relativePath,
+        entry.bytes,
+        entry.kind,
+        digest,
+        await fileStamp(root, entry.relativePath),
+      ]);
+    const read = async () => {
+      work.hashed++;
+      await verifyBytes(root, entry);
+      return { digest, value: null };
+    };
+    if (index) {
+      const hashed = work.hashed;
+      const result = await index.observe(
+        `edition/1/${course.siteId}/${entry.sourceIdentity}`,
+        stamp,
+        read,
+      );
+      if (result.changed) changed++;
+      if (work.hashed === hashed) work.reused++;
+    } else {
+      const before = await stamp();
+      await read();
+      requireEvidence(
+        (await stamp()) === before,
+        "Source changed during inspection.",
+      );
+    }
+  }
+  requireEvidence(
+    (await courseFile()) === header &&
+      (await manifest()) === source &&
+      (await readReceipt()) === opening,
+    "Site evidence changed during inspection.",
+  );
+  const timely = due === "complete" || due === "catch-up" || due === "partial";
+  const status = r.status !== "complete" ? r.status : timely ? "current" : due;
+  return {
+    ...info,
+    status,
+    entries: m.entries.length,
+    ...(index ? { changed } : {}),
+    verified:
+      status === "current"
+        ? { route, entries: m.entries, attemptId: m.attemptId }
+        : undefined,
+  };
+}
+
+export async function observeImports(
+  config: AcademicConfig,
+  now: Date,
+  options: { preflight?: boolean; index?: MorningIndex } = {},
+) {
+  const report: ImportReport = {
+    schemaVersion: 2,
+    outcome: "unobserved",
+    schedule: null,
+    sites: [],
+    gaps: [],
+    hashed: 0,
+    reused: 0,
+  };
+  const verified: VerifiedSite[] = [];
+  try {
+    const plan = await importPlan(config, options.index);
+    const readRun = () => readNoFollow(plan.schedulePath, 1024 * 1024);
+    const source = options.preflight ? undefined : await readRun();
+    const run =
+      source === undefined
+        ? undefined
+        : decode(source, scheduleRecord, "NTULearn schedule");
+    if (run) report.latestAttempt = run.status;
+    const due = run ? scheduleStatus(run, now) : null;
+    const mismatch = run && !sameCourses(run, plan.courses);
+    report.schedule = mismatch ? "configuration-changed" : due;
+    const invalid = mismatch || due === "future";
+    for (const route of plan.routes) {
+      const { course, destination, target } = route;
+      const site = {
+        target,
+        destination,
+        key: course.key,
+        siteId: course.siteId,
+      };
+      try {
+        if (!run || !due) {
+          report.sites.push({ ...site, status: "bound" });
+          continue;
+        }
+        requireEvidence(due !== "future", `Invalid schedule · ${due}.`);
+        const { verified: observation, ...result } = await inspectSite(
+          route,
+          run,
+          due,
+          now,
+          report,
+          options.index,
+        );
+        report.sites.push({ ...site, ...result });
+        if (observation && !mismatch) verified.push(observation);
+      } catch (error) {
+        report.sites.push({ ...site, status: "invalid", error: reason(error) });
+      }
+    }
+    report.sites.push(...plan.sites);
+    await plan.confirm();
+    if (source !== undefined)
+      requireEvidence(
+        (await readRun()) === source,
+        "Schedule changed during inspection.",
+      );
+    const unknown = report.sites.some((s) =>
+      ["missing", "legacy", "invalid", "unconfigured"].includes(s.status),
+    );
+    if (!plan.courses.some((c) => c.enabled))
+      report.gaps.push("No enabled courses.");
+    if (
+      report.schedule &&
+      report.schedule !== "complete" &&
+      report.schedule !== "catch-up"
+    )
+      report.gaps.push(`NTULearn schedule · ${report.schedule}`);
+    const groups = new Map<string, string[]>();
+    for (const site of report.sites)
+      if (!["current", "bound", "excluded"].includes(site.status)) {
+        const detail =
+          site.error ??
+          (site.unread?.length ? `unread ${site.unread.join(", ")}` : "");
+        const problem = [site.status, detail].filter(Boolean).join(" · ");
+        const targets = groups.get(problem) ?? [];
+        targets.push([site.target, site.destination].filter(Boolean).join("/"));
+        groups.set(problem, targets);
+      }
+    for (const [problem, targets] of groups) {
+      report.gaps.push(
+        `${targets.length > 3 ? `${targets.length} sites` : targets.join(", ")} · ${problem}`,
+      );
+    }
+    report.outcome =
+      invalid || unknown
+        ? "unobserved"
+        : report.gaps.length
+          ? "attention"
+          : options.preflight
+            ? "ready"
+            : "current";
+  } catch (error) {
+    verified.length = 0;
+    for (const s of report.sites)
+      if (s.status === "current" || s.status === "bound") s.status = "invalid";
+    report.gaps.push(reason(error));
+  }
+  return { report, verified };
+}

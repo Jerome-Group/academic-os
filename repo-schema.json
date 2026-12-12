@@ -8,7 +8,10 @@
     "verify_skill": ".agents/skills/verify/SKILL.md"
   },
   "verification_adapter": {
-    "schema": ["bin/academic-os", "schema"],
+    "schema": [
+      "bin/academic-os",
+      "schema"
+    ],
     "verify": [
       "bin/academic-os",
       "repo-verify",
@@ -227,7 +230,9 @@
         "model": ".agents/skills/drive-inventory/DriveInventory.tla",
         "config": ".agents/skills/drive-inventory/normal.cfg",
         "chart": ".agents/skills/drive-inventory/chart.mmd",
-        "controls": [".agents/skills/drive-inventory/trust-partial.cfg"],
+        "controls": [
+          ".agents/skills/drive-inventory/trust-partial.cfg"
+        ],
         "control_expectations": {
           ".agents/skills/drive-inventory/trust-partial.cfg": "NoPartialSuccess"
         }
@@ -345,20 +350,27 @@
         "model": ".agents/skills/import-receipts/ImportReceiptFreshness.tla",
         "config": ".agents/skills/import-receipts/normal.cfg",
         "chart": ".agents/skills/import-receipts/chart.mmd",
-        "controls": [".agents/skills/import-receipts/ignore-freshness.cfg"],
+        "controls": [
+          ".agents/skills/import-receipts/ignore-freshness.cfg"
+        ],
         "control_expectations": {
-          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresValidRecentCompletion"
+          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresVerifiedScheduledCompletion"
         }
       },
       "protected_runtime": {
         "test/cli/imports-status-cli.test.ts": [
-          "reports every declared root with matching human and JSON evidence",
-          "distinguishes missing, running, partial, stale, and configurable freshness",
-          "rejects future, malformed, unsupported, and unsafe receipt evidence"
+          "keeps same-path sites distinct in preflight status and morning and rejects a same-length edit",
+          "refusal unread announcements and a prior successful receipt cannot turn a failed run green",
+          "rejects mismatched attempts manifest digests unsafe paths and legacy evidence"
         ],
         "test/cli/imports-preflight-cli.test.ts": [
-          "certifies complete canonical aliases and projected missing final roots without creating them",
-          "retains a known declaration conflict beside an unsafe sibling root"
+          "checks active research by project identity alongside an explicitly configured past Module",
+          "keeps undeclared and unconfigured roots visible and rejects overlapping routes"
+        ],
+        "test/imports/schedule.test.ts": [
+          "uses the scheduled start for grace missed interrupted and catch-up outcomes",
+          "does not release editions if a same-attempt receipt or schedule changes during observation",
+          "validates identities, paths, chronology and accepted counts before reading material"
         ]
       }
     },
@@ -494,7 +506,9 @@
         "model": ".agents/skills/morning-scheduling/MorningScheduling.tla",
         "config": ".agents/skills/morning-scheduling/normal.cfg",
         "chart": ".agents/skills/morning-scheduling/chart.mmd",
-        "controls": [".agents/skills/morning-scheduling/skip-clock.cfg"],
+        "controls": [
+          ".agents/skills/morning-scheduling/skip-clock.cfg"
+        ],
         "control_expectations": {
           ".agents/skills/morning-scheduling/skip-clock.cfg": "DueWorkSurvivesReuse"
         }
@@ -756,7 +770,9 @@
         "model": ".agents/skills/seed-ownership/SeedPublicationBoundary.tla",
         "config": ".agents/skills/seed-ownership/chart.cfg",
         "chart": ".agents/skills/seed-ownership/chart.mmd",
-        "controls": [".agents/skills/seed-ownership/chart-skip-claim.cfg"],
+        "controls": [
+          ".agents/skills/seed-ownership/chart-skip-claim.cfg"
+        ],
         "control_expectations": {
           ".agents/skills/seed-ownership/chart-skip-claim.cfg": "ClaimBeforeStageEffect"
         }
@@ -788,7 +804,9 @@
         "model": ".agents/skills/tasks-recovery/DirectRecovery.tla",
         "config": ".agents/skills/tasks-recovery/DirectRecovery.cfg",
         "chart": ".agents/skills/tasks-recovery/direct-chart.mmd",
-        "controls": [".agents/skills/tasks-recovery/direct-missing-backup.cfg"],
+        "controls": [
+          ".agents/skills/tasks-recovery/direct-missing-backup.cfg"
+        ],
         "control_expectations": {
           ".agents/skills/tasks-recovery/direct-missing-backup.cfg": "SendRequiresBackup"
         }
@@ -867,7 +885,9 @@
         "model": ".agents/skills/yaml-format/YamlFormat.tla",
         "config": ".agents/skills/yaml-format/normal.cfg",
         "chart": ".agents/skills/yaml-format/chart.mmd",
-        "controls": [".agents/skills/yaml-format/write-early.cfg"],
+        "controls": [
+          ".agents/skills/yaml-format/write-early.cfg"
+        ],
         "control_expectations": {
           ".agents/skills/yaml-format/write-early.cfg": "WritesRequireValidation"
         }

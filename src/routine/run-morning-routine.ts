@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { observeImports } from "../imports/observe.js";
 import { sha256 } from "../checksum.js";
 import { planCohortAudit } from "../cohort/index.js";
 import {
@@ -211,8 +212,20 @@ export async function runMorningRoutine(
         await assertNoRegisterHold(stateRoot, root, paths.taskRegister);
       });
     }
+    const imports = config.ntulearn
+      ? (await observeImports(config, now, { index })).report
+      : undefined;
+    if (imports) {
+      gaps.push(...imports.gaps);
+      for (const site of imports.sites)
+        if (site.changed && site.status === "current")
+          changed.add(
+            `${site.target}/${site.destination} · ${site.changed} changed editions`,
+          );
+    }
     const report = {
       date,
+      ...(imports ? { imports } : {}),
       observedAt: now.toISOString(),
       covered,
       changed: [...changed],

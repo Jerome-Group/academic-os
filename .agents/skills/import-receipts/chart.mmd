@@ -1,22 +1,26 @@
 ---
-title: "NTULearn import receipt freshness"
+title: "NTULearn scheduled site coverage"
 ---
 stateDiagram-v2
   s0: Awaiting configured import root
-  s1: Receipt invalid
-  s2: Receipt missing
-  s3: Older completed evidence
-  s4: Importer failed
-  s5: Importer completed partially
-  s6: Importer still running
-  s7: Recent completed evidence
-  s8: Receipt invalid reported
-  s9: Receipt missing reported
-  s10: Completed receipt too old reported
-  s11: Importer failed reported
-  s12: Importer completed partially reported
-  s13: Importer still running reported
-  s14: Current completed receipt reported
+  s1: Invalid or changing evidence
+  s2: Unverified legacy receipt
+  s3: Receipt missing
+  s4: Completion outside current run
+  s5: Importer failed
+  s6: Importer completed partially
+  s7: Site refused
+  s8: Importer still running
+  s9: Verified scheduled completion
+  s10: Invalid or changing evidence reported
+  s11: Unverified legacy receipt reported
+  s12: Receipt missing reported
+  s13: Missed scheduled coverage reported
+  s14: Importer failed reported
+  s15: Importer completed partially reported
+  s16: Site refused reported
+  s17: Importer still running reported
+  s18: Current completed receipt reported
   [*] --> s0
   s0 --> s1: read configured producer evidence
   s0 --> s2: read configured producer evidence
@@ -25,10 +29,14 @@ stateDiagram-v2
   s0 --> s5: read configured producer evidence
   s0 --> s6: read configured producer evidence
   s0 --> s7: read configured producer evidence
-  s1 --> s8: validate status and freshness
-  s2 --> s9: validate status and freshness
-  s3 --> s10: validate status and freshness
-  s4 --> s11: validate status and freshness
-  s5 --> s12: validate status and freshness
-  s6 --> s13: validate status and freshness
-  s7 --> s14: validate status and freshness
+  s0 --> s8: read configured producer evidence
+  s0 --> s9: read configured producer evidence
+  s1 --> s10: check attempt and coverage
+  s2 --> s11: check attempt and coverage
+  s3 --> s12: check attempt and coverage
+  s4 --> s13: check attempt and coverage
+  s5 --> s14: check attempt and coverage
+  s6 --> s15: check attempt and coverage
+  s7 --> s16: check attempt and coverage
+  s8 --> s17: check attempt and coverage
+  s9 --> s18: check attempt and coverage

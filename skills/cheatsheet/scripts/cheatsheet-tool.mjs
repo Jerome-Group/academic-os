@@ -9804,10 +9804,10 @@ function diagnostic(code, path, message, remediation, pointer = "") {
 }
 
 // src/controls/strict-json.ts
-function readStrictJson(bytes, path) {
+function readStrictJson(bytes, path, maximumBytes = 8 * 1024 * 1024) {
   try {
-    if (bytes.byteLength > 8 * 1024 * 1024)
-      throw new Error("JSON control exceeds 8 MiB.");
+    if (bytes.byteLength > maximumBytes)
+      throw new Error(`JSON control exceeds ${maximumBytes} bytes.`);
     const source = new TextDecoder("utf-8", {
       fatal: true,
       ignoreBOM: true

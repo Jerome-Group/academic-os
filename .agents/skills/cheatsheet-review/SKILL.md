@@ -56,7 +56,8 @@ after checking the new procedure, implementation and suites together.
 
 After building the helper, run `node --test dist/test/cheatsheet/{manifest-json,authoring-package}.test.js`.
 Require one exact JSON path, unique keys, fractional layout values and refusal of competing
-manifests. Compare the manifest bytes in the review package with the input file.
+manifests. Run the current template through default `verify` and `package-review`. Compare the packaged
+manifest with the exact input bytes.
 
 Run `node scripts/synthetic-cheatsheet-journey.mjs` to check preparation from a seeded Module,
 the Source Map path and digest, the issued source and the exact manifest hash. The older layouts

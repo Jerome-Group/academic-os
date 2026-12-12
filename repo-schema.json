@@ -175,8 +175,8 @@
         ]
       },
       "host_runtime": {
-        "test/cheatsheet/authoring-package.test.ts": [
-          "validates coupled evidence and packages exact independently compiled bytes"
+        "test/cheatsheet/manifest-json.test.ts": [
+          "verifies the current template by default and packages the exact edited JSON manifest"
         ]
       }
     },

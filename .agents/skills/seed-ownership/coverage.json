@@ -85,9 +85,9 @@
     "proofLimit": "Bounded repair applicability and guarded synthetic runtime only. The full seed proof retains its recorded sync revision."
   },
   "guardedRun": {
-    "productRevision": "81631fd8448d3f86a6d5d9d2ca9a44d8a3bb7b20",
-    "scope": "Candidate source bindings awaiting guarded execution. Earlier results apply only to their recorded revision.",
-    "resultsSha256": "81c74920410a8b7757c18e0579f74d1eb4934014d44af570ea95060ca8d1333c",
+    "productRevision": "3f7274884746b443372656ed8ceebc24780b255d",
+    "scope": "Guarded Seed, journal, repair and curation schedules with the complete Module and Research seed inputs.",
+    "resultsSha256": "1f1eb4902812059959cb55e09145d62ec060bf9d583d621556f923bada447bd3",
     "positiveModels": 6,
     "expectedModelCounterexamples": 13,
     "filesystemSchedules": 34,

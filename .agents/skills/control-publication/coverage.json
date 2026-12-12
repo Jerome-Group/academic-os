@@ -234,8 +234,8 @@
   },
   "previousSyncRevision": "dbe0be191cd60275e40c44164c6edb40fa6a75f2",
   "guardedRun": {
-    "productRevision": "f9f5ec936ad0e0cad9ba74c7aab8c843c6ad1a27",
-    "scope": "Candidate source bindings awaiting guarded execution. Earlier results apply only to their recorded revision.",
+    "productRevision": "3f7274884746b443372656ed8ceebc24780b255d",
+    "scope": "Guarded controls, native admission, installed catalog and replay. Seed input applicability only.",
     "sourceHashes": {
       ".agents/skills/control-publication/ControlPublication.tla": "b2cef468000c7ff6c372f307aca2463d24c0c117e84d9ad7dd79abf57901b4cd",
       ".agents/skills/control-publication/GeneratedContract9Genesis.tla": "6b4d7ceff9f86cbed425ffb1d9156e6eaa393f70332cce4cebd7f0ecdc11f4ed",
@@ -590,6 +590,7 @@
       ".agents/skills/control-publication/external-catalog-bootstrap-view.mjs": "dea3bb5f9bbfea32a17eb5452eca0bf8cbf175317eb7bfa3781b03d654ba769d",
       ".agents/skills/control-publication/external-catalog-preflight-view.mjs": "2454792b7816ad95e7917092d71c400b0197387be1e3e45ba757857a71e0db76",
       ".agents/skills/control-publication/external-catalog-source-admission-view.mjs": "b356b9d65a85e3274841ef5569a43f5970e1c56429b5f7b7c78e1b00c3f5fd36"
-    }
+    },
+    "resultsSha256": "d213013c65a6b0b3992fc32faca68ea955f471d908ed5b7b8f65fa166f777e69"
   }
 }

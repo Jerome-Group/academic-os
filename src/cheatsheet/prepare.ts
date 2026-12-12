@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { lstat, opendir, realpath } from "node:fs/promises";
 import { extname, join, posix } from "node:path";
 
-import { readModuleRecord } from "../conformance/control-document.js";
+import { readModuleRecord } from "../controls/strict-json.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { readDefinitionIdentity } from "../conformance/definition-shape.js";
 import {

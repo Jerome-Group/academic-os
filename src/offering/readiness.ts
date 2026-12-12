@@ -1,7 +1,7 @@
 import { planCohortAudit, type CohortSelection } from "../cohort/index.js";
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
 import { auditModuleControls } from "../conformance/audit-module-controls.js";
-import { readModuleRecord } from "../conformance/control-document.js";
+import { readModuleRecord } from "../controls/strict-json.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { AuditResult, Finding } from "../conformance/types.js";
 import { validateDefinition } from "../conformance/validate-definition.js";

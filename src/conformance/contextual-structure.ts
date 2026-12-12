@@ -2,7 +2,7 @@ import {
   artifactHomes,
   workspaceChildren,
 } from "../contract/artifact-homes.js";
-import { readModuleRecord } from "./control-document.js";
+import { readModuleRecord } from "../controls/strict-json.js";
 
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
 

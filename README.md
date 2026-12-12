@@ -50,6 +50,11 @@ scheduled reader, even when Operations uses separate planning settings.
 An unchanged pull verifies its
 previous recovery snapshot without reading the entire history. See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
+Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
+directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and
+PDF digests and packages the original manifest bytes. Earlier layouts remain
+verifiable with `--template historical`.
+
 ## Check imports
 
 Set `ntulearn.coursesPath` and `ntulearn.schedulePath` in private configuration.

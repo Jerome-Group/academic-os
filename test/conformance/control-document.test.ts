@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { parseDocument } from "yaml";
 
-import {
-  readControlDocument,
-  readModuleRecord,
-} from "../../src/conformance/control-document.js";
+import { readControlDocument } from "../../src/conformance/control-document.js";
+import { readModuleRecord } from "../../src/controls/strict-json.js";
 
 it("reads direct JSON and rejects ambiguous or non-JSON records", () => {
   assert.deepEqual(readModuleRecord('{"units":[]}'), { value: { units: [] } });

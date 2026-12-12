@@ -523,7 +523,9 @@ file dependencies.
 and authority, a coverage table, exactly one authoring authority, release hashes and review state.
 The authority is either the self-contained release TeX or an ordered list of digested fragments
 under `support/<artifact-id>/content/`. A passed review names the exact released PDF hash.
-Unchanged historical releases retain their issued YAML manifests.
+Keep one UTF-8 JSON manifest here. Its exact bytes go into the review package. Duplicate keys
+and competing manifests block verification. Keep earlier records in their frozen histories
+and review packages.
 
 **MF-CHEATSHEET-003 (deterministic).** Coverage records every required item or question part and
 every exclusion with a source, locator, stable topic ID, priority, disposition and artifact locator

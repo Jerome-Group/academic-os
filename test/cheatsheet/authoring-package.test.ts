@@ -108,46 +108,58 @@ it("validates coupled evidence and packages exact independently compiled bytes",
       { cwd: personal },
     );
     const pdf = await readFile(join(personal, "Final Aid.pdf"));
-    const manifestPath =
-      "10 Learning Materials/30 Personal Notes/support/final-aid/manifest.yaml";
-    const manifest = `schema_version: 1
-artifact:
-  id: final-aid
-  title: Final aid
-  scope: Synthetic
-  release_tex: 10 Learning Materials/30 Personal Notes/Final Aid.tex
-  release_pdf: 10 Learning Materials/30 Personal Notes/Final Aid.pdf
-  support: 10 Learning Materials/30 Personal Notes/support/final-aid
-authoring:
-  kind: fragments
-  fragments:
-    - path: 10 Learning Materials/30 Personal Notes/support/final-aid/content/00.tex
-      sha256: ${sha256(first)}
-    - path: 10 Learning Materials/30 Personal Notes/support/final-aid/content/10.tex
-      sha256: ${sha256(second)}
-constraints:
-  paper: A4
-  pages: {maximum: 1}
-  color: monochrome
-  columns: 1
-  body_pt: {preferred: 10, floor: 9}
-sources:
-  - id: issued-1
-    path: NTULearn/assessment.pdf
-    sha256: ${sha256Bytes(sourceBytes)}
-    authority: issued-current
-    locators: [question 1]
-coverage: 10 Learning Materials/30 Personal Notes/support/final-aid/coverage.csv
-release:
-  tex_sha256: ${sha256(release)}
-  pdf_sha256: ${sha256Bytes(pdf)}
-  review: {status: passed, reviewed_pdf_sha256: ${sha256Bytes(pdf)}}
-`;
+    const dir = "10 Learning Materials/30 Personal Notes";
+    const folder = `${dir}/support/final-aid`;
+    const manifestPath = `${folder}/manifest.json`;
+    const manifest = JSON.stringify(
+      {
+        schema_version: 1,
+        artifact: {
+          id: "final-aid",
+          title: "Final aid",
+          scope: "Synthetic",
+          release_tex: `${dir}/Final Aid.tex`,
+          release_pdf: `${dir}/Final Aid.pdf`,
+          support: folder,
+        },
+        authoring: {
+          kind: "fragments",
+          fragments: [
+            { path: `${folder}/content/00.tex`, sha256: sha256(first) },
+            { path: `${folder}/content/10.tex`, sha256: sha256(second) },
+          ],
+        },
+        constraints: {
+          paper: "A4",
+          pages: { maximum: 1 },
+          color: "monochrome",
+          columns: 1,
+          body_pt: { preferred: 10, floor: 9 },
+        },
+        sources: [
+          {
+            id: "issued-1",
+            path: "NTULearn/assessment.pdf",
+            sha256: sha256Bytes(sourceBytes),
+            authority: "issued-current",
+            locators: ["question 1"],
+          },
+        ],
+        coverage: `${folder}/coverage.csv`,
+        release: {
+          tex_sha256: sha256(release),
+          pdf_sha256: sha256Bytes(pdf),
+          review: { status: "passed", reviewed_pdf_sha256: sha256Bytes(pdf) },
+        },
+      },
+      null,
+      2,
+    );
     const coverage = `item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note
 q1,issued-1,question 1,TOP-A,required,condensed,Q1,
 `;
     await Promise.all([
-      writeFile(join(support, "manifest.yaml"), manifest),
+      writeFile(join(support, "manifest.json"), manifest),
       writeFile(join(support, "coverage.csv"), coverage),
     ]);
     const runtime = resolve("skills/cheatsheet/scripts/cheatsheet-tool.mjs");
@@ -165,11 +177,11 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
         kind: "fragments",
         fragments: [
           {
-            path: `${manifestPath.slice(0, -13)}content/00.tex`,
+            path: `${folder}/content/00.tex`,
             sha256: sha256(first),
           },
           {
-            path: `${manifestPath.slice(0, -13)}content/10.tex`,
+            path: `${folder}/content/10.tex`,
             sha256: sha256(second),
           },
         ],
@@ -242,9 +254,9 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     assert.equal(provenance[0].sha256, sha256Bytes(sourceBytes));
     const sums = await readFile(join(destination, "SHA256SUMS"), "utf8");
     assert.match(sums, /Final Aid\.pdf/u);
-    assert.match(sums, /evidence\/manifest\.yaml/u);
+    assert.match(sums, /evidence\/manifest\.json/u);
     assert.equal(
-      await readFile(join(destination, "evidence/manifest.yaml"), "utf8"),
+      await readFile(join(destination, "evidence/manifest.json"), "utf8"),
       manifest,
     );
     const readme = await readFile(join(destination, "README.md"), "utf8");
@@ -275,7 +287,7 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
 
     const hostileId = "../../../source-escape";
     await writeFile(
-      join(support, "manifest.yaml"),
+      join(support, "manifest.json"),
       manifest.replaceAll("issued-1", hostileId),
     );
     await writeFile(
@@ -295,7 +307,7 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     await assert.rejects(access(join(root, "source-escape/assessment.pdf")));
     const stableId = "Issued.v2_A";
     await writeFile(
-      join(support, "manifest.yaml"),
+      join(support, "manifest.json"),
       manifest.replaceAll("issued-1", stableId),
     );
     await writeFile(
@@ -320,19 +332,19 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
       "evidence/sources/0001/assessment.pdf",
     );
     await assert.rejects(access(join(root, "source-escape/assessment.pdf")));
-    await writeFile(join(support, "manifest.yaml"), manifest);
+    await writeFile(join(support, "manifest.json"), manifest);
     await writeFile(join(support, "coverage.csv"), coverage);
 
-    await writeFile(join(support, "other.yaml"), manifest);
+    await writeFile(join(support, "other.json"), manifest);
     await assert.rejects(
       createCheatsheetReviewPackage({
         requireCanonicalTemplate: false,
         moduleRoot: root,
         manifestPath:
-          "10 Learning Materials/30 Personal Notes/support/final-aid/other.yaml",
+          "10 Learning Materials/30 Personal Notes/support/final-aid/other.json",
         destination: join(root, "invalid-review"),
       }),
-      /Manifest path must be/u,
+      /exact support manifest\.json/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });

@@ -54,18 +54,13 @@ after checking the new procedure, implementation and suites together.
 
 ## Manifest format boundary
 
-Run `node --test dist/test/cheatsheet/manifest-json.test.js` after building the helper.
-Require deterministic canonical JSON, refusal of competing or surprising authorities, current
-JSON verification/packaging, and unchanged historical YAML package bytes. Conversion preview
-returns source/candidate digests and exact bytes without mounted writes. Its caller stages outside
-the Module and owns fresh mounted-write preconditions. The review model still binds the exact PDF;
-the compiled manifest fixture supplies JSON syntax, path and byte-preservation evidence.
+After building the helper, run `node --test dist/test/cheatsheet/{manifest-json,authoring-package}.test.js`.
+Require one exact JSON path, unique keys, fractional layout values and refusal of competing
+manifests. Compare the manifest bytes in the review package with the input file.
 
-Run `node scripts/synthetic-cheatsheet-journey.mjs` to check the shipped helper against a seeded
-Module with a direct JSON Source Map. Require the issued source digest and the
-reported Source Map path and digest in preparation, canonical JSON in the audit, and the same
-manifest bytes in the review package. The separate historical layout controls retain explicit
-compatibility mode.
+Run `node scripts/synthetic-cheatsheet-journey.mjs` to check preparation from a seeded Module,
+the Source Map path and digest, the issued source and the exact manifest hash. The older layouts
+exercise `--template historical` with the same JSON reader.
 
 ## Dense layout
 

@@ -170,12 +170,13 @@
           "requires both sides and usable geometry in every column of a new dense two-sided sheet"
         ],
         "test/cheatsheet/manifest-json.test.ts": [
-          "previews exact source/candidate bytes without writes and refuses competing or surprising authority"
+          "reads one exact JSON manifest and rejects ambiguous releases without rewriting evidence",
+          "rejects YAML, ambiguous keys, unsafe values and non-scalar manifest text"
         ]
       },
       "host_runtime": {
-        "test/cheatsheet/manifest-json.test.ts": [
-          "drives current JSON verify/package while retaining exact historical YAML package bytes"
+        "test/cheatsheet/authoring-package.test.ts": [
+          "validates coupled evidence and packages exact independently compiled bytes"
         ]
       }
     },

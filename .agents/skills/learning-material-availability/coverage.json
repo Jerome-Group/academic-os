@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "83bcc02814e2ae4b05f7790a9ce1e7f089a89497",
-    "src/conformance/source-map.ts": "b058366fa2d812fb0bf753e66c35db234f338e72",
+    "src/conformance/source-map.ts": "c13e32cf4441cd97b4e9be39ffdc2e1659498ffb",
     "src/learn/macos.mjs": "45421925c419b02a36ff30fe02fd227dd80a29b4",
     "src/learn/source-map.mjs": "55b2c4029c7b5944ad465685a6d38916b13f6c31",
     "src/learning-materials/assess-learning-materials.ts": "96c0141a0616213df31348aec1f4598d3a68d5bf",

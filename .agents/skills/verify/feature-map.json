@@ -56,7 +56,7 @@
     },
     "teaching": {
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
-      "observation": "Reports both the Teaching fixtures and cheatsheet journey. They inspect selected material hashes, review refusal and the built release artifacts.",
+      "observation": "Reports both the Teaching fixtures and cheatsheet journey. They inspect source digests, refusal of conflicting manifests and exact JSON bytes in the compiled release package.",
       "workflows": ["teaching"],
       "formalSkills": [
         "cheatsheet-review",

@@ -3,7 +3,7 @@
   "sourceHashes": {
     "scripts/verify-import-pair.mjs": "d066c6999136e9ce307ea506a84e14ecd67de05b5ccc90f093fb0012ac0bdb36",
     "src/commands/imports-command.ts": "d926ff536c107c6319b9f9929be2105824e49c3758d358103cc0307e1e5885a3",
-    "src/conformance/contextual-structure.ts": "88961c1189e2a6ad4dba9df7064d6d8523f47454a6f64202de310fbf2ea3f5e2",
+    "src/conformance/contextual-structure.ts": "e6c1a532ba7e21c6666ae613c48f4eacc00cc111893311c3c7b9c47c62d6f2c2",
     "src/conformance/research-project-controls/sources.ts": "87748e325ef472b5622f9d5bddb342d26a6b421dba7090af51ed0066c3c05be3",
     "src/conformance/validate-curation-register.ts": "ecd0e993f0508a84b0b6d9e27ca201dc537deb8fa3c782408cdb95988c2469d2",
     "src/curation/apply.ts": "0ca83297ed5efbb5db2aefbd43170c945888b60d5db7b8f07c1baa6635b91753",

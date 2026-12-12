@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { encodeCheatsheetManifestJson } from "../dist/src/cheatsheet/manifest-json.js";
 import { createModuleSeedPlan } from "../dist/src/seed/create-module-seed-plan.js";
 import { loadModuleContract } from "../dist/src/contract/load-module-contract.js";
 const workspace = await mkdtemp(
@@ -248,47 +247,80 @@ execFileSync(
   { cwd: join(root, personal), stdio: "ignore" },
 );
 const pdf = await readFile(join(root, personal, "Synthetic Midterm Aid.pdf"));
-const manifestInput = `schema_version: 1
-artifact:
-  id: midterm-aid
-  title: Synthetic midterm aid
-  scope: Synthetic derivative and chain rule questions
-  release_tex: ${personal}/Synthetic Midterm Aid.tex
-  release_pdf: ${personal}/Synthetic Midterm Aid.pdf
-  support: ${support}
-authoring:
-  kind: self-contained
-  path: ${personal}/Synthetic Midterm Aid.tex
-  sha256: ${hash(tex)}
-constraints:
-  paper: A4
-  mode: dense
-  pages: {maximum: 1}
-  color: color
-  columns: 2
-  body_pt: {preferred: 10, floor: 10}
-sources:
-  - id: notice
-    path: NTULearn/synthetic-notice.md
-    sha256: ${hash(source)}
-    authority: issued-current
-    locators: [Q1, Q2, Q3]
-    required_locators: [Q1, Q2, Q3]
-coverage: ${support}/coverage.csv
-release:
-  tex_sha256: ${hash(tex)}
-  pdf_sha256: ${hash(pdf)}
-  review: {status: unreviewed}
-`;
-const manifest = encodeCheatsheetManifestJson(manifestInput);
+function releaseManifest({
+  id,
+  title,
+  texHash,
+  pdfHash,
+  mode,
+  bodyPt,
+  pages,
+  locators,
+}) {
+  const folder = `${personal}/support/${id}`;
+  const releaseTex = `${personal}/${title}.tex`;
+  return JSON.stringify(
+    {
+      schema_version: 1,
+      artifact: {
+        id,
+        title,
+        scope: "Synthetic derivative and chain rule questions",
+        release_tex: releaseTex,
+        release_pdf: `${personal}/${title}.pdf`,
+        support: folder,
+      },
+      authoring: { kind: "self-contained", path: releaseTex, sha256: texHash },
+      constraints: {
+        paper: "A4",
+        mode,
+        pages,
+        color: "color",
+        columns: 2,
+        body_pt: { preferred: bodyPt, floor: bodyPt },
+      },
+      sources: [
+        {
+          id: "notice",
+          path: issuedPath,
+          sha256: hash(source),
+          authority: "issued-current",
+          locators,
+          required_locators: locators,
+        },
+      ],
+      coverage: `${folder}/coverage.csv`,
+      release: {
+        tex_sha256: texHash,
+        pdf_sha256: pdfHash,
+        review: { status: "unreviewed" },
+      },
+    },
+    null,
+    2,
+  );
+}
+const manifest = releaseManifest({
+  id: "midterm-aid",
+  title: "Synthetic Midterm Aid",
+  texHash: hash(tex),
+  pdfHash: hash(pdf),
+  mode: "dense",
+  bodyPt: 10,
+  pages: { maximum: 1 },
+  locators: ["Q1", "Q2", "Q3"],
+});
 await writeFile(join(root, manifestPath), manifest);
 await writeFile(
   join(root, support, "coverage.csv"),
   "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,notice,Q1,derivative,required,condensed,Q1,\nq2,notice,Q2,chain-rule,required,condensed,Q2,\nq3,notice,Q3,corner,required,condensed,Q3,\n",
 );
 const audit = command("audit", ["--manifest", manifestPath]);
-if (audit.manifest.format !== "canonical-json")
-  throw new Error("Audit did not read the canonical JSON manifest.");
+if (
+  audit.manifest.format !== "json" ||
+  audit.manifest.sha256 !== hash(manifest)
+)
+  throw new Error("Audit did not read the exact JSON manifest.");
 const verify = historicalRelease("verify", [
   "--manifest",
   manifestPath,
@@ -507,7 +539,7 @@ if (recovered.texSha256 !== audit.texSha256)
 async function verifyLayout(mode, body, settings, bodyPt, pages) {
   const title = `Synthetic ${mode} layout`;
   const folder = `${personal}/support/${mode}-layout`;
-  const path = `${folder}/manifest.yaml`;
+  const path = `${folder}/manifest.json`;
   const releaseTex = `${personal}/${title}.tex`;
   const releasePdf = `${personal}/${title}.pdf`;
   const sourceTex = String.raw`\documentclass{article}
@@ -536,18 +568,16 @@ ${body}
     { cwd: join(root, personal), stdio: "pipe" },
   );
   const releasePdfHash = hash(await readFile(join(root, releasePdf)));
-  const changedManifest = manifestInput
-    .replaceAll("midterm-aid", `${mode}-layout`)
-    .replaceAll("Synthetic Midterm Aid", title)
-    .replaceAll(hash(tex), hash(sourceTex))
-    .replace(hash(pdf), releasePdfHash)
-    .replace("mode: dense", `mode: ${mode}`)
-    .replace("pages: {maximum: 1}", `pages: {${pages}}`)
-    .replace(
-      "{preferred: 10, floor: 10}",
-      `{preferred: ${bodyPt}, floor: ${bodyPt}}`,
-    )
-    .replaceAll("[Q1, Q2, Q3]", "[Q1]");
+  const changedManifest = releaseManifest({
+    id: `${mode}-layout`,
+    title,
+    texHash: hash(sourceTex),
+    pdfHash: releasePdfHash,
+    mode,
+    bodyPt,
+    pages,
+    locators: ["Q1"],
+  });
   await writeFile(join(root, path), changedManifest);
   await writeFile(
     join(root, folder, "coverage.csv"),
@@ -571,7 +601,7 @@ ${String.raw`The \Method{limit step} cancels a nonzero increment. `.repeat(850)}
 \end{CheatSheet}`,
   "",
   8,
-  "unlimited: true",
+  { unlimited: true },
 );
 if (openBook.report.pageCount < 3)
   throw new Error("Open-book content did not flow beyond two pages.");
@@ -601,7 +631,7 @@ For every real $a$, $f'(a)=2a$.
 \end{CheatSheet}`,
   String.raw`\newcommand{\SheetColumns}{2}`,
   4,
-  "exact: 2",
+  { exact: 2 },
 );
 const denseBuild = dense.report.buildEvidence;
 const denseMeasurement = {

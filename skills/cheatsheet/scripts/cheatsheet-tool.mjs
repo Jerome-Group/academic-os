@@ -10115,13 +10115,7 @@ function readDefinitionIdentity(value) {
   };
 }
 function validateDefinitionShape(value, identity) {
-  return validateDefinitionFields(
-    value,
-    identity,
-    declaredImporterRoots(value.sources)
-  );
-}
-function validateDefinitionFields(value, identity, currentCitationRoots) {
+  const currentCitationRoots = declaredImporterRoots(value.sources);
   return [
     ...validateDeclaredFields(value),
     ...validatePortableValues(value),
@@ -10438,7 +10432,7 @@ function validateEvidence(value, currentCitationRoots) {
       );
       continue;
     }
-    if (currentCitationRoots && citesImporterInterior(item.source, currentCitationRoots)) {
+    if (citesImporterInterior(item.source, currentCitationRoots)) {
       problems.push(
         `evidence.${name}.source walks into the importer's interior; cite ${citationRepair(item.source)}.`
       );
@@ -12219,6 +12213,18 @@ var decisionsByVersion = /* @__PURE__ */ new Map([
 ]);
 var supportedVersions = [...decisionsByVersion.keys()];
 
+// src/operational-error.ts
+var OperationalError = class extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.code = code;
+    this.details = details;
+    this.name = "OperationalError";
+  }
+  code;
+  details;
+};
+
 // src/conformance/validate-task-register.ts
 var registerPath2 = writtenControlPaths.taskRegister;
 var statuses = new Set(taskStatuses);
@@ -12282,18 +12288,6 @@ var researchProjectJsonControlPaths = {
 
 // src/conformance/research-project-controls/meetings.ts
 var import_yaml4 = __toESM(require_dist(), 1);
-
-// src/operational-error.ts
-var OperationalError = class extends Error {
-  constructor(code, message, details) {
-    super(message);
-    this.code = code;
-    this.details = details;
-    this.name = "OperationalError";
-  }
-  code;
-  details;
-};
 
 // src/contract/load-module-contract.ts
 var seedTemplateRoot = new URL("../../../seed-templates/", import.meta.url);

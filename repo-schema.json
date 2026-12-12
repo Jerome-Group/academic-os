@@ -503,7 +503,9 @@
         "test/routine/run-morning-routine.test.ts": [
           "the clock advances without reopening controls, and a changed register is retried after failure",
           "active Research remains visible with no active Module, including after a CLI rebuild",
-          "an interrupted index update rolls back and concurrent writers cannot both publish"
+          "an interrupted index update rolls back and concurrent writers cannot both publish",
+          "a broken Source Map or absent textbook list never hides an open Task",
+          "provider evidence must be fresh for this register even on cache hits"
         ]
       }
     },
@@ -802,6 +804,11 @@
         "test/cli/tasks-recovery-cli.test.ts": [
           "compiled recovery captures pre-edit history, survives source deletion and recreates exactly once with new IDs and completion state",
           "configured restore retains the known new ID when lifecycle owner drainage fails and resumes without another create"
+        ],
+        "test/tasks/module-task-register-store.test.ts": [
+          "an atomic owner replacement before exchange refuses publication and permits a clean retry",
+          "an edit arriving after the last read is captured and blocks the next write",
+          "Task backups never follow a private-state link to a sibling"
         ]
       }
     },

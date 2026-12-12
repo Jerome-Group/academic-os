@@ -14,7 +14,7 @@
     "bin/check-template": "7f2b6f745556d1c5300573fcf1c9ba35da6a77c1ed2a5efc2b78f05ce546b305",
     "docs/engineering.md": "62f0cf692196fbe55b277b2ff214cbe8cf52aa707f1c82e0e5f54b86c8d2176a",
     "repo-model-cases.json": "857dc719d31f5b49a36459182faa9bb2746d751c0c50f4f335078817b9ea3c0a",
-    "repo-schema.json": "7a041003b9d7bba3347bd2bb2d7b149056cb6273d40826141841f169683d623d",
+    "repo-schema.json": "46bb110956fbd82f87e4dad81fcd6236a7e40a17e28e7ecf9b04ee6331522911",
     "scripts/check-formal-bindings.mjs": "faed25b1b843dca70279738afacb22546f4d9bc839a570b7ebf9c396dcdd4726",
     "scripts/check-repository-models.mjs": "f75c54c4b2f1a48a1ecbaf43c1f234a108300aaadbe760ba55aa167af3060328",
     "scripts/repository-profile.py": "742bb49e45db44ae0ef759810557fe5f3445abb3e24d46dc5aac3281a1067c1f",

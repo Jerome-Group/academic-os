@@ -9,6 +9,7 @@ import {
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import { researchProjectPaths } from "../conformance/research-project-control-paths.js";
 import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
+import { assertNoRegisterHold } from "../tasks/recoverable-register-file.js";
 import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
 import type {
   TaskRefreshTarget,
@@ -54,8 +55,7 @@ async function requireRecentPull(
 ) {
   const receipt = await target.receiptStore?.read();
   if (
-    !receipt ||
-    receipt.freshness !== "fresh" ||
+    receipt?.freshness !== "fresh" ||
     receipt.generation !== summary.generation ||
     receipt.configBinding !== target.configBinding ||
     receipt.listId !== summary.listId ||
@@ -142,6 +142,11 @@ export async function runMorningRoutine(
             configuredTaskTarget(config, target),
             observed,
           );
+          await assertNoRegisterHold(
+            stateRoot,
+            root,
+            writtenControlPaths.taskRegister,
+          );
         });
         const study = await index.observe(
           `study/1/${name}/${root}`,
@@ -203,6 +208,7 @@ export async function runMorningRoutine(
           },
         );
         await reportTasks(name, source, observed);
+        await assertNoRegisterHold(stateRoot, root, paths.taskRegister);
       });
     }
     const report = {
@@ -217,7 +223,7 @@ export async function runMorningRoutine(
     };
     await writeFileAtomically(
       join(directory, "latest.json"),
-      JSON.stringify(report, null, 2) + "\n",
+      `${JSON.stringify(report, null, 2)}\n`,
     );
     return report;
   });

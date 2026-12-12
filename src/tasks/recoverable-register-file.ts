@@ -22,11 +22,38 @@ import {
 import { sha256 } from "../checksum.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import {
+  type FileIdentity,
   compileNativeRename,
   identity,
   runNativeRename,
 } from "../native-rename.js";
 import { OperationalError } from "../operational-error.js";
+
+const held = () =>
+  failure(
+    "Another Task-register write is active or interrupted. Inspect its recovery lock before retrying.",
+  );
+function recoveryLock(stateRoot: string, path: string) {
+  return join(stateRoot, "task-register-backups", `${sha256(path)}.lock`);
+}
+
+export async function assertNoRegisterHold(
+  stateRoot: string,
+  root: string,
+  registerPath: string,
+) {
+  const lock = recoveryLock(
+    stateRoot,
+    resolve(await realpath(root), registerPath),
+  );
+  try {
+    await lstat(lock);
+  } catch (error) {
+    if (hasCode(error, "ENOENT")) return;
+    throw error;
+  }
+  throw held();
+}
 
 export function recoverableRegisterFile(input: {
   targetRoot: string;
@@ -73,15 +100,21 @@ export function recoverableRegisterFile(input: {
       throw error;
     }
   };
+  const requireClear = () =>
+    assertNoRegisterHold(input.stateRoot, input.targetRoot, input.registerPath);
   return {
-    read,
+    read: async () => {
+      const result = await read();
+      await requireClear();
+      return result;
+    },
     replace: async (original, contents, assertAuthority) => {
       const assertExpected = async () => {
         await assertAuthority?.();
         await assertUnchanged(read, original);
       };
       await assertExpected();
-      if (original === contents) return;
+      if (original === contents) return requireClear();
       const root = await realpath(input.targetRoot);
       const state = await realpath(input.stateRoot);
       if (isInside(root, state))
@@ -101,23 +134,18 @@ export function recoverableRegisterFile(input: {
         throw failure(
           "Task-register backups require an ordinary private directory under the configured state root.",
         );
-      const lockPath = join(
-        recovery,
-        `${sha256(resolve(root, input.registerPath))}.lock`,
-      );
+      const lockPath = recoveryLock(state, resolve(root, input.registerPath));
       const lock = await open(lockPath, "wx", 0o600).catch((error: unknown) => {
         if (!hasCode(error, "EEXIST"))
           throw failure(
             "The Task-register recovery lock could not be created; inspect private storage permissions and space before retrying.",
           );
-        throw failure(
-          "Another Task-register write is active or interrupted; inspect its recovery lock before retrying.",
-        );
+        throw held();
       });
       const id = randomUUID();
       const temporary = join(dirname(path), `.task-${id}.tmp`);
       let retainCapture = false;
-      let staged = false;
+      let staged: FileIdentity | undefined;
       try {
         await assertExpected();
         await lock.writeFile(id);
@@ -148,16 +176,12 @@ export function recoverableRegisterFile(input: {
         try {
           const binary = await compileNativeRename(runtime);
           await assertExpected();
-          await writeSyncedExclusively(temporary, contents);
-          staged = true;
+          staged = await writeSyncedExclusively(temporary, contents);
           const directory = await open(
             dirname(path),
             constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
           );
           try {
-            const sourceIdentity = identity(
-              await lstat(temporary, { bigint: true }),
-            );
             const targetIdentity =
               original === undefined
                 ? null
@@ -172,28 +196,32 @@ export function recoverableRegisterFile(input: {
               operation: original === undefined ? "exclusive" : "exchange",
               source: basename(temporary),
               target: basename(path),
-              sourceIdentity,
+              sourceIdentity: staged,
               targetIdentity,
             });
+            if (receipt.kind === "refused") {
+              retainCapture = false;
+              throw failure(
+                `Task-register publication refused during ${receipt.phase} before changing the register. Refresh before retrying.`,
+              );
+            }
             if (receipt.kind !== "moved")
               throw failure(
                 `Task-register publication ${receipt.kind}. Inspect the lock, journal and capture for ${id} before retrying.`,
               );
-            if (
-              original !== undefined &&
-              !(await matchesCapture(temporary, original))
-            ) {
-              throw failure(
-                `The Task register changed during publication. Retained the competing edit at ${temporary}. Reconcile with journal ${id}.`,
-              );
-            }
             await assertAuthority?.();
             if ((await read()) !== contents)
               throw failure(
                 `Task-register publication did not verify. Inspect recovery journal ${id}.`,
               );
-            if (original !== undefined) await unlink(temporary);
-            staged = false;
+            if (original !== undefined && targetIdentity) {
+              if (!(await matchesCapture(temporary, original, targetIdentity)))
+                throw failure(
+                  `The Task register changed during publication. Retained the competing edit at ${temporary}. Reconcile with journal ${id}.`,
+                );
+              await unlink(temporary);
+            }
+            staged = undefined;
             await directory.sync();
           } finally {
             await directory.close();
@@ -210,8 +238,12 @@ export function recoverableRegisterFile(input: {
       } finally {
         await lock.close();
         if (!retainCapture) {
-          if (staged) await unlink(temporary);
-          await unlink(lockPath);
+          try {
+            if (staged && (await matchesCapture(temporary, contents, staged)))
+              await unlink(temporary);
+          } finally {
+            await unlink(lockPath);
+          }
         }
       }
     },
@@ -221,15 +253,18 @@ export function recoverableRegisterFile(input: {
 async function matchesCapture(
   path: string,
   original: string,
+  expected: FileIdentity,
 ): Promise<boolean> {
   const file = await open(
     path,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
   );
   try {
-    const stat = await file.stat();
+    const stat = await file.stat({ bigint: true });
     return (
       stat.isFile() &&
+      stat.dev.toString() === expected.dev &&
+      stat.ino.toString() === expected.ino &&
       (await file.readFile()).equals(Buffer.from(original, "utf8"))
     );
   } finally {
@@ -240,11 +275,12 @@ async function matchesCapture(
 async function writeSyncedExclusively(
   path: string,
   contents: string,
-): Promise<void> {
+): Promise<FileIdentity> {
   const file = await open(path, "wx", 0o600);
   try {
     await file.writeFile(contents, "utf8");
     await file.sync();
+    return identity(await file.stat({ bigint: true }));
   } finally {
     await file.close();
   }

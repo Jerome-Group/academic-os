@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
-import { writeFileSync } from "node:fs";
+import { renameSync, writeFileSync } from "node:fs";
 import {
   chmod,
   mkdir,
@@ -19,6 +19,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { applyTaskTargetOperation } from "../../src/tasks/apply-task-operation.js";
+import { refreshTaskTarget } from "../../src/tasks/refresh-task-registers.js";
 import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 
@@ -226,12 +228,14 @@ test("an existing recovery lock blocks writes and its data stays intact", async 
   await mkdir(f.backupRoot, { mode: 0o700 });
   const lockName = `${sha256(await realpath(f.path))}.lock`;
   const lock = join(f.backupRoot, lockName);
+  const register = await f.store.read();
+  assert.ok(register);
   await writeFile(lock, "synthetic interrupted writer", {
     flag: "wx",
     mode: 0o600,
   });
-  const register = await f.store.read();
-  assert.ok(register);
+  await assert.rejects(f.store.read(), /active or interrupted/u);
+  await assert.rejects(f.store.write(register), /active or interrupted/u);
   await assert.rejects(
     f.store.write({ ...register, listId: "other" }),
     /active or interrupted/u,
@@ -261,30 +265,70 @@ test("private storage permission denial is distinct from an active writer", {
   }
 });
 
-test("an edit arriving after the last read is captured and blocks the next write", async (t) => {
-  const f = await fixture(t);
-  const register = await f.store.read();
-  assert.ok(register);
-  const edit = original.replace("Read", "Owner edit");
+async function duringRename(
+  t: TestContext,
+  edit: () => void,
+  attempt: () => Promise<void>,
+) {
   const spawn = childProcess.spawn;
   const mock = t.mock.method(
     childProcess,
     "spawn",
     (...args: Parameters<typeof spawn>) => {
-      if (args[0].endsWith("/native-rename")) writeFileSync(f.path, edit);
+      if (args[0].endsWith("/native-rename")) edit();
       return spawn(...args);
     },
   );
   syncBuiltinESMExports();
   try {
-    await assert.rejects(
-      f.store.write({ ...register, listId: "replaced" }),
-      /changed during publication/u,
-    );
+    await attempt();
   } finally {
     mock.mock.restore();
     syncBuiltinESMExports();
   }
+}
+
+test("an atomic owner replacement before exchange refuses publication and permits a clean retry", async (t) => {
+  const f = await fixture(t);
+  const register = await f.store.read();
+  assert.ok(register);
+  const edited = original.replace("Read", "Owner edit");
+  const proposal = join(f.admin, "owner.tmp");
+  await writeFile(proposal, edited);
+  await duringRename(
+    t,
+    () => renameSync(proposal, f.path),
+    () =>
+      assert.rejects(
+        f.store.write({ ...register, listId: "other" }),
+        /refused during target/u,
+      ),
+  );
+  assert.equal(await readFile(f.path, "utf8"), edited);
+  assert.ok(
+    (await readdir(f.backupRoot)).every((name) => !name.endsWith(".lock")),
+  );
+  assert.ok((await readdir(f.admin)).every((name) => !name.endsWith(".tmp")));
+  const next = await f.store.read();
+  assert.ok(next);
+  await f.store.write({ ...next, listId: "other" });
+  assert.equal((await f.store.read())?.tasks[0]?.title, "Owner edit");
+});
+
+test("an edit arriving after the last read is captured and blocks the next write", async (t) => {
+  const f = await fixture(t);
+  const register = await f.store.read();
+  assert.ok(register);
+  const edit = original.replace("Read", "Owner edit");
+  await duringRename(
+    t,
+    () => writeFileSync(f.path, edit),
+    () =>
+      assert.rejects(
+        f.store.write({ ...register, listId: "replaced" }),
+        /changed during publication/u,
+      ),
+  );
   const files = await readdir(f.backupRoot);
   assert.equal(
     files.some((name) => name.endsWith(".verified.json")),
@@ -297,8 +341,39 @@ test("an edit arriving after the last read is captured and blocks the next write
   );
   assert.equal(await readFile(evidence.capturePath, "utf8"), edit);
   assert.equal(await readFile(evidence.backup, "utf8"), original);
-  await f.store.read();
-  await assert.rejects(f.store.write(register), /active or interrupted/u);
+  await assert.rejects(f.store.read(), /active or interrupted/u);
+  const second = createModuleTaskRegisterStore(f.location);
+  await assert.rejects(second.read(), /active or interrupted/u);
+  const target = {
+    identity: { kind: "module" as const, key: "Y2S1/XX1234", title: "XX1234" },
+    registerStore: second,
+  };
+  let calls = 0;
+  const provider = async (): Promise<never> => {
+    calls++;
+    throw new Error("Unresolved Task reconciliation reached the provider.");
+  };
+  const reader = { listTasks: provider };
+  const pull = await refreshTaskTarget(target, reader);
+  assert.equal(pull.freshness, "stale");
+  assert.match(pull.failure?.message ?? "", /active or interrupted/u);
+  const result = await applyTaskTargetOperation({
+    target,
+    reader,
+    writer: {
+      createTask: provider,
+      readTask: provider,
+      patchTask: provider,
+      deleteTask: provider,
+    },
+    operation: { name: "create", title: "Hold" },
+  });
+  assert.equal(result.outcome, "parked");
+  assert.equal(calls, 0);
+  await assert.rejects(
+    second.write({ ...register, listId: "replaced" }),
+    /active or interrupted/u,
+  );
 });
 
 test("Task backups never follow a private-state link to a sibling", async (t) => {

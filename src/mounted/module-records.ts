@@ -39,7 +39,7 @@ export async function readModuleTasks(
   if (problems.length || !valid)
     throw new OperationalError(
       "invalid-target",
-      problems.map((row) => row.path + " " + row.evidence).join("\n"),
+      problems.map((row) => `${row.path} ${row.evidence}`).join("\n"),
     );
   return { definition, tasks, register: valid.register };
 }
@@ -57,7 +57,7 @@ export async function readStudyRecords(root: string, module: string) {
   if (problems.length || sourceMap.kind !== "valid")
     throw new OperationalError(
       "invalid-target",
-      problems.map((row) => row.path + " " + row.evidence).join("\n"),
+      problems.map((row) => `${row.path} ${row.evidence}`).join("\n"),
     );
   return {
     map,

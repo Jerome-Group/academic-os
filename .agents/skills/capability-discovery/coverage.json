@@ -8,7 +8,7 @@
     "src/cli.ts": "e912b3f4c72d9181cd656b43e5b3d5e9dbf9be3691b9b1bd440bae3b387ee939",
     "src/commands/tasks-operate-command.ts": "dbaa3196df76f1b7f2a87a657b551db832f8cbd558a0fdf501951475942e94fa",
     "test/capabilities/capabilities.test.ts": "507d07b244f45e114a53bdb10256f72245e8fee6db8508032f01a4663f8c8425",
-    "test/capabilities/workflow-checks.test.ts": "ee8ea000754be3fc86a0e4570c6c6ad5bc9ef4ab1dcf8225b06ee13edff93034",
+    "test/capabilities/workflow-checks.test.ts": "5113ac4c7555b75efd0e51fbca392902e54e42b2503846f91fff68d56b5d369f",
     "test/cli/module-inspect-cli.test.ts": "00fb3f360249ca17fd5990079a904e08e23b035186d8cc4133c6705ee9a361ec",
     "test/capabilities/build-provenance.test.ts": "4c3044ab108d9fc0717bf89ccf9ef19db63a735247f4a8cca42cf9282f9506ed"
   }

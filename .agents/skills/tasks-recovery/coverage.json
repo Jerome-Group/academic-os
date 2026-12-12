@@ -27,11 +27,11 @@
     "test/cli/research-tasks-cli.test.ts": "eb7b69b2fff4d60543d0487c2245c7b74e8b7c2de80c1f21ccb292ee849e3b5c",
     "test/operations/configured-direct-task-recovery.test.ts": "d63f224e828c56c8a37fe99bd90403cf2ed496f63e2aada01797011d9d1e5b0e",
     "test/support/fake-tasks-preload.ts": "dc1487d3342bea6d91e79cf986d06e5c7ddaf02fde79cf340bbb58a0c7409e89",
-    "test/tasks/module-task-register-store.test.ts": "ec335e0dbd5d5e63a04937f48e6a5009c3f31a97e117487987680d486c276375",
+    "test/tasks/module-task-register-store.test.ts": "d098fcbd5c80255522511805ddbeb2cacee564946fadefba1855cfd9e025d9bd",
     "test/tasks/research-task-register-store.test.ts": "5b29a9325cb6853ad3a3f7a758d6ac1cb525f40424b037d0abde2599e3541997",
     "src/native-rename-source.ts": "64dc4712be7d9cc4c685e176f5b66bcff4cffd215a0c606b25428fe7158e7177",
     "src/native-rename.ts": "b0c465047c189e8836518200cad8132d17a22db6bb1d92aa9ce53b173d70ad5b",
-    "src/tasks/recoverable-register-file.ts": "3a9ab230bc98c6e6d6e6284f354e66dfd7eacb7da5d17f69b52cea284b47e76c"
+    "src/tasks/recoverable-register-file.ts": "ae6f80d6e7d3fefe159fb76340b503ccb409270f14a1117f278c708489979ef5"
   },
   "sourceBlobs": {
     "scripts/repository-runtime-controls.test.mjs": "67a5bea507f03abf2f27e598ee8e6464c9a5d3e4",

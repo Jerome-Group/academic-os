@@ -1,4 +1,3 @@
-import { readStrictJson } from "../controls/strict-json.js";
 import {
   isAlias,
   isPair,
@@ -16,24 +15,6 @@ type MappingKey =
   | { kind: "merge"; pair: Pair }
   | { kind: "entry"; nativeKey: unknown; propertyKey: string };
 type ControlRead<T> = { problems: string[] } | { value: T };
-export function readModuleRecord(source: string): ControlRead<unknown> {
-  if (!source.isWellFormed())
-    return {
-      problems: ["JSON control contains an unpaired Unicode surrogate."],
-    };
-  const result = readStrictJson(
-    new TextEncoder().encode(source),
-    "Module record",
-  );
-  return result.kind === "read"
-    ? { value: result.value }
-    : {
-        problems: result.diagnostics.map(
-          ({ message }) => `JSON parser reported: ${message}`,
-        ),
-      };
-}
-
 export function readControlDocument(source: string): ControlRead<unknown> {
   try {
     const document = parseDocument(source, {

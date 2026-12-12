@@ -1,4 +1,6 @@
-import { diagnostic, type ControlDiagnostic } from "./types.js";
+import { type ControlDiagnostic, diagnostic } from "./types.js";
+
+const maximumControlBytes = 8 * 1024 * 1024;
 
 export type JsonRead =
   | { readonly kind: "read"; readonly value: unknown }
@@ -10,7 +12,7 @@ export type JsonRead =
 export function readStrictJson(
   bytes: Uint8Array,
   path: string,
-  maximumBytes = 8 * 1024 * 1024,
+  maximumBytes = maximumControlBytes,
 ): JsonRead {
   try {
     if (bytes.byteLength > maximumBytes)
@@ -19,9 +21,7 @@ export function readStrictJson(
       fatal: true,
       ignoreBOM: true,
     }).decode(bytes);
-    new JsonLexicalCheck(source).check();
-    const value: unknown = JSON.parse(source);
-    return { kind: "read", value };
+    return { kind: "read", value: parseJsonText(source, "safe-integers") };
   } catch (error) {
     return {
       kind: "invalid",
@@ -37,9 +37,39 @@ export function readStrictJson(
   }
 }
 
+export function readModuleRecord(
+  source: string,
+): { problems: string[] } | { value: unknown } {
+  try {
+    if (new TextEncoder().encode(source).byteLength > maximumControlBytes)
+      throw new Error(`JSON control exceeds ${maximumControlBytes} bytes.`);
+    return { value: parseJsonText(source, "safe-integers") };
+  } catch (error) {
+    return {
+      problems: [
+        error instanceof Error
+          ? `JSON parser reported: ${error.message}`
+          : "Invalid JSON control.",
+      ],
+    };
+  }
+}
+
+type Numbers = "safe-integers" | "finite";
+
+export function parseJsonText(source: string, numbers: Numbers): unknown {
+  if (!source.isWellFormed())
+    throw new Error("JSON contains an unpaired Unicode surrogate.");
+  new JsonLexicalCheck(source, numbers).check();
+  return JSON.parse(source);
+}
+
 class JsonLexicalCheck {
   private offset = 0;
-  constructor(private readonly source: string) {}
+  constructor(
+    private readonly source: string,
+    private readonly numbers: Numbers,
+  ) {}
 
   check(): void {
     this.value(0);
@@ -98,14 +128,25 @@ class JsonLexicalCheck {
       .slice(this.offset)
       .match(/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/u)?.[0];
     if (token === undefined) this.fail("Expected a JSON value");
-    if (
-      !/^-?(?:0|[1-9][0-9]*)$/u.test(token) ||
-      !Number.isSafeInteger(Number(token)) ||
-      Object.is(Number(token), -0)
-    )
+    const number = Number(token);
+    if (this.numbers === "safe-integers") {
+      if (
+        !/^-?(?:0|[1-9][0-9]*)$/u.test(token) ||
+        !Number.isSafeInteger(number) ||
+        Object.is(number, -0)
+      )
+        this.fail(
+          "Numbers must be safe integer literals, excluding negative zero",
+        );
+    } else if (
+      !Number.isFinite(number) ||
+      Object.is(number, -0) ||
+      (Number.isInteger(number) && !Number.isSafeInteger(number))
+    ) {
       this.fail(
-        "Numbers must be safe integer literals, excluding negative zero",
+        "JSON numbers must be finite, without unsafe integers or negative zero",
       );
+    }
     this.offset += token.length;
   }
 

@@ -31,7 +31,6 @@ export async function loadCheatsheetEvidence(input: {
   const manifestRead = await readCheatsheetManifestDocument({
     moduleRoot: input.moduleRoot,
     manifestPath: input.manifestPath,
-    requireJson: input.requireCanonicalTemplate ?? false,
   });
   const manifestText = manifestRead.text;
   const manifest = manifestRead.manifest;

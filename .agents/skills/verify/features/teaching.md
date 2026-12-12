@@ -22,8 +22,8 @@ tests for ordered units, ambiguous inputs and missing sources.
 
 ## Evidence
 
-Read selected material and notice digests, then compare the manifest bytes with the
-review package. Preserve the TeX and PDF hashes, recorder, logs, XML, and renders.
+Read selected material and notice digests, then compare the exact `manifest.json`
+bytes with the review package. A competing manifest must block verification. Preserve the TeX and PDF hashes, recorder, logs, XML, and renders.
 Check the failed mutation and restored pass when changing review procedure.
 [Cheatsheet review](../../cheatsheet-review/SKILL.md)
 

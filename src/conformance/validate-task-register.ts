@@ -2,7 +2,7 @@ import { taskProvenanceKeys, taskStatuses } from "../contract/task-register.js";
 import type { TaskRegister } from "../tasks/types.js";
 import { readTaskRegisterValue } from "../tasks/task-register-value.js";
 import { isDoDate } from "../tasks/do-date.js";
-import { readModuleRecord } from "./control-document.js";
+import { readModuleRecord } from "../controls/strict-json.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";

@@ -163,17 +163,13 @@ a second authoring authority. This lets later shared-template upgrades preserve 
 
 ## 3. Declare one authoring authority
 
-Maintain canonical `support/<artifact-id>/manifest.json` (schema version 1) and `coverage.csv`.
-Use `manifest-json --module-root <root> --manifest <path>` to preview deterministic conversion or
-normalize a draft JSON record. Stage its exact candidate text outside the Module; bind the source
-and candidate SHA-256 before a caller-managed mounted replacement. Preserve the original
-bytes and verify the installed candidate. One artifact has exactly one active manifest authority;
-a sibling YAML/JSON pair refuses every read. New/revised verify and package operations require JSON.
-Unchanged historical YAML remains readable; verify/package use `--template historical` and preserve
-its exact bytes. Frozen history and review packages retain their original records and checksums.
-Declare exactly one composition mode: `self-contained`, where the top-level release TeX is authoritative, or
-`fragments`, where ordered digested files under `support/<artifact-id>/content/` are authoritative
-and their exact concatenation produces the release TeX. Edit the declared authority.
+Keep `support/<artifact-id>/manifest.json` (schema version 1) and `coverage.csv`.
+Edit the JSON directly. Keep keys unique and numbers finite. The helper hashes and packages
+the exact bytes. Keep just one manifest at this level. Leave archived manifests and frozen
+review packages in place. Use `--template historical` only for an unchanged earlier layout.
+Declare exactly one composition mode. For `self-contained`, edit the release TeX.
+For `fragments`, edit the ordered files under
+`support/<artifact-id>/content/`. Their digests and exact concatenation determine the release TeX.
 
 For transformed self-contained construction, record `authoring.construction` with digested `recipe`,
 ordered `inputs`, `base_tex_sha256` and `output_tex_sha256`; keep it beneath support. `regeneration-check`

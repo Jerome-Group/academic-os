@@ -14,6 +14,7 @@ import { loadCheatsheetEvidence } from "../../src/cheatsheet/evidence.js";
 import { parseCheatsheetManifest } from "../../src/cheatsheet/manifest.js";
 import { createCheatsheetReviewPackage } from "../../src/cheatsheet/review-package.js";
 import { sha256Bytes } from "../../src/checksum.js";
+
 const run = promisify(execFile);
 let toolchainAvailable = true;
 try {
@@ -116,7 +117,7 @@ async function fixture() {
   const coverage =
     "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\r\nq1,issued,Q1,A,required,condensed,Q1,\r\nq1a,issued,Q1(a),A,required,condensed,Q1,\r\n";
   await writeFile(
-    join(root, support, "manifest.yaml"),
+    join(root, support, "manifest.json"),
     JSON.stringify(manifest),
   );
   await writeFile(join(root, support, "coverage.csv"), coverage);
@@ -125,7 +126,7 @@ async function fixture() {
     root,
     manifest,
     coverage,
-    manifestPath: `${support}/manifest.yaml`,
+    manifestPath: `${support}/manifest.json`,
   };
 }
 it("audits digested construction without executing it and blocks stale recipe/input bytes", async () => {
@@ -353,7 +354,7 @@ it("rejects malformed UTF-8 in manifest, coverage and authoring without replacem
   const f = await fixture();
   try {
     for (const path of [
-      `${support}/manifest.yaml`,
+      `${support}/manifest.json`,
       `${support}/coverage.csv`,
       `${personal}/Final.tex`,
     ]) {
@@ -381,7 +382,7 @@ it("rejects malformed UTF-8 in manifest, coverage and authoring without replacem
     await rm(f.root, { recursive: true, force: true });
   }
 });
-it("packages exact BOM/CRLF evidence and recipe/input bytes with construction provenance", {
+it("packages exact JSON and BOM/CRLF evidence and recipe/input bytes with construction provenance", {
   skip: !toolchainAvailable,
 }, async () => {
   const f = await fixture();
@@ -401,12 +402,10 @@ it("packages exact BOM/CRLF evidence and recipe/input bytes with construction pr
       await readFile(join(f.root, personal, "Final.pdf")),
     );
     const manifestBytes = Buffer.from(
-      "\uFEFF" +
-        JSON.stringify(f.manifest, null, 2).replaceAll("\n", "\r\n") +
-        "\r\n",
+      `${JSON.stringify(f.manifest, null, 2).replaceAll("\n", "\r\n")}\r\n`,
     );
     const coverageBytes = Buffer.from(`\uFEFF${f.coverage}`);
-    await writeFile(join(f.root, support, "manifest.yaml"), manifestBytes);
+    await writeFile(join(f.root, support, "manifest.json"), manifestBytes);
     await writeFile(join(f.root, support, "coverage.csv"), coverageBytes);
     const evidence = await loadCheatsheetEvidence(f);
     assert.equal(evidence.manifestSha256, sha256Bytes(manifestBytes));
@@ -418,7 +417,7 @@ it("packages exact BOM/CRLF evidence and recipe/input bytes with construction pr
       destination,
     });
     assert.deepEqual(
-      await readFile(join(destination, "evidence/manifest.yaml")),
+      await readFile(join(destination, "evidence/manifest.json")),
       manifestBytes,
     );
     assert.deepEqual(

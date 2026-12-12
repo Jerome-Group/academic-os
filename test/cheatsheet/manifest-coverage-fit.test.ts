@@ -10,36 +10,49 @@ import {
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
 const digest = "a".repeat(64);
-const manifest = `schema_version: 1
-artifact:
-  id: final-aid
-  title: Final aid
-  scope: Current issued syllabus
-  release_tex: 10 Learning Materials/30 Personal Notes/Final Aid.tex
-  release_pdf: 10 Learning Materials/30 Personal Notes/Final Aid.pdf
-  support: 10 Learning Materials/30 Personal Notes/support/final-aid
-authoring:
-  kind: self-contained
-  path: 10 Learning Materials/30 Personal Notes/Final Aid.tex
-  sha256: ${digest}
-constraints:
-  paper: A4
-  pages: {exact: 2}
-  color: monochrome
-  columns: 4
-  body_pt: {preferred: 4.2, floor: 3.9}
-sources:
-  - id: issued-1
-    path: NTULearn/assessment.pdf
-    sha256: ${digest}
-    authority: issued-current
-    locators: [questions 1-4]
-coverage: 10 Learning Materials/30 Personal Notes/support/final-aid/coverage.csv
-release:
-  tex_sha256: ${digest}
-  pdf_sha256: ${digest}
-  review: {status: passed, reviewed_pdf_sha256: ${digest}}
-`;
+const folder = "10 Learning Materials/30 Personal Notes";
+const support = `${folder}/support/final-aid`;
+function releaseRecord(pdf = digest, review = digest) {
+  return JSON.stringify({
+    schema_version: 1,
+    artifact: {
+      id: "final-aid",
+      title: "Final aid",
+      scope: "Current issued syllabus",
+      release_tex: `${folder}/Final Aid.tex`,
+      release_pdf: `${folder}/Final Aid.pdf`,
+      support,
+    },
+    authoring: {
+      kind: "self-contained",
+      path: `${folder}/Final Aid.tex`,
+      sha256: digest,
+    },
+    constraints: {
+      paper: "A4",
+      pages: { exact: 2 },
+      color: "monochrome",
+      columns: 4,
+      body_pt: { preferred: 4.2, floor: 3.9 },
+    },
+    sources: [
+      {
+        id: "issued-1",
+        path: "NTULearn/assessment.pdf",
+        sha256: digest,
+        authority: "issued-current",
+        locators: ["questions 1-4"],
+      },
+    ],
+    coverage: `${support}/coverage.csv`,
+    release: {
+      tex_sha256: digest,
+      pdf_sha256: pdf,
+      review: { status: "passed", reviewed_pdf_sha256: review },
+    },
+  });
+}
+const manifest = releaseRecord();
 
 describe("cheatsheet manifest and coverage", () => {
   it("parses one portable release authority and exact reviewed PDF", () => {
@@ -64,10 +77,7 @@ describe("cheatsheet manifest and coverage", () => {
       "monochrome",
     );
     assert.throws(
-      () =>
-        parseCheatsheetManifest(
-          manifest.replace("color: monochrome", "color: unknown"),
-        ),
+      () => parseCheatsheetManifest(manifest.replace("monochrome", "unknown")),
       /constraints.color must be color or monochrome/u,
     );
   });
@@ -76,12 +86,7 @@ describe("cheatsheet manifest and coverage", () => {
     const revisions = [digest, "b".repeat(64)];
     for (const pdf of revisions) {
       for (const review of revisions) {
-        const candidate = manifest
-          .replace(`  pdf_sha256: ${digest}`, `  pdf_sha256: ${pdf}`)
-          .replace(
-            `reviewed_pdf_sha256: ${digest}`,
-            `reviewed_pdf_sha256: ${review}`,
-          );
+        const candidate = releaseRecord(pdf, review);
         if (pdf === review) {
           assert.deepEqual(parseCheatsheetManifest(candidate).release.review, {
             status: "passed",

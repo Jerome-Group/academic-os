@@ -52,9 +52,7 @@ export async function createCheatsheetReviewPackage(input: {
   checksums: string[];
   verification: CheatsheetReleaseVerification;
 }> {
-  const manifestPackagePath = input.manifestPath.endsWith(".json")
-    ? "evidence/manifest.json"
-    : "evidence/manifest.yaml";
+  const manifestPackagePath = "evidence/manifest.json";
   const evidence = await loadCheatsheetEvidence({
     ...input,
     requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,

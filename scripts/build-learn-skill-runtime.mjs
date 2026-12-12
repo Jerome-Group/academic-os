@@ -34,11 +34,11 @@ const notices = await Promise.all(
     return `// ${name}\n${license
       .trimEnd()
       .split("\n")
-      .map((line) => `// ${line}`.trimEnd() + "\n")
+      .map((line) => `${`// ${line}`.trimEnd()}\n`)
       .join("")}`;
   }),
 );
-const generated = `${outputFiles[0].text}\n${notices.join("\n")}`;
+const generated = [outputFiles[0].text, ...notices].join("\n");
 if (process.argv.includes("--check")) {
   if (generated !== (await readFile(target, "utf8")))
     throw new Error(

@@ -1,4 +1,4 @@
-import { readModuleRecord } from "./control-document.js";
+import { readModuleRecord } from "../controls/strict-json.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";

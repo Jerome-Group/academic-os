@@ -53,37 +53,45 @@ async function fixture(t: TestContext) {
     `${support}/coverage.csv`,
     "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,source,Q1,topic,required,condensed,Q1,\noptional,source,Q2,topic,high,pending,,\n",
   );
-  const manifestText = `schema_version: 1
-artifact:
-  id: fixture
-  title: Synthetic fitting fixture
-  scope: Synthetic sources
-  release_tex: ${personal}/Fixture.tex
-  release_pdf: ${personal}/Fixture.pdf
-  support: ${support}
-authoring:
-  kind: self-contained
-  path: ${personal}/Fixture.tex
-  sha256: ${hash(tex)}
-constraints:
-  paper: A4
-  pages: {maximum: 1}
-  color: monochrome
-  columns: 2
-  body_pt: {preferred: 10, floor: 10}
-sources:
-  - id: source
-    path: NTULearn/source.md
-    sha256: ${hash("Synthetic source")}
-    authority: issued-current
-    locators: [Q1, Q2]
-coverage: ${support}/coverage.csv
-release:
-  tex_sha256: ${hash(tex)}
-  pdf_sha256: ${hash(pdf)}
-  review: {status: unreviewed}
-`;
-  const manifestPath = `${support}/manifest.yaml`;
+  const manifestText = JSON.stringify({
+    schema_version: 1,
+    artifact: {
+      id: "fixture",
+      title: "Synthetic fitting fixture",
+      scope: "Synthetic sources",
+      release_tex: `${personal}/Fixture.tex`,
+      release_pdf: `${personal}/Fixture.pdf`,
+      support,
+    },
+    authoring: {
+      kind: "self-contained",
+      path: `${personal}/Fixture.tex`,
+      sha256: hash(tex),
+    },
+    constraints: {
+      paper: "A4",
+      pages: { maximum: 1 },
+      color: "monochrome",
+      columns: 2,
+      body_pt: { preferred: 10, floor: 10 },
+    },
+    sources: [
+      {
+        id: "source",
+        path: "NTULearn/source.md",
+        sha256: hash("Synthetic source"),
+        authority: "issued-current",
+        locators: ["Q1", "Q2"],
+      },
+    ],
+    coverage: `${support}/coverage.csv`,
+    release: {
+      tex_sha256: hash(tex),
+      pdf_sha256: hash(pdf),
+      review: { status: "unreviewed" },
+    },
+  });
+  const manifestPath = `${support}/manifest.json`;
   await file(manifestPath, manifestText);
   const source = await file(`${support}/build/source.tex`, tex);
   const builtPdf = await file(`${support}/build/built.pdf`, pdf);

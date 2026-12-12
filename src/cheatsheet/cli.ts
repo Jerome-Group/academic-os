@@ -19,10 +19,7 @@ import {
   formatCheatsheetReferences,
   parseCheatsheetReferences,
 } from "./references.js";
-import {
-  readCheatsheetManifestDocument,
-  planCheatsheetManifestJson,
-} from "./manifest-json.js";
+import { readCheatsheetManifestDocument } from "./manifest-json.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
 import { assertCheatsheetMathematicsPreserved } from "./revision.js";
 import { cheatsheetCoverageHeader } from "./coverage.js";
@@ -57,7 +54,6 @@ import {
 const usage = `Usage:
   cheatsheet-tool schema
   cheatsheet-tool template --mode dense|open-book
-  cheatsheet-tool manifest-json --module-root <absolute-path> --manifest <module-relative-path>
   cheatsheet-tool doctor
   cheatsheet-tool prepare --module-root <absolute-path> --module-code <code> --assessment <name>
   cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path> [--template canonical|historical]
@@ -78,7 +74,6 @@ const inputSchema = {
   commands: {
     doctor: [],
     template: ["--mode"],
-    "manifest-json": ["--module-root", "--manifest"],
     prepare: ["--module-root", "--module-code", "--assessment"],
     audit: ["--module-root", "--manifest", "--template"],
     fit: ["--module-root", "--manifest", "--measurements"],
@@ -118,13 +113,10 @@ const inputSchema = {
     environments: canonicalContentEnvironments,
   },
   manifest: {
-    format: "canonical JSON; historical YAML read compatibility",
+    format: "JSON",
     currentFilename: "manifest.json",
-    historicalFilename: "manifest.yaml",
     encoding: {
-      keyOrder: "UTF-8 byte lexicographic",
-      whitespace: "none plus final LF",
-      numbers: "finite JSON numbers; no negative zero or unsafe integers",
+      numbers: "finite JSON numbers without negative zero or unsafe integers",
       duplicateKeys: "refused",
     },
     schemaVersion: 1,
@@ -239,7 +231,6 @@ async function main(): Promise<void> {
     return;
   }
   if (
-    operation !== "manifest-json" &&
     operation !== "template" &&
     operation !== "prepare" &&
     operation !== "audit" &&
@@ -308,12 +299,6 @@ async function main(): Promise<void> {
     return;
   }
   const manifestPath = requiredFlag(parsed, "--manifest");
-  if (operation === "manifest-json") {
-    process.stdout.write(
-      `${JSON.stringify(await planCheatsheetManifestJson({ moduleRoot, manifestPath }), null, 2)}\n`,
-    );
-    return;
-  }
   if (operation === "package-review") {
     const result = await createCheatsheetReviewPackage({
       moduleRoot,
@@ -401,9 +386,7 @@ async function main(): Promise<void> {
           manifest: {
             path: manifestPath,
             sha256: evidence.manifestSha256,
-            format: manifestPath.endsWith(".json")
-              ? "canonical-json"
-              : "historical-yaml",
+            format: "json",
           },
           template: {
             status: assertCanonicalCheatsheetTemplate({

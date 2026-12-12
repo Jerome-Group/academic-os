@@ -1,4 +1,4 @@
-import { parse } from "yaml";
+import { parseJsonText } from "../controls/strict-json.js";
 import { parseCheatsheetConstruction } from "./construction.js";
 
 import {
@@ -303,8 +303,10 @@ function reviewAt(value: unknown): CheatsheetReview {
   return { status: review.status };
 }
 
-export function parseCheatsheetManifest(yaml: string): CheatsheetManifest {
-  const root = objectAt(parse(yaml), "manifest");
+export function parseCheatsheetManifest(source: string): CheatsheetManifest {
+  if (Buffer.byteLength(source) > 8 * 1024 * 1024)
+    throw new Error("Manifest exceeds 8 MiB.");
+  const root = objectAt(parseJsonText(source, "finite"), "manifest");
   if (root.schema_version !== 1) {
     throw new Error("schema_version must be 1.");
   }

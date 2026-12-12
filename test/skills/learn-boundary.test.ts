@@ -46,8 +46,8 @@ describe("the learn skill", () => {
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
     ]);
     assert.match(
-      router,
-      /For Source Map reads through `\/learn`, use the copied skill's reader/u,
+      router.replace(/\s+/gu, " "),
+      /`00 Module Admin\/01 Module Records\.json`, [^.]*`\/learn`[^.]*Source Map reader for Teaching/u,
     );
     assert.match(
       procedure,
@@ -199,12 +199,12 @@ describe("the learn skill", () => {
       ),
     ]);
     assert.match(
-      router,
-      /worked solutions to assignments or past papers, read/iu,
+      router.replace(/\s+/gu, " "),
+      /\*\*Assessments\*\*[^*]*worked solutions and past papers,[^*]*`docs\/20 Teaching Procedure\.md`/iu,
     );
     assert.match(
-      procedure,
-      /complete verbatim issued question before its solution[\s\S]*wording, hypotheses, notation, data, tables, figures/u,
+      procedure.replace(/\s+/gu, " "),
+      /assignment, past paper[^.]*complete verbatim issued question before its solution\.[^.]*wording, hypotheses, notation, data, tables, figures/u,
     );
     assert.match(
       procedure,

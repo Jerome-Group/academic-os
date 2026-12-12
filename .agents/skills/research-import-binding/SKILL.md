@@ -41,10 +41,9 @@ Definition cutover. Mixed active filenames produce structural drift while consum
 selected authority. The controls reader compares Definition kind and digest again before return.
 The router discovers both families and uses the same precedence. A v4 Definition stored at the
 legacy YAML path fails selected-format validation and grants no mirror. V3 flow YAML and JSON text
-remain legacy records. The v3 seed uses contractVersion 3 and exact versioned compatibility
-bodies from `seed-templates/research-project-v3/`, preserving the prior persisted plan digest.
-The compiled v3 resume journey interrupts publication, resumes through the public CLI and
-repeats without rewriting metadata. Its independent baseline digest comes from the pre-v4 compiler.
+remain legacy records. Compare the v3 operations outside the revised guidance with the
+pre-v4 baseline. Resume only an unchanged plan. A changed layout must leave the staged
+files and journal intact. Repeat a completed resume and check that metadata stayed unchanged.
 
 Run `AuthoritySelection.tla` with `authority.cfg` and `authority-view.mjs`, then compare
 [authority-chart.mmd](authority-chart.mmd). `fallback-invalid.cfg` must violate

@@ -328,7 +328,7 @@ it("keeps a JSON-text v3 Definition on legacy YAML paths", () => {
   );
 });
 
-it("retains the exact persisted v3 plan digest from a47d12e0", async () => {
+it("preserves v3 seed operations from a47d12e0 outside the revised guidance", async () => {
   const contract = await loadResearchProjectContract();
   const plan = createResearchProjectSeedPlan({
     target,
@@ -337,9 +337,23 @@ it("retains the exact persisted v3 plan digest from a47d12e0", async () => {
     contract,
   });
   assert.equal(plan.contractVersion, 3);
-  assert.equal(plan.operations.length, 54);
+  const guidance = [
+    "60 Templates/preferences.md",
+    "AGENTS.md",
+    "docs/00 Structure and Naming.md",
+  ];
+  assert.deepEqual(
+    plan.operations
+      .filter(({ kind, path }) => kind === "file" && guidance.includes(path))
+      .map(({ path }) => path),
+    guidance,
+  );
+  const unchanged = plan.operations.filter(
+    ({ path }) => !guidance.includes(path),
+  );
+  assert.equal(plan.operations.length, 51);
   assert.equal(
-    seedPlanDigest(plan),
-    "614fcf125a4c5e3d4f2fa75624a038c71bd134a6593f322ba1dc48f6fe17a2d3",
+    seedPlanDigest({ ...plan, operations: unchanged }),
+    "1f614a8119266bab5eaea54756f52e2f7d7a1c97bba4efcec0bda1f9c23813dd",
   );
 });

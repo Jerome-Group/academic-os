@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { researchProjectControlPaths } from "../research-project-control-paths.js";
 import type {
   ResearchFinding,
@@ -216,16 +217,20 @@ function validateMeetingWork(
       label,
       problems,
     );
+    let meetingHome: string | undefined;
     if (nonEmptyString(work.meeting)) {
       if (
         !isProjectRelativePath(work.meeting) ||
         !isMeetingNotePath(work.meeting)
       ) {
         problems.push(`${label} meeting must be a dated Meeting.md path.`);
-      } else if (inventory.get(work.meeting)?.kind !== "file") {
-        problems.push(
-          `${label} meeting ${work.meeting} does not identify an inventoried file.`,
-        );
+      } else {
+        meetingHome = posix.dirname(work.meeting);
+        if (inventory.get(work.meeting)?.kind !== "file") {
+          problems.push(
+            `${label} meeting ${work.meeting} does not identify an inventoried file.`,
+          );
+        }
       }
       if (seenMeetings.has(work.meeting))
         problems.push(`${label} repeats meeting ${work.meeting}.`);
@@ -235,7 +240,10 @@ function validateMeetingWork(
       work,
       "learning_units",
       label,
-      isMeetingLearningPath,
+      (path) =>
+        meetingHome !== undefined &&
+        path.startsWith(`${meetingHome}/`) &&
+        isMeetingLearningPath(path),
       "directory",
       inventory,
       problems,
@@ -244,7 +252,10 @@ function validateMeetingWork(
       work,
       "exercise_sets",
       label,
-      isMeetingExercisePath,
+      (path) =>
+        meetingHome !== undefined &&
+        path.startsWith(`${meetingHome}/`) &&
+        isMeetingExercisePath(path),
       "directory",
       inventory,
       problems,
@@ -253,7 +264,10 @@ function validateMeetingWork(
       work,
       "session_records",
       label,
-      isMeetingRecordPath,
+      (path) =>
+        meetingHome !== undefined &&
+        path.startsWith(`${meetingHome}/`) &&
+        isMeetingRecordPath(path),
       "file",
       inventory,
       problems,

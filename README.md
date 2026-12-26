@@ -106,6 +106,10 @@ separate contract for human-first Research projects: controls, sources, supervis
 Owner-authored Research, profile-derived Deliverables and their Tasks/Calendar boundaries. Research
 metadata uses five strict JSON controls with a version-4 Project Definition.
 A project with a version 4 Definition can bind one NTULearn course explicitly.
+Each meeting's work must resolve inside that meeting. A submitted or accepted deliverable
+needs evidence of the submission or acceptance in addition to its programme requirement.
+For Modules, leave unresolved optional structure marked `unknown` until supporting
+evidence is available. Check the audit before seeding.
 
 Both layouts use `AGENTS.md` as the sole root instruction file. Keep local instructions in the
 Profile. Preview `pinned refresh` before updating shared copies. Apply requires native atomic

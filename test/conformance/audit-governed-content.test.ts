@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { auditModule, type Inventory } from "../../src/conformance/index.js";
+import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
+import { testModuleContract } from "../fixtures/module-contract.js";
 import {
   contextualModuleDefinition,
   editModuleDefinition,
   flatModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
-import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
-import { testModuleContract } from "../fixtures/module-contract.js";
 
 const modifiedAt = "2026-08-11T00:00:00.000Z";
 function inventory(): Inventory {
@@ -395,10 +395,6 @@ describe("auditModule governed content", () => {
     assert.deepEqual(
       findings.map(({ path }) => path),
       ["40 Projects and Labs/Orphan/build", "build"],
-    );
-    assert.equal(
-      findings.some(({ path }) => path === "40 Projects and Labs/Poster/build"),
-      false,
     );
     recordFindingEvidence(findings, "MF-LATEX-001");
   });

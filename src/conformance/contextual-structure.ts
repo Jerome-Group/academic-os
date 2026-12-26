@@ -4,6 +4,7 @@ import {
 } from "../contract/artifact-homes.js";
 import { readModuleRecord } from "../controls/strict-json.js";
 
+import type { ContractRuleId } from "./types.js";
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
 
 export interface ContextualStructure {
@@ -20,6 +21,19 @@ const workspacePaths = {
   projects: artifactHomes.project,
   labs: artifactHomes.lab,
 } as const;
+
+export const contextualWorkspaceHomes = Object.values(workspacePaths);
+export const contextualOptionalHomes = [
+  ...Object.values(assessmentPaths),
+  ...contextualWorkspaceHomes,
+];
+
+export function contextualRule(path: string): ContractRuleId {
+  if (path.startsWith("20 Tutorials/")) return "MF-TUTORIALS-001";
+  if (path.startsWith("30 Assessments/")) return "MF-ASSESSMENTS-001";
+  if (path.startsWith("40 Projects and Labs/")) return "MF-WORKSPACES-001";
+  return "MF-OPEN-001";
+}
 
 export function deriveContextualStructure(
   definitionSource: string | undefined,

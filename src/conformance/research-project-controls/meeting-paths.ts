@@ -51,7 +51,7 @@ function isMeetingAreaPath(path: string, area: string): boolean {
     return false;
   }
   const child = path.slice(index + marker.length);
-  return /^\d{2} \S(?:[^/]*\S)?$/u.test(child) && child !== "records";
+  return /^\d{2} \S(?:[^/]*\S)?$/u.test(child);
 }
 
 function isCalendarDate(value: string): boolean {

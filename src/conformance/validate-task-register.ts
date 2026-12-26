@@ -1,8 +1,11 @@
-import { taskProvenanceKeys, taskStatuses } from "../contract/task-register.js";
-import type { TaskRegister } from "../tasks/types.js";
-import { readTaskRegisterValue } from "../tasks/task-register-value.js";
-import { isDoDate } from "../tasks/do-date.js";
+import {
+  moduleTaskProvenanceKeys,
+  taskStatuses,
+} from "../contract/task-register.js";
 import { readModuleRecord } from "../controls/strict-json.js";
+import { isDoDate } from "../tasks/do-date.js";
+import { readTaskRegisterValue } from "../tasks/task-register-value.js";
+import type { TaskRegister } from "../tasks/types.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
 import type { Finding } from "./types.js";
@@ -42,7 +45,11 @@ export function inspectTaskRegister(source: string | undefined): {
   if (problems.length) return failed(problems);
   let register: TaskRegister;
   try {
-    register = readTaskRegisterValue(value, registerPath, taskProvenanceKeys);
+    register = readTaskRegisterValue(
+      value,
+      registerPath,
+      moduleTaskProvenanceKeys,
+    );
   } catch {
     return failed([
       "Check Task IDs for duplicates or empty values and remove unsupported provenance fields.",
@@ -117,7 +124,7 @@ function provenanceProblems(provenance: unknown, position: number): string[] {
   if (!isRecord(provenance)) {
     return [`Task ${position} provenance is not a mapping.`];
   }
-  return taskProvenanceKeys.flatMap((key) =>
+  return moduleTaskProvenanceKeys.flatMap((key) =>
     provenance[key] === undefined || nonEmptyString(provenance[key])
       ? []
       : [`Task ${position} provenance ${key} must be a non-empty string.`],

@@ -256,9 +256,12 @@ Every evidence entry has a non-empty `source` and a `checked_at` date in `YYYY-M
 `exceptions` is present even when empty. Each exception records `rule`, `reason` and a non-empty
 list of evidence keys. Private site bindings belong in [the import configuration](import-status-contract.md).
 
-**MF-DEFINITION-002 (deterministic).** Enabled contextual structure has evidence. Explicit
-`unknown` is valid; invented certainty is not. Contract-version lag is an upgrade-required error,
-distinguished from folder drift.
+**MF-DEFINITION-002 (deterministic).** Enabled contextual structure cites declared evidence.
+Record unsupported facts as `unknown` where the control permits it. The Definition accepts
+`enabled: "unknown"` for pending decisions about optional assessments or workspaces. The audit
+reports `requires-decision`, and seeding blocks until scope is resolved. Seeding also blocks when
+an enabled assessment or workspace lacks declared evidence.
+Contract-version lag is an upgrade-required error, distinguished from folder drift.
 
 ### Agent and domain controls
 

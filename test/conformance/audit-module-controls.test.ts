@@ -479,20 +479,22 @@ describe("auditModuleControls", () => {
 
   it("does not treat Governs as Source Authority provenance", () => {
     const controls = validModuleControls();
-    controls.profile = (controls.profile ?? "")
-      .replace(" | Evidence |", " | Evidence |")
-      .replace(
-        "| Rank | Source | Role | Governs | Evidence |\n| --- | --- | --- | --- | --- |\n| 1 | NTULearn | Primary | Offering | Current course |",
-        "| Rank | Source | Role | Governs |\n| --- | --- | --- | --- |\n| 1 | NTULearn | Primary | Offering |",
-      );
+    controls.profile = (controls.profile ?? "").replace(
+      "| Rank | Source | Role | Governs | Evidence |\n| --- | --- | --- | --- | --- |\n| 1 | NTULearn | Primary | Offering | Current course |",
+      "| Rank | Source | Role | Governs |\n| --- | --- | --- | --- |\n| 1 | NTULearn | Primary | Offering |",
+    );
 
     const result = auditModuleControls(
       { moduleCode: "MH2100", semester: "Y2S1", controls },
       testModuleContract,
     );
-    assert.equal(
-      result.findings.find(({ ruleId }) => ruleId === "MF-PROFILE-001")?.status,
-      "fail",
+    const profile = result.findings.find(
+      ({ ruleId }) => ruleId === "MF-PROFILE-001",
+    );
+    assert.equal(profile?.status, "fail");
+    assert.match(
+      profile.evidence,
+      /Source Authority table columns .* expected Rank \| Source \| Role \| Governs \| Evidence or Checked/u,
     );
   });
 

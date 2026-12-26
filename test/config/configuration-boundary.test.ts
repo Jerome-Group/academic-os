@@ -42,13 +42,14 @@ describe("schema-derived configuration boundary", () => {
     );
   });
   it("preserves supported local, cohort and service objects, order and optional defaults", async () => {
-    const example: unknown = JSON.parse(
-      await readFile(
-        new URL("../../../academic-os.config.example.json", import.meta.url),
-        "utf8",
-      ),
+    const example = await readFile(
+      new URL("../../../academic-os.config.example.json", import.meta.url),
     );
-    for (const config of [base, local, academic, validateConfig(example)]) {
+    const parsed = parseConfig(example);
+    assert.deepEqual(parsed, JSON.parse(example.toString("utf8")));
+    assert.ok("semesters" in parsed);
+    assert.deepEqual(Object.keys(parsed.semesters), ["Y1S2", "Y2S1", "Y2S2"]);
+    for (const config of [base, local, academic]) {
       assert.deepEqual(parseConfig(bytes(config)), config);
       assert.deepEqual(parseConfig(bytes({ ...config, schemaVersion: 1 })), {
         ...config,
@@ -234,10 +235,18 @@ describe("schema-derived configuration boundary", () => {
   });
 
   it("refuses malformed, duplicate, unsafe numeric and non-scalar UTF-8 JSON bytes with no payload in diagnostics", () => {
+    const sentinel = "synthetic-sensitive-value";
+    const redacted = (error: unknown) => {
+      assert.ok(error instanceof ConfigurationError);
+      assert.ok(error.diagnostics.length > 0);
+      assert.equal(error.message.includes(sentinel), false);
+      assert.equal(JSON.stringify(error.diagnostics).includes(sentinel), false);
+      return true;
+    };
     for (const source of [
-      "{",
+      `{"driveMount":"/${sentinel}"`,
       "[]",
-      '{"driveMount":"/a","driveMount":"/secret"}',
+      `{"driveMount":"/a","driveMount":"/${sentinel}"}`,
       '{"a":1,"\\u0061":2}',
       '{"secret":"\\ud800"}',
       '{"schemaVersion":9007199254740993}',
@@ -245,12 +254,17 @@ describe("schema-derived configuration boundary", () => {
       '{"schemaVersion":-0}',
       "\ufeff{}",
     ]) {
-      assert.throws(() => parseConfig(Buffer.from(source)), ConfigurationError);
+      assert.throws(() => parseConfig(Buffer.from(source)), redacted);
     }
     assert.throws(
       () =>
-        parseConfig(Uint8Array.from([123, 34, 120, 34, 58, 34, 0xff, 34, 125])),
-      ConfigurationError,
+        parseConfig(
+          Buffer.concat([
+            Buffer.from(`{"x":"${sentinel}`),
+            Buffer.from([0xff, 34, 125]),
+          ]),
+        ),
+      redacted,
     );
   });
 });

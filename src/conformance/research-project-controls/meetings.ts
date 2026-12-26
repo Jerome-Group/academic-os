@@ -6,12 +6,12 @@ import type {
   ResearchProjectInventory,
 } from "../research-types.js";
 import { isRecord, nonEmptyString } from "../value-shape.js";
-import { researchControlFinding } from "./shared.js";
 import {
   isMeetingExercisePath,
   isMeetingLearningPath,
   parseMeetingDirectory,
 } from "./meeting-paths.js";
+import { researchControlFinding } from "./shared.js";
 
 const meetingStatuses = [
   "scaffold",
@@ -34,24 +34,36 @@ export function validateResearchProjectMeetings(input: {
   schedule: string | undefined;
   meetingNotes: Readonly<Record<string, string>> | undefined;
 }): ResearchFinding {
-  const entries = new Map(
-    input.inventory.entries.map((entry) => [entry.path, entry]),
+  const meetingEntries = input.inventory.entries.filter(({ path }) =>
+    path.startsWith("20 Supervisor Meetings/"),
   );
-  const meetingDirectories = input.inventory.entries
-    .filter(
-      ({ path, kind }) =>
-        kind === "directory" && /^20 Supervisor Meetings\/[^/]+$/u.test(path),
-    )
-    .map(({ path }) => path)
-    .sort();
+  const entries = new Map(meetingEntries.map((entry) => [entry.path, entry]));
+  const childrenByDirectory = Map.groupBy(meetingEntries, ({ path }) =>
+    path.substring(0, path.lastIndexOf("/")),
+  );
+  const recordTrees = Map.groupBy(
+    meetingEntries,
+    ({ path }) =>
+      /^(20 Supervisor Meetings\/[^/]+\/(?:10 Learning|20 Exercises)\/records)\//u.exec(
+        path,
+      )?.[1],
+  );
+  recordTrees.delete(undefined);
+  const rootChildren = (
+    childrenByDirectory.get("20 Supervisor Meetings") ?? []
+  ).filter(({ path }) => path !== "20 Supervisor Meetings/");
+  const meetingDirectories = new Set(
+    rootChildren
+      .filter(({ kind }) => kind === "directory")
+      .map(({ path }) => path)
+      .sort(),
+  );
   const problems: string[] = [];
   const statusByDirectory = new Map<string, string>();
 
-  const unexpected = input.inventory.entries.filter(
-    ({ path }) =>
-      /^20 Supervisor Meetings\/[^/]+$/u.test(path) &&
-      path !== researchProjectControlPaths.schedule &&
-      !meetingDirectories.includes(path),
+  const unexpected = rootChildren.filter(
+    ({ path, kind }) =>
+      path !== researchProjectControlPaths.schedule && kind !== "directory",
   );
   if (unexpected.length > 0) {
     problems.push(
@@ -80,13 +92,10 @@ export function validateResearchProjectMeetings(input: {
       if (entries.get(records)?.kind !== "directory") {
         problems.push(`Meeting ${directory} requires directory ${records}.`);
       }
-      const recordEntries = input.inventory.entries.filter(({ path }) =>
-        path.startsWith(`${records}/`),
+      const recordEntries = recordTrees.get(records) ?? [];
+      const activityEntries = (childrenByDirectory.get(areaRoot) ?? []).filter(
+        ({ path }) => path !== records,
       );
-      const activityEntries = input.inventory.entries.filter(({ path }) => {
-        if (!path.startsWith(`${areaRoot}/`) || path === records) return false;
-        return !path.slice(areaRoot.length + 1).includes("/");
-      });
       const acceptsActivity =
         area === "10 Learning" ? isMeetingLearningPath : isMeetingExercisePath;
       for (const entry of activityEntries) {
@@ -118,11 +127,9 @@ export function validateResearchProjectMeetings(input: {
     const allowed = new Set(
       meetingChildren.map((child) => `${directory}/${child}`),
     );
-    const directChildren = input.inventory.entries.filter(({ path }) => {
-      if (!path.startsWith(`${directory}/`)) return false;
-      return !path.slice(directory.length + 1).includes("/");
-    });
-    const extras = directChildren.filter(({ path }) => !allowed.has(path));
+    const extras = (childrenByDirectory.get(directory) ?? []).filter(
+      ({ path }) => !allowed.has(path),
+    );
     if (extras.length > 0) {
       problems.push(
         `Meeting ${directory} has unsupported direct children ${extras.map(({ path }) => path).join(", ")}.`,
@@ -143,7 +150,7 @@ export function validateResearchProjectMeetings(input: {
     "RP-MEETINGS-001",
     problems,
     "20 Supervisor Meetings",
-    `Supervisor Meetings declares ${meetingDirectories.length.toString()} dated meeting container${meetingDirectories.length === 1 ? "" : "s"} with matching notes and schedule rows.`,
+    `Supervisor Meetings declares ${meetingDirectories.size.toString()} dated meeting container${meetingDirectories.size === 1 ? "" : "s"} with matching notes and schedule rows.`,
     "Every supervisor meeting uses the dated container interface and appears once in the local schedule index.",
   );
 }
@@ -217,7 +224,7 @@ function validateMeetingNote(
 
 function scheduleProblems(
   source: string | undefined,
-  meetingDirectories: readonly string[],
+  meetingDirectories: ReadonlySet<string>,
   statusByDirectory: ReadonlyMap<string, string>,
 ): string[] {
   if (source === undefined) {
@@ -272,7 +279,7 @@ function scheduleProblems(
         `Schedule path ${row.path} must be a full dated meeting directory matching ${row.date}.`,
       );
     }
-    if (!meetingDirectories.includes(row.path)) {
+    if (!meetingDirectories.has(row.path)) {
       problems.push(
         `Schedule path ${row.path} does not identify an inventoried meeting directory.`,
       );

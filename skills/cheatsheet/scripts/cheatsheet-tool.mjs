@@ -3905,13 +3905,13 @@ function validateContextEvidence(value) {
   }
   return problems;
 }
-function validateEvidenceReferences(declaration, field, evidence, problems, alwaysRequired = false) {
+function validateEvidenceReferences(declaration, field, evidence, problems) {
   if (!isRecord(declaration)) return;
   if (declaration.enabled === "unknown") {
     problems.push(`${field}.enabled is unknown.`);
     return;
   }
-  if (alwaysRequired || declaration.enabled === true) {
+  if (declaration.enabled === true) {
     validateReferenceList(declaration, field, evidence, problems);
   }
 }

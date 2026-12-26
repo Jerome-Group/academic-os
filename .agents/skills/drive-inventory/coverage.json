@@ -19,6 +19,6 @@
     "src/mounted/types.ts": "93a9108768a67a412cbece8df36d835ad82586255abb4bf61e7e5296babd7209",
     "src/provider-page-token.ts": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49",
     "test/drive/adapter-contract.test.ts": "24e5bf44d7111add6542aa76458d202a964a0b2d923f62199ced65e2f6148926",
-    "test/drive/inventory-drive-module.test.ts": "31609f8c01d830706dd471693c1ff3559279ff4140e116b3fd5329c263756d6f"
+    "test/drive/inventory-drive-module.test.ts": "2384adb423ecee3a282161146018adfb28db55ccd79e4f21dfcbf6f2eae185ee"
   }
 }

@@ -9,7 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import type { ResearchProjectInitialFile } from "../../src/seed/index.js";
 import {
@@ -170,7 +170,7 @@ describe("academic-os research-project CLI", () => {
     assert.equal(report.inventoryProvenance.source, "mounted");
     assert.equal(report.proposedOperations.length, 0);
     assert.equal(report.observation.schemaVersion, 1);
-    assert.equal(report.observation.ruleSetVersion, 2);
+    assert.equal(report.observation.ruleSetVersion, 3);
     assert.match(
       report.observation.path,
       /\/observations\/research-projects\/[a-f0-9]{64}\//u,
@@ -208,6 +208,97 @@ describe("academic-os research-project CLI", () => {
     assert.match(human.stdout, /Observation: .*research-projects/u);
     assert.match(human.stdout, /Comparison: compatible-observation/u);
     assert.match(human.stdout, /History \[corrupt-history\]/u);
+  });
+
+  it("preserves v2 deliverable evidence while comparing only v3 audits", async () => {
+    const fixture = await seededFixture("ureca");
+    const args = [
+      "audit",
+      "--config",
+      fixture.configPath,
+      "--research-project",
+      "example-project",
+      "--json",
+    ];
+    const seeded = await runCli(...args);
+    assert.equal(seeded.exitCode, 0, seeded.stdout + seeded.stderr);
+    const observationPath = JSON.parse(seeded.stdout).observation.path;
+    const old = JSON.parse(await readFile(observationPath, "utf8"));
+    const statusRule = "RP-DELIVERABLES-003";
+    const legacy = JSON.stringify({
+      ...old,
+      ruleSetVersion: 2,
+      findings: old.findings.map((finding: { ruleId: string }) =>
+        finding.ruleId === statusRule
+          ? {
+              ...finding,
+              evidence:
+                "Definition holds no task progress or exact deadline; dedicated registers remain separate.",
+            }
+          : finding,
+      ),
+    });
+    await writeFile(observationPath, legacy);
+
+    const folder = "30 Deliverables/30 Paper";
+    const record = `${folder}/Submission record.md`;
+    const pdf = `${folder}/Paper.pdf`;
+    await writeFile(
+      join(fixture.projectRoot, pdf),
+      "Synthetic compiled artifact\n",
+    );
+    const register = join(
+      fixture.projectRoot,
+      "00 Project Admin/50 Deliverable Register.json",
+    );
+    const row = { key: "paper", folder, status: "submitted", authority: pdf };
+    await writeFile(register, JSON.stringify({ deliverables: [row] }));
+    const failed = await runCli(...args);
+    const failure = JSON.parse(failed.stdout);
+    assert.equal(failed.exitCode, 1, failed.stdout + failed.stderr);
+    assert.equal(failure.observation.ruleSetVersion, 3);
+    assert.equal(failure.comparison.basis, "no-prior-observation");
+    assert.deepEqual(failure.comparison.resolved, []);
+    assert.ok(
+      failure.comparison.new.some(
+        ({ ruleId, status }: { ruleId: string; status: string }) =>
+          ruleId === statusRule && status === "fail",
+      ),
+    );
+    assert.deepEqual(
+      failure.historyDiagnostics.map(
+        ({ kind, path }: { kind: string; path: string }) => [kind, path],
+      ),
+      [["incompatible-history", basename(observationPath)]],
+    );
+
+    await writeFile(
+      join(fixture.projectRoot, record),
+      "Synthetic submission evidence\n",
+    );
+    await writeFile(
+      register,
+      JSON.stringify({
+        deliverables: [
+          {
+            ...row,
+            authority: "programme-rules",
+            status_evidence: { kind: "submission", locator: record },
+          },
+        ],
+      }),
+    );
+    const fixed = await runCli(...args);
+    const recovery = JSON.parse(fixed.stdout);
+    assert.equal(fixed.exitCode, 0, fixed.stdout + fixed.stderr);
+    assert.equal(recovery.comparison.basis, "compatible-observation");
+    assert.deepEqual(
+      recovery.comparison.resolved.map(
+        ({ ruleId }: { ruleId: string }) => ruleId,
+      ),
+      [statusRule],
+    );
+    assert.equal(await readFile(observationPath, "utf8"), legacy);
   });
 
   it("rejects mixed module and research targets and requires an explicit Drive folder ID", async () => {

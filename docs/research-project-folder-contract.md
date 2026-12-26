@@ -336,15 +336,16 @@ exact deadline through Calendar preview and verified promotion.
 an immutable `key`, unique positive `order`, `title`, existing Questions-ledger key, coarse status
 `open`, `parked` or `closed`, Source IDs, `meeting_work` and `promoted`; optional `progress` holds
 local finer state. Meeting work names a dated `Meeting.md`, status, optional progress, and typed
-Learning-unit, Exercise-set and session-record paths. Promoted paths name files under
+Learning-unit, Exercise-set and session-record paths in that exact dated meeting folder. Promoted paths name files under
 `70 Research/10 Concepts/<Research-map key>/` or
 `70 Research/20 Research Notes/<Research-map key>/`. Every identity and path resolves. The map
 carries no task queue, deadline, proof text or live cursor.
 
 **RP-DELIVERABLES-001 (deterministic).** `50 Deliverable Register.json` starts as
 `{"deliverables": []}`. Each profile-derived deliverable later carries immutable `key`, exact `folder`,
-`status`, `authority` and optional `milestone` pointer. A milestone is the Live Calendar provider
-identity `Academic/<event-id>`, not its title, date or Proposal ID. Status is `not-started`, `working`,
+`status`, programme requirement `authority`, optional `milestone` pointer and `status_evidence`
+as specified by RP-DELIVERABLES-003. A milestone is the Live Calendar provider identity
+`Academic/<event-id>`, not its title, date or Proposal ID. Status is `not-started`, `working`,
 `supervisor-review`, `ready`, `submitted` or `accepted`. It records state and evidence, not the
 deliverable's prose or deadline.
 
@@ -416,9 +417,19 @@ the mathematical exposition. A generated candidate stays in `.scratch`; supervis
 attributed; the submitted artifact is never silently replaced.
 
 **RP-DELIVERABLES-003 (deterministic).** Work status lives in the Deliverable register, actionable
-steps in Google Tasks and exact deadlines in the Live calendar. One never overwrites another. A
-deliverable becomes `submitted` or `accepted` only from submission or supervisor evidence; a
-compiled PDF alone proves neither.
+steps in Google Tasks and exact deadlines in the Live calendar. A structural audit checks the
+separation of the Definition, Task Register and Deliverable Register fields.
+For `submitted`, set `status_evidence` to a closed object with `kind: "submission"` and a
+`locator`. For `accepted`, use `kind: "supervisor-acceptance"` or `kind: "programme-acceptance"`
+and a `locator` for the acceptance decision.
+The locator points to an HTTPS evidence page or an inventoried project-relative Markdown evidence
+record within that deliverable's folder. A local record may cite an original receipt or attributed
+decision. Requirement authority and compiled artifacts alone establish neither event.
+Earlier statuses may omit `status_evidence`. The audit verifies the locator's shape and inventories
+local paths. Human review verifies the evidence and its relationship to the deliverable.
+
+Research audit rule set 3 enforces this boundary. Rule set 2 observations remain on disk and are
+reported as incompatible history when comparing audits. The Definition retains contract version 4.
 
 **RP-PROFILE-STRUCTURE-001 (deterministic).** `profile: generic` adds no directory. `profile: ureca`
 adds exactly:

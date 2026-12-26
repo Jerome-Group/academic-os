@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { writtenControlPaths } from "../../src/conformance/control-paths.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 import { runCli } from "../support/run-cli.js";
@@ -45,59 +46,96 @@ const sha = (bytes: Uint8Array) =>
 describe("configuration through actual compiled CLI routes", () => {
   it("validates the Calendar wizard candidate before replacement and preserves the source on failure", async () => {
     const target = await fixture();
-    const script = await readFile(
-      new URL("../../../scripts/setup-calendar-local.sh", import.meta.url),
-      "utf8",
+    const script = new URL(
+      "../../../scripts/setup-calendar-local.sh",
+      import.meta.url,
     );
-    const functions = script.slice(
-      script.indexOf("write_private_config() {"),
-      script.indexOf('stage "Check private inputs"'),
-    );
-    assert.match(functions, /run_cli config validate/u);
     const source = JSON.stringify({
       driveMount: target.config.driveMount,
       stateRoot: target.stateRoot,
     });
     await writeFile(target.path, source);
-    const environment = {
-      ...process.env,
-      REPO_ROOT: process.cwd(),
-      CONFIG_PATH: target.path,
-      SECRETS_DIR: target.root,
-      READ_CREDENTIAL_PATH: join(target.root, "read"),
-      WRITE_CREDENTIAL_PATH: join(target.root, "write"),
-    };
-    const run = (horizon: string) =>
-      promisify(execFile)(
-        "bash",
-        [
-          "-c",
-          `set -euo pipefail\n${functions}\nwrite_private_config "$1"`,
-          "config-fixture",
-          horizon,
-        ],
-        { env: environment },
-      );
-    await assert.rejects(run("invalid-date"));
-    assert.equal(await readFile(target.path, "utf8"), source);
-    assert.equal(
-      (await readdir(target.root)).some((name) =>
-        name.startsWith("academic-os.config.json."),
-      ),
-      false,
+    const bin = join(target.root, "bin");
+    await mkdir(bin);
+    // Keep the shipped wizard dispatch and candidate CLI local. Refuse any
+    // provider, authorization, or build command beyond the existing dist.
+    await writeFile(
+      join(bin, "node"),
+      `#!/bin/sh
+if [ "$1 $2 $3" = "dist/src/cli.js config validate" ]; then
+  exec "$AOS_FIXTURE_NODE" "$@"
+fi
+echo "fixture stopped node $*" >&2
+exit 71
+`,
+      { mode: 0o700 },
     );
-    await run("2026-08-01T00:00:00+08:00");
+    await writeFile(
+      join(bin, "npm"),
+      "#!/bin/sh\n[ \"$*\" = 'run build' ] && test -f dist/src/cli.js\n",
+      { mode: 0o700 },
+    );
+    const readPath = join(target.root, "calendar-read.credentials.json");
+    const writePath = join(target.root, "calendar-write.credentials.json");
+    for (const role of ["read", "write"]) {
+      await writeFile(
+        join(target.root, `calendar-${role}-client.json`),
+        JSON.stringify({
+          installed: {
+            client_id: "synthetic-client",
+            client_secret: "synthetic-secret",
+            project_id: "synthetic-project",
+          },
+        }),
+      );
+    }
+    for (const path of [readPath, writePath])
+      await writeFile(
+        path,
+        JSON.stringify({
+          type: "authorized_user",
+          refresh_token: "synthetic-token",
+        }),
+      );
+    const run = (horizon: string) => {
+      const child = promisify(execFile)("bash", [fileURLToPath(script)], {
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH ?? ""}`,
+          AOS_FIXTURE_NODE: process.execPath,
+          ACADEMIC_OS_CONFIG_PATH: target.path,
+          ACADEMIC_OS_SECRETS_DIR: target.root,
+        },
+      });
+      child.child.stdin?.end(`\n\nn\n\nn\n${horizon}\n`);
+      return child;
+    };
+    await assert.rejects(run("invalid-date"), {
+      code: 1,
+      stdout: /invalid-config/u,
+    });
+    const temporaryConfigs = async () =>
+      (await readdir(target.root)).filter((name) =>
+        name.startsWith("academic-os.config.json."),
+      );
+    assert.equal(await readFile(target.path, "utf8"), source);
+    assert.deepEqual(await temporaryConfigs(), []);
+    await assert.rejects(run("2026-08-01T00:00:00+08:00"), {
+      code: 71,
+      stderr: /^fixture stopped node dist\/src\/cli\.js calendar setup /u,
+    });
     assert.deepEqual(JSON.parse(await readFile(target.path, "utf8")), {
       driveMount: target.config.driveMount,
       stateRoot: target.stateRoot,
       calendar: {
         managementHorizon: "2026-08-01T00:00:00+08:00",
         credentials: {
-          scheduledRead: environment.READ_CREDENTIAL_PATH,
-          interactiveWrite: environment.WRITE_CREDENTIAL_PATH,
+          scheduledRead: readPath,
+          interactiveWrite: writePath,
         },
       },
     });
+    assert.deepEqual(await temporaryConfigs(), []);
     assert.deepEqual(await readdir(target.stateRoot), []);
   });
 
@@ -251,7 +289,7 @@ describe("configuration through actual compiled CLI routes", () => {
     }
   });
 
-  it("refuses bad input before target IO and emits structured redacted errors in JSON and human output", async () => {
+  it("refuses bad input without changing target trees and emits structured redacted errors in JSON and human output", async () => {
     const target = await fixture();
     const secret = "synthetic-sensitive-value";
     const sources = [

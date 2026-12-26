@@ -14,5 +14,9 @@ for complete normative rule evidence. No mounted changes are authorized.
 After [building](../verify/SKILL.md), run `node --test dist/test/conformance/audit-universal-structure.test.js`.
 In a disposable build, drop one universal path from the audit. Require
 the missing-entry assertion for that exact path to fail.
-Restore the implementation and rerun. Verify [bindings](coverage.json) with
+Restore the implementation and rerun. Run
+`node --test dist/test/conformance/plan-research-project-conformance.test.js`
+for the Research rules. Its deliverable negative controls cover a failed closed control, ordinary
+programme authority, a compiled PDF and unresolved or wrong-kind event evidence.
+A matching locator still needs human inspection. Verify [bindings](coverage.json) with
 `node scripts/check-formal-bindings.mjs`.

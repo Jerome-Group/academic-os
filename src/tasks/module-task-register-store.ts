@@ -2,7 +2,7 @@ import { moduleControlPaths } from "../conformance/control-paths.js";
 import { validateDefinition } from "../conformance/validate-definition.js";
 import { inspectTaskRegister } from "../conformance/validate-task-register.js";
 import {
-  taskProvenanceKeys,
+  moduleTaskProvenanceKeys,
   taskRegisterPath,
 } from "../contract/task-register.js";
 import { readSafeFile } from "../mounted/read-safe-file.js";
@@ -47,7 +47,7 @@ export function createModuleTaskRegisterStore(
       targetRoot: location.moduleRoot,
       registerPath: taskRegisterPath,
       stateRoot: location.stateRoot,
-      provenanceKeys: taskProvenanceKeys,
+      provenanceKeys: moduleTaskProvenanceKeys,
       parse: (source) => {
         const { valid } = inspectTaskRegister(source);
         if (!valid)

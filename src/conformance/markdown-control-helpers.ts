@@ -1,18 +1,3 @@
-export function validateHeadingOrder(
-  source: string,
-  expected: string[],
-): string[] {
-  const actual = source
-    .split(/\r?\n/)
-    .flatMap((line) => (line.startsWith("## ") ? [line.slice(3)] : []));
-  return actual.length === expected.length &&
-    actual.every((heading, index) => heading === expected[index])
-    ? []
-    : [
-        `Section headings are ${JSON.stringify(actual)}; expected ${JSON.stringify(expected)}.`,
-      ];
-}
-
 export function validateHeadingSubsequence(
   source: string,
   expected: string[],
@@ -52,13 +37,6 @@ export function sectionBody(source: string, heading: string): string {
   return match?.[1] ?? "";
 }
 
-export function tableRows(source: string): string[][] {
-  return source
-    .split(/\r?\n/)
-    .filter((line) => line.trim().startsWith("|"))
-    .map(splitTableRow);
-}
-
 export function firstDirectTableRows(source: string): string[][] {
   const lines = source.split(/\r?\n/);
   const firstNestedHeading = lines.findIndex((line) => /^#{3,6} /u.test(line));
@@ -77,16 +55,6 @@ export function firstDirectTableRows(source: string): string[][] {
 export function namedRowsForTable(rows: string[][]): Map<string, string> {
   return new Map(
     rows
-      .slice(2)
-      .flatMap((row) =>
-        row.length >= 2 ? [[row[0] ?? "", row[1] ?? ""]] : [],
-      ),
-  );
-}
-
-export function rowsForTable(source: string): Map<string, string> {
-  return new Map(
-    tableRows(source)
       .slice(2)
       .flatMap((row) =>
         row.length >= 2 ? [[row[0] ?? "", row[1] ?? ""]] : [],

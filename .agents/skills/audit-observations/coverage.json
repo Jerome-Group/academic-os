@@ -9,7 +9,7 @@
     "src/observation/create-audit-observation.ts": "8a58bf2d7c16037843322fe2fe6ce299533a95d2ad4918a30f5dc9182a65a7a6",
     "src/observation/create-research-audit-observation.ts": "b1628c020a360b684b395254c3486a7af4a9ba61768ad95d42a2409591b3f667",
     "src/observation/index.ts": "335f1f5a9d4f0e53a4e972e559c4b5515cf8e2ea653f596c17ebec3b7cc72d79",
-    "src/observation/research-types.ts": "9690b6558e67f0b3f5b785dd8dd907bdd70dc9a5ec8d1f9a041ada9a733173f5",
+    "src/observation/research-types.ts": "e27a737924a0291cf88f02bc919e27645bd19fa1b4d78725eb9348b8f8835bae",
     "src/observation/types.ts": "e923de08c9911eda4546ffed238f3dde1a3756e91434963e51c276751b641a9c",
     "src/observation/validate-audit-observation.ts": "2d8dcbfc31fd250b4bbd4c572535366b72d5be6f49d21acb49db563375b3fb77",
     "src/observation/validate-inventory.ts": "e76f703bc707665aea82c7104db545c7acae62193fbea6cf4b23c9c9cc354139",

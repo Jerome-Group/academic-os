@@ -65,19 +65,15 @@ it("refuses alias scalar collisions in YAML", () => {
     assert.ok("problems" in readControlDocument(source), source);
 });
 
-it("checks final merge property provenance rather than cardinality or presumed keys", () => {
-  for (const source of [
-    "{ <<: { null: A, 1: B }, null: C, '1': D }",
-    "{ <<: { null: A, 'null': B }, null: C }",
-    "{ null: C, <<: { null: A, 'null': B } }",
-    "{ <<: [{ null: A }, { 'null': B }] }",
-    "{ <<: [{ 'null': B }, { null: A }] }",
-    "{ '1': A, <<: { 1: B } }",
-    "anchor: &merge !!merge '<<'\nsource: &source { *merge : A }\ntarget: { <<: *source }",
-  ]) {
-    const yaml = `%YAML 1.1\n---\n${source}`;
-    assert.ok("problems" in readControlDocument(yaml), yaml);
-  }
+it("refuses symbol properties created by an alias to a native merge key", () => {
+  const source =
+    "%YAML 1.1\n---\nanchor: &merge !!merge '<<'\nsource: &source { *merge : A }\ntarget: { <<: *source }";
+  const result = readControlDocument(source);
+  assert.ok("problems" in result);
+  assert.match(
+    result.problems.join(" "),
+    /YAML mapping keys.*symbol properties/u,
+  );
 });
 
 it("refuses collisions through each native merge dispatch in either order", () => {

@@ -1,8 +1,8 @@
 import { loadLocalConfig } from "../config/index.js";
 import { OperationalError } from "../mounted/index.js";
 import {
-  runOfferingReadiness,
   type OfferingReadinessReport,
+  runOfferingReadiness,
 } from "../offering/readiness.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
@@ -85,6 +85,10 @@ function renderHuman(report: OfferingReadinessReport): string {
         for (const gap of assessment.declaredTutorialGaps)
           lines.push(
             `    Tutorial gap ${gap.unit}/${gap.block}/${gap.file}: ${gap.missing.join(", ")}`,
+          );
+        for (const gap of assessment.declaredExerciseSetGaps)
+          lines.push(
+            `    Exercise set gap ${gap.block} (${gap.units.join(", ")})/${gap.file}: ${gap.missing.join(", ")}`,
           );
         for (const problem of assessment.problems)
           lines.push(`    Source Map: ${problem}`);

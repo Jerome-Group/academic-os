@@ -38,7 +38,9 @@ checks one supplied lesson with its text and images as one dependency.
 A conflict holds publication. Rechecking can restore missing attachments.
 Run `node --test dist/test/curation/gallery.test.js`, then the
 [paired CLI replay](../../../docs/import-status-contract.md#paired-exercise)
-with the lesson fixture. Compare the received body, moving link, asset bytes
+with the producer’s lesson fixture and the verifier’s `--lesson` mode.
+Require refusal of that mode when all recording lists are empty. Confirm that
+a linked week cannot suppress a healthy sibling. Compare the received body, moving link, asset bytes
 and edited copy. The model abstracts image count, link paths and pending
 file exchange. It makes no claim about upstream transcription quality.
 
@@ -64,6 +66,7 @@ a conflicting destination as failed exclusive placement, and a stopped
 process as losing only its execution position. It models a map edit while
 stopped before register publication. It excludes failed I/O within an exchange,
 edits racing with a running exchange, power loss, multiple writers and
-editions, existing decision upgrades, preview and Research.
+editions, existing decision upgrades, reviewed-decision outcomes, unscoped
+assessments, preview and Research.
 Review the [bound sources](coverage.json) before refreshing them and use
 `/maintain-formal-verification-skill` when behavior changes.

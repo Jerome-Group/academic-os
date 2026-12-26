@@ -20,15 +20,23 @@ import {
   runNativeRename,
 } from "../native-rename.js";
 
+export type Publisher = () => Promise<string>;
+
 export async function withPublisher<T>(
   directory: string,
-  work: (binary: string) => Promise<T>,
+  work: (publisher: Publisher) => Promise<T>,
 ) {
-  const runtime = await mkdtemp(join(directory, "curation-"));
+  let runtime: string | undefined;
+  let compiled: Promise<string> | undefined;
+  const compile = async () => {
+    runtime = await mkdtemp(join(directory, "curation-"));
+    return compileNativeRename(runtime);
+  };
   try {
-    return await work(await compileNativeRename(runtime));
+    return await work(() => (compiled ??= compile()));
   } finally {
-    await rm(runtime, { recursive: true, force: true });
+    await compiled?.catch(() => {});
+    if (runtime) await rm(runtime, { recursive: true, force: true });
   }
 }
 

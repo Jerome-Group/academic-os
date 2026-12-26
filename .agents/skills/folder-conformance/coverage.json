@@ -44,7 +44,7 @@
     "src/conformance/research-rule-enforcement.ts": "b9b2f0c4a305fd97a0b7134589e3e4bd494a01e15903ac7398eaaf221c1d692e",
     "src/conformance/research-types.ts": "86b670261dfe977bb063f2c8082360ba24420f21cc7dbe337f5057a437b4cb2a",
     "src/conformance/rule-enforcement.ts": "92078b1180d5e8df41eb26daeb71cf9759a2542c84af8555131a470d0cd7f965",
-    "src/conformance/source-map.ts": "c3ca51107424fc8bce6b51a955108865638233645d88d148c3c8503360671fa4",
+    "src/conformance/source-map.ts": "517d5ff774c60244e8d4e2ea26bf7dfedc057ba0a6dc8be0ee49ce79565bc5e8",
     "src/conformance/types.ts": "3a5e715dddfec4f32872c709f23a4b65ce905b5bd5110ac37989dd827afea0b0",
     "src/conformance/validate-agents.ts": "741ca3173af383751a84353050dbb2e9ebf12bf626ed3d26785949521f0e42d6",
     "src/conformance/validate-curation-register.ts": "fbe9ba0dcea91917e6ef0746fabd4dfb70d06972f2a17b5fd95dea25eba4f5fe",

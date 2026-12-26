@@ -1,7 +1,7 @@
-import { reason } from "../imports/targets.js";
-import { fileImports } from "../curation/file.js";
 import { loadLocalConfig } from "../config/index.js";
+import { fileImports } from "../curation/file.js";
 import { observeImports } from "../imports/observe.js";
+import { reason } from "../imports/targets.js";
 import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
@@ -96,6 +96,8 @@ function filingSummary(result: Awaited<ReturnType<typeof fileImports>>) {
     const archived = m.notices.filter((n) => !n.active).length;
     if (archived) rows.push(`  ${archived} archived notices retained`);
   }
+  for (const { edition, status } of result.reviewed ?? [])
+    rows.push(`Reviewed edition ${edition} · ${status}`);
   for (const r of result.research)
     rows.push(
       `${r.target} · ${r.verified} verified citations · ${r.pending.length} to check`,

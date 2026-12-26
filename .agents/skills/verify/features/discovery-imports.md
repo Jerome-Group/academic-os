@@ -26,6 +26,9 @@ Inspect the compiled fixture result. For `module inspect` compare CLI and
 Operations payloads with the four files. Changing a Task Register must
 affect only its own record. A read should leave all four files intact.
 The register describes recorded work. It cannot establish student mastery.
+For `offering readiness`, an empty cohort exits 2 with empty Module results.
+For a selected Module, saved editions still require verified bytes and scheduled
+evidence requires agreement with the complete course inventory.
 
 ## Select local quality checks
 
@@ -43,7 +46,8 @@ cohort consistency, and credentials. Import receipts record producer observation
 Use an isolated private library and course-ID bindings. Check preflight,
 manual filing without a schedule and the [paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
 A disconnected morning must leave staged and interrupted filing alone.
-After deliberate opt-in, a stale schedule must withhold work. Compare the
+After deliberate opt-in, a stale schedule must withhold work, including when
+it changes after observation and before publication. Compare the
 manual and scheduled files, map links, changed notice and stable repeat.
 
 For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.
@@ -55,5 +59,7 @@ pages and transcripts survive a retry. Restore a missing illustration.
 Move the linked video twice. Interrupt the first update just after exchanging
 the Markdown or TXT. Retry and confirm the second move updates both links
 without changing the lesson body or leaving a recovery copy. Preserve any
-conflicting edits. Research stays read-only. Confirm original and equivalent
+conflicting edits. Check that an unaffected week files despite a linked week
+and that reviewed decisions report their actual placement outcome. Research
+stays read-only and needs no compiler. Confirm original and equivalent
 citations. Live access and playback need separate evidence.

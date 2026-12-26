@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile, rm, symlink } from "node:fs/promises";
+import { readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
-import { morningFixture } from "../fixtures/morning.js";
 import { attachment, changeJson, publishFixture } from "../fixtures/imports.js";
+import { morningFixture } from "../fixtures/morning.js";
 import { runCli } from "../support/run-cli.js";
 
 async function setup(t: TestContext) {
@@ -33,10 +33,10 @@ it("keeps same-path sites distinct in preflight status and morning and rejects a
   const plan = await f.run(0, "preflight");
   const report = await f.run(0);
   const first = await f.run(2, "morning");
-  assert.match(
-    first.gaps.join(" "),
-    /reader configured|PDF|inspect|text|classif|review/iu,
+  const gap = first.gaps.find((line: string) =>
+    line.startsWith(`key-0 · ${attachment} · `),
   );
+  assert.match(gap ?? "", /pdftoppm|No safe readable excerpt/u);
   assert.equal(report.outcome, "current");
   assert.deepEqual(
     plan.sites.map((s: { siteId: string }) => s.siteId),

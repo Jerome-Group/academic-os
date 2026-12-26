@@ -5,35 +5,35 @@ import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import { writtenControlPaths as paths } from "../conformance/control-paths.js";
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
-import { verifyBytes, type VerifiedSite } from "../imports/observe.js";
+import { type VerifiedSite, verifyBytes } from "../imports/observe.js";
 import {
   decode,
-  edition as editionSchema,
-  editionKey,
   type Edition,
+  editionKey,
+  edition as editionSchema,
 } from "../imports/records.js";
-import { reason, type Route } from "../imports/targets.js";
+import { type Route, reason } from "../imports/targets.js";
 import {
-  readSafeFile,
   readNoFollow,
+  readSafeFile,
   resolveSafeFile,
 } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
 import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
-import { stageExclusive, replaceText } from "./publication.js";
+import { publishCoursePage } from "./collection.js";
+import { linkedPage } from "./page.js";
+import { type Publisher, replaceText, stageExclusive } from "./publication.js";
 import {
   checkDestination,
   components,
-  record,
   type Resolution,
+  record,
 } from "./records.js";
 import { relate, studyMap } from "./relationships.js";
-import { linkedPage } from "./page.js";
-import { review } from "./review.js";
-import { publishCoursePage } from "./collection.js";
+import { review, sameDecision } from "./review.js";
 
 async function ensureCopy(
-  binary: string,
+  publisher: Publisher,
   route: Route,
   entry: Edition,
   destination: string,
@@ -69,7 +69,7 @@ async function ensureCopy(
     "Source",
   );
   await stageExclusive(
-    binary,
+    await publisher(),
     target,
     async (file) => {
       if (page !== undefined) return file.writeFile(page, "utf8");
@@ -142,7 +142,7 @@ const pending = z.strictObject({
 type Publication = z.infer<typeof pending>;
 
 async function publish(
-  binary: string,
+  publisher: Publisher,
   path: string,
   route: Route,
   plan: Publication,
@@ -169,6 +169,7 @@ async function publish(
         `${file} was edited during filing. Preserve the edit and reconcile ${path}.`,
       );
   }
+  await route.confirm();
   for (const copy of plan.copies) {
     checkDestination(copy.destination, basename(root), definition);
     components(copy.source);
@@ -187,7 +188,7 @@ async function publish(
     if (copy.page !== undefined && sha256(copy.page) !== row.pageSha256)
       throw new Error("Check the pending page digest before resuming.");
     await ensureCopy(
-      binary,
+      publisher,
       route,
       {
         ...row,
@@ -205,7 +206,7 @@ async function publish(
     [paths.curationRegister, plan.register],
   ] as const) {
     if (before !== after)
-      await replaceText(binary, join(root, file), before, after);
+      await replaceText(await publisher(), join(root, file), before, after);
     if ((await controls(root, file)) !== after)
       throw new Error(`Check changed ${file} before retrying.`);
   }
@@ -256,11 +257,13 @@ async function archivedAttachment(route: Route, choice: Resolution) {
   return row;
 }
 
+export type ReviewStatus = "planned" | "applied" | "matched" | "disputed";
+
 export async function reconcile(
   site: VerifiedSite,
   index: MorningIndex,
   directory: string,
-  binary: string,
+  publisher: Publisher,
   now: Date,
   preview: boolean,
   overrides: Map<string, Resolution>,
@@ -275,7 +278,7 @@ export async function reconcile(
     if (preview)
       throw new Error("Interrupted filing. Run without --preview to resume.");
     await publish(
-      binary,
+      publisher,
       pendingPath,
       route,
       decode(
@@ -295,8 +298,10 @@ export async function reconcile(
   const listed = new Set(entries.map((e) => editionKey(course.siteId, e)));
   const archives = new Map<string, Resolution>();
   for (const row of [...prior.values(), ...overrides.values()]) {
-    if (row.archive?.siteId === course.siteId && !listed.has(row.edition))
-      archives.set(row.edition, row);
+    if (row.archive?.siteId === course.siteId && !listed.has(row.edition)) {
+      const retained = archives.get(row.edition);
+      if (!retained?.placement) archives.set(row.edition, row);
+    }
   }
   const {
     choices,
@@ -311,13 +316,18 @@ export async function reconcile(
     directory,
     executable,
   );
+  const reviewed = new Map<string, ReviewStatus>();
+  for (const { edition } of issues)
+    if (overrides.has(edition)) reviewed.set(edition, "disputed");
   for (const row of archives.values()) {
     try {
       const entry = await archivedAttachment(route, row);
       if (!prior.has(row.edition)) await verifyBytes(course.destination, entry);
       entries.push(entry);
-      choices.set(row.edition, row);
+      const previous = prior.get(row.edition);
+      choices.set(row.edition, previous?.placement ? previous : row);
     } catch (error) {
+      if (overrides.has(row.edition)) reviewed.set(row.edition, "disputed");
       issues.push({
         edition: row.edition,
         path: "Retained attachment",
@@ -377,6 +387,7 @@ export async function reconcile(
     const edition = editionKey(course.siteId, entry);
     const choice = choices.get(edition);
     if (!choice) continue;
+    const requested = overrides.get(edition);
     try {
       const { decision, placement, evidence } = choice;
       const previous = prior.get(edition);
@@ -437,7 +448,11 @@ export async function reconcile(
           throw new Error(
             "Two releases need distinct names. Confirm the edition label.",
           );
-        const exists = !!(await optionalLstat(join(root, destination)));
+        const exists = await optionalLstat(join(root, destination));
+        if (exists?.isSymbolicLink())
+          throw new Error(
+            `${destination} is a symbolic link. Preserve it and check the edition.`,
+          );
         if (kept && !exists)
           throw new Error("Copy moved during verification. Retry filing.");
         if (exists)
@@ -460,10 +475,8 @@ export async function reconcile(
           images.set(entry.relativePath, destination);
         files.push(destination);
       }
-      if (
-        !prior.has(edition) ||
-        (prior.get(edition)?.placement === undefined && placement)
-      ) {
+      const append = !previous || (!previous.placement && placement);
+      if (append) {
         appended.push(JSON.stringify(row));
         proposals.push(choice);
         if (decision === "notice")
@@ -474,7 +487,21 @@ export async function reconcile(
             active: route.active,
           });
       }
+      if (requested) {
+        const accepted = append ? row : previous;
+        reviewed.set(
+          edition,
+          !accepted || !sameDecision(accepted, requested)
+            ? "disputed"
+            : append
+              ? preview
+                ? "planned"
+                : "applied"
+              : "matched",
+        );
+      }
     } catch (error) {
+      if (requested) reviewed.set(edition, "disputed");
       issues.push({ edition, path: entry.relativePath, reason: reason(error) });
     }
   }
@@ -506,7 +533,7 @@ export async function reconcile(
     if (!preview) {
       const payload = JSON.stringify(plan);
       await stageExclusive(
-        binary,
+        await publisher(),
         pendingPath,
         (file) => file.writeFile(payload),
         async (temp) => {
@@ -514,7 +541,7 @@ export async function reconcile(
             throw new Error("Incomplete filing checkpoint.");
         },
       );
-      await publish(binary, pendingPath, route, plan);
+      await publish(publisher, pendingPath, route, plan);
     }
   }
   const overview = await publishCoursePage(
@@ -523,7 +550,7 @@ export async function reconcile(
     files,
     weeks,
     definition,
-    binary,
+    publisher,
     preview,
   ).catch((error) => {
     issues.push({
@@ -546,6 +573,7 @@ export async function reconcile(
     notices,
     issues,
     runs,
+    reviewed,
     ...(preview ? { proposals } : {}),
   };
 }

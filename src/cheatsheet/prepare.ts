@@ -2,8 +2,6 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { lstat, opendir, realpath } from "node:fs/promises";
 import { extname, join, posix } from "node:path";
-
-import { readModuleRecord } from "../controls/strict-json.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { readDefinitionIdentity } from "../conformance/definition-shape.js";
 import {
@@ -12,16 +10,20 @@ import {
 } from "../conformance/markdown-control-helpers.js";
 import {
   readSourceMap,
+  type SourceMapExerciseSet,
   type SourceMapUnitEntry,
 } from "../conformance/source-map.js";
 import { validateDefinition } from "../conformance/validate-definition.js";
 import { validateProfile } from "../conformance/validate-profile.js";
 import { isRecord } from "../conformance/value-shape.js";
+import { readModuleRecord } from "../controls/strict-json.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
 import { resolveModuleFile } from "./module-path.js";
 
-export interface CheatsheetCandidate {
-  unit: string;
+export type CheatsheetCandidate = (
+  | { unit: string; exerciseSet?: never }
+  | { unit?: never; exerciseSet: Omit<SourceMapExerciseSet, "sources"> }
+) & {
   topics: string[];
   path: string;
   locator: string;
@@ -30,7 +32,7 @@ export interface CheatsheetCandidate {
   availability: "observed" | "unavailable";
   sha256?: string;
   reason?: string;
-}
+};
 
 const sourceExtensions = new Set([
   ".csv",
@@ -133,7 +135,30 @@ export async function prepareCheatsheet(input: {
   ];
   const map = readSourceMap(sourceMapControl.text);
   if (map.kind === "invalid") throw new Error(map.finding.evidence);
-  const candidates = map.units.flatMap(declaredCandidates);
+  const unitTopics = new Map(
+    map.units.map(({ unit, source }) => [unit, source.topics]),
+  );
+  const candidates = [
+    ...map.units.flatMap(declaredCandidates),
+    ...map.exerciseSets.flatMap(({ sources, ...exerciseSet }) => {
+      const topics = [
+        ...new Set(
+          exerciseSet.units.flatMap((unit) => unitTopics.get(unit) ?? []),
+        ),
+      ];
+      return sources.map(
+        ({ file, locator, role, missing }): CheatsheetCandidate => ({
+          exerciseSet,
+          topics,
+          path: file,
+          locator,
+          role,
+          missing: [...(missing ?? [])],
+          availability: "unavailable",
+        }),
+      );
+    }),
+  ];
   const observed = await observeSources(
     input.moduleRoot,
     candidates,
@@ -201,7 +226,8 @@ export async function prepareCheatsheet(input: {
 }
 
 const preparationLimits = [
-  "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
+  "Mapped file digests prove local availability. Additional inventory paths carry no established scope, authority, pairing, or upstream completeness.",
+  "Apply the pinned procedure's solution-access rules to all candidates and inventory paths.",
   "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work.",
 ];
 

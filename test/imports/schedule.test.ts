@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile, rm } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
-import type { Edition, Receipt, Schedule } from "../../src/imports/records.js";
 import { sha256 } from "../../src/checksum.js";
 import { observeImports } from "../../src/imports/observe.js";
+import type { Edition, Receipt, Schedule } from "../../src/imports/records.js";
 import { withMorningIndex } from "../../src/routine/morning-index.js";
 import { changeJson, publishFixture } from "../fixtures/imports.js";
 import { morningFixture } from "../fixtures/morning.js";
@@ -164,30 +164,55 @@ it("counts additions and revisions only on the first accepted read, including af
 it("validates identities, paths, chronology and accepted counts before reading material", async (t) => {
   const { check, receipt, manifest, publish, destination } = await site(t);
   type Manifest = { entries: [Edition, ...Edition[]]; siteId: string };
-  for (const mutate of [
-    (d: Manifest) => {
-      d.entries[0].relativePath = "../secret";
-    },
-    (d: Manifest) => {
-      d.entries[0].relativePath = "Source editions/v1.pdf";
-    },
-    (d: Manifest) => {
-      d.entries.push({ ...d.entries[0], relativePath: "other.pdf" });
-    },
-    (d: Manifest) => {
-      d.entries.push({
-        ...d.entries[0],
-        relativePath: "example/slides.pdf",
-        sourceIdentity: "a".repeat(64),
-      });
-    },
-    (d: Manifest) => {
-      d.entries[0].version = "a".repeat(64);
-    },
-    (d: Manifest) => {
-      d.siteId = "c".repeat(64);
-    },
-  ]) {
+  const manifestCases: [string, (d: Manifest) => void, string][] = [
+    [
+      "parent path",
+      (d) => {
+        d.entries[0].relativePath = "../secret";
+      },
+      "Invalid source manifest.",
+    ],
+    [
+      "reserved path",
+      (d) => {
+        d.entries[0].relativePath = "Source editions/v1.pdf";
+      },
+      "Invalid source manifest.",
+    ],
+    [
+      "duplicate source",
+      (d) => {
+        d.entries.push({ ...d.entries[0], relativePath: "other.pdf" });
+      },
+      "Invalid source manifest.",
+    ],
+    [
+      "colliding path",
+      (d) => {
+        d.entries.push({
+          ...d.entries[0],
+          relativePath: "example/slides.pdf",
+          sourceIdentity: "a".repeat(64),
+        });
+      },
+      "Invalid source manifest.",
+    ],
+    [
+      "different version",
+      (d) => {
+        d.entries[0].version = "a".repeat(64);
+      },
+      "Invalid source manifest.",
+    ],
+    [
+      "wrong site",
+      (d) => {
+        d.siteId = "c".repeat(64);
+      },
+      "Manifest ownership or counts disagree.",
+    ],
+  ];
+  for (const [name, mutate, expected] of manifestCases) {
     await publish();
     await changeJson(manifest, mutate);
     const hash = sha256(await readFile(manifest, "utf8"));
@@ -195,38 +220,80 @@ it("validates identities, paths, chronology and accepted counts before reading m
       d.manifestSha256 = hash;
     });
     const result = await check();
-    assert.equal(result.outcome, "unobserved");
-    assert.equal(result.hashed, 0);
+    assert.deepEqual(
+      [result.outcome, result.hashed, result.reused, result.sites[0]?.error],
+      ["unobserved", 0, 0, expected],
+      name,
+    );
   }
-  for (const mutate of [
-    (d: Receipt) => {
-      d.counts.failures = 1;
-    },
-    (d: Receipt) => {
-      d.counts.uncopied = 1;
-    },
-    (d: Receipt) => {
-      d.counts.skipped = 0;
-    },
-    (d: Receipt) => {
-      d.counts.markdown = 1;
-    },
-    (d: Receipt) => {
-      d.unread = ["announcements"];
-    },
-    (d: Receipt) => {
-      d.verification = "failed";
-    },
-    (d: Receipt) => {
-      d.startedAt = later(-1).toISOString();
-    },
-    (d: Receipt) => {
-      d.finishedAt = later(2).toISOString();
-    },
-  ]) {
+  const invalidReceipt = "Invalid site receipt.";
+  const receiptCases: [string, (d: Receipt) => void, string][] = [
+    [
+      "failed copy",
+      (d) => {
+        d.counts.failures = 1;
+      },
+      invalidReceipt,
+    ],
+    [
+      "uncopied material",
+      (d) => {
+        d.counts.uncopied = 1;
+      },
+      invalidReceipt,
+    ],
+    [
+      "empty complete receipt",
+      (d) => {
+        d.counts.skipped = 0;
+      },
+      invalidReceipt,
+    ],
+    [
+      "unlisted Markdown",
+      (d) => {
+        d.counts.markdown = 1;
+      },
+      "Manifest ownership or counts disagree.",
+    ],
+    [
+      "unread announcements",
+      (d) => {
+        d.unread = ["announcements"];
+      },
+      invalidReceipt,
+    ],
+    [
+      "failed verification",
+      (d) => {
+        d.verification = "failed";
+      },
+      invalidReceipt,
+    ],
+    [
+      "started before schedule",
+      (d) => {
+        d.startedAt = later(-1).toISOString();
+      },
+      "Receipt and scheduled attempt disagree.",
+    ],
+    [
+      "future completion",
+      (d) => {
+        d.finishedAt = d.lastSuccessfulAt = later(2).toISOString();
+      },
+      "Receipt and configured site or clock disagree.",
+    ],
+  ];
+  for (const [name, mutate, expected] of receiptCases) {
     await publish();
     await changeJson(receipt, mutate);
-    assert.equal((await check()).outcome, "unobserved");
+    const result = await check();
+    assert.deepEqual(
+      [result.outcome, result.hashed, result.reused, result.sites[0]?.error],
+      ["unobserved", 0, 0, expected],
+      name,
+    );
   }
   await publish();
   await writeFile(

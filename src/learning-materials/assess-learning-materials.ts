@@ -1,16 +1,19 @@
-import { type Inventory, type InventoryEntry } from "../conformance/index.js";
+import type { Inventory, InventoryEntry } from "../conformance/index.js";
 import {
   readSourceMap,
+  type SourceMapTutorialBlock,
   type SourceMapUnit,
 } from "../conformance/source-map.js";
 import type {
+  DeclaredExerciseSetGap,
+  DeclaredExerciseSourceAssessment,
   DeclaredTutorialGap,
+  ExerciseSetAssessment,
   LearningMaterialsAssessment,
   LearningMaterialsUnit,
   MaterialCategory,
   MaterialReferenceAssessment,
   TutorialAssessment,
-  TutorialSourceAssessment,
 } from "./types.js";
 
 export function assessLearningMaterials(
@@ -25,21 +28,41 @@ export function assessLearningMaterials(
   const entries = new Map(
     inventory.entries.map((entry) => [entry.path, entry]),
   );
-  const units = read.units.map(({ unit, source }) =>
-    assessUnit(unit, source, entries, completeness),
-  );
-  const exerciseSets = read.exerciseSets.map((set) => ({
-    block: set.block,
-    units: set.units,
-    sources: set.sources.map((source) =>
-      assessReference("exercise_sets", source.file, entries, completeness),
+  const exerciseSets = read.exerciseSets.map(({ sources, ...scope }) => ({
+    ...scope,
+    sources: sources.map((source) =>
+      assessDeclaredSource("exercise_sets", source, entries, completeness),
     ),
   }));
+  const units = read.units.map(({ unit, source }) =>
+    assessUnit(unit, source, entries, completeness, exerciseSets),
+  );
   const references = [
     ...units.flatMap(unitReferences),
     ...exerciseSets.flatMap((set) => set.sources),
   ];
   const declaredTutorialGaps = units.flatMap(declaredGaps);
+  const declaredExerciseSetGaps = exerciseSets.flatMap(
+    ({ sources, ...scope }) =>
+      sources.flatMap(
+        ({ file, role, locator, declaredMissing }): DeclaredExerciseSetGap[] =>
+          declaredMissing.length === 0
+            ? []
+            : [
+                {
+                  ...scope,
+                  file,
+                  role,
+                  locator,
+                  missing: [...declaredMissing],
+                },
+              ],
+      ),
+  );
+  const declaredMissing = [
+    ...declaredTutorialGaps,
+    ...declaredExerciseSetGaps,
+  ].reduce((total, gap) => total + gap.missing.length, 0);
   const missingFiles = uniquePaths(references, "missing");
   const nonFiles = uniquePaths(references, "not-file");
   const unavailableFiles = uniquePaths(references, "unavailable");
@@ -51,7 +74,7 @@ export function assessLearningMaterials(
     noUnits ||
     missingFiles.length > 0 ||
     nonFiles.length > 0 ||
-    declaredTutorialGaps.length > 0 ||
+    declaredMissing > 0 ||
     emptyUnits.length > 0;
   const outcome =
     completeness === "partial" || unavailableFiles.length > 0
@@ -68,6 +91,7 @@ export function assessLearningMaterials(
     nonFiles,
     unavailableFiles,
     declaredTutorialGaps,
+    declaredExerciseSetGaps,
     emptyUnits,
     noUnits,
     problems: [],
@@ -78,10 +102,7 @@ export function assessLearningMaterials(
       missing: countAvailability(references, "missing"),
       nonFiles: countAvailability(references, "not-file"),
       unavailable: countAvailability(references, "unavailable"),
-      declaredMissing: declaredTutorialGaps.reduce(
-        (total, gap) => total + gap.missing.length,
-        0,
-      ),
+      declaredMissing,
       emptyUnits: emptyUnits.length,
     },
   };
@@ -92,6 +113,7 @@ function assessUnit(
   source: SourceMapUnit,
   entries: Map<string, InventoryEntry>,
   completeness: "complete" | "partial",
+  exerciseSets: ExerciseSetAssessment[],
 ): LearningMaterialsUnit {
   const paths = (
     category: MaterialCategory,
@@ -104,31 +126,15 @@ function assessUnit(
     if (typeof tutorial === "string") {
       return {
         kind: "file",
-        source: assessReference(
-          "tutorials",
-          tutorial,
-          entries,
-          completeness,
-        ) as MaterialReferenceAssessment & { category: "tutorials" },
+        source: assessReference("tutorials", tutorial, entries, completeness),
       };
     }
     return {
       kind: "block",
       block: tutorial.block,
       exercises: tutorial.exercises,
-      sources: tutorial.sources.map(
-        (sourceEntry): TutorialSourceAssessment => ({
-          ...assessReference(
-            "tutorials",
-            sourceEntry.file,
-            entries,
-            completeness,
-          ),
-          category: "tutorials",
-          locator: sourceEntry.locator,
-          role: sourceEntry.role,
-          declaredMissing: [...(sourceEntry.missing ?? [])],
-        }),
+      sources: tutorial.sources.map((entry) =>
+        assessDeclaredSource("tutorials", entry, entries, completeness),
       ),
     };
   });
@@ -153,26 +159,45 @@ function assessUnit(
     ),
     status: "available",
   };
-  const references = unitReferences(assessed);
-  const declared = declaredGaps(assessed);
+  const sharedSources = exerciseSets
+    .filter(({ units }) => units.includes(unit))
+    .flatMap(({ sources }) => sources);
+  const references = [...unitReferences(assessed), ...sharedSources];
+  const hasDeclaredGaps =
+    declaredGaps(assessed).length > 0 ||
+    sharedSources.some(({ declaredMissing }) => declaredMissing.length > 0);
   assessed.status =
     references.length === 0
       ? "empty"
       : references.some(({ availability }) => availability === "unavailable")
         ? "unavailable"
         : references.some(({ availability }) => availability !== "available") ||
-            declared.length > 0
+            hasDeclaredGaps
           ? "gaps"
           : "available";
   return assessed;
 }
 
-function assessReference(
-  category: MaterialCategory,
+function assessDeclaredSource<Category extends "tutorials" | "exercise_sets">(
+  category: Category,
+  { file, locator, role, missing }: SourceMapTutorialBlock["sources"][number],
+  entries: Map<string, InventoryEntry>,
+  completeness: "complete" | "partial",
+): DeclaredExerciseSourceAssessment<Category> {
+  return {
+    ...assessReference(category, file, entries, completeness),
+    locator,
+    role,
+    declaredMissing: [...(missing ?? [])],
+  };
+}
+
+function assessReference<Category extends MaterialCategory>(
+  category: Category,
   file: string,
   entries: Map<string, InventoryEntry>,
   completeness: "complete" | "partial",
-): MaterialReferenceAssessment {
+): MaterialReferenceAssessment & { category: Category } {
   const entry = entries.get(file);
   if (entry === undefined) {
     return {
@@ -263,6 +288,7 @@ function emptyAssessment(
     nonFiles: [],
     unavailableFiles: [],
     declaredTutorialGaps: [],
+    declaredExerciseSetGaps: [],
     emptyUnits: [],
     noUnits: false,
     problems,

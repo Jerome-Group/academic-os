@@ -9,7 +9,12 @@ import {
   resolveSafeFile,
 } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-import { finishExchange, replaceText, stageExclusive } from "./publication.js";
+import {
+  finishExchange,
+  type Publisher,
+  replaceText,
+  stageExclusive,
+} from "./publication.js";
 import type { Resolution } from "./records.js";
 import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 
@@ -124,7 +129,7 @@ export async function publishCoursePage(
   files: readonly string[],
   weeks: readonly string[],
   definition: string,
-  binary: string,
+  publisher: Publisher,
   preview: boolean,
 ) {
   const { course, destination: role, root, singleSite } = site.route;
@@ -164,10 +169,11 @@ export async function publishCoursePage(
     );
   if (!preview) {
     await site.route.confirm();
-    if (before !== undefined) await replaceText(binary, path, before, data);
+    if (before !== undefined)
+      await replaceText(await publisher(), path, before, data);
     else
       await stageExclusive(
-        binary,
+        await publisher(),
         path,
         (f) => f.writeFile(data),
         async (tmp) => {

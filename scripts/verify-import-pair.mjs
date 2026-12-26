@@ -3,9 +3,9 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   mkdir,
+  readdir,
   readFile,
   realpath,
-  readdir,
   writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
@@ -16,10 +16,15 @@ import {
 } from "../dist/test/fixtures/module-controls.js";
 
 const [
+  fixture,
   producer,
   output,
   cli = fileURLToPath(new URL("../bin/academic-os", import.meta.url)),
 ] = process.argv.slice(2);
+assert(
+  fixture === "--lesson" || fixture === "--no-lesson",
+  "Start with --lesson or --no-lesson to declare the synthetic coverage.",
+);
 assert(
   [producer, output, cli].every((p) => p && isAbsolute(p)),
   "Supply the absolute synthetic producer result directory, an unused private directory and optionally a CLI.",
@@ -125,8 +130,12 @@ async function drive(mode) {
     const { recordings } = await json(
       join(courses[1].destination, "recordings.json"),
     );
-    if (!recordings.length) return null;
-    assert.equal(recordings.length, 1);
+    assert.ok(Array.isArray(recordings), "Missing recording manifest entries.");
+    if (fixture === "--no-lesson") {
+      assert.equal(recordings.length, 0, `Unexpected lesson in ${phase}.`);
+      return null;
+    }
+    assert.equal(recordings.length, 1, `Expected a linked lesson in ${phase}.`);
     const [entry] = recordings;
     const relative = "Media Gallery/Week 8/AB1234-2026-10-06-Tutorial.md";
     const path = join(home, relative);
@@ -232,7 +241,13 @@ const morning = await drive("scheduled");
 assert.deepEqual(morning, manual);
 console.log(
   JSON.stringify(
-    { observedAt: new Date(now).toISOString(), paired: true, manual, morning },
+    {
+      observedAt: new Date(now).toISOString(),
+      paired: true,
+      coverage: fixture === "--lesson" ? "filing-and-lesson" : "filing",
+      manual,
+      morning,
+    },
     null,
     2,
   ),

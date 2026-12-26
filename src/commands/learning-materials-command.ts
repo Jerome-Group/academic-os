@@ -1,7 +1,7 @@
 import { loadLocalConfig } from "../config/index.js";
 import {
-  runLearningMaterials,
   type LearningMaterialsReport,
+  runLearningMaterials,
 } from "../learning-materials/index.js";
 import { OperationalError } from "../mounted/index.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
@@ -80,6 +80,15 @@ function renderHuman(report: LearningMaterialsReport): string {
         );
       }
     }
+    for (const set of assessment.exerciseSets) {
+      lines.push(
+        `  Exercise set ${set.block} (${set.units.join(", ")}): ${set.exercises}`,
+      );
+      for (const source of set.sources)
+        lines.push(
+          `    ${source.role}: ${source.file} (${source.locator}) — ${source.availability}`,
+        );
+    }
     lines.push(
       `  Missing files: ${assessment.missingFiles.join(", ") || "none"}`,
       `  Non-files: ${assessment.nonFiles.join(", ") || "none"}`,
@@ -89,6 +98,11 @@ function renderHuman(report: LearningMaterialsReport): string {
     for (const gap of assessment.declaredTutorialGaps) {
       lines.push(
         `  Declared tutorial gap: ${gap.unit}/${gap.block}/${gap.file} (${gap.role}) — ${gap.missing.join(", ")}`,
+      );
+    }
+    for (const gap of assessment.declaredExerciseSetGaps) {
+      lines.push(
+        `  Declared exercise set gap: ${gap.block} (${gap.units.join(", ")})/${gap.file} (${gap.role}) — ${gap.missing.join(", ")}`,
       );
     }
     for (const problem of assessment.problems)

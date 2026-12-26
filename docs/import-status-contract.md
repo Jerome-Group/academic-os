@@ -112,12 +112,12 @@ Use the producer’s isolated `first`, `revised` and `future` outputs with
 two synthetic sites. Supply an optional installed CLI as the third argument.
 
 ```sh
-node scripts/verify-import-pair.mjs "$producer_output" "$new_private_directory"
+node scripts/verify-import-pair.mjs --lesson "$producer_output" "$new_private_directory"
 ```
 
 Require the disconnected run to leave the first copy untouched. Compare
 manual and scheduled results for the revised room notice, two distinct PDFs,
 six edition decisions and identical map links. The immediate repeat must
-leave the register unchanged and hash no unchanged source files. With the
-producer’s `--lesson` fixture, also check the rendered equation, crop,
-plain text and local video link after the library moves.
+leave the register unchanged and hash no unchanged source files. The
+`--lesson` mode requires the equation, crop, plain text and local video link
+after the library moves. Use `--no-lesson` for the basic producer fixture.

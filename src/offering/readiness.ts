@@ -1,14 +1,16 @@
-import { planCohortAudit, type CohortSelection } from "../cohort/index.js";
-import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
+import { type CohortSelection, planCohortAudit } from "../cohort/index.js";
+import type {
+  AcademicConfig,
+  ConfiguredModule,
+  LocalConfig,
+} from "../config/index.js";
 import { auditModuleControls } from "../conformance/audit-module-controls.js";
-import { readModuleRecord } from "../controls/strict-json.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import type { AuditResult, Finding } from "../conformance/types.js";
-import { validateTaskRegister } from "../conformance/validate-task-register.js";
-import { isRecord, nonEmptyString } from "../conformance/value-shape.js";
+import { inspectTaskRegister } from "../conformance/validate-task-register.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
-import type { SiteReport } from "../imports/targets.js";
 import { observeImports } from "../imports/observe.js";
+import type { SiteReport } from "../imports/targets.js";
 import { assessLearningMaterials } from "../learning-materials/assess-learning-materials.js";
 import type { LearningMaterialsAssessment } from "../learning-materials/types.js";
 import { inspectMountedModule, OperationalError } from "../mounted/index.js";
@@ -70,6 +72,41 @@ export async function runOfferingReadiness(input: {
   observedAt: string;
 }): Promise<OfferingReadinessReport> {
   const plan = planCohortAudit(input.config);
+  const modules = plan.targets.length
+    ? await assessModules(input.config, plan.targets, input.observedAt)
+    : [];
+  return {
+    schemaVersion: 1,
+    mode: "offering-readiness",
+    activeSemester: input.config.activeSemester,
+    observedAt: input.observedAt,
+    evidence: "local-only",
+    unverified: ["live Google access", "task freshness", "learning mastery"],
+    outcome:
+      plan.selection.unresolved.length > 0
+        ? "unobserved"
+        : readiness(modules.map(({ outcome }) => outcome)),
+    selection: plan.selection,
+    groups: {
+      ready: modules
+        .filter(({ outcome }) => outcome === "ready")
+        .map(({ module }) => module),
+      attention: modules
+        .filter(({ outcome }) => outcome === "attention")
+        .map(({ module }) => module),
+      unobserved: modules
+        .filter(({ outcome }) => outcome === "unobserved")
+        .map(({ module }) => module),
+    },
+    modules,
+  };
+}
+
+async function assessModules(
+  config: AcademicConfig,
+  targets: LocalConfig[],
+  observedAt: string,
+): Promise<ModuleReadiness[]> {
   let contract: ContractEvidence;
   try {
     contract = { kind: "loaded", value: await loadModuleContract() };
@@ -77,11 +114,12 @@ export async function runOfferingReadiness(input: {
     contract = { kind: "unavailable", error: failure(error) };
   }
   const modules: ModuleReadiness[] = [];
-  const { report } = await observeImports(
-    input.config,
-    new Date(input.observedAt),
-  );
-  for (const config of plan.targets) {
+  const { report } = await observeImports(config, new Date(observedAt), {
+    targets: new Set(
+      targets.map(({ semester, module }) => `${semester}/${module}`),
+    ),
+  });
+  for (const config of targets) {
     const imports = assessImports(
       report.sites.filter(
         (s) => s.target === `${config.semester}/${config.module}`,
@@ -115,31 +153,7 @@ export async function runOfferingReadiness(input: {
       nextActions: nextActions(checks),
     });
   }
-  return {
-    schemaVersion: 1,
-    mode: "offering-readiness",
-    activeSemester: input.config.activeSemester,
-    observedAt: input.observedAt,
-    evidence: "local-only",
-    unverified: ["live Google access", "task freshness", "learning mastery"],
-    outcome:
-      plan.selection.unresolved.length > 0
-        ? "unobserved"
-        : readiness(modules.map(({ outcome }) => outcome)),
-    selection: plan.selection,
-    groups: {
-      ready: modules
-        .filter(({ outcome }) => outcome === "ready")
-        .map(({ module }) => module),
-      attention: modules
-        .filter(({ outcome }) => outcome === "attention")
-        .map(({ module }) => module),
-      unobserved: modules
-        .filter(({ outcome }) => outcome === "unobserved")
-        .map(({ module }) => module),
-    },
-    modules,
-  };
+  return modules;
 }
 
 function assessControls(
@@ -199,30 +213,23 @@ function assessTasks(
   mounted: MountedAuditInputResult,
 ): ReadinessCheck<TaskBinding> {
   try {
-    const source = mounted.controls.taskRegister;
-    const validation = validateTaskRegister(source);
+    const { finding: validation, valid } = inspectTaskRegister(
+      mounted.controls.taskRegister,
+    );
     const base = {
       source: "local-register",
       liveFreshness: "unverified",
       validation,
     } as const;
-    if (validation.status !== "pass" || source === undefined) {
+    if (!valid) {
       return {
         kind: "observed",
         status: "unobserved",
         evidence: { ...base, binding: "invalid" },
       };
     }
-    const parsed = readModuleRecord(source);
-    if (!("value" in parsed) || !isRecord(parsed.value)) {
-      return {
-        kind: "observed",
-        status: "unobserved",
-        evidence: { ...base, binding: "invalid" },
-      };
-    }
-    const listId = parsed.value.list_id;
-    return nonEmptyString(listId)
+    const { listId } = valid.register;
+    return listId !== undefined
       ? {
           kind: "observed",
           status: "ready",

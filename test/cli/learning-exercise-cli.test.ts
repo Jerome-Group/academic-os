@@ -1,8 +1,9 @@
-import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   symlink,
@@ -65,26 +66,52 @@ it("selects a multi-unit review exercise without creating coverage; refuses inva
     );
     assert.match(report.sources[0].sha256, /^[a-f0-9]{64}$/u);
     assert.equal(await readFile(mapPath, "utf8"), map);
-    await assert.rejects(
-      readFile(join(root, "70 Learning", "20 Tutorials", "records", "0001.md")),
-    );
+    await assert.rejects(readdir(join(root, "70 Learning")), {
+      code: "ENOENT",
+    });
+    const assertRefused = async (code: string, message: string) => {
+      const result = await select();
+      assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout).error, { code, message });
+      await assert.rejects(readdir(join(root, "70 Learning")), {
+        code: "ENOENT",
+      });
+    };
     await writeFile(
       mapPath,
       map.replace('["Handout 1","Handout 2"]', '["Invented"]'),
     );
-    assert.equal((await select()).exitCode, 2);
+    await assertRefused(
+      "invalid-target",
+      "Exercise set 1 units must be unique existing Lecture-unit keys.",
+    );
     await writeFile(mapPath, `\uFEFF${map}`);
-    assert.equal((await select()).exitCode, 2);
+    await assertRefused(
+      "invalid-target",
+      "JSON parser reported: Expected a JSON value at character 0.",
+    );
     await rm(mapPath);
-    assert.equal((await select()).exitCode, 2);
+    await assertRefused(
+      "invalid-target",
+      "Source Map component cannot be read: 40 Source Map.json.",
+    );
     await writeFile(mapPath, map);
     await rm(path);
-    assert.equal((await select()).exitCode, 2);
+    await assertRefused(
+      "invalid-target",
+      "Exercise source component cannot be read: Review_Questions.pdf.",
+    );
     await symlink(mapPath, path);
-    assert.equal((await select()).exitCode, 2);
+    await assertRefused(
+      "symlink-target",
+      "Exercise source component is a symbolic link: Review_Questions.pdf.",
+    );
     await rm(path);
     await writeFile(path, "");
-    assert.equal((await select()).exitCode, 2);
+    await assertRefused(
+      "invalid-target",
+      `Source has no ordinary materialized bytes: ${file}.`,
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }

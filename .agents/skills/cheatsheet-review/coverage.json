@@ -18,7 +18,7 @@
     "src/cheatsheet/manifest.ts": "ada321e05c43845d768f7f066b0f717c8d3b7707",
     "src/cheatsheet/pdf-inspection.ts": "4016c0432341db9b7ef7dffbb74cad2ffbae4fa9",
     "src/cheatsheet/portable-release.ts": "bc1b85db74eab9ac76650d0de70660450accc3a2",
-    "src/cheatsheet/prepare.ts": "bc187985f8b0cc79b28fb942725558f25b23bb4a",
+    "src/cheatsheet/prepare.ts": "dbb99fed9fd47f1bc07c73536dadbcd8dba6ffb7",
     "src/cheatsheet/review-package.ts": "d37b0d920d03090e4f0695bdaa87200046420697",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/strict-json.ts": "112e2a5b7a7a32930dc4984e98d226274ea15cef",
@@ -31,7 +31,7 @@
     "test/cheatsheet/manifest-json.test.ts": "4d79657de16de5e8eeca3e1af7af3ab0ebec10cc",
     "test/cheatsheet/measurement-evidence.test.ts": "0d40122f747ea01124482eb2eaefa71780e550b4",
     "test/cheatsheet/portable-release.test.ts": "bfbc98100ae0f70c3a85f62dc59671709aba9d81",
-    "test/cheatsheet/prepare.test.ts": "7f2d0c387e389fa9a88e0558a2eccae24d158b37",
+    "test/cheatsheet/prepare.test.ts": "bee8cd666db52c30d55133fedfa9fe86500aeac8",
     "test/seed-templates/cheatsheet-procedure.test.ts": "fa258e89b3b9a0b78f3d592375558c321ce9cd85",
     "test/seed-templates/compilation-startup.test.ts": "599df286342e8a1e7594ebbd56380b5c6447f937",
     "test/support/latex-startup.ts": "9c71a8c4eb9a0f4e88dc1589ae9bafadf2af6181"

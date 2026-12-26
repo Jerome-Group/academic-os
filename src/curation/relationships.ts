@@ -1,23 +1,19 @@
 import {
   readSourceMap,
-  type SourceMapUnitEntry,
-  type SourceMapExerciseSet,
+  type SourceMapDocument,
 } from "../conformance/source-map.js";
-import type { Placement } from "./records.js";
+import { isUnmappedAssessment, type Placement } from "./records.js";
 
-type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
-export type StudyMap = {
-  units: Mutable<SourceMapUnitEntry>[];
-  exercise_sets?: Mutable<SourceMapExerciseSet>[];
-};
+export type StudyMap = SourceMapDocument;
 export function studyMap(text: string): StudyMap {
   const checked = readSourceMap(text);
   if (checked.kind !== "valid") throw new Error(checked.finding.evidence);
-  return JSON.parse(text);
+  return checked.document;
 }
 
 export function relate(map: StudyMap, p: Placement) {
   const { destination: file, role, locator, units, section, block } = p;
+  if (units.length === 0 && isUnmappedAssessment(p)) return;
   if (
     units.includes("Course materials") &&
     !map.units.some((u) => u.unit === "Course materials")

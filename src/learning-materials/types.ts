@@ -1,4 +1,5 @@
 import type { ConfiguredModule } from "../config/index.js";
+import type { SourceMapExerciseSet } from "../conformance/source-map.js";
 
 export type MaterialAvailability =
   "available" | "missing" | "not-file" | "unavailable";
@@ -20,11 +21,22 @@ export interface MaterialReferenceAssessment {
   actualKind?: "directory" | "symlink" | "other";
 }
 
-export interface TutorialSourceAssessment extends MaterialReferenceAssessment {
-  category: "tutorials";
+export interface DeclaredExerciseSourceAssessment<
+  Category extends "tutorials" | "exercise_sets",
+> extends MaterialReferenceAssessment {
+  category: Category;
   locator: string;
   role: string;
   declaredMissing: string[];
+}
+
+export type TutorialSourceAssessment =
+  DeclaredExerciseSourceAssessment<"tutorials">;
+
+type ExerciseSetScope = Omit<SourceMapExerciseSet, "sources">;
+
+export interface ExerciseSetAssessment extends ExerciseSetScope {
+  sources: DeclaredExerciseSourceAssessment<"exercise_sets">[];
 }
 
 export type TutorialAssessment =
@@ -61,6 +73,13 @@ export interface DeclaredTutorialGap {
   missing: string[];
 }
 
+export interface DeclaredExerciseSetGap extends ExerciseSetScope {
+  file: string;
+  role: string;
+  locator: string;
+  missing: string[];
+}
+
 export interface LearningMaterialsSummary {
   units: number;
   references: number;
@@ -76,15 +95,12 @@ export interface LearningMaterialsAssessment {
   outcome: "available" | "gaps" | "invalid" | "incomplete";
   inventoryCompleteness: "complete" | "partial";
   units: LearningMaterialsUnit[];
-  exerciseSets: {
-    block: string;
-    units: readonly string[];
-    sources: MaterialReferenceAssessment[];
-  }[];
+  exerciseSets: ExerciseSetAssessment[];
   missingFiles: string[];
   nonFiles: string[];
   unavailableFiles: string[];
   declaredTutorialGaps: DeclaredTutorialGap[];
+  declaredExerciseSetGaps: DeclaredExerciseSetGap[];
   emptyUnits: string[];
   noUnits: boolean;
   problems: string[];

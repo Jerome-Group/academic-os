@@ -9,6 +9,8 @@ export async function journalSeedFixture(
   root: string,
   kind: "module" | "research",
 ) {
+  const moduleCode = "MH2100";
+  const projectFolder = "Example Project";
   const driveMount = join(root, "Drive");
   const stateRoot = join(root, "State");
   const parentRoot = join(
@@ -25,19 +27,19 @@ export async function journalSeedFixture(
       driveMount,
       stateRoot,
       activeSemester: "Y2S1",
-      seedTarget: { semester: "Y2S1", module: "MH2100" },
+      seedTarget: { semester: "Y2S1", module: moduleCode },
       semesters: {
         Y2S1: {
           root: "Modules/Y2S1",
           status: "active",
-          modules: kind === "module" ? ["MH2100"] : [],
+          modules: kind === "module" ? [moduleCode] : [],
         },
       },
       research: {
         root: "Modules/Research",
         projects: {
           "example-project": {
-            folder: "Example Project",
+            folder: projectFolder,
             status: "active",
             profile: "ureca",
           },
@@ -60,7 +62,7 @@ export async function journalSeedFixture(
           contract_version: 4,
           project: {
             key: "example-project",
-            folder: "Example Project",
+            folder: projectFolder,
             title: "Synthetic project",
             status: "active",
           },
@@ -73,7 +75,7 @@ export async function journalSeedFixture(
     parentRoot,
     targetRoot: join(
       parentRoot,
-      kind === "module" ? "MH2100" : "Example Project",
+      kind === "module" ? moduleCode : projectFolder,
     ),
     driveMount,
     args: [

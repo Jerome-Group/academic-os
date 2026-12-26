@@ -28,6 +28,6 @@
     "test/mounted/seed-mounted-module.test.ts": "a982550fa0fd18056b171a42aceb8815e32afe3ecc93242cd81276ee8cdf5de0",
     "test/mounted/seed-mounted-research-project.test.ts": "5d2085bdce9b6e8ac3724e3767b9af1187f425c947e84af80d6ada0ec9a9f2c2",
     "test/seed/seed-operation-journal.test.ts": "5cd8e1699b78206d75d6001143cc770e76b3c37639630a14b85b6791887875db",
-    "test/support/journal-seed-fixture.ts": "724178859585797ef2d0bf78609d792651628bfa5bb36db87b0847ddf98c60fd"
+    "test/support/journal-seed-fixture.ts": "e0bb22afe189b63045f76a4fa2d06fdd2605745c4c812a1a65a7ef4418322c8f"
   }
 }

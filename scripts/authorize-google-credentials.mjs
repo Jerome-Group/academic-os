@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { createServer } from "node:http";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   access,
@@ -10,8 +10,8 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { createServer } from "node:http";
 import { dirname } from "node:path";
-import { spawn } from "node:child_process";
 import { OAuth2Client } from "google-auth-library";
 
 const usage =
@@ -103,17 +103,40 @@ async function authorize({ surface, role, clientPath, scopes, outputPath }) {
   process.stdout.write(`${authorizationUrl}\n`);
 
   try {
-    const tokens = await receiveAuthorizationCode({
-      oauth,
+    await receiveAuthorizationCode({
       server,
       state,
-      codeVerifier,
-    });
-    assertGrantedScopes(tokens.scope, scopes);
-    await writeAuthorizedUserCredential({
-      client,
-      outputPath,
-      refreshToken: tokens.refresh_token,
+      async complete(code) {
+        let tokens;
+        try {
+          ({ tokens } = await oauth.getToken({ code, codeVerifier }));
+        } catch (error) {
+          throw new Error("Google OAuth token exchange failed.", {
+            cause: error,
+          });
+        }
+        if (
+          typeof tokens.refresh_token !== "string" ||
+          tokens.refresh_token.length === 0
+        ) {
+          throw new Error(
+            "Google returned no refresh token. Re-run the flow and approve consent when prompted.",
+          );
+        }
+        assertGrantedScopes(tokens.scope, scopes);
+        try {
+          await writeAuthorizedUserCredential({
+            client,
+            outputPath,
+            refreshToken: tokens.refresh_token,
+          });
+        } catch (error) {
+          throw new Error(
+            `Could not save the authorized credential at ${outputPath}: ${error.code ?? "write failed"}.`,
+            { cause: error },
+          );
+        }
+      },
     });
     process.stdout.write(`Stored ${role} ${surface} credential.\n`);
   } finally {
@@ -144,8 +167,9 @@ function listen(server) {
   });
 }
 
-function receiveAuthorizationCode({ oauth, server, state, codeVerifier }) {
+function receiveAuthorizationCode({ server, state, complete }) {
   return new Promise((resolve, reject) => {
+    let processing = false;
     server.on("request", async (request, response) => {
       const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1/");
       if (requestUrl.pathname !== "/oauth2callback") {
@@ -153,6 +177,14 @@ function receiveAuthorizationCode({ oauth, server, state, codeVerifier }) {
         response.end("Not found.");
         return;
       }
+      if (processing) {
+        response.writeHead(409);
+        response.end(
+          "An authorization callback is already being processed. Check the terminal.",
+        );
+        return;
+      }
+      processing = true;
       if (requestUrl.searchParams.get("state") !== state) {
         response.writeHead(400);
         response.end("OAuth state mismatch. You may close this tab.");
@@ -181,23 +213,20 @@ function receiveAuthorizationCode({ oauth, server, state, codeVerifier }) {
         );
         return;
       }
-      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      response.end(
-        "<p>Authorization complete. You may close this tab and return to the terminal.</p>",
-      );
       try {
-        const tokenResponse = await oauth.getToken({ code, codeVerifier });
-        const tokens = tokenResponse.tokens;
-        if (typeof tokens.refresh_token !== "string") {
-          reject(
-            new Error(
-              "Google returned no refresh token. Re-run the flow and approve consent when prompted.",
-            ),
-          );
-          return;
-        }
-        resolve(tokens);
+        await complete(code);
+        response.writeHead(200, {
+          "content-type": "text/plain; charset=utf-8",
+        });
+        response.end(
+          "Authorization complete. Credential saved. You may close this tab.",
+        );
+        resolve();
       } catch (error_) {
+        response.writeHead(500, {
+          "content-type": "text/plain; charset=utf-8",
+        });
+        response.end("Authorization failed. Check the terminal for details.");
         reject(error_);
       }
     });
@@ -233,6 +262,7 @@ async function writeAuthorizedUserCredential({
   try {
     await writeFile(temporaryPath, `${JSON.stringify(credential, null, 2)}\n`, {
       mode: 0o600,
+      flush: true,
     });
     await rename(temporaryPath, outputPath);
   } catch (error) {
@@ -261,6 +291,7 @@ function openBrowser(url) {
         detached: true,
         stdio: "ignore",
       });
+      child.on("error", () => {});
       child.unref();
       return;
     } catch {}

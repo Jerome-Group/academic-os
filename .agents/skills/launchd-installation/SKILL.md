@@ -5,11 +5,15 @@ description: Check LaunchAgent unload, plist replacement and recovery after chan
 
 # LaunchAgent replacement
 
-An accepted bootout can leave the old job registered while it exits. A replacement attempted
-at that point can be rejected, including an immediate recovery attempt.
+An accepted bootout can leave the old job registered while it exits. Observe the
+label before acting on the plist. A vacant label allows replacement or removal.
+An unknown label state, or a registered label with no original plist, requires
+operator recovery before another installation attempt.
 
 Build in owned external storage using [verify](../verify/SKILL.md).
 Run `node --test dist/test/launchd/install-launchd-job.test.js` and the Services workflow.
+Use the occupied, vacant, orphaned and unknown fixtures to check the initial observation.
+A failed replacement of an already-vacant job restores its saved plist without registering it.
 While unload is pending, require the previous plist bytes and no bootstrap. If unload stays
 unconfirmed, require the same bytes and a refusal. A failed plist write leaves the old bytes
 in place and restarts the prior job using the confirmed unload. A failed replacement bootstrap
@@ -36,4 +40,6 @@ vacancy. `RefuseRecovery` leaves an occupied or unconfirmed label alone. `Restar
 bootstrap call, with its result in `ObservePriorBootstrap`. The chart hides terminal stutter.
 The model starts with one installed job and includes one label, one installer and no competing
 writer. First installation, rollback-rename failure, snapshot cleanup and provider health
-require separate checks. The synthetic fixtures pass a launchctl port and exercise no real job.
+require separate checks. The synthetic installer fixtures pass a launchctl port. Run
+`node --test dist/test/launchd/state-refresh-launchd.test.js dist/test/routine/morning-routine-launchd*.test.js`
+for the separate lock ownership, timeout, termination and receipt checks.

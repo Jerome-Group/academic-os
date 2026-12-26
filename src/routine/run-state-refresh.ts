@@ -14,6 +14,11 @@ interface RefreshState {
   exitCode: number;
 }
 
+interface RefreshLock {
+  pid: number;
+  processStartedAt: string;
+}
+
 interface RefreshStatus {
   schemaVersion: 1;
   services: Record<Service, RefreshState>;
@@ -28,6 +33,10 @@ export async function runStateRefreshLaunchdJob(input: {
 }): Promise<number> {
   const directory = join(input.stateRoot, "state-refresh");
   await mkdir(directory, { recursive: true, mode: 0o700 });
+  const current: RefreshLock = {
+    pid: process.pid,
+    processStartedAt: processStart(process.pid),
+  };
   const lockPath = join(directory, "run.lock");
   const lock = await open(lockPath, "wx", 0o600).catch((error: unknown) => {
     if (
@@ -38,21 +47,32 @@ export async function runStateRefreshLaunchdJob(input: {
     throw error;
   });
   if (lock === undefined) {
-    const holder = Number(await readFile(lockPath, "utf8"));
-    if (Number.isSafeInteger(holder) && holder > 0) {
-      try {
-        process.kill(holder, 0);
-        return 75;
-      } catch {
-        // A stopped writer leaves evidence for recovery instead of an automatic lock deletion.
-      }
+    let holder: Partial<RefreshLock> | null;
+    try {
+      holder = JSON.parse(await readFile(lockPath, "utf8"));
+    } catch (error) {
+      throw interruptedLock("owner could not be read", error);
     }
-    throw new Error(
-      "State-refresh lock is interrupted; inspect it before exact-lock removal.",
-    );
+    if (
+      typeof holder?.pid !== "number" ||
+      !Number.isSafeInteger(holder.pid) ||
+      holder.pid <= 0 ||
+      typeof holder.processStartedAt !== "string" ||
+      holder.processStartedAt.length === 0
+    )
+      throw interruptedLock("process identity is missing");
+    let observedStart: string;
+    try {
+      observedStart = processStart(holder.pid);
+    } catch (error) {
+      throw interruptedLock("owner identity could not be confirmed", error);
+    }
+    if (observedStart !== holder.processStartedAt)
+      throw interruptedLock("PID belongs to a different process");
+    return 75;
   }
   try {
-    await lock.writeFile(String(process.pid));
+    await lock.writeFile(`${JSON.stringify(current)}\n`);
     const statusPath = join(directory, "status.json");
     const previous = await readStatus(statusPath);
     const states = {} as Record<Service, RefreshState>;
@@ -112,6 +132,27 @@ export async function runStateRefreshLaunchdJob(input: {
     await lock.close();
     await unlink(lockPath);
   }
+}
+
+function processStart(pid: number): string {
+  const result = spawnSync("/bin/ps", ["-p", String(pid), "-o", "lstart="], {
+    encoding: "utf8",
+    env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
+    timeout: 2_000,
+    killSignal: "SIGKILL",
+  });
+  if (result.error !== undefined) throw result.error;
+  const start = result.stdout?.trim();
+  if (result.status !== 0 || !start)
+    throw new Error("Could not observe the process start time.");
+  return start;
+}
+
+function interruptedLock(reason: string, cause?: unknown): Error {
+  return new Error(
+    `State-refresh lock is interrupted: ${reason}. Inspect it before exact-lock removal.`,
+    { cause },
+  );
 }
 
 async function readStatus(path: string): Promise<RefreshStatus | undefined> {

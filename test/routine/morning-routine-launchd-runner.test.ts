@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const temporaryRoots: string[] = [];
@@ -149,7 +150,7 @@ process.exitCode = install.status === 0 ? script.status ?? 1 : install.status ??
     assert.equal(installation.exitCode, 0, JSON.stringify(installation));
     const preview = JSON.parse(installation.stdout);
     const decoder = spawnSync(
-      process.platform === "darwin" ? "/usr/bin/plutil" : "/usr/bin/python3",
+      process.platform === "darwin" ? "/usr/bin/plutil" : "python3",
       process.platform === "darwin"
         ? ["-convert", "json", "-o", "-", "--", "-"]
         : [
@@ -366,4 +367,101 @@ it("refuses a successful launcher result when private status cannot be saved", a
     1,
   );
   assert.equal(await readFile(evidenceRoot, "utf8"), "synthetic obstruction");
+});
+
+it("times out an owned process group and preserves the prior completion receipt", async () => {
+  const { runMorningRoutineLaunchdJob } = await import(
+    "../../src/routine/morning-routine-launchd-runner.js"
+  );
+  const { sha256 } = await import("../../src/checksum.js");
+  const fixture = await runnerFixture(0);
+  const input = {
+    nodePath: process.execPath,
+    cliPath: fixture.cliPath,
+    configPath: fixture.configPath,
+    evidenceRoot: join(fixture.root, "evidence"),
+    notificationPath: fixture.notificationPath,
+  };
+  const path = join(input.evidenceRoot, `${sha256(input.configPath)}.json`);
+  assert.equal(await runMorningRoutineLaunchdJob(input), 0);
+  const previous = JSON.parse(await readFile(path, "utf8"));
+
+  const started = join(fixture.root, "grandchild-started");
+  const survived = join(fixture.root, "grandchild-survived");
+  const grandchild = join(fixture.root, "grandchild.mjs");
+  await writeFile(
+    grandchild,
+    `import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(started)}, "");
+setTimeout(() => writeFileSync(${JSON.stringify(survived)}, ""), 1200);
+`,
+  );
+  await writeFile(
+    fixture.cliPath,
+    `import { spawnSync } from "node:child_process";
+spawnSync(process.execPath, [${JSON.stringify(grandchild)}], { stdio: "ignore" });
+`,
+  );
+  assert.equal(
+    await runMorningRoutineLaunchdJob({ ...input, timeoutMs: 500 }),
+    124,
+  );
+  await access(started);
+  const receipt = JSON.parse(await readFile(path, "utf8"));
+  assert.equal(receipt.exitCode, 124);
+  assert.equal(receipt.status, "timed-out");
+  assert.equal(receipt.lastCompletedAt, previous.lastCompletedAt);
+  await delay(1200);
+  await assert.rejects(access(survived), { code: "ENOENT" });
+});
+
+it("stops the owned child when launchd terminates the launcher", async () => {
+  const { sha256 } = await import("../../src/checksum.js");
+  const fixture = await runnerFixture(0);
+  await writeFile(
+    fixture.cliPath,
+    `import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(fixture.argumentsPath)}, String(process.pid));
+setTimeout(() => {}, 5000);
+`,
+  );
+  const runner = spawn(
+    process.execPath,
+    [runnerPath, fixture.cliPath, fixture.configPath, fixture.notificationPath],
+    { stdio: "ignore" },
+  );
+  const finished = new Promise<number | null>((resolve, reject) => {
+    runner.once("error", reject);
+    runner.once("exit", resolve);
+  });
+  const deadline = Date.now() + 5000;
+  let childPid: number | undefined;
+  try {
+    while (Date.now() < deadline) {
+      try {
+        childPid = Number(await readFile(fixture.argumentsPath, "utf8"));
+        if (Number.isSafeInteger(childPid) && childPid > 0) break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      await delay(25);
+    }
+    assert.ok(childPid);
+    assert.equal(runner.kill("SIGTERM"), true);
+    assert.equal(await finished, 143);
+    assert.throws(() => process.kill(childPid as number, 0), { code: "ESRCH" });
+    const path = join(
+      fixture.root,
+      "morning-launcher",
+      `${sha256(fixture.configPath)}.json`,
+    );
+    const receipt = JSON.parse(await readFile(path, "utf8"));
+    assert.equal(receipt.status, "failed");
+    assert.equal(receipt.failure, "SIGTERM");
+  } finally {
+    if (runner.exitCode === null && runner.signalCode === null) {
+      runner.kill("SIGTERM");
+      await finished;
+    }
+  }
 });

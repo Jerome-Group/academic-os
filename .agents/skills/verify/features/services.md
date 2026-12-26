@@ -24,6 +24,10 @@ Record the transport exercised. Use the default transport on a normal host.
 
 Inspect the state-refresh job and its per-reader status. It must select only
 active Calendar and Tasks work. Calendar failure must still allow Tasks to run.
+For lock recovery, require the exact live owner to keep the job idle and retain
+evidence for a recycled PID or legacy lock. After building, run
+`node --test dist/test/routine/morning-routine-launchd-runner.test.js` to verify
+timeout reporting, retention of the last successful timestamp and process cleanup.
 
 Verify provisioning usage matches the parser and advertises the exact target and the
 paired recovery flags under `--apply`. Check provider and local readback. Failed recovery

@@ -2,9 +2,8 @@ import { spawnSync } from "node:child_process";
 import { mkdir, open, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-import { loadLocalConfig, resolveStateRoot } from "../config/index.js";
 import { sha256 } from "../checksum.js";
+import { loadLocalConfig, resolveStateRoot } from "../config/index.js";
 import { runStateRefreshLaunchdJob } from "./run-state-refresh.js";
 
 async function runFromCommandLine(): Promise<void> {
@@ -34,7 +33,9 @@ async function runFromCommandLine(): Promise<void> {
         notificationPath,
         false,
       );
-  } catch {
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`State refresh runner failed: ${detail}\n`);
     if (stateRoot !== undefined)
       await notifyRunnerTransition(
         stateRoot,

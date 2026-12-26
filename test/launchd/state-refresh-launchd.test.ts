@@ -69,9 +69,12 @@ appendFileSync(${JSON.stringify(notices)}, JSON.stringify(process.argv.slice(2))
 }
 
 async function lines(path: string): Promise<string[]> {
-  return await readFile(path, "utf8")
-    .then((s) => s.trim().split("\n"))
-    .catch(() => []);
+  try {
+    return (await readFile(path, "utf8")).trim().split("\n");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
 }
 
 describe("periodic private state refresh", () => {
@@ -97,8 +100,54 @@ describe("periodic private state refresh", () => {
         "utf8",
       ),
     );
-    assert.equal(status.services.tasks.exitCode, 0);
-    assert.ok(status.services.tasks.lastSuccess);
+    for (const service of ["calendar", "tasks"]) {
+      assert.equal(status.services[service].exitCode, 0);
+      assert.ok(
+        Number.isFinite(Date.parse(status.services[service].lastAttempt)),
+      );
+      assert.equal(
+        status.services[service].lastSuccess,
+        status.services[service].lastAttempt,
+      );
+    }
+  });
+
+  it("distinguishes a verified live lock from a recycled PID or unverifiable lock", async () => {
+    const input = await fixture();
+    const directory = join(input.stateRoot, "state-refresh");
+    await mkdir(directory);
+    const lockPath = join(directory, "run.lock");
+    const owner = spawnSync(
+      "/bin/ps",
+      ["-p", String(process.pid), "-o", "lstart="],
+      {
+        encoding: "utf8",
+        env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
+      },
+    );
+    assert.equal(owner.status, 0, owner.stderr);
+    const lock = { pid: process.pid, processStartedAt: owner.stdout.trim() };
+    const live = JSON.stringify(lock);
+    await writeFile(lockPath, live);
+
+    assert.equal(await runStateRefreshLaunchdJob(input), 75);
+    assert.equal(await readFile(lockPath, "utf8"), live);
+
+    for (const [contents, reason] of [
+      [
+        JSON.stringify({ ...lock, processStartedAt: "older process" }),
+        /different process/u,
+      ],
+      [String(process.pid), /process identity is missing/u],
+      ["", /owner could not be read/u],
+    ] as const) {
+      await writeFile(lockPath, contents);
+      await assert.rejects(runStateRefreshLaunchdJob(input), reason);
+      assert.equal(await readFile(lockPath, "utf8"), contents);
+    }
+
+    assert.deepEqual(await lines(input.calls), []);
+    assert.deepEqual(await lines(input.notices), []);
   });
 
   it("isolates failures and notifies only failure/recovery transitions", async () => {
@@ -148,6 +197,33 @@ describe("periodic private state refresh", () => {
     );
     assert.equal(result.status, 0, result.stderr);
     assert.equal((await lines(input.calls)).length, 2);
+  });
+
+  it("reports interrupted lock evidence through the actual runner without executing pulls", async () => {
+    const input = await fixture();
+    const directory = join(input.stateRoot, "state-refresh");
+    await mkdir(directory);
+    const lockPath = join(directory, "run.lock");
+    await writeFile(lockPath, String(process.pid));
+    const runner = fileURLToPath(
+      new URL(
+        "../../src/routine/state-refresh-launchd-runner.js",
+        import.meta.url,
+      ),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [runner, input.cliPath, input.configPath, input.notificationPath],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /lock is interrupted: process identity is missing/u,
+    );
+    assert.equal(await readFile(lockPath, "utf8"), String(process.pid));
+    assert.deepEqual(await lines(input.calls), []);
+    assert.equal((await lines(input.notices)).length, 1);
   });
 
   it("renders a 30-minute interval and rejects invalid interval values", () => {

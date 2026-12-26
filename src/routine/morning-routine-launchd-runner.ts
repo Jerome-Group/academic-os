@@ -1,10 +1,82 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-import { sha256 } from "../checksum.js";
 import { replacePrivateCalendarJson } from "../calendar/private-calendar-json.js";
+import { sha256 } from "../checksum.js";
+
+const MORNING_TIMEOUT_MS = 60 * 60 * 1000;
+const TERMINATION_WAIT_MS = 5_000;
+
+type MorningResult = {
+  exitCode: number;
+  status: "completed" | "failed" | "timed-out";
+  failure?: string;
+};
+
+async function runMorningChild(
+  nodePath: string,
+  arguments_: string[],
+  environment: NodeJS.ProcessEnv,
+  timeoutMs: number,
+): Promise<MorningResult> {
+  return await new Promise((resolve) => {
+    const child = spawn(nodePath, arguments_, {
+      detached: true,
+      env: environment,
+      stdio: "ignore",
+    });
+    let interruption: MorningResult | undefined;
+    let terminationTimer: NodeJS.Timeout | undefined;
+    const finish = (result: MorningResult) => {
+      clearTimeout(timer);
+      clearTimeout(terminationTimer);
+      process.off("SIGTERM", onTerminate);
+      resolve(result);
+    };
+    child.once("error", (error: NodeJS.ErrnoException) =>
+      finish({
+        exitCode: 1,
+        status: "failed",
+        failure: error.code ?? "spawn-error",
+      }),
+    );
+    child.once("exit", (status, signal) =>
+      finish(
+        interruption ?? {
+          exitCode: status ?? 1,
+          status: status === 0 ? "completed" : "failed",
+          ...(signal === null ? {} : { failure: signal }),
+        },
+      ),
+    );
+    const stop = (result: MorningResult) => {
+      if (interruption !== undefined) return;
+      interruption = result;
+      try {
+        // The group is created by detached spawn and contains only this run and its descendants.
+        if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") {
+          child.unref();
+          finish({ ...result, failure: "group-termination-failed" });
+          return;
+        }
+      }
+      terminationTimer = setTimeout(() => {
+        child.unref();
+        finish({ ...result, failure: "leader-exit-unconfirmed" });
+      }, TERMINATION_WAIT_MS);
+    };
+    const onTerminate = () =>
+      stop({ exitCode: 143, status: "failed", failure: "SIGTERM" });
+    const timer = setTimeout(
+      () => stop({ exitCode: 124, status: "timed-out" }),
+      timeoutMs,
+    );
+    process.on("SIGTERM", onTerminate);
+  });
+}
 
 // Launcher receipts cover failures before the routine can save its own detailed private report.
 export async function runMorningRoutineLaunchdJob(input: {
@@ -13,6 +85,7 @@ export async function runMorningRoutineLaunchdJob(input: {
   configPath: string;
   evidenceRoot: string;
   notificationPath?: string;
+  timeoutMs?: number;
 }): Promise<number> {
   const morningEnvironment: NodeJS.ProcessEnv = {
     ...process.env,
@@ -20,13 +93,13 @@ export async function runMorningRoutineLaunchdJob(input: {
       .filter(Boolean)
       .join(delimiter),
   };
-  const morning = spawnSync(
+  const morning = await runMorningChild(
     input.nodePath,
     [input.cliPath, "routine", "morning", "--config", input.configPath],
-    { env: morningEnvironment, stdio: "ignore" },
+    morningEnvironment,
+    input.timeoutMs ?? MORNING_TIMEOUT_MS,
   );
-  const exitCode =
-    morning.error === undefined && morning.status !== null ? morning.status : 1;
+  const { exitCode } = morning;
   const directory = input.evidenceRoot;
   const statusPath = join(directory, `${sha256(input.configPath)}.json`);
   const notify = (message: string) =>
@@ -64,12 +137,13 @@ export async function runMorningRoutineLaunchdJob(input: {
       schemaVersion: 1,
       lastAttempt: now,
       lastCompletedAt: exitCode === 0 ? now : (before?.lastCompletedAt ?? null),
-      exitCode,
-      status: exitCode === 0 ? "completed" : "failed",
+      ...morning,
     });
     if (exitCode !== 0 && (before === undefined || before.exitCode === 0))
       notify(
-        "Morning routine launcher failed; inspect its private receipt and configuration.",
+        morning.status === "timed-out"
+          ? "Morning routine exceeded its runtime limit; inspect its private receipt."
+          : "Morning routine launcher failed; inspect its private receipt and configuration.",
       );
     if (exitCode === 0 && before !== undefined && before.exitCode !== 0)
       notify(

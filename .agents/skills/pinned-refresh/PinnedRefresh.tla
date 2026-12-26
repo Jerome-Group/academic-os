@@ -17,7 +17,8 @@ Preview ==
   /\ UNCHANGED <<changed, backedUp, paths, retained>>
 
 SourceChanges ==
-  /\ phase \in {"Previewed", "BackedUp", "Staged", "Ready"}
+  /\ phase \in {"Previewed", "BackedUp", "Staged", "Ready", "Exchanged",
+              "Verified", "Retained", "Rewritten", "CleanupWarning", "Held"}
   /\ ~changed
   /\ changed' = TRUE
   /\ UNCHANGED <<phase, backedUp, paths, retained>>
@@ -51,9 +52,23 @@ Exchange ==
 VerifyExchange ==
   /\ phase = "Exchanged"
   /\ ~changed
+  /\ phase' = "Verified"
+  /\ UNCHANGED <<changed, backedUp, paths, retained>>
+
+MoveOriginal ==
+  /\ phase = "Verified"
+  /\ phase' = "Retained"
+  /\ UNCHANGED <<changed, backedUp, paths, retained>>
+
+FinishCleanup ==
+  /\ phase = "Retained"
   /\ phase' = "Rewritten"
-  /\ retained' = FALSE
-  /\ UNCHANGED <<changed, backedUp, paths>>
+  /\ UNCHANGED <<changed, backedUp, paths, retained>>
+
+WarnCleanup ==
+  /\ phase = "Retained"
+  /\ phase' = "CleanupWarning"
+  /\ UNCHANGED <<changed, backedUp, paths, retained>>
 
 HoldConflict ==
   /\ phase = "Exchanged"
@@ -62,7 +77,7 @@ HoldConflict ==
   /\ UNCHANGED <<changed, backedUp, paths, retained>>
 
 Interrupt ==
-  /\ phase \in {"Staged", "Ready", "Exchanged"}
+  /\ phase \in {"Staged", "Ready", "Exchanged", "Verified", "Retained"}
   /\ phase' = "Held"
   /\ UNCHANGED <<changed, backedUp, paths, retained>>
 
@@ -72,13 +87,16 @@ Refuse ==
   /\ phase' = "Refused"
   /\ UNCHANGED <<changed, backedUp, paths, retained>>
 
-Done == phase \in {"Rewritten", "Refused", "Held"} /\ UNCHANGED vars
+Done == phase \in {"Rewritten", "CleanupWarning", "Refused", "Held"} /\ UNCHANGED vars
 Next ==
   Preview \/ SourceChanges \/ VerifyAndBackup \/ Stage \/ CheckSource \/ Exchange
-  \/ VerifyExchange \/ HoldConflict \/ Interrupt \/ Refuse \/ Done
+  \/ VerifyExchange \/ MoveOriginal \/ FinishCleanup \/ WarnCleanup
+  \/ HoldConflict \/ Interrupt \/ Refuse \/ Done
 
 SelectedScopeOnly == paths \subseteq {"Selected"}
 BackupBeforeReplacement == paths = {} \/ backedUp
-ChangedSourcePreserved == (changed /\ paths # {}) => (retained /\ phase # "Rewritten")
+ChangedSourcePreserved ==
+  ((changed /\ paths # {}) => retained) /\
+  (phase \in {"Retained", "Rewritten", "CleanupWarning"} => retained)
 
 =============================================================================

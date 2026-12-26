@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, open, realpath, unlink } from "node:fs/promises";
+import {
+  type FileHandle,
+  lstat,
+  open,
+  realpath,
+  unlink,
+} from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { sha256, sha256Bytes } from "../checksum.js";
@@ -11,10 +17,21 @@ import {
 } from "../native-rename.js";
 import { optionalLstat } from "./seed-file.js";
 
-export function mountedPublicationPaths(path: string) {
+export interface MountedRecoveryDirectory {
+  path: string;
+  directory: FileHandle;
+  root: FileIdentity;
+}
+
+export function mountedPublicationPaths(path: string, recoveryPath?: string) {
+  const id = randomUUID();
   return {
     marker: markerPath(path),
-    capture: join(dirname(path), `.pinned-stage-${randomUUID()}.tmp`),
+    capture: join(dirname(path), `.pinned-stage-${id}.tmp`),
+    retained:
+      recoveryPath === undefined
+        ? undefined
+        : join(recoveryPath, `${id}.original`),
   };
 }
 
@@ -37,7 +54,8 @@ function held(marker: string) {
 }
 
 export type MountedPublicationResult =
-  { kind: "published" } | { kind: "refused" | "unconfirmed"; evidence: string };
+  | { kind: "published"; cleanupWarning?: string }
+  | { kind: "refused" | "unconfirmed"; evidence: string };
 
 export async function publishMountedFile(input: {
   binary: string;
@@ -45,9 +63,11 @@ export async function publishMountedFile(input: {
   contents: string;
   expectedSha256: string | null;
   paths: ReturnType<typeof mountedPublicationPaths>;
+  recovery?: MountedRecoveryDirectory;
   readContents(): Promise<string | undefined>;
 }): Promise<MountedPublicationResult> {
-  const { capture, marker } = input.paths;
+  const { capture, marker, retained } = input.paths;
+  const { recovery } = input;
   const intended = sha256(input.contents);
   const checkExpected = async (staged: boolean) => {
     const fresh = await input.readContents();
@@ -63,7 +83,7 @@ export async function publishMountedFile(input: {
   };
   const parent = dirname(input.path);
   let mayHavePublished = false;
-  let verified = false;
+  let markerRemoved = false;
   try {
     await assertNoMountedPublication(input.path);
     await checkExpected(false);
@@ -75,6 +95,17 @@ export async function publishMountedFile(input: {
     try {
       const root = identity(await directory.stat({ bigint: true }));
       await assertSameParent(parent, resolvedParent, root);
+      if (input.expectedSha256 !== null) {
+        if (
+          retained === undefined ||
+          recovery === undefined ||
+          root.dev !== recovery.root.dev
+        )
+          throw new Error(
+            "Replacement requires private recovery on the destination filesystem.",
+          );
+        await assertSameParent(recovery.path, recovery.path, recovery.root);
+      }
       const claim = await open(marker, "wx", 0o600).catch((error: unknown) => {
         if (hasCode(error, "EEXIST")) throw held(marker);
         throw error;
@@ -145,12 +176,38 @@ export async function publishMountedFile(input: {
           !(await matchesFile(capture, original, input.expectedSha256))
         )
           throw new Error("the displaced copy changed during publication.");
-        if (original !== null) await unlink(capture);
-        stage = undefined;
+        if (
+          original !== null &&
+          retained !== undefined &&
+          recovery !== undefined
+        ) {
+          await assertSameParent(recovery.path, recovery.path, recovery.root);
+          const retention = await runNativeRename({
+            binary: input.binary,
+            rootFd: directory.fd,
+            root,
+            destination: { fd: recovery.directory.fd, root: recovery.root },
+            operation: "exclusive",
+            source: basename(capture),
+            target: basename(retained),
+            sourceIdentity: original,
+            targetIdentity: null,
+          });
+          if (retention.kind !== "moved")
+            throw new Error(
+              retention.kind === "unknown"
+                ? retention.evidence
+                : `Native recovery retention ${retention.kind} during ${retention.phase} (errno ${retention.errno}).`,
+            );
+          await assertSameParent(recovery.path, recovery.path, recovery.root);
+          if (!(await sameFile(retained, original)))
+            throw new Error(
+              "the privately retained original inode did not verify.",
+            );
+        }
         await directory.sync();
-        verified = true;
       } finally {
-        if (!mayHavePublished || verified) {
+        if (!mayHavePublished) {
           await assertSameParent(parent, resolvedParent, root);
           if (stage !== undefined && (await sameFile(capture, stage)))
             await unlink(capture);
@@ -162,6 +219,15 @@ export async function publishMountedFile(input: {
           await directory.sync();
         }
       }
+      await assertSameParent(parent, resolvedParent, root);
+      if (
+        markerIdentity === undefined ||
+        !(await sameFile(marker, markerIdentity))
+      )
+        throw new Error("the recovery marker changed before cleanup.");
+      await unlink(marker);
+      markerRemoved = true;
+      await directory.sync();
     } finally {
       await directory.close();
     }
@@ -169,6 +235,12 @@ export async function publishMountedFile(input: {
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     if (!mayHavePublished) return { kind: "refused", evidence: reason };
+    if (markerRemoved) {
+      return {
+        kind: "published",
+        cleanupWarning: `Publication verified and recovery marker removed. Final cleanup could not be confirmed: ${reason} Before retrying, read back ${input.path}, check whether ${marker} reappeared${retained === undefined ? "" : `, and preserve the retained original at ${retained}`}. Use the private journal.`,
+      };
+    }
     const readback = await input.readContents().then(
       (contents) =>
         contents === undefined
@@ -180,7 +252,7 @@ export async function publishMountedFile(input: {
     );
     return {
       kind: "unconfirmed",
-      evidence: `${reason} Readback shows ${readback}. Preserve ${input.path} and inspect ${capture} and ${marker} with the journal before retrying.`,
+      evidence: `${reason} Readback shows ${readback}. Preserve ${input.path} and inspect ${marker}, ${capture}${retained === undefined ? "" : `, and the private retention path ${retained}`} with the journal before retrying.`,
     };
   }
 }

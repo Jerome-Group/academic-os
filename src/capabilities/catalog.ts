@@ -269,7 +269,10 @@ export const cliCapabilities: Capability[] = [
   {
     ...cli(
       "pinned refresh",
-      ["private backups/journal", "mounted pinned content with --apply"],
+      [
+        "private backups/journal and original inodes",
+        "mounted pinned content with --apply",
+      ],
       [
         "complete selected cohort coverage before Module apply",
         "active Research project before Research shared-control apply",
@@ -278,13 +281,15 @@ export const cliCapabilities: Capability[] = [
       ["test/cli/pinned-refresh-cli.test.ts"],
     ),
     usage: [
-      "academic-os pinned refresh --config <private-config> [--semester <id>] [--document <pinned-path>] [--apply] --json",
-      "academic-os pinned refresh --config <private-config> --research-project <key> [--apply] --json",
+      "academic-os pinned refresh --config <private-config> [--semester <id>] [--document <pinned-path>] [--apply [--recovery-root <private-path>]] --json",
+      "academic-os pinned refresh --config <private-config> --research-project <key> [--apply [--recovery-root <private-path>]] --json",
     ],
     options: {
       "--semester":
         "Select a configured Module cohort. Defaults to the active cohort.",
       "--document": "Select one exact pinned Module path, such as AGENTS.md.",
+      "--recovery-root":
+        "Retain displaced files in an owned private directory outside Drive on the same filesystem. Defaults to the state root.",
       "--apply":
         "Retain original bytes and apply the selected pinned replacements.",
     },

@@ -96,19 +96,18 @@ export function planResearchSharedControlRefresh(input: {
 }
 
 export async function executeResearchSharedControlRefresh(input: {
-  plan: ResearchSharedControlRefreshPlan;
+  readPlan(): Promise<ResearchSharedControlRefreshPlan>;
   target: ResolvedConfiguredResearchProjectRoots;
   mode: "preview" | "apply";
+  recoveryRoot?: string;
 }): Promise<ResearchSharedControlRefreshReport> {
   if (input.mode === "apply")
     requireActiveResearchProject(input.target.project);
-  const summary = {
+  const context = {
     schemaVersion: 1,
     command: "pinned refresh",
     target: { kind: "research-project", key: input.target.project.key },
     mode: input.mode,
-    counts: input.plan.counts,
-    rewrites: input.plan.rewrites.map(publicRewrite),
     unresolved: [] as [],
   } as const;
   try {
@@ -116,16 +115,24 @@ export async function executeResearchSharedControlRefresh(input: {
       await assertNoMountedPublication(join(input.target.projectRoot, path));
   } catch (error) {
     return {
-      ...summary,
+      ...context,
       outcome: "refused",
+      counts: { current: 0, stale: 0, missing: 0 },
+      rewrites: [],
       rewritten: 0,
       refusals: [error instanceof Error ? error.message : String(error)],
     };
   }
-  if (input.mode === "preview" || input.plan.rewrites.length === 0) {
+  const plan = await input.readPlan();
+  const summary = {
+    ...context,
+    counts: plan.counts,
+    rewrites: plan.rewrites.map(publicRewrite),
+  };
+  if (input.mode === "preview" || plan.rewrites.length === 0) {
     return {
       ...summary,
-      outcome: input.plan.outcome,
+      outcome: plan.outcome,
       rewritten: 0,
       refusals: [],
     };
@@ -133,7 +140,7 @@ export async function executeResearchSharedControlRefresh(input: {
 
   const proven: ProvenPinnedRewrite[] = [];
   const refusals: string[] = [];
-  for (const rewrite of input.plan.rewrites) {
+  for (const rewrite of plan.rewrites) {
     const result = await proveResearchTarget(rewrite, input.target);
     if ("target" in result)
       proven.push({
@@ -147,14 +154,18 @@ export async function executeResearchSharedControlRefresh(input: {
     return { ...summary, outcome: "refused", rewritten: 0, refusals };
   }
 
-  const result = await publishPinnedRewrites(input.target.stateRoot, proven);
+  const result = await publishPinnedRewrites(
+    input.target.stateRoot,
+    proven,
+    input.recoveryRoot,
+  );
   return {
     ...summary,
     ...result,
     ...(result.outcome === "current"
       ? {
           counts: {
-            current: input.plan.counts.current + input.plan.rewrites.length,
+            current: plan.counts.current + plan.rewrites.length,
             stale: 0,
             missing: 0,
           },

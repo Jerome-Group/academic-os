@@ -69,12 +69,12 @@ async function readableModule(
     const resolved = await resolveTarget(target);
     let controls: ObservedModuleCopies["controls"];
     if (document === undefined) {
-      await ensureMaterialized(resolved.moduleRoot);
-      const observed = await readModuleControls(resolved.moduleRoot);
       for (const name of pinnedDocumentNames)
         await assertNoMountedPublication(
           join(resolved.moduleRoot, pinnedDocumentPaths[name]),
         );
+      await ensureMaterialized(resolved.moduleRoot);
+      const observed = await readModuleControls(resolved.moduleRoot);
       controls = Object.fromEntries(
         pinnedDocumentNames
           .map((name) => [name, observed[name]])

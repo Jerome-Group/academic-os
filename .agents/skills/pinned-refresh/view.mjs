@@ -14,6 +14,9 @@ export function state({ phase, changed, paths }) {
     return changed ? "Late edit before exchange" : "Source check passed";
   if (phase === "Exchanged")
     return changed ? "Competing bytes captured" : "Original bytes captured";
+  if (phase === "Verified") return "Published copy and capture verified";
+  if (phase === "Retained") return "Original inode retained privately";
+  if (phase === "CleanupWarning") return "Marker removed with cleanup warning";
   if (phase === "Held")
     return paths.length
       ? "Published with recovery hold"
@@ -29,7 +32,10 @@ const labels = {
   Stage: "record intent and stage verified bytes",
   CheckSource: "check original bytes again",
   Exchange: "exchange and retain the displaced copy",
-  VerifyExchange: "verify publication and clear the hold",
+  VerifyExchange: "verify the replacement and displaced bytes",
+  MoveOriginal: "move original inode without replacing anything",
+  FinishCleanup: "remove and sync the recovery marker",
+  WarnCleanup: "marker removed and final directory sync failed",
   HoldConflict: "hold for recovery",
   Interrupt: "interrupt publication",
   Refuse: "refuse a stale source",
@@ -37,7 +43,7 @@ const labels = {
 };
 
 export function step(action, from, to) {
-  if (from.phase === "Exchanged" && to.phase === "Held")
+  if (action === "Interrupt" && to.phase === "Held" && from.paths.length > 0)
     return labels.HoldConflict;
   return labels[action];
 }

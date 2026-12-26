@@ -24,9 +24,10 @@ type PinnedDocumentJournalBody =
       backup?: string;
       capture: string;
       recoveryMarker: string;
+      retained?: string;
     }
   | { type: "backup"; from: string; backup: string }
-  | { type: "result"; outcome: "rewritten" }
+  | { type: "result"; outcome: "rewritten"; cleanupWarning?: string }
   | { type: "refused" | "unconfirmed"; evidence: string };
 
 export type PinnedDocumentJournalEntry = PinnedDocumentJournalSubject &

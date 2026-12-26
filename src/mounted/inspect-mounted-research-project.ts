@@ -7,8 +7,8 @@ import { ensureMaterialized } from "./ensure-materialized.js";
 import { inventoryDirectory } from "./inventory-mounted-module.js";
 import { readResearchProjectControls } from "./read-research-project-controls.js";
 import {
-  resolveConfiguredResearchProjectRoots,
   type ResolvedConfiguredResearchProjectRoots,
+  resolveConfiguredResearchProjectRoots,
 } from "./resolve-configured-research-project-roots.js";
 
 export interface MountedResearchProjectAuditInput {
@@ -24,6 +24,12 @@ export async function inspectMountedResearchProject(
   const target = await resolveConfiguredResearchProjectRoots(config, key, {
     requireProject: true,
   });
+  return inspectResolvedMountedResearchProject(target);
+}
+
+export async function inspectResolvedMountedResearchProject(
+  target: ResolvedConfiguredResearchProjectRoots,
+): Promise<MountedResearchProjectAuditInput> {
   await ensureMaterialized(target.projectRoot);
   const inventory: ResearchProjectInventory = {
     projectKey: target.project.key,

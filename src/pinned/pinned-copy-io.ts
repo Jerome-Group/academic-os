@@ -7,6 +7,7 @@ import { isContainedBy } from "../mounted/is-contained-by.js";
 import { readBytesNoFollow } from "../mounted/read-safe-file.js";
 import {
   assertNoMountedPublication,
+  type MountedRecoveryDirectory,
   type mountedPublicationPaths,
   publishMountedFile,
 } from "../mounted/replace-mounted-file.js";
@@ -123,10 +124,12 @@ export async function writePinnedCopy(
   target: ProvenPinnedCopyTarget,
   binary: string,
   paths: ReturnType<typeof mountedPublicationPaths>,
+  recovery?: MountedRecoveryDirectory,
 ) {
   return await publishMountedFile({
     binary,
     paths,
+    ...(recovery === undefined ? {} : { recovery }),
     path: target.path,
     contents: rewrite.expected,
     expectedSha256: rewrite.observedSha256,

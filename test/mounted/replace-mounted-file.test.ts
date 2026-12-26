@@ -1,5 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  type FileHandle,
+  lstat,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
@@ -10,9 +20,10 @@ import {
   mountedPublicationPaths,
   publishMountedFile,
 } from "../../src/mounted/replace-mounted-file.js";
-import { compileNativeRename } from "../../src/native-rename.js";
+import { compileNativeRename, identity } from "../../src/native-rename.js";
 
 const temporaryRoots: string[] = [];
+const openedDirectories: FileHandle[] = [];
 let runtime: string;
 let binary: string;
 
@@ -27,6 +38,9 @@ after(async () => {
 
 afterEach(async () => {
   await Promise.all(
+    openedDirectories.splice(0).map((directory) => directory.close()),
+  );
+  await Promise.all(
     temporaryRoots.splice(0).map((root) => rm(root, { recursive: true })),
   );
 });
@@ -36,12 +50,25 @@ async function publication(original: string | null) {
   temporaryRoots.push(root);
   const path = join(root, "AGENTS.md");
   if (original !== null) await writeFile(path, original);
-  const paths = mountedPublicationPaths(path);
+  const recoveryPath = await realpath(
+    await mkdtemp(join(tmpdir(), "academic-os-mounted-recovery-")),
+  );
+  temporaryRoots.push(recoveryPath);
+  const directory = await open(recoveryPath, "r");
+  openedDirectories.push(directory);
+  const recovery = {
+    path: recoveryPath,
+    directory,
+    root: identity(await directory.stat({ bigint: true })),
+  };
+  const paths = mountedPublicationPaths(path, recoveryPath);
+  assert.ok(paths.retained);
   return {
     root,
     binary,
     path,
-    paths,
+    paths: { ...paths, retained: paths.retained },
+    recovery,
     contents: "after\n",
     expectedSha256: original === null ? null : sha256(original),
     readContents: () => readFile(path, "utf8").catch(() => undefined),
@@ -49,11 +76,43 @@ async function publication(original: string | null) {
 }
 
 describe("publishMountedFile", () => {
-  it("replaces the expected bytes and clears recovery files", async () => {
+  it("retains edits through the displaced inode after publication and cleanup", async () => {
     const input = await publication("before\n");
-    assert.deepEqual(await publishMountedFile(input), { kind: "published" });
+    const editor = await open(input.path, "r+");
+    try {
+      const original = identity(await editor.stat({ bigint: true }));
+      assert.deepEqual(await publishMountedFile(input), { kind: "published" });
+      assert.equal(await readFile(input.paths.retained, "utf8"), "before\n");
+      assert.deepEqual(
+        identity(await lstat(input.paths.retained, { bigint: true })),
+        original,
+      );
+      await editor.write("late edit\n", 0);
+      await editor.sync();
+    } finally {
+      await editor.close();
+    }
+    assert.equal(await readFile(input.paths.retained, "utf8"), "late edit\n");
     assert.equal(await readFile(input.path, "utf8"), "after\n");
     assert.deepEqual(await readdir(input.root), ["AGENTS.md"]);
+  });
+
+  it("holds the displaced inode when the private retention name is taken", async () => {
+    const input = await publication("before\n");
+    await writeFile(input.paths.retained, "private preexisting bytes");
+    const result = await publishMountedFile(input);
+    assert.equal(result.kind, "unconfirmed");
+    assert.match(result.evidence, /retention refused during syscall/u);
+    assert.equal(
+      await readFile(input.paths.retained, "utf8"),
+      "private preexisting bytes",
+    );
+    assert.equal(await readFile(input.paths.capture, "utf8"), "before\n");
+    assert.equal(await readFile(input.path, "utf8"), "after\n");
+    await assert.rejects(
+      assertNoMountedPublication(input.path),
+      /active or interrupted/u,
+    );
   });
 
   it("refuses a copy changed before staging", async () => {

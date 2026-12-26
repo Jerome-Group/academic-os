@@ -17,6 +17,7 @@ export async function executePinnedDocumentRefresh(input: {
   plan: PinnedRefreshPlan;
   cohort: CohortPinnedCopies;
   mode: "preview" | "apply";
+  recoveryRoot?: string;
 }): Promise<PinnedRefreshReport> {
   const summary = {
     schemaVersion: 1,
@@ -68,7 +69,11 @@ export async function executePinnedDocumentRefresh(input: {
     return { ...summary, outcome: "refused", rewritten: 0, refusals };
   }
 
-  const result = await publishPinnedRewrites(input.cohort.stateRoot, proven);
+  const result = await publishPinnedRewrites(
+    input.cohort.stateRoot,
+    proven,
+    input.recoveryRoot,
+  );
   return {
     ...summary,
     ...result,

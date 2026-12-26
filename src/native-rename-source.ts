@@ -37,16 +37,24 @@ static int ordinary(const struct stat *s) {
 }
 int main(int argc, char **argv) {
   const char *op = argc > 1 && !strcmp(argv[1], "exchange") ? "exchange" : "exclusive";
-  uintmax_t rd, ri, sd, si, td, ti;
-  if (argc != 10 || (strcmp(argv[1], "exclusive") && strcmp(argv[1], "exchange")) ||
+  uintmax_t rd, ri, sd, si, td, ti, dd, di;
+  int destination = argc == 12 ? 4 : 3;
+  if ((argc != 10 && argc != 12) || (strcmp(argv[1], "exclusive") && strcmp(argv[1], "exchange")) ||
       !name_ok(argv[2]) || !name_ok(argv[3]) || !strcmp(argv[2], argv[3]) ||
       !number(argv[4], &rd) || !number(argv[5], &ri) ||
       !number(argv[6], &sd) || !number(argv[7], &si) ||
-      !number(argv[8], &td) || !number(argv[9], &ti))
+      !number(argv[8], &td) || !number(argv[9], &ti) ||
+      (destination == 4 && (strcmp(op, "exclusive") ||
+        !number(argv[10], &dd) || !number(argv[11], &di))))
     return receipt(op, "refused", "arguments", EINVAL);
-  struct stat root, source, target;
+  struct stat root, source, target, destination_root;
   if (fstat(3, &root) || !S_ISDIR(root.st_mode) ||
       (uintmax_t)root.st_dev != rd || (uintmax_t)root.st_ino != ri)
+    return receipt(op, "refused", "root", errno);
+  if (destination == 4 &&
+      (fstat(destination, &destination_root) || !S_ISDIR(destination_root.st_mode) ||
+       (uintmax_t)destination_root.st_dev != dd || (uintmax_t)destination_root.st_ino != di ||
+       destination_root.st_dev != root.st_dev))
     return receipt(op, "refused", "root", errno);
   if (fstatat(3, argv[2], &source, AT_SYMLINK_NOFOLLOW) || !ordinary(&source) ||
       (uintmax_t)source.st_dev != sd || (uintmax_t)source.st_ino != si)
@@ -59,15 +67,16 @@ int main(int argc, char **argv) {
 #ifdef __APPLE__
   unsigned int flags = (!strcmp(op, "exchange") ? RENAME_SWAP : RENAME_EXCL) |
     RENAME_NOFOLLOW_ANY | RENAME_RESOLVE_BENEATH;
-  result = renameatx_np(3, argv[2], 3, argv[3], flags);
+  result = renameatx_np(3, argv[2], destination, argv[3], flags);
 #elif defined(__linux__) && defined(SYS_renameat2)
   unsigned int flags = !strcmp(op, "exchange") ? RENAME_EXCHANGE : RENAME_NOREPLACE;
-  result = (int)syscall(SYS_renameat2, 3, argv[2], 3, argv[3], flags);
+  result = (int)syscall(SYS_renameat2, 3, argv[2], destination, argv[3], flags);
 #else
   errno = ENOTSUP; result = -1;
 #endif
   if (result) return receipt(op, "refused", "syscall", errno);
-  if (fsync(3)) return receipt(op, "partial", "directory-sync", errno);
+  if (fsync(destination) || (destination == 4 && fsync(3)))
+    return receipt(op, "partial", "directory-sync", errno);
   return receipt(op, "moved", "synced", 0);
 }
 `;

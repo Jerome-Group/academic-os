@@ -1,28 +1,27 @@
 import { loadLocalConfig } from "../config/index.js";
 import { loadModuleContract } from "../contract/load-module-contract.js";
-import {
-  pinnedDocumentNames,
-  pinnedDocumentPaths,
-  type PinnedDocumentName,
-} from "../contract/pinned-documents.js";
 import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import {
-  inspectMountedResearchProject,
-  OperationalError,
-} from "../mounted/index.js";
+  type PinnedDocumentName,
+  pinnedDocumentNames,
+  pinnedDocumentPaths,
+} from "../contract/pinned-documents.js";
+import { OperationalError } from "../mounted/index.js";
+import { inspectResolvedMountedResearchProject } from "../mounted/inspect-mounted-research-project.js";
+import { resolveConfiguredResearchProjectRoots } from "../mounted/resolve-configured-research-project-roots.js";
 import {
   executePinnedDocumentRefresh,
   executeResearchSharedControlRefresh,
   observeCohortPinnedCopies,
+  type PinnedRefreshReport,
   planPinnedDocumentRefresh,
   planResearchSharedControlRefresh,
-  type PinnedRefreshReport,
   type ResearchSharedControlRefreshReport,
 } from "../pinned/index.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 const usage =
-  "Usage: academic-os pinned refresh --config <path> [--semester <id>] [--document <pinned-path>] [--apply] [--json] or pinned refresh --config <path> --research-project <key> [--apply] [--json]";
+  "Usage: academic-os pinned refresh --config <path> [--semester <id>] [--document <pinned-path>] [--apply [--recovery-root <private-path>]] [--json] or pinned refresh --config <path> --research-project <key> [--apply [--recovery-root <private-path>]] [--json]";
 
 export async function runPinnedRefreshCommand(
   arguments_: string[],
@@ -37,20 +36,27 @@ export async function runPinnedRefreshCommand(
         "Research shared-control refresh requires a cohort configuration.",
       );
     }
-    const inspected = await inspectMountedResearchProject(
+    const target = await resolveConfiguredResearchProjectRoots(
       config,
       parsed.researchProject,
+      { requireProject: true },
     );
-    const contract = await loadResearchProjectContract();
     const report = await executeResearchSharedControlRefresh({
-      plan: planResearchSharedControlRefresh({
-        contract,
-        projectKey: inspected.target.project.key,
-        projectFolder: inspected.target.project.folder,
-        controls: inspected.controls,
-      }),
-      target: inspected.target,
+      async readPlan() {
+        const inspected = await inspectResolvedMountedResearchProject(target);
+        const contract = await loadResearchProjectContract();
+        return planResearchSharedControlRefresh({
+          contract,
+          projectKey: target.project.key,
+          projectFolder: target.project.folder,
+          controls: inspected.controls,
+        });
+      },
+      target,
       mode: parsed.apply ? "apply" : "preview",
+      ...(parsed.recoveryRoot === undefined
+        ? {}
+        : { recoveryRoot: parsed.recoveryRoot }),
     });
     process.stdout.write(
       json
@@ -81,6 +87,9 @@ export async function runPinnedRefreshCommand(
     }),
     cohort,
     mode: parsed.apply ? "apply" : "preview",
+    ...(parsed.recoveryRoot === undefined
+      ? {}
+      : { recoveryRoot: parsed.recoveryRoot }),
   });
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${renderHuman(report)}\n`,
@@ -91,6 +100,7 @@ export async function runPinnedRefreshCommand(
 function parsePinnedRefreshArguments(arguments_: string[]): {
   configPath: string;
   apply: boolean;
+  recoveryRoot?: string;
   researchProject?: string;
   semester?: string;
   document?: PinnedDocumentName;
@@ -98,7 +108,13 @@ function parsePinnedRefreshArguments(arguments_: string[]): {
   const { values, flags } = parseArgumentTokens({
     arguments: arguments_,
     command: "refresh",
-    valueFlags: ["--config", "--research-project", "--semester", "--document"],
+    valueFlags: [
+      "--config",
+      "--research-project",
+      "--semester",
+      "--document",
+      "--recovery-root",
+    ],
     booleanFlags: ["--apply", "--json"],
     usage,
   });
@@ -106,6 +122,9 @@ function parsePinnedRefreshArguments(arguments_: string[]): {
   if (configPath === undefined) {
     throw new OperationalError("invalid-arguments", usage);
   }
+  const recoveryRoot = values.get("--recovery-root");
+  if (recoveryRoot !== undefined && !flags.has("--apply"))
+    throw new OperationalError("invalid-arguments", usage);
   const researchProject = values.get("--research-project");
   const semester = values.get("--semester");
   const path = values.get("--document");
@@ -125,6 +144,7 @@ function parsePinnedRefreshArguments(arguments_: string[]): {
   return {
     configPath,
     apply: flags.has("--apply"),
+    ...(recoveryRoot === undefined ? {} : { recoveryRoot }),
     ...(researchProject === undefined ? {} : { researchProject }),
     ...(semester === undefined ? {} : { semester }),
     ...(document === undefined ? {} : { document }),

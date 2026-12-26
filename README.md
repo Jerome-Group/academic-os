@@ -101,8 +101,9 @@ A project with a version 4 Definition can bind one NTULearn course explicitly.
 
 Both layouts use `AGENTS.md` as the sole root instruction file. Keep local instructions in the
 Profile. Preview `pinned refresh` before updating shared copies. Apply requires native atomic
-publication on the mounted filesystem and retains recovery evidence if verification fails. Audit rule set 2 keeps earlier
-checks separate from the new layout.
+publication on the mounted filesystem. Replacements retain both the original-byte backup and the
+displaced file in private recovery on the target filesystem. See [pinned refresh](docs/operator-guide.md#pinned-refresh)
+for `--recovery-root` and interrupted runs. Audit rule set 2 keeps earlier checks separate from the new layout.
 
 ## What it is for
 

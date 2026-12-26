@@ -17,6 +17,9 @@ stateDiagram-v2
   s12: Selected copy updated and read back
   s13: Published with recovery hold
   s14: Competing bytes captured
+  s15: Published copy and capture verified
+  s16: Original inode retained privately
+  s17: Marker removed with cleanup warning
   [*] --> s0
   s0 --> s1: preview one historical cohort and path
   s1 --> s2: verify and retain the original
@@ -33,8 +36,14 @@ stateDiagram-v2
   s8 --> s11: source bytes change
   s9 --> s5: refuse a stale source
   s9 --> s7: interrupt publication
-  s10 --> s12: verify publication and clear the hold
+  s10 --> s14: source bytes change
+  s10 --> s15: verify the replacement and displaced bytes
   s10 --> s13: hold for recovery
   s11 --> s7: interrupt publication
   s11 --> s14: exchange and retain the displaced copy
   s14 --> s13: hold for recovery
+  s15 --> s13: hold for recovery
+  s15 --> s16: move original inode without replacing anything
+  s16 --> s12: remove and sync the recovery marker
+  s16 --> s13: hold for recovery
+  s16 --> s17: marker removed and final directory sync failed

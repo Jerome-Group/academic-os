@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "83eccefdcc1b8391ffb84cfcaa19419345d091ddb8053398e7d547c2856b3e53",
-    "docs/research-project-folder-contract.md": "88b5a04a290319c7c672adab32d3613cae17a477e418cbe9ab57616f3dc42943",
+    "docs/module-folder-contract.md": "f55f05e579e4bff88b5eec172ca8eea2b7a32c36dfd1b2ce20c09fde185a7866",
+    "docs/research-project-folder-contract.md": "64b2bd85db1ac1a89fcc7c0ce27f75f21a28b72bc8d251d6e31ca77905f95d05",
     "src/commands/module-inspect-command.ts": "8ff9e8c3cf7f000aec149706e280bb63643d7af9ba0f5d8e759cac3205451cd8",
     "src/conformance/audit-contextual-structure.ts": "0cf5567879e69b168913d06764850bd473fa8cc938190d4d58c1949a1346a984",
     "src/conformance/audit-curated-naming.ts": "8357668651807530fb4cfcd89121113e411d06b91813a9fb77ba9327d26f52aa",

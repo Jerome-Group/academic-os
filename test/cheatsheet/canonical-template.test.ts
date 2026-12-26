@@ -21,12 +21,14 @@ import {
 import { compilePortableSource } from "../../src/cheatsheet/portable-build.js";
 import { verifyPortableCheatsheetRelease } from "../../src/cheatsheet/portable-release.js";
 import {
+  cheatsheetExecutablePath,
   cheatsheetExecutables,
   findCheatsheetExecutable,
+  requireCheatsheetExecutable,
 } from "../../src/cheatsheet/toolchain.js";
 import type { CheatsheetConstraints } from "../../src/cheatsheet/types.js";
-
 import { loadModuleContract } from "../../src/contract/load-module-contract.js";
+import { svgPathFirstSegment, svgPaths } from "../support/cheatsheet-svg.js";
 
 const run = promisify(execFile);
 function constraints(mode: "dense" | "open-book"): CheatsheetConstraints {
@@ -66,7 +68,7 @@ it("ships a self-contained authoring template in an isolated copied skill", asyn
           source: result.stdout,
           constraints: constraints(mode),
           required: true,
-        }),
+        }).status,
         "canonical",
       );
       assert.equal(
@@ -173,7 +175,7 @@ it("keeps legacy verification explicit and requires the lock for new work", asyn
     assertCanonicalCheatsheetTemplate({
       source: "historical source",
       constraints: constraints("dense"),
-    }),
+    }).status,
     "legacy",
   );
   await assert.rejects(
@@ -197,26 +199,44 @@ it("keeps legacy verification explicit and requires the lock for new work", asyn
       }),
     /template bytes/u,
   );
-  const prior = renderCanonicalCheatsheetTemplate("open-book").replace(
-    canonicalTemplateIdentity.sha256,
-    "7b9ac3038a6e6cfcb91e20e493d11afb6e7411545f4871bafe52d1ee3799f05a",
-  );
-  assert.equal(
-    assertCanonicalCheatsheetTemplate({
-      source: prior,
-      constraints: constraints("open-book"),
-    }),
-    "legacy",
-  );
-  assert.throws(
-    () =>
+  for (const { mode, id, lock } of [
+    {
+      mode: "open-book",
+      id: "academic-os-cheatsheet/1",
+      lock: "7b9ac3038a6e6cfcb91e20e493d11afb6e7411545f4871bafe52d1ee3799f05a",
+    },
+    {
+      mode: "dense",
+      id: "academic-os-cheatsheet/2",
+      lock: "4549af4091826b8185baa37dcdc57e84703622ab2322d1846f7b35436856c854",
+    },
+  ] as const) {
+    const prior = renderCanonicalCheatsheetTemplate(mode).replace(
+      canonicalTemplateIdentity.sha256,
+      lock,
+    );
+    assert.deepEqual(
       assertCanonicalCheatsheetTemplate({
         source: prior,
-        constraints: constraints("open-book"),
-        required: true,
+        constraints: constraints(mode),
       }),
-    /template bytes/u,
-  );
+      { status: "legacy", id, sha256: lock },
+    );
+    for (const input of [
+      { source: prior, required: true },
+      { source: prior.replace("DCEAFF", "FFFFFF"), required: false },
+      { source: `${prior}\n`, required: false },
+    ]) {
+      assert.throws(
+        () =>
+          assertCanonicalCheatsheetTemplate({
+            ...input,
+            constraints: constraints(mode),
+          }),
+        /template bytes/u,
+      );
+    }
+  }
 });
 
 it("rejects direct and indirect styling controls before any build output", async () => {
@@ -282,6 +302,9 @@ it("rejects direct and indirect styling controls before any build output", async
 it("compiles supported real mathematics in both locked profiles", {
   skip: !cheatsheetExecutables.every((name) => findCheatsheetExecutable(name)),
 }, async () => {
+  const cairo = requireCheatsheetExecutable("pdftocairo");
+  const pdftotext = requireCheatsheetExecutable("pdftotext");
+  const env = { ...process.env, PATH: cheatsheetExecutablePath() };
   const root = await mkdtemp(join(tmpdir(), "canonical-supported-math-"));
   try {
     for (const mode of ["dense", "open-book"] as const) {
@@ -307,7 +330,7 @@ The \Result{boundary terms} give the claimed identity.}
           source,
           constraints: constraints(mode),
           required: true,
-        }),
+        }).status,
         "canonical",
       );
       await writeFile(join(folder, "sheet.tex"), source);
@@ -327,11 +350,11 @@ The \Result{boundary terms} give the claimed identity.}
             "8 dense columns fill both edges within 2 mm",
           ),
         );
-        const extracted = await run("pdftotext", [
-          "-layout",
-          join(folder, "sheet.pdf"),
-          "-",
-        ]);
+        const extracted = await run(
+          pdftotext,
+          ["-layout", join(folder, "sheet.pdf"), "-"],
+          { env },
+        );
         const pages = extracted.stdout
           .split("\f")
           .filter((page) => page.trim());
@@ -354,31 +377,44 @@ The \Result{boundary terms} give the claimed identity.}
             ),
             [1, 2, 3, 4].map((column) => index * 4 + column),
           );
-          const cairo = findCheatsheetExecutable("pdftocairo");
-          assert(cairo, "Dense visual regression requires pdftocairo.");
           const svg = join(folder, `page-${index + 1}.svg`);
           const pageNumber = String(index + 1);
-          await run(cairo, [
-            "-f",
-            pageNumber,
-            "-l",
-            pageNumber,
-            "-svg",
-            join(folder, "sheet.pdf"),
-            svg,
-          ]);
-          const vectors = await readFile(svg, "utf8");
-          const fills = [
-            ...vectors.matchAll(
-              /<path fill-rule="nonzero" fill="rgb\(([^)]+)\)"[^>]+ d="M ([\d.]+) ([\d.]+) L ([\d.]+)/gu,
-            ),
-          ];
+          await run(
+            cairo,
+            [
+              "-f",
+              pageNumber,
+              "-l",
+              pageNumber,
+              "-svg",
+              join(folder, "sheet.pdf"),
+              svg,
+            ],
+            { env },
+          );
+          const paths = svgPaths(await readFile(svg, "utf8")).flatMap(
+            (path) => {
+              const segment = svgPathFirstSegment(path.d ?? "");
+              return segment === undefined ? [] : [{ path, ...segment }];
+            },
+          );
+          const fills = paths.flatMap(({ path, ...position }) => {
+            const color = /^rgb\(([^)]+)\)$/u.exec(path.fill ?? "")?.[1];
+            return path["fill-rule"] === "nonzero" && color !== undefined
+              ? [
+                  {
+                    color: color.split(",").map(Number.parseFloat).join(","),
+                    ...position,
+                  },
+                ]
+              : [];
+          });
           const legend = new Set(
-            fills.filter(([, , , y]) => Number(y) < 9).map(([, rgb]) => rgb),
+            fills.filter(({ y0 }) => y0 < 9).map(({ color }) => color),
           );
           assert.equal(legend.size, 13, "Render each legend swatch.");
           const bodyFills = new Set(
-            fills.filter(([, , , y]) => Number(y) > 14).map(([, rgb]) => rgb),
+            fills.filter(({ y0 }) => y0 > 14).map(({ color }) => color),
           );
           for (const color of legend)
             assert(
@@ -387,25 +423,20 @@ The \Result{boundary terms} give the claimed identity.}
             );
           const bars = new Set(
             fills
-              .filter(
-                ([, , left, y, right]) =>
-                  Number(y) < 25 && Number(right) - Number(left) > 140,
-              )
-              .map(([, rgb]) => rgb),
+              .filter(({ x0, y0, x1 }) => y0 < 25 && x1 - x0 > 140)
+              .map(({ color }) => color),
           );
           assert.equal(
             bars.size,
             4,
             "Each column starts with a full colored chapter bar.",
           );
-          const rules = [
-            ...vectors.matchAll(
-              /<path fill="none" stroke-width="0\.12"[^>]+ d="M ([-\d.e]+) ([-\d.e]+) L ([-\d.e]+) ([-\d.e]+) /gu,
-            ),
-          ].filter(
-            ([, x1, y1, x2, y2]) =>
-              Math.abs(Number(x2) - Number(x1)) < 1 &&
-              Math.abs(Number(y2) - Number(y1)) > 800,
+          const rules = paths.filter(
+            ({ path, x0, y0, x1, y1 }) =>
+              path.fill === "none" &&
+              Number(path["stroke-width"]) === 0.12 &&
+              Math.abs(x1 - x0) < 1 &&
+              Math.abs(y1 - y0) > 800,
           );
           assert.equal(
             rules.length,

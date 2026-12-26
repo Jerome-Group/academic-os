@@ -117,7 +117,8 @@ Where the sources leave a step unstated, derive it, label the derivation, and re
 
 For non-final assessments, compare each selected method or worked item with its corresponding
 official solution or marking scheme. Treat personal records as evidence of study needs and keep
-their private references out of the sheet and exported review package.
+their private references out of the sheet and the packaged manifest and coverage. Keep personal
+observations in separate private evidence.
 
 Completion: current assessment and constraints have evidence; every selected source item and
 subpart is enumerated; gaps and authority conflicts are resolved or named as concrete blockers.
@@ -128,7 +129,8 @@ The release is one matching `<artifact>.tex` and `<artifact>.pdf` pair directly 
 `10 Learning Materials/30 Personal Notes/`. Durable working files live in `support/<artifact-id>/`;
 disposable builds use a fresh `.scratch/cheatsheets/<artifact-id>/<run-id>/`.
 
-Read the controls named in the preparation report, selected sources and existing manifest/coverage.
+Reuse the preparation control and selected-source reads after confirming their exact digests.
+Reread any changed input and inspect the existing manifest and coverage.
 Preserve issued originals and Owner attempts byte for byte. Hash every source and record its module-relative
 path, stable locator and authority, strongest first: Owner constraint, current issued material,
 official solution, audited module work, registered textbook, historical material, original example
@@ -301,9 +303,9 @@ Compile serially: one build owns its fresh output directory until completion. Be
 font size, then measure the actual current PDF.
 
 - Sparse dense columns: restore required content first, then deepen explanations and worked reasoning, then
-  add examined edge cases or representative questions. On an exact two-page dense sheet measure
-  every column. Limit tails to 6 mm and interior voids to three baselines. Use balanced, sourced
-  expansion and report a fit blocker if useful expansion is exhausted.
+  add examined edge cases or representative questions. Measure every column of the locked dense
+  layout. Allow at most 2 mm at either edge and three empty baselines within the body. Use balanced,
+  sourced expansion and report a fit blocker if useful expansion is exhausted.
 - Overflow: remove duplicate framing, cross-reference repeats, condense while preserving the full
   argument, then remove lowest-priority optional material. Only then adjust native font size within
   the permitted floor. Geometric scaling is outside the interface.
@@ -341,6 +343,10 @@ semantic cues inside explanations and obvious number-only tags. It checks within
 margins when available. The rendered review below establishes whether the cues are in the
 right place and identify the right material.
 
+Freeze the PDF SHA-256 before review. Coordinate one evidence sweep from that digest, with
+separate author and independent verdicts. Reuse an existing verdict only if its digest, role and
+review scope still match.
+
 Run a second pass from the PDF, with the authoring source closed for the first scan. Inspect every
 page at A4 actual size (100% print scaling). Re-solve one fragile worked item per section using the
 printed body alone. Check that the method choice, required conditions, decisive step and result
@@ -363,7 +369,7 @@ grayscale using labels, weight, boxes and underlines. Use the exact-hash layout 
 retain the review. Fix every failed item in the authoring source, rebuild, and repeat the check
 on the changed pages and their continuations.
 
-Freeze the PDF SHA-256 before review. Reviewers independent of authoring assess these distinct gates:
+Reviewers independent of authoring assess these distinct gates on the frozen digest:
 
 1. **Source completeness:** independently read every selected source and reconcile every item and
    subpart with coverage, including historical solutions and exclusions.
@@ -387,7 +393,10 @@ When a revision changes the PDF, repeat review against the new digest.
 Run `package-review` with a fresh destination. It packages the release pair, manifest, coverage,
 authoritative fragments where applicable, exact cited source bytes/provenance, checksums and isolated
 compile instructions; it validates those bytes and compiles them in isolation before release.
-Retain the exact review/build evidence alongside the release and identify it in the handoff.
+Keep the complete package private within the Module. It can contain personal information in
+original or annotated source bytes. External sharing requires separate authority and a separate
+shareable artifact. Retain the exact review/build evidence alongside the release and identify it
+in the handoff.
 
 The exclusively created destination retains its identity claim. After failure, inspect the partial
 claim/bytes, preserve unique work and recover into a fresh destination. Existing destinations are

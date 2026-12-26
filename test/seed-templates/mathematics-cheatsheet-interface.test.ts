@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { it } from "node:test";
 
-import { recordBehaviorEvidence } from "../support/rule-evidence.js";
-
 const root = "seed-templates/70 Learning/templates";
 
 it("ships the separate portable mathematics-cheatsheet interface", async () => {
@@ -39,8 +37,5 @@ it("ships the separate portable mathematics-cheatsheet interface", async () => {
   assert.equal(example.includes("mathematics-cheatsheet.pdf"), true);
   assert.equal(example.includes("mathematics-cheatsheet.template.tex"), true);
   assert.doesNotMatch([type, preamble, logo, example].join("\n"), /\/Users\//u);
-  recordBehaviorEvidence("MF-CHEATSHEET-006", () => {
-    assert.match(preamble, /\\newcommand\{\\SheetMap\}/u);
-    assert.match(preamble, /\\newcommand\{\\Continuation\}/u);
-  });
+  assert.match(preamble, /\\newcommand\{\\Continuation\}/u);
 });

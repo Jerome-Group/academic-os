@@ -49,8 +49,9 @@ instruction or the Owner explicitly requests it, and record the reason in suppor
 `SectionGroup{foundations}`, `methods`, `applications` and `review` select one of the template's
 fixed section colors without changing the source hierarchy.
 
-Fill every dense column from the first body line to the last. The compiled verifier allows
-2 mm at either edge for glyph bounds and baseline spacing. Measure the body separately from
+Fill every dense column from the first body line to the last. Fit and portable verification
+allow 2 mm at either edge for glyph bounds and baseline spacing. Fit also allows at most three
+empty baselines between body lines. Measure the body separately from
 the printed entry and exit guides. If verification reports a gap, compile the staged TeX and
 rebalance substantive material before rerunning verification. Check all eight column transitions
 for a two-sided sheet. Keep provenance in support.
@@ -126,10 +127,11 @@ pinned procedure.
 | `NamedDefinition{id}{term}{body}` | Highlighted typed definition label and term, followed by the breakable body |
 | `NamedResult{role}{kind}{id}{name}{body}` | Highlighted typed result label and wrapped statement |
 | `Statement{kind}{display}{body}` | Named definition/result with an underlined label |
-| `FormalStatement{kind}{display}{source}{locator}{body}` | Underlined statement with source and optional locator |
-| `Statement*`, `FormalStatement*` | Same arguments, with the complete selected claim in cobalt |
+| `FormalStatement{kind}{display}{source}{locator}{body}` | Run-in label and source with optional locator. Open book underlines the label. |
+| `Statement*` | Same arguments, with the complete selected claim in cobalt |
+| `FormalStatement*` | Open book uses cobalt for the complete claim. Dense keeps the ordinary formal statement styling. |
 | `TaggedStatement{role}{kind}{display}{body}` | Short background behind the underlined label. Body stays breakable |
-| `HighlightedStatement{role}{kind}{display}{body}` | Underlined theorem or lemma and short body on a role-colored background |
+| `HighlightedStatement{role}{kind}{display}{body}` | Open book colors the background of a short statement, including the body. Dense colors only the run-in label. |
 | `PassageHighlight{role}{text}` | Short highlighted phrase in dense mode or a short open-book passage |
 | `HighlightTag{role}{text}` | Bold inline label or keyword with a role-colored background |
 | `Example{display}{body}` | `Eg.` item |

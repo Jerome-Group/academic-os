@@ -70,7 +70,6 @@ describe("cheatsheet manifest and coverage", () => {
       "skills/cheatsheet/references/manifest-example.json",
       "utf8",
     );
-    assert.equal(JSON.parse(example).constraints.color, "color");
     assert.equal(parseCheatsheetManifest(example).constraints.color, "color");
     assert.equal(
       parseCheatsheetManifest(manifest).constraints.color,
@@ -151,6 +150,7 @@ const baseMeasurements = {
   missingGlyphs: 0,
   unidentifiedContinuations: 0,
   internalVoidBaselines: 0,
+  initialColumnUnusedMm: 0,
   finalColumnUnusedMm: 0,
 };
 const item = (
@@ -168,7 +168,7 @@ const item = (
 });
 
 describe("cheatsheet fitting", () => {
-  it("requires both sides and usable geometry in every column of a new dense two-sided sheet", () => {
+  it("keeps the legacy tail limit on dense double-sided sheets", () => {
     const fit = (measurements: typeof baseMeasurements) =>
       planCheatsheetFit({
         constraints: { ...constraints, mode: "dense", color: "color" },
@@ -188,6 +188,35 @@ describe("cheatsheet fitting", () => {
       fit({ ...baseMeasurements, finalColumnUnusedMm: 6 }),
       "accept",
     );
+  });
+
+  it("matches locked dense fill at both edges, including a single-sided sheet", () => {
+    const fit = (measurements: typeof baseMeasurements) =>
+      planCheatsheetFit({
+        constraints: { ...constraints, mode: "dense", pages: { exact: 1 } },
+        coverage: [],
+        measurements: { ...measurements, pages: 1 },
+        denseFinals: true,
+      });
+    assert.equal(
+      fit({
+        ...baseMeasurements,
+        initialColumnUnusedMm: 2,
+        finalColumnUnusedMm: 2,
+      }).kind,
+      "accept",
+    );
+    for (const edge of [
+      "initialColumnUnusedMm",
+      "finalColumnUnusedMm",
+    ] as const) {
+      assert.deepEqual(fit({ ...baseMeasurements, [edge]: 4 }), {
+        kind: "blocked",
+        reasons: [
+          "Locked dense columns allow at most 2 mm unused at either edge and three empty baselines within the body.",
+        ],
+      });
+    }
   });
 
   it("allows natural open-book flow and preserves complete content at an issued cap", () => {

@@ -1,44 +1,44 @@
 import { execFile } from "node:child_process";
 import {
-  mkdtemp,
   mkdir,
-  readFile,
+  mkdtemp,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
-
+import { sha256Bytes } from "../checksum.js";
 import {
   assertCanonicalCheatsheetTemplate,
-  canonicalTemplateIdentity,
+  denseColumnEdgeToleranceMm,
+  usesDenseFinals,
 } from "./canonical-template.js";
-import { sha256Bytes } from "../checksum.js";
+import {
+  assertDenseColumnFill,
+  dominantBodyPointSize,
+  fontMeasurementTolerance,
+  fontMeasurementZoom,
+  inspectPdfBoundaries,
+} from "./pdf-inspection.js";
+import { compilePortableSource } from "./portable-build.js";
+import { joinWorkspaceJobs, retainCheatsheetBuild } from "./retained-build.js";
 import {
   assertCheatsheetExplanationCues,
   assertCheatsheetParagraphStructure,
 } from "./structure.js";
-import { retainCheatsheetBuild } from "./retained-build.js";
-import { compilePortableSource } from "./portable-build.js";
+import {
+  cheatsheetExecutablePath,
+  requireCheatsheetExecutable,
+} from "./toolchain.js";
 import type {
   CheatsheetConstraints,
   CheatsheetReleaseVerification,
 } from "./types.js";
 
 const run = promisify(execFile);
-import {
-  assertDenseColumnFill,
-  dominantBodyPointSize,
-  fontMeasurementZoom,
-  fontMeasurementTolerance,
-  inspectPdfBoundaries,
-} from "./pdf-inspection.js";
-import {
-  cheatsheetExecutablePath,
-  requireCheatsheetExecutable,
-} from "./toolchain.js";
 
 async function command(
   executable: string,
@@ -122,26 +122,48 @@ function assertPageLimit(
 }
 
 function fontsAreEmbedded(pdffonts: string): boolean {
-  const resources = pdffonts
-    .split(/\r?\n/u)
-    .map((line) =>
-      /\s+(yes|no)\s+(yes|no)\s+(yes|no)\s+\d+\s+\d+\s*$/u.exec(line),
+  const resources = pdffonts.trimEnd().split(/\r?\n/u).slice(2);
+  return (
+    resources.length > 0 &&
+    resources.every((line) =>
+      /\s+yes\s+(?:yes|no)\s+(?:yes|no)\s+\d+\s+\d+\s*$/u.test(line),
     )
-    .filter((match): match is RegExpExecArray => match !== null);
-  return resources.length > 0 && resources.every((match) => match[1] === "yes");
+  );
 }
 
-async function renderedDigests(
+function numberedRenderPaths(
+  names: string[],
   root: string,
-  pdf: string,
   prefix: string,
-): Promise<string[]> {
-  await command("pdftoppm", ["-png", "-r", "180", pdf, prefix], root);
-  const names = (await readdir(root))
-    .filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(".png"))
-    .sort();
-  return Promise.all(
-    names.map(async (name) => sha256Bytes(await readFile(join(root, name)))),
+  extension: "png" | "ppm",
+  pageCount: number,
+): string[] {
+  const start = `${prefix}-`;
+  const end = `.${extension}`;
+  const numbered = names
+    .filter((name) => name.startsWith(start) && name.endsWith(end))
+    .map((name) => ({
+      name,
+      page: Number(/^\d+$/u.exec(name.slice(start.length, -end.length))?.[0]),
+    }));
+  numbered.sort((left, right) => left.page - right.page);
+  if (
+    numbered.length !== pageCount ||
+    numbered.some(({ page }, index) => page !== index + 1)
+  )
+    throw new Error(
+      `Incomplete ${prefix} render: expected pages 1 through ${pageCount}.`,
+    );
+  return numbered.map(({ name }) => join(root, name));
+}
+
+function readRenderedPages(paths: string[]) {
+  return joinWorkspaceJobs(
+    paths.map(async (path, index) => ({
+      page: index + 1,
+      path,
+      sha256: sha256Bytes(await readFile(path)),
+    })),
   );
 }
 
@@ -152,13 +174,15 @@ async function assertRenderedColor(
   layout: CheatsheetConstraints["layout"],
 ): Promise<void> {
   await command("pdftoppm", ["-r", "90", pdf, "color-proof"], root);
-  const names = (await readdir(root))
-    .filter((name) => /^color-proof-\d+\.ppm$/u.test(name))
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  if (names.length !== pageCount)
-    throw new Error("Incomplete PDF color render.");
-  for (const [index, name] of names.entries()) {
-    const raster = await readFile(join(root, name));
+  const paths = numberedRenderPaths(
+    await readdir(root),
+    root,
+    "color-proof",
+    "ppm",
+    pageCount,
+  );
+  for (const [index, path] of paths.entries()) {
+    const raster = await readFile(path);
     const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(
       raster.subarray(0, 64).toString("ascii"),
     );
@@ -208,7 +232,7 @@ export async function verifyPortableCheatsheetRelease(input: {
   evidenceDestination?: string;
   requireCanonicalTemplate?: boolean;
 }): Promise<CheatsheetReleaseVerification> {
-  const templateStatus = assertCanonicalCheatsheetTemplate({
+  const template = assertCanonicalCheatsheetTemplate({
     source: input.source,
     constraints: input.constraints,
     required: input.requireCanonicalTemplate ?? true,
@@ -231,13 +255,13 @@ export async function verifyPortableCheatsheetRelease(input: {
       throw new Error("Release filename must end in .tex.");
     }
     const builtPdfName = texName.replace(/\.tex$/u, ".pdf");
-    await Promise.all([
+    await joinWorkspaceJobs([
       mkdir(join(buildRoot, "aux"), { recursive: true }),
       mkdir(referenceRoot),
       mkdir(renderRoot),
     ]);
     const referencePdf = join(referenceRoot, "released.pdf");
-    await Promise.all([
+    await joinWorkspaceJobs([
       writeFile(join(buildRoot, texName), input.source, "utf8"),
       writeFile(referencePdf, input.releasedPdf),
     ]);
@@ -380,13 +404,12 @@ export async function verifyPortableCheatsheetRelease(input: {
       label: "Rebuilt PDF",
     });
     assertPageLimit(pageCount, input.constraints);
-    const filledColumns =
-      templateStatus === "canonical" && input.constraints.mode === "dense"
-        ? assertDenseColumnFill(
-            await command("pdftotext", ["-bbox", builtPdf, "-"], buildRoot),
-            pageCount,
-          )
-        : undefined;
+    const filledColumns = usesDenseFinals(template, input.constraints.mode)
+      ? assertDenseColumnFill(
+          await command("pdftotext", ["-bbox", builtPdf, "-"], buildRoot),
+          pageCount,
+        )
+      : undefined;
     const releasedGeometry = await portraitA4Info({
       pdf: referencePdf,
       cwd: referenceRoot,
@@ -394,24 +417,53 @@ export async function verifyPortableCheatsheetRelease(input: {
     });
     if (releasedGeometry.pageCount !== pageCount)
       throw new Error("Released PDF does not match the isolated source build.");
-    const fontsEmbedded = fontsAreEmbedded(
-      await command("pdffonts", [builtPdf], buildRoot),
-    );
-    if (!fontsEmbedded) {
-      throw new Error("The isolated PDF has an unembedded font.");
-    }
-    const [builtText, releasedText] = await Promise.all([
+    const [builtFonts, releasedFonts] = await joinWorkspaceJobs([
+      command("pdffonts", [builtPdf], buildRoot),
+      command("pdffonts", [referencePdf], referenceRoot),
+    ]);
+    if (!fontsAreEmbedded(builtFonts))
+      throw new Error(
+        "The isolated PDF has no font evidence or an unembedded font.",
+      );
+    if (!fontsAreEmbedded(releasedFonts))
+      throw new Error(
+        "The released PDF has no font evidence or an unembedded font.",
+      );
+    const [builtText, releasedText] = await joinWorkspaceJobs([
       command("pdftotext", ["-layout", builtPdf, "-"], buildRoot),
       command("pdftotext", ["-layout", referencePdf, "-"], referenceRoot),
     ]);
-    const [builtRenders, releasedRenders] = await Promise.all([
-      renderedDigests(renderRoot, builtPdf, "built"),
-      renderedDigests(renderRoot, referencePdf, "released"),
+    await joinWorkspaceJobs([
+      command("pdftoppm", ["-png", "-r", "180", builtPdf, "built"], renderRoot),
+      command(
+        "pdftoppm",
+        ["-png", "-r", "180", referencePdf, "released"],
+        renderRoot,
+      ),
+    ]);
+    const renderNames = await readdir(renderRoot);
+    const builtPaths = numberedRenderPaths(
+      renderNames,
+      renderRoot,
+      "built",
+      "png",
+      pageCount,
+    );
+    const releasedPaths = numberedRenderPaths(
+      renderNames,
+      renderRoot,
+      "released",
+      "png",
+      releasedGeometry.pageCount,
+    );
+    const [builtRenders, releasedRenders] = await joinWorkspaceJobs([
+      readRenderedPages(builtPaths),
+      readRenderedPages(releasedPaths),
     ]);
     const textMatches = builtText === releasedText;
-    const rendersMatch =
-      builtRenders.length === releasedRenders.length &&
-      builtRenders.every((digest, index) => digest === releasedRenders[index]);
+    const rendersMatch = builtRenders.every(
+      ({ sha256 }, index) => sha256 === releasedRenders[index]?.sha256,
+    );
     if (!textMatches || !rendersMatch) {
       throw new Error("Released PDF does not match the isolated source build.");
     }
@@ -424,13 +476,6 @@ export async function verifyPortableCheatsheetRelease(input: {
       );
     }
     const builtPdfBytes = await readFile(builtPdf);
-    const renderPaths = async (prefix: string) =>
-      (await readdir(renderRoot))
-        .filter(
-          (name) => name.startsWith(`${prefix}-`) && name.endsWith(".png"),
-        )
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-        .map((name) => join(renderRoot, name));
     const buildEvidence =
       input.evidenceDestination === undefined
         ? undefined
@@ -444,29 +489,32 @@ export async function verifyPortableCheatsheetRelease(input: {
             pdfInfo: pdfinfo,
             fontXml,
             fullXml,
-            renders: await renderPaths("built"),
-            releasedRenders: await renderPaths("released"),
+            renders: builtRenders,
+            releasedRenders,
           });
     const verification: CheatsheetReleaseVerification = {
       ...(buildEvidence === undefined ? {} : { buildEvidence }),
       texSha256: sha256Bytes(Buffer.from(input.source, "utf8")),
       pdfSha256: sha256Bytes(input.releasedPdf),
       pageCount,
-      fontsEmbedded,
+      fontsEmbedded: true,
       textMatches,
       rendersMatch,
       isolatedBuild: true,
       evidence: [
         ...(filledColumns === undefined
           ? []
-          : [`${filledColumns} dense columns fill both edges within 2 mm`]),
-        templateStatus === "canonical"
-          ? `canonical template ${canonicalTemplateIdentity.id} SHA-256 ${canonicalTemplateIdentity.sha256}`
+          : [
+              `${filledColumns} dense columns fill both edges within ${denseColumnEdgeToleranceMm} mm`,
+            ]),
+        template.status === "canonical"
+          ? `canonical template ${template.id} SHA-256 ${template.sha256}`
           : "Historical compatibility: canonical-template adoption is not established",
         `isolated ${texName} compiled`,
         `${recordedInputs} recorded inputs confined to the release workspace and installed TeX distribution`,
         `${pageCount} portrait A4 page${pageCount === 1 ? "" : "s"}`,
-        "all fonts embedded",
+        "all rebuilt PDF fonts embedded",
+        "all released PDF fonts embedded",
         mathFontLines.length === 0
           ? "Native mathematics extension-font diagnostics absent; requires font/visual inspection"
           : mathFontLines.map((match) => match[0]).join("; "),

@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
 import {
   cp,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rename,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runBoundedProcess } from "../src/bounded-process.ts";
 
 const templateGroups = [
   {
@@ -29,6 +29,7 @@ const templateGroups = [
   },
 ];
 const seededName = (name) => name.replace(".template.", ".");
+const compileTimeoutMs = 90_000;
 const failures = [];
 const retainedWorkspaces = [];
 
@@ -56,10 +57,11 @@ for (const group of templateGroups) {
     .sort();
   let groupFailed = false;
   for (const document of documents) {
+    let diagnostics = "";
     try {
-      execFileSync(
-        "latexmk",
-        [
+      const result = await runBoundedProcess({
+        executable: "latexmk",
+        args: [
           "-norc",
           "-pdf",
           "-interaction=nonstopmode",
@@ -68,16 +70,28 @@ for (const group of templateGroups) {
           "-outdir=build",
           document,
         ],
-        { cwd: workspace, stdio: "pipe" },
-      );
+        cwd: workspace,
+        env: process.env,
+        timeoutMs: compileTimeoutMs,
+        onOutput(chunk) {
+          diagnostics = (diagnostics + chunk.toString()).slice(-64 * 1024);
+        },
+      });
+      if (result.timedOut)
+        throw new Error(`latexmk timed out after ${compileTimeoutMs} ms.`);
+      if (result.code !== 0)
+        throw new Error(`latexmk failed (${result.signal ?? result.code}).`);
       console.log(`ok    ${group.label}/${document}`);
     } catch (error) {
       groupFailed = true;
       failures.push(`${group.label}/${document}`);
-      const diagnostics = `${error.stdout ?? ""}${error.stderr ?? ""}`;
-      console.log(
-        `FAIL  ${group.label}/${document}\n${diagnostics || error.message}`,
+      const failure = `${error.message}\n${diagnostics}`;
+      await writeFile(
+        join(workspace, `${document}.compile.log`),
+        failure,
+        "utf8",
       );
+      console.log(`FAIL  ${group.label}/${document}\n${failure}`);
     }
   }
   if (groupFailed) {

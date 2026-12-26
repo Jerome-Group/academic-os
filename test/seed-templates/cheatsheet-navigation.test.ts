@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { promisify } from "node:util";
 import { inspectPdfBoundaries } from "../../src/cheatsheet/pdf-inspection.js";
+import { recordBehaviorEvidence } from "../support/rule-evidence.js";
+
 const run = promisify(execFile);
 let toolchainAvailable = true;
 try {
@@ -99,6 +101,7 @@ it("prints accurate orientation and continuation guides at all eight specimen co
         /final checks continued/u,
       ],
     ];
+    const observedStarts: string[][] = [];
     let pageIndex = 0;
     for (const page of xml.matchAll(/<page\b[^>]*>([\s\S]*?)<\/page>/gu)) {
       const texts = [
@@ -143,6 +146,7 @@ it("prints accurate orientation and continuation guides at all eight specimen co
           .join(" "),
         new RegExp(`p\\.${pageIndex + 1}: c1`, "u"),
       );
+      const pageStarts: string[] = [];
       for (let column = 0; column < 4; column++) {
         const left = 1.8 + column * 51.75;
         const body = texts
@@ -160,18 +164,27 @@ it("prints accurate orientation and continuation guides at all eight specimen co
           .sort((a, b) => a.left - b.left)
           .map(({ text }) => text)
           .join(" ");
-        assert.match(
-          start,
-          expected[pageIndex]?.[column] ?? /invalid/u,
-          `page ${pageIndex + 1}, column ${column + 1}: ${start}`,
-        );
+        pageStarts.push(start);
       }
+      observedStarts.push(pageStarts);
       pageIndex++;
     }
-    assert.doesNotMatch(
-      xml,
-      /Q8\(b\).*continued\.|PRB-E2 conditional expectation continued/u,
-    );
+    recordBehaviorEvidence("MF-CHEATSHEET-006", () => {
+      assert.equal(observedStarts.length, expected.length);
+      for (const [page, columns] of expected.entries()) {
+        for (const [column, cue] of columns.entries()) {
+          assert.match(
+            observedStarts[page]?.[column] ?? "",
+            cue,
+            `page ${page + 1}, column ${column + 1}: ${observedStarts[page]?.[column]}`,
+          );
+        }
+      }
+      assert.doesNotMatch(
+        xml,
+        /Q8\(b\).*continued\.|PRB-E2 conditional expectation continued/u,
+      );
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }

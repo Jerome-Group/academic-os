@@ -1,24 +1,22 @@
 import { readFile } from "node:fs/promises";
-
-import { assertCanonicalCheatsheetTemplate } from "./canonical-template.js";
 import { sha256Bytes } from "../checksum.js";
-import { readCheatsheetModuleText } from "./exact-text.js";
 import { buildCheatsheetReleaseSource } from "./authoring.js";
+import { assertCanonicalCheatsheetTemplate } from "./canonical-template.js";
 import { parseCheatsheetCoverage } from "./coverage.js";
+import { readCheatsheetModuleText } from "./exact-text.js";
 import { readCheatsheetManifestDocument } from "./manifest-json.js";
 import { resolveModuleFile } from "./module-path.js";
 import type { CheatsheetCoverageItem, CheatsheetManifest } from "./types.js";
 
 export interface CheatsheetEvidence {
   manifest: CheatsheetManifest;
+  template: ReturnType<typeof assertCanonicalCheatsheetTemplate>;
   coverage: CheatsheetCoverageItem[];
-  manifestText: string;
   manifestBytes: Uint8Array;
   manifestSha256: string;
   coverageSha256: string;
   coverageBytes: Uint8Array;
   releaseBytes: Uint8Array;
-  coverageText: string;
   releaseSource: string;
   releasedPdf: Uint8Array;
 }
@@ -32,7 +30,6 @@ export async function loadCheatsheetEvidence(input: {
     moduleRoot: input.moduleRoot,
     manifestPath: input.manifestPath,
   });
-  const manifestText = manifestRead.text;
   const manifest = manifestRead.manifest;
   const coverageRead = await readCheatsheetModuleText(
     input.moduleRoot,
@@ -65,7 +62,7 @@ export async function loadCheatsheetEvidence(input: {
       "Release TeX is stale against its declared authoring authority.",
     );
   }
-  assertCanonicalCheatsheetTemplate({
+  const template = assertCanonicalCheatsheetTemplate({
     source: releaseSource,
     constraints: manifest.constraints,
     required: input.requireCanonicalTemplate ?? false,
@@ -82,14 +79,13 @@ export async function loadCheatsheetEvidence(input: {
   }
   return {
     manifest,
+    template,
     coverage,
-    manifestText,
     manifestBytes: manifestRead.bytes,
     manifestSha256: manifestRead.sha256,
     coverageSha256: coverageRead.sha256,
     coverageBytes: coverageRead.bytes,
     releaseBytes: releaseRead.bytes,
-    coverageText,
     releaseSource,
     releasedPdf,
   };

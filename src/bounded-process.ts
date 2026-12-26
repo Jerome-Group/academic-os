@@ -14,7 +14,11 @@ export async function runBoundedProcess(input: {
     chunk: Buffer,
     channel: "stdout" | "stderr",
   ) => boolean | undefined;
-}): Promise<{ code: number | null; signal: NodeJS.Signals | null }> {
+}): Promise<{
+  code: number | null;
+  signal: NodeJS.Signals | null;
+  timedOut?: true;
+}> {
   const deadline =
     input.timeoutMs === undefined
       ? undefined
@@ -167,5 +171,5 @@ export async function runBoundedProcess(input: {
     if (timeout !== undefined) clearTimeout(timeout);
   }
   if (failure !== undefined) throw failure;
-  return timedOut ? { code: null, signal: "SIGKILL" } : result;
+  return timedOut ? { code: null, signal: "SIGKILL", timedOut: true } : result;
 }

@@ -24,6 +24,10 @@ Require the compiled suite and shipped cheatsheet journey to pass. For the shipp
 `learn` reader, run `npm run learn-runtime:check` and inspect the Source Map
 tests for ordered units, ambiguous inputs and missing sources.
 
+For rendered navigation evidence, require the `cheatsheet-navigation` fixture under
+TeX and Poppler. It checks every column start and both normal and continuation
+placement across the two-page specimen.
+
 ## Evidence
 
 Run the shipped source reader with `--week N` for N = 1 and 13 on a synthetic

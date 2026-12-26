@@ -18,10 +18,11 @@ export async function synchronizeCheatsheetTemplateAssets(checked) {
       "utf8",
     );
   }
+  const { "mathematics-cheatsheet-finals-specimen": _, ...envelope } = assets;
   const sha256 = createHash("sha256")
-    .update(JSON.stringify(assets))
+    .update(JSON.stringify(envelope))
     .digest("hex");
-  const identity = { id: "academic-os-cheatsheet/2", sha256 };
+  const identity = { id: "academic-os-cheatsheet/3", sha256 };
   const targets = new Map(
     Object.entries(assets).map(([name, text]) => [
       `skills/cheatsheet/assets/${name}.tex`,

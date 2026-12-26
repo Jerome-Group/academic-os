@@ -1,3 +1,4 @@
+import { denseColumnEdgeToleranceMm } from "./canonical-template.js";
 import type {
   CheatsheetConstraints,
   CheatsheetCoverageItem,
@@ -32,6 +33,7 @@ export function planCheatsheetFit(input: {
   constraints: CheatsheetConstraints;
   coverage: CheatsheetCoverageItem[];
   measurements: CheatsheetMeasurements;
+  denseFinals?: boolean;
 }): CheatsheetFitDecision {
   const requiredPending = input.coverage.filter(
     (item) => item.priority === "required" && !included(item),
@@ -128,11 +130,16 @@ export function planCheatsheetFit(input: {
 
   const exactPages = input.constraints.pages.exact;
   const doubleSided = input.constraints.mode === "dense" && exactPages === 2;
+  const edgeGap = input.denseFinals
+    ? Math.max(
+        input.measurements.initialColumnUnusedMm,
+        input.measurements.finalColumnUnusedMm,
+      ) > denseColumnEdgeToleranceMm
+    : input.measurements.finalColumnUnusedMm >
+      (doubleSided ? denseDoubleSidedTailMm : 12);
   const underfilled =
     input.constraints.mode !== "open-book" &&
-    (input.measurements.finalColumnUnusedMm >
-      (doubleSided ? denseDoubleSidedTailMm : 12) ||
-      input.measurements.internalVoidBaselines > 3);
+    (edgeGap || input.measurements.internalVoidBaselines > 3);
   const sparse =
     (exactPages !== undefined && input.measurements.pages < exactPages) ||
     underfilled;
@@ -160,11 +167,13 @@ export function planCheatsheetFit(input: {
         ],
       };
     }
-    if (doubleSided && underfilled) {
+    if ((input.denseFinals || doubleSided) && underfilled) {
       return {
         kind: "blocked",
         reasons: [
-          `Dense double-sided columns allow at most ${denseDoubleSidedTailMm} mm unused at the bottom and three empty baselines within the body.`,
+          input.denseFinals
+            ? `Locked dense columns allow at most ${denseColumnEdgeToleranceMm} mm unused at either edge and three empty baselines within the body.`
+            : `Dense double-sided columns allow at most ${denseDoubleSidedTailMm} mm unused at the bottom and three empty baselines within the body.`,
         ],
       };
     }

@@ -14,13 +14,13 @@
     "bin/check-template": "7f2b6f745556d1c5300573fcf1c9ba35da6a77c1ed2a5efc2b78f05ce546b305",
     "docs/engineering.md": "62f0cf692196fbe55b277b2ff214cbe8cf52aa707f1c82e0e5f54b86c8d2176a",
     "repo-model-cases.json": "5aa23f421413256c3691b1ecaa314bd40659c32237191db111ea8945374a0633",
-    "repo-schema.json": "622dff7ab82ff4bb5a443e4ca4ac550efdd770206ac44052be16a572cb702b9f",
+    "repo-schema.json": "27b782c6d0c9131da1bf4ab7fb9f0c1878c0e421b8514b3580c28a2d7e40734f",
     "scripts/check-formal-bindings.mjs": "faed25b1b843dca70279738afacb22546f4d9bc839a570b7ebf9c396dcdd4726",
     "scripts/check-repository-models.mjs": "f75c54c4b2f1a48a1ecbaf43c1f234a108300aaadbe760ba55aa167af3060328",
-    "scripts/repository-profile.py": "4f1d4e944025746164898e80cd3177dfe1ae1db6e7c10ba6ee53efb1b1270f65",
+    "scripts/repository-profile.py": "7780721df26c2ef66f4fb070363f8654dfb6fa47b34a507227ab0009e9c2b215",
     "scripts/repository-runtime-controls.test.mjs": "54628f4d2a0fdc73e005b8f32593f3f790f06fd0925594bce00acc4d82baad4c",
     "scripts/scan-commits.sh": "f50b29b0eb5aa2ddf99c35c30e62653b246a6935c497d8f7b4d995fb62c8ad59",
-    "scripts/test_repository_profile.py": "9bd23ab93adc72486346ae82663bab4fd058130bb087a6f336e56c958731dcb0",
+    "scripts/test_repository_profile.py": "3bc83a8a9f23604609a803e8e4634636fd19dbd8a1e7393932a61b39435327c0",
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d"
   }
 }

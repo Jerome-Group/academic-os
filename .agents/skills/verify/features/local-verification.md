@@ -11,7 +11,10 @@ external launcher and a fresh absolute private path outside the checkout.
 ```
 
 Read `report.json` and its named evidence at the retained paths. Check the head, base,
-tree, protected template check, and expected outcomes. If `host_runtime_required`
+tree, protected template check, and expected outcomes. When a schema edit only appends named
+runtime cases for existing owners, confirm the report includes those owners and all owners
+affected by the changed files. Other schema edits, global inputs and unbound source paths
+require full owner selection. If `host_runtime_required`
 lists cases, run the same command with `--host-runtime` and a separate output path.
 Match every required host case to its log. The host-only invocation supplies runtime
 evidence and skips TLC.

@@ -411,31 +411,161 @@ class Owner(unittest.TestCase):
             self.write("current.json", {"sourceHashes": {"src/live.ts": "digest"}})
             self.assertEqual(select(current, self.coordinates["base"]), ["keeper"])
 
+    def test_runtime_schema_appends_keep_affected_owners_and_refuse_unsupported_diffs(self):
+        select = gate["proof_selection"]
+        git_env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
+
+        def git(*args):
+            return gate["git"](*args, cwd=self.root, env=git_env)
+
+        def commit():
+            git("add", "--all")
+            git("-c", "user.name=Proof Fixture", "-c", "user.email=proof@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", "Fixture")
+            return git("rev-parse", "HEAD")
+
+        git("init", "--quiet")
+        areas = {}
+        for name in ("local-verification", "owner", "shared", "idle"):
+            directory = self.root / ".agents/skills" / name
+            directory.mkdir(parents=True)
+            binding = directory / "coverage.json"
+            binding.write_text(json.dumps({"sourceHashes": {f"src/{name}.ts": "digest"}}))
+            areas[name] = {
+                "formal": {"bindings": binding.relative_to(self.root).as_posix()},
+                "protected_runtime": {f"test/{name}.test.ts": [f"{name} positive", f"{name} refusal"]},
+                "journey": f"docs/{name}.md",
+            }
+        primary = "test/owner.test.ts"
+        extra = "test/extra.test.ts"
+        host = "test/host.test.ts"
+        areas["owner"]["protected_runtime"][extra] = ["extra refusal"]
+        areas["owner"]["host_runtime"] = {host: ["host refusal"]}
+        policy = {"subsystems": areas, "enabled": True, "ceiling": 0.1}
+        self.write("repo-schema.json", policy)
+        base = commit()
+        narrow = ["local-verification", "owner"]
+        all_owners = sorted(areas)
+        changed_file = None
+
+        with patch.dict(select.__globals__, {"ROOT": self.root, "git": git}):
+            for label, change, expected in (
+                ("protected append", None, narrow),
+                ("host append", None, narrow),
+                ("new host plan", None, ["local-verification", "shared"]),
+                ("new runtime file", None, narrow),
+                ("other bound source", "src/shared.ts", ["local-verification", "owner", "shared"]),
+                ("unbound source", "src/unbound.ts", all_owners),
+                ("unbound test", "test/unbound.test.ts", all_owners),
+                ("unbound shipped skill runtime", "skills/learn/scripts/shared.mjs", all_owners),
+                ("unbound private skill runtime", ".agents/skills/no-owner/probe.mjs", all_owners),
+                ("ordinary documentation", "docs/guide.md", narrow),
+                ("build dependency", "package.json", all_owners),
+                ("dependency lock", "package-lock.json", all_owners),
+                ("TypeScript settings", "tsconfig.json", all_owners),
+                ("shared runner", "bin/academic-os", all_owners),
+                ("shared model inventory", "repo-model-cases.json", all_owners),
+                ("feature assignments", ".agents/skills/verify/feature-map.json", all_owners),
+                ("approved template", "AGENTS.md", all_owners),
+                ("bool changed to number", None, all_owners),
+                ("number changed below float precision", None, all_owners),
+                ("duplicate object key", None, all_owners),
+                ("duplicate cases", None, all_owners),
+                ("malformed mapping", None, all_owners),
+                ("reordered cases", None, all_owners),
+                ("reordered files", None, all_owners),
+                ("removed host plan", None, all_owners),
+                ("replaced case", None, all_owners),
+                ("moved case", None, all_owners),
+                ("owner added", None, [*all_owners, "z-new"]),
+                ("no addition", None, all_owners),
+                ("schema mode changed", None, all_owners),
+            ):
+                with self.subTest(label=label):
+                    if changed_file:
+                        changed_file.unlink()
+                    changed_file = self.root / change if change else None
+                    if changed_file:
+                        changed_file.parent.mkdir(parents=True, exist_ok=True)
+                        changed_file.write_text("synthetic change")
+                    candidate = json.loads(json.dumps(policy))
+                    owner = candidate["subsystems"]["owner"]
+                    runtime = owner["protected_runtime"]
+                    if label not in {"host append", "new host plan", "new runtime file", "no addition"}:
+                        runtime[primary].append("new protected witness")
+                    if label == "host append":
+                        owner["host_runtime"][host].append("new hosted witness")
+                    if label == "new host plan":
+                        candidate["subsystems"]["shared"]["host_runtime"] = {host: ["new host case"]}
+                    if label == "new runtime file":
+                        runtime["test/new.test.ts"] = ["new file witness"]
+                    if label == "bool changed to number":
+                        candidate["enabled"] = 1
+                    if label == "duplicate cases":
+                        runtime[extra].append("new protected witness")
+                    if label == "malformed mapping":
+                        runtime[extra] = "extra refusal"
+                    if label == "reordered cases":
+                        runtime[primary].reverse()
+                    if label == "reordered files":
+                        runtime[primary] = runtime.pop(primary)
+                    if label == "removed host plan":
+                        del owner["host_runtime"]
+                    if label == "replaced case":
+                        runtime[primary][0] = "replacement"
+                    if label == "moved case":
+                        runtime[extra].append(runtime[primary].pop(0))
+                    if label == "owner added":
+                        candidate["subsystems"]["z-new"] = areas["idle"]
+                    schema = json.dumps(candidate)
+                    if label == "duplicate object key":
+                        schema = schema.replace('"enabled": true', '"enabled": false, "enabled": true')
+                    if label == "number changed below float precision":
+                        schema = schema.replace('"ceiling": 0.1', '"ceiling": 0.10000000000000001')
+                    if label == "no addition":
+                        schema += "\n"
+                    path = self.write("repo-schema.json", schema)
+                    path.chmod(0o755 if label == "schema mode changed" else 0o644)
+                    commit()
+                    self.assertEqual(select(candidate, base), expected)
+
     def test_selection_uses_protected_and_current_source_owners(self):
         binding = self.write("coverage.json", {"sourceBlobs": {"src/current.ts": "digest"}})
+        unrelated = self.write("unrelated.json", {"sourceBlobs": {"src/unrelated.ts": "digest"}})
         area = {"formal": {"bindings": binding.name}, "protected_runtime": {"test/owner.test.ts": ["positive"]},
                 "journey": "journey.md"}
-        profile = {"subsystems": {name: area for name in ("local-verification", "owner")}}
+        other = {**area, "formal": {"bindings": unrelated.name}}
+        profile = {"subsystems": {"local-verification": other, "owner": area, "unrelated": other}}
         nested = ".agents/skills/owner/nested/coverage.json"
         nested_path = self.root / nested
         nested_path.parent.mkdir(parents=True)
         nested_path.write_text(json.dumps({"sourceHashes": {"src/nested.ts": "digest"}}))
-        base_profile = json.dumps(profile)
-        prior_binding = json.dumps({"sourceBlobs": {"src/previous.ts": "digest"}})
+        protected_nested = ".agents/skills/owner/previous/bindings.json"
+        protected_files = {
+            "repo-schema.json": profile,
+            binding.name: {"sourceBlobs": {"src/previous.ts": "digest"}},
+            unrelated.name: {"sourceBlobs": {"src/unrelated.ts": "digest"}},
+            protected_nested: {"guardedRun": {"sourceHashes": {"src/previous-nested.ts": "digest"}}},
+        }
         select = gate["proof_selection"]
+        affected = ["local-verification", "owner"]
         for changed, expected in (
-            ("src/previous.ts", ["local-verification", "owner"]),
-            ("src/nested.ts", ["local-verification", "owner"]),
+            ("src/current.ts", affected),
+            ("src/previous.ts", affected),
+            ("src/nested.ts", affected),
+            ("src/previous-nested.ts", affected),
             ("docs/guide.md", ["local-verification"]),
-            ("repo-schema.json", ["local-verification", "owner"]),
-            ("src/unmapped.ts", ["local-verification", "owner"]),
+            ("repo-schema.json", [*affected, "unrelated"]),
+            ("src/unmapped.ts", [*affected, "unrelated"]),
         ):
-            with self.subTest(changed=changed), patch.dict(select.__globals__, {
-                "ROOT": self.root,
-                "git": lambda *args: (changed + "\0" if args[0] == "diff" else
-                                      "" if args[0] == "ls-tree" else
-                                      base_profile if args[1].endswith("repo-schema.json") else prior_binding),
-            }):
+            def git(*args):
+                if args[0] == "diff":
+                    return changed + "\0"
+                if args[0] == "ls-tree":
+                    return protected_nested + "\0"
+                return json.dumps(protected_files[args[1].split(":", 1)[1]])
+
+            with self.subTest(changed=changed), patch.dict(select.__globals__, {"ROOT": self.root, "git": git}):
                 self.assertEqual(select(profile, self.coordinates["base"]), expected)
 
 

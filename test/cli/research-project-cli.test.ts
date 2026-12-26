@@ -665,6 +665,7 @@ describe("academic-os research-project CLI", () => {
       assert.deepEqual(await readdir(fixture.researchRoot), [], testCase.name);
       await assert.rejects(
         readdir(join(fixture.stateRoot, "journals", "seeds")),
+        { code: "ENOENT" },
       );
     }
   });
@@ -700,6 +701,7 @@ describe("academic-os research-project CLI", () => {
       );
       await assert.rejects(
         readdir(join(fixture.stateRoot, "journals", "seeds")),
+        { code: "ENOENT" },
       );
     }
   });

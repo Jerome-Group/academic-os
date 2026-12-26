@@ -1,8 +1,9 @@
 import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { OperationalError } from "../operational-error.js";
-import type { SeedOperation } from "../seed/types.js";
 import { seedFileBytes } from "../seed/seed-operation-bytes.js";
+import type { SeedOperation } from "../seed/types.js";
+import { ensureMaterialized } from "./ensure-materialized.js";
 
 export async function inspectSeedOperation(
   root: string,
@@ -16,6 +17,16 @@ export async function inspectSeedOperation(
     return metadata.isDirectory() ? "matching" : "conflict";
   }
   if (!metadata.isFile()) return "conflict";
+  try {
+    await ensureMaterialized(path, "entry");
+  } catch (error) {
+    if (
+      error instanceof OperationalError &&
+      error.code === "unresolved-placeholder"
+    )
+      return "conflict";
+    throw error;
+  }
   return (await readFile(path)).equals(seedFileBytes(operation))
     ? "matching"
     : "conflict";

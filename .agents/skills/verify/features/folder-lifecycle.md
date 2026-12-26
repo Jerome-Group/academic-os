@@ -25,7 +25,9 @@ bin/academic-os capabilities verify --workflow recovery --json --log "$aos_proof
 ```
 
 On interruption, use explicit `--apply --resume` only for the exact owned seed plan
-and claimed destination. The same-host owner needs reliable private SQLite locking.
+and claimed destination. Check that a failure saved before its outcome remains in
+the journal through resume and repeated application. The same-host owner needs
+reliable private SQLite locking.
 
 ## Drive inventory and audit comparison
 

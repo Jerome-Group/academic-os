@@ -6,8 +6,8 @@ import {
   link,
   lstat,
   mkdir,
-  readFile,
   readdir,
+  readFile,
   realpath,
   symlink,
   writeFile,
@@ -79,8 +79,16 @@ test("same-process busy close preserves the owner against another process and an
       await release.promise;
     },
   );
-  await entered.promise;
   try {
+    const earlyOutcome = await Promise.race([
+      entered.promise,
+      owner.then(({ kind }) => kind),
+    ]);
+    assert.equal(
+      earlyOutcome,
+      undefined,
+      "Owner exited before acquiring the journal",
+    );
     assert.equal(
       (
         await withJournalMutationOwner(

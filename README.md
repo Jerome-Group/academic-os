@@ -84,6 +84,10 @@ and an active academic target. Filing never creates or completes Tasks.
 
 ## Contracts
 
+After an interrupted Module or Research seed, use `--apply --resume` with the same
+approved inputs. Continuation rechecks the target, preserves the failure receipt and
+keeps existing content.
+
 [`docs/module-folder-contract.md`](docs/module-folder-contract.md) — the folder and naming
 contract every module folder follows: the universal structure, the parts that appear only when the
 module has them, the naming rules, and where LaTeX builds go. Academic OS files verified editions from the

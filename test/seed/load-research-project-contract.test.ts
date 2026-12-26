@@ -3,7 +3,7 @@ import { it } from "node:test";
 
 import { loadResearchProjectContract } from "../../src/contract/load-research-project-contract.js";
 
-it("loads every research seed-source template at its destination path", async () => {
+it("loads the shipped Research router, note template and references at their destination paths", async () => {
   const contract = await loadResearchProjectContract();
 
   assert.equal(contract.version, 4);

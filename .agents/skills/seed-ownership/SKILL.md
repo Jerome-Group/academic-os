@@ -7,6 +7,12 @@ description: Verify exclusive staging, publication, readback and interrupted see
 
 Use the [external fixture setup](../verify/SKILL.md) and a compiled checkout.
 Run `node --test --test-concurrency=1 dist/test/cli/seed-cli.test.js dist/test/cli/journal-ownership-cli.test.js`.
+Run `node --test dist/test/seed/seed-operation-journal.test.js` for the journal boundary.
+Run `node --test --test-name-pattern 'journals a publication conflict' dist/test/mounted/seed-mounted-module.test.js`
+for mounted replay. It removes the outcome after a durable failure, checks that preview
+and an unapproved resume preserve the failure, completes with explicit resume, then compares
+the repeated journal bytes. The journal test rejects truncated and mismatched receipts.
+
 Check that the losing writer changes nothing, the winning writer reads its
 publication back, and a stopped writer keeps ownership until process death.
 The repeated seed must preserve the published files.
@@ -16,5 +22,6 @@ Compare [the chart](chart.mmd) with `SeedPublicationBoundary.tla`, `chart.cfg`
 and `seed-chart-view.mjs`. Require `chart-skip-claim.cfg` to break
 `ClaimBeforeStageEffect`. The bounded model follows one stage and records
 whether ownership and readback succeeded. The compiled process tests cover
-same-host exclusion and recovery. Concurrent external edits and provider
+same-host exclusion and recovery. The journal decoder and failure/outcome interruption
+are exercised by the compiled tests. Concurrent external edits and provider
 durability remain outside the model.

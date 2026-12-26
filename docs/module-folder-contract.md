@@ -23,7 +23,9 @@ registers start empty.
 
 **MF-SEED-002 (deterministic).** Seed is additive. A conflict blocks creation. Seed validates a
 new Module in staging before claiming its final directory. Resume uses the retained journal
-and the same target identity. Seed preserves existing contents.
+and the same target identity. If a failure was saved before its outcome, explicit resume
+rechecks the target and records the interrupted outcome before continuing. Seed preserves
+existing contents.
 
 **MF-SEED-003 (deterministic).** Without reliable context, enable no context-derived assessment,
 project, lab or resource category. Midterms and Finals remain universal.
@@ -33,7 +35,8 @@ project, lab or resource category. Midterms and Finals remain universal.
 **MF-ROOT-001 (deterministic).** A module directory is a direct child of its configured semester
 root and uses the uppercase module code alone. Resolve it only beneath the exact configured root;
 reject root escapes, symlinks, duplicate targets, case variants and unresolved cloud placeholders
-before inventory or writes.
+before inventory or writes. Seed materialization checks cover the configured semester directory
+entry, the selected Module tree and its owned staging tree.
 
 **MF-UNIVERSAL-001 (deterministic).** Each Module contains the shared tree below.
 

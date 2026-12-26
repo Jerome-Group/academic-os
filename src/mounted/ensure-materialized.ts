@@ -6,18 +6,19 @@ import { OperationalError } from "../operational-error.js";
 const executeFile = promisify(execFile);
 
 export async function ensureMaterialized(
-  root: string,
+  root: string | readonly [string, ...string[]],
   scope: "tree" | "entry" = "tree",
 ): Promise<void> {
   if (process.platform !== "darwin") {
     return;
   }
 
+  const roots = typeof root === "string" ? [root] : root;
   let placeholder = "";
   try {
     const result = await executeFile("/usr/bin/find", [
       "-x",
-      root,
+      ...roots,
       ...(scope === "entry" ? ["-prune"] : []),
       "-flags",
       "+dataless",
@@ -28,7 +29,7 @@ export async function ensureMaterialized(
   } catch {
     throw new OperationalError(
       "unsafe-inventory",
-      `Dataless-placeholder checks failed for ${root}.`,
+      `Dataless-placeholder checks failed for ${roots.join(", ")}.`,
     );
   }
 

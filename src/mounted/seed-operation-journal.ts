@@ -2,11 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import type {
-  ResearchProjectSeedPlan,
-  SeedOutcome,
-  SeedPlan,
-} from "../seed/index.js";
+import type { ResearchProjectSeedPlan, SeedPlan } from "../seed/index.js";
 import {
   isCanonicalBase64,
   seedFileBytes,
@@ -91,6 +87,20 @@ export interface SeedRootClaim {
   inode: string;
 }
 
+type FailedSeedOutcome = "blocked" | "partially-completed";
+
+interface SeedJournalFailure {
+  type: "failure";
+  phase: "staging" | "verification" | "publication" | "finalization";
+  evidence: string;
+  recordedOutcome?: FailedSeedOutcome;
+}
+
+interface SeedJournalOutcome {
+  type: "outcome";
+  outcome: FailedSeedOutcome | "interrupted" | "completed";
+}
+
 export type SeedJournalEvent =
   | SeedJournalStarted
   | (SeedJournalBase & SeedOwnershipEvent)
@@ -101,18 +111,8 @@ export type SeedJournalEvent =
       generation?: number;
       operation: { kind: "directory" | "file"; path: string };
     })
-  | (SeedJournalBase & {
-      type: "failure";
-      phase: "staging" | "verification" | "publication" | "finalization";
-      evidence: string;
-    })
-  | (SeedJournalBase & {
-      type: "outcome";
-      outcome: Extract<
-        SeedOutcome,
-        "blocked" | "partially-completed" | "completed"
-      >;
-    });
+  | (SeedJournalBase & SeedJournalFailure)
+  | (SeedJournalBase & SeedJournalOutcome);
 
 type SeedJournalAppendEvent =
   | SeedOwnershipEvent
@@ -123,18 +123,8 @@ type SeedJournalAppendEvent =
       generation?: number;
       operation: { kind: "directory" | "file"; path: string };
     }
-  | {
-      type: "failure";
-      phase: "staging" | "verification" | "publication" | "finalization";
-      evidence: string;
-    }
-  | {
-      type: "outcome";
-      outcome: Extract<
-        SeedOutcome,
-        "blocked" | "partially-completed" | "completed"
-      >;
-    };
+  | SeedJournalFailure
+  | SeedJournalOutcome;
 
 export interface SeedJournal {
   path: string;
@@ -198,6 +188,9 @@ export async function readSeedJournal(
   } catch (error) {
     if (isNodeError(error) && error.code === "ENOENT") return {};
     return { diagnostic: "Seed journal cannot be read." };
+  }
+  if (!source.endsWith("\n")) {
+    return { diagnostic: "Seed continuation has an incomplete journal entry." };
   }
   const lines = source.split("\n").filter((line) => line.length > 0);
   const events: SeedJournalEvent[] = [];
@@ -366,13 +359,17 @@ function isSeedJournalEvent(value: unknown): value is SeedJournalEvent {
         event.phase === "verification" ||
         event.phase === "publication" ||
         event.phase === "finalization") &&
-      typeof event.evidence === "string"
+      typeof event.evidence === "string" &&
+      (event.recordedOutcome === undefined ||
+        event.recordedOutcome === "blocked" ||
+        event.recordedOutcome === "partially-completed")
     );
   }
   return (
     event.type === "outcome" &&
     (event.outcome === "blocked" ||
       event.outcome === "partially-completed" ||
+      event.outcome === "interrupted" ||
       event.outcome === "completed")
   );
 }
@@ -380,7 +377,6 @@ function isSeedJournalEvent(value: unknown): value is SeedJournalEvent {
 function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
   const completedOperations = new Set<string>();
   let claimed = false;
-  let published = false;
   const ownership = {
     generation: 0,
     claimed: false,
@@ -400,15 +396,14 @@ function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
     ) {
       return false;
     }
-    if (previous.type === "failure" && event.type !== "outcome") {
-      return false;
-    }
-    if (
-      previous.type === "failure" &&
-      event.type === "outcome" &&
-      event.outcome === "completed"
-    ) {
-      return false;
+    if (previous.type === "failure") {
+      if (
+        event.type !== "outcome" ||
+        event.outcome === "completed" ||
+        (previous.recordedOutcome !== undefined &&
+          event.outcome !== previous.recordedOutcome)
+      )
+        return false;
     }
     const started = events[0];
     if (started?.type !== "started") return false;
@@ -531,16 +526,11 @@ function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
     )
       return false;
     if (event.type === "root-claimed") {
-      if (
-        claimed ||
-        published ||
-        started.preconditions.targetState !== "absent"
-      )
+      if (claimed || started.preconditions.targetState !== "absent")
         return false;
       claimed = true;
     }
     if (event.type === "operation-completed") {
-      if (event.phase === "publication") published = true;
       const key = `${event.phase}\u0000${event.generation ?? 0}\u0000${event.operation.path}`;
       if (completedOperations.has(key)) return false;
       completedOperations.add(key);
@@ -560,7 +550,7 @@ function hasValidJournalLifecycle(events: SeedJournalEvent[]): boolean {
       return false;
     }
   }
-  return events.at(-1)?.type !== "failure";
+  return true;
 }
 
 function isEntryIdentity(value: unknown): value is SeedEntryIdentity {

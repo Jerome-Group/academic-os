@@ -3,8 +3,8 @@ import {
   lstat,
   mkdir,
   open,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rmdir,
   unlink,
@@ -16,12 +16,12 @@ import { seedFileBytes } from "../seed/seed-operation-bytes.js";
 import { ensureMaterialized } from "./ensure-materialized.js";
 import {
   appendSeedJournalEvent,
-  seedTargetParentRoot,
   type SeedDirectoryClaim,
   type SeedEntryIdentity,
   type SeedJournal,
   type SeedOwnershipBaseline,
   type SeedOwnershipEvent,
+  seedTargetParentRoot,
 } from "./seed-operation-journal.js";
 
 interface SeedStage {
@@ -77,7 +77,10 @@ export async function captureSeedOwnership(
       identity: await directoryIdentity(absolute),
     });
   }
-  return { parent: await directoryIdentity(parent), publicationDirectories };
+  return {
+    parent: await directoryIdentity(parent, "entry"),
+    publicationDirectories,
+  };
 }
 
 export async function inspectSeedOwnership(
@@ -135,7 +138,9 @@ export async function proveSeedOperation(
   root: string,
   operation: SeedOperation,
 ): Promise<void> {
-  await proveSeedParent(journal);
+  const parent = seedTargetParentRoot(journal.started.target);
+  const ancestors: [string, ...string[]] = [parent];
+  await proveDirectoryIdentity(parent, journal.started.ownership.parent);
   const stage = seedStage(journal);
   const claims =
     phase === "staging"
@@ -155,21 +160,21 @@ export async function proveSeedOperation(
     const claim = claims.find((entry) => entry.path === path);
     if (claim?.identity === undefined)
       throw new Error(`Unclaimed ${phase} ancestor ${path || root}.`);
-    await proveDirectory(
-      path === "" ? root : ownedPath(root, path),
-      claim.identity,
-    );
+    const ancestor = path === "" ? root : ownedPath(root, path);
+    await proveDirectoryIdentity(ancestor, claim.identity);
+    ancestors.push(ancestor);
   }
   if (operation.kind === "directory") {
+    const destination = ownedPath(root, operation.path);
     const claim = claims.find((entry) => entry.path === operation.path);
     if (claim?.identity !== undefined) {
-      await proveDirectory(ownedPath(root, operation.path), claim.identity);
-    } else if (
-      (await metadata(ownedPath(root, operation.path))) !== undefined
-    ) {
+      await proveDirectoryIdentity(destination, claim.identity);
+      ancestors.push(destination);
+    } else if ((await metadata(destination)) !== undefined) {
       throw new Error(`Unclaimed ${phase} directory ${operation.path}.`);
     }
   }
+  await ensureMaterialized(ancestors, "entry");
 }
 
 export async function createOwnedSeedOperation(
@@ -375,21 +380,37 @@ function publicationDirectories(journal: SeedJournal): SeedDirectoryClaim[] {
 }
 
 export async function proveSeedParent(journal: SeedJournal): Promise<void> {
-  await proveDirectory(
-    seedTargetParentRoot(journal.started.target),
-    journal.started.ownership.parent,
-  );
+  const parent = seedTargetParentRoot(journal.started.target);
+  await proveDirectoryIdentity(parent, journal.started.ownership.parent);
+  await ensureMaterialized(parent, "entry");
 }
 
 async function proveDirectory(
   path: string,
   expected: SeedEntryIdentity,
 ): Promise<void> {
-  if (!sameIdentity(await directoryIdentity(path), expected))
+  await proveDirectoryIdentity(path, expected);
+  await ensureMaterialized(path);
+}
+
+async function proveDirectoryIdentity(
+  path: string,
+  expected: SeedEntryIdentity,
+): Promise<void> {
+  if (!sameIdentity(await readDirectoryIdentity(path), expected))
     throw new Error(`Seed ancestor identity changed: ${path}.`);
 }
 
-async function directoryIdentity(path: string): Promise<SeedEntryIdentity> {
+async function directoryIdentity(
+  path: string,
+  materialization: "tree" | "entry" = "tree",
+): Promise<SeedEntryIdentity> {
+  const result = await readDirectoryIdentity(path);
+  await ensureMaterialized(path, materialization);
+  return result;
+}
+
+async function readDirectoryIdentity(path: string): Promise<SeedEntryIdentity> {
   const current = await metadata(path);
   if (
     current === undefined ||
@@ -400,7 +421,6 @@ async function directoryIdentity(path: string): Promise<SeedEntryIdentity> {
     throw new Error(
       `Seed ancestor is missing, linked or unmaterialized: ${path}.`,
     );
-  await ensureMaterialized(path);
   return identity(current);
 }
 

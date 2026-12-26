@@ -22,7 +22,7 @@
     "src/cheatsheet/review-package.ts": "d37b0d920d03090e4f0695bdaa87200046420697",
     "src/compilation/portable-latex.ts": "fba9d00b0fe01e90791476a3416f8a777292b2cc",
     "src/controls/strict-json.ts": "112e2a5b7a7a32930dc4984e98d226274ea15cef",
-    "src/mounted/seed-file.ts": "69008d9b9a5791b9c70656b714b9b9220841baa2",
+    "src/mounted/seed-file.ts": "e5e1a914377f5f8619f33f7b6b41ad60bd14b348",
     "test/cheatsheet/authoring-evidence.test.ts": "830e7d906dc2f7fa5788649f3a9d362dd3be27d4",
     "test/cheatsheet/authoring-package.test.ts": "3912411cc5538b87e089d901ed92b0389d164769",
     "test/cheatsheet/canonical-template.test.ts": "33e7106170e4ad175514dd8c4dc0d3c25e470867",

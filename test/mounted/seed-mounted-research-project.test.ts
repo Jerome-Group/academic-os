@@ -141,9 +141,11 @@ describe("seedMountedResearchProject", () => {
       await readFile(join(fixture.projectRoot, "loose-note.md"), "utf8"),
       "keep me\n",
     );
+    const mounted = await readdir(fixture.projectRoot, { recursive: true });
     recordResearchBehaviorEvidence("RP-SEED-002", () => {
       assert.equal(report.outcome, "blocked");
       assert.equal(report.operations.length, fixture.plan.operations.length);
+      assert.deepEqual(mounted.sort(), ["Icon\r", "loose-note.md"]);
     });
   });
 
@@ -257,6 +259,8 @@ describe("seedMountedResearchProject", () => {
   });
 
   it("previews binary intake without exposing bytes and writes exact bytes", async () => {
+    const note = "10 Source Materials/20 Core Sources/template.md";
+    const contents = "Example {{VALUE}} and <TODO: bibliography>.\n";
     const fixture = await researchSeedFixture({
       initialIntake: {
         policyVersion: 1,
@@ -266,6 +270,7 @@ describe("seedMountedResearchProject", () => {
             encoding: "binary",
             contentsBase64: "AP8KgEE=",
           },
+          { destination: note, encoding: "utf8", contents },
         ],
       },
     });
@@ -286,7 +291,11 @@ describe("seedMountedResearchProject", () => {
         path: "10 Source Materials/20 Core Sources/source.pdf",
       },
     );
-    assert.doesNotMatch(JSON.stringify(preview), /AP8KgEE=/u);
+    assert.equal(preview.outcome, "preview");
+    assert.doesNotMatch(
+      JSON.stringify(preview),
+      /AP8KgEE=|TODO: bibliography/u,
+    );
 
     const applied = await seedMountedResearchProject(
       fixture.config,
@@ -304,6 +313,10 @@ describe("seedMountedResearchProject", () => {
         ),
       ),
       Buffer.from([0, 255, 10, 128, 65]),
+    );
+    assert.deepEqual(
+      await readFile(join(fixture.projectRoot, note)),
+      Buffer.from(contents),
     );
     const journal = await onlyResearchJournal(fixture.stateRoot);
     const startedPlan = journal[0]?.plan as

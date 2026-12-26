@@ -69,7 +69,7 @@ for (const kind of ["module", "research"] as const) {
     const completed = await owner.done;
     assert.equal(completed.code, 0, `${completed.stderr}\n${completed.stdout}`);
     assert.equal(JSON.parse(completed.stdout).outcome, "completed");
-    const journal = await onlyJournal(fixture.stateRoot);
+    const journal = await onlyJournal(fixture);
     assertContiguous(journal);
     const repeated = await journalProcess(t, root, "completed-repeat", [
       cli,
@@ -78,7 +78,7 @@ for (const kind of ["module", "research"] as const) {
       "--resume",
     ]).done;
     assert.equal(JSON.parse(repeated.stdout).outcome, "completed");
-    assert.deepEqual(await onlyJournal(fixture.stateRoot), journal);
+    assert.deepEqual(await onlyJournal(fixture), journal);
   });
   test(`${kind} CLI resumes a killed durable start, preserves a stopped owner, then recovers after observed death`, async (t) => {
     const root = await journalFixture(t, `${kind}-resume-death`);
@@ -109,6 +109,7 @@ for (const kind of ["module", "research"] as const) {
       "--apply",
       "--resume",
     ]).done;
+    assert.equal(loser.code, 1, loser.stderr);
     assert.match(
       JSON.parse(loser.stdout).evidence.join(" "),
       /another invocation owns/iu,
@@ -125,16 +126,17 @@ for (const kind of ["module", "research"] as const) {
     ).done;
     assert.equal(next.code, 0, next.stderr);
     assert.equal(JSON.parse(next.stdout).outcome, "completed", next.stderr);
-    assertContiguous(await onlyJournal(fixture.stateRoot));
+    assertContiguous(await onlyJournal(fixture));
   });
 }
 
-async function onlyJournal(stateRoot: string): Promise<Buffer> {
-  const directory = join(stateRoot, "journals", "seeds");
-  const files = await readdir(directory).catch(() => []);
-  return files.length === 0
-    ? Buffer.alloc(0)
-    : await readFile(join(directory, files[0] ?? "missing"));
+type SeedFixture = Awaited<ReturnType<typeof journalSeedFixture>>;
+
+async function onlyJournal(fixture: SeedFixture): Promise<Buffer> {
+  const directory = join(fixture.stateRoot, "journals", "seeds");
+  const name = `${createHash("sha256").update(fixture.targetRoot).digest("hex")}.jsonl`;
+  assert.deepEqual(await readdir(directory), [name]);
+  return await readFile(join(directory, name));
 }
 
 function assertContiguous(bytes: Buffer): void {
@@ -150,10 +152,7 @@ function assertContiguous(bytes: Buffer): void {
   assert.equal(events.at(-1)?.outcome, "completed");
 }
 
-async function productSnapshot(fixture: {
-  stateRoot: string;
-  driveMount: string;
-}) {
+async function productSnapshot(fixture: SeedFixture) {
   const mounted: Array<{
     path: string;
     inode: string;
@@ -178,7 +177,7 @@ async function productSnapshot(fixture: {
   }
   await visit(fixture.driveMount);
   return {
-    journal: (await onlyJournal(fixture.stateRoot)).toString("base64"),
+    journal: (await onlyJournal(fixture)).toString("base64"),
     mounted,
   };
 }

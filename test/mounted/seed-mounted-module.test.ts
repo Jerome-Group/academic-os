@@ -3,13 +3,13 @@ import { randomUUID } from "node:crypto";
 import {
   access,
   lstat,
-  rename,
-  symlink,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
+  rename,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,15 +17,15 @@ import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import {
-  seedMountedModule,
   type SeedExecutionCheckpoint,
+  seedMountedModule,
 } from "../../src/mounted/index.js";
 import { createModuleSeedPlan } from "../../src/seed/index.js";
-import {
-  validModuleControls,
-  flatModuleDefinition,
-} from "../fixtures/module-controls.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
+import {
+  flatModuleDefinition,
+  validModuleControls,
+} from "../fixtures/module-controls.js";
 
 import { assertSeedPartialRootIdentity } from "../support/seed-partial-root-identity.js";
 
@@ -100,14 +100,21 @@ describe("seedMountedModule", () => {
         { resume: true },
       );
       assert.equal(resumed.outcome, "completed");
-      assert.equal(resumed.operations.length, 0);
+      assert.deepEqual(resumed.operations, []);
       assert.deepEqual(await readdir(fixture.semesterRoot), ["MH2100"]);
-      assert.equal(
-        (await readdir(fixture.semesterRoot)).some((name) =>
-          name.startsWith(".academic-os-stage-"),
-        ),
-        false,
+      const target = join(fixture.semesterRoot, "MH2100");
+      assert.deepEqual(
+        (await readdir(target, { recursive: true })).sort(),
+        fixture.plan.operations.map(({ path }) => path).sort(),
       );
+      for (const operation of fixture.plan.operations) {
+        if (operation.kind === "file")
+          assert.equal(
+            await readFile(join(target, operation.path), "utf8"),
+            operation.contents,
+            operation.path,
+          );
+      }
 
       const repeated = await seedMountedModule(
         fixture.config,
@@ -254,65 +261,88 @@ describe("seedMountedModule", () => {
     const receipt = events.find((event) => event.type === "entry-created");
     assert.ok(claim !== undefined && receipt !== undefined);
     const last = events.at(-1);
-    assert.ok(last !== undefined);
-    const invalidSources = [
-      source.replaceAll('"schemaVersion":2', '"schemaVersion":1'),
-      source.replace('"ownership":', '"discarded":'),
-      source.replace('"phase":"staging"', '"phase":["staging"]'),
-      [
-        ...events,
-        { ...last, type: "root-claimed", device: "1", inode: "1" },
-        {
-          ...last,
-          type: "operation-completed",
-          phase: "publication",
-          generation: 4,
-        },
-      ]
+    const completion = events.find(
+      (event) =>
+        event.type === "operation-completed" && event.phase === "staging",
+    );
+    assert.ok(last !== undefined && completion !== undefined);
+    const append = (...extra: Record<string, unknown>[]) =>
+      serialize([...events, ...extra]);
+    const serialize = (records: Record<string, unknown>[]) =>
+      records
         .map((event, sequence) => JSON.stringify({ ...event, sequence }))
-        .join("\n") + "\n",
+        .join("\n") + "\n";
+
+    const malformed = [
       [
-        ...events.slice(0, -1),
-        { ...receipt, type: "stage-entry-removing", path: "00 Module Admin" },
-        last,
-      ]
-        .map((event, sequence) => JSON.stringify({ ...event, sequence }))
-        .join("\n") + "\n",
-      source.replace('"targetState":"absent"', '"targetState":["absent"]'),
-      source.replace('"kind":"directory"', '"kind":["directory"]'),
-      source +
-        JSON.stringify({
-          ...last,
-          type: "outcome",
-          outcome: ["completed"],
-          sequence: events.length,
-        }) +
-        "\n",
-      ...[
-        claim,
-        receipt,
-        { ...claim, type: "stage-cleaned" },
-        {
+        "schema version",
+        source.replaceAll('"schemaVersion":2', '"schemaVersion":1'),
+      ],
+      ["missing ownership", source.replace('"ownership":', '"discarded":')],
+      [
+        "array phase",
+        source.replace('"phase":"staging"', '"phase":["staging"]'),
+      ],
+      [
+        "array target state",
+        source.replace('"targetState":"absent"', '"targetState":["absent"]'),
+      ],
+      [
+        "array operation kind",
+        source.replace('"kind":"directory"', '"kind":["directory"]'),
+      ],
+      [
+        "array outcome",
+        append({ ...last, type: "outcome", outcome: ["completed"] }),
+      ],
+    ] as const;
+    const impossible = [
+      [
+        "publication completion carrying a staging generation",
+        append(
+          { ...last, type: "root-claimed", device: "1", inode: "1" },
+          { ...completion, phase: "publication", generation: 4 },
+        ),
+      ],
+      [
+        "staging continues after removal starts",
+        serialize([
+          ...events.slice(0, -1),
+          { ...receipt, type: "stage-entry-removing", path: "00 Module Admin" },
+          last,
+        ]),
+      ],
+      ["repeated stage claim", append(claim)],
+      ["repeated entry receipt", append(receipt)],
+      ["cleanup without removals", append({ ...claim, type: "stage-cleaned" })],
+      [
+        "new generation before cleanup",
+        append({
           ...claim,
           type: "stage-planned",
           generation: 1,
           stagingRoot: "unsafe",
-        },
-      ].map(
-        (event) =>
-          source + JSON.stringify({ ...event, sequence: events.length }) + "\n",
-      ),
-    ];
-    for (const invalid of invalidSources) {
-      await writeFile(path, invalid);
-      const report = await seedMountedModule(
-        fixture.config,
-        fixture.plan,
-        "apply",
-        { resume: true },
-      );
-      assert.equal(report.outcome, "blocked");
-      assert.match(report.evidence.join("\n"), /ambiguous journal/u);
+        }),
+      ],
+    ] as const;
+
+    for (const [cases, diagnostic] of [
+      [malformed, /ambiguous journal entry/u],
+      [impossible, /ambiguous journal lifecycle/u],
+    ] as const) {
+      for (const [name, invalid] of cases) {
+        assert.notEqual(invalid, source, name);
+        await writeFile(path, invalid);
+        const report = await seedMountedModule(
+          fixture.config,
+          fixture.plan,
+          "apply",
+          { resume: true },
+        );
+        assert.equal(report.outcome, "blocked", name);
+        assert.match(report.evidence.join("\n"), diagnostic, name);
+        assert.equal(await readFile(path, "utf8"), invalid, name);
+      }
     }
     await writeFile(path, source);
     assert.equal(
@@ -510,57 +540,40 @@ describe("seedMountedModule", () => {
     assert.equal(changedControlReport.outcome, "blocked");
     assert.match(changedControlReport.evidence.join("\n"), /conflict/u);
 
-    const ambiguous = await interruptedPublicationFixture();
-    const journalPath = await onlyJournalPath(ambiguous.stateRoot);
-    await writeFile(journalPath, "not-json\n", { flag: "a" });
-    const ambiguousReport = await seedMountedModule(
-      ambiguous.config,
-      ambiguous.plan,
-      "apply",
-      { resume: true },
-    );
-    assert.equal(ambiguousReport.outcome, "blocked");
-    assert.match(ambiguousReport.evidence.join("\n"), /ambiguous journal/u);
-
-    const impossible = await interruptedPublicationFixture();
-    const impossibleJournal = await onlyJournalPath(impossible.stateRoot);
-    const impossibleEvents = (await readFile(impossibleJournal, "utf8"))
+    const fixture = await interruptedPublicationFixture();
+    const journal = await onlyJournalPath(fixture.stateRoot);
+    const source = await readFile(journal, "utf8");
+    const events = source
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
-    const secondStart = { ...impossibleEvents[0] };
-    secondStart.sequence = impossibleEvents.length;
-    await writeFile(impossibleJournal, `${JSON.stringify(secondStart)}\n`, {
-      flag: "a",
-    });
-    const impossibleReport = await seedMountedModule(
-      impossible.config,
-      impossible.plan,
-      "apply",
-      { resume: true },
+    const secondStart = { ...events[0], sequence: events.length };
+    const wrongTarget = events.map((event) =>
+      JSON.stringify({
+        ...event,
+        target: { ...event.target, module: "MH9999" },
+      }),
     );
-    assert.equal(impossibleReport.outcome, "blocked");
-    assert.match(impossibleReport.evidence.join("\n"), /journal lifecycle/u);
-
-    const mismatched = await interruptedPublicationFixture();
-    const mismatchedJournal = await onlyJournalPath(mismatched.stateRoot);
-    const mismatchedEvents = (await readFile(mismatchedJournal, "utf8"))
-      .trim()
-      .split("\n")
-      .map((line) => {
-        const event = JSON.parse(line);
-        event.target.module = "MH9999";
-        return JSON.stringify(event);
-      });
-    await writeFile(mismatchedJournal, `${mismatchedEvents.join("\n")}\n`);
-    const mismatchedReport = await seedMountedModule(
-      mismatched.config,
-      mismatched.plan,
-      "apply",
-      { resume: true },
-    );
-    assert.equal(mismatchedReport.outcome, "blocked");
-    assert.match(mismatchedReport.evidence.join("\n"), /mismatched target/u);
+    for (const [name, invalid, diagnostic] of [
+      ["malformed JSON", source + "not-json\n", /ambiguous journal entry/u],
+      [
+        "second start",
+        source + JSON.stringify(secondStart) + "\n",
+        /journal lifecycle/u,
+      ],
+      ["wrong target", wrongTarget.join("\n") + "\n", /mismatched target/u],
+    ] as const) {
+      await writeFile(journal, invalid);
+      const report = await seedMountedModule(
+        fixture.config,
+        fixture.plan,
+        "apply",
+        { resume: true },
+      );
+      assert.equal(report.outcome, "blocked", name);
+      assert.match(report.evidence.join("\n"), diagnostic, name);
+      assert.equal(await readFile(journal, "utf8"), invalid, name);
+    }
   });
 
   it("reports and retains an abandoned staging artifact without changing it", async () => {
@@ -633,7 +646,10 @@ describe("seedMountedModule", () => {
       "Unexpected Group",
     );
     await mkdir(conflict, { recursive: true });
-    const before = await readdir(join(fixture.semesterRoot, "MH2100"));
+    const target = join(fixture.semesterRoot, "MH2100");
+    const sentinel = join(conflict, "Owner.txt");
+    await writeFile(sentinel, "preserve nested Owner content\n");
+    const before = (await readdir(target, { recursive: true })).sort();
 
     const report = await seedMountedModule(
       fixture.config,
@@ -645,10 +661,13 @@ describe("seedMountedModule", () => {
     assert.equal(report.outcome, "blocked");
     assert.match(report.evidence.join("\n"), /Projected/u);
     assert.deepEqual(
-      await readdir(join(fixture.semesterRoot, "MH2100")),
+      (await readdir(target, { recursive: true })).sort(),
       before,
     );
-    await access(conflict);
+    assert.equal(
+      await readFile(sentinel, "utf8"),
+      "preserve nested Owner content\n",
+    );
   });
 
   it("journals a publication conflict, reports progress, and removes staging", async () => {
@@ -703,6 +722,46 @@ describe("seedMountedModule", () => {
     );
     assert.equal(inspected.outcome, "safely-resumable");
     assert.match(inspected.evidence.join("\n"), /prior blocked outcome/u);
+    const journalPath = await onlyJournalPath(fixture.stateRoot);
+    const completeBytes = await readFile(journalPath, "utf8");
+    const records = completeBytes.trimEnd().split("\n");
+    const outcome = records.pop();
+    assert.match(outcome ?? "", /"outcome":"blocked"/u);
+    const interruptedBytes = `${records.join("\n")}\n`;
+    await writeFile(journalPath, interruptedBytes);
+
+    const preview = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "preview",
+    );
+    assert.equal(preview.outcome, "preview");
+    const pending = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+    );
+    assert.equal(pending.outcome, "safely-resumable");
+    assert.match(pending.evidence.join("\n"), /interrupted failure.*conflict/u);
+
+    const changedPlan = structuredClone(fixture.plan);
+    const profile = changedPlan.operations.find(({ path }) =>
+      path.endsWith("Module Profile.md"),
+    );
+    assert.ok(profile);
+    profile.contents += "\nDifferent approved input.";
+    const changed = await seedMountedModule(
+      fixture.config,
+      changedPlan,
+      "apply",
+      {
+        resume: true,
+      },
+    );
+    assert.equal(changed.outcome, "blocked");
+    assert.match(changed.evidence.join("\n"), /approved plan changed/u);
+    assert.equal(await readFile(journalPath, "utf8"), interruptedBytes);
+
     const resumed = await seedMountedModule(
       fixture.config,
       fixture.plan,
@@ -710,6 +769,22 @@ describe("seedMountedModule", () => {
       { resume: true },
     );
     assert.equal(resumed.outcome, "completed");
+    const resumedBytes = await readFile(journalPath, "utf8");
+    assert.ok(resumedBytes.startsWith(interruptedBytes));
+    const resumedJournal = await readOnlySeedJournal(fixture.stateRoot);
+    assert.equal(resumedJournal[records.length]?.outcome, "blocked");
+    assert.equal(resumedJournal.at(-1)?.outcome, "completed");
+
+    const repeated = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      {
+        resume: true,
+      },
+    );
+    assert.equal(repeated.outcome, "completed");
+    assert.equal(await readFile(journalPath, "utf8"), resumedBytes);
   });
 });
 

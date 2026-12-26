@@ -3,6 +3,7 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   symlink,
   writeFile,
@@ -11,7 +12,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
-import { inspectMountedModule } from "../../src/mounted/index.js";
+import {
+  inspectMountedModule,
+  OperationalError,
+} from "../../src/mounted/index.js";
 import type { LocalConfig } from "../../src/mounted/types.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 
@@ -38,17 +42,31 @@ describe("inspectMountedModule", () => {
     assert.equal(result.controls.structureAndNaming, undefined);
   });
 
-  it("turns an unreadable control into an operational failure", async () => {
+  it("turns an unreadable control into an operational failure", async (t) => {
     const { config, moduleRoot } = await mountedModule();
     const agentsPath = join(moduleRoot, "AGENTS.md");
     await writeControl(moduleRoot, "AGENTS.md", "instructions\n");
     await chmod(agentsPath, 0);
 
     try {
-      await assert.rejects(
-        inspectMountedModule(config),
-        /Control cannot be read: AGENTS\.md/u,
+      const denied = await readFile(agentsPath).then(
+        () => false,
+        (error: unknown) => {
+          assert.ok(error instanceof Error && "code" in error);
+          assert.equal(error.code, "EACCES");
+          return true;
+        },
       );
+      if (!denied && process.getuid?.() === 0) {
+        t.skip("root can read the mode-zero control");
+        return;
+      }
+      assert.ok(denied, "fixture must be unreadable");
+      await assert.rejects(inspectMountedModule(config), {
+        name: OperationalError.name,
+        code: "operational-failure",
+        message: "Control cannot be read: AGENTS.md.",
+      });
     } finally {
       await chmod(agentsPath, 0o600);
     }

@@ -71,6 +71,10 @@ export async function journalSeedFixture(
   return {
     stateRoot,
     parentRoot,
+    targetRoot: join(
+      parentRoot,
+      kind === "module" ? "MH2100" : "Example Project",
+    ),
     driveMount,
     args: [
       "seed",

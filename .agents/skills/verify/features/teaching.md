@@ -8,8 +8,12 @@ The Owner invokes the `learn` and `cheatsheet` routers.
 
 Check [folder conformance](../../folder-conformance/SKILL.md) for structural or rule changes.
 
-Follow the parent skill's launch and doctor steps. Confirm `latexmk` and `pdftoppm`
-resolve on `PATH`. The synthetic journey invokes both directly.
+Follow the parent skill's launch and doctor steps. Confirm the complete TeX and
+Poppler toolchain resolves on the effective tool path (`ACADEMIC_OS_TOOL_PATH`
+when set). The teaching workflow runs the synthetic journey once in the compiled
+suite. The command requires named TeX assertions, this run’s preview and PDF
+digests, and the open-book and dense page counts read back with Poppler.
+The private log points to the receipt and retained workspace.
 
 ```sh
 npm run cheatsheet-runtime:check > "$aos_proof/teaching-runtime-check.txt" 2>&1

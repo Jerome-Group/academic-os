@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { createJourneyEvidenceRoot } from "./teaching-journey-evidence.js";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
 const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
@@ -41,7 +42,7 @@ function fullStageTimeoutMs(action: string): number {
 
 export const FULL_CHECK_PROFILE_TIMEOUT_MS = checkProfiles.full.reduce(
   (total, script) => total + fullStageTimeoutMs(script),
-  fullStageTimeoutMs(syntheticCheatsheetAction),
+  0,
 );
 
 export interface ProcessEvidence {
@@ -80,6 +81,7 @@ export async function observeProcess(input: {
   executable: string;
   arguments: string[];
   cwd?: string;
+  env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
   diagnosticBytes?: number;
 }): Promise<ProcessEvidence> {
@@ -89,7 +91,7 @@ export async function observeProcess(input: {
       ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
       stdio: ["ignore", "pipe", "pipe"],
       detached: process.platform !== "win32",
-      env: { ...process.env, NODE_OPTIONS: "" },
+      env: { ...process.env, ...input.env, NODE_OPTIONS: "" },
     });
     const hash = createHash("sha256");
     let outputBytes = 0;
@@ -185,10 +187,17 @@ export async function runChecks(
             : ["run", script],
         cwd: root,
         timeoutMs: stageTimeoutMs(script),
+        ...(script === "test" || script === "rule-coverage:check"
+          ? {
+              env: {
+                ACADEMIC_OS_REQUIRE_TEST_TEX: profile === "tests" ? "" : "1",
+              },
+            }
+          : {}),
         ...diagnosticsOptions,
       }),
     );
-  if (profile === "templates" || profile === "full")
+  if (profile === "templates")
     results.push(
       await observeProcess({
         action: syntheticCheatsheetAction,
@@ -262,13 +271,21 @@ export async function runWorkflowChecks(
   retainPrivateLog = false,
 ): Promise<ProcessEvidence[]> {
   const files = await workflowTestFiles(root, workflow);
+  const teaching = workflow === "teaching";
   const options = retainPrivateLog
     ? { diagnosticBytes: PRIVATE_LOG_BYTES }
     : {};
-  const results = [
+  return [
     await observeProcess({
       ...options,
       action: `synthetic workflow ${workflow}`,
+      env: {
+        ACADEMIC_OS_REQUIRE_TEST_TEX: teaching ? "1" : "",
+        ACADEMIC_OS_TEST_JOURNEY_ROOT: teaching
+          ? await createJourneyEvidenceRoot()
+          : "",
+        ACADEMIC_OS_TEST_RECORDER_ONLY: "",
+      },
       executable: process.execPath,
       arguments: [
         "--test",
@@ -280,15 +297,4 @@ export async function runWorkflowChecks(
       cwd: root,
     }),
   ];
-  if (workflow === "teaching")
-    results.push(
-      await observeProcess({
-        ...options,
-        action: syntheticCheatsheetAction,
-        executable: process.execPath,
-        arguments: ["scripts/synthetic-cheatsheet-journey.mjs"],
-        cwd: root,
-      }),
-    );
-  return results;
 }

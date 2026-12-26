@@ -52,7 +52,7 @@
     },
     "teaching": {
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
-      "observation": "Read teaching sources and weekly Markdown or TXT paths. Inspect source digests and require an exact cheatsheet manifest and release package.",
+      "observation": "Read teaching sources and weekly Markdown or TXT paths. Inspect source digests, the exact cheatsheet manifest and release package, and the required TeX assertions, current journey receipt, matching preview and PDF digests, and PDF page counts.",
       "workflows": ["teaching"],
       "formalSkills": [
         "cheatsheet-review",

@@ -1,7 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { runPassingTests } from "./check-contract-tests.mjs";
-import { checkFormalBindings } from "./check-formal-bindings.mjs";
+import { journeyReceiptLabel } from "../dist/src/capabilities/teaching-journey-evidence.js";
 import { researchContractRuleEnforcement } from "../dist/src/conformance/research-rule-enforcement.js";
 import { contractRuleEnforcement } from "../dist/src/conformance/rule-enforcement.js";
 import {
@@ -9,6 +8,8 @@ import {
   readResearchRuleEvidence,
   readRuleEvidence,
 } from "../dist/test/support/rule-evidence.js";
+import { runPassingTests } from "./check-contract-tests.mjs";
+import { checkFormalBindings } from "./check-formal-bindings.mjs";
 
 const { formalSkills, bindings } = await checkFormalBindings();
 console.log(
@@ -30,7 +31,8 @@ assertSameRules(
   normativeRules,
 );
 const compiledTests = await testFiles("dist/test");
-const selectedTests = process.argv.includes("--all-tests")
+const allTests = process.argv.includes("--all-tests");
+const selectedTests = allTests
   ? compiledTests
   : await ruleEvidenceTests(compiledTests);
 if (selectedTests.length === 0)
@@ -38,7 +40,13 @@ if (selectedTests.length === 0)
 console.log(
   `Running ${selectedTests.length} compiled test files for rule coverage.`,
 );
-const testOutput = await runPassingTests(selectedTests);
+const testOutput = await runPassingTests(selectedTests, {
+  recorderOnly: !allTests,
+});
+const teachingEvidence = testOutput
+  .split("\n")
+  .find((line) => line.startsWith(journeyReceiptLabel));
+if (teachingEvidence !== undefined) console.log(teachingEvidence);
 assertCompleteRuleEvidence(readRuleEvidence(testOutput), normativeRules);
 assertSameRules(
   "research enforcement registry",

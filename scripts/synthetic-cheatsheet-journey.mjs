@@ -1,10 +1,11 @@
-import { mkdtemp, mkdir, writeFile, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createModuleSeedPlan } from "../dist/src/seed/create-module-seed-plan.js";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { loadModuleContract } from "../dist/src/contract/load-module-contract.js";
+import { createModuleSeedPlan } from "../dist/src/seed/create-module-seed-plan.js";
+
 const workspace = await mkdtemp(
   join(tmpdir(), "academic-os-synthetic-midterm-"),
 );
@@ -696,6 +697,7 @@ if (
     "A two-sided dense PDF with underfilled columns escaped the fit gate.",
   );
 
+const preview = join(workspace, "preview.png");
 execFileSync(
   "pdftoppm",
   [
@@ -776,7 +778,8 @@ console.log(
         resumedDraftSha256: interruptedDraftSha256,
         retainedExactDraft: true,
       },
-      preview: join(workspace, "preview.png"),
+      preview,
+      previewSha256: hash(await readFile(preview)),
     },
     null,
     2,

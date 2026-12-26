@@ -79,7 +79,7 @@ export default async function* reportWorkflowTests(
           : relative(process.cwd(), event.data.file).split(sep).join("/");
       if (event.type === "test:pass" || event.type === "test:fail") {
         const { skip, todo, name, line } = event.data;
-        if (skip || todo) {
+        if (skip !== undefined || todo !== undefined) {
           if (required && pending.has(file)) {
             process.stderr.write(
               `Required TeX assertion did not run: ${name}\n`,

@@ -226,7 +226,14 @@ it("fails Services when nothing runs, including when Node reports an empty file 
       "todo",
       'import { test } from "node:test"; test("todo", {todo:true}, () => {});',
     ],
-    ["passed", 'import { test } from "node:test"; test("ran", () => {});'],
+    [
+      "empty-reason",
+      'import { test } from "node:test"; test("ignored", {skip:""}, () => {}); test("later", {todo:""}, () => {});',
+    ],
+    [
+      "passed",
+      'import { test } from "node:test"; test("ran", {skip:false, todo:false}, () => {});',
+    ],
   ] as const) {
     if (source !== undefined) await writeFile(suite, source);
     const log = join(fixture, `${variant}.json`);

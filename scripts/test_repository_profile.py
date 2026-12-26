@@ -104,15 +104,17 @@ class EvidenceTests(unittest.TestCase):
             runtime = {"revision-property": area["protected_runtime"]}
             passed = self.root / "passed"
             passed.mkdir()
-            gate["run_runtime"](runtime, self.coordinates, self.root, passed, os.environ, [])
+            (passed / "tmp").mkdir()
+            gate["run_runtime"](runtime, self.coordinates, self.root, passed, passed / "tmp", os.environ, [])
             proof = json.loads((passed / "runtime.log").read_text())
             self.assertEqual(proof["checks"]["revision-property"]["cases"],
                              ["test_accepts_exact_revision", "test_rejects_changed_revision"])
             self.write(source, "def matches(candidate, reviewed):\n    return True\n")
             failed = self.root / "failed"
             failed.mkdir()
+            (failed / "tmp").mkdir()
             with self.assertRaisesRegex(ValueError, "did not pass its required check"):
-                gate["run_runtime"](runtime, self.coordinates, self.root, failed, os.environ, [])
+                gate["run_runtime"](runtime, self.coordinates, self.root, failed, failed / "tmp", os.environ, [])
             transcript = (failed / "runtime-revision-property.log").read_text()
             self.assertIn("test_rejects_changed_revision", transcript)
             self.assertIn("AssertionError: True is not false", transcript)
@@ -208,6 +210,67 @@ class EvidenceTests(unittest.TestCase):
             self.write("runtime.log", {**receipt, "checks": {"owner": {**result, **self.ledger(path)}}})
             with self.assertRaisesRegex(ValueError, "did not pass"):
                 validate(ledger, self.coordinates, {"owner": files})
+
+    def test_runtime_owners_overlap_and_keep_ordered_failure_evidence(self):
+        (self.root / "scripts").mkdir()
+        fixture = """import os
+from pathlib import Path
+import time
+import unittest
+
+class Owner(unittest.TestCase):
+    def test_owner(self):
+        scratch = Path(os.environ["TMPDIR"])
+        for key in ("TMP", "TEMP", "SQLITE_TMPDIR", "AOS_EXTERNAL_WORK_ROOT"):
+            self.assertEqual(Path(os.environ[key]), scratch)
+        self.assertEqual(os.environ["JAVA_TOOL_OPTIONS"],
+                         f'-XX:-UsePerfData -Djava.io.tmpdir="{scratch}"')
+        with (scratch / "result").open("x") as result:
+            result.write(Path(__file__).stem)
+"""
+        owners = {
+            "waiter": """
+        deadline = time.monotonic() + 3
+        while not Path(os.environ["RUNTIME_FIXTURE_SIGNAL"]).exists():
+            self.assertLess(time.monotonic(), deadline, "owners did not overlap")
+            time.sleep(0.01)
+""",
+            "signal": """
+        Path(os.environ["RUNTIME_FIXTURE_SIGNAL"]).touch()
+        self.assertEqual(os.environ["RUNTIME_FIXTURE_FAIL"], "0")
+""",
+            "third": "",
+            "fourth": "",
+        }
+        expected = {}
+        for owner, body in owners.items():
+            file = f"scripts/test_{owner}.py"
+            self.write(file, fixture + body)
+            expected[owner] = {file: ["test_owner"]}
+        for failed in (False, True):
+            output = self.root / ("failed" if failed else "passed")
+            scratch = output / "tmp"
+            scratch.mkdir(parents=True)
+            env = {**os.environ, "RUNTIME_FIXTURE_SIGNAL": str(output / "signal"),
+                   "RUNTIME_FIXTURE_FAIL": "1" if failed else "0"}
+            checks = []
+            args = (expected, self.coordinates, self.root, output, scratch, env, checks)
+            if failed:
+                with self.assertRaisesRegex(ValueError, "signal runtime evidence did not pass"):
+                    gate["run_runtime"](*args)
+            else:
+                gate["run_runtime"](*args)
+            self.assertEqual([check["name"] for check in checks],
+                             [*(f"runtime-{owner}" for owner in expected), "runtime"])
+            self.assertEqual(checks[-1]["passed"], not failed)
+            ledger = json.loads((output / "runtime.log").read_text())
+            self.assertEqual(list(ledger["checks"]), list(expected))
+            self.assertEqual(ledger["checks"]["signal"]["passed"], not failed)
+            self.assertTrue(ledger["checks"]["fourth"]["passed"])
+            self.assertCountEqual(
+                [result.read_text() for result in scratch.glob("*/result")],
+                [f"test_{owner}" for owner in expected],
+            )
 
     def test_squash_refuses_missing_stale_failed_or_changed_host_evidence(self):
         cases = {"test/host.test.ts": ["retained recovery"]}

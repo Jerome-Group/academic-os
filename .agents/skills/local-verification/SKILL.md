@@ -8,8 +8,10 @@ description: Verify Academic OS PR proof selection, protected template integrity
 Run the [protected delivery journey](../verify/features/local-verification.md).
 The repository selects and executes the protected template check, compiled
 runtime cases and TLC. Its squash preflight rechecks local proof logs and
-current GitHub coordinates. When the portable report names host cases, compare
-the exact host case list and revision before admission.
+current GitHub coordinates. Up to three runtime owners use distinct temporary
+roots beside the prepared checkout. The runner settles them before admission and
+records their evidence in selection order. When the portable report names
+host cases, compare the exact host case list and revision before admission.
 
 Run `PYTHONPATH=scripts python3 -B -m unittest scripts/test_repository_profile.py`.
 Require refusal for stale coordinates, omitted owners or cases, failed and

@@ -600,10 +600,13 @@
           "previews a stale copy without writing, then rewrites it on apply",
           "refreshes only one Research project's shared controls with an original backup",
           "closes refused refreshes with an incomplete message",
-          "holds an interrupted exclusive publication even when the destination was created"
+          "holds an interrupted exclusive publication even when the destination was created",
+          "reports a verified rewrite when the final marker removal sync fails"
         ],
         "test/mounted/replace-mounted-file.test.ts": [
           "retains an in-place edit made after the final source observation",
+          "retains edits through the displaced inode after publication and cleanup",
+          "holds the displaced inode when the private retention name is taken",
           "retains a name taken after the final source observation"
         ]
       }

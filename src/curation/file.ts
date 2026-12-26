@@ -126,8 +126,7 @@ export async function fileImports(
         compare: !preview,
       });
       const gaps = [...report.gaps];
-      const modules: Omit<Awaited<ReturnType<typeof reconcile>>, "reviewed">[] =
-        [];
+      const modules: Awaited<ReturnType<typeof reconcile>>[] = [];
       const research: Awaited<ReturnType<typeof checkResearch>>[] = [];
       const galleries: ({ target: string; key: string } & Awaited<
         ReturnType<typeof fileGallery>
@@ -163,6 +162,7 @@ export async function fileImports(
             }
           }
           if (!site) continue;
+          const outcomes = new Map<string, ReviewStatus>();
           try {
             if (route.kind === "research-project") {
               const result = await checkResearch(site, index);
@@ -173,7 +173,7 @@ export async function fileImports(
                 );
               continue;
             }
-            const { reviewed: outcomes, ...result } = await reconcile(
+            const result = await reconcile(
               site,
               index,
               directory,
@@ -181,16 +181,18 @@ export async function fileImports(
               now,
               preview,
               overrides,
+              outcomes,
               config.ntulearn?.codexPath,
               galleries.find((g) => g.key === course.key)?.files,
             );
             modules.push(result);
             for (const item of result.issues)
               gaps.push(`${course.key} · ${item.path} · ${item.reason}`);
-            for (const [edition, status] of outcomes)
-              reviewed.set(edition, status);
           } catch (error) {
             gaps.push(`${course.key} filing · ${reason(error)}`);
+          } finally {
+            for (const [edition, status] of outcomes)
+              reviewed.set(edition, status);
           }
         }
       });
@@ -202,6 +204,10 @@ export async function fileImports(
         if (status === "disputed")
           gaps.push(
             `Reviewed edition ${edition} · disputed placement or evidence.`,
+          );
+        if (status === "interrupted")
+          gaps.push(
+            `Reviewed edition ${edition} · filing interrupted. Check site gaps and retry the same decision.`,
           );
         if (status === "not-admitted")
           gaps.push(

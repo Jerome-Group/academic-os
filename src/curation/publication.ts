@@ -45,7 +45,7 @@ async function ordinary(path: string) {
 }
 
 async function move(
-  binary: string,
+  publisher: Publisher,
   source: string,
   target: string,
   sourceIdentity: FileIdentity,
@@ -59,12 +59,14 @@ async function move(
     constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
   );
   try {
+    const root = identity(await directory.stat({ bigint: true }));
+    const binary = await publisher();
     const result = await runNativeRename({
       binary,
       source: basename(source),
       target: basename(target),
       rootFd: directory.fd,
-      root: identity(await directory.stat({ bigint: true })),
+      root,
       operation: targetIdentity ? "exchange" : "exclusive",
       sourceIdentity,
       targetIdentity,
@@ -79,7 +81,7 @@ async function move(
 }
 
 export async function stageExclusive(
-  binary: string,
+  publisher: Publisher,
   target: string,
   write: (file: FileHandle) => Promise<void>,
   verify: (path: string) => Promise<void>,
@@ -94,7 +96,7 @@ export async function stageExclusive(
     await file.sync();
     await verify(path);
     const info = identity(await file.stat({ bigint: true }));
-    await move(binary, path, target, info, null);
+    await move(publisher, path, target, info, null);
   } finally {
     const info = await file.stat({ bigint: true });
     await file.close();
@@ -139,7 +141,7 @@ export async function finishExchange(
 }
 
 export async function replaceText(
-  binary: string,
+  publisher: Publisher,
   path: string,
   before: string,
   after: string,
@@ -152,7 +154,7 @@ export async function replaceText(
   if (current === before) {
     if (!pending)
       await stageExclusive(
-        binary,
+        publisher,
         capture,
         (file) => file.writeFile(after, "utf8"),
         async (temp) => {
@@ -165,7 +167,7 @@ export async function replaceText(
       (await readNoFollow(capture)) !== after
     )
       throw conflict(path);
-    await move(binary, capture, path, staged, original);
+    await move(publisher, capture, path, staged, original);
   } else if (current !== after || !pending) throw conflict(path);
   await finishExchange(
     path,

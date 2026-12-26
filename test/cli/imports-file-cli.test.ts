@@ -738,9 +738,51 @@ it("reports reviewed decisions after placement, including disputes and untouched
   assert.equal(await read(f.copy), "personal edits");
   assert.equal(moduleDecisions(await read(f.register)).has(edition), false);
   await rm(f.copy);
-  await reviewed(0, "applied");
+  const prior = await read(f.register);
+  const stop = `import proc from "node:child_process";import {syncBuiltinESMExports} from "node:module";
+const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
+  if(args[0]==="exchange"&&args[2]==="20 Curation Register.jsonl")
+    throw new Error("Synthetic register publication failure");
+  return spawn(file,args,options);
+};syncBuiltinESMExports();`;
+  const failed = await runCliWithEnvironment(
+    {
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stop)}`,
+    },
+    "imports",
+    "file",
+    "--config",
+    f.configPath,
+    "--decisions",
+    path,
+    "--json",
+  );
+  assert.equal(failed.exitCode, 2, failed.stdout + failed.stderr);
+  const interrupted = JSON.parse(failed.stdout);
+  assert.deepEqual(interrupted.reviewed, [{ edition, status: "interrupted" }]);
+  assert.match(
+    interrupted.gaps.join(" "),
+    /Synthetic register publication failure/u,
+  );
+  assert.equal(await read(f.copy), issued.body);
+  assert.ok((await read(f.map)).includes(destination));
+  assert.equal(await read(f.register), prior);
+  await reviewed(2, "interrupted", "--preview");
   await reviewed(0, "matched");
+
   const before = await read(f.register);
+  await rm(f.copy);
+  await reviewed(0, "planned", "--preview");
+  await assert.rejects(read(f.copy), { code: "ENOENT" });
+  await reviewed(0, "applied");
+  assert.equal(await read(f.copy), issued.body);
+  await writeFile(f.map, empty);
+  await reviewed(0, "planned", "--preview");
+  assert.equal(await read(f.map), empty);
+  await reviewed(0, "applied");
+  assert.ok((await read(f.map)).includes(destination));
+  await reviewed(0, "matched");
+  assert.equal(await read(f.register), before);
   const alternate = destination.replace("Hints.txt", "Hints_Alternate.txt");
   await save(alternate);
   await reviewed(2, "disputed");
@@ -829,13 +871,18 @@ it("files unscoped standalone questions without mapping units or exposing worked
   );
 });
 
-it("fences a scheduled publication when the schedule changes after observation", async (t) => {
+it("fences a scheduled publication when the schedule changes after staging the copy", async (t) => {
   const f = await fixture(t);
-  const change = `import fs from "node:fs"; import proc from "node:child_process";
+  const change = `import fs from "node:fs/promises";import {basename,dirname} from "node:path";
 import {syncBuiltinESMExports} from "node:module";
-const execFile=proc.execFile;proc.execFile=(file,...args)=>{
-  if(file==="cc")fs.appendFileSync(${JSON.stringify(f.schedulePath)}," ");
-  return execFile(file,...args);
+const open=fs.open;fs.open=async (path,flags,...args)=>{
+  const handle=await open(path,flags,...args);
+  if(flags==="wx" && dirname(path)===${JSON.stringify(join(f.moduleRoot, "20 Tutorials"))} && basename(path).startsWith(".curation-")){
+    const sync=handle.sync.bind(handle);handle.sync=async()=>{
+      await sync();await fs.appendFile(${JSON.stringify(f.schedulePath)}," ");
+    };
+  }
+  return handle;
 };syncBuiltinESMExports();`;
   const result = await runCliWithEnvironment(
     {

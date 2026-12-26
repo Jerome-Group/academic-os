@@ -111,7 +111,11 @@ function filingSummary(result: Awaited<ReturnType<typeof fileImports>>) {
     !result.modules.some((m) => m.changed || m.resumed) &&
     !result.galleries.some((g) => g.changed)
   )
-    rows.push("No new filings.");
+    rows.push(
+      result.gaps.length
+        ? "No completed filings to report."
+        : "No new filings.",
+    );
   if (result.gaps.length)
     rows.push(
       "Needs attention",

@@ -425,7 +425,7 @@ async function fileRecording(
     ) {
       if (!input.preview)
         await replaceText(
-          await input.publisher(),
+          input.publisher,
           textPath,
           localText(row.videoPath),
           plain,
@@ -464,12 +464,11 @@ async function fileRecording(
   )
     repaired = true;
   if (write && !input.preview) {
-    const binary = await input.publisher();
     rows.set(key, { ...row, ...media, digest: current, pending: digest });
     await writeState(statePath, rows);
     if (before === null) {
       await stageExclusive(
-        binary,
+        input.publisher,
         target,
         (file) => file.writeFile(updated),
         async (temp) => {
@@ -478,7 +477,7 @@ async function fileRecording(
         },
       );
     } else {
-      await replaceText(binary, target, before, updated);
+      await replaceText(input.publisher, target, before, updated);
     }
     if ((await currentText(target)) !== updated)
       throw new Error("Gallery transcript changed during publication.");

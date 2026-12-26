@@ -104,7 +104,7 @@ export async function restoreAttachment(
   }
   if (!preview) {
     await stageExclusive(
-      await publisher(),
+      publisher,
       path,
       (file) => file.writeFile(contents),
       confirm,

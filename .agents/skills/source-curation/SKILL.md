@@ -9,7 +9,7 @@ Use [verify](../verify/SKILL.md) for the build and private scratch. With umask
 077, run the filing CLI fixtures from that build:
 
 ```sh
-node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|Research receipts' \
+node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|fences a scheduled publication|Research receipts' \
   dist/test/cli/imports-file-cli.test.js
 ```
 
@@ -59,6 +59,11 @@ both readbacks. The CLI stops before the register exchange, sees the new map
 and copy, preserves the intervening map edit, then resumes after the fixture
 restores the map. The recovery fixture removes the derived index, map links
 and copy to check replay, and the Research fixture checks read-only receipts.
+The reviewed-decision fixture fails register publication after the copy and
+map move, confirms
+`interrupted`, and previews repairs to a missing copy or link. The schedule
+fixture edits the receipt after the staged copy sync and before its native
+move. It checks that the copy stays absent until the manual retry.
 
 The model covers one writer, one verified placement, one destination, a new
 map entry and two possible appends. It abstracts bytes and hashes as matching,

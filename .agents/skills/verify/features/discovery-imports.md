@@ -46,8 +46,8 @@ cohort consistency, and credentials. Import receipts record producer observation
 Use an isolated private library and course-ID bindings. Check preflight,
 manual filing without a schedule and the [paired exercise](../../../../docs/import-status-contract.md#paired-exercise).
 A disconnected morning must leave staged and interrupted filing alone.
-After deliberate opt-in, a stale schedule must withhold work, including when
-it changes after observation and before publication. Compare the
+After deliberate opt-in, change the schedule after staging a copy. The
+next native publication check must withhold that copy. Compare the
 manual and scheduled files, map links, changed notice and stable repeat.
 
 For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.

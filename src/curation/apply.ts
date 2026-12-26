@@ -69,7 +69,7 @@ async function ensureCopy(
     "Source",
   );
   await stageExclusive(
-    await publisher(),
+    publisher,
     target,
     async (file) => {
       if (page !== undefined) return file.writeFile(page, "utf8");
@@ -206,7 +206,7 @@ async function publish(
     [paths.curationRegister, plan.register],
   ] as const) {
     if (before !== after)
-      await replaceText(await publisher(), join(root, file), before, after);
+      await replaceText(publisher, join(root, file), before, after);
     if ((await controls(root, file)) !== after)
       throw new Error(`Check changed ${file} before retrying.`);
   }
@@ -257,7 +257,8 @@ async function archivedAttachment(route: Route, choice: Resolution) {
   return row;
 }
 
-export type ReviewStatus = "planned" | "applied" | "matched" | "disputed";
+export type ReviewStatus =
+  "planned" | "applied" | "matched" | "disputed" | "interrupted";
 
 export async function reconcile(
   site: VerifiedSite,
@@ -267,6 +268,7 @@ export async function reconcile(
   now: Date,
   preview: boolean,
   overrides: Map<string, Resolution>,
+  reviewed: Map<string, ReviewStatus>,
   executable?: string,
   weeks: readonly string[] = [],
 ) {
@@ -275,18 +277,22 @@ export async function reconcile(
   const pendingPath = join(directory, `${course.siteId}.pending.json`);
   const resumed = !!(await optionalLstat(pendingPath));
   if (resumed) {
+    for (const entry of site.entries) {
+      const edition = editionKey(course.siteId, entry);
+      if (overrides.has(edition)) reviewed.set(edition, "interrupted");
+    }
+    const plan = decode(
+      await readNoFollow(pendingPath, 64 * 1024 * 1024),
+      pending,
+      "pending filing",
+    );
+    for (const row of moduleDecisions(plan.register.after).values())
+      if (row.siteId === course.siteId && overrides.has(row.edition))
+        reviewed.set(row.edition, "interrupted");
     if (preview)
       throw new Error("Interrupted filing. Run without --preview to resume.");
-    await publish(
-      publisher,
-      pendingPath,
-      route,
-      decode(
-        await readNoFollow(pendingPath, 64 * 1024 * 1024),
-        pending,
-        "pending filing",
-      ),
-    );
+    await publish(publisher, pendingPath, route, plan);
+    reviewed.clear();
   }
   const definition = await controls(root, paths.definition);
   const before = await controls(root, paths.curationRegister);
@@ -316,7 +322,6 @@ export async function reconcile(
     directory,
     executable,
   );
-  const reviewed = new Map<string, ReviewStatus>();
   for (const { edition } of issues)
     if (overrides.has(edition)) reviewed.set(edition, "disputed");
   for (const row of archives.values()) {
@@ -362,6 +367,7 @@ export async function reconcile(
       }
       choices.set(row.edition, row);
     } catch {
+      if (overrides.has(row.edition)) reviewed.set(row.edition, "disputed");
       issues.push({
         edition: row.edition,
         path: destination,
@@ -429,6 +435,7 @@ export async function reconcile(
             placement,
             evidence,
           });
+      let repair = false;
       if (placement) {
         const { destination } = placement;
         checkDestination(destination, basename(root), definition);
@@ -461,7 +468,7 @@ export async function reconcile(
               `${destination} has different bytes or a local edit. Keep it and check the edition.`,
             );
           });
-        relate(map, placement);
+        repair = relate(map, placement) || !exists;
         if (!exists && !occupied)
           copies.push({
             destination,
@@ -493,10 +500,8 @@ export async function reconcile(
           edition,
           !accepted || !sameDecision(accepted, requested)
             ? "disputed"
-            : append
-              ? preview
-                ? "planned"
-                : "applied"
+            : append || repair
+              ? "interrupted"
               : "matched",
         );
       }
@@ -533,7 +538,7 @@ export async function reconcile(
     if (!preview) {
       const payload = JSON.stringify(plan);
       await stageExclusive(
-        await publisher(),
+        publisher,
         pendingPath,
         (file) => file.writeFile(payload),
         async (temp) => {
@@ -544,6 +549,9 @@ export async function reconcile(
       await publish(publisher, pendingPath, route, plan);
     }
   }
+  for (const [edition, status] of reviewed)
+    if (status === "interrupted")
+      reviewed.set(edition, preview ? "planned" : "applied");
   const overview = await publishCoursePage(
     site,
     choices,
@@ -573,7 +581,6 @@ export async function reconcile(
     notices,
     issues,
     runs,
-    reviewed,
     ...(preview ? { proposals } : {}),
   };
 }

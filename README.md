@@ -79,7 +79,8 @@ and retries unfinished work. It preserves personal copies and reports
 uncertain items. Healthy gallery weeks can file while a conflicting week is
 reported. Issued standalone assessment questions can file with no invented
 teaching-unit links. A `--decisions` report distinguishes planned, applied,
-matched, disputed and unadmitted editions. Research uses its own Source Register.
+matched, disputed, interrupted and unadmitted editions. Research uses its own
+Source Register.
 
 Leave `ntulearn.schedulePath` absent for local morning maintenance only.
 A deliberate future opt-in requires a producer schedule, an enabled site

@@ -169,11 +169,10 @@ export async function publishCoursePage(
     );
   if (!preview) {
     await site.route.confirm();
-    if (before !== undefined)
-      await replaceText(await publisher(), path, before, data);
+    if (before !== undefined) await replaceText(publisher, path, before, data);
     else
       await stageExclusive(
-        await publisher(),
+        publisher,
         path,
         (f) => f.writeFile(data),
         async (tmp) => {

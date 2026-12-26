@@ -4,8 +4,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   readlink,
   rm,
   symlink,
@@ -17,23 +17,25 @@ import { afterEach, it } from "node:test";
 
 import type { AcademicConfig } from "../../src/config/index.js";
 import { moduleControlPaths } from "../../src/conformance/control-paths.js";
+import { observeImports } from "../../src/imports/observe.js";
+import type { OfferingReadinessReport } from "../../src/offering/readiness.js";
 import {
+  attachment,
+  type Course,
   changeJson,
   publishFixture,
-  type Course,
 } from "../fixtures/imports.js";
-import type { OfferingReadinessReport } from "../../src/offering/readiness.js";
 import {
   moduleControlContents,
   validModuleControls,
 } from "../fixtures/module-controls.js";
-import { runCliWithEnvironment } from "../support/run-cli.js";
 import {
   collidingSourceMaps,
-  nativeObjectSourceMap,
-  nativeObjectPaths,
   nativeObjectLearningUnits,
+  nativeObjectPaths,
+  nativeObjectSourceMap,
 } from "../fixtures/source-map-identity.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 
@@ -166,6 +168,91 @@ it("retains ordered complete unit payloads in compiled readiness evidence", asyn
     assert.equal(learning.evidence.summary.references, 14);
     assert.equal(learning.evidence.summary.declaredMissing, 2);
   }
+});
+
+it("reports a shared exercise gap once across its ordered unit scope", async () => {
+  const target = await fixture();
+  const file = "Review_Questions.pdf";
+  const units = ["Week 02", "Week 10"];
+  const source = { file, locator: "Questions 1-3", role: "questions" };
+  const set = { block: "Review I", exercises: "1-3", units };
+  const sourceMap = join(target.moduleRoot(), moduleControlPaths.sourceMap);
+  const writeMap = (missing?: string[]) =>
+    writeFile(
+      sourceMap,
+      JSON.stringify({
+        units: [...units].reverse().map((unit) => ({
+          unit,
+          source: { topics: [unit], lectures: [], textbook: [], tutorials: [] },
+        })),
+        exercise_sets: [
+          { ...set, sources: [missing ? { ...source, missing } : source] },
+        ],
+      }),
+    );
+
+  await writeFile(join(target.moduleRoot(), file), "synthetic questions");
+  await writeMap();
+  const available = await run(target);
+  assert.equal(available.exitCode, 0, available.stdout + available.stderr);
+
+  const missing = ["Question 2", "Question 3"];
+  await writeMap(missing);
+  const gaps = await run(target);
+  assert.equal(gaps.exitCode, 1, gaps.stdout + gaps.stderr);
+  const learning = firstModule(JSON.parse(gaps.stdout)).checks
+    .learningMaterials;
+  assert.equal(learning.kind, "observed");
+  assert.equal(learning.status, "attention");
+  assert.equal(learning.evidence.outcome, "gaps");
+  assert.deepEqual(
+    learning.evidence.units.map(({ unit, status }) => [unit, status]),
+    [
+      ["Week 10", "gaps"],
+      ["Week 02", "gaps"],
+    ],
+  );
+  assert.deepEqual(learning.evidence.exerciseSets, [
+    {
+      ...set,
+      sources: [
+        {
+          ...source,
+          category: "exercise_sets",
+          availability: "available",
+          declaredMissing: missing,
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(learning.evidence.declaredExerciseSetGaps, [
+    { ...set, ...source, missing },
+  ]);
+  assert.deepEqual(learning.evidence.emptyUnits, []);
+  assert.equal(learning.evidence.summary.references, 1);
+  assert.equal(learning.evidence.summary.available, 1);
+  assert.equal(learning.evidence.summary.declaredMissing, 2);
+  const human = await run(target, []);
+  assert.match(
+    human.stdout,
+    /Exercise set gap Review I \(Week 02, Week 10\)\/Review_Questions\.pdf: Question 2, Question 3/u,
+  );
+  const materials = await runCli(
+    "learning",
+    "materials",
+    "--config",
+    target.configPath,
+  );
+  assert.equal(materials.exitCode, 1, materials.stdout + materials.stderr);
+  assert.match(
+    materials.stdout,
+    /Exercise set Review I \(Week 02, Week 10\): 1-3/u,
+  );
+  assert.match(
+    materials.stdout,
+    /questions: Review_Questions\.pdf \(Questions 1-3\) — available/u,
+  );
+  assert.match(materials.stdout, /Declared exercise set gap: Review I/u);
 });
 
 async function snapshot(root: string, prefix = ""): Promise<unknown[]> {
@@ -505,21 +592,134 @@ it("withholds readiness when a sibling route is absent from the schedule", async
 it("agrees with import status after a refused site and missing evidence", async () => {
   const target = await fixture();
   await target.publish(["refused"]);
-  const refused = await run(target);
-  assert.equal(refused.exitCode, 1, refused.stdout);
-  assert.equal(
-    firstModule(JSON.parse(refused.stdout)).checks.imports.status,
-    "attention",
-  );
+  const evidence = async (
+    exitCode: number,
+    readinessStatus: "attention" | "unobserved",
+    siteStatus: "refused" | "missing",
+  ) => {
+    const readiness = await run(target);
+    assert.equal(readiness.exitCode, exitCode, readiness.stdout);
+    const check = firstModule(JSON.parse(readiness.stdout)).checks.imports;
+    assert.equal(check.kind, "observed");
+    assert.equal(check.status, readinessStatus);
+    const imports = await runCliWithEnvironment(
+      {},
+      "imports",
+      "status",
+      "--config",
+      target.configPath,
+      "--json",
+    );
+    assert.equal(imports.exitCode, exitCode, imports.stdout);
+    const report = JSON.parse(imports.stdout);
+    assert.equal(report.outcome, readinessStatus);
+    assert.deepEqual(report.sites, check.evidence);
+    assert.equal(check.evidence[0]?.target, "Y2S1/MH2100");
+    assert.equal(check.evidence[0]?.status, siteStatus);
+  };
+  await evidence(1, "attention", "refused");
   await rm(join(target.config.stateRoot, "library/MH2100/Sync status.json"));
-  assert.equal((await run(target)).exitCode, 2);
+  await evidence(2, "unobserved", "missing");
+});
+
+it("checks saved active editions offline while leaving archived receipts to imports status", async () => {
+  const target = await fixture();
+  const archivedDefinition = join(
+    target.config.driveMount,
+    "Modules/Y1S2/MH1100",
+    moduleControlPaths.definition,
+  );
+  await mkdir(dirname(archivedDefinition), { recursive: true });
+  const definition = await readFile(
+    join(target.moduleRoot(), moduleControlPaths.definition),
+    "utf8",
+  );
+  await writeFile(
+    archivedDefinition,
+    definition
+      .replace('"MH2100"', '"MH1100"')
+      .replace('"semester": 1', '"semester": 2'),
+  );
+  const library = join(target.config.stateRoot, "library");
+  await publishFixture(target.config, target.configPath, [
+    {
+      key: "archive",
+      courseId: "MH1100",
+      module: "Y1S2/MH1100",
+      destination: join(library, "MH1100"),
+    },
+    {
+      key: "active",
+      courseId: "MH2100",
+      module: "Y2S1/MH2100",
+      destination: join(library, "MH2100"),
+    },
+  ]);
+  delete target.config.ntulearn?.schedulePath;
+  await writeFile(target.configPath, JSON.stringify(target.config));
+  const archive = await runCliWithEnvironment(
+    {},
+    "imports",
+    "status",
+    "--config",
+    target.configPath,
+    "--json",
+  );
+  assert.equal(archive.exitCode, 0, archive.stdout);
+  assert.equal(JSON.parse(archive.stdout).hashed, 2);
+  const scoped = await observeImports(target.config, new Date(), {
+    targets: new Set(["Y2S1/MH2100"]),
+  });
+  assert.equal(scoped.report.hashed, 1);
+  await writeFile(join(library, "MH1100", attachment), "changed slides");
+  const ready = await run(target);
+  assert.equal(ready.exitCode, 0, ready.stdout);
+  const imported = firstModule(JSON.parse(ready.stdout)).checks.imports;
+  assert.equal(imported.kind, "observed");
+  assert.deepEqual(
+    imported.evidence.map(({ target, status }) => [target, status]),
+    [["Y2S1/MH2100", "verified"]],
+  );
+  await writeFile(join(library, "MH2100", attachment), "changed slides");
+  const damaged = await run(target);
+  assert.equal(damaged.exitCode, 2);
+  const evidence = firstModule(JSON.parse(damaged.stdout)).checks.imports;
+  assert.equal(evidence.kind, "observed");
+  assert.equal(evidence.evidence[0]?.status, "invalid");
+  assert.match(evidence.evidence[0]?.error ?? "", /digest differs/u);
+});
+
+it("validates invalid cohort mappings before reading import evidence", async () => {
+  const target = await fixture([]);
+  const active = target.config.semesters.Y2S1;
+  assert.ok(active);
+  active.root = "../outside";
+  await writeFile(target.configPath, JSON.stringify(target.config));
+  const result = await run(target);
+  assert.equal(result.exitCode, 2);
+  assert.equal(JSON.parse(result.stdout).error.code, "invalid-config");
 });
 
 it("never calls an empty cohort or duplicated mapping ready", async () => {
   const target = await fixture([]);
   const empty = await run(target);
   assert.equal(empty.exitCode, 2);
-  assert.equal(JSON.parse(empty.stdout).outcome, "unobserved");
+  const emptyReport: OfferingReadinessReport = JSON.parse(empty.stdout);
+  assert.equal(emptyReport.outcome, "unobserved");
+  assert.deepEqual(emptyReport.selection, {
+    included: [],
+    excluded: [
+      { semester: "Y1S2", module: "MH1100", reason: "past" },
+      { semester: "Y2S2", module: "MH2200", reason: "future" },
+    ],
+    unresolved: [],
+  });
+  assert.deepEqual(emptyReport.groups, {
+    ready: [],
+    attention: [],
+    unobserved: [],
+  });
+  assert.deepEqual(emptyReport.modules, []);
   const active = target.config.semesters.Y2S1;
   const future = target.config.semesters.Y2S2;
   assert.ok(active && future);

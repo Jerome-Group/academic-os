@@ -1,17 +1,23 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { it, type TestContext } from "node:test";
-
-import { sha256Bytes } from "../../src/checksum.js";
 import {
   assertCheatsheetReleaseReady,
   validateCoverageCorrespondence,
 } from "../../src/cheatsheet/evidence.js";
 import { prepareCheatsheet } from "../../src/cheatsheet/index.js";
 import type { CheatsheetManifest } from "../../src/cheatsheet/types.js";
+import { sha256Bytes } from "../../src/checksum.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
 import {
   collidingSourceMaps,
@@ -119,6 +125,70 @@ it("prepares a copied helper from the direct JSON files in unit order", async (t
   }
   await rm(sourceMap);
   assert.equal(invoke().status, 1);
+});
+
+it("prepares a shared exercise as mapped sources with exact ordered scope and protected roles", async (t) => {
+  const { input, sourceMap, copyHelper, invoke } = await fixture(t);
+  const units = orderedUnits
+    .slice(0, 2)
+    .map(([unit]) => unit)
+    .reverse();
+  const exerciseSet = { block: "Review I", exercises: "Questions 1-3", units };
+  const path = "Review.pdf";
+  const opaque = Buffer.from([0x00, 0xff, 0x80]);
+  await writeFile(join(input.moduleRoot, path), opaque);
+  await writeFile(join(input.moduleRoot, "Unmapped_Solutions.pdf"), opaque);
+  const map = JSON.stringify({
+    ...JSON.parse(orderedSourceMap),
+    exercise_sets: [
+      {
+        ...exerciseSet,
+        sources: [
+          {
+            file: path,
+            locator: "Questions 1-3",
+            role: "questions",
+            missing: ["Q3"],
+          },
+          { file: path, locator: "Appendix", role: "worked solutions" },
+        ],
+      },
+    ],
+  });
+  await writeFile(sourceMap, map);
+  await copyHelper();
+  const child = invoke();
+  assert.equal(child.status, 0, child.stdout + child.stderr);
+  const prepared = JSON.parse(child.stdout);
+  const candidate = {
+    exerciseSet,
+    topics: orderedUnits
+      .slice(0, 2)
+      .map(([, label]) => label)
+      .reverse(),
+    path,
+    availability: "observed",
+    sha256: sha256Bytes(opaque),
+  };
+  assert.deepEqual(prepared.candidates.slice(-2), [
+    {
+      ...candidate,
+      locator: "Questions 1-3",
+      role: "questions",
+      missing: ["Q3"],
+    },
+    {
+      ...candidate,
+      locator: "Appendix",
+      role: "worked solutions",
+      missing: [],
+    },
+  ]);
+  assert.deepEqual(prepared.inventory.unmappedFiles, [
+    "Unmapped_Solutions.pdf",
+  ]);
+  assert.equal(await readFile(sourceMap, "utf8"), map);
+  assert.deepEqual(await readFile(join(input.moduleRoot, path)), opaque);
 });
 
 it("binds exact profile bytes and refuses invalid UTF-8", async (t) => {

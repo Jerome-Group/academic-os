@@ -5,10 +5,11 @@ import {
   readFile,
   realpath,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
@@ -39,8 +40,6 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   await mkdir(join(moduleRoot, "00 Module Admin"), { recursive: true });
   await writeTaskModuleDefinition(moduleRoot, "XX1234");
   await mkdir(join(moduleRoot, finals), { recursive: true });
-  await mkdir(records, { recursive: true });
-  await writeFile(grading, "Legacy attempt and feedback: 64/100.\n");
   await writeFile(join(moduleRoot, questions), "Synthetic questions");
   await writeFile(join(moduleRoot, solutions), "Synthetic solutions");
   await writeFile(join(moduleRoot, later), "Synthetic later questions");
@@ -190,6 +189,24 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     task.title = title;
     await writeFile(provider, JSON.stringify(state));
   };
+
+  const firstReview = await inspect("review XX1234 21/22");
+  assert.equal(firstReview.mode, "review");
+  assert.deepEqual(firstReview.entry.reviewRecords, []);
+  assert.equal(firstReview.entry.reviewed, false);
+
+  await mkdir(dirname(records), { recursive: true });
+  await symlink(join(root, "missing-history"), records);
+  const redirected = await call(
+    "tasks_final_study",
+    { request: "review XX1234 21/22", action: "inspect" },
+    true,
+  );
+  assert.equal(redirected.failure.code, "invalid-target");
+  assert.match(redirected.failure.message, /Past-paper records/u);
+  await rm(records);
+  await mkdir(records);
+  await writeFile(grading, "Legacy attempt and feedback: 64/100.\n");
 
   const legacy = await inspect("XX1234 21/22 Final");
   assert.equal(legacy.mode, "attempt");

@@ -1,26 +1,28 @@
 import { basename, extname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { artifactHomes } from "../contract/artifact-homes.js";
-import { type Edition, editionKey } from "../imports/records.js";
 import type { VerifiedSite } from "../imports/observe.js";
+import { type Edition, editionKey } from "../imports/records.js";
 import { reason } from "../imports/targets.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-import { classify, type Packet, type Answer } from "./classify.js";
+import { type Answer, classify, type Packet } from "./classify.js";
 import {
   existingCopy,
-  number,
   issuedNumber,
+  number,
   part,
   relatedUnits,
 } from "./companion.js";
-import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 import { evidence } from "./evidence.js";
-import type { StudyMap } from "./relationships.js";
 import {
   allowedHomes,
+  isUnmappedAssessment,
   type RecordRow,
   type Resolution,
   resolution,
 } from "./records.js";
+import type { StudyMap } from "./relationships.js";
+import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 
 type Item = Packet["items"][number];
 const protect = /hint|answer|key\b|solution|[_-]sol\b|worked/iu;
@@ -281,11 +283,18 @@ export async function translate(
   if (!existing && (await optionalLstat(join(root, destination)))) {
     destination = `${base}_Edition${entry.sha256.slice(0, 10)}${extension}`;
   }
-  if (!units.length && exercised && map.units.length > 1)
+  const standalone =
+    entry.kind === "attachment" &&
+    role === "questions" &&
+    /(?:^|[^a-z])(?:quiz|test|midterm|final|exam|examination|assignment)s?(?=$|[^a-z])/iu.test(
+      label,
+    ) &&
+    isUnmappedAssessment({ destination, role });
+  if (!units.length && !standalone && exercised && map.units.length > 1)
     throw new Error(
       "Keep the exercise private until its scope is confirmed. Identify the matching question set and teaching units.",
     );
-  if (!units.length)
+  if (!units.length && !standalone)
     units =
       map.units.length === 1 && map.units[0]
         ? [map.units[0].unit]
@@ -310,6 +319,32 @@ export async function translate(
   });
 }
 
+function retainedEditions(prior: Map<string, RecordRow>, siteId: string) {
+  const attachments = new Map<string, RecordRow[]>();
+  const history = new Map<string, string[]>();
+  for (const row of prior.values()) {
+    if (row.kind === "attachment" && row.placement) {
+      const copies = attachments.get(row.sha256);
+      if (copies) copies.push(row);
+      else attachments.set(row.sha256, [row]);
+    }
+    if (row.siteId !== siteId) continue;
+    const priorChoices = history.get(row.sourceIdentity) ?? [];
+    priorChoices.push(row.placement?.destination ?? row.decision);
+    if (priorChoices.length > 3) priorChoices.shift();
+    history.set(row.sourceIdentity, priorChoices);
+  }
+  return { attachments, history };
+}
+
+export function sameDecision(a: Resolution, b: Resolution): boolean {
+  return (
+    a.decision === b.decision &&
+    isDeepStrictEqual(a.placement, b.placement) &&
+    isDeepStrictEqual(a.archive, b.archive)
+  );
+}
+
 export async function review(
   site: VerifiedSite,
   map: StudyMap,
@@ -328,6 +363,7 @@ export async function review(
   const needs: Item[] = [];
   const runs: Omit<Awaited<ReturnType<typeof classify>>, "items">[] = [];
   const material = new Map<string, Edition>();
+  let retained: ReturnType<typeof retainedEditions> | undefined;
   function defer(id: string, error: unknown) {
     pending.push({
       edition: id,
@@ -352,6 +388,16 @@ export async function review(
     material.set(id, entry);
     const existing = prior.get(id);
     const override = overrides.get(id);
+    if (override?.archive && (!existing || !sameDecision(existing, override))) {
+      defer(
+        id,
+        new Error(
+          "The reviewed archive does not match an existing decision for this listed edition.",
+        ),
+      );
+      if (existing) choices.set(id, existing);
+      continue;
+    }
     if (
       override &&
       (!existing || (!existing.placement && override.placement))
@@ -363,10 +409,8 @@ export async function review(
       choices.set(id, existing);
       continue;
     }
-    const exact = [...prior.values()].filter(
-      (r) =>
-        r.kind === "attachment" && r.sha256 === entry.sha256 && r.placement,
-    );
+    retained ??= retainedEditions(prior, course.siteId);
+    const exact = retained.attachments.get(entry.sha256) ?? [];
     if (
       entry.kind === "attachment" &&
       exact.length === 1 &&
@@ -395,14 +439,7 @@ export async function review(
       continue;
     }
     try {
-      const history = [...prior.values()]
-        .filter(
-          (r) =>
-            r.siteId === course.siteId &&
-            r.sourceIdentity === entry.sourceIdentity,
-        )
-        .slice(-3)
-        .map((r) => r.placement?.destination ?? r.decision);
+      const history = retained.history.get(entry.sourceIdentity) ?? [];
       const item = await evidence(
         course.destination,
         directory,

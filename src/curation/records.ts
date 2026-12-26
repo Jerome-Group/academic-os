@@ -1,10 +1,10 @@
-import { edition, editionKey } from "../imports/records.js";
 import { basename, dirname } from "node:path";
 import { z } from "zod";
 import { deriveContextualStructure } from "../conformance/contextual-structure.js";
 import { isCuratedFileName } from "../conformance/curated-filename.js";
-import { artifactHomes } from "../contract/artifact-homes.js";
 import { isDirectoryName } from "../conformance/value-shape.js";
+import { artifactHomes } from "../contract/artifact-homes.js";
+import { edition, editionKey } from "../imports/records.js";
 
 export function components(path: string) {
   const parts = path.split("/");
@@ -96,6 +96,23 @@ export const placement = z
       !["solutions", "hints"].includes(p.role) || p.section === "tutorials",
   );
 export type Placement = z.infer<typeof placement>;
+
+export function isUnmappedAssessment({
+  destination,
+  role,
+}: Pick<Placement, "destination" | "role">) {
+  const home = dirname(destination);
+  return (
+    role === "questions" &&
+    [
+      artifactHomes.quiz,
+      artifactHomes.test,
+      artifactHomes.midterm,
+      artifactHomes.final,
+      artifactHomes.assignment,
+    ].some((assessmentHome) => home === assessmentHome)
+  );
+}
 
 export const resolution = z
   .strictObject({

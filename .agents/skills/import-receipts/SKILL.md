@@ -18,7 +18,11 @@ inventory and a publication change during reads. Check that disconnected
 morning leaves staged work untouched, manual filing can use verified saved
 material, and a passed partial receipt releases only its verified subset to
 manual filing. Check that refusal stays visible and incomplete evidence does
-not become current.
+not become current. Change the schedule after the staged copy sync. The
+scheduled attempt must leave the Source Map, register and final copy
+untouched. Manual filing can resume the checkpoint. Readiness observes
+receipts only for selected Module targets. With a nonempty selection,
+schedule comparison still uses the whole course inventory.
 
 Compare [the chart](chart.mmd) with `ImportReceiptFreshness.tla` using Pstack
 statechart, `normal.cfg` and `view.mjs`. The model covers admission of one bound
@@ -35,5 +39,5 @@ Restore the compiled copy and rerun.
 publication stability. `inspectSite` checks binding, receipt, manifest and
 bytes before admission. `fileImports` consumes released editions. The model
 groups failed receipt checks as invalid and does not model other sites,
-gallery routes, publication races across routes, filing writes or live
+gallery routes, publication races across routes, filing checkpoints or writes, or live
 upstream acquisition.

@@ -4,11 +4,7 @@ import { lstat, mkdir, open, realpath, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-import {
-  galleryRoot,
-  galleryStructure,
-  galleryWeekPaths,
-} from "../contract/media-gallery.js";
+import { galleryRoot, galleryWeekPaths } from "../contract/media-gallery.js";
 import { independentFile, readNoFollow } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
 import {
@@ -20,7 +16,12 @@ import {
   sha256,
   sourcePath,
 } from "./gallery-lesson.js";
-import { finishExchange, replaceText, stageExclusive } from "./publication.js";
+import {
+  finishExchange,
+  type Publisher,
+  replaceText,
+  stageExclusive,
+} from "./publication.js";
 
 const textLimit = 16 * 1024 * 1024;
 const identity = z
@@ -79,13 +80,14 @@ const stateSchema = z.object({
 type Reservation = z.infer<typeof reservation>;
 type Recording = z.infer<typeof recording>;
 type GalleryInput = {
-  binary: string;
+  publisher: Publisher;
   moduleRoot: string;
   code: string;
   siteRoot: string;
   siteId: string;
   stateRoot: string;
   preview: boolean;
+  confirm?: () => Promise<void>;
 };
 type GalleryResult = {
   status: string;
@@ -109,12 +111,6 @@ async function ordinaryDirectory(
   }
   if (!info?.isDirectory() || (await realpath(path)) !== path)
     throw new Error(`Expected an ordinary directory at ${path}.`);
-}
-
-export async function ensureGallery(moduleRoot: string, preview = false) {
-  await ordinaryDirectory(moduleRoot, false, preview);
-  for (const [path] of galleryStructure)
-    await ordinaryDirectory(join(moduleRoot, path), true, preview);
 }
 
 function fingerprint(info: BigIntStats) {
@@ -415,6 +411,7 @@ async function fileRecording(
   };
   const next = { ...row, ...media, digest, pending: null };
   let repaired = false;
+  if (!input.preview) await input.confirm?.();
   if (lesson !== null) {
     const folder = dirname(target);
     const assets = join(folder, "assets");
@@ -428,7 +425,7 @@ async function fileRecording(
     ) {
       if (!input.preview)
         await replaceText(
-          input.binary,
+          input.publisher,
           textPath,
           localText(row.videoPath),
           plain,
@@ -436,7 +433,7 @@ async function fileRecording(
       repaired = true;
     } else if (
       await restoreAttachment(
-        input.binary,
+        input.publisher,
         textPath,
         Buffer.from(plain),
         input.preview,
@@ -471,7 +468,7 @@ async function fileRecording(
     await writeState(statePath, rows);
     if (before === null) {
       await stageExclusive(
-        input.binary,
+        input.publisher,
         target,
         (file) => file.writeFile(updated),
         async (temp) => {
@@ -480,14 +477,16 @@ async function fileRecording(
         },
       );
     } else {
-      await replaceText(input.binary, target, before, updated);
+      await replaceText(input.publisher, target, before, updated);
     }
     if ((await currentText(target)) !== updated)
       throw new Error("Gallery transcript changed during publication.");
   }
   rows.set(key, next);
-  if (!input.preview && JSON.stringify(prior) !== JSON.stringify(next))
+  if (!input.preview && JSON.stringify(prior) !== JSON.stringify(next)) {
+    await input.confirm?.();
     await writeState(statePath, rows);
+  }
   return { path, changed: write || repaired };
 }
 
@@ -503,29 +502,7 @@ export async function fileGallery(input: GalleryInput): Promise<GalleryResult> {
     issues: [],
   };
   try {
-    await ordinaryDirectory(input.siteRoot, false, input.preview);
-    const path = join(input.siteRoot, "recordings.json");
-    const info = await optionalLstat(path);
-    if (!info) return result;
-    if (!info.isFile() || info.nlink !== 1 || (await realpath(path)) !== path)
-      throw new Error("Expected an ordinary recordings.json inside this site.");
-    const manifest = manifestSchema.parse(
-      JSON.parse(await readNoFollow(path, textLimit)),
-    );
-    if (manifest.siteId !== input.siteId)
-      throw new Error(
-        "Recording manifest site identity does not match the binding.",
-      );
-    if (!/^[A-Z]{2,4}[0-9]{4}[A-Z]?$/u.test(input.code))
-      throw new Error("Invalid Media Gallery course code.");
-    result.status = manifest.status;
-    result.issues.push(...manifest.errors);
-    if (manifest.status !== "complete" && !manifest.errors.length)
-      result.issues.push(
-        `Gallery scan ${manifest.status}. Resume this site manually.`,
-      );
-    if (manifest.status === "failed" || manifest.status === "refused")
-      return result;
+    await input.confirm?.();
     await ordinaryDirectory(input.moduleRoot, false, input.preview);
     await ordinaryDirectory(
       join(input.moduleRoot, galleryRoot),
@@ -546,6 +523,32 @@ export async function fileGallery(input: GalleryInput): Promise<GalleryResult> {
       }
     }
 
+    await ordinaryDirectory(input.siteRoot, false, input.preview);
+    const path = join(input.siteRoot, "recordings.json");
+    const info = await optionalLstat(path);
+    if (!info) {
+      if (result.issues.length) result.status = "partial";
+      return result;
+    }
+    if (!info.isFile() || info.nlink !== 1 || (await realpath(path)) !== path)
+      throw new Error("Expected an ordinary recordings.json inside this site.");
+    const manifest = manifestSchema.parse(
+      JSON.parse(await readNoFollow(path, textLimit)),
+    );
+    if (manifest.siteId !== input.siteId)
+      throw new Error(
+        "Recording manifest site identity does not match the binding.",
+      );
+    if (!/^[A-Z]{2,4}[0-9]{4}[A-Z]?$/u.test(input.code))
+      throw new Error("Invalid Media Gallery course code.");
+    result.status = manifest.status;
+    result.issues.push(...manifest.errors);
+    if (manifest.status !== "complete" && !manifest.errors.length)
+      result.issues.push(
+        `Gallery scan ${manifest.status}. Resume this site manually.`,
+      );
+    if (manifest.status === "failed" || manifest.status === "refused")
+      return result;
     const statePath = join(input.stateRoot, "recordings.json");
     await ordinaryDirectory(input.stateRoot, true, input.preview);
     const rows = await readState(statePath, input.code);

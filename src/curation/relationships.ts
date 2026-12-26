@@ -1,27 +1,25 @@
 import {
   readSourceMap,
-  type SourceMapUnitEntry,
-  type SourceMapExerciseSet,
+  type SourceMapDocument,
 } from "../conformance/source-map.js";
-import type { Placement } from "./records.js";
+import { isUnmappedAssessment, type Placement } from "./records.js";
 
-type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
-export type StudyMap = {
-  units: Mutable<SourceMapUnitEntry>[];
-  exercise_sets?: Mutable<SourceMapExerciseSet>[];
-};
+export type StudyMap = SourceMapDocument;
 export function studyMap(text: string): StudyMap {
   const checked = readSourceMap(text);
   if (checked.kind !== "valid") throw new Error(checked.finding.evidence);
-  return JSON.parse(text);
+  return checked.document;
 }
 
 export function relate(map: StudyMap, p: Placement) {
   const { destination: file, role, locator, units, section, block } = p;
+  if (units.length === 0 && isUnmappedAssessment(p)) return false;
+  let changed = false;
   if (
     units.includes("Course materials") &&
     !map.units.some((u) => u.unit === "Course materials")
   ) {
+    changed = true;
     map.units.push({
       unit: "Course materials",
       source: {
@@ -46,11 +44,19 @@ export function relate(map: StudyMap, p: Placement) {
         throw new Error(
           `Exercise set ${block} spans additional units. Confirm scope.`,
         );
-      for (const u of units)
-        if (!shared.units.includes(u)) shared.units.push(u);
+      for (const u of units) {
+        if (shared.units.includes(u)) continue;
+        shared.units.push(u);
+        changed = true;
+      }
       const source = shared.sources.find((s) => s.file === file);
-      if (!source) shared.sources.push({ file, role, locator });
-      else source.role = role;
+      if (!source) {
+        shared.sources.push({ file, role, locator });
+        changed = true;
+      } else if (source.role !== role) {
+        source.role = role;
+        changed = true;
+      }
     }
   }
   for (const { unit, source } of map.units) {
@@ -58,10 +64,16 @@ export function relate(map: StudyMap, p: Placement) {
     if (section !== "tutorials") {
       source[section] ??= [];
       const files = source[section];
-      if (!files.includes(file)) files.push(file);
+      if (!files.includes(file)) {
+        files.push(file);
+        changed = true;
+      }
       continue;
     }
-    source.tutorials = source.tutorials.filter((entry) => entry !== file);
+    if (source.tutorials.includes(file)) {
+      source.tutorials = source.tutorials.filter((entry) => entry !== file);
+      changed = true;
+    }
     for (const key of [
       "lectures",
       "supplementary_materials",
@@ -70,14 +82,17 @@ export function relate(map: StudyMap, p: Placement) {
       "historical_reference",
     ] as const) {
       const list = source[key];
-      if (list?.includes(file))
+      if (list?.includes(file)) {
         source[key] = list.filter((item) => item !== file);
+        changed = true;
+      }
     }
     if (map.exercise_sets?.some((s) => s.block === block)) continue;
     const existing = source.tutorials.find(
       (e) => typeof e !== "string" && e.block === block,
     );
     if (!existing || typeof existing === "string") {
+      changed = true;
       source.tutorials.push({
         block,
         exercises: block,
@@ -85,8 +100,14 @@ export function relate(map: StudyMap, p: Placement) {
       });
     } else {
       const item = existing.sources.find((s) => s.file === file);
-      if (item) item.role = role;
-      else existing.sources.push({ file, role, locator });
+      if (!item) {
+        existing.sources.push({ file, role, locator });
+        changed = true;
+      } else if (item.role !== role) {
+        item.role = role;
+        changed = true;
+      }
     }
   }
+  return changed;
 }

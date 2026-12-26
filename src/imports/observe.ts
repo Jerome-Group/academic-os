@@ -17,11 +17,11 @@ import {
   manifestRecord,
   receiptRecord,
   type Schedule,
+  sameCourses,
   scheduleRecord,
   scheduleStatus,
-  sameCourses,
 } from "./records.js";
-import { importPlan, reason, type Route, type SiteReport } from "./targets.js";
+import { importPlan, type Route, reason, type SiteReport } from "./targets.js";
 
 export type VerifiedSite = {
   route: Route;
@@ -267,6 +267,7 @@ export async function observeImports(
     compare?: boolean;
     manual?: boolean;
     site?: string | undefined;
+    targets?: ReadonlySet<string>;
   } = {},
 ) {
   const report: ImportReport = {
@@ -283,7 +284,9 @@ export async function observeImports(
   try {
     const scheduled = !options.manual && !!config.ntulearn?.schedulePath;
     const plan = await importPlan(config, scheduled, options.site);
-    if (!scheduled) routes.push(...plan.routes);
+    const includes = (target: string) => options.targets?.has(target) ?? true;
+    const plannedRoutes = plan.routes.filter(({ target }) => includes(target));
+    if (!scheduled) routes.push(...plannedRoutes);
     const readRun = () => readNoFollow(plan.schedulePath ?? "", 1024 * 1024);
     const source =
       options.preflight || !scheduled ? undefined : await readRun();
@@ -296,7 +299,14 @@ export async function observeImports(
     const mismatch = run && !sameCourses(run, plan.courses);
     report.schedule = mismatch ? "configuration-changed" : due;
     const invalid = mismatch || due === "future";
-    for (const route of plan.routes) {
+    const confirmSchedule = async (when: string) => {
+      if (source !== undefined)
+        requireEvidence(
+          (await readRun()) === source,
+          `Schedule changed during ${when}.`,
+        );
+    };
+    for (const route of plannedRoutes) {
       const { course, destination, target } = route;
       const site = {
         target,
@@ -320,14 +330,25 @@ export async function observeImports(
         );
         report.sites.push({ ...site, ...result });
         if (observation) {
+          if (scheduled) {
+            const bound = observation.route;
+            observation.route = {
+              ...bound,
+              confirm: async () => {
+                await bound.confirm();
+                await confirmSchedule("filing");
+              },
+            };
+            routes.push(observation.route);
+          }
           verified.push(observation);
-          if (scheduled) routes.push(observation.route);
         }
       } catch (error) {
         report.sites.push({ ...site, status: "invalid", error: reason(error) });
       }
     }
-    for (const site of plan.sites)
+    for (const site of plan.sites) {
+      if (!includes(site.target)) continue;
       report.sites.push(
         invalid && site.status === "excluded"
           ? {
@@ -337,12 +358,9 @@ export async function observeImports(
             }
           : site,
       );
+    }
     await plan.confirm();
-    if (source !== undefined)
-      requireEvidence(
-        (await readRun()) === source,
-        "Schedule changed during inspection.",
-      );
+    await confirmSchedule("inspection");
     const unknown = report.sites.some((s) =>
       ["missing", "legacy", "invalid", "unconfigured"].includes(s.status),
     );

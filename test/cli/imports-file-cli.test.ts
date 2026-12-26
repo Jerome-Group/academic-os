@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import {
+  lstat,
   mkdir,
   readdir,
   readFile,
+  readlink,
   rm,
   symlink,
   writeFile,
@@ -339,10 +341,23 @@ it("uses only admitted partial material on manual runs and isolates failed sites
   assert.match(result.gaps.join(" "), /refused/u);
   assert.equal(await read(f.copy), issued.body);
   await rm(f.copy);
-  await symlink(join(f.dir, issued.path), f.copy);
+  const original = join(f.dir, issued.path);
+  await symlink(original, f.copy);
+  const before = await lstat(f.copy, { bigint: true });
   const rejected = await f.file(2);
-  assert.ok(rejected.modules[0].issues.length > 0);
-  assert.equal(await read(f.copy), issued.body);
+  const issue = rejected.modules[0].issues.find(
+    ({ edition }: { edition: string }) => edition === key(issued.body),
+  );
+  assert.equal(issue?.path, issued.path);
+  assert.match(issue?.reason ?? "", /is a symbolic link/u);
+  const after = await lstat(f.copy, { bigint: true });
+  assert.ok(after.isSymbolicLink());
+  assert.deepEqual(
+    [after.dev, after.ino, after.ctimeNs],
+    [before.dev, before.ino, before.ctimeNs],
+  );
+  assert.equal(await readlink(f.copy), original);
+  assert.equal(await read(original), issued.body);
 });
 
 it("promotes a verified retained attachment without borrowing the latest producer attempt", async (t) => {
@@ -475,6 +490,14 @@ it("resumes an interrupted register exchange without overwriting an intervening 
   assert.equal(staged.exitCode, 72, staged.stdout + staged.stderr);
   assert.equal(await read(f.copy), issued.body);
   assert.equal(await read(f.register), "");
+  const checkpoint = join(
+    f.config.stateRoot,
+    "filing",
+    `${sha256(lecture)}.pending.json`,
+  );
+  const legacy = JSON.parse(await read(checkpoint));
+  delete legacy.reviewed;
+  await writeFile(checkpoint, JSON.stringify(legacy));
   const map = await read(f.map);
   assert.ok(map.includes(destination));
   await writeFile(f.map, `${map} `);
@@ -612,8 +635,22 @@ it("checks original and explicitly equivalent Research receipts without rewritin
         },
       ],
     });
+  const rejectCompiler = `import proc from "node:child_process";import {syncBuiltinESMExports} from "node:module";
+ const execFile=proc.execFile;proc.execFile=(file,...args)=>{
+  if(file==="cc")process.exit(73);
+  return execFile(file,...args);
+ };syncBuiltinESMExports();`;
   const check = () =>
-    runCli("imports", "file", "--config", f.configPath, "--json");
+    runCliWithEnvironment(
+      {
+        NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(rejectCompiler)}`,
+      },
+      "imports",
+      "file",
+      "--config",
+      f.configPath,
+      "--json",
+    );
   await writeFile(register, record(false));
   assert.equal((await check()).exitCode, 2);
   await writeFile(register, record(true));
@@ -623,4 +660,265 @@ it("checks original and explicitly equivalent Research receipts without rewritin
   await writeFile(join(project, local_file), `${old} `);
   assert.equal((await check()).exitCode, 2);
   assert.equal(await read(register), record(true));
+});
+
+it("files a healthy gallery week and reports the linked week through imports file", async (t) => {
+  const f = await fixture(t);
+  const gallery = join(f.moduleRoot, "Media Gallery");
+  const foreign = join(f.root, "Foreign Week");
+  await mkdir(gallery);
+  await mkdir(foreign);
+  const linked = join(gallery, "Week 2");
+  await symlink(foreign, linked);
+
+  const recording = {
+    id: "week-1",
+    title: "Tutorial",
+    date: "2026-08-11",
+    week: 1,
+    purpose: "Tutorial",
+    videoPath: join(f.dir, "Recording.mp4"),
+    videoSha256: sha256("synthetic recording"),
+    textPath: join(f.dir, "Recording.txt"),
+    textSha256: sha256("Workshop transcript"),
+    notes: "",
+  };
+  await writeFile(recording.videoPath, "synthetic recording");
+  await writeFile(recording.textPath, "Workshop transcript");
+  await writeFile(
+    join(f.dir, "recordings.json"),
+    JSON.stringify({
+      siteId: sha256(lecture),
+      status: "complete",
+      errors: [],
+      recordings: [recording],
+    }),
+  );
+
+  const result = await f.file(2);
+  const expected = "Media Gallery/Week 1/MH2100-2026-08-11-Tutorial.txt";
+  assert.equal(result.galleries[0].status, "partial");
+  assert.deepEqual(result.galleries[0].files, [expected]);
+  assert.match(
+    result.gaps.join(" "),
+    /lecture gallery.*ordinary directory.*Week 2/u,
+  );
+  assert.match(
+    await read(join(f.moduleRoot, expected)),
+    /Workshop transcript/u,
+  );
+  assert.equal(await readlink(linked), foreign);
+  assert.deepEqual(await readdir(foreign), []);
+});
+
+it("reports reviewed decisions after placement, including disputes and untouched prior editions", async (t) => {
+  const f = await fixture(t);
+  const edition = key(issued.body);
+  const path = join(f.root, "review.json");
+  const save = (placementPath: string, requestEdition = edition) =>
+    writeFile(
+      path,
+      JSON.stringify([
+        {
+          decision: "curated",
+          edition: requestEdition,
+          evidence: "Issued hints checked.",
+          placement: {
+            destination: placementPath,
+            role: "hints",
+            units: ["Handout 4", "Handout 5"],
+            section: "tutorials",
+            locator: "Whole file",
+            block: "Tutorial 06",
+          },
+        },
+      ]),
+    );
+  await save(destination);
+  const reviewed = async (exit: number, status: string, ...flags: string[]) => {
+    const result = await f.file(exit, "--decisions", path, ...flags);
+    assert.deepEqual(result.reviewed, [{ edition, status }]);
+  };
+  await reviewed(0, "planned", "--preview");
+  assert.equal(await read(f.register), "");
+  await writeFile(f.copy, "personal edits");
+  await reviewed(2, "disputed");
+  assert.equal(await read(f.copy), "personal edits");
+  assert.equal(moduleDecisions(await read(f.register)).has(edition), false);
+  await rm(f.copy);
+  const prior = await read(f.register);
+  const stop = `import proc from "node:child_process";import {syncBuiltinESMExports} from "node:module";
+const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
+  if(args[0]==="exchange"&&args[2]==="20 Curation Register.jsonl")
+    throw new Error("Synthetic register publication failure");
+  return spawn(file,args,options);
+};syncBuiltinESMExports();`;
+  const failed = await runCliWithEnvironment(
+    {
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stop)}`,
+    },
+    "imports",
+    "file",
+    "--config",
+    f.configPath,
+    "--decisions",
+    path,
+    "--json",
+  );
+  assert.equal(failed.exitCode, 2, failed.stdout + failed.stderr);
+  const interrupted = JSON.parse(failed.stdout);
+  assert.deepEqual(interrupted.reviewed, [{ edition, status: "interrupted" }]);
+  assert.match(
+    interrupted.gaps.join(" "),
+    /Synthetic register publication failure/u,
+  );
+  assert.equal(await read(f.copy), issued.body);
+  assert.ok((await read(f.map)).includes(destination));
+  assert.equal(await read(f.register), prior);
+  await reviewed(2, "interrupted", "--preview");
+  const alternate = destination.replace("Hints.txt", "Hints_Alternate.txt");
+  await save(alternate);
+  await reviewed(2, "disputed", "--preview");
+  const other = key(item.body, item.id);
+  await save(destination, other);
+  assert.deepEqual(
+    (await f.file(2, "--decisions", path, "--preview")).reviewed,
+    [{ edition: other, status: "not-admitted" }],
+  );
+  assert.equal(await read(f.register), prior);
+  await save(destination);
+  await reviewed(0, "matched");
+
+  const before = await read(f.register);
+  await rm(f.copy);
+  await reviewed(0, "planned", "--preview");
+  await assert.rejects(read(f.copy), { code: "ENOENT" });
+  await reviewed(0, "applied");
+  assert.equal(await read(f.copy), issued.body);
+  await writeFile(f.map, empty);
+  await reviewed(0, "planned", "--preview");
+  assert.equal(await read(f.map), empty);
+  await reviewed(0, "applied");
+  assert.ok((await read(f.map)).includes(destination));
+  await reviewed(0, "matched");
+  assert.equal(await read(f.register), before);
+  await save(alternate);
+  await reviewed(2, "disputed");
+  assert.equal(await read(f.register), before);
+  await assert.rejects(read(join(f.moduleRoot, alternate)), { code: "ENOENT" });
+  const unknown = sha256("unknown");
+  await save(destination, unknown);
+  assert.deepEqual((await f.file(2, "--decisions", path)).reviewed, [
+    { edition: unknown, status: "not-admitted" },
+  ]);
+});
+
+it("files unscoped standalone questions without mapping units or exposing worked text", async (t) => {
+  const f = await fixture(t);
+  const finals = "30 Assessments/40 Finals";
+  await mkdir(join(f.moduleRoot, finals), { recursive: true });
+  const exam = {
+    id: "exam",
+    path: "Final Exam Questions.txt",
+    body: "Evaluate the integral.",
+  };
+  const worked = {
+    id: "worked",
+    path: "Final Exam Paper B.txt",
+    body: "Worked solutions to the preceding exercises.",
+  };
+  const tutorial = {
+    id: "tutorial",
+    path: "Tutorial Unassigned.txt",
+    body: "Solve the equation.",
+  };
+  const items = [exam, worked, tutorial];
+  await f.publish([{ ...f.site, items }]);
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "synthetic-reader");
+  f.config.ntulearn.codexPath = reader;
+  await f.save();
+  const answers = items.map(({ body, id }) => ({
+    id: key(body, id),
+    kind: id === "tutorial" ? "tutorial" : "final",
+    stem: id === "exam" ? "Final_Exam_Questions" : "Other_Questions",
+    role: "questions",
+    units: [],
+    block: "Issued questions",
+    evidence: "Checked the issued document.",
+    missing: "",
+  }));
+  await writeFile(
+    reader,
+    [
+      "#!/bin/sh",
+      "/bin/cat >/dev/null",
+      "/bin/cat <<'RESULT'",
+      JSON.stringify({
+        type: "item.completed",
+        item: {
+          type: "agent_message",
+          text: JSON.stringify({ items: answers }),
+        },
+      }),
+      JSON.stringify({ type: "turn.completed" }),
+      "RESULT",
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+
+  const result = await f.file(2);
+  const expected = `${finals}/MH2100_Final_Exam_Questions.txt`;
+  assert.deepEqual(result.modules[0].placed, [expected]);
+  assert.equal(await read(join(f.moduleRoot, expected)), exam.body);
+  assert.equal(await read(f.map), empty);
+  const decisions = moduleDecisions(await read(f.register));
+  assert.deepEqual(
+    decisions.get(key(exam.body, exam.id))?.placement?.units,
+    [],
+  );
+  assert.equal(decisions.size, 1);
+  assert.match(
+    result.gaps.join(" "),
+    /Final Exam Paper B.txt.*Possible worked material/u,
+  );
+  assert.match(
+    result.gaps.join(" "),
+    /Tutorial Unassigned.txt.*scope is confirmed/u,
+  );
+});
+
+it("fences a scheduled publication when the schedule changes after staging the copy", async (t) => {
+  const f = await fixture(t);
+  const change = `import fs from "node:fs/promises";import {basename,dirname} from "node:path";
+import {syncBuiltinESMExports} from "node:module";
+const open=fs.open;fs.open=async (path,flags,...args)=>{
+  const handle=await open(path,flags,...args);
+  if(flags==="wx" && dirname(path)===${JSON.stringify(join(f.moduleRoot, "20 Tutorials"))} && basename(path).startsWith(".curation-")){
+    const sync=handle.sync.bind(handle);handle.sync=async()=>{
+      await sync();await fs.appendFile(${JSON.stringify(f.schedulePath)}," ");
+    };
+  }
+  return handle;
+};syncBuiltinESMExports();`;
+  const result = await runCliWithEnvironment(
+    {
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(change)}`,
+    },
+    "routine",
+    "morning",
+    "--config",
+    f.configPath,
+    "--json",
+  );
+  assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+  const outcome = JSON.parse(result.stdout);
+  assert.equal(outcome.imports.outcome, "current");
+  assert.match(outcome.gaps.join(" "), /Schedule changed during filing/u);
+  assert.equal(await read(f.map), empty);
+  assert.equal(await read(f.register), "");
+  await assert.rejects(read(f.copy), { code: "ENOENT" });
+  assert.equal((await f.file()).modules[0].changed, true);
+  assert.equal(await read(f.copy), issued.body);
 });

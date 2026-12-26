@@ -1,4 +1,4 @@
-import { readdir, realpath } from "node:fs/promises";
+import { lstat, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { readControlDocument } from "../conformance/control-document.js";
 import { isRecord } from "../conformance/value-shape.js";
@@ -16,13 +16,22 @@ export async function readFinalReviewRecords(
   root: string,
   questions: string,
 ): Promise<FinalReviewRecord[]> {
-  const directory = join(root, ...records);
-  const resolved = await realpath(directory).catch((error: unknown) => {
-    if (isRecord(error) && error.code === "ENOENT") return undefined;
-    throw error;
-  });
-  if (resolved === undefined) return [];
-  if (resolved !== directory)
+  let directory = root;
+  for (const component of records) {
+    directory = join(directory, component);
+    const metadata = await lstat(directory).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT")
+        return undefined;
+      throw error;
+    });
+    if (metadata === undefined) return [];
+    if (!metadata.isDirectory())
+      throw new OperationalError(
+        "invalid-target",
+        `Past-paper records require an ordinary directory at ${component}.`,
+      );
+  }
+  if ((await realpath(directory)) !== directory)
     throw new OperationalError(
       "invalid-target",
       "Past-paper records must be inside the Module.",

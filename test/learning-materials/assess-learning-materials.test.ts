@@ -229,6 +229,41 @@ describe("learning-material availability", () => {
     ]);
   });
 
+  it("retains declared shared gaps and marks unobserved sources unavailable in partial inventory", () => {
+    const file = "Review.pdf";
+    const map = JSON.stringify({
+      ...JSON.parse(sourceMap),
+      exercise_sets: [
+        {
+          block: "Shared review",
+          exercises: "Questions 1-2",
+          units: ["Week 03", "Week 02"],
+          sources: [
+            {
+              file,
+              locator: "Pages 1-2",
+              role: "questions",
+              missing: ["Question 2"],
+            },
+          ],
+        },
+      ],
+    });
+    const complete = assessLearningMaterials(map, inventory("complete"));
+    assert.equal(complete.units[1]?.status, "gaps");
+    assert.ok(complete.missingFiles.includes(file));
+
+    const partial = assessLearningMaterials(map, inventory("partial"));
+    assert.equal(partial.outcome, "incomplete");
+    assert.equal(partial.units[1]?.status, "unavailable");
+    assert.ok(partial.unavailableFiles.includes(file));
+    assert.deepEqual(partial.missingFiles, []);
+    assert.equal(partial.summary.declaredMissing, 2);
+    assert.deepEqual(partial.declaredExerciseSetGaps[0]?.missing, [
+      "Question 2",
+    ]);
+  });
+
   it("does not infer absence when inventory provenance is unavailable", () => {
     const withoutProvenance = inventory("complete");
     delete withoutProvenance.provenance;

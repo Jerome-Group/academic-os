@@ -83,7 +83,13 @@ private state before publishing. A retry verifies the before and after bytes
 and resumes an interrupted exchange. Keep the checkpoint, exchange files
 and originals on conflict. Preserve personal edits and verify the intended
 version before resuming. A previous decision alone cannot satisfy a missing
-copy or link.
+copy or link. A repair reports `planned` in preview and `applied` after
+publication. `matched` confirms the existing decision and any required
+placement. For `interrupted`, read the site gap and retry the same decision.
+A copy or link may already be present. A pending checkpoint identifies the
+reviewed editions it admitted. A different placement for one of those
+editions is disputed. Other decisions stay unadmitted until evaluated.
+Earlier checkpoints can resume without asserting per-decision admission.
 
 Research stays read-only. Cite the course link, `SHA-256 <digest>` and
 `NTULearn/Source editions/<source>/<receipt>.json` in the project's Source
@@ -109,15 +115,16 @@ use `schedule-sites off`.
 ## Paired exercise
 
 Use the producer’s isolated `first`, `revised` and `future` outputs with
-two synthetic sites. Supply an optional installed CLI as the third argument.
+two synthetic sites. Supply an optional installed CLI path after the
+fixture mode and both directories.
 
 ```sh
-node scripts/verify-import-pair.mjs "$producer_output" "$new_private_directory"
+node scripts/verify-import-pair.mjs --lesson "$producer_output" "$new_private_directory"
 ```
 
 Require the disconnected run to leave the first copy untouched. Compare
 manual and scheduled results for the revised room notice, two distinct PDFs,
 six edition decisions and identical map links. The immediate repeat must
-leave the register unchanged and hash no unchanged source files. With the
-producer’s `--lesson` fixture, also check the rendered equation, crop,
-plain text and local video link after the library moves.
+leave the register unchanged and hash no unchanged source files. The
+`--lesson` mode requires the equation, crop, plain text and local video link
+after the library moves. Use `--no-lesson` for the basic producer fixture.

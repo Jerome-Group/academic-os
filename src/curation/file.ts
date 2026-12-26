@@ -1,21 +1,21 @@
 import { join } from "node:path";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
-import { resolveStateRoot, type AcademicConfig } from "../config/index.js";
+import { type AcademicConfig, resolveStateRoot } from "../config/index.js";
 import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import { observeImports, type VerifiedSite } from "../imports/observe.js";
-import { decode, editionKey } from "../imports/records.js";
+import { decode } from "../imports/records.js";
 import { reason } from "../imports/targets.js";
 import { readNoFollow, readSafeFile } from "../mounted/read-safe-file.js";
 import {
-  withMorningIndex,
   type MorningIndex,
+  withMorningIndex,
 } from "../routine/morning-index.js";
-import { checkCopy, reconcile } from "./apply.js";
-import { ensureGallery, fileGallery, galleryGaps } from "./gallery.js";
+import { checkCopy, type ReviewStatus, reconcile } from "./apply.js";
+import { fileGallery, galleryGaps } from "./gallery.js";
 import { withPublisher } from "./publication.js";
 import { resolution } from "./records.js";
-import { researchDecisions, citesEdition } from "./research.js";
+import { citesEdition, researchDecisions } from "./research.js";
 
 async function checkResearch(
   { route, entries }: VerifiedSite,
@@ -131,19 +131,23 @@ export async function fileImports(
       const galleries: ({ target: string; key: string } & Awaited<
         ReturnType<typeof fileGallery>
       >)[] = [];
-      const confirmed = new Set<string>();
-      await withPublisher(directory, async (binary) => {
+      const reviewed = new Map<string, ReviewStatus>();
+      await withPublisher(directory, async (getBinary) => {
         for (const route of routes) {
           const { course, root, target } = route;
           const site = verified.find(
             (s) => s.route.course.siteId === course.siteId,
           );
+          const forRoute = (bound: typeof route) => async () => {
+            const binary = await getBinary();
+            await bound.confirm();
+            return binary;
+          };
           if (route.kind === "module") {
             try {
-              await route.confirm();
-              await ensureGallery(root, preview);
               const gallery = await fileGallery({
-                binary,
+                publisher: forRoute(route),
+                confirm: route.confirm,
                 moduleRoot: root,
                 code: root.split("/").at(-1) ?? "",
                 siteRoot: course.destination,
@@ -158,6 +162,7 @@ export async function fileImports(
             }
           }
           if (!site) continue;
+          const outcomes = new Map<string, ReviewStatus>();
           try {
             if (route.kind === "research-project") {
               const result = await checkResearch(site, index);
@@ -172,34 +177,43 @@ export async function fileImports(
               site,
               index,
               directory,
-              binary,
+              forRoute(site.route),
               now,
               preview,
               overrides,
+              outcomes,
               config.ntulearn?.codexPath,
               galleries.find((g) => g.key === course.key)?.files,
             );
             modules.push(result);
             for (const item of result.issues)
               gaps.push(`${course.key} · ${item.path} · ${item.reason}`);
-            for (const key of overrides.keys())
-              if (
-                result.retained.includes(key) ||
-                site.entries.some(
-                  (entry) =>
-                    editionKey(site.route.course.siteId, entry) === key,
-                )
-              )
-                confirmed.add(key);
           } catch (error) {
             gaps.push(`${course.key} filing · ${reason(error)}`);
+          } finally {
+            for (const [edition, status] of outcomes)
+              reviewed.set(edition, status);
           }
         }
       });
-      if (confirmed.size !== overrides.size)
-        gaps.push(
-          `${overrides.size - confirmed.size} reviewed decisions did not match a verified module.`,
-        );
+      const decisions = resolutions.map(({ edition }) => ({
+        edition,
+        status: reviewed.get(edition) ?? ("not-admitted" as const),
+      }));
+      for (const { edition, status } of decisions) {
+        if (status === "disputed")
+          gaps.push(
+            `Reviewed edition ${edition} · disputed placement or evidence.`,
+          );
+        if (status === "interrupted")
+          gaps.push(
+            `Reviewed edition ${edition} · filing interrupted. Check site gaps and retry the same decision.`,
+          );
+        if (status === "not-admitted")
+          gaps.push(
+            `Reviewed edition ${edition} · did not reach a verified Module filing.`,
+          );
+      }
       return {
         mode: options.scheduled ? "morning" : "manual",
         preview,
@@ -207,6 +221,7 @@ export async function fileImports(
         modules,
         research,
         galleries,
+        ...(decisions.length ? { reviewed: decisions } : {}),
         gaps,
         work: index.work,
       };

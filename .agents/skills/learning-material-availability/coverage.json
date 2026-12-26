@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
-    "src/commands/learning-materials-command.ts": "83bcc02814e2ae4b05f7790a9ce1e7f089a89497",
-    "src/conformance/source-map.ts": "c13e32cf4441cd97b4e9be39ffdc2e1659498ffb",
+    "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
+    "src/conformance/source-map.ts": "57016efeffe144a17f4b107843c759da2a95da9d",
     "src/contract/media-gallery.ts": "99d60a889e5f46e453fcc30236b092a92004b555",
     "src/learn/macos.mjs": "dce2a238641ad6ea7d33daf511ecf32ce8475ca2",
     "src/learn/source-map.mjs": "4e2b904a1b8c05be8b881ad72165234c0ca1f42b",
-    "src/learning-materials/assess-learning-materials.ts": "96c0141a0616213df31348aec1f4598d3a68d5bf",
+    "src/learning-materials/assess-learning-materials.ts": "ba63cd7555791776a54c4240e999d4f2d682f96e",
     "src/learning-materials/run-learning-materials.ts": "f056e18fac47610486674da370c69a06bd562848",
-    "src/learning-materials/types.ts": "422fa70b64431803f1a21c4ec65ce90be719c3a7",
-    "test/cli/learning-exercise-cli.test.ts": "6872a59300e5e112dc8c226d2932f84668f38fef",
+    "src/learning-materials/types.ts": "6bc3db68d5c0713dbf08c55590e139ad87c9d5c8",
+    "test/cli/learning-exercise-cli.test.ts": "d4ef2f3be4db5ff97e4e169bc491f91fe35c9f7f",
     "test/cli/learning-materials-cli.test.ts": "7a3cd231628c23d56fb9f4dd8a7c77daa2aa9580",
-    "test/learning-materials/assess-learning-materials.test.ts": "52b510223d2027a24b264e5b161affa242e5964d",
+    "test/learning-materials/assess-learning-materials.test.ts": "d7188a39af790484843e38b5165618fb85737b5d",
     "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
     "test/skills/learn-source-map.test.ts": "eaa1c4048650f4f4a066f0e666032f35facc6e23"
   }

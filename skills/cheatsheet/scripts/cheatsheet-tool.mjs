@@ -2990,12 +2990,13 @@ function readSourceMap(source) {
     ...exerciseSetProblems(value.exercise_sets, [...names])
   ];
   if (problems.length > 0) return invalid(problems);
-  const units = value.units;
-  const exerciseSets = value.exercise_sets ?? [];
+  const document = value;
+  const { units, exercise_sets: exerciseSets = [] } = document;
   return {
     kind: "valid",
     units,
     exerciseSets,
+    document,
     finding: controlFinding(
       "MF-LEARNING-002",
       sourceMapPath,
@@ -3646,7 +3647,30 @@ async function prepareCheatsheet(input) {
   ];
   const map = readSourceMap(sourceMapControl.text);
   if (map.kind === "invalid") throw new Error(map.finding.evidence);
-  const candidates = map.units.flatMap(declaredCandidates);
+  const unitTopics = new Map(
+    map.units.map(({ unit, source }) => [unit, source.topics])
+  );
+  const candidates = [
+    ...map.units.flatMap(declaredCandidates),
+    ...map.exerciseSets.flatMap(({ sources, ...exerciseSet }) => {
+      const topics = [
+        ...new Set(
+          exerciseSet.units.flatMap((unit) => unitTopics.get(unit) ?? [])
+        )
+      ];
+      return sources.map(
+        ({ file: file2, locator, role, missing }) => ({
+          exerciseSet,
+          topics,
+          path: file2,
+          locator,
+          role,
+          missing: [...missing ?? []],
+          availability: "unavailable"
+        })
+      );
+    })
+  ];
   const observed = await observeSources(
     input.moduleRoot,
     candidates,
@@ -3700,7 +3724,8 @@ async function prepareCheatsheet(input) {
   };
 }
 var preparationLimits = [
-  "Mapped file digests prove local availability. The module inventory supplies additional paths for source selection; it does not establish scope, authority, pairing, or upstream completeness.",
+  "Mapped file digests prove local availability. Additional inventory paths carry no established scope, authority, pairing, or upstream completeness.",
+  "Apply the pinned procedure's solution-access rules to all candidates and inventory paths.",
   "Read cited assessment evidence to establish page, font, permitted-content and exam constraints; mathematical and visual review remain semantic work."
 ];
 async function observeSources(moduleRoot, candidates, controlPaths) {

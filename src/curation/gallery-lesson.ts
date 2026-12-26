@@ -8,7 +8,7 @@ import {
   readBytesNoFollow,
 } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-import { stageExclusive } from "./publication.js";
+import { type Publisher, stageExclusive } from "./publication.js";
 
 export const sha = z.string().regex(/^[a-f0-9]{64}$/u);
 export function sha256(value: string | Buffer) {
@@ -87,7 +87,7 @@ async function bytes(path: string) {
   return readBytesNoFollow(path, limit + 16384);
 }
 export async function restoreAttachment(
-  binary: string,
+  publisher: Publisher,
   path: string,
   contents: Buffer,
   preview: boolean,
@@ -104,7 +104,7 @@ export async function restoreAttachment(
   }
   if (!preview) {
     await stageExclusive(
-      binary,
+      publisher,
       path,
       (file) => file.writeFile(contents),
       confirm,
@@ -115,7 +115,7 @@ export async function restoreAttachment(
 }
 
 export async function restoreCrops(
-  input: { binary: string; siteRoot: string; preview: boolean },
+  input: { publisher: Publisher; siteRoot: string; preview: boolean },
   directory: string,
   assets: Crop[],
 ) {
@@ -132,7 +132,7 @@ export async function restoreCrops(
       throw new Error("Board image format or digest mismatch.");
     if (
       await restoreAttachment(
-        input.binary,
+        input.publisher,
         join(directory, asset.name),
         data,
         input.preview,

@@ -55,12 +55,19 @@ export interface SourceMapUnitEntry {
   readonly source: SourceMapUnit;
 }
 
+type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
+export type SourceMapDocument = {
+  units: Mutable<SourceMapUnitEntry>[];
+  exercise_sets?: Mutable<SourceMapExerciseSet>[];
+};
+
 export type SourceMapRead =
   | { readonly kind: "invalid"; readonly finding: Finding }
   | {
       readonly kind: "valid";
       readonly units: readonly SourceMapUnitEntry[];
       readonly exerciseSets: readonly SourceMapExerciseSet[];
+      readonly document: SourceMapDocument;
       readonly finding: Finding;
     };
 
@@ -99,13 +106,13 @@ export function readSourceMap(source: string | undefined): SourceMapRead {
     ...exerciseSetProblems(value.exercise_sets, [...names]),
   ];
   if (problems.length > 0) return invalid(problems);
-  const units = value.units as readonly SourceMapUnitEntry[];
-  const exerciseSets = (value.exercise_sets ??
-    []) as readonly SourceMapExerciseSet[];
+  const document = value as SourceMapDocument;
+  const { units, exercise_sets: exerciseSets = [] } = document;
   return {
     kind: "valid",
     units,
     exerciseSets,
+    document,
     finding: controlFinding(
       "MF-LEARNING-002",
       sourceMapPath,

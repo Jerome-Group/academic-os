@@ -16,11 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  ensureGallery,
-  fileGallery,
-  galleryGaps,
-} from "../../src/curation/gallery.js";
+import { fileGallery, galleryGaps } from "../../src/curation/gallery.js";
 import { withPublisher } from "../../src/curation/publication.js";
 
 const digest = (value: string | Buffer) =>
@@ -35,9 +31,21 @@ test("gallery previews, files and corrects recordings with stable names and reso
   const stateRoot = join(root, "private");
   await mkdir(moduleRoot);
   await mkdir(siteRoot);
-  await ensureGallery(moduleRoot, true);
+  const scaffold = (preview: boolean) =>
+    fileGallery({
+      publisher: async () => {
+        throw new Error("Scaffolding needs no native writer.");
+      },
+      moduleRoot,
+      siteRoot,
+      siteId,
+      stateRoot,
+      code: "AB1234",
+      preview,
+    });
+  assert.equal((await scaffold(true)).status, "absent");
   assert.deepEqual(await readdir(moduleRoot), []);
-  await ensureGallery(moduleRoot);
+  assert.equal((await scaffold(false)).status, "absent");
   const gallery = join(moduleRoot, "Media Gallery");
   assert.equal((await readdir(gallery)).length, 13);
   for (let week = 1; week <= 13; week++)
@@ -88,9 +96,9 @@ test("gallery previews, files and corrects recordings with stable names and reso
   const secondPath =
     "Media Gallery/Week 8/AB1234-2026-10-06-Midterm Review Part 2.txt";
 
-  await withPublisher(root, async (binary) => {
+  await withPublisher(root, async (publisher) => {
     const input = {
-      binary,
+      publisher,
       moduleRoot,
       siteRoot,
       siteId,
@@ -138,7 +146,9 @@ test("gallery previews, files and corrects recordings with stable names and reso
 
     const interrupted = await fileGallery({
       ...input,
-      binary: join(root, "unavailable-publisher"),
+      publisher: async () => {
+        throw new Error("Preview needs no native writer.");
+      },
     });
     assert.equal(interrupted.changed, 0);
     assert.equal(interrupted.status, "partial");
@@ -225,9 +235,8 @@ test("gallery rejects unsafe source and destination paths while continuing other
   const stateRoot = join(root, "private");
   const external = join(root, "Other Site");
   for (const path of [moduleRoot, siteRoot, external]) await mkdir(path);
-  await ensureGallery(moduleRoot);
+  await mkdir(join(moduleRoot, "Media Gallery"));
   const forbiddenWeek = join(moduleRoot, "Media Gallery", "Week 3");
-  await rm(forbiddenWeek, { recursive: true });
   await symlink(external, forbiddenWeek);
   const videoPath = join(siteRoot, "Safe video.mp4");
   const textPath = join(siteRoot, "Safe.txt");
@@ -267,9 +276,9 @@ test("gallery rejects unsafe source and destination paths while continuing other
       ],
     }),
   );
-  await withPublisher(root, async (binary) => {
+  await withPublisher(root, async (publisher) => {
     const result = await fileGallery({
-      binary,
+      publisher,
       moduleRoot,
       code: "AB1234",
       siteRoot,
@@ -351,10 +360,10 @@ test("a verified Markdown lesson keeps its recording, text and board together on
   await writeFile(board, crop);
   await writeFile(input.markdownPath, body);
   await offer();
-  await withPublisher(root, async (binary) => {
+  await withPublisher(root, async (publisher) => {
     const run = (preview = false) =>
       fileGallery({
-        binary,
+        publisher,
         siteId,
         siteRoot,
         moduleRoot,

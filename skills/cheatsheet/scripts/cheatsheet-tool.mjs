@@ -293,8 +293,8 @@ function assertCanonicalCheatsheetTemplate(input) {
 // src/cheatsheet/cli.ts
 import { readFile as readFile11 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { execFile as execFile3 } from "node:child_process";
-import { promisify as promisify3 } from "node:util";
+import { execFile as execFile4 } from "node:child_process";
+import { promisify as promisify4 } from "node:util";
 
 // src/checksum.ts
 import { createHash } from "node:crypto";
@@ -4503,6 +4503,11 @@ function isCanonicalBase64(source) {
   return Buffer.from(source, "base64").toString("base64") === source;
 }
 
+// src/mounted/ensure-materialized.ts
+import { execFile as execFile3 } from "node:child_process";
+import { promisify as promisify3 } from "node:util";
+var executeFile = promisify3(execFile3);
+
 // src/mounted/seed-file.ts
 async function createSeedOperation(root, operation) {
   const path = containedSeedPath(root, operation.path);
@@ -4913,7 +4918,7 @@ var inputSchema = {
   measurements: cheatsheetMeasurementSchema
 };
 async function doctor() {
-  const run3 = promisify3(execFile3);
+  const run3 = promisify4(execFile4);
   const executables = await Promise.all(
     cheatsheetExecutables.map(async (name) => {
       const path = findCheatsheetExecutable(name);

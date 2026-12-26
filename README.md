@@ -30,6 +30,8 @@ release. `bin/academic-os schema` uses Python 3.11 or newer. See the
 Use `npm run check` for the full offline checks, including one synthetic cheatsheet journey
 with TeX and Poppler. Full verification requires passing TeX assertions, the current preview and PDF digests, and PDF page counts read back with Poppler.
 See the [verification profile](docs/agents/capabilities.md#verification-profile) for focused checks.
+[Protected PR verification](.agents/skills/verify/features/local-verification.md) runs all subsystem
+checks when the proof schema, shared runners, test helpers or fixtures change.
 
 ## Open a Module
 

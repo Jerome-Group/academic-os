@@ -104,15 +104,17 @@ class EvidenceTests(unittest.TestCase):
             runtime = {"revision-property": area["protected_runtime"]}
             passed = self.root / "passed"
             passed.mkdir()
-            gate["run_runtime"](runtime, self.coordinates, self.root, passed, os.environ, [])
+            (passed / "tmp").mkdir()
+            gate["run_runtime"](runtime, self.coordinates, self.root, passed, passed / "tmp", os.environ, [])
             proof = json.loads((passed / "runtime.log").read_text())
             self.assertEqual(proof["checks"]["revision-property"]["cases"],
                              ["test_accepts_exact_revision", "test_rejects_changed_revision"])
             self.write(source, "def matches(candidate, reviewed):\n    return True\n")
             failed = self.root / "failed"
             failed.mkdir()
+            (failed / "tmp").mkdir()
             with self.assertRaisesRegex(ValueError, "did not pass its required check"):
-                gate["run_runtime"](runtime, self.coordinates, self.root, failed, os.environ, [])
+                gate["run_runtime"](runtime, self.coordinates, self.root, failed, failed / "tmp", os.environ, [])
             transcript = (failed / "runtime-revision-property.log").read_text()
             self.assertIn("test_rejects_changed_revision", transcript)
             self.assertIn("AssertionError: True is not false", transcript)
@@ -208,6 +210,67 @@ class EvidenceTests(unittest.TestCase):
             self.write("runtime.log", {**receipt, "checks": {"owner": {**result, **self.ledger(path)}}})
             with self.assertRaisesRegex(ValueError, "did not pass"):
                 validate(ledger, self.coordinates, {"owner": files})
+
+    def test_runtime_owners_overlap_and_keep_ordered_failure_evidence(self):
+        (self.root / "scripts").mkdir()
+        fixture = """import os
+from pathlib import Path
+import time
+import unittest
+
+class Owner(unittest.TestCase):
+    def test_owner(self):
+        scratch = Path(os.environ["TMPDIR"])
+        for key in ("TMP", "TEMP", "SQLITE_TMPDIR", "AOS_EXTERNAL_WORK_ROOT"):
+            self.assertEqual(Path(os.environ[key]), scratch)
+        self.assertEqual(os.environ["JAVA_TOOL_OPTIONS"],
+                         f'-XX:-UsePerfData -Djava.io.tmpdir="{scratch}"')
+        with (scratch / "result").open("x") as result:
+            result.write(Path(__file__).stem)
+"""
+        owners = {
+            "waiter": """
+        deadline = time.monotonic() + 3
+        while not Path(os.environ["RUNTIME_FIXTURE_SIGNAL"]).exists():
+            self.assertLess(time.monotonic(), deadline, "owners did not overlap")
+            time.sleep(0.01)
+""",
+            "signal": """
+        Path(os.environ["RUNTIME_FIXTURE_SIGNAL"]).touch()
+        self.assertEqual(os.environ["RUNTIME_FIXTURE_FAIL"], "0")
+""",
+            "third": "",
+            "fourth": "",
+        }
+        expected = {}
+        for owner, body in owners.items():
+            file = f"scripts/test_{owner}.py"
+            self.write(file, fixture + body)
+            expected[owner] = {file: ["test_owner"]}
+        for failed in (False, True):
+            output = self.root / ("failed" if failed else "passed")
+            scratch = output / "tmp"
+            scratch.mkdir(parents=True)
+            env = {**os.environ, "RUNTIME_FIXTURE_SIGNAL": str(output / "signal"),
+                   "RUNTIME_FIXTURE_FAIL": "1" if failed else "0"}
+            checks = []
+            args = (expected, self.coordinates, self.root, output, scratch, env, checks)
+            if failed:
+                with self.assertRaisesRegex(ValueError, "signal runtime evidence did not pass"):
+                    gate["run_runtime"](*args)
+            else:
+                gate["run_runtime"](*args)
+            self.assertEqual([check["name"] for check in checks],
+                             [*(f"runtime-{owner}" for owner in expected), "runtime"])
+            self.assertEqual(checks[-1]["passed"], not failed)
+            ledger = json.loads((output / "runtime.log").read_text())
+            self.assertEqual(list(ledger["checks"]), list(expected))
+            self.assertEqual(ledger["checks"]["signal"]["passed"], not failed)
+            self.assertTrue(ledger["checks"]["fourth"]["passed"])
+            self.assertCountEqual(
+                [result.read_text() for result in scratch.glob("*/result")],
+                [f"test_{owner}" for owner in expected],
+            )
 
     def test_squash_refuses_missing_stale_failed_or_changed_host_evidence(self):
         cases = {"test/host.test.ts": ["retained recovery"]}
@@ -347,6 +410,40 @@ class EvidenceTests(unittest.TestCase):
                 select(current, self.coordinates["base"])
             self.write("current.json", {"sourceHashes": {"src/live.ts": "digest"}})
             self.assertEqual(select(current, self.coordinates["base"]), ["keeper"])
+
+    def test_shared_inputs_require_all_owners_even_when_partially_bound(self):
+        select = gate["proof_selection"]
+        areas = {
+            name: {"formal": {"bindings": f"{name}.json"}, "protected_runtime": {},
+                   "journey": f"docs/{name}.md"}
+            for name in ("local-verification", "direct", "indirect")
+        }
+        policy = {"subsystems": areas}
+        for changed in (
+            ("test/support/run-cli.ts",),
+            ("test/fixtures/documents/module-example.json",),
+            ("test/mounted/large-inventory-fixture.ts",),
+            ("src/write-file-atomically.ts",),
+            ("package-lock.json",),
+            ("tsconfig.json",),
+            ("repo-schema.json", "test/support/run-cli.ts"),
+            ("repo-schema.json", "test/example.test.ts"),
+        ):
+            manifests = {f"{name}.json": {"sourceHashes": {path: "fixture" for path in files}}
+                         for name, files in (("local-verification", ()), ("direct", changed), ("indirect", ()))}
+            for file, manifest in manifests.items():
+                self.write(file, manifest)
+
+            def git(*args):
+                if args[0] == "diff":
+                    return "\0".join(changed)
+                if args[0] == "ls-tree":
+                    return ""
+                file = args[1].split(":", 1)[1]
+                return json.dumps(policy if file == "repo-schema.json" else manifests[file])
+
+            with self.subTest(changed=changed), patch.dict(select.__globals__, {"ROOT": self.root, "git": git}):
+                self.assertEqual(select(policy, self.coordinates["base"]), sorted(areas))
 
     def test_selection_uses_protected_and_current_source_owners(self):
         binding = self.write("coverage.json", {"sourceBlobs": {"src/current.ts": "digest"}})

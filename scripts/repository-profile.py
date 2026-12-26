@@ -2,6 +2,7 @@
 """Resolve the repository's schema and verify a committed candidate."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -19,10 +20,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = Path(".agents/skills")
 BASE_CHECK_NAMES = ("template", "secrets", "install", "build", "formal-bindings", "fast", "capability-lookup")
 CHECK_NAMES = (*BASE_CHECK_NAMES, "models", "runtime")
+RUNTIME_WORKERS = 3
 HOST_CHECK_NAMES = ("template", "install", "build", "formal-bindings")
 PROOF_INPUTS = {
     "repo-schema.json", "repo-model-cases.json", "scripts/check-repository-models.mjs",
     "scripts/check-formal-bindings.mjs", "scripts/repository-profile.py", "bin/check-template",
+    "bin/academic-os", "docs/engineering.md",
+    ".agents/skills/verify/feature-map.json", ".agents/skills/verify/SKILL.md",
+    "scripts/clean-build-output.mjs", "scripts/scan-commits.sh", "scripts/verification_storage.py",
+    "src/conformance/research-project-controls/shared.ts",
 }
 MAX_MODEL_LOG = 512 * 1024
 REPOSITORY = "Jerome-Group/academic-os"
@@ -298,7 +304,13 @@ def proof_selection(policy, base):
     if retired:
         validate_retired_formal_owners(retired, prior_owners, current_owners, base)
         return sorted(current_owners)
-    if changed & PROOF_INPUTS:
+    if changed & PROOF_INPUTS or any(
+        ("/" not in path and path != "README.md")
+        or path.startswith((".github/", "seed-templates/", "src/capabilities/", "test/support/", "test/fixtures/"))
+        or (path.startswith("src/") and path.count("/") == 1)
+        or (path.startswith("test/") and not path.endswith(".test.ts"))
+        for path in changed
+    ):
         return sorted(current_owners)
     selected = {"local-verification"}
     protected_bindings = [Path(path) for path in git(
@@ -475,17 +487,35 @@ def runtime_observed(log, cases, python=False):
     return bool(cases)
 
 
-def run_runtime(expected, coordinates, checkout, output, env, checks, label="runtime"):
+def temporary_environment(scratch):
+    return {
+        **dict.fromkeys(("TMPDIR", "TMP", "TEMP", "SQLITE_TMPDIR", "AOS_EXTERNAL_WORK_ROOT"), str(scratch)),
+        "JAVA_TOOL_OPTIONS": f'-XX:-UsePerfData -Djava.io.tmpdir="{scratch}"',
+    }
+
+
+def run_runtime(expected, coordinates, checkout, output, scratch, env, checks, label="runtime"):
     started = time.monotonic()
-    executions = {}
-    for name, files in expected.items():
+
+    def run_owner(index, name, files):
+        owner_scratch = scratch / str(index)
+        owner_scratch.mkdir(mode=0o700)
         command = runtime_command(files)
         cases = runtime_names(files)
-        runtime_env = {**env, "PYTHONPATH": str(checkout / "scripts")}
+        runtime_env = {**env, **temporary_environment(owner_scratch),
+                       "PYTHONPATH": str(checkout / "scripts")}
         validator = lambda log: runtime_observed(log, cases, command[0] == "python3")
         check = run_check(f"{label}-{name}", command, checkout, output, runtime_env, validator)
-        executions[name] = {"argv": command, "cases": cases, **check}
-        checks.append(check)
+        return name, command, cases, check
+
+    executions = {}
+    with ThreadPoolExecutor(max_workers=RUNTIME_WORKERS) as pool:
+        pending = [pool.submit(run_owner, index, name, files)
+                   for index, (name, files) in enumerate(expected.items())]
+        for result in pending:
+            name, command, cases, check = result.result()
+            executions[name] = {"argv": command, "cases": cases, **check}
+            checks.append(check)
     log = output / f"{label}.log"
     with log.open("x") as stream:
         json.dump({**coordinates, "checks": executions}, stream, indent=2)
@@ -550,9 +580,7 @@ def verify(output, base, host_runtime=False, template_tree=None):
             scratch.mkdir(mode=0o700)
             env = {key: value for key, value in os.environ.items()
                    if key not in {"GH_TOKEN", "GITHUB_TOKEN", "BASH_ENV", "ENV"}}
-            env.update({key: str(scratch) for key in ("TMPDIR", "TMP", "TEMP", "SQLITE_TMPDIR")})
-            env.update(AOS_EXTERNAL_WORK_ROOT=str(scratch),
-                       JAVA_TOOL_OPTIONS=f'-XX:-UsePerfData -Djava.io.tmpdir="{scratch}"')
+            env.update(temporary_environment(scratch))
             env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
                        GIT_TERMINAL_PROMPT="0", GIT_NO_REPLACE_OBJECTS="1")
             command, trusted_source, reference = template_command(base, head, template_tree)
@@ -587,12 +615,12 @@ def verify(output, base, host_runtime=False, template_tree=None):
                     raise ValueError(f"{name} failed. Read {output / record['log']}")
                 require_candidate(checkout, head, tree, env)
             if host_runtime:
-                run_runtime(host_plan, coordinates, checkout, output, env, report["checks"], "host-runtime")
+                run_runtime(host_plan, coordinates, checkout, output, scratch, env, report["checks"], "host-runtime")
             else:
                 run_models(policy, selected, coordinates, checkout, output, scratch, env, report["checks"])
                 require_candidate(checkout, head, tree, env)
                 protected_plan = {name: areas[name]["protected_runtime"] for name in selected}
-                run_runtime(protected_plan, coordinates, checkout, output, env, report["checks"])
+                run_runtime(protected_plan, coordinates, checkout, output, scratch, env, report["checks"])
             require_candidate(checkout, head, tree, env)
         require_candidate(ROOT, head, tree)
         report["passed"] = True

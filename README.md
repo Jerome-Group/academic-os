@@ -106,12 +106,17 @@ separate contract for human-first Research projects: controls, sources, supervis
 Owner-authored Research, profile-derived Deliverables and their Tasks/Calendar boundaries. Research
 metadata uses five strict JSON controls with a version-4 Project Definition.
 A project with a version 4 Definition can bind one NTULearn course explicitly.
+Each meeting's work must resolve inside that meeting. A submitted or accepted deliverable
+needs evidence of the submission or acceptance in addition to its programme requirement.
+For Modules, leave unresolved optional structure marked `unknown` until supporting
+evidence is available. Check the audit before seeding.
 
 Both layouts use `AGENTS.md` as the sole root instruction file. Keep local instructions in the
 Profile. Preview `pinned refresh` before updating shared copies. Apply requires native atomic
 publication on the mounted filesystem. Replacements retain both the original-byte backup and the
 displaced file in private recovery on the target filesystem. See [pinned refresh](docs/operator-guide.md#pinned-refresh)
-for `--recovery-root` and interrupted runs. Audit rule set 2 keeps earlier checks separate from the new layout.
+for `--recovery-root` and interrupted runs. The Module audit uses rule set 2 and Research uses rule set 3.
+Earlier observations remain in history and are compared only within their own rule set.
 
 ## What it is for
 

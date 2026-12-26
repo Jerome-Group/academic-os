@@ -5,10 +5,7 @@ import {
   readResearchProjectProfile,
   validateResearchProjectDefinition,
 } from "../../src/conformance/index.js";
-import {
-  recordResearchBehaviorEvidence,
-  recordResearchFindingEvidence,
-} from "../support/rule-evidence.js";
+import { recordResearchFindingEvidence } from "../support/rule-evidence.js";
 
 const target: ResolvedResearchProject = {
   key: "ureca-y2",
@@ -73,10 +70,7 @@ describe("research-project Definition", () => {
 
     recordResearchFindingEvidence(openShape, "RP-DEFINITION-001");
     recordResearchFindingEvidence(wrongIdentity, "RP-DEFINITION-002");
-    recordResearchBehaviorEvidence("RP-DELIVERABLES-003", () => {
-      assert.equal(openShape[0]?.status, "fail");
-      assert.match(openShape[0]?.evidence ?? "", /unsupported fields tasks/u);
-    });
+    assert.match(openShape[0]?.evidence ?? "", /unsupported fields tasks/u);
   });
 });
 

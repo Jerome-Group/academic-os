@@ -10,6 +10,10 @@ import {
   researchProjectControlPaths,
 } from "./research-project-control-paths.js";
 import {
+  inspectResearchProjectDeliverableRegister,
+  validateResearchProjectDeliverableStatus,
+} from "./research-project-controls/deliverables.js";
+import {
   type ResearchContractRuleId,
   researchEnforcementForRule,
 } from "./research-rule-enforcement.js";
@@ -21,7 +25,6 @@ import type {
 } from "./research-types.js";
 import {
   validateResearchProjectClaims,
-  validateResearchProjectDeliverableRegister,
   validateResearchProjectMap,
   validateResearchProjectMeetings,
   validateResearchProjectProfile,
@@ -61,6 +64,13 @@ export function planResearchProjectConformance(input: {
     input.controls.definition,
     input.target,
   );
+  const taskRegister = validateResearchProjectTaskRegister(
+    input.controls.taskRegister,
+  );
+  const deliverables = inspectResearchProjectDeliverableRegister(
+    input.controls.deliverableRegister,
+    profile,
+  );
   const expected = [...universalStructure, ...input.contract.profiles[profile]];
   const findings: ResearchFinding[] = [
     identityFinding(input),
@@ -76,7 +86,7 @@ export function planResearchProjectConformance(input: {
       "RP-PROFILE-STRUCTURE-001",
       `The configured ${profile} profile derives this structure.`,
     ),
-    rootPlacementFinding(input.inventory, expected),
+    ...rootPlacementFindings(input.inventory, expected),
     ...profileCategoryFindings(input.inventory, expected),
     mountArtifactFinding(input.inventory),
     ...definitionFindings,
@@ -109,7 +119,7 @@ export function planResearchProjectConformance(input: {
       inventory: input.inventory,
       profile,
     }),
-    validateResearchProjectTaskRegister(input.controls.taskRegister),
+    taskRegister,
     validateResearchProjectTaskProvenance({
       taskRegister: input.controls.taskRegister,
       sourceRegister: input.controls.sourceRegister,
@@ -130,15 +140,18 @@ export function planResearchProjectConformance(input: {
     }),
     validateResearchProjectClaims(input.controls.claims),
     validateResearchProjectQuestions(input.controls.questions),
-    validateResearchProjectDeliverableRegister(
-      input.controls.deliverableRegister,
-      profile,
-    ),
+    deliverables.finding,
+    validateResearchProjectDeliverableStatus(deliverables, input.inventory, [
+      ...definitionFindings.filter(
+        ({ ruleId }) => ruleId === "RP-DEFINITION-001",
+      ),
+      taskRegister,
+    ]),
     fixedPathCaseFinding(input.inventory, expected),
     latexFinding(input.inventory),
     monitoringFinding(input.target),
   ];
-  addScopedFindings(findings, input);
+  addScopedFindings(findings, input.controls);
   const applicable = applicableResearchRuleIds(input.contract);
   const selected = findings.filter(({ ruleId }) => applicable.has(ruleId));
   for (const ruleId of applicable) {
@@ -216,10 +229,10 @@ function requiredPathFindings(
   });
 }
 
-function rootPlacementFinding(
+function rootPlacementFindings(
   inventory: ResearchProjectInventory,
   expected: ReadonlyArray<readonly [string, "directory" | "file"]>,
-): ResearchFinding {
+): ResearchFinding[] {
   const rootPaths = new Set(
     expected.filter(([path]) => !path.includes("/")).map(([path]) => path),
   );
@@ -234,23 +247,26 @@ function rootPlacementFinding(
       !(kind === "directory" && ["build", "tmp"].includes(path)),
   );
   if (unexpected.length === 0) {
-    return finding(
-      "RP-ROOT-002",
-      transient.length === 0 ? "pass" : "warning",
-      ".",
-      transient.length === 0
-        ? "Inventory contains no unclassified Research-project root entry."
-        : `Inventory contains advisory generated-output roots: ${transient.map(({ path }) => path).join(", ")}. They are not seeded academic structure or evidence.`,
-      "Root placement applies to every Research project.",
-    );
+    return [
+      finding(
+        "RP-ROOT-002",
+        transient.length === 0 ? "pass" : "warning",
+        ".",
+        transient.length === 0
+          ? "Inventory contains no unclassified Research-project root entry."
+          : `Inventory contains advisory generated-output roots: ${transient.map(({ path }) => path).join(", ")}. They are not seeded academic structure or evidence.`,
+        "Root placement applies to every Research project.",
+      ),
+    ];
   }
-  const unknownDirectory = unexpected.find(({ kind }) => kind === "directory");
-  return finding(
-    "RP-ROOT-002",
-    unknownDirectory === undefined ? "fail" : "requires-decision",
-    unknownDirectory?.path ?? unexpected[0]?.path ?? ".",
-    `Inventory contains unclassified root entries: ${unexpected.map(({ path, kind }) => `${kind} ${path}`).join(", ")}.`,
-    "Loose content is an error; an unknown root directory requires classification.",
+  return unexpected.map(({ path, kind }) =>
+    finding(
+      "RP-ROOT-002",
+      kind === "directory" ? "requires-decision" : "fail",
+      path,
+      `Inventory contains an unclassified root entry: ${kind} ${path}.`,
+      "Loose content is an error; an unknown root directory requires classification.",
+    ),
   );
 }
 
@@ -487,12 +503,12 @@ function monitoringFinding(target: ResolvedResearchProject): ResearchFinding {
 
 function addScopedFindings(
   findings: ResearchFinding[],
-  input: {
-    contract: ResearchProjectContract;
-    target: ResolvedResearchProject;
-    controls: ResearchProjectControls;
-  },
+  controls: ResearchProjectControls,
 ): void {
+  const authorshipBoundaryPresent =
+    controls.contributionAndAiUse?.includes(
+      "The Owner authors the mathematics",
+    ) === true;
   findings.push(
     finding(
       "RP-AGENTS-003",
@@ -503,13 +519,11 @@ function addScopedFindings(
     ),
     finding(
       "RP-INTEGRITY-001",
-      input.controls.contributionAndAiUse?.includes(
-        "The Owner authors the mathematics",
-      ) === true
-        ? "manual-review"
-        : "requires-decision",
+      authorshipBoundaryPresent ? "manual-review" : "requires-decision",
       researchProjectControlPaths.contributionAndAiUse,
-      "The standing authorship boundary is present; adopted-assistance rows require human review.",
+      authorshipBoundaryPresent
+        ? "The standing authorship boundary is present; adopted-assistance rows require human review."
+        : "The standing authorship boundary is missing from the readable control.",
       "Structural audit checks the control surface, not human understanding.",
     ),
     finding(
@@ -546,13 +560,6 @@ function addScopedFindings(
       "30 Deliverables",
       "Deliverable authorship, feedback attribution and submission evidence require human review.",
       "Structural audit does not judge assessed prose.",
-    ),
-    finding(
-      "RP-DELIVERABLES-003",
-      "pass",
-      researchProjectControlPaths.deliverableRegister,
-      "Definition holds no task progress or exact deadline; dedicated registers remain separate.",
-      "Deliverable state, Tasks and Calendar have separate authorities.",
     ),
     finding(
       "RP-NAMING-002",

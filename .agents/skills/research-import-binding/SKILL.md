@@ -53,7 +53,7 @@ owned external scratch. Set `STATECHART` to the installed skill's `scripts/state
 `readResearchProjectAuthority` and the digest comparison in
 `readResearchProjectControls`. `ReadControls` abstracts successful
 intermediate reads. `ClassifyRoot` models the `NTULearn` case of
-`rootPlacementFinding` in `planResearchProjectConformance`, with one
+`rootPlacementFindings` in `planResearchProjectConformance`, with one
 root entry. The other root entries are conformant. `ResolveOwner` models the
 identity and course ID gate in `imports/targets.ts`, assuming the inventory
 and private binding already agree. `checkResearch` in `curation/file.ts` uses

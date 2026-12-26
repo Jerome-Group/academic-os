@@ -3,6 +3,7 @@ import {
   taskStatuses,
 } from "../../contract/task-register.js";
 import { isDoDate } from "../../tasks/do-date.js";
+import { readTaskRegisterValue } from "../../tasks/task-register-value.js";
 import { researchProjectControlPaths } from "../research-project-control-paths.js";
 import type {
   ResearchFinding,
@@ -51,6 +52,13 @@ export function validateResearchProjectTaskRegister(
       researchTaskRowProblems(row, index + 1),
     ),
   ];
+  if (problems.length === 0) {
+    try {
+      readTaskRegisterValue(parsed.root, path, researchTaskProvenanceKeys);
+    } catch {
+      problems.push("Task IDs must be unique and non-empty when present.");
+    }
+  }
   return researchControlFinding(
     "RP-TASKS-001",
     problems,
@@ -135,7 +143,7 @@ export function validateResearchProjectTaskProvenance(input: {
     checkRegisteredPointer(
       provenance,
       "deliverable",
-      new Set(deliverableByKey.keys()),
+      deliverableByKey,
       `Task ${position}`,
       "Deliverable-register key",
       rowProblems,

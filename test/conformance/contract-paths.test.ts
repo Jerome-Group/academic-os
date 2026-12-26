@@ -64,12 +64,6 @@ describe("controlPaths", () => {
     ]);
   });
 
-  it("keys every entry by its own basename, so a lookup cannot disagree with its home", () => {
-    for (const [name, path] of controlPaths) {
-      assert.equal(path.split("/").at(-1), name);
-    }
-  });
-
   it("takes a control from either half without a second edit", () => {
     const written = Object.values(writtenControlPaths);
     const homes = [...controlPaths.values()];

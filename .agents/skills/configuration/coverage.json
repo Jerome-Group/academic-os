@@ -12,7 +12,7 @@
     "src/controls/strict-json.ts": "f35dc2621678e97238054fde8ee3cb46d2672f5d4c33aa729b01c45bb3a3fb6c",
     "src/mounted/resolve-configured-roots.ts": "5d64f1d468471cf5bfa46beb210644034fe9f87ba67fe38901ddd6a84556113a",
     "src/mounted/resolve-target.ts": "49d0c793fd7fb28363372c068e0a3da9a3cf088db45d8bc0031239131c42c67e",
-    "test/config/configuration-boundary.test.ts": "2d9d228113a17b4fbcc21acd08746519131e6176552703008e4998733efb80b9",
-    "test/config/configuration-cli.test.ts": "f15ed843070d77adc7343369e7300df1ef276dee280f3f8ded06ba7b03f5ede4"
+    "test/config/configuration-boundary.test.ts": "249054c8c3ec41921321456ed999171bc837ea33f9fade21ac1b2221030976eb",
+    "test/config/configuration-cli.test.ts": "59adf7f9b76319ed7ba27a43256cd5de350365d260267c2874be9241c57228d1"
   }
 }

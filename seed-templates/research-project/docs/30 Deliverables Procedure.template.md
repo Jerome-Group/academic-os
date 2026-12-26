@@ -62,8 +62,14 @@ Use the Deliverable register for status:
 not-started -> working -> supervisor-review -> ready -> submitted -> accepted
 ```
 
-The chain may move backward when evidence requires revision. Set `submitted` only from submission
-evidence and `accepted` only from programme or supervisor evidence.
+The chain may move backward when evidence requires revision. For `submitted`, write
+`status_evidence` with `kind: "submission"` and a `locator` for the submission receipt. For
+`accepted`, use `kind: "supervisor-acceptance"` or `kind: "programme-acceptance"` and a
+locator for the attributed decision.
+Use an HTTPS evidence page or the project-relative path of a Markdown evidence record in this
+deliverable's folder. Keep original receipts and decisions, including any PDF receipts, in the
+workspace and cite them from the record. Reopen the evidence to confirm the event and artifact.
+Earlier statuses can omit `status_evidence`. Keep `authority` for the programme requirements.
 
 ## Tasks and Calendar
 

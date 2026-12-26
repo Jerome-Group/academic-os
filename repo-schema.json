@@ -239,7 +239,8 @@
       },
       "protected_runtime": {
         "test/drive/inventory-drive-module.test.ts": [
-          "uses metadata-only authorization and normalizes every listing page",
+          "uses metadata-only authorization on the default request boundary",
+          "normalizes every listing page",
           "stops incomplete and malformed Drive pages without exposing the cursor",
           "stops a repeated pagination token",
           "returns bounded evidence after a paginated rate limit"
@@ -330,6 +331,8 @@
         ],
         "test/conformance/plan-research-project-conformance.test.ts": [
           "accepts the complete projected URECA seed through every applicable rule",
+          "requires evidence of the claimed deliverable event",
+          "binds each Research-map activity to its exact meeting",
           "keeps even a bound site outside the project"
         ]
       }
@@ -688,6 +691,7 @@
         ],
         "test/cli/research-project-cli.test.ts": [
           "seeds v4 ureca without creating a duplicate course directory",
+          "preserves v2 deliverable evidence while comparing only v3 audits",
           "flags a present mirror without a binding and preserves imported bytes"
         ],
         "test/mounted/research-project-authority.test.ts": [

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { validateSourceMap } from "../../src/conformance/index.js";
+import { readSourceMap } from "../../src/conformance/source-map.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
 
 const unit = {
@@ -30,30 +31,28 @@ describe("validateSourceMap", () => {
   });
 
   it("accepts strict tutorial blocks without flattening their source evidence", () => {
-    const structured = map({
-      ...unit,
-      tutorials: [
+    const tutorialBlock = {
+      block: "Block A",
+      exercises: "Exercises 1-2",
+      sources: [
         {
-          block: "Block A",
-          exercises: "Exercises 1-2",
-          sources: [
-            {
-              file: "20 Tutorials/Generic Questions.pdf",
-              locator: "pages 1-2",
-              role: "questions",
-            },
-            {
-              file: "20 Tutorials/Generic Solutions.pdf",
-              locator: "solutions 1-2",
-              role: "solutions",
-              missing: ["Exercise 2"],
-            },
-          ],
+          file: "20 Tutorials/Generic Questions.pdf",
+          locator: "pages 1-2",
+          role: "questions",
+        },
+        {
+          file: "20 Tutorials/Generic Solutions.pdf",
+          locator: "solutions 1-2",
+          role: "solutions",
+          missing: ["Exercise 2"],
         },
       ],
-    });
+    };
+    const result = readSourceMap(map({ ...unit, tutorials: [tutorialBlock] }));
 
-    assert.equal(validateSourceMap(structured).status, "pass");
+    assert.equal(result.finding.status, "pass");
+    assert.equal(result.kind, "valid");
+    assert.deepEqual(result.units[0]?.source.tutorials, [tutorialBlock]);
   });
 
   it("accepts the typed current unit extensions and rejects malformed values", () => {

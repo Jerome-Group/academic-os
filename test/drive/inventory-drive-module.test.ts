@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { GoogleAuth } from "google-auth-library";
 
 import {
   createGoogleDriveFilesClient,
-  DRIVE_METADATA_READONLY_SCOPE,
-  inventoryDriveModule,
   type DriveFilePage,
   type DriveFilesClient,
   type DriveListRequest,
+  type DriveMetadataHttpRequest,
+  inventoryDriveModule,
 } from "../../src/drive/index.js";
 import {
   createAuditObservation,
@@ -30,7 +31,7 @@ class SyntheticDriveClient implements DriveFilesClient {
 
 describe("Drive API inventory", () => {
   it("exposes a GET-only metadata client", async () => {
-    const requests: unknown[] = [];
+    const requests: DriveMetadataHttpRequest[] = [];
     const client = createGoogleDriveFilesClient({
       request: async (request) => {
         requests.push(request);
@@ -40,7 +41,12 @@ describe("Drive API inventory", () => {
 
     await client.listFiles({ parentId: "folder'id", pageToken: "next" });
 
-    assert.deepEqual(requests, [
+    assert.equal(requests.length, 1);
+    const [request] = requests;
+    assert.ok(request);
+    const { fields, ...params } = request.params;
+    assert.deepEqual(
+      { ...request, params },
       {
         url: "https://www.googleapis.com/drive/v3/files",
         method: "GET",
@@ -51,10 +57,38 @@ describe("Drive API inventory", () => {
           spaces: "drive",
           supportsAllDrives: true,
           includeItemsFromAllDrives: true,
-          fields:
-            "nextPageToken,incompleteSearch,files(id,name,mimeType,parents,modifiedTime,size,md5Checksum,trashed,shortcutDetails(targetId,targetMimeType))",
         },
       },
+    );
+    const shortcutFields = /shortcutDetails\(([^()]*)\)/u.exec(fields)?.[1];
+    assert.ok(shortcutFields, fields);
+    const withoutShortcut = fields.replace(
+      `shortcutDetails(${shortcutFields})`,
+      "shortcutDetails",
+    );
+    const fileFields = /files\(([^()]*)\)/u.exec(withoutShortcut)?.[1];
+    assert.ok(fileFields, fields);
+    assert.deepEqual(
+      withoutShortcut
+        .replace(`files(${fileFields})`, "files")
+        .split(",")
+        .sort(),
+      ["files", "incompleteSearch", "nextPageToken"],
+    );
+    assert.deepEqual(fileFields.split(",").sort(), [
+      "id",
+      "md5Checksum",
+      "mimeType",
+      "modifiedTime",
+      "name",
+      "parents",
+      "shortcutDetails",
+      "size",
+      "trashed",
+    ]);
+    assert.deepEqual(shortcutFields.split(",").sort(), [
+      "targetId",
+      "targetMimeType",
     ]);
     assert.deepEqual(Object.keys(client), ["listFiles"]);
   });
@@ -90,11 +124,27 @@ describe("Drive API inventory", () => {
     );
   });
 
-  it("uses metadata-only authorization and normalizes every listing page", async () => {
-    assert.equal(
-      DRIVE_METADATA_READONLY_SCOPE,
-      "https://www.googleapis.com/auth/drive.metadata.readonly",
+  it("uses metadata-only authorization on the default request boundary", async (t) => {
+    let authorizationScopes: unknown;
+    const request = t.mock.method(
+      GoogleAuth.prototype,
+      "request",
+      async function (this: GoogleAuth) {
+        authorizationScopes = Reflect.get(this, "scopes");
+        return { data: { files: [] } };
+      },
     );
+    assert.deepEqual(
+      await createGoogleDriveFilesClient().listFiles({ parentId: "root" }),
+      { files: [] },
+    );
+    assert.equal(request.mock.callCount(), 1);
+    assert.deepEqual(authorizationScopes, [
+      "https://www.googleapis.com/auth/drive.metadata.readonly",
+    ]);
+  });
+
+  it("normalizes every listing page", async () => {
     const client = new SyntheticDriveClient(
       new Map<string, DriveFilePage | Error>([
         [

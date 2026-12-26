@@ -11,8 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { moduleTaskProvenanceKeys } from "../../src/contract/task-register.js";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
-import { taskProvenanceKeys } from "../../src/contract/task-register.js";
 import { createJsonTaskRegisterStore } from "../../src/tasks/json-task-register-store.js";
 import {
   readTaskRegister,
@@ -72,7 +72,7 @@ async function fixture() {
   const registerStore = createJsonTaskRegisterStore({
     targetRoot,
     registerPath: "tasks.json",
-    provenanceKeys: taskProvenanceKeys,
+    provenanceKeys: moduleTaskProvenanceKeys,
     stateRoot,
   });
   const receiptStore = createFileTaskRefreshReceiptStore({
@@ -330,7 +330,7 @@ describe("verified Task-register reads and private receipts", () => {
       registerStore: createJsonTaskRegisterStore({
         targetRoot,
         registerPath: "tasks.json",
-        provenanceKeys: taskProvenanceKeys,
+        provenanceKeys: moduleTaskProvenanceKeys,
         stateRoot: f.stateRoot,
       }),
       receiptStore,

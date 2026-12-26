@@ -1,13 +1,16 @@
 import { pinnedDocumentNames } from "../contract/pinned-documents.js";
 import {
+  type AuditObservation,
   compareAuditObservations,
   createAuditObservation,
-  type AuditObservation,
   type ObservationComparison,
   type ObservationTarget,
 } from "../observation/index.js";
 import { auditModule } from "./audit-module.js";
-import { deriveContextualStructure } from "./contextual-structure.js";
+import {
+  contextualRule,
+  deriveContextualStructure,
+} from "./contextual-structure.js";
 import type { ModuleContract } from "./module-contract.js";
 import { applicableRuleIds } from "./module-contract.js";
 import type {
@@ -39,6 +42,7 @@ export function planModuleConformance(input: {
   observedAt: string;
 }): ModuleConformancePlan {
   assertUsableContract(input.contract);
+  const context = deriveContextualStructure(input.controls.definition);
   const audit = auditModule(
     {
       moduleCode: input.target.moduleCode,
@@ -47,6 +51,7 @@ export function planModuleConformance(input: {
       inventory: input.inventory,
     },
     input.contract,
+    context,
   );
   const observation = createAuditObservation({
     target: input.target,
@@ -57,7 +62,7 @@ export function planModuleConformance(input: {
   });
   return {
     ...audit,
-    proposedOperations: proposedOperations(input),
+    proposedOperations: proposedOperations(input, context.paths),
     observation,
     comparison: compareAuditObservations(observation, input.priorObservation),
   };
@@ -80,11 +85,10 @@ function assertUsableContract(contract: ModuleContract): void {
   }
 }
 
-function proposedOperations(input: {
-  contract: ModuleContract;
-  controls: ModuleControls;
-  inventory: Inventory;
-}): ProposedConformanceOperation[] {
+function proposedOperations(
+  input: { contract: ModuleContract; inventory: Inventory },
+  contextualPaths: readonly string[],
+): ProposedConformanceOperation[] {
   const applicable = applicableRuleIds(input.contract);
   const present = new Set(input.inventory.entries.map(({ path }) => path));
   const universal = input.contract.universalStructure.flatMap(
@@ -111,21 +115,15 @@ function proposedOperations(input: {
             },
           ],
   );
-  const contextual = deriveContextualStructure(
-    input.controls.definition,
-  ).paths.flatMap((path): ProposedConformanceOperation[] =>
-    present.has(path) || !applicable.has(contextualRule(path))
-      ? []
-      : [{ kind: "create-directory", path, ruleId: contextualRule(path) }],
+  const contextual = contextualPaths.flatMap(
+    (path): ProposedConformanceOperation[] => {
+      const ruleId = contextualRule(path);
+      return present.has(path) || !applicable.has(ruleId)
+        ? []
+        : [{ kind: "create-directory", path, ruleId }];
+    },
   );
   return [...universal, ...workspace, ...contextual].sort((left, right) =>
     left.path.localeCompare(right.path),
   );
-}
-
-function contextualRule(path: string): ContractRuleId {
-  if (path.startsWith("20 Tutorials/")) return "MF-TUTORIALS-001";
-  if (path.startsWith("30 Assessments/")) return "MF-ASSESSMENTS-001";
-  if (path.startsWith("40 Projects and Labs/")) return "MF-WORKSPACES-001";
-  return "MF-OPEN-001";
 }

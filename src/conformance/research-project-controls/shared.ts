@@ -147,7 +147,7 @@ export function stringArray(
 export function checkRegisteredPointer(
   provenance: Record<string, unknown>,
   key: string,
-  identities: ReadonlySet<string>,
+  identities: Pick<ReadonlySet<string>, "has">,
   label: string,
   identityLabel: string,
   problems: string[],
@@ -185,7 +185,8 @@ export function researchControlFinding(
     | "RP-TASKS-001"
     | "RP-RESEARCH-001"
     | "RP-MEETINGS-001"
-    | "RP-DELIVERABLES-001",
+    | "RP-DELIVERABLES-001"
+    | "RP-DELIVERABLES-003",
   problems: readonly string[],
   path: string,
   successEvidence: string,

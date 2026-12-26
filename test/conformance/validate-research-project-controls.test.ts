@@ -458,9 +458,15 @@ tasks:
 
 - Status: checked
 `);
-    const invalidQuestions = validateResearchProjectQuestions(`# Questions
+    const invalidKey = validateResearchProjectQuestions(`# Questions
 
 ## Moving key
+
+- Status: open
+`);
+    const invalidStatus = validateResearchProjectQuestions(`# Questions
+
+## first-question — First question
 
 - Status: finished
 `);
@@ -468,8 +474,13 @@ tasks:
     assert.equal(seededClaims.status, "pass");
     assert.equal(seededQuestions.status, "pass");
     assert.equal(validClaims.status, "pass");
-    assert.equal(invalidQuestions.status, "fail");
-    assert.match(invalidQuestions.evidence, /stable-key/u);
+    assert.equal(invalidKey.status, "fail");
+    assert.match(invalidKey.evidence, /stable-key/u);
+    assert.equal(invalidStatus.status, "fail");
+    assert.match(
+      invalidStatus.evidence,
+      /Questions first-question status must be/u,
+    );
   });
 
   it("validates dated meeting containers, notes, records, and schedule rows", () => {
@@ -519,6 +530,18 @@ status: confirmed
             path: `${directory}/20 Exercises/Unnumbered`,
             kind: "directory" as const,
           },
+          {
+            path: `${directory}/10 Learning/records/nested/0002-extra.md`,
+            kind: "file",
+          },
+          {
+            path: `${directory}/10 Learning/records/0001-same-sequence.md`,
+            kind: "file",
+          },
+          {
+            path: `${directory}/unexpected.md`,
+            kind: "file",
+          },
         ],
       },
       schedule: `| Date | Folder | State |
@@ -539,6 +562,15 @@ status: confirmed
     assert.match(
       invalid.evidence,
       /must be a direct NN Short title directory/u,
+    );
+    assert.match(
+      invalid.evidence,
+      /nested\/0002-extra\.md must be a direct NNNN-slug\.md file/u,
+    );
+    assert.match(invalid.evidence, /10 Learning repeats record sequence 0001/u);
+    assert.match(
+      invalid.evidence,
+      /has unsupported direct children .*unexpected\.md/u,
     );
     assert.match(invalid.evidence, /Schedule row 1/u);
     assert.match(invalid.evidence, /Schedule omits meeting directory/u);
@@ -743,7 +775,7 @@ status: confirmed
     recordResearchFindingEvidence([wrongUreca], "RP-DELIVERABLES-001");
   });
 
-  it("accepts every empty seeded register", () => {
+  it("accepts minimal empty registers", () => {
     assert.equal(
       validateResearchProjectSourceRegister('{"sources": []}\n').status,
       "pass",

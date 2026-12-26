@@ -19,7 +19,7 @@
     "src/tasks/file-task-refresh-receipt-store.ts": "7b271ed1180e8d1cd712b6c84fdc1c2f38381674323f67c45531c20bc13a5255",
     "src/tasks/google-tasks-client.ts": "50ec2c440100b6e1ef50a462fe11fb46ac5cd2def6ec846d7dc5122c2b0a75c5",
     "src/tasks/json-task-register-store.ts": "91af30e4e75fa9d0a44f2b1da045038d8457e0aa24227f1abbfe17339dc25b54",
-    "src/tasks/module-task-register-store.ts": "ba1f66e8730443319716f3d4c21ef192e1865401ec9895939d3c0f30b864b418",
+    "src/tasks/module-task-register-store.ts": "dd03ede57c3263a407f902daec0c460cde917de5c0df6aa2f8981e85cf027680",
     "src/tasks/read-task-register.ts": "8e27ff00dc1db5298d71a5409437a5d509f1cd15f9a30e3b0d2a787493e67fa1",
     "src/tasks/recoverable-register-file.ts": "ae6f80d6e7d3fefe159fb76340b503ccb409270f14a1117f278c708489979ef5",
     "src/tasks/refresh-task-registers.ts": "41cc7b42c0e84dfc8b8cfc43cb485d2fa5c6978047b3dc8c2df26855a92c789d",

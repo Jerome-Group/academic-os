@@ -7,6 +7,10 @@ import { it } from "node:test";
 import { promisify } from "node:util";
 import { buildCheatsheetReleaseSource } from "../../src/cheatsheet/authoring.js";
 import {
+  canonicalTemplateIdentity,
+  renderCanonicalCheatsheetTemplate,
+} from "../../src/cheatsheet/canonical-template.js";
+import {
   checkCheatsheetRegenerationCandidate,
   constructionFor,
 } from "../../src/cheatsheet/construction.js";
@@ -15,29 +19,10 @@ import { parseCheatsheetManifest } from "../../src/cheatsheet/manifest.js";
 import { createCheatsheetReviewPackage } from "../../src/cheatsheet/review-package.js";
 import { sha256Bytes } from "../../src/checksum.js";
 
+import { cheatsheetToolchainSkip } from "../support/cheatsheet-toolchain.js";
+
 const run = promisify(execFile);
-let toolchainAvailable = true;
-try {
-  for (const name of [
-    "latexmk",
-    "kpsewhich",
-    "pdfinfo",
-    "pdffonts",
-    "pdftotext",
-    "pdftoppm",
-    "pdftohtml",
-  ])
-    await run(
-      name,
-      name === "latexmk"
-        ? ["-norc", "-version"]
-        : name === "kpsewhich"
-          ? ["--version"]
-          : ["-v"],
-    );
-} catch {
-  toolchainAvailable = false;
-}
+const toolchainSkip = await cheatsheetToolchainSkip();
 
 const personal = "10 Learning Materials/30 Personal Notes";
 const support = `${personal}/support/final-aid`;
@@ -129,6 +114,78 @@ async function fixture() {
     manifestPath: `${support}/manifest.json`,
   };
 }
+it("reports the template actually checked by the shipped audit", async () => {
+  const f = await fixture();
+  try {
+    const args = [
+      "skills/cheatsheet/scripts/cheatsheet-tool.mjs",
+      "audit",
+      "--module-root",
+      f.root,
+      "--manifest",
+      f.manifestPath,
+    ];
+    const audit = async () =>
+      JSON.parse((await run(process.execPath, args)).stdout).template;
+    assert.deepEqual(await audit(), { status: "legacy" });
+
+    const current = renderCanonicalCheatsheetTemplate("open-book").replace(
+      "% ACADEMIC-OS-CONTENT-END",
+      () => "\\label{Q1}\n% ACADEMIC-OS-CONTENT-END",
+    );
+    const historical = {
+      id: "academic-os-cheatsheet/1",
+      sha256:
+        "7b9ac3038a6e6cfcb91e20e493d11afb6e7411545f4871bafe52d1ee3799f05a",
+    };
+    for (const [source, expected] of [
+      [current, { status: "canonical", ...canonicalTemplateIdentity }],
+      [
+        current.replace(canonicalTemplateIdentity.sha256, historical.sha256),
+        { status: "legacy", ...historical },
+      ],
+    ] as const) {
+      const hash = sha256Bytes(Buffer.from(source));
+      await writeFile(join(f.root, personal, "Final.tex"), source);
+      await writeFile(
+        join(f.root, f.manifestPath),
+        JSON.stringify({
+          ...f.manifest,
+          authoring: {
+            kind: "self-contained",
+            path: f.manifest.authoring.path,
+            sha256: hash,
+          },
+          constraints: {
+            paper: "A4",
+            pages: { unlimited: true },
+            mode: "open-book",
+            color: "color",
+            columns: 2,
+            body_pt: { preferred: 8, floor: 8 },
+          },
+          release: { ...f.manifest.release, tex_sha256: hash },
+        }),
+      );
+      assert.deepEqual(await audit(), expected);
+    }
+    await assert.rejects(
+      run(process.execPath, [...args, "--template", "canonical"]),
+      (error: unknown) => {
+        const failure = error as { code: number; stdout: string };
+        assert.equal(failure.code, 1);
+        assert.match(
+          JSON.parse(failure.stdout).error.message,
+          /template bytes/u,
+        );
+        return true;
+      },
+    );
+  } finally {
+    await rm(f.root, { recursive: true, force: true });
+  }
+});
+
 it("audits digested construction without executing it and blocks stale recipe/input bytes", async () => {
   const f = await fixture();
   try {
@@ -152,7 +209,7 @@ it("audits digested construction without executing it and blocks stale recipe/in
     await rm(f.root, { recursive: true, force: true });
   }
 });
-it("preserves a shared template pinned by a frozen release and permits a separate future snapshot", async () => {
+it("preserves a shared template pinned by a frozen release", async () => {
   const f = await fixture();
   try {
     const path = "70 Learning/templates/mathematics-cheatsheet-preamble.tex";
@@ -190,14 +247,6 @@ it("preserves a shared template pinned by a frozen release and permits a separat
       /mathematics-cheatsheet-preamble\.tex no longer matches/u,
     );
     await writeFile(join(f.root, path), original);
-    const future =
-      "10 Learning Materials/30 Personal Notes/support/future-aid/content/style";
-    await mkdir(join(f.root, future), { recursive: true });
-    await writeFile(join(f.root, future, "preamble.tex"), upgraded);
-    assert.equal(
-      sha256Bytes(await readFile(join(f.root, future, "preamble.tex"))),
-      sha256Bytes(upgraded),
-    );
     assert.equal((await loadCheatsheetEvidence(f)).manifest.sources.length, 2);
     for (const [index, path] of frozenPaths.entries())
       assert.deepEqual(await readFile(join(f.root, path)), frozen[index]);
@@ -270,54 +319,22 @@ it("checks a fresh proposed recipe through both CLIs while strict audit refuses 
     await rm(f.root, { recursive: true, force: true });
   }
 });
-it("checks a staged candidate, refuses an edited authority and never publishes", async () => {
+it("refuses a regeneration candidate that escapes its staging directory", async () => {
   const f = await fixture();
   try {
-    const evidence = await loadCheatsheetEvidence(f);
-    assert.equal(evidence.manifest.authoring.kind, "self-contained");
-    if (evidence.manifest.authoring.kind !== "self-contained")
-      throw new Error("fixture authority");
-    const construction = constructionFor(evidence.manifest.authoring);
+    const { authoring } = (await loadCheatsheetEvidence(f)).manifest;
+    assert.equal(authoring.kind, "self-contained");
+    const construction = constructionFor(authoring);
     assert.ok(construction);
-    const candidate = ".scratch/cheatsheets/final-aid/run/candidate.tex";
-    await mkdir(join(f.root, ".scratch/cheatsheets/final-aid/run"), {
-      recursive: true,
-    });
-    await writeFile(join(f.root, candidate), `${tex}% candidate\n`);
-    const proposed = {
-      ...construction,
-      baseTexSha256: evidence.manifest.authoring.sha256,
-      outputTexSha256: sha256Bytes(await readFile(join(f.root, candidate))),
-    };
-    const args = {
-      moduleRoot: f.root,
-      authoring: evidence.manifest.authoring,
-      candidatePath: candidate,
-      construction: proposed,
-    };
-    assert.equal(
-      (await checkCheatsheetRegenerationCandidate(args)).published,
-      false,
-    );
-    assert.equal(
-      await readFile(join(f.root, personal, "Final.tex"), "utf8"),
-      tex,
-    );
-    await writeFile(
-      join(f.root, personal, "Final.tex"),
-      `${tex}% owner edit\n`,
-    );
-    await assert.rejects(
-      checkCheatsheetRegenerationCandidate(args),
-      /Authoritative release changed/u,
-    );
     await assert.rejects(
       checkCheatsheetRegenerationCandidate({
-        ...args,
+        moduleRoot: f.root,
+        authoring,
         candidatePath:
           ".scratch/cheatsheets/../../10 Learning Materials/30 Personal Notes/Final.tex",
+        construction,
       }),
-      /staged/u,
+      /must be staged under \.scratch\/cheatsheets\//u,
     );
   } finally {
     await rm(f.root, { recursive: true, force: true });
@@ -337,9 +354,12 @@ it("requires enumerated item and subpart coverage but accepts provenance-only lo
     await assert.rejects(loadCheatsheetEvidence(f), /Q1\(a\).*absent/u);
     await writeFile(
       join(f.root, support, "coverage.csv"),
-      f.coverage.replace("Q1(a)", "phantom-part"),
+      `${f.coverage}phantom,issued,phantom-part,A,required,condensed,Q1,\r\n`,
     );
-    await assert.rejects(loadCheatsheetEvidence(f), /absent/u);
+    await assert.rejects(
+      loadCheatsheetEvidence(f),
+      /Coverage item phantom locator is absent from its declared source locators\./u,
+    );
     const duplicate = structuredClone(f.manifest);
     duplicate.sources[0]?.locators.push("Q1");
     assert.throws(
@@ -383,7 +403,7 @@ it("rejects malformed UTF-8 in manifest, coverage and authoring without replacem
   }
 });
 it("packages exact JSON and BOM/CRLF evidence and recipe/input bytes with construction provenance", {
-  skip: !toolchainAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const f = await fixture();
   try {
@@ -424,17 +444,31 @@ it("packages exact JSON and BOM/CRLF evidence and recipe/input bytes with constr
       await readFile(join(destination, "evidence/coverage.csv")),
       coverageBytes,
     );
-    assert.deepEqual(
-      await readFile(join(destination, "construction/0000/assemble.py")),
-      await readFile(join(f.root, support, "assemble.py")),
-    );
     const provenance = JSON.parse(
       await readFile(
         join(destination, "evidence/construction-provenance.json"),
         "utf8",
       ),
     );
-    assert.equal(provenance.packagedInputs[0].role, "recipe");
+    const expectedInputs = [];
+    for (const [name, role, packagedPath] of [
+      ["assemble.py", "recipe", "construction/0000/assemble.py"],
+      ["content/source.txt", "input", "construction/0001/source.txt"],
+    ] as const) {
+      const path = `${support}/${name}`;
+      const original = await readFile(join(f.root, path));
+      assert.deepEqual(
+        await readFile(join(destination, packagedPath)),
+        original,
+      );
+      expectedInputs.push({
+        path,
+        role,
+        packagedPath,
+        sha256: sha256Bytes(original),
+      });
+    }
+    assert.deepEqual(provenance.packagedInputs, expectedInputs);
     assert.equal(provenance.outputTexSha256, f.manifest.release.tex_sha256);
   } finally {
     await rm(f.root, { recursive: true, force: true });

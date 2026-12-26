@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { it } from "node:test";
@@ -9,11 +9,11 @@ import { promisify } from "node:util";
 
 import { verifyPortableCheatsheetRelease } from "../../src/cheatsheet/index.js";
 import { assertCheatsheetExplanationCues } from "../../src/cheatsheet/structure.js";
-import { enableQualityLatex } from "../support/latex-startup.js";
+import { cheatsheetToolchainSkip } from "../support/cheatsheet-toolchain.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
 const run = promisify(execFile);
-const latexAvailable = await enableQualityLatex();
+const toolchainSkip = await cheatsheetToolchainSkip();
 
 const constraints = {
   paper: "A4" as const,
@@ -93,7 +93,7 @@ it("ships a filled specimen that passes the explanation cue check", async () => 
 });
 
 it("checks rendered color on each page of a color release", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-rendered-color-"));
   try {
@@ -143,7 +143,7 @@ it("checks rendered color on each page of a color release", {
 });
 
 it("refuses an absolute host input even while that dependency remains available", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-host-dependency-"));
   try {
@@ -173,6 +173,7 @@ it("refuses an absolute host input even while that dependency remains available"
         filename: "sheet.tex",
         constraints,
       }),
+      /Portable release depends on an external input: .*[/\\]host\.tex/u,
     );
     assert.equal(
       await readFile(dependency, "utf8"),
@@ -184,7 +185,7 @@ it("refuses an absolute host input even while that dependency remains available"
 });
 
 it("verifies a self-contained release without executing the user's latexmk configuration", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-user-configuration-"));
   try {
@@ -223,7 +224,7 @@ it("verifies a self-contained release without executing the user's latexmk confi
 });
 
 it("refuses a release that relies on the caller's TEXINPUTS search path", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-input-environment-"));
   try {
@@ -231,38 +232,61 @@ it("refuses a release that relies on the caller's TEXINPUTS search path", {
       "\\end{document}",
       "\\input{private-portable-input}\n\\end{document}",
     );
+    const dependencyRoot = join(root, "caller-inputs");
+    const dependency = join(dependencyRoot, "private-portable-input.tex");
+    await mkdir(dependencyRoot);
     await writeFile(
-      join(root, "private-portable-input.tex"),
+      dependency,
       "Input found only through the caller's search path.",
     );
-    await writeFile(join(root, "sheet.tex"), dependent);
-    const env = { ...process.env, TEXINPUTS: `${root}${delimiter}` };
-    await run(
-      "latexmk",
-      [
-        "-norc",
-        "-pdf",
-        "-interaction=nonstopmode",
-        "-halt-on-error",
-        "sheet.tex",
-      ],
-      { cwd: root, env },
-    );
+    const env = { ...process.env, TEXINPUTS: `${dependencyRoot}${delimiter}` };
+    for (const [filename, tex] of [
+      ["sheet.tex", dependent],
+      ["sibling.tex", source],
+    ] as const) {
+      await writeFile(join(root, filename), tex);
+      await run(
+        "latexmk",
+        [
+          "-norc",
+          "-pdf",
+          "-interaction=nonstopmode",
+          "-halt-on-error",
+          filename,
+        ],
+        { cwd: root, env },
+      );
+    }
     const verifier = pathToFileURL(
       join(process.cwd(), "dist/src/cheatsheet/index.js"),
     ).href;
-    const child = await run(
+    await run(
       process.execPath,
       [
         "--input-type=module",
         "-e",
-        `import { readFile } from "node:fs/promises"; import { verifyPortableCheatsheetRelease } from ${JSON.stringify(verifier)}; let refused = false; try { await verifyPortableCheatsheetRelease({ requireCanonicalTemplate: false, source: await readFile("sheet.tex", "utf8"), releasedPdf: await readFile("sheet.pdf"), filename: "sheet.tex", constraints: ${JSON.stringify(constraints)} }); } catch { refused = true; } console.log(JSON.stringify({ refused }));`,
+        `
+          import assert from "node:assert/strict";
+          import { readFile } from "node:fs/promises";
+          import { verifyPortableCheatsheetRelease } from ${JSON.stringify(verifier)};
+          const verify = async (name) => verifyPortableCheatsheetRelease({
+            requireCanonicalTemplate: false,
+            source: await readFile(name + ".tex", "utf8"),
+            releasedPdf: await readFile(name + ".pdf"),
+            filename: name + ".tex",
+            constraints: ${JSON.stringify(constraints)},
+          });
+          await assert.rejects(verify("sheet"), (error) => {
+            assert.match(error.stdout ?? "", /File .*private-portable-input[^\\n]*not found/u);
+            return true;
+          });
+          assert.equal((await verify("sibling")).isolatedBuild, true);
+        `,
       ],
       { cwd: root, env },
     );
-    assert.equal(JSON.parse(child.stdout).refused, true);
     assert.equal(
-      await readFile(join(root, "private-portable-input.tex"), "utf8"),
+      await readFile(dependency, "utf8"),
       "Input found only through the caller's search path.",
     );
   } finally {
@@ -271,7 +295,7 @@ it("refuses a release that relies on the caller's TEXINPUTS search path", {
 });
 
 it("rebuilds a self-contained release and matches its extracted text and renders", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-release-fixture-"));
   try {
@@ -295,8 +319,12 @@ it("rebuilds a self-contained release and matches its extracted text and renders
       filename: "sheet.tex",
       constraints,
     });
-    assert.equal(result.isolatedBuild, true);
     assert.equal(result.pageCount, 1);
+    assert.equal(result.textMatches, true);
+    assert.equal(result.rendersMatch, true);
+    assert.equal(result.fontsEmbedded, true);
+    assert.ok(result.evidence.includes("all rebuilt PDF fonts embedded"));
+    assert.ok(result.evidence.includes("all released PDF fonts embedded"));
     assert.ok(
       result.evidence.includes(
         "PDF dominant text size 10pt corroborates declared body size 10pt",
@@ -354,7 +382,7 @@ for (const secondPage of [
   },
 ]) {
   it(`checks a ${secondPage.name} second page in the actual PDF`, {
-    skip: !latexAvailable,
+    skip: toolchainSkip,
   }, async () => {
     const root = await mkdtemp(join(tmpdir(), "portable-page-geometry-"));
     const twoPages = source.replace(
@@ -424,7 +452,7 @@ Second page of the portable mathematical source: $x^2\\ge0$.
 }
 
 it("preserves the released PDF reference when the release is named released.tex", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-release-reference-"));
   try {
@@ -460,7 +488,7 @@ it("preserves the released PDF reference when the release is named released.tex"
 });
 
 it("rejects a body-size marker that overstates the rendered body font", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-release-font-floor-"));
   try {
@@ -496,7 +524,7 @@ it("rejects a body-size marker that overstates the rendered body font", {
 });
 
 it("ignores invisible text when enforcing the rendered body font floor", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-release-hidden-font-"));
   try {
@@ -532,7 +560,7 @@ it("ignores invisible text when enforcing the rendered body font floor", {
 });
 
 it("rejects vertical overflow from an isolated build", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   await assert.rejects(
     verifyPortableCheatsheetRelease({
@@ -550,7 +578,7 @@ it("rejects vertical overflow from an isolated build", {
 });
 
 it("refuses labels hidden in an inactive TeX conditional", {
-  skip: !latexAvailable,
+  skip: toolchainSkip,
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "portable-inactive-label-"));
   const inactive = source.replace(

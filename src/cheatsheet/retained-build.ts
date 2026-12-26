@@ -17,18 +17,22 @@ export async function retainCheatsheetBuild(input: {
   pdfInfo: string;
   fontXml: string;
   fullXml: string;
-  renders: string[];
-  releasedRenders: string[];
+  renders: CheatsheetBuildEvidence["renders"];
+  releasedRenders: CheatsheetBuildEvidence["renders"];
 }): Promise<CheatsheetBuildEvidence> {
   const copy = async (
     from: string,
     path: string,
+    expectedSha256?: string,
   ): Promise<CheatsheetArtifactEvidence> => {
-    await copyFile(from, join(input.destination, path));
-    return {
-      path,
-      sha256: sha256Bytes(await readFile(join(input.destination, path))),
-    };
+    const destination = join(input.destination, path);
+    await copyFile(from, destination);
+    const sha256 = sha256Bytes(await readFile(destination));
+    if (expectedSha256 !== undefined && sha256 !== expectedSha256)
+      throw new Error(
+        `Retained render ${path} differs from its observed SHA-256.`,
+      );
+    return { path, sha256 };
   };
   const save = async (
     body: string,
@@ -37,6 +41,16 @@ export async function retainCheatsheetBuild(input: {
     await writeFile(join(input.destination, path), body, { flag: "wx" });
     return { path, sha256: sha256Bytes(Buffer.from(body, "utf8")) };
   };
+  const copyRenders = (
+    renders: CheatsheetBuildEvidence["renders"],
+    prefix: string,
+  ) =>
+    Promise.all(
+      renders.map(async ({ path, page, sha256 }) => ({
+        ...(await copy(path, `${prefix}-page-${page}.png`, sha256)),
+        page,
+      })),
+    );
   const artifacts = {
     source: await copy(input.source, "source.tex"),
     pdf: await copy(input.pdf, "built.pdf"),
@@ -46,18 +60,8 @@ export async function retainCheatsheetBuild(input: {
     pdfInfo: await save(input.pdfInfo, "pdfinfo.txt"),
     fontXml: await save(input.fontXml, "fonts.xml"),
     fullXml: await save(input.fullXml, "full.xml"),
-    renders: await Promise.all(
-      input.renders.map(async (path, index) => ({
-        ...(await copy(path, `built-page-${index + 1}.png`)),
-        page: index + 1,
-      })),
-    ),
-    releasedRenders: await Promise.all(
-      input.releasedRenders.map(async (path, index) => ({
-        ...(await copy(path, `released-page-${index + 1}.png`)),
-        page: index + 1,
-      })),
-    ),
+    renders: await copyRenders(input.renders, "built"),
+    releasedRenders: await copyRenders(input.releasedRenders, "released"),
   };
   const build = { id: cheatsheetBuildEvidenceId(artifacts), ...artifacts };
   await save(`${JSON.stringify(build, null, 2)}\n`, "build-identity.json");

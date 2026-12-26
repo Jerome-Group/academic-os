@@ -321,7 +321,7 @@ The moment generating function $M_X(t)=\mathbb E(e^{tX})$, when finite on a neig
 \NamedDefinition{16}{Conditional expectation}{For $X\in L^1$ and sub-sigma-algebra $\mathcal G\subseteq\mathcal F$, $\mathbb E[X\mid\mathcal G]$ is a $\mathcal G$-measurable integrable $Y$ satisfying $\int_GY\,d\mathbb P=\int_GX\,d\mathbb P$ for every $G\in\mathcal G$. It is unique a.s.}
 Key rules: $\mathbb E(\mathbb E[X\mid\mathcal G])=\mathbb EX$; if $Z$ is bounded and $\mathcal G$-measurable, $\mathbb E[ZX\mid\mathcal G]=Z\mathbb E[X\mid\mathcal G]$; and for $\mathcal H\subseteq\mathcal G$, $\mathbb E(\mathbb E[X\mid\mathcal G]\mid\mathcal H)=\mathbb E[X\mid\mathcal H]$.
 \Example{7}{If $X,Y$ are jointly normal, then $\mathbb E[X\mid Y]=\mathbb EX+\operatorname{Cov}(X,Y)\operatorname{Var}(Y)^{-1}(Y-\mathbb EY)$ when $\operatorname{Var}(Y)>0$. The linear formula relies on joint normality; zero covariance alone does not usually imply independence.}
-\Topic[6b]{Small dependency diagram}
+\Topic[6b]{Reading dependency diagrams}
 \Caution{A diagram records a proposed factorization only after the graph semantics are declared. Arrows do not by themselves prove causality.}
 \Topic[6c]{Estimation and likelihood}
 For independent observations with densities or masses $f_{\theta,i}$, likelihood is $L(\theta;x)=\prod_i f_{\theta,i}(x_i)$; iid data use one $f_\theta$. With dependence use the joint density. View $L$ as a function of $\theta$, inspect boundaries, and compare candidates. An MLE need not be unbiased.

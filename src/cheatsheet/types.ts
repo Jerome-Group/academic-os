@@ -99,6 +99,7 @@ export interface CheatsheetMeasurements {
   missingGlyphs: number;
   unidentifiedContinuations: number;
   internalVoidBaselines: number;
+  initialColumnUnusedMm: number;
   finalColumnUnusedMm: number;
 }
 

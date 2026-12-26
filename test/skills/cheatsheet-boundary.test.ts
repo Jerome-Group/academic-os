@@ -11,14 +11,13 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { promisify } from "node:util";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const skillPath = "skills/cheatsheet/SKILL.md";
 const manifestPath = "skills/cheatsheet/agents/openai.yaml";
-const finderPath = "skills/cheatsheet/scripts/find-candidates.zsh";
 const toolPath = "skills/cheatsheet/scripts/cheatsheet-tool.mjs";
 const examplePath = "skills/cheatsheet/references/manifest-example.json";
 const procedurePath = "seed-templates/docs/40 Cheatsheet Procedure.template.md";
@@ -36,7 +35,21 @@ describe("the cheatsheet router skill", () => {
       skill,
       /10 Module Definition\.yaml|40 Source Map\.yaml/u,
     );
-    assert.match(skill, /create.*revise.*audit.*verify.*package-review/su);
+    const argumentHint = /^argument-hint: (.+)$/mu.exec(skill)?.[1];
+    const actionHints: readonly string[] =
+      argumentHint?.match(/[a-z]+(?:-[a-z]+)?/gu) ?? [];
+    for (const action of [
+      "create",
+      "revise",
+      "audit",
+      "verify",
+      "package-review",
+    ]) {
+      assert.ok(
+        actionHints.includes(action),
+        `Missing argument hint for ${action}`,
+      );
+    }
     assert.doesNotMatch(skill, /latexmk|coverage\.csv|body-size floor/u);
   });
 
@@ -93,51 +106,22 @@ describe("the cheatsheet router skill", () => {
   });
 
   it("refuses unknown and duplicate arguments with structured failure", async () => {
-    for (const flags of [
-      ["--typo", "value"],
-      ["--module-root", "a", "--module-root", "b"],
-    ]) {
+    for (const [flags, message] of [
+      [["--typo", "value"], "Unknown --typo."],
+      [["--mode", "open-book"], "Duplicate --mode."],
+    ] as const) {
       await assert.rejects(
-        run(toolPath, ["audit", ...flags]),
+        run(toolPath, ["template", "--mode", "dense", ...flags]),
         (error: unknown) => {
           const result = error as { code: number; stdout: string };
           assert.equal(result.code, 1);
-          assert.equal(JSON.parse(result.stdout).status, "failed");
+          const failure = JSON.parse(result.stdout);
+          assert.equal(failure.status, "failed");
+          assert.equal(failure.error.code, "cheatsheet-operation-failed");
+          assert.equal(failure.error.message, message);
           return true;
         },
       );
-    }
-  });
-
-  it("finds a procedure-bearing module once across resolved mount aliases", {
-    skip: process.platform !== "darwin",
-  }, async () => {
-    const fixture = await mkdtemp(join(tmpdir(), "cheatsheet-skill-"));
-    try {
-      const cloud = join(fixture, "cloud");
-      const volumes = join(fixture, "volumes");
-      const module = join(
-        cloud,
-        "GoogleDrive-test/My Drive/Modules/Y2S1/MH2500",
-      );
-      await mkdir(join(module, "docs"), { recursive: true });
-      await writeFile(
-        join(module, "docs/40 Cheatsheet Procedure.md"),
-        "procedure",
-      );
-      await mkdir(join(volumes, "Disk/My Drive/Modules/Y2S1"), {
-        recursive: true,
-      });
-      await symlink(module, join(volumes, "Disk/My Drive/Modules/Y2S1/MH2500"));
-      const admin = join(module, "00 Module Admin");
-      await mkdir(admin);
-      await writeFile(join(admin, "10 Module Definition.json"), "{}");
-      const { stdout } = await run(finderPath, ["MH2500", cloud, volumes]);
-      assert.deepEqual(stdout.trim().split("\n"), [await realpath(module)]);
-      const local = await run(resolve(finderPath), [], { cwd: admin });
-      assert.equal(local.stdout.trim(), await realpath(module));
-    } finally {
-      await rm(fixture, { recursive: true, force: true });
     }
   });
 });
@@ -162,6 +146,9 @@ it("copied finder requires the direct Definition file", {
       join(module, "docs/40 Cheatsheet Procedure.md"),
       "procedure",
     );
+    const aliasParent = join(root, "volumes/Disk/My Drive/Modules/Y2S1");
+    await mkdir(aliasParent, { recursive: true });
+    await symlink(module, join(aliasParent, "MH2500"));
     const finder = join(installed, "scripts/find-candidates.zsh");
     const args = ["MH2500", join(root, "cloud"), join(root, "volumes")];
     for (const obsolete of [
@@ -180,7 +167,15 @@ it("copied finder requires the direct Definition file", {
       (await run(finder, [], { cwd: admin })).stdout.trim(),
       expected,
     );
-    assert.equal((await run(finder, args)).stdout.trim(), expected);
+    const aliasOnly = await run(finder, [
+      "MH2500",
+      join(root, "empty-cloud"),
+      join(root, "volumes"),
+    ]);
+    assert.equal(aliasOnly.stdout.trim(), expected);
+    assert.deepEqual((await run(finder, args)).stdout.trim().split("\n"), [
+      expected,
+    ]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -1,55 +1,52 @@
 #!/usr/bin/env node
-import {
-  canonicalTemplateIdentity,
-  renderCanonicalCheatsheetTemplate,
-  assertCanonicalCheatsheetTemplate,
-} from "./canonical-template.js";
+import { execFile } from "node:child_process";
 
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-
 import { sha256Bytes } from "../checksum.js";
+import {
+  canonicalContentCommands,
+  canonicalContentEnvironments,
+  canonicalDenseCommands,
+  canonicalHighlightRoles,
+  canonicalSectionGroups,
+} from "./canonical-content.js";
+import {
+  canonicalTemplateIdentity,
+  renderCanonicalCheatsheetTemplate,
+} from "./canonical-template.js";
 import {
   checkCheatsheetRegenerationCandidate,
   parseCheatsheetConstruction,
 } from "./construction.js";
-import {
-  formatCheatsheetReferences,
-  parseCheatsheetReferences,
-} from "./references.js";
-import { readCheatsheetManifestDocument } from "./manifest-json.js";
-import { readCheatsheetModuleText } from "./exact-text.js";
-import { assertCheatsheetMathematicsPreserved } from "./revision.js";
 import { cheatsheetCoverageHeader } from "./coverage.js";
 import {
   assertCheatsheetReleaseReady,
   loadCheatsheetEvidence,
 } from "./evidence.js";
+import { readCheatsheetModuleText } from "./exact-text.js";
+import { readCheatsheetManifestDocument } from "./manifest-json.js";
 import { cheatsheetMeasurementSchema } from "./measurement-schema.js";
 import {
   fitCheatsheetRelease,
   rebaseCheatsheetBuildEvidence,
 } from "./measurements.js";
 import { resolveNewModuleDirectory } from "./module-path.js";
-import { prepareCheatsheet } from "./prepare.js";
 import { verifyPortableCheatsheetRelease } from "./portable-release.js";
+import { prepareCheatsheet } from "./prepare.js";
+import {
+  formatCheatsheetReferences,
+  parseCheatsheetReferences,
+} from "./references.js";
 import { createCheatsheetReviewPackage } from "./review-package.js";
+import { assertCheatsheetMathematicsPreserved } from "./revision.js";
 import {
   cheatsheetExecutablePath,
   cheatsheetExecutables,
   findCheatsheetExecutable,
 } from "./toolchain.js";
 import { cheatsheetAuthorities, cheatsheetLayouts } from "./types.js";
-
-import {
-  canonicalHighlightRoles,
-  canonicalContentCommands,
-  canonicalDenseCommands,
-  canonicalSectionGroups,
-  canonicalContentEnvironments,
-} from "./canonical-content.js";
 
 const usage = `Usage:
   cheatsheet-tool schema
@@ -388,17 +385,7 @@ async function main(): Promise<void> {
             sha256: evidence.manifestSha256,
             format: "json",
           },
-          template: {
-            status: assertCanonicalCheatsheetTemplate({
-              source: evidence.releaseSource,
-              constraints: evidence.manifest.constraints,
-            }),
-            ...(evidence.releaseSource.includes(
-              "ACADEMIC-OS-CANONICAL-TEMPLATE",
-            )
-              ? canonicalTemplateIdentity
-              : {}),
-          },
+          template: evidence.template,
           coverageItems: evidence.coverage.length,
           texSha256: evidence.manifest.release.texSha256,
           pdfSha256: evidence.manifest.release.pdfSha256,

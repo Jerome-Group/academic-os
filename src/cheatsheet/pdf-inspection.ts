@@ -1,3 +1,4 @@
+import { denseColumnEdgeToleranceMm } from "./canonical-template.js";
 import type { CheatsheetConstraints } from "./types.js";
 
 export const fontMeasurementZoom = 3;
@@ -9,7 +10,7 @@ export function assertDenseColumnFill(xml: string, pageCount: number): number {
   const gutter = 0.65 * ptPerMm;
   const top = 4.9 * ptPerMm;
   const bottomMargin = 4.6 * ptPerMm;
-  const tolerance = 2 * ptPerMm;
+  const tolerance = denseColumnEdgeToleranceMm * ptPerMm;
   const pages = [
     ...xml.matchAll(
       /<page width="([\d.]+)" height="([\d.]+)">([\s\S]*?)<\/page>/gu,
@@ -47,7 +48,7 @@ export function assertDenseColumnFill(xml: string, pageCount: number): number {
       ] as const) {
         if (distance > tolerance)
           throw new Error(
-            `Dense page ${index + 1} column ${column + 1} leaves a ${edge} gap (${(distance / ptPerMm).toFixed(1)} mm; at most 2 mm).`,
+            `Dense page ${index + 1} column ${column + 1} leaves a ${edge} gap (${(distance / ptPerMm).toFixed(1)} mm; at most ${denseColumnEdgeToleranceMm} mm).`,
           );
       }
     }

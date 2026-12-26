@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-
 import { sha256Bytes } from "../checksum.js";
+import { usesDenseFinals } from "./canonical-template.js";
 import { type CheatsheetEvidence, loadCheatsheetEvidence } from "./evidence.js";
 import { planCheatsheetFit } from "./fit.js";
 import { parseCheatsheetMeasurementEvidence } from "./measurement-schema.js";
@@ -114,8 +114,7 @@ function assertReleaseIdentity(
   const identity = measurement.release;
   if (
     identity.artifactId !== release.manifest.artifact.id ||
-    identity.manifestSha256 !==
-      sha256Bytes(Buffer.from(release.manifestText, "utf8")) ||
+    identity.manifestSha256 !== release.manifestSha256 ||
     identity.texSha256 !== release.manifest.release.texSha256 ||
     identity.pdfSha256 !== release.manifest.release.pdfSha256
   ) {
@@ -264,6 +263,7 @@ export async function fitCheatsheetRelease(input: {
   }
   let unidentifiedContinuations = 0;
   let internalVoidBaselines = 0;
+  let maximumColumnHeadMm = 0;
   let maximumColumnUnusedMm = 0;
   const columnIdentities = new Set<string>();
   const labels = new Set(
@@ -305,6 +305,10 @@ export async function fitCheatsheetRelease(input: {
         internalVoidBaselines,
         geometry.largestInternalGapBaselines,
       );
+      maximumColumnHeadMm = Math.max(
+        maximumColumnHeadMm,
+        geometry.contentTopMm - geometry.topMm,
+      );
       maximumColumnUnusedMm = Math.max(
         maximumColumnUnusedMm,
         geometry.bottomMm - geometry.contentBottomMm,
@@ -333,6 +337,10 @@ export async function fitCheatsheetRelease(input: {
       : planCheatsheetFit({
           constraints: release.manifest.constraints,
           coverage: release.coverage,
+          denseFinals: usesDenseFinals(
+            release.template,
+            release.manifest.constraints.mode,
+          ),
           measurements: {
             pages,
             bodyPt,
@@ -340,6 +348,7 @@ export async function fitCheatsheetRelease(input: {
             missingGlyphs,
             unidentifiedContinuations,
             internalVoidBaselines,
+            initialColumnUnusedMm: maximumColumnHeadMm,
             finalColumnUnusedMm: maximumColumnUnusedMm,
           },
         });

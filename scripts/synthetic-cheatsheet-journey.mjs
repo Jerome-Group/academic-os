@@ -1,6 +1,13 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { loadModuleContract } from "../dist/src/contract/load-module-contract.js";
@@ -125,6 +132,22 @@ const command = (operation, flags = []) =>
       { encoding: "utf8", stdio: "pipe" },
     ),
   );
+const refuses = (operation, flags, message) => {
+  assert.throws(
+    () => command(operation, flags),
+    (error) => {
+      assert.equal(error.status, 1);
+      assert.equal(error.signal, null);
+      assert.deepEqual(JSON.parse(error.stdout), {
+        schemaVersion: 1,
+        status: "failed",
+        error: { code: "cheatsheet-operation-failed", message },
+      });
+      return true;
+    },
+    `${operation} must refuse with the expected diagnostic`,
+  );
+};
 const historicalRelease = (operation, flags) =>
   command(operation, ["--template", "historical", ...flags]);
 const prepare = command("prepare", [
@@ -209,14 +232,11 @@ await writeFile(
     interruptedDraftSha256,
   }),
 );
-let interruptedReleaseRefused = false;
-try {
-  command("audit", ["--manifest", manifestPath]);
-} catch {
-  interruptedReleaseRefused = true;
-}
-if (!interruptedReleaseRefused)
-  throw new Error("Incomplete interrupted authoring was accepted.");
+refuses(
+  "audit",
+  ["--manifest", manifestPath],
+  `ENOENT: no such file or directory, lstat '${join(await realpath(root), manifestPath)}'`,
+);
 const resumedDraft = await readFile(
   join(root, personal, "Synthetic Midterm Aid.tex"),
 );
@@ -389,6 +409,33 @@ const observed = (value, method, evidence, kind = "measured") => ({
   method,
   evidence,
 });
+// Fit checks the fixture values against the retained compiler evidence.
+const fixtureMetrics = (build, pages, bodyPt) => ({
+  pages: observed(
+    pages,
+    "Expected fixture page count",
+    [build.pdfInfo],
+    "manual",
+  ),
+  bodyPt: observed(
+    bodyPt,
+    "Expected fixture body size",
+    [build.fontXml],
+    "manual",
+  ),
+  overfullBoxes: observed(
+    0,
+    "Expected fixture overfull box count",
+    [build.log],
+    "manual",
+  ),
+  missingGlyphs: observed(
+    0,
+    "Expected fixture missing glyph count",
+    [build.log],
+    "manual",
+  ),
+});
 const xml = await readFile(join(root, build.fullXml.path), "utf8");
 const boxes = [...xml.matchAll(/<text\b([^>]*)>[\s\S]*?<\/text>/gu)].map(
   (match) => {
@@ -452,22 +499,7 @@ const measurement = {
     pdfSha256: hash(pdf),
   },
   build,
-  metrics: {
-    pages: observed(1, "pdfinfo selected isolated build", [build.pdfInfo]),
-    bodyPt: observed(10, "Visible XML dominant native text at zoom 3", [
-      build.fontXml,
-    ]),
-    overfullBoxes: observed(
-      0,
-      "Selected build log contains no overfull boxes",
-      [build.log],
-    ),
-    missingGlyphs: observed(
-      0,
-      "Selected build log contains no missing-character diagnostics",
-      [build.log],
-    ),
-  },
+  metrics: fixtureMetrics(build, 1, 10),
   columns,
 };
 await writeFile(
@@ -486,56 +518,45 @@ const packaged = historicalRelease("package-review", [
   "--destination",
   join(workspace, "review"),
 ]);
-if (
-  (await readFile(join(workspace, "review/evidence/manifest.json"), "utf8")) !==
-  manifest
-)
-  throw new Error("Review packaging changed the canonical manifest bytes.");
-const packagedPdfHash = hash(
-  await readFile(join(workspace, "review", "Synthetic Midterm Aid.pdf")),
-);
-let repeatPackageRefused = false;
-try {
-  historicalRelease("package-review", [
+async function readPublishedRelease(directory) {
+  assert.deepEqual(
+    await readFile(join(workspace, directory, "Synthetic Midterm Aid.pdf")),
+    pdf,
+  );
+  assert.deepEqual(
+    await readFile(join(workspace, directory, "evidence/manifest.json")),
+    Buffer.from(manifest),
+  );
+}
+await readPublishedRelease("review");
+refuses(
+  "package-review",
+  [
+    "--template",
+    "historical",
     "--manifest",
     manifestPath,
     "--destination",
     join(workspace, "review"),
-  ]);
-} catch {
-  repeatPackageRefused = true;
-}
-if (
-  !repeatPackageRefused ||
-  hash(
-    await readFile(join(workspace, "review", "Synthetic Midterm Aid.pdf")),
-  ) !== packagedPdfHash
-)
-  throw new Error("Repeated packaging did not preserve published bytes.");
+  ],
+  "Review package destination already exists.",
+);
+await readPublishedRelease("review");
 historicalRelease("package-review", [
   "--manifest",
   manifestPath,
   "--destination",
   join(workspace, "review-retry"),
 ]);
-let staleRefused = false;
-await writeFile(
-  join(root, "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md"),
-  `${source}\nChanged source`,
+await readPublishedRelease("review-retry");
+await writeFile(join(root, issuedPath), `${source}\nChanged source`);
+refuses(
+  "audit",
+  ["--manifest", manifestPath],
+  `${issuedPath} no longer matches its declared SHA-256.`,
 );
-try {
-  command("audit", ["--manifest", manifestPath]);
-} catch {
-  staleRefused = true;
-}
-if (!staleRefused) throw new Error("Stale source was accepted.");
-await writeFile(
-  join(root, "30 Assessments/30 Midterms/MH2100_Midterm_Notice.md"),
-  source,
-);
-const recovered = command("audit", ["--manifest", manifestPath]);
-if (recovered.texSha256 !== audit.texSha256)
-  throw new Error("Recovery changed authoring identity.");
+await writeFile(join(root, issuedPath), source);
+assert.deepEqual(command("audit", ["--manifest", manifestPath]), audit);
 
 async function verifyLayout(mode, body, settings, bodyPt, pages) {
   const title = `Synthetic ${mode} layout`;
@@ -644,12 +665,7 @@ const denseMeasurement = {
     pdfSha256: dense.report.pdfSha256,
   },
   build: denseBuild,
-  metrics: {
-    pages: observed(2, "pdfinfo", [denseBuild.pdfInfo]),
-    bodyPt: observed(4, "visible XML", [denseBuild.fontXml]),
-    overfullBoxes: observed(0, "LaTeX log", [denseBuild.log]),
-    missingGlyphs: observed(0, "LaTeX log", [denseBuild.log]),
-  },
+  metrics: fixtureMetrics(denseBuild, 2, 4),
   columns: denseBuild.releasedRenders.flatMap((render) =>
     [1, 2].map((column) => ({
       page: render.page,
@@ -748,7 +764,7 @@ console.log(
       },
       fitInput: {
         provenance:
-          "Build metrics and per-column XML text-box geometry are measured; continuation is an explicit fixture observation, independent visual/semantic review remains separate",
+          "Fit checks the expected build metrics against the retained evidence. Per-column geometry comes from XML text boxes and continuation is a fixture observation.",
         measurement,
       },
       semanticExpectations: {
@@ -774,7 +790,7 @@ console.log(
       recovery: "same release hashes",
       interruptedAuthoring: {
         injection: "bounded stop before PDF/manifest",
-        refusedIncompleteRelease: interruptedReleaseRefused,
+        refusedIncompleteRelease: true,
         resumedDraftSha256: interruptedDraftSha256,
         retainedExactDraft: true,
       },

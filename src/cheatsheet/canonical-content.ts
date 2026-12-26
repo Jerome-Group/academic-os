@@ -130,11 +130,13 @@ function afterTrivia(body: string, start: number): number {
 
 export function assertCanonicalCheatsheetContent(
   body: string,
-  finals: boolean,
+  layout: "standard" | "finals" | "inline-finals",
 ): void {
   if (body.includes("^^"))
     throw new Error("Canonical content rejects TeX character-code rewriting.");
   let hasSourceSection = false;
+  const finals = layout !== "standard";
+  const inline = layout === "inline-finals";
   let groupDepth = 0;
   for (let index = 0; index < body.length; index++) {
     const character = body[index];
@@ -146,7 +148,7 @@ export function assertCanonicalCheatsheetContent(
     }
     if (character === "{") groupDepth++;
     if (character === "}") groupDepth--;
-    if (finals && character === "$" && body[index + 1] === "$")
+    if (inline && character === "$" && body[index + 1] === "$")
       throw new Error("Canonical dense mathematics uses inline sizing.");
     if (character !== "\\") continue;
     const start = ++index;
@@ -159,12 +161,12 @@ export function assertCanonicalCheatsheetContent(
         );
       if (symbol === "\\" && body[afterTrivia(body, index + 1)] === "[")
         throw new Error("Canonical content rejects custom line-break spacing.");
-      if (finals && (symbol === "[" || symbol === "]"))
+      if (inline && (symbol === "[" || symbol === "]"))
         throw new Error("Canonical dense mathematics uses inline sizing.");
       continue;
     }
     const command = body.slice(start, index);
-    if (finals && displayCommands.has(command))
+    if (inline && displayCommands.has(command))
       throw new Error("Canonical dense mathematics uses inline sizing.");
     if (!commands.has(command) && !(finals && finalsCommands.has(command)))
       throw new Error(
@@ -213,7 +215,7 @@ export function assertCanonicalCheatsheetContent(
         throw new Error(
           "Canonical content contains an unsupported environment.",
         );
-      if (finals && displayEnvironments.test(environment[1]))
+      if (inline && displayEnvironments.test(environment[1]))
         throw new Error("Canonical dense mathematics uses inline sizing.");
       if (command === "begin") {
         const remainder = body.slice(

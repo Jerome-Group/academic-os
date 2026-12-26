@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
-
-import { sha256Bytes } from "../../src/checksum.js";
+import { renderCanonicalCheatsheetTemplate } from "../../src/cheatsheet/canonical-template.js";
 import {
   cheatsheetBuildEvidenceId,
   fitCheatsheetRelease,
@@ -16,6 +15,7 @@ import type {
   CheatsheetMeasurementEvidence,
   CheatsheetObservation,
 } from "../../src/cheatsheet/types.js";
+import { sha256Bytes } from "../../src/checksum.js";
 
 const support = "10 Learning Materials/30 Personal Notes/support/fixture";
 const personal = "10 Learning Materials/30 Personal Notes";
@@ -30,7 +30,7 @@ const known = <T>(
   evidence,
 });
 
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, mode: "dense" | "legacy" = "legacy") {
   const root = await mkdtemp(join(tmpdir(), "cheatsheet-fit-evidence-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const hash = (text: string) => sha256Bytes(Buffer.from(text, "utf8"));
@@ -42,8 +42,15 @@ async function fixture(t: TestContext) {
     await writeFile(join(root, path), text);
     return { path, sha256: hash(text) };
   };
-  const tex =
-    "\\documentclass{article}\\begin{document}\\label{Q1}Synthetic fixture\\end{document}";
+  const dense = mode === "dense";
+  const bodyPt = dense ? 4 : 10;
+  const columns = dense ? 4 : 2;
+  const tex = dense
+    ? renderCanonicalCheatsheetTemplate(mode).replace(
+        "% ACADEMIC-OS-CONTENT-END",
+        () => "\\label{Q1}\n% ACADEMIC-OS-CONTENT-END",
+      )
+    : "\\documentclass{article}\\begin{document}\\label{Q1}Synthetic fixture\\end{document}";
   const pdf =
     "%PDF-1.4\nSynthetic bytes: fixture verifies identity, not PDF rendering.\n";
   await file(`${personal}/Fixture.tex`, tex);
@@ -51,7 +58,8 @@ async function fixture(t: TestContext) {
   await file("NTULearn/source.md", "Synthetic source");
   await file(
     `${support}/coverage.csv`,
-    "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,source,Q1,topic,required,condensed,Q1,\noptional,source,Q2,topic,high,pending,,\n",
+    "item_id,source_id,locator,topic_id,priority,disposition,artifact_locator,note\nq1,source,Q1,topic,required,condensed,Q1,\n" +
+      (dense ? "" : "optional,source,Q2,topic,high,pending,,\n"),
   );
   const manifestText = JSON.stringify({
     schema_version: 1,
@@ -71,9 +79,9 @@ async function fixture(t: TestContext) {
     constraints: {
       paper: "A4",
       pages: { maximum: 1 },
-      color: "monochrome",
-      columns: 2,
-      body_pt: { preferred: 10, floor: 10 },
+      ...(dense ? { mode, color: "color" } : { color: "monochrome" }),
+      columns,
+      body_pt: { preferred: bodyPt, floor: bodyPt },
     },
     sources: [
       {
@@ -107,7 +115,7 @@ async function fixture(t: TestContext) {
   const pdfInfo = await file(`${support}/build/pdfinfo.txt`, "Pages: 1\n");
   const fontXml = await file(
     `${support}/build/full.xml`,
-    '<pdf2xml><page><fontspec id="0" size="30"/><text font="0">Synthetic body text</text></page></pdf2xml>',
+    `<pdf2xml><page><fontspec id="0" size="${bodyPt * 3}"/><text font="0">Synthetic body text</text></page></pdf2xml>`,
   );
   const render = await file(
     `${support}/build/built-page-1.png`,
@@ -144,26 +152,28 @@ async function fixture(t: TestContext) {
     build,
     metrics: {
       pages: known(1, [pdfInfo]),
-      bodyPt: known(10, [fontXml]),
+      bodyPt: known(bodyPt, [fontXml]),
       overfullBoxes: known(0, [log]),
       missingGlyphs: known(0, [log]),
     },
-    columns: [1, 2].map((column) => ({
-      page: 1,
-      column,
-      geometry: known(
-        {
-          topMm: 15,
-          bottomMm: 282,
-          contentTopMm: 15,
-          contentBottomMm: 277,
-          largestInternalGapBaselines: 0,
-        },
-        [releasedRender],
-        column === 2 ? "manual" : "measured",
-      ),
-      continuation: known({ status: "none" }, [releasedRender], "manual"),
-    })),
+    columns: Array.from({ length: columns }, (_, index) => index + 1).map(
+      (column) => ({
+        page: 1,
+        column,
+        geometry: known(
+          {
+            topMm: 15,
+            bottomMm: 282,
+            contentTopMm: 15,
+            contentBottomMm: dense ? 280 : 277,
+            largestInternalGapBaselines: 0,
+          },
+          [releasedRender],
+          column === 2 ? "manual" : "measured",
+        ),
+        continuation: known({ status: "none" }, [releasedRender], "manual"),
+      }),
+    ),
   };
   const measurementPath = join(root, "measurements.json");
   const save = async () =>
@@ -207,6 +217,48 @@ test("fitting retains honest manual and measured observations at the actual CLI"
   assert.match(result.stdout, /"kind": "manual"/u);
   assert.match(result.stdout, /explicit synthetic fixture observation/u);
   assert.match(result.stdout, /do not establish machine measurement/u);
+});
+
+test("fit refuses a 4 mm gap at either edge of a checked dense envelope", async (t) => {
+  const f = await fixture(t, "dense");
+  const fit = async () => {
+    await f.save();
+    const result = spawnSync(
+      process.execPath,
+      [
+        "skills/cheatsheet/scripts/cheatsheet-tool.mjs",
+        "fit",
+        "--module-root",
+        f.root,
+        "--manifest",
+        f.manifestPath,
+        "--measurements",
+        f.measurementPath,
+      ],
+      { encoding: "utf8" },
+    );
+    return { status: result.status, decision: JSON.parse(result.stdout) };
+  };
+  const baseline = await fit();
+  assert.equal(baseline.status, 0);
+  assert.equal(baseline.decision.kind, "accept");
+
+  const geometry = f.measurement.columns[3]?.geometry;
+  assert.ok(geometry && geometry.kind !== "unknown");
+  const bounds = { ...geometry.value };
+  for (const change of [
+    { contentTopMm: bounds.topMm + 4 },
+    { contentBottomMm: bounds.bottomMm - 4 },
+  ]) {
+    geometry.value = { ...bounds, ...change };
+    const failure = await fit();
+    assert.equal(failure.status, 2);
+    assert.equal(failure.decision.kind, "blocked");
+    assert.match(
+      failure.decision.reasons.join(" "),
+      /at most 2 mm unused at either edge/u,
+    );
+  }
 });
 
 test("numeric-only and unknown-zero CLI measurements cannot be accepted", async (t) => {
@@ -354,18 +406,30 @@ test("missing columns, unknown geometry and wrong page evidence never become cle
 
 test("build IDs bind all retained artifact hashes and ignore relocatable paths", async (t) => {
   const f = await fixture(t);
-  const original = f.measurement.build.id;
-  f.measurement.build.source = {
-    ...f.measurement.build.source,
-    path: "elsewhere/source.tex",
-  };
-  assert.equal(cheatsheetBuildEvidenceId(f.measurement.build), original);
-  f.measurement.build.source.sha256 = "b".repeat(64);
-  assert.notEqual(cheatsheetBuildEvidenceId(f.measurement.build), original);
-  await assert.rejects(f.fit(), /Build evidence identity is stale/u);
-  assert.ok(
-    (await readFile(f.measurementPath, "utf8")).includes("schemaVersion"),
-  );
+  const build = f.measurement.build;
+  const sourcePath = build.source.path;
+  build.source.path = "elsewhere/source.tex";
+  assert.equal(cheatsheetBuildEvidenceId(build), build.id);
+  build.source.path = sourcePath;
+  for (const artifact of [
+    build.source,
+    build.pdf,
+    build.releasedPdf,
+    build.aux,
+    build.log,
+    build.pdfInfo,
+    build.fontXml,
+    build.fullXml,
+    ...build.renders,
+    ...build.releasedRenders,
+  ]) {
+    const original = artifact.sha256;
+    artifact.sha256 = "b".repeat(64);
+    assert.notEqual(cheatsheetBuildEvidenceId(build), build.id, artifact.path);
+    await assert.rejects(f.fit(), /Build evidence identity is stale/u);
+    artifact.sha256 = original;
+  }
+  assert.equal((await f.fit()).kind, "accept");
 });
 
 test("fit CLI rereads actual released bytes and refuses a stale PDF", async (t) => {
@@ -410,21 +474,26 @@ test("doctor names missing executables under an explicit toolchain path", async 
     },
   );
   assert.equal(result.status, 2, result.stdout + result.stderr);
-  assert.match(result.stdout, /"status": "incomplete"/u);
-  assert.ok(result.stdout.includes(process.execPath));
-  assert.ok(result.stdout.includes(process.version));
-  assert.match(result.stdout, /"minimumMajor": 24/u);
-  for (const name of [
-    "latexmk",
-    "kpsewhich",
-    "pdfinfo",
-    "pdffonts",
-    "pdftotext",
-    "pdftoppm",
-    "pdftohtml",
-  ]) {
-    assert.ok(result.stdout.includes(`"name": "${name}"`));
-  }
+  const output = JSON.parse(result.stdout);
+  assert.equal(output.status, "incomplete");
+  assert.deepEqual(output.node, {
+    executable: process.execPath,
+    version: process.version,
+    minimumMajor: 24,
+    status: "available",
+  });
+  assert.deepEqual(
+    output.executables,
+    [
+      "latexmk",
+      "kpsewhich",
+      "pdfinfo",
+      "pdffonts",
+      "pdftotext",
+      "pdftoppm",
+      "pdftohtml",
+    ].map((name) => ({ name, status: "missing" })),
+  );
 });
 
 test("schema names evidence retention and the actual YAML review digest key", () => {
@@ -434,7 +503,12 @@ test("schema names evidence retention and the actual YAML review digest key", ()
     { encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /--evidence-directory/u);
-  assert.match(result.stdout, /reviewed_pdf_sha256/u);
-  assert.match(result.stdout, /"schemaVersion": 2/u);
+  const schema = JSON.parse(result.stdout);
+  assert.ok(schema.commands.verify.includes("--evidence-directory"));
+  assert.equal(schema.manifest.format, "JSON");
+  assert.equal(
+    schema.manifest.releaseReview.passedReviewDigestKey,
+    "reviewed_pdf_sha256",
+  );
+  assert.equal(schema.measurements.schemaVersion, 2);
 });

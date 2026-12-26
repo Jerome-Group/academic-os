@@ -6,6 +6,12 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { promisify } from "node:util";
 
+import {
+  cheatsheetExecutablePath,
+  requireCheatsheetExecutable,
+} from "../../src/cheatsheet/toolchain.js";
+import { svgPathFirstSegment, svgPaths } from "../support/cheatsheet-svg.js";
+
 const run = promisify(execFile);
 const preamblePath =
   "seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex";
@@ -35,6 +41,10 @@ async function render(monochrome: boolean, body = specimen) {
   const preamble = await readFile(preamblePath, "utf8");
   const cwd = await mkdtemp(join(tmpdir(), "cheatsheet-emphasis-"));
   try {
+    const options = {
+      cwd,
+      env: { ...process.env, PATH: cheatsheetExecutablePath() },
+    };
     await writeFile(
       join(cwd, "sheet.tex"),
       String.raw`\documentclass[a4paper]{article}
@@ -48,7 +58,7 @@ ${body}
 `,
     );
     await run(
-      "latexmk",
+      requireCheatsheetExecutable("latexmk"),
       [
         "-norc",
         "-pdf",
@@ -57,11 +67,11 @@ ${body}
         "-interaction=nonstopmode",
         "sheet.tex",
       ],
-      { cwd },
+      options,
     );
     await Promise.all([
       run(
-        "pdftohtml",
+        requireCheatsheetExecutable("pdftohtml"),
         [
           "-zoom",
           "1",
@@ -71,9 +81,13 @@ ${body}
           "sheet.pdf",
           "sheet.xml",
         ],
-        { cwd },
+        options,
       ),
-      run("pdftocairo", ["-svg", "sheet.pdf", "sheet.svg"], { cwd }),
+      run(
+        requireCheatsheetExecutable("pdftocairo"),
+        ["-svg", "sheet.pdf", "sheet.svg"],
+        options,
+      ),
     ]);
     return {
       text: await readFile(join(cwd, "sheet.xml"), "utf8"),
@@ -112,32 +126,39 @@ function closeColor(actual: string, expected: string) {
 }
 
 function renderedFills(graphics: string) {
-  return [
-    ...graphics.matchAll(/<path fill-rule="nonzero" fill="rgb\(([^)]+)\)"/gu),
-  ].map(([, rgb = ""]) =>
-    rgb
-      .split(", ")
-      .map((channel) =>
-        Math.round((Number.parseFloat(channel) * 255) / 100)
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join(""),
-  );
+  return svgPaths(graphics).flatMap((path) => {
+    const rgb = /^rgb\(([^)]+)\)$/u.exec(path.fill ?? "")?.[1];
+    if (path["fill-rule"] !== "nonzero" || rgb === undefined) return [];
+    return [
+      rgb
+        .split(",")
+        .map((channel) =>
+          Math.round((Number.parseFloat(channel) * 255) / 100)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join(""),
+    ];
+  });
 }
 
 function renderedStrokes(graphics: string) {
-  return [
-    ...graphics.matchAll(
-      /<path fill="none" stroke-width="([\d.]+)"[^>]* d="M ([-\d.e]+) ([-\d.e]+) L ([-\d.e]+) ([-\d.e]+) " transform="matrix\([^,]+, [^,]+, [^,]+, [^,]+, ([-\d.e]+), ([-\d.e]+)\)"/gu,
-    ),
-  ].map(([, thickness, x0, y0, x1, y1, left, baseline]) => ({
-    thickness: Number(thickness),
-    width: Math.abs(Number(x1) - Number(x0)),
-    height: Math.abs(Number(y1) - Number(y0)),
-    left: Number(left),
-    baseline: Number(baseline),
-  }));
+  return svgPaths(graphics).flatMap((path) => {
+    if (path.fill !== "none" || path["stroke-width"] === undefined) return [];
+    const segment = svgPathFirstSegment(path.d ?? "");
+    const matrix = /^matrix\(([^)]+)\)$/u.exec(path.transform ?? "")?.[1];
+    if (segment === undefined || matrix === undefined) return [];
+    const [, , , , left, baseline] = matrix.split(/[,\s]+/u).map(Number);
+    return [
+      {
+        thickness: Number(path["stroke-width"]),
+        width: Math.abs(segment.x1 - segment.x0),
+        height: Math.abs(segment.y1 - segment.y0),
+        left: left ?? Number.NaN,
+        baseline: baseline ?? Number.NaN,
+      },
+    ];
+  });
 }
 
 for (const monochrome of [false, true]) {

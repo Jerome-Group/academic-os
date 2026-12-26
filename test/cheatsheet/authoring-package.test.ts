@@ -21,11 +21,11 @@ import {
   createCheatsheetReviewPackage,
 } from "../../src/cheatsheet/index.js";
 import { sha256, sha256Bytes } from "../../src/checksum.js";
-import { enableQualityLatex } from "../support/latex-startup.js";
+import { cheatsheetToolchainSkip } from "../support/cheatsheet-toolchain.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
 const run = promisify(execFile);
-const latexAvailable = await enableQualityLatex();
+const toolchainSkip = await cheatsheetToolchainSkip();
 
 it("rejects symbolic links in module-relative evidence paths", async () => {
   const fixture = await mkdtemp(join(tmpdir(), "cheatsheet-symlink-source-"));
@@ -64,8 +64,8 @@ it("rejects symbolic links in module-relative evidence paths", async () => {
 });
 
 it("validates coupled evidence and packages exact independently compiled bytes", {
-  skip: !latexAvailable,
-}, async () => {
+  skip: toolchainSkip,
+}, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "cheatsheet-package-test-"));
   try {
     const personal = join(root, "10 Learning Materials/30 Personal Notes");
@@ -184,153 +184,232 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     });
     assert.equal(built.source, release);
     const destination = join(root, "review");
-    const emptyDestination = join(root, "existing-empty-review");
-    await mkdir(emptyDestination);
-    const originalIdentity = (await stat(emptyDestination)).ino;
-    await assert.rejects(
-      createCheatsheetReviewPackage({
-        requireCanonicalTemplate: false,
-        moduleRoot: root,
-        manifestPath,
-        destination: emptyDestination,
-      }),
-      /already exists/u,
-    );
-    assert.equal((await stat(emptyDestination)).ino, originalIdentity);
-    for (const operation of ["verify", "package-review"]) {
+    await t.test("preserves a pre-existing review directory", async () => {
+      const emptyDestination = join(root, "existing-empty-review");
+      await mkdir(emptyDestination);
+      const originalIdentity = (await stat(emptyDestination)).ino;
       await assert.rejects(
-        run(runtime, [
-          operation,
+        createCheatsheetReviewPackage({
+          requireCanonicalTemplate: false,
+          moduleRoot: root,
+          manifestPath,
+          destination: emptyDestination,
+        }),
+        /already exists/u,
+      );
+      assert.equal((await stat(emptyDestination)).ino, originalIdentity);
+    });
+    await t.test("requires canonical packaging by default", async () => {
+      for (const operation of ["verify", "package-review"]) {
+        await assert.rejects(
+          run(runtime, [
+            operation,
+            "--module-root",
+            root,
+            "--manifest",
+            manifestPath,
+            ...(operation === "package-review"
+              ? ["--destination", destination]
+              : []),
+          ]),
+          (error: unknown) =>
+            error instanceof Error &&
+            "stdout" in error &&
+            typeof error.stdout === "string" &&
+            /Canonical cheatsheet template required|require canonical manifest\.json/u.test(
+              error.stdout,
+            ),
+        );
+        assert.equal(existsSync(destination), false);
+      }
+    });
+    await t.test(
+      "publishes exact named files and a reproducible release",
+      async () => {
+        const packageResult = await run(runtime, [
+          "package-review",
+          "--template",
+          "historical",
           "--module-root",
           root,
           "--manifest",
           manifestPath,
-          ...(operation === "package-review"
-            ? ["--destination", destination]
-            : []),
-        ]),
-        (error: unknown) =>
-          error instanceof Error &&
-          "stdout" in error &&
-          typeof error.stdout === "string" &&
-          /Canonical cheatsheet template required|require canonical manifest\.json/u.test(
-            error.stdout,
+          "--destination",
+          destination,
+        ]);
+        const packaged = JSON.parse(packageResult.stdout);
+        assert.equal(packaged.verification.isolatedBuild, true);
+        const checksummedFiles = [
+          "Final Aid.tex",
+          "Final Aid.pdf",
+          "evidence/manifest.json",
+          "evidence/coverage.csv",
+          "evidence/sources/0001/assessment.pdf",
+          "evidence/source-provenance.json",
+          "authoring/content/00.tex",
+          "authoring/content/10.tex",
+          "evidence/package-verification.json",
+        ];
+        const expectedFiles = [
+          ...checksummedFiles,
+          "SHA256SUMS",
+          "README.md",
+          ".package-publication.json",
+        ];
+        assert.deepEqual([...packaged.files].sort(), expectedFiles.sort());
+        for (const name of expectedFiles) {
+          assert.ok((await stat(join(destination, name))).isFile(), name);
+        }
+        assert.deepEqual(
+          JSON.parse(
+            await readFile(
+              join(destination, "evidence/package-verification.json"),
+              "utf8",
+            ),
           ),
+          packaged.verification,
+        );
+        assert.deepEqual(
+          await readFile(join(destination, "Final Aid.pdf")),
+          pdf,
+        );
+        assert.equal(
+          await readFile(join(destination, "Final Aid.tex"), "utf8"),
+          release,
+        );
+        assert.equal(
+          await readFile(join(destination, "authoring/content/00.tex"), "utf8"),
+          first,
+        );
+        assert.equal(
+          await readFile(join(destination, "authoring/content/10.tex"), "utf8"),
+          second,
+        );
+        assert.deepEqual(
+          await readFile(
+            join(destination, "evidence/sources/0001/assessment.pdf"),
+          ),
+          sourceBytes,
+        );
+        const provenance = JSON.parse(
+          await readFile(
+            join(destination, "evidence/source-provenance.json"),
+            "utf8",
+          ),
+        );
+        assert.equal(provenance[0].sha256, sha256Bytes(sourceBytes));
+        const sums = await readFile(join(destination, "SHA256SUMS"), "utf8");
+        const expectedSums = [];
+        for (const name of checksummedFiles) {
+          expectedSums.push(
+            `${sha256Bytes(await readFile(join(destination, name)))}  ${name}`,
+          );
+        }
+        assert.equal(sums, `${expectedSums.sort().join("\n")}\n`);
+        assert.equal(
+          await readFile(join(destination, "evidence/manifest.json"), "utf8"),
+          manifest,
+        );
+        const readme = await readFile(join(destination, "README.md"), "utf8");
+        const documentedCommand = /```sh\n([^\n]+)\n```/u.exec(readme)?.[1];
+        assert.ok(documentedCommand);
+        await rm(join(destination, "Final Aid.pdf"));
+        await run("sh", ["-c", documentedCommand], { cwd: destination });
+        const releasedPdf = join(personal, "Final Aid.pdf");
+        const rebuiltPdf = join(destination, "Final Aid.pdf");
+        const extract = async (path: string) =>
+          (await run("pdftotext", [path, "-"])).stdout;
+        const render = async (path: string) =>
+          (
+            await run("pdftoppm", ["-scale-to", "1000", "-singlefile", path], {
+              encoding: "buffer",
+              maxBuffer: 4 * 1024 * 1024,
+            })
+          ).stdout;
+        assert.equal(await extract(rebuiltPdf), await extract(releasedPdf));
+        assert.deepEqual(await render(rebuiltPdf), await render(releasedPdf));
+        recordBehaviorEvidence("MF-CHEATSHEET-005", () => {
+          assert.equal(packaged.verification.rendersMatch, true);
+        });
+        recordBehaviorEvidence("MF-CHEATSHEET-001", () => {
+          assert.deepEqual(packaged.files.slice(0, 2), [
+            "Final Aid.tex",
+            "Final Aid.pdf",
+          ]);
+        });
+      },
+    );
+    await t.test(
+      "validates source identities without using them as paths",
+      async () => {
+        const hostileId = "../../../source-escape";
+        await writeFile(
+          join(support, "manifest.json"),
+          manifest.replaceAll("issued-1", hostileId),
+        );
+        await writeFile(
+          join(support, "coverage.csv"),
+          coverage.replaceAll("issued-1", hostileId),
+        );
+        const hostileDestination = join(root, "hostile-id-review");
+        await assert.rejects(
+          createCheatsheetReviewPackage({
+            requireCanonicalTemplate: false,
+            moduleRoot: root,
+            manifestPath,
+            destination: hostileDestination,
+          }),
+          /unique and stable/u,
+        );
+        await assert.rejects(
+          access(join(root, "source-escape/assessment.pdf")),
+        );
+        const stableId = "Issued.v2_A";
+        await writeFile(
+          join(support, "manifest.json"),
+          manifest.replaceAll("issued-1", stableId),
+        );
+        await writeFile(
+          join(support, "coverage.csv"),
+          coverage.replaceAll("issued-1", stableId),
+        );
+        await createCheatsheetReviewPackage({
+          requireCanonicalTemplate: false,
+          moduleRoot: root,
+          manifestPath,
+          destination: hostileDestination,
+        });
+        const hostileProvenance = JSON.parse(
+          await readFile(
+            join(hostileDestination, "evidence/source-provenance.json"),
+            "utf8",
+          ),
+        );
+        assert.equal(hostileProvenance[0].id, stableId);
+        assert.equal(
+          hostileProvenance[0].packagedPath,
+          "evidence/sources/0001/assessment.pdf",
+        );
+        await assert.rejects(
+          access(join(root, "source-escape/assessment.pdf")),
+        );
+        await writeFile(join(support, "manifest.json"), manifest);
+        await writeFile(join(support, "coverage.csv"), coverage);
+      },
+    );
+    await t.test("rejects a noncanonical manifest path", async () => {
+      await writeFile(join(support, "other.json"), manifest);
+      await assert.rejects(
+        createCheatsheetReviewPackage({
+          requireCanonicalTemplate: false,
+          moduleRoot: root,
+          manifestPath:
+            "10 Learning Materials/30 Personal Notes/support/final-aid/other.json",
+          destination: join(root, "invalid-review"),
+        }),
+        /exact support manifest\.json/u,
       );
-      assert.equal(existsSync(destination), false);
-    }
-    const packageResult = await run(runtime, [
-      "package-review",
-      "--template",
-      "historical",
-      "--module-root",
-      root,
-      "--manifest",
-      manifestPath,
-      "--destination",
-      destination,
-    ]);
-    const packaged = JSON.parse(packageResult.stdout);
-    assert.equal(packaged.verification.isolatedBuild, true);
-    assert.ok(packaged.files.includes("Final Aid.tex"));
-    assert.ok(packaged.files.includes("authoring/content/00.tex"));
-    assert.ok(packaged.files.includes("evidence/package-verification.json"));
-    assert.ok(packaged.files.includes("evidence/sources/0001/assessment.pdf"));
-    assert.deepEqual(
-      await readFile(join(destination, "evidence/sources/0001/assessment.pdf")),
-      sourceBytes,
-    );
-    const provenance = JSON.parse(
-      await readFile(
-        join(destination, "evidence/source-provenance.json"),
-        "utf8",
-      ),
-    );
-    assert.equal(provenance[0].sha256, sha256Bytes(sourceBytes));
-    const sums = await readFile(join(destination, "SHA256SUMS"), "utf8");
-    assert.match(sums, /Final Aid\.pdf/u);
-    assert.match(sums, /evidence\/manifest\.json/u);
-    assert.equal(
-      await readFile(join(destination, "evidence/manifest.json"), "utf8"),
-      manifest,
-    );
-    const readme = await readFile(join(destination, "README.md"), "utf8");
-    const documentedCommand = /```sh\n([^\n]+)\n```/u.exec(readme)?.[1];
-    assert.ok(documentedCommand);
-    await rm(join(destination, "Final Aid.pdf"));
-    await run("sh", ["-c", documentedCommand], { cwd: destination });
-    assert.ok((await readFile(join(destination, "Final Aid.pdf"))).length > 0);
-    recordBehaviorEvidence("MF-CHEATSHEET-005", () => {
-      assert.equal(packaged.verification.rendersMatch, true);
     });
-    recordBehaviorEvidence("MF-CHEATSHEET-001", () => {
-      assert.deepEqual(packaged.files.slice(0, 2), [
-        "Final Aid.tex",
-        "Final Aid.pdf",
-      ]);
-    });
-
-    const hostileId = "../../../source-escape";
-    await writeFile(
-      join(support, "manifest.json"),
-      manifest.replaceAll("issued-1", hostileId),
-    );
-    await writeFile(
-      join(support, "coverage.csv"),
-      coverage.replaceAll("issued-1", hostileId),
-    );
-    const hostileDestination = join(root, "hostile-id-review");
-    await assert.rejects(
-      createCheatsheetReviewPackage({
-        requireCanonicalTemplate: false,
-        moduleRoot: root,
-        manifestPath,
-        destination: hostileDestination,
-      }),
-      /unique and stable/u,
-    );
-    await assert.rejects(access(join(root, "source-escape/assessment.pdf")));
-    const stableId = "Issued.v2_A";
-    await writeFile(
-      join(support, "manifest.json"),
-      manifest.replaceAll("issued-1", stableId),
-    );
-    await writeFile(
-      join(support, "coverage.csv"),
-      coverage.replaceAll("issued-1", stableId),
-    );
-    await createCheatsheetReviewPackage({
-      requireCanonicalTemplate: false,
-      moduleRoot: root,
-      manifestPath,
-      destination: hostileDestination,
-    });
-    const hostileProvenance = JSON.parse(
-      await readFile(
-        join(hostileDestination, "evidence/source-provenance.json"),
-        "utf8",
-      ),
-    );
-    assert.equal(hostileProvenance[0].id, stableId);
-    assert.equal(
-      hostileProvenance[0].packagedPath,
-      "evidence/sources/0001/assessment.pdf",
-    );
-    await assert.rejects(access(join(root, "source-escape/assessment.pdf")));
-    await writeFile(join(support, "manifest.json"), manifest);
-    await writeFile(join(support, "coverage.csv"), coverage);
-
-    await writeFile(join(support, "other.json"), manifest);
-    await assert.rejects(
-      createCheatsheetReviewPackage({
-        requireCanonicalTemplate: false,
-        moduleRoot: root,
-        manifestPath:
-          "10 Learning Materials/30 Personal Notes/support/final-aid/other.json",
-        destination: join(root, "invalid-review"),
-      }),
-      /exact support manifest\.json/u,
-    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }

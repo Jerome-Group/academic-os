@@ -54,8 +54,12 @@ See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
 directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and
-PDF digests and packages the original manifest bytes. Earlier layouts remain
-verifiable with `--template historical`.
+PDF digests and packages the original manifest bytes. Portable verification
+checks font embedding in the released and rebuilt PDFs and compares every
+rendered page. Use `--template historical` for earlier layouts. The audit
+identifies the lock matched by the released TeX. Fit and portable verification
+check the 2 mm margins on both edges of locked finals columns. Keep exact
+review packages private.
 
 ## File saved material
 

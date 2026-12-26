@@ -4,8 +4,8 @@ import { existsSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
-  rename,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -40,13 +40,18 @@ const latexAvailable =
 const compiler = resolve("scripts/compile-seed-templates.mjs");
 const journey = resolve("scripts/synthetic-cheatsheet-journey.mjs");
 
-async function writeTemplates(root: string, body: string): Promise<void> {
-  for (const directory of [
-    "seed-templates/70 Learning/templates",
-    "seed-templates/research-project/60 Templates",
-  ]) {
+const seedGroups = [
+  ["module", "seed-templates/70 Learning/templates"],
+  ["research-project", "seed-templates/research-project/60 Templates"],
+] as const;
+
+async function writeTemplates(root: string, filename: string): Promise<void> {
+  for (const [, directory] of seedGroups) {
     await mkdir(join(root, directory), { recursive: true });
-    await writeFile(join(root, directory, "example.template.tex"), body);
+    await writeFile(
+      join(root, directory, filename),
+      String.raw`\documentclass{article}\begin{document}Synthetic template.\end{document}`,
+    );
   }
 }
 
@@ -74,13 +79,13 @@ it("compiles seed templates without executing host startup files", {
     join(home, ".latexmkrc"),
     'open(my $out, ">", "$ENV{HOME}/startup-executed") or die $!; close($out); die "quality-startup-sentinel\\n";\n',
   );
-  await writeTemplates(
-    root,
-    String.raw`\documentclass{article}\begin{document}Synthetic template.\end{document}`,
-  );
+  await writeTemplates(root, "example.template.tex");
   const result = await compileTemplates(root, home, temporary);
   assert.equal(existsSync(join(home, "startup-executed")), false, result.log);
   assert.equal(result.code, 0, `${result.log}\n${result.output}`);
+  for (const [group] of seedGroups) {
+    assert.ok(result.output.includes(`ok    ${group}/example.tex`), result.log);
+  }
   assert.match(result.output, /All LaTeX seed templates compiled/u, result.log);
   await rm(root, { recursive: true, force: true });
 });
@@ -92,26 +97,28 @@ it("reports latexmk stderr when a seed template fails compilation", {
   const home = join(root, "home");
   const temporary = join(root, "temporary");
   await Promise.all([mkdir(home), mkdir(temporary)]);
-  await writeTemplates(
-    root,
-    String.raw`\documentclass{article}\begin{document}Synthetic template.\end{document}`,
-  );
-  for (const directory of [
-    "seed-templates/70 Learning/templates",
-    "seed-templates/research-project/60 Templates",
-  ]) {
-    await rename(
-      join(root, directory, "example.template.tex"),
-      join(root, directory, "&example.template.tex"),
-    );
-  }
+  await writeTemplates(root, "&example.template.tex");
   const result = await compileTemplates(root, home, temporary);
   assert.equal(result.code, 1, `${result.log}\n${result.output}`);
-  assert.match(
-    result.output,
-    /Latexmk: Filename '&example\.tex' contains initial '&'/u,
-    result.log,
-  );
+  assert.match(result.output, /2 templates did not compile/u, result.log);
+  const diagnostic = /Latexmk: Filename '&example\.tex' contains initial '&'/u;
+  const workspaces = await readdir(temporary);
+  for (const [group] of seedGroups) {
+    assert.ok(
+      result.output.includes(`FAIL  ${group}/&example.tex`),
+      result.log,
+    );
+    const workspace = workspaces.find((name) =>
+      name.startsWith(`seed-templates-${group}-`),
+    );
+    assert.ok(workspace, `Missing retained ${group} workspace`);
+    const retained = await readFile(
+      join(temporary, workspace, "&example.tex.compile.log"),
+      "utf8",
+    );
+    assert.match(retained, diagnostic, result.log);
+  }
+  assert.match(result.output, diagnostic, result.log);
   await rm(root, { recursive: true, force: true });
 });
 

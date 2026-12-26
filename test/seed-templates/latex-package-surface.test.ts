@@ -46,9 +46,6 @@ const packagesByPreamble = new Map([
     ]),
   ],
 ]);
-const pinnedPackages = new Set(
-  [...packagesByPreamble.values()].flatMap((packages) => [...packages]),
-);
 const templatesDirectory = "seed-templates/70 Learning/templates";
 
 async function readTemplates(): Promise<{ name: string; body: string }[]> {
@@ -70,17 +67,6 @@ function packagesLoadedBy(body: string): string[] {
 }
 
 describe("seeded LaTeX package surface", () => {
-  it("loads nothing outside either chosen style", async () => {
-    for (const { name, body } of await readTemplates()) {
-      for (const packageName of packagesLoadedBy(body)) {
-        assert.ok(
-          pinnedPackages.has(packageName),
-          `${name} loads '${packageName}', which is outside both pinned surfaces`,
-        );
-      }
-    }
-  });
-
   it("loads each preamble's exact packages and none in a type or asset", async () => {
     const templates = await readTemplates();
     assert.ok(templates.length > 1, "expected preambles, types, and assets");

@@ -711,7 +711,8 @@
         ],
         "test/seed/create-research-project-seed-plan.test.ts": [
           "binds only explicit policy v2 while preserving legacy plan identity",
-          "builds a deterministic URECA plan without module or NTULearn structure"
+          "builds a URECA plan without module or NTULearn structure",
+          "preserves literal placeholders only in additive files"
         ],
         "test/cli/research-project-cli.test.ts": [
           "loads an approved initial manifest only for an explicit research project",
@@ -745,6 +746,9 @@
           "stages, audits, and publishes a conformant module only with --apply [MF-DOCS-001] [MF-AGENTS-003]",
           "refuses an incompatible existing target without changing its content [MF-SEED-002]",
           "reports an interrupted JSON seed deterministically through the compiled CLI before resume"
+        ],
+        "test/seed/seed-operation-journal.test.ts": [
+          "reads a durable terminal failure or its matching receipt"
         ],
         "test/cli/journal-ownership-cli.test.ts": [
           "module CLI owns continuation through publication and refuses a competing resume without effects"

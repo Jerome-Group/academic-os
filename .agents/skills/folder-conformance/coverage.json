@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "7bba34a3567d62f181d7a956fe01e471c87947d0521bf35a841ccf09188b720a",
-    "docs/research-project-folder-contract.md": "b2e949834851034369b230d6528e143a370da5e7c914994fb623d8946378c2fe",
+    "docs/module-folder-contract.md": "83eccefdcc1b8391ffb84cfcaa19419345d091ddb8053398e7d547c2856b3e53",
+    "docs/research-project-folder-contract.md": "88b5a04a290319c7c672adab32d3613cae17a477e418cbe9ab57616f3dc42943",
     "src/commands/module-inspect-command.ts": "8ff9e8c3cf7f000aec149706e280bb63643d7af9ba0f5d8e759cac3205451cd8",
     "src/conformance/audit-contextual-structure.ts": "0cf5567879e69b168913d06764850bd473fa8cc938190d4d58c1949a1346a984",
     "src/conformance/audit-curated-naming.ts": "8357668651807530fb4cfcd89121113e411d06b91813a9fb77ba9327d26f52aa",
@@ -80,6 +80,6 @@
     "test/conformance/plan-module-conformance.test.ts": "d63c1286f8345514aff5cdd38205a53dffdf315c3419e7e4a52c8f0220ff2146",
     "test/conformance/plan-research-project-conformance.test.ts": "aaccac34402ad19e61e6be3df3272edbb835e85d46986ffb9f6dc6c725ee37a3",
     "test/fixtures/universal-structure.ts": "5dc5211236ff959e135acec1646eda3d72307c227084f35fa10b360b858fa50d",
-    "test/mounted/inspect-mounted-module.test.ts": "6cc3ec99913f6086eed5b4cce5e6d4601b1e54b501a5f9cf28135f50cd491ac4"
+    "test/mounted/inspect-mounted-module.test.ts": "4edfb45c10257929ddc4a1cc5b83645c3fb018b442d550aa8ff6b66fc01e0a32"
   }
 }

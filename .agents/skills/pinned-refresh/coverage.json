@@ -7,7 +7,7 @@
     "src/commands/pinned-refresh-command.ts": "1683e30e170c3d1861a69638a0b3480c4692fe26",
     "src/contract/pinned-documents.ts": "d3971b31cc8be083f16a941020e4cccd0443be94",
     "src/contract/research-project-structure.ts": "cb8631bb20dfc69111e6534fe23a3b38592630ca",
-    "src/mounted/ensure-materialized.ts": "f5e04639b3f45c9cdb3f4f7626e4376020feabda",
+    "src/mounted/ensure-materialized.ts": "a0d00c37768b69398157f34b4f7bf4dcd56e23b4",
     "src/mounted/replace-mounted-file.ts": "a9e5f085037b0749e4e8359a42fde3d12f4fc2c7",
     "src/pinned/backup-pinned-copy.ts": "29014c4e0b6651ee88602f00c99fe0283c4dcb2f",
     "src/pinned/execute-pinned-document-refresh.ts": "dbc5cdcafe236c90ddd506fa03dd3e636a1669a9",

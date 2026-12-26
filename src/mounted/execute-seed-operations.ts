@@ -2,13 +2,12 @@ import { lstat, mkdir, realpath } from "node:fs/promises";
 
 import type { SeedOperation } from "../seed/index.js";
 import { ensureMaterialized } from "./ensure-materialized.js";
+import { inspectSeedOperation, optionalLstat } from "./seed-file.js";
 import {
   appendSeedJournalEvent,
   type SeedJournal,
   type SeedRootClaim,
 } from "./seed-operation-journal.js";
-import { inspectSeedOperation, optionalLstat } from "./seed-file.js";
-import { publicSeedOperation } from "./seed-target-state.js";
 import {
   claimSeedStage,
   createOwnedSeedOperation,
@@ -16,6 +15,7 @@ import {
   proveSeedParent,
   seedStage,
 } from "./seed-ownership.js";
+import { publicSeedOperation } from "./seed-target-state.js";
 import type { SeedExecutionOptions } from "./types.js";
 
 export interface SeedExecutionFailure {
@@ -68,6 +68,7 @@ export async function publishSeedPlan(
   options: SeedExecutionOptions,
 ): Promise<SeedExecutionFailure | undefined> {
   let targetMetadata = await optionalLstat(targetRoot);
+  const existingTarget = targetMetadata !== undefined;
   let identity: Pick<SeedRootClaim, "device" | "inode">;
   if (journal.started.preconditions.targetState === "absent") {
     const claim = seedRootClaim(journal);
@@ -76,11 +77,15 @@ export async function publishSeedPlan(
       await options.checkpoint?.({ checkpoint: "during-publication" });
       try {
         await proveSeedParent(journal);
+        await ensureMaterialized(seedStage(journal).root);
       } catch (error) {
         return {
           outcome: "blocked",
           phase: "publication",
-          evidence: errorMessage(error, "Publication parent claim changed."),
+          evidence: errorMessage(
+            error,
+            "Publication parent or stage could not be verified.",
+          ),
         };
       }
       try {
@@ -129,6 +134,22 @@ export async function publishSeedPlan(
     );
     if (claim === undefined) return publicationBlocked(targetLabel);
     identity = claim.identity;
+  }
+  if (existingTarget) {
+    if (!(await rootMatches(targetRoot, identity)))
+      return publicationBlocked(targetLabel);
+    try {
+      await ensureMaterialized([seedStage(journal).root, targetRoot]);
+    } catch (error) {
+      return {
+        outcome: "blocked",
+        phase: "publication",
+        evidence: errorMessage(
+          error,
+          "Publication trees could not be verified.",
+        ),
+      };
+    }
   }
   return await applyOperations({
     root: targetRoot,

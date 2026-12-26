@@ -1,13 +1,14 @@
 import type { SeedMode, SeedPlan, SeedReport } from "../seed/index.js";
+import { unresolvedSeedPlaceholders } from "../seed/seed-placeholders.js";
 import { resolveConfiguredRoots } from "./resolve-configured-roots.js";
 import {
-  type ModuleSeedTargetIdentity,
-  type SeedTargetIdentity,
-} from "./seed-operation-journal.js";
-import {
-  seedMountedTarget,
   type MountedSeedAdapter,
+  seedMountedTarget,
 } from "./seed-mounted-target.js";
+import type {
+  ModuleSeedTargetIdentity,
+  SeedTargetIdentity,
+} from "./seed-operation-journal.js";
 import {
   auditProjectedSeedTarget,
   auditSeedRoot,
@@ -33,6 +34,7 @@ export async function seedMountedModule(
     plan,
     contractVersion: seedContractVersion(plan),
     stagingPrefix: `.academic-os-stage-${plan.module}-`,
+    planningBlockers: unresolvedSeedPlaceholders(plan.operations),
     inspectTarget: async () => await inspectSeedTarget(target, plan),
     auditProjectedTarget: async () =>
       await auditProjectedSeedTarget(target, plan),

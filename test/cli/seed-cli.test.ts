@@ -31,8 +31,8 @@ import {
 import { testModuleContract } from "../fixtures/module-contract.js";
 import {
   contextualModuleDefinition,
-  flatModuleDefinition,
   editModuleDefinition,
+  flatModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
@@ -273,16 +273,20 @@ describe("academic-os seed", () => {
 
     assert.equal(result.exitCode, 0);
     assert.equal(JSON.parse(result.stdout).outcome, "completed");
+    const publishedDocs: [string, "directory" | "file" | "other"][] = [];
     for (const [relativePath, kind] of [
       ...universalPaths,
       ...learningWorkspacePaths,
     ]) {
       const metadata = await lstat(join(fixture.moduleRoot, relativePath));
-      assert.equal(
-        kind === "directory" ? metadata.isDirectory() : metadata.isFile(),
-        true,
-        relativePath,
-      );
+      const observedKind = metadata.isDirectory()
+        ? "directory"
+        : metadata.isFile()
+          ? "file"
+          : "other";
+      assert.equal(observedKind, kind, relativePath);
+      if (relativePath === "docs" || relativePath.startsWith("docs/"))
+        publishedDocs.push([relativePath, observedKind]);
     }
     assert.deepEqual(await readdir(fixture.semesterRoot), ["MH2100"]);
     for (const path of ["CLAUDE.md", "CONTEXT.md", "docs/adr"]) {
@@ -301,19 +305,14 @@ describe("academic-os seed", () => {
     assert.equal(audit.exitCode, 0);
     assert.equal(JSON.parse(audit.stdout).outcome, "conformant");
     recordBehaviorEvidence("MF-DOCS-001", () => {
-      assert.deepEqual(
-        universalPaths
-          .map(([path]) => path)
-          .filter((path) => path.startsWith("docs")),
-        [
-          "docs",
-          "docs/00 Structure and Naming.md",
-          "docs/10 Curation Procedure.md",
-          "docs/20 Teaching Procedure.md",
-          "docs/30 Textbook Procedure.md",
-          "docs/40 Cheatsheet Procedure.md",
-        ],
-      );
+      assert.deepEqual(publishedDocs, [
+        ["docs", "directory"],
+        ["docs/00 Structure and Naming.md", "file"],
+        ["docs/10 Curation Procedure.md", "file"],
+        ["docs/20 Teaching Procedure.md", "file"],
+        ["docs/30 Textbook Procedure.md", "file"],
+        ["docs/40 Cheatsheet Procedure.md", "file"],
+      ]);
     });
     const agents = await readFile(
       join(fixture.moduleRoot, "AGENTS.md"),
@@ -673,43 +672,56 @@ describe("academic-os seed", () => {
     assert.deepEqual(JSON.parse(rerun.stdout).operations, []);
   });
 
-  it("blocks unclear or unsupported context evidence without creating optional structure [MF-SEED-003]", async () => {
+  it("blocks an unknown assessment or unevidenced grouped tutorials without creating optional structure [MF-SEED-003]", async () => {
     const fixture = await seedFixture();
-    await writeFile(
-      fixture.definitionPath,
-      editModuleDefinition((value) => ({
-        ...value,
-        structure: {
-          ...value.structure,
-          tutorials: { layout: "grouped", groups: ["CC0001"] },
-          assessments: {
-            ...value.structure.assessments,
-            quizzes: { enabled: "unknown" },
+    const cases = [
+      {
+        definition: editModuleDefinition((value) => ({
+          ...value,
+          structure: {
+            ...value.structure,
+            assessments: {
+              ...value.structure.assessments,
+              quizzes: { enabled: "unknown" },
+            },
           },
-        },
-      })),
-    );
-
-    const result = await runCli(
-      "seed",
-      "--config",
-      fixture.configPath,
-      "--profile",
-      fixture.profilePath,
-      "--definition",
-      fixture.definitionPath,
-      "--json",
-    );
-
-    assert.equal(result.exitCode, 1);
-    assert.match(
-      result.stdout,
-      /requires a human decision|requires-decision|enabled|evidence/u,
-    );
-    assert.deepEqual(await readdir(fixture.semesterRoot), []);
-    recordBehaviorEvidence("MF-SEED-003", () => {
-      assert.equal(result.exitCode, 1);
-    });
+        })),
+        reason: /structure\.assessments\.quizzes\.enabled is unknown\./u,
+      },
+      {
+        definition: editModuleDefinition((value) => ({
+          ...value,
+          structure: {
+            ...value.structure,
+            tutorials: { layout: "grouped", groups: ["CC0001"] },
+          },
+        })),
+        reason:
+          /structure\.tutorials requires a non-empty evidence reference list\./u,
+      },
+    ];
+    for (const { definition, reason } of cases) {
+      await writeFile(fixture.definitionPath, definition);
+      const result = await runCli(
+        "seed",
+        "--config",
+        fixture.configPath,
+        "--profile",
+        fixture.profilePath,
+        "--definition",
+        fixture.definitionPath,
+        "--apply",
+        "--json",
+      );
+      const report = JSON.parse(result.stdout);
+      const entries = await readdir(fixture.semesterRoot);
+      recordBehaviorEvidence("MF-SEED-003", () => {
+        assert.equal(result.exitCode, 1);
+        assert.equal(report.outcome, "blocked");
+        assert.match(report.evidence.join("\n"), reason);
+        assert.deepEqual(entries, []);
+      });
+    }
   });
 
   it("reports configuration failures as operational failures", async () => {

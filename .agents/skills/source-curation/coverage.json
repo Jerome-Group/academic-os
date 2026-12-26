@@ -32,7 +32,7 @@
     "src/imports/records.ts": "0f8a0b96d65a6ca168c9270a7b3270a5da06fb36484427191f0ef38352ed8a16",
     "src/imports/targets.ts": "67e1c9e1bbc4a764c21a280db9d96cf764eebd68baa8956013aef8978b870fba",
     "src/mounted/read-safe-file.ts": "51f674b153f13167dc2d426b11d1ea37b6794f1e1798a50611c39e41aede4914",
-    "src/mounted/seed-file.ts": "891916be2d7b6fce21dc317b4f5c7e4d8a836aad29d6e465295efebbeb564d1b",
+    "src/mounted/seed-file.ts": "d04e28ed7fd1df4dd3a5cb86f0a3ce5b8149bbfbb73cb8bf01bd8b77d95c7339",
     "src/native-rename-source.ts": "64dc4712be7d9cc4c685e176f5b66bcff4cffd215a0c606b25428fe7158e7177",
     "src/native-rename.ts": "b0c465047c189e8836518200cad8132d17a22db6bb1d92aa9ce53b173d70ad5b",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",

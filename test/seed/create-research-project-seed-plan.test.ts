@@ -55,7 +55,7 @@ const contract: ResearchProjectContract = {
 };
 
 describe("createResearchProjectSeedPlan", () => {
-  it("builds a deterministic URECA plan without module or NTULearn structure", () => {
+  it("builds a URECA plan without module or NTULearn structure", () => {
     const plan = createResearchProjectSeedPlan({
       target,
       definition,
@@ -187,6 +187,13 @@ describe("createResearchProjectSeedPlan", () => {
       },
       {
         destinations: [
+          "10 Source Materials/20 Core Sources/topic/note.md",
+          "10 Source Materials/20 Core Sources/topic",
+        ],
+        message: /type conflict/u,
+      },
+      {
+        destinations: [
           "10 Source Materials/20 Core Sources/Topic/a.md",
           "10 Source Materials/20 Core Sources/topic/b.md",
         ],
@@ -213,6 +220,34 @@ describe("createResearchProjectSeedPlan", () => {
         testCase.message,
       );
     }
+  });
+
+  it("preserves literal placeholders only in additive files", () => {
+    const destination = "10 Source Materials/20 Core Sources/template.md";
+    const contents = "Example {{VALUE}} followed by <TODO: bibliography>.\n";
+    const initialIntake = {
+      policyVersion: 1 as const,
+      files: [{ destination, encoding: "utf8" as const, contents }],
+    };
+    const input = { target, definition, profile, contract, initialIntake };
+    const plan = createResearchProjectSeedPlan(input);
+    assert.deepEqual(plan.blockers, []);
+    assert.deepEqual(
+      plan.operations.find(({ path }) => path === destination),
+      {
+        kind: "file",
+        path: destination,
+        contents,
+      },
+    );
+    const broken = createResearchProjectSeedPlan({
+      ...input,
+      contract: {
+        ...contract,
+        seedFiles: { ...contract.seedFiles, "AGENTS.md": contents },
+      },
+    });
+    assert.deepEqual(broken.blockers, ["Unresolved placeholder in AGENTS.md."]);
   });
 
   it("keeps Profile and Definition under their dedicated flags", () => {

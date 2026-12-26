@@ -28,7 +28,8 @@ is claimed exclusively. The journal records the root device/inode before additiv
 preserving a target that appeared after approval rather than replacing it through directory rename.
 Partial publication is visible; resume requires the same recorded root. Additions to an existing
 folder are journalled and idempotent; interruption is reported and resumed rather than hidden.
-Seed never renames, removes or overwrites existing content.
+If a failure was saved before its outcome, explicit resume rechecks the target and records the
+interrupted outcome before continuing. Seed never renames, removes or overwrites existing content.
 
 An approved initial intake may join that same plan through a private manifest:
 
@@ -77,7 +78,7 @@ refuse the plan.
 
 Binary bytes use canonical base64 only inside the private plan and journal. Preview and run reports
 expose each operation's kind and destination, never file contents. A repeated plan compares and
-writes exact bytes.
+writes exact bytes. Literal template syntax in additive UTF-8 files is preserved.
 
 ## Identity and universal structure
 
@@ -85,7 +86,9 @@ writes exact bytes.
 `research.root` and uses the configured project's `folder` exactly. The configuration map key is
 its stable machine identity; the folder is its human-facing identity. Resolve the target only
 beneath the exact configured root and reject root escapes, symlinks, duplicate targets, case
-variants and unresolved cloud placeholders before inventory or writes.
+variants and unresolved cloud placeholders before inventory or writes. Seed materialization
+checks cover the configured Research directory entry, the selected project tree and its owned
+staging tree.
 
 **RP-UNIVERSAL-001 (deterministic).** Every Research project folder contains the fixed controls,
 source homes, meeting index, Deliverables home, shared templates, optional Research homes and Resource

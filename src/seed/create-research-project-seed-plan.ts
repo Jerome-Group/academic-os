@@ -7,6 +7,7 @@ import {
 import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
 import { readStrictJson } from "../controls/strict-json.js";
 import { OperationalError } from "../operational-error.js";
+import { unresolvedSeedPlaceholders } from "./seed-placeholders.js";
 import type {
   ResearchProjectInitialFile,
   ResearchProjectInitialIntake,
@@ -53,10 +54,10 @@ export function createResearchProjectSeedPlan(input: {
   );
   contents.set(profilePath, input.profile);
   contents.set(definitionPath, input.definition);
-  const missingBodies = structure
-    .filter(([, kind]) => kind === "file")
-    .map(([path]) => path)
-    .filter((path) => !contents.has(path));
+  const fixedFiles = new Set(
+    structure.filter(([, kind]) => kind === "file").map(([path]) => path),
+  );
+  const missingBodies = [...fixedFiles].filter((path) => !contents.has(path));
   const definitionBlockers = validateResearchProjectDefinition(
     input.definition,
     input.target,
@@ -72,6 +73,7 @@ export function createResearchProjectSeedPlan(input: {
     intake: input.initialIntake ?? { policyVersion: 1, files: [] },
     selectedProfile,
   });
+  const fixedOperations = operations.filter(({ path }) => fixedFiles.has(path));
   const metadataPaths = new Set<string>(
     Object.values(researchProjectControlPaths).filter((path) =>
       path.endsWith(".json"),
@@ -107,6 +109,7 @@ export function createResearchProjectSeedPlan(input: {
       : {}),
     blockers: [
       ...definitionBlockers,
+      ...unresolvedSeedPlaceholders(fixedOperations),
       ...(missingBodies.length === 0
         ? []
         : [
@@ -136,7 +139,6 @@ function initialFileOperations(input: {
     ]),
   );
   const canonicalDestinations = new Set<string>();
-  const initialFileDestinations = new Set<string>();
   const openInteriors = researchOpenInteriors(
     input.structure,
     input.selectedProfile,
@@ -171,7 +173,6 @@ function initialFileOperations(input: {
         );
       }
       operations.set(destination, textOperation(destination, initialFile));
-      initialFileDestinations.add(destination);
       continue;
     }
     if (destination.startsWith("00 Project Admin/")) {
@@ -198,21 +199,9 @@ function initialFileOperations(input: {
         `Initial intake destination is not inside an existing open content interior: ${destination}.`,
       );
     }
-    assertNoFileAncestor(destination, operations, initialFileDestinations);
+    assertNoFileAncestor(destination, operations);
     operations.set(destination, fileOperation(destination, initialFile));
-    initialFileDestinations.add(destination);
     deriveAncestorDirectories(destination, openInterior, operations);
-  }
-  for (const destination of initialFileDestinations) {
-    const child = [...initialFileDestinations].find(
-      (candidate) =>
-        candidate !== destination && candidate.startsWith(`${destination}/`),
-    );
-    if (child !== undefined) {
-      throw invalidInitialFile(
-        `Initial intake has a file/directory type conflict between ${destination} and ${child}.`,
-      );
-    }
   }
   assertNoCaseVariantOperations(operations.values());
   return [...operations.values()].sort((left, right) =>
@@ -286,15 +275,11 @@ function requireCanonicalDestination(destination: string): string {
 function assertNoFileAncestor(
   destination: string,
   operations: ReadonlyMap<string, SeedOperation>,
-  initialFileDestinations: ReadonlySet<string>,
 ): void {
   const segments = destination.split("/");
   for (let index = 1; index < segments.length; index += 1) {
     const ancestor = segments.slice(0, index).join("/");
-    if (
-      operations.get(ancestor)?.kind === "file" ||
-      initialFileDestinations.has(ancestor)
-    ) {
+    if (operations.get(ancestor)?.kind === "file") {
       throw invalidInitialFile(
         `Initial intake has a file/directory type conflict at ${ancestor}.`,
       );
@@ -311,13 +296,7 @@ function deriveAncestorDirectories(
   const rootDepth = openInterior.split("/").length;
   for (let depth = rootDepth + 1; depth < segments.length; depth += 1) {
     const path = segments.slice(0, depth).join("/");
-    const existing = operations.get(path);
-    if (existing?.kind === "file") {
-      throw invalidInitialFile(
-        `Initial intake has a file/directory type conflict at ${path}.`,
-      );
-    }
-    if (existing === undefined)
+    if (!operations.has(path))
       operations.set(path, { kind: "directory", path });
   }
 }

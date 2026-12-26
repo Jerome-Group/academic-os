@@ -81,11 +81,14 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
     await rm(path, { recursive: true });
     await writeFile(path, JSON.stringify(definition));
     await readResearchProjectAuthority(root);
-    for (const source of [
-      '{"tasks":[],"tasks":[]}',
-      "tasks: []",
-      '{"tasks":[],"unsafe":9007199254740993}',
-    ]) {
+    for (const [source, diagnostic] of [
+      ['{"tasks":[],"tasks":[]}', /Duplicate object key "tasks"/u],
+      ["tasks: []", /Expected a JSON value/u],
+      [
+        '{"tasks":[],"unsafe":9007199254740993}',
+        /Numbers must be safe integer literals/u,
+      ],
+    ] as const) {
       await writeFile(
         join(root, researchProjectControlPaths.taskRegister),
         source,
@@ -95,6 +98,7 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
           root,
           researchProjectControlPaths.taskRegister,
         ),
+        diagnostic,
       );
     }
     await rm(join(root, "00 Project Admin"), { recursive: true });

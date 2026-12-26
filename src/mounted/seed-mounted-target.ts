@@ -1,44 +1,43 @@
 import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-
+import { withJournalMutationOwner } from "../journal-mutation-owner.js";
+import { OperationalError } from "../operational-error.js";
 import type { SeedMode, SeedOperation, SeedOutcome } from "../seed/index.js";
+import { ensureMaterialized } from "./ensure-materialized.js";
 import {
-  publishSeedPlan,
   claimedSeedRootMatches,
-  seedRootClaim,
-  seedCheckpoint,
+  publishSeedPlan,
   type SeedExecutionFailure,
+  seedCheckpoint,
+  seedRootClaim,
   stageSeedPlan,
 } from "./execute-seed-operations.js";
-import { ensureMaterialized } from "./ensure-materialized.js";
-import { OperationalError } from "../operational-error.js";
-import { withJournalMutationOwner } from "../journal-mutation-owner.js";
+import { optionalLstat } from "./seed-file.js";
 import {
   appendSeedJournalEvent,
   readSeedJournal,
+  type SeedablePlan,
+  type SeedJournal,
+  type SeedTargetIdentity,
   seedJournalPath,
   seedPlanDigest,
   seedTargetLabel,
   seedTargetParentRoot,
   seedTargetRoot,
   startSeedJournal,
-  type SeedablePlan,
-  type SeedJournal,
-  type SeedTargetIdentity,
 } from "./seed-operation-journal.js";
-import { optionalLstat } from "./seed-file.js";
-import {
-  inspectSeedOperationState,
-  publicSeedOperation,
-  type OperationState,
-} from "./seed-target-state.js";
 import {
   captureSeedOwnership,
   inspectSeedOwnership,
   removeOwnedSeedStage,
   seedStage,
 } from "./seed-ownership.js";
+import {
+  inspectSeedOperationState,
+  type OperationState,
+  publicSeedOperation,
+} from "./seed-target-state.js";
 import type { SeedExecutionOptions } from "./types.js";
 
 export interface MountedSeedResult {
@@ -88,7 +87,7 @@ async function inspectAndSeedTarget(
   journalPath: string,
 ): Promise<MountedSeedResult> {
   try {
-    await ensureMaterialized(adapter.parentRoot);
+    await ensureMaterialized(adapter.parentRoot, "entry");
   } catch (error) {
     if (
       error instanceof OperationalError &&
@@ -104,7 +103,6 @@ async function inspectAndSeedTarget(
   const planningBlockers = [
     ...adapter.plan.blockers,
     ...(adapter.planningBlockers ?? []),
-    ...unresolvedPlaceholders(adapter.plan.operations),
   ];
   if (planningBlockers.length > 0) {
     return blockedResult(
@@ -193,16 +191,25 @@ async function inspectAndSeedTarget(
       evidence: ["Preview only; no filesystem changes were made."],
     };
   }
+  const previous = journal?.events.at(-1);
   if (journal !== undefined && options.resume !== true) {
-    const priorOutcome = journal.events.at(-1);
     return progressResult("safely-resumable", current, [
-      ...(priorOutcome?.type === "outcome"
+      ...(previous?.type === "failure"
+        ? [`The interrupted failure was rechecked: ${previous.evidence}`]
+        : []),
+      ...(previous?.type === "outcome"
         ? [
-            `The prior ${priorOutcome.outcome} outcome was rechecked: ${lastFailure(journal)}`,
+            `The prior ${previous.outcome} outcome was rechecked: ${lastFailure(journal)}`,
           ]
         : []),
       "Target preconditions and the approved plan match; pass resume explicitly to continue additively.",
     ]);
+  }
+  if (journal !== undefined && previous?.type === "failure") {
+    await appendSeedJournalEvent(journal, {
+      type: "outcome",
+      outcome: previous.recordedOutcome ?? "interrupted",
+    });
   }
   if (
     journal !== undefined &&
@@ -329,6 +336,7 @@ async function finalizeFailure(
     type: "failure",
     phase: failure.phase,
     evidence: failure.evidence,
+    recordedOutcome: failure.outcome,
   });
   await appendSeedJournalEvent(journal, {
     type: "outcome",
@@ -475,16 +483,5 @@ function lastFailure(journal: SeedJournal): string {
   return (
     journal.events.findLast((event) => event.type === "failure")?.evidence ??
     "The prior seed outcome has no unambiguous failure evidence."
-  );
-}
-
-function unresolvedPlaceholders(operations: SeedOperation[]): string[] {
-  return operations.flatMap(({ path, contents }) =>
-    contents !== undefined &&
-    /\{\{[^}\\]+\}\}|<[^>\n]*(?:TODO|PLACEHOLDER|official URL)[^>\n]*>/iu.test(
-      contents,
-    )
-      ? [`Unresolved placeholder in ${path}.`]
-      : [],
   );
 }

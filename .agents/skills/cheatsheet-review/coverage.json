@@ -32,7 +32,7 @@
     "test/cheatsheet/layout-evidence.test.ts": "79400f6b87595fcb3c0ce0cc96da5683e6fead28",
     "test/cheatsheet/manifest-coverage-fit.test.ts": "7a311720c44a94a2af3f9d62df514d0247760848",
     "test/cheatsheet/manifest-json.test.ts": "4d79657de16de5e8eeca3e1af7af3ab0ebec10cc",
-    "test/cheatsheet/measurement-evidence.test.ts": "43fd16f76002deeeea8e1b78c0efb9bcdf97befc",
+    "test/cheatsheet/measurement-evidence.test.ts": "b85496b8c7f713ed10e8baa4f3c9e9a71b3d274d",
     "test/cheatsheet/portable-release.test.ts": "d685cb5d746fd2c49c5d845500346646cf7bf1da",
     "test/cheatsheet/prepare.test.ts": "bee8cd666db52c30d55133fedfa9fe86500aeac8",
     "test/cheatsheet/semantic-emphasis.test.ts": "8d37fc21e0bccbf9afebf2b6b72df911a0236adb",

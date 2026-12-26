@@ -167,7 +167,11 @@
       "protected_runtime": {
         "test/cheatsheet/manifest-coverage-fit.test.ts": [
           "accepts only the current PDF review across two distinct release revisions",
-          "requires both sides and usable geometry in every column of a new dense two-sided sheet"
+          "keeps the legacy tail limit on dense double-sided sheets",
+          "matches locked dense fill at both edges, including a single-sided sheet"
+        ],
+        "test/cheatsheet/measurement-evidence.test.ts": [
+          "fit refuses a 4 mm gap at either edge of a checked dense envelope"
         ],
         "test/cheatsheet/manifest-json.test.ts": [
           "reads one exact JSON manifest and rejects ambiguous releases without rewriting evidence",

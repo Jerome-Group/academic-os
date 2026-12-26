@@ -496,7 +496,7 @@ test("doctor names missing executables under an explicit toolchain path", async 
   );
 });
 
-test("schema names evidence retention and the actual YAML review digest key", () => {
+test("schema names evidence retention and the JSON review digest key", () => {
   const result = spawnSync(
     process.execPath,
     ["dist/src/cheatsheet/cli.js", "schema"],

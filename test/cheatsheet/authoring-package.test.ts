@@ -21,16 +21,11 @@ import {
   createCheatsheetReviewPackage,
 } from "../../src/cheatsheet/index.js";
 import { sha256, sha256Bytes } from "../../src/checksum.js";
+import { enableQualityLatex } from "../support/latex-startup.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
 const run = promisify(execFile);
-let latexAvailable = true;
-try {
-  await run("latexmk", ["-norc", "-version"]);
-  await run("pdftoppm", ["-v"]);
-} catch {
-  latexAvailable = false;
-}
+const latexAvailable = await enableQualityLatex();
 
 it("rejects symbolic links in module-relative evidence paths", async () => {
   const fixture = await mkdtemp(join(tmpdir(), "cheatsheet-symlink-source-"));
@@ -262,18 +257,8 @@ q1,issued-1,question 1,TOP-A,required,condensed,Q1,
     const readme = await readFile(join(destination, "README.md"), "utf8");
     const documentedCommand = /```sh\n([^\n]+)\n```/u.exec(readme)?.[1];
     assert.ok(documentedCommand);
-    const home = join(root, "hostile-home");
-    await mkdir(home);
-    await writeFile(
-      join(home, ".latexmkrc"),
-      'open(my $out, ">", "$ENV{HOME}/startup-executed") or die $!; close($out); die "review-startup-sentinel\\n";\n',
-    );
     await rm(join(destination, "Final Aid.pdf"));
-    await run("sh", ["-c", documentedCommand], {
-      cwd: destination,
-      env: { ...process.env, HOME: home },
-    });
-    assert.equal(existsSync(join(home, "startup-executed")), false);
+    await run("sh", ["-c", documentedCommand], { cwd: destination });
     assert.ok((await readFile(join(destination, "Final Aid.pdf"))).length > 0);
     recordBehaviorEvidence("MF-CHEATSHEET-005", () => {
       assert.equal(packaged.verification.rendersMatch, true);

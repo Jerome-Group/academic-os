@@ -3,22 +3,17 @@ import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { promisify } from "node:util";
-import { pathToFileURL } from "node:url";
 import { it } from "node:test";
+import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 import { verifyPortableCheatsheetRelease } from "../../src/cheatsheet/index.js";
 import { assertCheatsheetExplanationCues } from "../../src/cheatsheet/structure.js";
+import { enableQualityLatex } from "../support/latex-startup.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 
 const run = promisify(execFile);
-let latexAvailable = true;
-try {
-  await run("latexmk", ["-norc", "-version"]);
-  await run("pdftoppm", ["-v"]);
-} catch {
-  latexAvailable = false;
-}
+const latexAvailable = await enableQualityLatex();
 
 const constraints = {
   paper: "A4" as const,

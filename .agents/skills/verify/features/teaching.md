@@ -9,7 +9,8 @@ The Owner invokes the `learn` and `cheatsheet` routers.
 Check [folder conformance](../../folder-conformance/SKILL.md) for structural or rule changes.
 
 Follow the parent skill's launch and doctor steps. Confirm `latexmk` and `pdftoppm`
-resolve on `PATH`. The synthetic journey invokes both directly.
+resolve on `PATH`. The teaching workflow runs the synthetic journey once in the compiled suite.
+Its private log points to the journey receipt and retained workspace.
 
 ```sh
 npm run cheatsheet-runtime:check > "$aos_proof/teaching-runtime-check.txt" 2>&1

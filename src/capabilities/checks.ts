@@ -41,7 +41,7 @@ function fullStageTimeoutMs(action: string): number {
 
 export const FULL_CHECK_PROFILE_TIMEOUT_MS = checkProfiles.full.reduce(
   (total, script) => total + fullStageTimeoutMs(script),
-  fullStageTimeoutMs(syntheticCheatsheetAction),
+  0,
 );
 
 export interface ProcessEvidence {
@@ -80,6 +80,7 @@ export async function observeProcess(input: {
   executable: string;
   arguments: string[];
   cwd?: string;
+  env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
   diagnosticBytes?: number;
 }): Promise<ProcessEvidence> {
@@ -89,7 +90,7 @@ export async function observeProcess(input: {
       ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
       stdio: ["ignore", "pipe", "pipe"],
       detached: process.platform !== "win32",
-      env: { ...process.env, NODE_OPTIONS: "" },
+      env: { ...process.env, ...input.env, NODE_OPTIONS: "" },
     });
     const hash = createHash("sha256");
     let outputBytes = 0;
@@ -185,10 +186,13 @@ export async function runChecks(
             : ["run", script],
         cwd: root,
         timeoutMs: stageTimeoutMs(script),
+        ...((profile === "full" && script === "test") || profile === "coverage"
+          ? { env: { ACADEMIC_OS_REQUIRE_TEST_TEX: "1" } }
+          : {}),
         ...diagnosticsOptions,
       }),
     );
-  if (profile === "templates" || profile === "full")
+  if (profile === "templates")
     results.push(
       await observeProcess({
         action: syntheticCheatsheetAction,
@@ -265,10 +269,13 @@ export async function runWorkflowChecks(
   const options = retainPrivateLog
     ? { diagnosticBytes: PRIVATE_LOG_BYTES }
     : {};
-  const results = [
+  return [
     await observeProcess({
       ...options,
       action: `synthetic workflow ${workflow}`,
+      ...(workflow === "teaching"
+        ? { env: { ACADEMIC_OS_REQUIRE_TEST_TEX: "1" } }
+        : {}),
       executable: process.execPath,
       arguments: [
         "--test",
@@ -280,15 +287,4 @@ export async function runWorkflowChecks(
       cwd: root,
     }),
   ];
-  if (workflow === "teaching")
-    results.push(
-      await observeProcess({
-        ...options,
-        action: syntheticCheatsheetAction,
-        executable: process.execPath,
-        arguments: ["scripts/synthetic-cheatsheet-journey.mjs"],
-        cwd: root,
-      }),
-    );
-  return results;
 }

@@ -1,7 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { runPassingTests } from "./check-contract-tests.mjs";
-import { checkFormalBindings } from "./check-formal-bindings.mjs";
 import { researchContractRuleEnforcement } from "../dist/src/conformance/research-rule-enforcement.js";
 import { contractRuleEnforcement } from "../dist/src/conformance/rule-enforcement.js";
 import {
@@ -9,6 +7,8 @@ import {
   readResearchRuleEvidence,
   readRuleEvidence,
 } from "../dist/test/support/rule-evidence.js";
+import { runPassingTests } from "./check-contract-tests.mjs";
+import { checkFormalBindings } from "./check-formal-bindings.mjs";
 
 const { formalSkills, bindings } = await checkFormalBindings();
 console.log(
@@ -39,6 +39,11 @@ console.log(
   `Running ${selectedTests.length} compiled test files for rule coverage.`,
 );
 const testOutput = await runPassingTests(selectedTests);
+const teachingEvidence =
+  /^(?:# )?(Synthetic cheatsheet journey evidence: .+)$/mu.exec(
+    testOutput,
+  )?.[1];
+if (teachingEvidence !== undefined) console.log(teachingEvidence);
 assertCompleteRuleEvidence(readRuleEvidence(testOutput), normativeRules);
 assertSameRules(
   "research enforcement registry",

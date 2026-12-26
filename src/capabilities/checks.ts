@@ -186,8 +186,12 @@ export async function runChecks(
             : ["run", script],
         cwd: root,
         timeoutMs: stageTimeoutMs(script),
-        ...((profile === "full" && script === "test") || profile === "coverage"
-          ? { env: { ACADEMIC_OS_REQUIRE_TEST_TEX: "1" } }
+        ...(script === "test" || script === "rule-coverage:check"
+          ? {
+              env: {
+                ACADEMIC_OS_REQUIRE_TEST_TEX: profile === "tests" ? "" : "1",
+              },
+            }
           : {}),
         ...diagnosticsOptions,
       }),
@@ -273,9 +277,10 @@ export async function runWorkflowChecks(
     await observeProcess({
       ...options,
       action: `synthetic workflow ${workflow}`,
-      ...(workflow === "teaching"
-        ? { env: { ACADEMIC_OS_REQUIRE_TEST_TEX: "1" } }
-        : {}),
+      env: {
+        ACADEMIC_OS_REQUIRE_TEST_TEX: workflow === "teaching" ? "1" : "",
+        ACADEMIC_OS_TEST_RECORDER_ONLY: "",
+      },
       executable: process.execPath,
       arguments: [
         "--test",

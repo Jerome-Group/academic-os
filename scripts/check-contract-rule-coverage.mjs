@@ -30,7 +30,8 @@ assertSameRules(
   normativeRules,
 );
 const compiledTests = await testFiles("dist/test");
-const selectedTests = process.argv.includes("--all-tests")
+const allTests = process.argv.includes("--all-tests");
+const selectedTests = allTests
   ? compiledTests
   : await ruleEvidenceTests(compiledTests);
 if (selectedTests.length === 0)
@@ -38,11 +39,12 @@ if (selectedTests.length === 0)
 console.log(
   `Running ${selectedTests.length} compiled test files for rule coverage.`,
 );
-const testOutput = await runPassingTests(selectedTests);
-const teachingEvidence =
-  /^(?:# )?(Synthetic cheatsheet journey evidence: .+)$/mu.exec(
-    testOutput,
-  )?.[1];
+const testOutput = await runPassingTests(selectedTests, {
+  recorderOnly: !allTests,
+});
+const teachingEvidence = /^(Synthetic cheatsheet journey evidence: .+)$/mu.exec(
+  testOutput,
+)?.[1];
 if (teachingEvidence !== undefined) console.log(teachingEvidence);
 assertCompleteRuleEvidence(readRuleEvidence(testOutput), normativeRules);
 assertSameRules(

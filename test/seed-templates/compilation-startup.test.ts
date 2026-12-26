@@ -162,9 +162,9 @@ it("runs the synthetic cheatsheet journey without executing host startup files",
     }
     const receiptPath = join(root, "journey.json");
     await writeFile(receiptPath, stdout, { flag: "wx", mode: 0o600 });
-    console.log(`Synthetic cheatsheet journey evidence: ${receiptPath}`);
+    t.diagnostic(`Synthetic cheatsheet journey evidence: ${receiptPath}`);
   } catch (error) {
-    console.error(`Synthetic cheatsheet journey evidence: ${log}`);
+    t.diagnostic(`Synthetic cheatsheet journey failed: ${log}`);
     throw error;
   }
   await fixture.cleanup();

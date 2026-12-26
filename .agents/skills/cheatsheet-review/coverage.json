@@ -32,7 +32,7 @@
     "test/cheatsheet/portable-release.test.ts": "bfbc98100ae0f70c3a85f62dc59671709aba9d81",
     "test/cheatsheet/prepare.test.ts": "7f2d0c387e389fa9a88e0558a2eccae24d158b37",
     "test/seed-templates/cheatsheet-procedure.test.ts": "fa258e89b3b9a0b78f3d592375558c321ce9cd85",
-    "test/seed-templates/compilation-startup.test.ts": "29adcfd83b33b4e60a86f9c9510c7b3667388125",
+    "test/seed-templates/compilation-startup.test.ts": "44be3cdffc9e70c9f7616a57225f4c5cfd971d09",
     "test/support/latex-startup.ts": "8929807a047626c192214efec2bb41cd08d81b7b"
   }
 }

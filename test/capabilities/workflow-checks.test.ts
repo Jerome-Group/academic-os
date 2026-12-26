@@ -175,6 +175,91 @@ it("reports a failing selected CLI journey and a clean retry through the public 
   }
 });
 
+it("rejects absent or replaced teaching checks through the public command", async () => {
+  const fixture = await mkdtemp(join(tmpdir(), "academic-teaching-proof-"));
+  const installation = join(fixture, "installation");
+  try {
+    await cp("dist/src", join(installation, "dist/src"), { recursive: true });
+    await mkdir(join(installation, "bin"));
+    await cp("bin/academic-os", join(installation, "bin/academic-os"));
+    await writeFile(join(installation, "package.json"), '{"type":"module"}\n');
+    await symlink(
+      join(process.cwd(), "node_modules"),
+      join(installation, "node_modules"),
+      "junction",
+    );
+
+    const tests = join(installation, "dist/test");
+    for (const area of [
+      "learning-materials",
+      "skills",
+      "cheatsheet",
+      "conformance",
+      "seed-templates",
+      "cli",
+    ])
+      await mkdir(join(tests, area), { recursive: true });
+
+    const unrelated =
+      'import { test } from "node:test"; test("unrelated passing assertion", () => {});\n';
+    await writeFile(join(tests, "cheatsheet/other.test.js"), unrelated);
+    const suites = [
+      "cheatsheet/authoring-package",
+      "cheatsheet/portable-release",
+      "seed-templates/compilation-startup",
+    ];
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ACADEMIC_OS_TOOL_PATH: fixture,
+    };
+    delete env.NODE_TEST_CONTEXT;
+    for (const [variant, source] of [
+      ["absent", undefined],
+      ["empty", "// Empty compiled suite.\n"],
+      ["unrelated", unrelated],
+    ] as const) {
+      if (source !== undefined)
+        for (const suite of suites)
+          await writeFile(join(tests, `${suite}.test.js`), source);
+
+      const log = join(fixture, `${variant}.json`);
+      const result = spawnSync(
+        process.execPath,
+        [
+          "bin/academic-os",
+          "capabilities",
+          "verify",
+          "--workflow",
+          "teaching",
+          "--json",
+          "--log",
+          log,
+        ],
+        { cwd: installation, env, encoding: "utf8", timeout: 10_000 },
+      );
+      assert.equal(
+        result.status,
+        1,
+        `${variant}\n${result.stdout}${result.stderr}`,
+      );
+      assert.equal(JSON.parse(result.stdout).outcome, "failed");
+      const diagnostic = JSON.parse(await readFile(log, "utf8")).checks[0]
+        .privateDiagnostics;
+      assert.match(diagnostic.stdout, /unrelated passing assertion/u);
+      assert.match(
+        diagnostic.stderr,
+        /Missing passing TeX assertion:.*validates coupled evidence/u,
+      );
+      assert.match(
+        diagnostic.stderr,
+        /Missing passing TeX assertion:.*runs the synthetic cheatsheet journey/u,
+      );
+    }
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
 it("keeps the full compiled rule check out of standalone Coverage", async () => {
   const index = spawnSync(
     process.execPath,

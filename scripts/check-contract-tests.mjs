@@ -1,7 +1,10 @@
 import { spawnSync } from "node:child_process";
 
-export async function runPassingTests(files) {
-  const env = { ...process.env };
+export async function runPassingTests(files, { recorderOnly = false } = {}) {
+  const env = {
+    ...process.env,
+    ACADEMIC_OS_TEST_RECORDER_ONLY: recorderOnly ? "1" : "",
+  };
   delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(
     process.execPath,

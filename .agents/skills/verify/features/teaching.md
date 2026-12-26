@@ -10,7 +10,7 @@ Check [folder conformance](../../folder-conformance/SKILL.md) for structural or 
 
 Follow the parent skill's launch and doctor steps. Confirm `latexmk` and `pdftoppm`
 resolve on `PATH`. The teaching workflow runs the synthetic journey once in the compiled suite.
-Its private log points to the journey receipt and retained workspace.
+The command requires named TeX assertions and a readable journey receipt. The private log points to the receipt and retained workspace.
 
 ```sh
 npm run cheatsheet-runtime:check > "$aos_proof/teaching-runtime-check.txt" 2>&1

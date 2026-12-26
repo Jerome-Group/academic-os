@@ -1,11 +1,4 @@
 import assert from "node:assert/strict";
-import {
-  refreshTaskTarget,
-  type TaskRefreshReceipt,
-  type TaskRegister,
-  type TaskRegisterTarget,
-} from "../../src/tasks/index.js";
-import { taskRefreshReceipt } from "../../src/tasks/task-refresh-receipt.js";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
@@ -18,16 +11,24 @@ import {
   rm,
   stat,
   symlink,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "node:test";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
+import {
+  refreshTaskTarget,
+  type TaskRefreshReceipt,
+  type TaskRegister,
+  type TaskRegisterTarget,
+} from "../../src/tasks/index.js";
 import type {
   TaskRecoveryCapture,
   TaskRecoveryRetention,
 } from "../../src/tasks/task-recovery-types.js";
+import { taskRefreshReceipt } from "../../src/tasks/task-refresh-receipt.js";
 
 const roots: string[] = [];
 const target = {
@@ -345,6 +346,114 @@ it("validates checksums and rejects unsafe files without pruning or repairing th
   await symlink(outside, path);
   await assert.rejects(test.store.read(snapshot.snapshotId));
   assert.equal(await readFile(outside, "utf8"), original);
+});
+
+it("revalidates warm recovery listings and isolates returned summaries", async () => {
+  const test = await fixture();
+  const snapshot = await test.store.capture({
+    ...capture(),
+    operation: {
+      operationId: "operation-1",
+      planDigest: "synthetic-digest",
+      phase: "before-send",
+      taskId: null,
+    },
+  });
+  const path = join(test.directory, `${snapshot.snapshotId}.json`);
+  const original = await readFile(path, "utf8");
+  const timestamp = new Date(initialTime);
+  await utimes(path, timestamp, timestamp);
+  const first = (await test.store.list(target))[0];
+  assert.ok(first?.operation);
+  const expected = structuredClone(first);
+  first.target.title = "Changed by caller";
+  first.operation.phase = "changed-by-caller";
+
+  const reopened = createFileTaskRecoveryStore(test.input);
+  assert.deepEqual(await reopened.list(target), [expected]);
+  const originalTimes = await stat(path);
+  const altered = original.replace(
+    "Observed description",
+    "Corrupted content!!!",
+  );
+  assert.notEqual(altered, original);
+  assert.equal(Buffer.byteLength(altered), originalTimes.size);
+  await writeFile(path, altered);
+  await utimes(path, originalTimes.atime, originalTimes.mtime);
+  assert.equal(
+    (await stat(path)).mtime.getTime(),
+    originalTimes.mtime.getTime(),
+  );
+  await assert.rejects(reopened.list(target), /checksum/u);
+
+  await writeFile(path, original);
+  await chmod(path, 0o644);
+  await assert.rejects(reopened.list(target), /Unsafe/u);
+  await chmod(path, 0o600);
+  const wrongId = join(test.directory, `${randomUUID()}.json`);
+  await writeFile(wrongId, original, { mode: 0o600 });
+  await assert.rejects(
+    reopened.list(target),
+    /invalid Task recovery snapshot/u,
+  );
+  await rm(wrongId);
+  await writeFile(path, "null", { mode: 0o600 });
+  await assert.rejects(reopened.list(target), /data shape/u);
+
+  await writeFile(path, original);
+  await reopened.retain(snapshot.snapshotId, "pending-operation");
+  assert.deepEqual(await reopened.list(target), [expected]);
+  await rm(path);
+  await assert.rejects(reopened.list(target), /pin has no verified snapshot/u);
+});
+
+it("rechecks snapshots before deduplicating and before unlinking obsolete files", async () => {
+  for (const mode of ["deduplicate", "prune"]) {
+    const test = await fixture();
+    const snapshot = await test.store.capture(capture());
+    const path = join(test.directory, `${snapshot.snapshotId}.json`);
+    const original = await readFile(path, "utf8");
+    const altered = original.replace(
+      "Observed description",
+      "Corrupted content!!!",
+    );
+    const moduleUrl = new URL(
+      "../../src/tasks/file-task-recovery-store.js",
+      import.meta.url,
+    ).href;
+    const input = {
+      stateRoot: test.stateRoot,
+      excludedRoots: [test.excluded],
+      retention: { maxSnapshots: 1, maxAgeDays: 90, maxBytes: 1_000_000 },
+    };
+    const interrupted = await child(`
+      import assert from 'node:assert/strict';
+      import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      let reads = 0;
+      let armed = false;
+      const open = fs.promises.open;
+      fs.promises.open = async (...args) => {
+        if (armed && args[0] === ${JSON.stringify(path)} && ++reads === 2)
+          await fs.promises.writeFile(args[0], ${JSON.stringify(altered)});
+        return open(...args);
+      };
+      syncBuiltinESMExports();
+      const { createFileTaskRecoveryStore } = await import(${JSON.stringify(moduleUrl)});
+      const store = createFileTaskRecoveryStore({
+        ...${JSON.stringify(input)},
+        now: () => "2026-10-29T08:00:00.000Z",
+      });
+      await store.list(${JSON.stringify(target)});
+      armed = true;
+      await assert.rejects(store.capture(${JSON.stringify(
+        mode === "deduplicate" ? capture() : capture("Next task"),
+      )}), /checksum/u);
+      assert.equal(reads, 2);
+    `);
+    assert.equal(interrupted.code, 0, interrupted.stderr);
+    assert.equal(await readFile(path, "utf8"), altered);
+  }
 });
 
 it("refuses excluded roots, public permissions and linked recovery directories", async () => {

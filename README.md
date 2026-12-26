@@ -50,6 +50,8 @@ the current Singapore date even when their registers have not changed.
 Local due work remains visible if a study record is unreadable. Morning
 checks each Task register against a verified pull from the last hour. An
 unchanged pull reads back the register and the selected recovery snapshot.
+Repeated history listings reuse small in-memory summaries after rechecking
+each private file and its contents. Captures and pruning revalidate the snapshots.
 See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON

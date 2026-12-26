@@ -874,7 +874,9 @@
         "test/tasks/file-task-recovery-store.test.ts": [
           "a refresh snapshot expires and never substitutes for an operation preimage",
           "skips unchanged backup and register writes while refreshing receipts and catching intervening edits",
-          "validates checksums and rejects unsafe files without pruning or repairing them"
+          "validates checksums and rejects unsafe files without pruning or repairing them",
+          "revalidates warm recovery listings and isolates returned summaries",
+          "rechecks snapshots before deduplicating and before unlinking obsolete files"
         ]
       }
     },

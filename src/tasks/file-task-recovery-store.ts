@@ -10,14 +10,16 @@ import {
 } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import {
+  decodePrivateFile,
   hasCode,
   maximumFileBytes,
   publish,
   readPrivateFile,
+  readPrivateFileBytes,
   requireDirectory,
   syncDirectory,
 } from "./task-recovery-files.js";
-import { sha256 } from "../checksum.js";
+import { sha256, sha256Bytes } from "../checksum.js";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { parseTaskLifecycleState } from "./task-lifecycle.js";
 import { ExpiredTaskSnapshot } from "./task-recovery-types.js";
@@ -50,16 +52,25 @@ const retainedPattern = /^\.retain-([0-9a-f]{64})\.json$/u;
 
 interface StoredSnapshot {
   snapshot: TaskRecoverySnapshot;
+  checksum: string;
+}
+interface InventorySnapshot {
+  summary: TaskRecoverySummary;
+  checksum: string;
   bytes: number;
-  contentDigest: string;
+  contentDigest?: string;
 }
 interface RecoveryInventory {
-  snapshots: StoredSnapshot[];
+  snapshots: InventorySnapshot[];
   pinned: Set<string>;
   retained: Set<string>;
   auxiliaryBytes: number;
   temporaryCount: number;
 }
+const summaryCache = new Map<string, { fileDigest: string; encoded: Buffer }>();
+const maxCachedSummaries = 1024;
+const maxCachedSummaryBytes = 4096;
+
 interface SnapshotPin {
   schemaVersion: 1;
   pinId: string;
@@ -192,7 +203,7 @@ export function createFileTaskRecoveryStore(input: {
         const inventory = await readInventory(directory);
         const observedAt = now();
         return inventory.snapshots
-          .map((item) => item.snapshot)
+          .map((item) => item.summary)
           .filter(
             (snapshot) =>
               sameTarget(snapshot.target, checked) &&
@@ -203,8 +214,7 @@ export function createFileTaskRecoveryStore(input: {
             (left, right) =>
               right.capturedAt.localeCompare(left.capturedAt) ||
               left.snapshotId.localeCompare(right.snapshotId),
-          )
-          .map(summary);
+          );
       });
     },
     async retain(snapshotId, reference) {
@@ -301,27 +311,39 @@ async function storeSnapshot(
   retention: TaskRecoveryRetention,
 ) {
   const { capturedAt } = snapshot;
-  let inventory = await readInventory(directory);
+  let inventory = await readInventory(directory, true);
   const cutoff = Date.parse(capturedAt) - retention.maxAgeDays * 86_400_000;
   const duplicate = inventory.snapshots.find(
     (item) =>
       item.contentDigest === digest &&
-      item.snapshot.capturedAt <= capturedAt &&
-      Date.parse(item.snapshot.capturedAt) >= cutoff,
+      item.summary.capturedAt <= capturedAt &&
+      Date.parse(item.summary.capturedAt) >= cutoff,
   );
-  const selected = duplicate?.snapshot ?? snapshot;
-  const bytes = snapshotBytes(selected);
-  const candidate = {
-    snapshot: selected,
-    bytes: Buffer.byteLength(bytes),
-    contentDigest: digest,
-  };
-  const plannedInventory = (): RecoveryInventory => ({
-    ...inventory,
-    snapshots: duplicate
-      ? inventory.snapshots
-      : [...inventory.snapshots, candidate],
-  });
+  let selected = snapshot;
+  if (duplicate) {
+    const verified = await readSnapshot(
+      directory,
+      duplicate.summary.snapshotId,
+    );
+    if (verified.checksum !== duplicate.checksum)
+      throw new Error("Task recovery snapshot changed before reuse.");
+    selected = verified.snapshot;
+  }
+  const publication = duplicate ? undefined : serializeSnapshot(selected);
+  const plannedInventory = (): RecoveryInventory =>
+    publication === undefined
+      ? inventory
+      : {
+          ...inventory,
+          snapshots: [
+            ...inventory.snapshots,
+            {
+              summary: summary(selected),
+              bytes: Buffer.byteLength(publication.bytes),
+              checksum: publication.checksum,
+            },
+          ],
+        };
   let obsolete = retentionPlan(
     plannedInventory(),
     retention,
@@ -342,7 +364,7 @@ async function storeSnapshot(
       selected.snapshotId,
     );
     await pruneSnapshots(directory, interruptedPruning);
-    inventory = await readInventory(directory);
+    inventory = await readInventory(directory, true);
     obsolete = retentionPlan(
       plannedInventory(),
       retention,
@@ -350,10 +372,10 @@ async function storeSnapshot(
       selected.snapshotId,
     );
   }
-  if (!duplicate) {
-    await publish(directory, `${selected.snapshotId}.json`, bytes);
+  if (publication !== undefined) {
+    await publish(directory, `${selected.snapshotId}.json`, publication.bytes);
     const verified = await readSnapshot(directory, selected.snapshotId);
-    if (canonical(verified.snapshot) !== canonical(selected))
+    if (verified.checksum !== publication.checksum)
       throw new Error(
         "Task recovery publication failed readback verification.",
       );
@@ -367,15 +389,23 @@ async function readSnapshot(
   snapshotId: string,
 ): Promise<StoredSnapshot> {
   requireSnapshotId(snapshotId);
-  const bytes = await readPrivateFile(join(directory, `${snapshotId}.json`));
-  const envelope = record(JSON.parse(bytes));
+  return parseSnapshot(
+    snapshotId,
+    await readPrivateFileBytes(join(directory, `${snapshotId}.json`)),
+  );
+}
+
+function parseSnapshot(snapshotId: string, bytes: Buffer): StoredSnapshot {
+  const envelope = record(JSON.parse(decodePrivateFile(bytes)));
   requireKeys(envelope, ["schemaVersion", "checksum", "snapshot"]);
   if (
     envelope.schemaVersion !== 1 ||
     typeof envelope.checksum !== "string" ||
-    !/^[0-9a-f]{64}$/u.test(envelope.checksum) ||
-    sha256(canonical(envelope.snapshot)) !== envelope.checksum
+    !/^[0-9a-f]{64}$/u.test(envelope.checksum)
   )
+    throw new Error("Task recovery snapshot checksum did not verify.");
+  const encoded = canonical(envelope.snapshot);
+  if (sha256(encoded) !== envelope.checksum)
     throw new Error("Task recovery snapshot checksum did not verify.");
   const raw = record(envelope.snapshot);
   const projected = projectCapture(raw);
@@ -394,14 +424,47 @@ async function readSnapshot(
   if (
     raw.schemaVersion !== 1 ||
     raw.snapshotId !== snapshotId ||
-    canonical(raw) !== canonical(snapshot)
+    encoded !== canonical(snapshot)
   )
     throw new Error("Unsupported or invalid Task recovery snapshot fields.");
-  return {
-    snapshot,
-    bytes: Buffer.byteLength(bytes),
-    contentDigest: contentDigest(snapshot),
+  return { snapshot, checksum: envelope.checksum };
+}
+
+async function readInventorySnapshot(
+  directory: string,
+  snapshotId: string,
+  forCapture: boolean,
+): Promise<InventorySnapshot> {
+  requireSnapshotId(snapshotId);
+  const bytes = await readPrivateFileBytes(
+    join(directory, `${snapshotId}.json`),
+  );
+  const fileDigest = forCapture ? undefined : sha256Bytes(bytes);
+  const cached = summaryCache.get(snapshotId);
+  if (fileDigest !== undefined && cached?.fileDigest === fileDigest)
+    return JSON.parse(cached.encoded.toString("utf8")) as InventorySnapshot;
+
+  const { snapshot, checksum } = parseSnapshot(snapshotId, bytes);
+  const entry: InventorySnapshot = {
+    summary: summary(snapshot),
+    checksum,
+    bytes: bytes.length,
   };
+  if (forCapture) entry.contentDigest = contentDigest(snapshot);
+  if (fileDigest !== undefined) {
+    const encoded = JSON.stringify(entry);
+    if (Buffer.byteLength(encoded) <= maxCachedSummaryBytes) {
+      if (!cached && summaryCache.size >= maxCachedSummaries) {
+        const oldest = summaryCache.keys().next();
+        if (!oldest.done) summaryCache.delete(oldest.value);
+      }
+      summaryCache.set(snapshotId, {
+        fileDigest,
+        encoded: Buffer.from(encoded),
+      });
+    }
+  }
+  return entry;
 }
 
 async function readPin(directory: string, name: string): Promise<SnapshotPin> {
@@ -433,7 +496,10 @@ async function readPin(directory: string, name: string): Promise<SnapshotPin> {
   return pin;
 }
 
-async function readInventory(directory: string): Promise<RecoveryInventory> {
+async function readInventory(
+  directory: string,
+  forCapture = false,
+): Promise<RecoveryInventory> {
   const inventory: RecoveryInventory = {
     snapshots: [],
     pinned: new Set(),
@@ -445,7 +511,11 @@ async function readInventory(directory: string): Promise<RecoveryInventory> {
     const snapshotMatch = snapshotPattern.exec(name);
     if (snapshotMatch) {
       inventory.snapshots.push(
-        await readSnapshot(directory, snapshotMatch[1] ?? ""),
+        await readInventorySnapshot(
+          directory,
+          snapshotMatch[1] ?? "",
+          forCapture,
+        ),
       );
     } else if (pinPattern.test(name) || retainedPattern.test(name)) {
       const pin = await readPin(directory, name);
@@ -455,7 +525,7 @@ async function readInventory(directory: string): Promise<RecoveryInventory> {
     } else if (name.startsWith(".") && name.endsWith(".tmp")) {
       const partial = await open(
         join(directory, name),
-        constants.O_RDONLY | constants.O_NOFOLLOW,
+        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
       );
       try {
         const info = await partial.stat();
@@ -478,15 +548,16 @@ async function readInventory(directory: string): Promise<RecoveryInventory> {
       );
     }
   }
-  for (const snapshotId of inventory.pinned) {
-    if (
-      !inventory.snapshots.some(
-        (item) => item.snapshot.snapshotId === snapshotId,
-      )
-    )
-      throw new Error(
-        "Task recovery pin has no verified snapshot; manual reconciliation is required.",
-      );
+  if (inventory.pinned.size > 0) {
+    const snapshotIds = new Set(
+      inventory.snapshots.map((item) => item.summary.snapshotId),
+    );
+    for (const snapshotId of inventory.pinned) {
+      if (!snapshotIds.has(snapshotId))
+        throw new Error(
+          "Task recovery pin has no verified snapshot; manual reconciliation is required.",
+        );
+    }
   }
   return inventory;
 }
@@ -501,7 +572,7 @@ async function retainedSnapshots(directory: string): Promise<Set<string>> {
 }
 
 function withinAge(
-  snapshot: TaskRecoverySnapshot,
+  snapshot: Pick<TaskRecoverySnapshot, "capturedAt">,
   now: string,
   maxAgeDays: number,
 ): boolean {
@@ -543,19 +614,19 @@ function retentionPlan(
   retention: TaskRecoveryRetention,
   now: string,
   protectedId: string,
-): StoredSnapshot[] {
+): InventorySnapshot[] {
   const cutoff = Date.parse(now) - retention.maxAgeDays * 86_400_000;
   const protectedIds = new Set([...inventory.pinned, protectedId]);
   const ordered = [...inventory.snapshots].sort(
     (left, right) =>
-      Date.parse(left.snapshot.capturedAt) -
-        Date.parse(right.snapshot.capturedAt) ||
-      left.snapshot.snapshotId.localeCompare(right.snapshot.snapshotId),
+      Date.parse(left.summary.capturedAt) -
+        Date.parse(right.summary.capturedAt) ||
+      left.summary.snapshotId.localeCompare(right.summary.snapshotId),
   );
   const obsolete = ordered.filter(
     (item) =>
-      Date.parse(item.snapshot.capturedAt) < cutoff &&
-      !protectedIds.has(item.snapshot.snapshotId),
+      Date.parse(item.summary.capturedAt) < cutoff &&
+      !protectedIds.has(item.summary.snapshotId),
   );
   const removed = new Set(obsolete);
   let count = ordered.length + inventory.temporaryCount - obsolete.length;
@@ -567,7 +638,7 @@ function retentionPlan(
     );
   for (const item of ordered) {
     if (count <= retention.maxSnapshots && bytes <= retention.maxBytes) break;
-    if (removed.has(item) || protectedIds.has(item.snapshot.snapshotId))
+    if (removed.has(item) || protectedIds.has(item.summary.snapshotId))
       continue;
     obsolete.push(item);
     removed.add(item);
@@ -583,13 +654,13 @@ function retentionPlan(
 
 async function pruneSnapshots(
   directory: string,
-  obsolete: StoredSnapshot[],
+  obsolete: InventorySnapshot[],
 ): Promise<void> {
   for (const item of obsolete) {
-    const current = await readSnapshot(directory, item.snapshot.snapshotId);
-    if (canonical(current.snapshot) !== canonical(item.snapshot))
+    const current = await readSnapshot(directory, item.summary.snapshotId);
+    if (current.checksum !== item.checksum)
       throw new Error("Task recovery snapshot changed before pruning.");
-    await unlink(join(directory, `${item.snapshot.snapshotId}.json`));
+    await unlink(join(directory, `${item.summary.snapshotId}.json`));
   }
   if (obsolete.length > 0) await syncDirectory(directory);
 }
@@ -779,19 +850,26 @@ function summary(snapshot: TaskRecoverySnapshot): TaskRecoverySummary {
   return {
     snapshotId: snapshot.snapshotId,
     capturedAt: snapshot.capturedAt,
-    target: structuredClone(snapshot.target),
+    target: snapshot.target,
     listId: snapshot.listId,
     reason: snapshot.reason,
-    coverage: { ...snapshot.coverage },
+    coverage: snapshot.coverage,
     taskCount: snapshot.live.length,
     registerTaskCount: snapshot.register.tasks.length,
     ...(snapshot.operation === undefined
       ? {}
-      : { operation: { ...snapshot.operation } }),
+      : { operation: snapshot.operation }),
   };
 }
-function snapshotBytes(snapshot: TaskRecoverySnapshot): string {
-  return `${JSON.stringify({ schemaVersion: 1, checksum: sha256(canonical(snapshot)), snapshot })}\n`;
+function serializeSnapshot(snapshot: TaskRecoverySnapshot): {
+  checksum: string;
+  bytes: string;
+} {
+  const checksum = sha256(canonical(snapshot));
+  return {
+    checksum,
+    bytes: `${JSON.stringify({ schemaVersion: 1, checksum, snapshot })}\n`,
+  };
 }
 function contentDigest(snapshot: TaskRecoverySnapshot): string {
   const { snapshotId: _id, capturedAt: _time, ...content } = snapshot;

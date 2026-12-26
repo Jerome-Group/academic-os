@@ -24,8 +24,7 @@ const launchctlServiceNotFound = 113;
 const unloadTimeoutMs = 15_000;
 
 type PreviousInstallation =
-  | { kind: "absent" }
-  | { kind: "saved"; recoveryPath: string };
+  { kind: "absent" } | { kind: "saved"; recoveryPath: string };
 
 const systemLaunchctl: LaunchctlPort = {
   bootstrap: (domainTarget, plistPath) =>

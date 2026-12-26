@@ -33,9 +33,7 @@ export interface ShelfIndexReader {
 }
 
 export type ShelfParkReason =
-  | "unparseable-name"
-  | "key-collision"
-  | "checksum-duplicate";
+  "unparseable-name" | "key-collision" | "checksum-duplicate";
 
 export interface ParkedShelfBook {
   file: string;
@@ -72,10 +70,7 @@ export interface ShelfCatchUpReport {
 }
 
 export type ShelfIndexOutcome =
-  | "written"
-  | "not-written"
-  | "published-unconfirmed"
-  | "unknown";
+  "written" | "not-written" | "published-unconfirmed" | "unknown";
 
 export interface ShelfMutationEvidence {
   runId?: string;

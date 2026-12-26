@@ -169,8 +169,7 @@ export interface CalendarProposalStore {
 }
 
 export type CalendarProposalStaleReason =
-  | "live-item-deleted"
-  | "live-version-changed";
+  "live-item-deleted" | "live-version-changed";
 
 export interface CalendarPromotionWriter {
   createEvent(input: {
@@ -231,10 +230,7 @@ export interface CalendarProposalSource {
 }
 
 export type CalendarProposalItemKind =
-  | "fixed-event"
-  | "routine-event"
-  | "timed-milestone"
-  | "all-day-milestone";
+  "fixed-event" | "routine-event" | "timed-milestone" | "all-day-milestone";
 
 export interface CalendarInterval {
   start: string;
@@ -268,9 +264,7 @@ export interface CalendarEventPatch {
 }
 
 export type CalendarRecurrenceScope =
-  | "this-occurrence"
-  | "entire-series"
-  | "this-and-future";
+  "this-occurrence" | "entire-series" | "this-and-future";
 
 export interface CalendarProposalLiveVersion {
   kind: "owned-mirror";

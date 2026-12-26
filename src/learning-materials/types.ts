@@ -1,10 +1,7 @@
 import type { ConfiguredModule } from "../config/index.js";
 
 export type MaterialAvailability =
-  | "available"
-  | "missing"
-  | "not-file"
-  | "unavailable";
+  "available" | "missing" | "not-file" | "unavailable";
 
 export type MaterialCategory =
   | "lectures"

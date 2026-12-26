@@ -6,8 +6,7 @@ import type { ResearchFinding } from "../research-types.js";
 import { isRecord, nonEmptyString } from "../value-shape.js";
 
 export type ParsedRegister =
-  | { root: Record<string, unknown>; rows: unknown[] }
-  | { problems: string[] };
+  { root: Record<string, unknown>; rows: unknown[] } | { problems: string[] };
 
 export function readRegister(
   source: string | undefined,

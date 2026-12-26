@@ -11,11 +11,7 @@ export const cheatsheetAuthorities = [
 export type CheatsheetAuthority = (typeof cheatsheetAuthorities)[number];
 export type CheatsheetPriority = "required" | "high" | "useful" | "extension";
 export type CoverageDisposition =
-  | "verbatim"
-  | "condensed"
-  | "cross-reference"
-  | "excluded"
-  | "pending";
+  "verbatim" | "condensed" | "cross-reference" | "excluded" | "pending";
 
 export interface CheatsheetSource {
   id: string;

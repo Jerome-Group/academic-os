@@ -28,8 +28,7 @@ export interface ResearchProjectSeedTargetIdentity {
 }
 
 export type SeedTargetIdentity =
-  | ModuleSeedTargetIdentity
-  | ResearchProjectSeedTargetIdentity;
+  ModuleSeedTargetIdentity | ResearchProjectSeedTargetIdentity;
 
 export type SeedablePlan = SeedPlan | ResearchProjectSeedPlan;
 

@@ -20,10 +20,7 @@ export interface PinnedCopyRewrite {
 }
 
 export type PinnedRefreshOutcome =
-  | PinnedCopyState
-  | "incomplete"
-  | "refused"
-  | "partially-rewritten";
+  PinnedCopyState | "incomplete" | "refused" | "partially-rewritten";
 
 export interface UnresolvedModule {
   module: string;

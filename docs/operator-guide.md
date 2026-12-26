@@ -255,24 +255,76 @@ academic-os tasks refresh --config "$config" --json
 
 Provision previews adoption of an exact-title list or creation. Apply binds its verified list ID
 to the existing register and preserves rows. Resolve duplicate titles or missing bound lists
-before applying. A bound ID remains the identity after retitle.
+before applying. A bound ID remains the identity after retitle. Concurrent applies sharing
+the private state root cannot send competing creates for one target or title. If a create
+outcome is unresolved, check the exact list in Google Tasks. Retry to bind the visible list.
+An accepted creation ID must be visible to the configured reader before it can bind.
 
 Refresh pulls active Module and Research lists with scheduled-read credentials. Scope it with
 `--semester` and `--module`, or `--research-project`. It preserves local provenance and
 unpublished rows. A failed target retains its last good mirror. Fix access and refresh before
 changing live work. Inspect the private backups and intent before retrying an interrupted write.
 
+## Finish a study session
+
+Ask to “finish”, invoke [`/finish`](../skills/finish/), or ask to wrap up. The agent follows the
+selected Module or Research procedure, checks durable work, and records the exact covered scope.
+Resume pending work on the same session, activity, and Task ID. The record and receipt preserve
+scope, evidence grade, and the next step. Use `recordCursor` in inspect for the exact
+Module area and work, or Research area, meeting and unit.
+
 ## Tasks operations
 
-For ordinary Module and Research work, read the live register in MCP and use its direct
-create/change/complete tools. Use exact task IDs for changes. Verify the provider result and
-register freshness. Completion requires actual Owner-confirmed completion. Date-only do-dates
-use ordinary calls. Clock-time placement needs authorized native UI delegation and saved-field
-readback. A date-only result proves no clock time.
+Use the Finish plan action to schedule academic work. Inspect the exact target first, then
+bind the returned Definition digest, stable session and activity IDs, and the selected Task
+list and occurrence or Task ID. Supply the intended calendar day and any agreed effort in
+the plan, then complete the native clock workflow. Resume pending work with the original IDs.
 
-Use `tasks apply-plan` or `tasks_apply_plan` for immutable retries. This route rejects dates and clock placement.
+```sh
+academic-os finish --schema
+academic-os finish --config "$config" --request "$finish_request" --json
+```
+
+For Operations MCP, pass one UTF-8 JSON object as the string `request_json`.
+
+```json
+{"request_json":"{\"action\":\"inspect\",\"target\":{\"semester\":\"Y2S1\",\"module\":\"MH2100\"}}"}
+```
+
+For Research, use the target `{"researchProject":"example-project"}`. The Finish skill
+guides inspection, scheduling and closure. Both surfaces report partial progress.
+Check `outcome` and the issue before claiming the Task or record is settled.
+For a known Task ID, add `taskId` to the inspect request and leave `taskOffset`
+at zero. Finish still reports full-register freshness and pending receipts.
+After an interrupted direct Task operation, inspect the same target for
+`pendingTaskOperations`. Follow `nextTaskOperationOffset` with
+`taskOperationOffset` when present. Resume with the listed `sessionId` and
+`activityId` to reconcile the original timing and provider effect. For an
+unknown create, supply the listed `planDigest` as `reconcileCreate.digest` with
+the Owner-confirmed `taskId` and `ownerRef`. The resulting receipt still
+requires native readback.
+
+For individual Task changes outside a Finish activity, read the live register in MCP and
+use its direct create/change/complete tools. Pass a known `task_id` to
+`tasks_read_register` or `research_tasks_read_register` for an exact row.
+Both tools refresh the entire register and report its full counts. Treat an
+empty result as absence from the register only on a fresh read. Verify the
+exact Task ID, provider result, and register freshness. Use the Owner's direct request or standing closeout instruction with verified completion
+of the exact work. An attempt or assistant claim alone cannot establish completion. Initial scheduling, rescheduling,
+duration changes, and matching actual work require [native Chrome computer use](../skills/finish/references/native-task-clock.md)
+on the authorized Mac mini. Reopen the exact Task and verify both start and end, including for
+completed Tasks. Preserve manual edits and completion status. Keep timing pending when the editor
+cannot verify it. API dates, notes, local time records, and separate Calendar events do not attest a
+Task's saved start or end.
+
+Use `tasks apply-plan` or `tasks_apply_plan` for immutable retries. Exact plans accept
+date-only do-dates, notes, and named local provenance. Supply planned effort or evidenced actual
+work with MCP `timing_json` or CLI `--timing <private-json-path>`. A scheduled change stays
+pending until the native placement is witnessed. Preserve the observed duration on a date-only
+move. For a pending response, retain the exact Task ID and Finish coordinates. Resume the same
+operation after sign-in or editor access returns, and reopen the Task for current clock readback.
 Use the fresh register's `listId` and `providerSnapshot` as the plan's list and expected snapshot.
-New Module completions use the direct `tasks_complete` call after Owner confirmation.
+New Module completions use the direct `tasks_complete` call for the verified scope.
 Use an exact target and occurrence for a terminal Owner decision. Dismissal prevents regeneration
 of the bound occurrence.
 
@@ -282,9 +334,10 @@ academic-os tasks apply-plan --config "$config" --plan "$task_plan" --json
 academic-os tasks record-lifecycle --config "$config" --decision "$owner_decision" --json
 ```
 
-Keep the original plan and operation ID for recovery. After uncertain sends, match exact retained
-provider evidence before another mutation. An applied result with a stale register needs a pull,
-rather than a repeated provider write. [Task recovery](task-recovery.md)
+Keep the original plan and operation ID for recovery. A known identity is checked
+by exact provider ID, then against the full list and the published register. An
+unknown creation outcome retains its source reservation. Reconcile the original
+operation before sending another. [Task recovery](task-recovery.md)
 
 ## Operations server
 

@@ -1,216 +1,136 @@
 import assert from "node:assert/strict";
-import { it } from "node:test";
-
-import { applyTaskTargetOperation } from "../../src/tasks/apply-task-operation.js";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { it, type TestContext } from "node:test";
 import type {
   TaskOperation,
   TaskOperationWriter,
   TaskRegisterTarget,
 } from "../../src/tasks/index.js";
+import { executeTaskPlan } from "../../src/tasks/task-execution.js";
+import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
+import type { TaskExecutionPlan } from "../../src/tasks/task-execution-types.js";
+import { createFileTaskOperationJournal } from "../../src/tasks/task-operation-journal-file.js";
 
-const target: TaskRegisterTarget = {
-  identity: { kind: "module", key: "test-module", title: "Test module" },
-  registerStore: {
-    read: async () => ({
-      listId: "list",
-      tasks: [{ taskId: "known-task", title: "Existing", status: "open" }],
-    }),
-    write: async () => {},
-  },
-};
-const writer: TaskOperationWriter = {
-  createTask: async () => ({ id: "created-task" }),
-  patchTask: async () => {},
-  deleteTask: async () => {},
-  readTask: async () => {
-    throw new Error("Readback unavailable.");
-  },
-};
+const existing = { id: "known-task", title: "Existing" };
+const operations: TaskOperation[] = [
+  { name: "create", title: "Created" },
+  { name: "change", taskId: existing.id, title: "Changed" },
+  { name: "complete", taskId: existing.id },
+  { name: "cancel", taskId: existing.id },
+];
 
-it("preserves a successful push's ID when create, patch or cancellation verification cannot read", async () => {
-  const operations: TaskOperation[] = [
-    { name: "create", title: "Created" },
-    { name: "change", taskId: "known-task", title: "Changed" },
-    { name: "complete", taskId: "known-task" },
-    { name: "cancel", taskId: "known-task" },
-  ];
-  for (const operation of operations) {
-    const result = await applyTaskTargetOperation({
-      target,
-      operation,
-      writer,
-      reader: { listTasks: async () => [] },
-    });
-    assert.equal(result.outcome, "unverified");
-    assert.equal(
-      result.taskId,
-      operation.name === "create" ? "created-task" : "known-task",
-    );
-    assert.match(result.failure?.message ?? "", /could not be read after/u);
-  }
-});
-
-it("reports a verified create as applied with its ID when saving the register fails", async () => {
-  const result = await applyTaskTargetOperation({
-    target: {
-      ...target,
-      registerStore: {
-        ...target.registerStore,
-        write: async () => {
-          throw new Error("Register changed after read.");
-        },
+async function fixture(t: TestContext, operation: TaskOperation) {
+  const root = await mkdtemp(join(tmpdir(), "aos-task-operation-proof-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  let localWrites = 0;
+  const target: TaskRegisterTarget = {
+    identity: { kind: "research-project", key: "fixture", title: "Fixture" },
+    registerStore: {
+      read: async () => ({
+        listId: "list",
+        tasks: [{ taskId: existing.id, title: existing.title, status: "open" }],
+      }),
+      write: async () => {
+        localWrites++;
       },
-    },
-    operation: {
-      name: "create",
-      title: "Created",
-      provenance: { source: "source" },
-    },
-    writer: {
-      ...writer,
-      readTask: async () => ({ id: "created-task", title: "Created" }),
-    },
-    reader: { listTasks: async () => [] },
-  });
-  assert.equal(result.outcome, "applied");
-  assert.equal(result.taskId, "created-task");
-  assert.equal(result.register, null);
-  assert.ok(result.failure);
-});
-
-it("keeps ambiguous applied-then-throw writes unverified with any known ID", async () => {
-  for (const error of [
-    new Error("Timeout"),
-    { response: { status: 503 } },
-    { response: { status: 408 } },
-    { response: { status: 429 } },
-  ]) {
-    for (const operation of [
-      { name: "create", title: "Created" },
-      { name: "change", taskId: "known-task", title: "Changed" },
-      { name: "cancel", taskId: "known-task" },
-    ] as TaskOperation[]) {
-      let applied = false;
-      let localWrites = 0;
-      const failAfterWrite = async (): Promise<never> => {
-        applied = true;
-        throw error;
-      };
-      const result = await applyTaskTargetOperation({
-        target: {
-          ...target,
-          registerStore: {
-            ...target.registerStore,
-            write: async () => {
-              localWrites++;
-            },
-          },
-        },
-        operation,
-        writer: {
-          ...writer,
-          createTask: failAfterWrite,
-          patchTask: failAfterWrite,
-          deleteTask: failAfterWrite,
-        },
-        reader: { listTasks: async () => [] },
-      });
-      assert.equal(applied, true);
-      assert.equal(result.outcome, "unverified");
-      assert.equal(
-        result.taskId,
-        operation.name === "create" ? null : "known-task",
-      );
-      assert.equal(localWrites, 0);
-      assert.equal(JSON.parse(JSON.stringify(result)).taskId, result.taskId);
-    }
-  }
-});
-
-it("keeps a create with no returned ID unverified", async () => {
-  const result = await applyTaskTargetOperation({
-    target,
-    operation: { name: "create", title: "Created" },
-    writer: { ...writer, createTask: async () => ({ id: "" }) },
-    reader: { listTasks: async () => [] },
-  });
-  assert.equal(result.outcome, "unverified");
-  assert.equal(result.taskId, null);
-});
-
-it("parks definitive rejections and validation failures before writes", async () => {
-  let writes = 0;
-  const rejectingWriter: TaskOperationWriter = {
-    ...writer,
-    createTask: async () => {
-      writes++;
-      throw { response: { status: 403 } };
     },
   };
-  for (const operation of [
-    { name: "create", title: "Rejected" },
-    { name: "cancel", taskId: "unknown-task" },
-  ] as TaskOperation[]) {
-    const result = await applyTaskTargetOperation({
-      target,
-      operation,
-      writer: rejectingWriter,
-      reader: { listTasks: async () => [] },
-    });
-    assert.equal(result.outcome, "parked");
-    assert.equal(result.taskId, null);
+  const writer: TaskOperationWriter = {
+    createTask: async () => ({ id: "created-task" }),
+    patchTask: async () => {},
+    deleteTask: async () => {},
+    readTask: async () => {
+      throw new Error("Readback unavailable.");
+    },
+  };
+  const live = [existing];
+  const plan: TaskExecutionPlan = {
+    schemaVersion: 1,
+    operationId: "exact-operation",
+    target: target.identity,
+    listId: "list",
+    expectedSnapshot: taskExecutionSnapshot(live),
+    operation,
+    policyVersion: "fixture",
+    ...(operation.name === "create"
+      ? { sourceOccurrenceId: "fixture/creation-1" }
+      : {}),
+  };
+  return {
+    run: (overrides: Partial<TaskOperationWriter> = {}) =>
+      executeTaskPlan({
+        plan,
+        target,
+        journal: createFileTaskOperationJournal(root),
+        reader: { listTasks: async () => live },
+        writer: { ...writer, ...overrides },
+      }),
+    localWrites: () => localWrites,
+  };
+}
+
+it("retains independently known IDs when exact verification is unavailable", async (t) => {
+  for (const operation of operations) {
+    const f = await fixture(t, operation);
+    const report = await f.run();
+    assert.equal(report.outcome, "uncertain");
+    assert.equal(report.code, "readback-unavailable");
+    assert.equal(
+      report.taskId,
+      operation.name === "create" ? "created-task" : existing.id,
+    );
+    assert.equal(f.localWrites(), 0);
   }
-  assert.equal(writes, 1);
 });
 
-it("reports provenance persistence failure as unverified and preserves the selected task ID", async () => {
-  let patchCalls = 0;
-  const result = await applyTaskTargetOperation({
-    target: {
-      ...target,
-      registerStore: {
-        ...target.registerStore,
-        write: async () => {
-          throw new Error("Concurrent register change");
-        },
-      },
-    },
-    operation: {
-      name: "change",
-      taskId: "known-task",
-      provenance: { source: "new-source" },
-    },
-    writer: {
-      ...writer,
-      patchTask: async () => {
-        patchCalls += 1;
-      },
-      readTask: async () => ({ id: "known-task", title: "Existing" }),
-    },
-    reader: { listTasks: async () => [] },
-  });
-  assert.equal(result.outcome, "unverified");
-  assert.equal(result.taskId, "known-task");
-  assert.equal(patchCalls, 0);
-  assert.ok(result.failure);
+it("keeps transport failures and ambiguous HTTP responses unverified and does not resend", async (t) => {
+  for (const [status, operation] of [
+    [null, operations[0]],
+    [503, operations[1]],
+    [408, operations[2]],
+    [429, operations[3]],
+  ] as const) {
+    assert.ok(operation);
+    const f = await fixture(t, operation);
+    let sends = 0;
+    const loseResponse = async (): Promise<never> => {
+      sends++;
+      throw Object.assign(new Error("Synthetic provider response lost"), {
+        ...(status === null ? {} : { response: { status } }),
+      });
+    };
+    const writer = {
+      createTask: loseResponse,
+      patchTask: loseResponse,
+      deleteTask: loseResponse,
+    };
+    const report = await f.run(writer);
+    assert.equal(report.outcome, "uncertain");
+    assert.equal(report.code, "provider-outcome-unknown");
+    assert.equal(
+      report.taskId,
+      operation.name === "create" ? null : existing.id,
+    );
+    assert.equal((await f.run(writer)).outcome, "uncertain");
+    assert.equal(sends, 1);
+    assert.equal(f.localWrites(), 0);
+  }
 });
 
-it("does not acknowledge corrected provenance that the register did not retain", async () => {
-  const result = await applyTaskTargetOperation({
-    target,
-    operation: {
-      name: "change",
-      taskId: "known-task",
-      provenance: { source: "new-source" },
-    },
-    writer: {
-      ...writer,
-      readTask: async () => ({ id: "known-task", title: "Existing" }),
-    },
-    reader: {
-      listTasks: async () => [{ id: "known-task", title: "Existing" }],
-    },
+it("does not report a local provenance change that the register failed to retain", async (t) => {
+  const f = await fixture(t, {
+    name: "change",
+    taskId: existing.id,
+    provenance: { source: "new-source" },
   });
-  assert.equal(result.outcome, "unverified");
-  assert.equal(result.taskId, "known-task");
+  const report = await f.run({
+    readTask: async () => existing,
+    patchTask: async () => assert.fail("Provenance sends no provider PATCH."),
+  });
+  assert.equal(f.localWrites(), 1);
+  assert.equal(report.outcome, "uncertain");
+  assert.equal(report.code, "local-recording-unverified");
+  assert.equal(report.taskId, existing.id);
 });

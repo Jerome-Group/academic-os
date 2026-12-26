@@ -1,55 +1,109 @@
 ---
 name: learn
-description: Teach the Owner one activity target — explain, then check by asking for something back — in a module or explicitly supplied personal Teaching workspace.
+description: Teach one Module or explicit personal-workspace target directly, or guide the practice the Owner requests.
 disable-model-invocation: true
-argument-hint: '<module code | "absolute teaching-folder path"> [what to work on]'
+argument-hint: '[module code | "absolute teaching-folder path"] [what to work on]'
 ---
 
 # Learn
 
-Resolve one target and run it under the folder's live Teaching Procedure.
+## Named chat lesson
 
-## 1. Find the teaching folder
-
-For an absolute path, resolve that exact directory. It can be a personal course outside the
-semester tree. Confirm its scope and permissions from the Profile and live instructions.
-For a module code or `review <module code>`,
-search both standard Drive mounts:
+Once the standard Module root is resolved, make this the first source call for a direct
+named lecture, practice question or grading request. Pass the exact unit or block name
+(`Practice A` for `Practice A Q4`). See Continue an activity for a follow-on session, or
+Other source routes for a named final or custom route.
 
 ```sh
-"$HOME"/Library/CloudStorage/GoogleDrive-*/My\ Drive/Modules/*/<module code>
-/Volumes/*/My\ Drive/Modules/*/<module code>
+/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" --lesson "<unit or block>"
 ```
 
-Deduplicate resolved paths. Ask when a path is relative, no Module matches, or distinct Modules
-match. State the resolved folder. Require `70 Learning/` and the files below to be materialized
-and readable. Stop on absence or an unresolved placeholder.
+Read the returned router, Profile, procedure, shared preferences and optional local
+preferences in order. Follow applicable local pointers. The reader omits the stock
+procedure tail and returns an older or edited tail in full. Stop on a linked, changed or
+unmaterialized control refusal. A unique name yields `selection` with its mapped units
+and source roles. An unknown or ambiguous name yields the full checked map in the same call.
 
-## 2. Read the folder's instructions
+Use the mapped paths and the latest request to choose source roles and permitted passages.
+Search only the relevant activity or unit for a missing path. Read identified independent
+sources together, then teach or grade under the live procedure.
 
-- `AGENTS.md` and the local instructions it points to, including the Module Profile.
-- `docs/20 Teaching Procedure.md`.
-- `70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
-- `00 Module Admin/40 Source Map.json`, using the installed reader and the resolved folder:
+## Find the teaching folder
 
-  ```sh
-  /usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"
+- For an absolute path, resolve that exact directory. A personal teaching workspace
+  can live outside the semester tree, including under Research. Verify the live router
+  and any Profile it names. Personal selection is explicit.
+- With a module code or `review <module code>`, resolve that code even when a different
+  Module is current. Check both standard Drive mounts in one Bash invocation. Set
+  `code` to the exact uppercase Module code from the request.
+
+  ```bash
+  set -o pipefail
+  shopt -s nullglob
+  for folder in "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive"/Modules/*/"$code" \
+      /Volumes/*/"My Drive"/Modules/*/"$code"; do
+    if [[ -d "$folder" ]]; then (cd -P -- "$folder" && pwd -P) || exit; fi
+  done | /usr/bin/sort -u
   ```
 
-  Use the returned ordered `units` and any `exerciseSets`. Report a refusal and stop.
+- With no explicit folder or code, reuse the current Module when the working directory
+  or this conversation establishes its exact root. Check the live controls before teaching.
+  Ask when a path is relative, no Module matches, or distinct Modules match.
 
-For recordings, append `--week N` to the reader command, with N from 1 to 13. Open the returned Markdown or TXT path for the private video link. A teaching-week Monday is an estimate when the recording date is unknown. Use the requested stretch of speech, check formulas against the lecturer’s materials and preserve uncertainty. Keep worked answers private during an attempt.
+State the resolved folder alongside the answer. Require an ordinary, materialized
+folder and the controls needed for the requested action. Stop on absence or an unresolved
+placeholder that prevents that action.
 
-## 3. Resolve the activity target
+## Other source routes
 
-Resolve an activity target named in the invocation first. For continuation, follow
-**Session path → 1. Resolve the activity and target**. That step owns target order,
-record interpretation and ambiguity handling.
+For an exact link lookup, check identity and access and return the link. Use the Source
+Map if it establishes the locator.
+
+For a personal or custom local route, continuation, named final or Final Review,
+artifact, record, Task work or Finish, batch the live router, named Profile, full procedure
+and preferences named in the Teaching Procedure. Require materialized, readable `70 Learning/`.
+Check the Source Map with the copied reader. Use this route also when the copied reader
+predates `--lesson`. Reuse checked controls while current.
+
+```sh
+/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"
+```
+
+Append `--target "<exact name>"` to also get a selection for a named unit, tutorial block
+or exercise set. The reader checks the entire map. Names match regardless of case,
+spacing and numeric padding. Use the ordered `units` and `exerciseSets` for cross-target work.
+
+For an explicit personal workspace, append `--personal` to also check the current
+ordinary Module Definition and return its identity and digest. A standalone workspace
+with no academic term uses its uppercase letters-only filing code and `"unknown"`
+for both `offering.academic_year` and `offering.semester`. Require `MF-ROOT-001` and
+`MF-DEFINITION-001` exceptions with reasons and declared evidence. Use the local route.
+
+For recordings, use the reader with `--week N` (1–13) to locate transcripts.
+Select the requested Markdown or TXT transcript by date and purpose. A teaching-week
+Monday marks an unknown recording date. Follow the Teaching Procedure's practice rules.
+
+## Continue an activity
+
+Resolve the exact area and target under **Session path → 1. Resolve the activity and target**.
+Prefer an already identified, current numbered record. When Finish inspection can save a
+wider search or recover needed receipts, use `action: "inspect"` with the configured
+Module `target` and `recordCursor: {area, target}` for the exact work name or issued paper
+questions path. A broad latest record is a clue when the activity is unclear.
+Skip inspect for a straightforward mounted read or a local-only route.
+
+If the cursor is missing, ambiguous, stale or unavailable, check the numbered Markdown
+in the relevant area's `records/`. Use verified scope, session dates, supersession and
+linked sources or artifacts to find the latest applicable work. Exclude unrelated records from the academic read.
+When chronology stays unclear, continue from corroborated work and ask only if a choice
+changes what to teach. Read Task state when the work depends on it.
+Recover the exact Finish receipt and verify the Task before dependent effects.
+
+## Teach or guide the requested activity
 
 For a named final or Final Review, follow the live procedure's **Past finals** route.
-State the area, target, governing unit or units and sources.
+Start the explanation as soon as the relevant sources are checked. Follow the Owner's
+latest scope and practice preferences.
 
-## 4. Run the session
-
-Follow the live procedure and preferences with the Owner present. Finish its verification,
-truthful record and closeout.
+For `/finish`, “finish”, or a wrap-up request, load the installed Finish skill with the exact
+scope and live Teaching Procedure. Carry forward existing record and Task bindings.

@@ -56,7 +56,16 @@ for (const phase of phases)
         let rejected = false;
         try {
           await write(next);
-        } catch {
+        } catch (error) {
+          const expected =
+            taskId === null && (phase === "verified" || phase === "applied")
+              ? "Verified task journal has no identity."
+              : "Task journal identity changed.";
+          assert.equal(
+            error?.message,
+            expected,
+            "expected the journal identity refusal",
+          );
           rejected = true;
         }
         assert.equal(

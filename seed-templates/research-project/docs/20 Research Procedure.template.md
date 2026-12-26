@@ -10,10 +10,10 @@ Use the calendar-confirmed folder in `20 Supervisor Meetings/`. It contains `Mee
 guidance, decisions, assignments, follow-ups and promotion decisions; it is not the teaching
 transcript.
 
-Route ordinary mathematical work to one meeting before creating an artifact. Source-led learning,
-source-free Owner questions, exploratory mathematics and research discussion use `10 Learning/`;
-assigned problems use `20 Exercises/`. Continue an existing unit or set whenever the object is the
-same. If no meeting owns the work, park for Owner meeting selection; Research is not a fallback.
+Route durable mathematical work to one meeting before writing. Source-led learning, source-free
+Owner questions, exploratory mathematics and research discussion use `10 Learning/`; assigned
+problems use `20 Exercises/`. Continue the existing unit or set when it matches. When no meeting
+owns the work, answer in chat and park durable placement for Owner selection.
 Maintenance, canonical source intake and Deliverables follow their own routes.
 
 Create only the next few confirmed meeting folders. A calendar occurrence needs no empty folder
@@ -21,16 +21,21 @@ months in advance.
 
 ## Session records
 
-Every invocation that teaches or works exercises writes one sequential record from
-`60 Templates/session-record.md` in the relevant area's `records/`. One unit or exercise set may
-have several records. The record distinguishes:
+For a teaching or exercise session, use one sequential record in the relevant area's
+`records/` from `60 Templates/session-record.md`. Before new work or continuation, consult the
+latest records, existing artifacts and relevant established proofs for the exact unit or set.
+Use matching work and verification where the sources and scope agree. One unit or set may
+have several sessions. The record distinguishes:
 
 - `kind: session` — guided work or coverage;
 - `kind: understanding` — the stated scope was demonstrated unaided.
 
 Records name the source passage, Owner question or supervisor assignment that started the work;
 Source IDs and locators appear only when used. They also name artifacts, what landed, unresolved
-work and promotion candidates. They supersede rather than disappear.
+work and promotion candidates. Replacements append with the original record's number in
+`supersedes`. Keep the plan and actual discussion time with its evidence grade. Record preparation,
+rendering, and verification elapsed separately when evidenced. Keep the exact Task binding and
+readback with the record or Finish receipt.
 
 ## Learning
 
@@ -38,28 +43,53 @@ Use `10 Learning/` for source-led reconstruction, source-free Owner questions, e
 mathematics and research discussion. Create one numbered unit for the bounded subject, not for each
 invocation. Continue the same unit across later sessions and add a new record each time.
 
-Read `60 Templates/preferences.md`. For source-led work, follow source order. For a source-free
-question, preserve the exact Owner question or supervisor assignment and work in dependency order.
-State the result or current target, explain it at the Owner's depth, test an example, then ask for
-something back. Start every durable walkthrough from `60 Templates/learning-walkthrough.tex`. The
-`.tex` exists during the session; compile and inspect its PDF when the Owner is ready to retain it.
+Read `60 Templates/preferences.md` for standing project preferences. This procedure governs
+interaction and artifacts, including when an older local preferences file calls for mandatory
+questioning. The Owner's latest request sets the mode and scope within the governing integrity
+rules. Give the direct answer or a complete explanation by default. State the source's result
+or exact Owner question, then explain the intuition and the derivation. Reuse relevant earlier
+arguments and address the likely traps in the explanation. Ask only for requested tutoring or
+when a missing decision changes the result.
+
+If the Owner requests hints or independent practice, respect that limit on the exact question
+or set, including worked examples that would reveal its answer. A later request for an answer
+or grade lifts the limit for its stated scope. Keep the Owner's attempt independent from keys and
+generated walkthroughs.
+
+In source-led work, follow source order and identify actual Source IDs and locators. In
+source-free work, preserve the exact Owner question or supervisor assignment and follow the
+dependencies. Distinguish source claims, independent reasoning and unverified steps. Use
+`60 Templates/learning-walkthrough.tex` for a durable walkthrough.
 
 ## Exercises
 
-Use `20 Exercises/` for supervisor exercises and assigned problem sets. One set has one numbered
-folder and can span many sessions. Follow the Academic OS exercise pattern:
+Use `20 Exercises/` for supervisor exercises and assigned problem sets. One numbered folder
+per set can span several sessions. Preserve an existing Owner attempt as `_Attempt`. When asked
+to grade it, give the feedback immediately with the specific error, grade basis, earned marks and
+lost credit. Label any estimated marks or qualitative assessment by its basis. Use
+`60 Templates/graded-feedback.tex` for durable feedback when part of the session.
 
-1. Preserve the Owner's attempt when one exists, suffixed `_Attempt`.
-2. Work question by question from the Owner's reasoning. After discussing a question, give and
-   retain the full model solution before moving on.
-3. If grading is requested or an attempt exists, write specific feedback and honest marks using
-   `60 Templates/graded-feedback.tex`; state what authority the grading used.
-4. Produce the complete solution set from `60 Templates/exercise-solutions.tex`.
-5. Produce a distinct concepts consolidation from `60 Templates/exercise-concepts.tex`, based on
-   session records rather than repeating solutions.
+Work the requested questions directly unless the Owner requests another mode. For a durable
+writeup use `60 Templates/exercise-solutions.tex`. Put the complete verbatim issued question,
+including its shared instructions, subparts, figures and tables, before the corresponding
+solution. Use available issued solutions, supervisor guidance and relevant established module
+or project results to govern notation and proof form. Explain the method and likely trap, justify
+conditions and inferences, and show the full derivation or proof and the answer to each part.
+Identify reconstructed steps and unresolved parts. Check the rendered statement against the
+issued source. Use `60 Templates/exercise-concepts.tex` for a separate concepts consolidation
+grounded in the session records. Generated solutions and observed coverage establish no
+unaided demonstration.
 
-Generated solutions are guided-session artifacts, not evidence of unaided mastery. Unworked or
-artifact-only questions remain explicitly incomplete.
+## Session closeout
+
+Use the installed Finish skill for an Owner request to close the session. Pass the meeting,
+stable Research Map thread, exact unit or exercise set, basis, and any pending receipt. Compile
+and inspect authorized durable artifacts. Check the mathematics and source locators and park
+unresolved outputs. On continuation, use the latest matching record and recover its pending Finish effects before dependent writes. Answer an independent chat question while native timing is pending.
+
+Reconcile evidenced completion and accepted next work with the exact Task via the Tasks
+protocol. Preserve manual changes and dismissals. Meeting settlement and promotion retain their
+own authority.
 
 ## Research promotion
 
@@ -95,10 +125,8 @@ verified locators; a meeting session alone cannot check it. `GLOSSARY.md` holds 
 After the meeting:
 
 1. attribute guidance and settle every assignment row;
-2. ensure every learning/exercise invocation has a record;
-3. change Tasks only for work explicitly reported complete and next actions explicitly accepted;
-   follow the Tasks protocol in `AGENTS.md`, retaining conflicts and uncertain results. Date-only Task updates use ordinary API calls. Clock-time
-   placement uses its separate authorized native UI delegation and evidence gate. Preserve exact task IDs, manual changes and dismissals;
+2. ensure each learning or exercise session has a record;
+3. reconcile accepted or explicitly completed meeting work under the Tasks protocol in `AGENTS.md`;
 4. resolve an exact meeting or deliverable date only through Calendar preview and verified promotion;
 5. perform only promotions whose Owner selection and adoption are already explicit;
 6. obtain Owner confirmation;

@@ -20,7 +20,15 @@ export async function runTasksRestoreCommand(
     planPath = values.get("--plan");
   if (configPath === undefined || planPath === undefined)
     throw new OperationalError("invalid-arguments", usage);
-  const plan: unknown = JSON.parse(await readFile(planPath, "utf8"));
+  let plan: unknown;
+  try {
+    plan = JSON.parse(await readFile(planPath, "utf8"));
+  } catch {
+    throw new OperationalError(
+      "invalid-arguments",
+      "The task restore plan must be a readable JSON document.",
+    );
+  }
   const report = await restoreConfiguredTask({
     configPath,
     plan,
@@ -29,7 +37,7 @@ export async function runTasksRestoreCommand(
   process.stdout.write(
     json
       ? `${JSON.stringify(report, null, 2)}\n`
-      : `Task restore: ${report.outcome}\n`,
+      : `Task restore: ${report.outcome}${report.code ? ` · ${report.code}` : ""}\n`,
   );
   if (report.outcome !== "preview" && report.outcome !== "applied")
     process.exitCode = 2;

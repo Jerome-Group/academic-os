@@ -41,9 +41,10 @@
     },
     "services": {
       "entryPoint": "bin/academic-os capabilities verify --workflow services --json",
-      "observation": "Check Calendar and Task refresh, recovery, consumer calls, provider readback and refusal outside scope.",
+      "observation": "Check Finish through CLI and Operations, including scoped request discovery and exact Task inspection. Check Calendar and Task refresh, exact register reads with full recovery and freshness, and refusal outside scope.",
       "workflows": ["services"],
       "formalSkills": [
+        "academic-finish",
         "calendar-promotion",
         "launchd-installation",
         "operations-dispatch",
@@ -52,7 +53,7 @@
     },
     "teaching": {
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
-      "observation": "Read teaching sources and weekly Markdown or TXT paths. Inspect source digests, the exact cheatsheet manifest and release package, and the required TeX assertions, current journey receipt, matching preview and PDF digests, and PDF page counts.",
+      "observation": "Read live lesson controls and a named target in one call or the full ordered map. Check personal study with and without a term, current and named Research, Finish discovery and weekly Markdown or TXT sources. Verify source digests, the cheatsheet manifest and release package, required TeX checks, journey receipt, preview and PDF digests and page counts.",
       "workflows": ["teaching"],
       "formalSkills": [
         "cheatsheet-review",

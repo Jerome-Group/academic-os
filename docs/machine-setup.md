@@ -27,17 +27,28 @@ Join the Owner's Tailscale network and add the resident service at user scope:
 codex mcp add academic-os --url "http://${mini_magicdns}:8765/mcp"
 ```
 
-Refresh the client's tool catalog after connecting or upgrading. Read the live register using
-`semester` and `module` for a Module, or `research_project` for Research. Select exact Task
-IDs and use the ordinary create/change/complete arguments. No caller-authored plan is needed
-for these calls. Read back the ID and register freshness. Confirm date-only changes through the
-register. Clock-time changes need authorized native UI delegation and saved-field readback.
-Exercise Module and Research operations with isolated fixtures before enabling writes.
-Restrict network access to the Owner's Tailnet.
+On the service host, validate the absolute private config with
+`academic-os config validate --config "$config" --json`. Restrict network access to the Owner's
+Tailnet. Refresh the client's tool catalog after connecting or upgrading. Exercise Module and
+Research operations with isolated fixtures before enabling writes.
+
+Read the live register using `semester` and `module` for a Module, or `research_project` for
+Research. Use the ordinary create/change/complete arguments against the selected scope and
+exact Task ID where applicable. Read back the provider ID and register freshness.
+
+For initial scheduling, rescheduling, duration changes and actual-time matching during
+`/finish`, use computer use in signed-in Chrome on the authorized Mac mini. Open the
+Google Calendar Task editor for the intended account and list. Save, reopen the same
+Task and verify both start and end, including on completed Tasks. Preserve manual edits,
+completion and evidence of separate work intervals. Leave timing pending if sign-in,
+the native editor or either endpoint cannot be verified. See the
+[native clock procedure](../skills/finish/references/native-task-clock.md).
 
 If the server is unreachable, preserve the parked request. A lost response after dispatch can
-hide a saved change. Read the live list before resending. For an exact-plan operation, retain
-the original plan and operation ID. [Task recovery](task-recovery.md)
+hide a saved change. Read the live list before retrying. Preserve the original fields and
+occurrence ID for a direct create. If the Owner confirms the exact ID of an unknown create,
+add the reconciliation evidence to the same create request. For an exact-plan operation,
+retain the original plan and operation ID. [Task recovery](task-recovery.md)
 
 ## Teaching tools
 
@@ -54,12 +65,15 @@ Inspect destinations first, especially symlinks into checkouts, and preserve unr
 rsync -a "$release/skills/learn/" "${machine}:~/.agents/skills/learn/"
 rsync -a "$release/skills/cheatsheet/" "${machine}:~/.agents/skills/cheatsheet/"
 rsync -a "$release/skills/research-project/" "${machine}:~/.agents/skills/research-project/"
+rsync -a "$release/skills/finish/" "${machine}:~/.agents/skills/finish/"
 ```
 
 - `/learn` uses macOS JavaScript for Automation to read the live Module's JSON Source Map.
 - `/cheatsheet` needs Node 24 and carries its assets and helper. Run the installed helper's
   `schema`, test its finder and exercise an isolated release.
 - `/research-project` resolves the exact synced folder and follows its router.
+- `/finish` uses Node 24 for its bundled helpers and the installed CLI or Operations MCP for
+  configured work. Check skill discovery and both helper paths from the installed copy.
 
 Check copied digests and refresh each client's skill catalog. For a remote execution host, check
 its own installation. Preserve held paths and report unavailable hosts.

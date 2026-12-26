@@ -1,0 +1,38 @@
+stateDiagram-v2
+    state "Select the exact activity" as select
+    state "Intended work checkpointed" as intent
+    state "Published record needs readback" as published
+    state "Numbered record verified" as record
+    state "Exact Task plan bound" as bound
+    state "Bound Task preimage changed" as stale
+    state "Unknown provider Task identity" as unknown
+    state "Exact Task readback required" as readback
+    state "Task and record effects settled with timing pending" as timing
+    state "Manual placement needs approval" as manual
+    state "Exact native placement prepared" as prepared
+    state "Native timing needs reconciliation" as drift
+    state "Required evidence recorded" as verified
+
+    [*] --> select
+    select --> intent : persist intent
+    intent --> published : publish exact record bytes
+    published --> record : resume and read original bytes
+    intent --> bound : bind the exact Task plan
+    record --> bound : bind the exact Task plan
+    bound --> stale : detect a stale Task preimage
+    stale --> bound : reconcile the exact evidence
+    bound --> unknown : park the unknown create
+    intent --> readback : use the known Task identity
+    bound --> readback : use the known Task identity
+    record --> verified : settle record-only closeout
+    readback --> timing : settle verified effects
+    timing --> prepared : bind the native placement
+    timing --> manual : observe a manual placement
+    manual --> prepared : bind with current explicit approval
+    manual --> timing : reconcile the exact evidence
+    prepared --> timing : witness one slot and keep timing pending
+    prepared --> verified : witness the final interval
+    prepared --> drift : detect an invalid or drifted clock
+    verified --> drift : detect an invalid or drifted clock
+    drift --> prepared : reconcile the exact evidence
+    drift --> verified : reconcile the exact evidence

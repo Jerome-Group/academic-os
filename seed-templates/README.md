@@ -4,10 +4,10 @@ Seed writes pinned files into Module and Research-project folders. Audit checks 
 against its template. The Module router, five procedures in `docs/` and shared teaching
 preferences are pinned under MF-AGENTS-004.
 
-`research-project/` mirrors a Research-project folder. Its `AGENTS.md` and four numbered
-procedures are pinned under RP-AGENTS-004; its controls and Research templates are canonical seed
-bodies, with caller-supplied Profile and Definition taking their two destination paths. Research
-templates are starting interfaces rather than pinned local instructions.
+`research-project/` mirrors a Research-project folder. RP-AGENTS-004 pins `AGENTS.md`, the four
+numbered procedures and the `60 Templates/` descriptors `deliverable-check.md`, `meeting-note.md`,
+`promotion-record.md` and `session-record.md`. The caller supplies the Profile and Definition.
+Local TeX and preferences are editable.
 
 Module `docs/40 Cheatsheet Procedure.template.md` is the conduct source reached by the
 user-invoked `/cheatsheet` router.

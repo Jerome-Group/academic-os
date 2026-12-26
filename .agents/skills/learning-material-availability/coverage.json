@@ -1,19 +1,28 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
+    "scripts/build-learn-skill-runtime.mjs": "e52da21ee404eb1223cb11a7664948dd681d9381",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "d4db049e386d80fb4b2c8c0bda5f921e9a1319f0",
+    "skills/learn/SKILL.md": "33211b2c8db1a108a70c99c9fd6eb5261ae859af",
+    "skills/learn/scripts/read-source-map.js": "0fdce419cb95eb31a0735fa46d3c3f4c05c1c126",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
+    "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",
+    "src/conformance/rule-enforcement.ts": "a0375aa26b14733224077192220cd9352fd98152",
+    "src/conformance/source-map-target.ts": "027dfb9d5d18e339e1e81f27ac2f5fa99bac4638",
     "src/conformance/source-map.ts": "57016efeffe144a17f4b107843c759da2a95da9d",
+    "src/conformance/validate-definition.ts": "0b3cae58d5ec988f27d10deac57e9ce514a34c44",
     "src/contract/media-gallery.ts": "99d60a889e5f46e453fcc30236b092a92004b555",
     "src/learn/macos.mjs": "dce2a238641ad6ea7d33daf511ecf32ce8475ca2",
-    "src/learn/source-map.mjs": "4e2b904a1b8c05be8b881ad72165234c0ca1f42b",
+    "src/learn/source-map.mjs": "1eb39de8277e2cfa2e40a5714e8c90fcfc16fee1",
     "src/learning-materials/assess-learning-materials.ts": "ba63cd7555791776a54c4240e999d4f2d682f96e",
     "src/learning-materials/run-learning-materials.ts": "f056e18fac47610486674da370c69a06bd562848",
     "src/learning-materials/types.ts": "6bc3db68d5c0713dbf08c55590e139ad87c9d5c8",
-    "test/cli/learning-exercise-cli.test.ts": "d4ef2f3be4db5ff97e4e169bc491f91fe35c9f7f",
+    "src/tasks/do-date.ts": "ca1e338448b3118b85da5450f471e7fabe087de1",
+    "test/cli/learning-exercise-cli.test.ts": "cab11d6bd256a5d99c5bd6f8601943c91b092d77",
     "test/cli/learning-materials-cli.test.ts": "7a3cd231628c23d56fb9f4dd8a7c77daa2aa9580",
     "test/learning-materials/assess-learning-materials.test.ts": "d7188a39af790484843e38b5165618fb85737b5d",
     "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
-    "test/skills/learn-source-map.test.ts": "eaa1c4048650f4f4a066f0e666032f35facc6e23"
+    "test/skills/learn-source-map.test.ts": "e52a14cc4a8209c43c894a78d2a27884fcfc29ed"
   }
 }

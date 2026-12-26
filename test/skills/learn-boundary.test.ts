@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { promisify } from "node:util";
 
 const compileInvocation = /latexmk|-auxdir|-outdir/u;
 
@@ -16,19 +27,60 @@ async function readSkillText(): Promise<string> {
 }
 
 describe("the learn skill", () => {
-  it("routes an explicit materialized folder without seeding or implicit personal discovery", async () => {
+  it("documents exact-path selection and the installed reader", async () => {
     const skill = await readFile("skills/learn/SKILL.md", "utf8");
-    assert.match(
-      skill,
-      /\/usr\/bin\/osascript -l JavaScript "<learn-skill-directory>\/scripts\/read-source-map\.js" "<module-root>"/u,
-    );
+    assert.ok(skill.includes("/usr/bin/osascript"));
+    assert.ok(skill.includes("scripts/read-source-map.js"));
+    assert.ok(skill.includes("<module-root>"));
     assert.match(skill, /For an absolute path, resolve that exact directory/u);
     assert.match(skill, /Ask when a path is relative/u);
     assert.match(skill, /State the resolved\s+folder/u);
-    assert.match(skill, /Stop on absence or an unresolved placeholder/u);
+    assert.match(skill, /Stop on absence or an unresolved\s+placeholder/u);
   });
 
-  it("reads no configuration of the system that seeded the folders", async () => {
+  it("searches both mounts without unmatched-glob failures or duplicate roots", {
+    skip: process.platform !== "darwin",
+  }, async (t) => {
+    const skill = await readFile("skills/learn/SKILL.md", "utf8");
+    const shell = skill.match(/```bash\n(.*?)\n *```/su)?.[1];
+    assert.ok(shell);
+    const scratch = await mkdtemp(
+      join(await realpath(tmpdir()), "learn-mounts-"),
+    );
+    t.after(() => rm(scratch, { recursive: true, force: true }));
+    const volumes = join(scratch, "Volumes");
+    const cloud = join(
+      scratch,
+      "Library/CloudStorage/GoogleDrive-fixture/My Drive/Modules",
+    );
+    const mounted = join(volumes, "Test Drive/My Drive/Modules");
+    const module = join(cloud, "Y2S1/AB1234");
+    const alias = join(mounted, "Y2S1/AB1234");
+    const competing = join(mounted, "Y1S1/AB1234");
+    const find = async () =>
+      (
+        await promisify(execFile)(
+          "/bin/bash",
+          ["-ec", shell.replace("/Volumes", '"$HOME"/Volumes')],
+          {
+            env: { HOME: scratch, code: "AB1234" },
+          },
+        )
+      ).stdout
+        .trim()
+        .split("\n")
+        .filter(Boolean);
+    assert.deepEqual(await find(), []);
+    await mkdir(module, { recursive: true });
+    assert.deepEqual(await find(), [module]);
+    await mkdir(join(mounted, "Y2S1"), { recursive: true });
+    await symlink(module, alias);
+    assert.deepEqual(await find(), [module]);
+    await mkdir(competing, { recursive: true });
+    assert.deepEqual(await find(), [module, competing].sort());
+  });
+
+  it("keeps system configuration out of the installed routing instructions", async () => {
     assert.equal(systemConfiguration.test(await readSkillText()), false);
   });
 
@@ -37,38 +89,45 @@ describe("the learn skill", () => {
       readFile("seed-templates/AGENTS.template.md", "utf8"),
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
     ]);
-    assert.match(
-      router.replace(/\s+/gu, " "),
-      /installed `\/learn` reader for `00 Module Admin\/40 Source Map\.json`/u,
-    );
-    assert.match(
-      procedure,
-      /For the Source Map in a `\/learn` session, use the copied skill's reader/u,
-    );
+    for (const text of [router, procedure]) {
+      assert.ok(text.includes("`/learn`"));
+      assert.ok(text.includes("`00 Module Admin/40 Source Map.json`"));
+    }
+    assert.match(router, /installed `\/learn` reader/u);
+    assert.match(procedure, /copied skill's reader/u);
   });
 
-  it("names no compile invocation", async () => {
+  it("leaves compile invocation to the pinned procedure", async () => {
     assert.equal(compileInvocation.test(await readSkillText()), false);
   });
 
   it("delegates continuation and record interpretation to the live procedure", async () => {
     const skill = await readFile("skills/learn/SKILL.md", "utf8");
-    assert.match(
-      skill,
-      /Resolve an activity target named in the invocation first/u,
+    assert.match(skill, /Resolve the exact area and target under/u);
+    assert.ok(
+      skill.includes("Session path → 1. Resolve the activity and target"),
     );
-    assert.match(skill, /1\. Resolve the activity and target/u);
-    assert.match(skill, /That step owns target order,/u);
     assert.doesNotMatch(
       skill,
       /earliest target|compare `target` plus `status`/u,
     );
   });
 
-  it("reads the optional module preference overlay after shared preferences", async () => {
-    const skill = await readFile("skills/learn/SKILL.md", "utf8");
+  it("defers preference order to the live procedure", async () => {
+    const [skill, procedure] = await Promise.all([
+      readFile("skills/learn/SKILL.md", "utf8"),
+      readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
+    ]);
 
-    assert.match(skill, /70 Learning\/preferences\.local\.md/u);
+    assert.match(skill, /preferences named in the Teaching Procedure/u);
+    const sharedPreferences = procedure.indexOf(
+      "`70 Learning/templates/preferences.md`",
+    );
+    const localPreferences = procedure.indexOf(
+      "`70 Learning/preferences.local.md`",
+    );
+    assert.ok(sharedPreferences >= 0 && localPreferences > sharedPreferences);
+    assert.match(procedure.slice(sharedPreferences, localPreferences), /then/u);
   });
 
   it("delegates final modes and exact review closeout to the pinned procedure", async () => {
@@ -76,27 +135,23 @@ describe("the learn skill", () => {
       readFile("skills/learn/SKILL.md", "utf8"),
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
     ]);
-    assert.match(
-      skill,
-      /follow the live procedure's \*\*Past finals\*\* route/u,
-    );
+    assert.ok(skill.includes("**Past finals**"));
     assert.match(
       procedure,
-      /defaults to a full attempt under the tutorial pattern/u,
+      /latest request to select the paper, question scope and activity/u,
     );
     assert.match(procedure, /30-minute Final Review/u);
-    assert.match(procedure, /\*\*Generated walkthrough\*\*/u);
+    assert.ok(procedure.includes("**Generated walkthrough**"));
+    assert.ok(procedure.includes("`tasks_final_study`"));
+    assert.ok(procedure.includes("`mode: final-review`"));
+    assert.match(procedure, /same ID reads completed/u);
     assert.match(
       procedure,
       /needs no submitted script,\s+mark, or graded feedback/u,
     );
-    assert.match(
-      procedure,
-      /explicitly finishes the review[\s\S]+action=complete-review[\s\S]+selected `task_id`/u,
-    );
   });
 
-  it("prepares and opens the complete Final Review before discussing any question", async () => {
+  it("documents Final Review preparation, chat readback and partial scope", async () => {
     const procedure = await readFile(
       "seed-templates/docs/20 Teaching Procedure.template.md",
       "utf8",
@@ -105,7 +160,7 @@ describe("the learn skill", () => {
     const discuss = procedure.indexOf(
       "### Discuss and record the Final Review",
     );
-    const closeout = procedure.indexOf("action=complete-review", discuss);
+    const closeout = procedure.indexOf("Follow step 7", discuss);
     assert.ok(prepare >= 0 && discuss > prepare && closeout > discuss);
     const preparation = procedure.slice(prepare, discuss);
     const discussion = procedure.slice(discuss, closeout);
@@ -116,15 +171,15 @@ describe("the learn skill", () => {
     assert.match(preparation, /tutorial-concepts-consolidation\.tex/u);
     assert.match(
       preparation,
-      /Verify both pairs[\s\S]*Open the final questions PDF, available official solutions PDFs\s+and generated Solutions and Concepts PDFs together in the current chat/u,
+      /Verify changed pairs[\s\S]*open them in the current chat and check that they are visible/u,
     );
-    assert.match(preparation, /open_in_codex[\s\S]*check that each opened/u);
-    assert.match(discussion, /once preparation and opening are complete/u);
-    assert.match(discussion, /exact step needing more explanation/u);
+    assert.match(preparation, /Continue from checked sources/u);
+    assert.match(discussion, /Explain the reasoning directly/u);
+    assert.match(discussion, /Owner's requested scope for a partial\s+review/u);
     assert.match(discussion, /Preparation alone carries no\s+review coverage/u);
   });
 
-  it("feeds question-level Final Review observations into cheatsheet selection", async () => {
+  it("links question-level Final Review evidence to the cheatsheet procedure", async () => {
     const [teaching, cheatsheet] = await Promise.all([
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
       readFile(
@@ -140,10 +195,8 @@ describe("the learn skill", () => {
       teaching,
       /would help the cheatsheet, with its source locator and reason/u,
     );
-    assert.match(
-      cheatsheet,
-      /mode: final-review[\s\S]*unresolved steps and candidate sheet items/u,
-    );
+    assert.ok(cheatsheet.includes("mode: final-review"));
+    assert.match(cheatsheet, /unresolved steps and candidate sheet items/u);
     assert.match(cheatsheet, /Check the mathematics against the issued paper/u);
     assert.match(
       cheatsheet,
@@ -181,7 +234,7 @@ describe("the learn skill", () => {
     );
   });
 
-  it("preserves complete issued questions and gives rigorous, explanatory solutions", async () => {
+  it("routes the issued question and solution to their ordered TeX environments", async () => {
     const [procedure, router, template] = await Promise.all([
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
       readFile("seed-templates/AGENTS.template.md", "utf8"),
@@ -206,10 +259,21 @@ describe("the learn skill", () => {
       procedure,
       /compare each rendered question and subpart against the issued page/u,
     );
-    assert.match(
-      template,
-      /\\begin\{question\}[\s\S]*Complete verbatim question and every subpart[\s\S]*\\end\{question\}\s*\\begin\{solution\}/u,
+    const environments = Array.from(
+      template.matchAll(/\\(begin|end)\{(question|solution)\}/gu),
+      ([, boundary, environment]) => [boundary, environment],
     );
+    assert.deepEqual(environments, [
+      ["begin", "question"],
+      ["end", "question"],
+      ["begin", "solution"],
+      ["end", "solution"],
+    ]);
+    const question = template.slice(
+      template.indexOf("\\begin{question}"),
+      template.indexOf("\\end{question}"),
+    );
+    assert.match(question, /Complete verbatim question and every subpart/u);
     assert.match(
       template,
       /Method and intuition[\s\S]*Full course-rigorous derivation or proof[\s\S]*State the answer to each part/u,

@@ -213,7 +213,14 @@ export async function runChecks(
 
 const workflowTests = {
   discovery: {
-    areas: ["capabilities", "commands", "privacy", "support", "config"],
+    areas: [
+      "capabilities",
+      "commands",
+      "privacy",
+      "support",
+      "config",
+      "verification",
+    ],
     cli: /^(argument-safety|offering-readiness-cli|module-inspect-cli)\.test\.js$/u,
   },
   imports: {
@@ -225,7 +232,7 @@ const workflowTests = {
     cli: /^(audit|cohort-audit|research-project|pinned-refresh|seed|journal-ownership)-cli\.test\.js$/u,
   },
   services: {
-    areas: ["calendar", "tasks", "operations", "launchd"],
+    areas: ["calendar", "tasks", "operations", "launchd", "finish"],
     cli: /^(calendar-.+|tasks-.+|research-tasks)-cli\.test\.js$/u,
   },
   teaching: {

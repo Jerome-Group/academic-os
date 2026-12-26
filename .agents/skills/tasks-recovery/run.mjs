@@ -58,15 +58,12 @@ async function compile(mutant) {
                 async (a) => {
                   const source = await readFile(a.path, "utf8");
                   const from =
-                    "previous.planDigest !== next.planDigest ||\n    (previous.taskId !== null && previous.taskId !== next.taskId)";
-                  assert(source.includes(from));
+                    mutant === "task-id"
+                      ? "    (previous.taskId !== null && previous.taskId !== next.taskId) ||\n"
+                      : "    previous.planDigest !== next.planDigest ||\n";
+                  assert.equal(source.split(from).length, 2);
                   return {
-                    contents: source.replace(
-                      from,
-                      mutant === "task-id"
-                        ? "previous.planDigest !== next.planDigest"
-                        : "(previous.taskId !== null && previous.taskId !== next.taskId)",
-                    ),
+                    contents: source.replace(from, ""),
                     loader: "ts",
                   };
                 },
@@ -98,44 +95,6 @@ for (const mutant of ["task-id", "plan-digest"]) {
 await compile(false);
 results.restored = run(process.execPath, [join(out, "probe.mjs")]);
 assert.equal(results.restored.status, 0);
-const jar =
-  process.env.TLA2TOOLS_JAR ??
-  join(root, ".agents/skills/seed-ownership/vendor/tla2tools.jar");
-results.tlcSha256 = createHash("sha256")
-  .update(await readFile(jar))
-  .digest("hex");
-assert.equal(results.tlcSha256, bindings.tlcSha256, "pinned TLC bytes changed");
-for (const name of ["Recovery.tla", "Recovery.cfg"])
-  await writeFile(join(out, name), await readFile(join(skill, name)));
-await writeFile(
-  join(out, "Broken.cfg"),
-  (await readFile(join(skill, "Recovery.cfg"), "utf8")).replace(
-    "FALSE",
-    "TRUE",
-  ),
-);
-for (const [name, config] of [
-  ["model", "Recovery.cfg"],
-  ["modelMutation", "Broken.cfg"],
-]) {
-  results[name] = run(process.env.JAVA ?? "java", [
-    `-Djava.io.tmpdir=${process.env.TMPDIR}`,
-    "-XX:-UsePerfData",
-    "-cp",
-    jar,
-    "tlc2.TLC",
-    "-workers",
-    "1",
-    "-config",
-    config,
-    "Recovery.tla",
-  ]);
-  assert.equal(
-    results[name].status,
-    name === "model" ? 0 : 12,
-    JSON.stringify(results[name]),
-  );
-}
 await rm(join(out, "product.mjs"));
 await writeFile(join(out, "results.json"), JSON.stringify(results, null, 2));
 console.log(
@@ -144,7 +103,5 @@ console.log(
     positive: results.positive,
     mutationsDetected: Object.keys(results.mutations),
     restored: results.restored,
-    model: results.model.stdout,
-    modelMutation: results.modelMutation.stdout,
   }),
 );

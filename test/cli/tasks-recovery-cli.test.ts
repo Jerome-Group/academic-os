@@ -9,10 +9,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { test, type TestContext } from "node:test";
-import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -216,8 +216,9 @@ test("compiled recovery captures pre-edit history, survives source deletion and 
 
 test("compiled configured write fails before sending when its independent recovery capture is unsafe", async (t) => {
   const f = await fixture(t);
-  await mkdir(join(f.stateRoot, "task-recovery"), { mode: 0o755 });
-  await chmod(join(f.stateRoot, "task-recovery"), 0o755);
+  const recoveryDirectory = join(f.stateRoot, "task-recovery");
+  await mkdir(recoveryDirectory, { mode: 0o755 });
+  await chmod(recoveryDirectory, 0o755);
   const path = join(f.root, "create.json");
   await writeFile(
     path,
@@ -232,9 +233,10 @@ test("compiled configured write fails before sending when its independent recove
       policyVersion: "fixture-policy",
     }),
   );
+  const before = await readFile(f.registerPath);
   const r = await f.run("apply-plan", "--plan", path);
   assert.equal(r.exitCode, 2);
-  assert.notEqual(JSON.parse(r.stdout).outcome, "applied");
+  assert.equal(JSON.parse(r.stdout).code, "recovery-unavailable");
   assert.equal(
     (await f.state()).requests.filter(
       (r: { method: string }) => r.method !== "GET",
@@ -243,9 +245,22 @@ test("compiled configured write fails before sending when its independent recove
   );
   const refresh = await f.run("refresh");
   assert.equal(refresh.exitCode, 2);
+  assert.deepEqual(await readFile(f.registerPath), before);
+
+  await chmod(recoveryDirectory, 0o700);
+  const repaired = await f.run("apply-plan", "--plan", path);
+  assert.equal(repaired.exitCode, 2, repaired.stdout + repaired.stderr);
+  const report = JSON.parse(repaired.stdout);
+  assert.equal(report.outcome, "pending");
+  assert.equal(report.code, "native-clock-pending");
+  assert.equal(report.taskId, "created-1");
+  assert.equal(report.registerFresh, true);
+  const { requests } = await f.state();
   assert.deepEqual(
-    JSON.parse(await readFile(f.registerPath, "utf8")).tasks,
-    [],
+    requests
+      .filter(({ method }: { method: string }) => method !== "GET")
+      .map(({ method }: { method: string }) => method),
+    ["POST"],
   );
 });
 
@@ -441,4 +456,21 @@ test("configured cancellation retains a pre-delete provider version and refuses 
     ).length,
     0,
   );
+});
+
+test("restore reports unreadable and malformed plans as invalid arguments", async (t) => {
+  const f = await fixture(t);
+  const path = join(f.root, "invalid-restore.json");
+  for (const contents of [undefined, "{"]) {
+    if (contents !== undefined) await writeFile(path, contents);
+    const result = await f.run("restore", "--plan", path, "--apply");
+    assert.equal(result.exitCode, 2);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.error.code, "invalid-arguments");
+    assert.match(
+      report.error.message,
+      /restore plan must be a readable JSON document/u,
+    );
+  }
+  assert.equal((await f.state()).requests, undefined);
 });

@@ -6,10 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 
+import { readConfiguredTaskPlan } from "../../src/tasks/configured-task-executor.js";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { executeTaskPlan } from "../../src/tasks/task-execution.js";
 import {
   parseTaskExecutionPlan,
+  taskExecutionPlanDigest,
   taskExecutionSnapshot,
 } from "../../src/tasks/task-execution-plan.js";
 import type {
@@ -126,6 +128,15 @@ it("applies once and replays the same operation without another provider mutatio
   assert.equal((await f.run()).outcome, "applied");
   assert.deepEqual(f.counts(), { creates: 1, patches: 0, deletes: 0 });
   assert.equal(f.register().tasks[0]?.provenance?.source, "fixture-source");
+});
+
+it("reconciliation-only execution refuses a fresh provider send", async (t) => {
+  const f = await fixture(t);
+  assert.equal(
+    (await f.run({ reconcileOnly: true })).code,
+    "task-operation-unconfirmed",
+  );
+  assert.deepEqual(f.counts(), { creates: 0, patches: 0, deletes: 0 });
 });
 
 it("recovers known create identity and provenance after failed verification across a new journal instance", async (t) => {
@@ -270,42 +281,27 @@ it("holds one exclusive list owner across preflight, provider mutation, and reco
       },
     },
   });
-  await entering;
-  const second = await f.run({
-    plan: { ...f.plan, operationId: "other-operation" },
-    journal: createFileTaskOperationJournal(f.stateRoot),
-  });
-  assert.equal(second.outcome, "conflict");
-  assert.equal(second.code, "owner-busy");
-  release();
+  try {
+    await Promise.race([entering, first]);
+    const second = await f.run({
+      plan: { ...f.plan, operationId: "other-operation" },
+      journal: createFileTaskOperationJournal(f.stateRoot),
+    });
+    assert.equal(second.outcome, "conflict");
+    assert.equal(second.code, "owner-busy");
+  } finally {
+    release();
+    await first;
+  }
   assert.equal((await first).outcome, "applied");
   assert.equal(f.counts().creates, 1);
-});
-
-it("does not send when persisting the uncertain-before-send marker fails", async (t) => {
-  const f = await fixture(t);
-  const failing: TaskOperationJournal = {
-    withOwner: (scope, run) =>
-      f.journal.withOwner(scope, async (session) =>
-        run({
-          read: session.read,
-          write: async (record) => {
-            if (record.phase === "uncertain")
-              throw new Error("synthetic journal failure");
-            await session.write(record);
-          },
-        }),
-      ),
-  };
-  assert.equal((await f.run({ journal: failing })).outcome, "failed");
-  assert.equal(f.counts().creates, 0);
 });
 
 it("fails closed on malformed plans, description writes, missing create occurrence IDs, and unknown fields", async (t) => {
   const f = await fixture(t);
   for (const invalid of [
     { ...f.plan, ignored: true },
-    { ...f.plan, operation: { ...f.plan.operation, notes: "" } },
+    { ...f.plan, operation: { ...f.plan.operation, notes: false } },
     { ...f.plan, operation: { ...f.plan.operation, description: "No" } },
     { ...f.plan, sourceOccurrenceId: undefined },
     { ...f.plan, schemaVersion: 2 },
@@ -552,7 +548,9 @@ it("permits a new operation when prior source intent was prepared but could not 
         }),
       ),
   };
-  assert.equal((await f.run({ journal })).outcome, "failed");
+  const refused = await f.run({ journal });
+  assert.equal(refused.outcome, "failed");
+  assert.equal(refused.code, "journal-before-send-failed");
   assert.equal(f.counts().creates, 0);
   assert.equal(
     (await f.run({ plan: { ...f.plan, operationId: "replacement-operation" } }))
@@ -685,4 +683,279 @@ it("isolates a preflight hook from exact execution and journaling", async (t) =>
   );
   assert.equal((await f.run()).outcome, "applied");
   assert.equal(f.counts().creates, 1);
+});
+
+it("evidenced Module completion requires a real recovery capture and preserves an observed issuer timestamp", async (t) => {
+  const f = await fixture(t);
+  const completed = "2026-12-01T02:03:04.000Z";
+  f.live.push({ id: "done", title: "Done", status: "completed", completed });
+  f.setRegister({
+    listId: f.plan.listId,
+    tasks: [{ taskId: "done", title: "Done", status: "open" }],
+  });
+  const plan: TaskExecutionPlan = {
+    ...f.plan,
+    policyVersion: "evidenced",
+    operation: { name: "complete", taskId: "done" },
+    expectedSnapshot: taskExecutionSnapshot(f.live),
+  };
+  assert.equal(
+    (await f.run({ plan })).code,
+    "module-completion-requires-direct",
+  );
+  assert.equal(
+    (await f.run({ plan, executionMode: "evidenced" })).code,
+    "recovery-unavailable",
+  );
+  const recoveryStore = createFileTaskRecoveryStore({
+    stateRoot: f.stateRoot,
+    excludedRoots: [process.cwd()],
+  });
+  const target = { ...f.target, recoveryStore };
+  const first = await f.run({ plan, target, executionMode: "evidenced" });
+  const retry = await f.run({ plan, target, executionMode: "evidenced" });
+  assert.equal(first.outcome, "applied");
+  assert.equal(first.code, "already-completed");
+  assert.equal(first.completedAt, completed);
+  assert.equal(retry.code, "already-completed");
+  assert.equal(retry.completedAt, completed);
+  assert.equal(retry.register?.providerSnapshot, taskExecutionSnapshot(f.live));
+  assert.equal(f.register().tasks[0]?.status, "completed");
+  assert.equal(f.counts().patches, 0);
+  assert.deepEqual(
+    await readConfiguredTaskPlan(f.stateRoot, plan.operationId),
+    plan,
+  );
+});
+
+it("rejects a malformed completed preimage before making any observation claim", async (t) => {
+  const f = await fixture(t);
+  f.live.push({ id: "done", title: "Done", status: "completed" });
+  f.setRegister({
+    listId: f.plan.listId,
+    tasks: [{ taskId: "done", title: "Done", status: "open" }],
+  });
+  const target = {
+    ...f.target,
+    identity: { ...f.target.identity, kind: "research-project" as const },
+  };
+  const plan: TaskExecutionPlan = {
+    ...f.plan,
+    target: target.identity,
+    operation: { name: "complete", taskId: "done" },
+    expectedSnapshot: taskExecutionSnapshot(f.live),
+  };
+  const reader = {
+    listTasks: async () =>
+      [{ ...f.live[0], id: "done", hidden: "false" }] as unknown as LiveTask[],
+  };
+  assert.equal(
+    (await f.run({ plan, target, reader })).code,
+    "preflight-unavailable",
+  );
+  f.live[0] = { id: "done", title: "Manual edit", status: "completed" };
+  assert.equal((await f.run({ plan, target })).code, "stale-snapshot");
+  assert.equal(
+    await readConfiguredTaskPlan(f.stateRoot, plan.operationId),
+    undefined,
+  );
+  assert.equal(f.counts().patches, 0);
+});
+
+it("refuses assigned, hierarchical, hidden, cancelled and ambiguous registered targets", async (t) => {
+  for (const [fields, expected] of [
+    [{ assignmentInfo: { surfaceType: "DOCUMENT" } }, "assigned-task"],
+    [{ parent: "root" }, "task-hierarchy"],
+    [{ hidden: true }, "hidden-task"],
+    [{ deleted: true }, "task-cancelled"],
+    [{}, "ambiguous-task"],
+  ] as const) {
+    const f = await fixture(t);
+    f.live.push({
+      id: "existing",
+      title: "Selected",
+      status: "needsAction",
+      ...fields,
+    });
+    const row = {
+      taskId: "existing",
+      title: "Selected",
+      status: "open" as const,
+    };
+    f.setRegister({
+      listId: f.plan.listId,
+      tasks: expected === "ambiguous-task" ? [row, row] : [row],
+    });
+    const plan: TaskExecutionPlan = {
+      ...f.plan,
+      operation: { name: "cancel", taskId: "existing" },
+      expectedSnapshot: taskExecutionSnapshot(f.live),
+    };
+    assert.equal((await f.run({ plan })).code, expected);
+    assert.equal(f.counts().deletes, 0);
+  }
+});
+
+it("changes exact notes, do-date and selected provenance without overwriting unrelated provenance", async (t) => {
+  const f = await fixture(t);
+  f.live.push({
+    id: "open",
+    title: "Work",
+    status: "needsAction",
+    notes: "Old",
+  });
+  f.setRegister({
+    listId: f.plan.listId,
+    tasks: [
+      {
+        taskId: "open",
+        title: "Work",
+        notes: "Old",
+        status: "open",
+        provenance: { source: "prior", assessment: "retained" },
+      },
+    ],
+  });
+  const plan: TaskExecutionPlan = {
+    ...f.plan,
+    operation: {
+      name: "change",
+      taskId: "open",
+      notes: "",
+      doDate: "2026-12-05",
+      provenance: { source: "approved" },
+    },
+    expectedSnapshot: taskExecutionSnapshot(f.live),
+  };
+  f.failLocalWrite(true);
+  assert.equal((await f.run({ plan })).code, "local-recording-unverified");
+  assert.equal(f.counts().patches, 1);
+  f.failLocalWrite(false);
+  assert.equal((await f.run({ plan })).outcome, "applied");
+  assert.equal(f.counts().patches, 1);
+  const row = f.register().tasks[0];
+  assert.equal(row?.doDate, "2026-12-05");
+  assert.equal(row?.notes, undefined);
+  assert.deepEqual(row?.provenance, {
+    source: "approved",
+    assessment: "retained",
+  });
+  f.setRegister({
+    listId: f.plan.listId,
+    tasks: row
+      ? [{ ...row, provenance: { source: "manual", assessment: "retained" } }]
+      : [],
+  });
+  assert.equal((await f.run({ plan })).outcome, "uncertain");
+  assert.equal(f.register().tasks[0]?.provenance?.source, "manual");
+  assert.equal(f.counts().patches, 1);
+  const localOnly: TaskExecutionPlan = {
+    ...plan,
+    operationId: "provenance-only",
+    operation: {
+      name: "change",
+      taskId: "open",
+      provenance: { milestone: "new" },
+    },
+    expectedSnapshot: taskExecutionSnapshot(f.live),
+  };
+  assert.equal((await f.run({ plan: localOnly })).outcome, "applied");
+  assert.equal((await f.run({ plan: localOnly })).outcome, "applied");
+  assert.equal(f.counts().patches, 1);
+  assert.deepEqual(f.register().tasks[0]?.provenance, {
+    source: "manual",
+    assessment: "retained",
+    milestone: "new",
+  });
+});
+
+it("refuses a write that changed an unapproved field despite matching the requested status", async (t) => {
+  const f = await fixture(t);
+  f.live.push({
+    id: "open",
+    title: "Work",
+    status: "needsAction",
+    notes: "Retain",
+  });
+  f.setRegister({
+    listId: f.plan.listId,
+    tasks: [{ taskId: "open", title: "Work", notes: "Retain", status: "open" }],
+  });
+  const target = {
+    ...f.target,
+    identity: { ...f.target.identity, kind: "research-project" as const },
+  };
+  const plan: TaskExecutionPlan = {
+    ...f.plan,
+    target: target.identity,
+    operation: { name: "complete", taskId: "open" },
+    expectedSnapshot: taskExecutionSnapshot(f.live),
+  };
+  const writer = {
+    ...f.writer,
+    patchTask: async (
+      input: Parameters<TaskOperationWriter["patchTask"]>[0],
+    ) => {
+      await f.writer.patchTask(input);
+      Object.assign(f.live[0] ?? {}, { notes: "Contradictory" });
+    },
+  };
+  assert.equal(
+    (await f.run({ plan, target, writer })).code,
+    "readback-conflict",
+  );
+  assert.equal((await f.run({ plan, target })).code, "readback-conflict");
+  assert.equal(f.counts().patches, 1);
+  assert.equal(f.register().tasks[0]?.status, "open");
+});
+
+it("includes assignment and deadline in the snapshot without changing unextended legacy digests", () => {
+  const live: LiveTask = {
+    id: "legacy",
+    title: "Historical",
+    status: "needsAction",
+  };
+  const legacy = taskExecutionSnapshot([live]);
+  assert.equal(
+    legacy,
+    "4aee23a14016cd975f33c487338ff1c11aadfc0e35862d7dfe3e2bc4f73b85e8",
+  );
+  assert.notEqual(
+    taskExecutionSnapshot([{ ...live, deadline: "2026-12-31" }]),
+    legacy,
+  );
+  assert.notEqual(
+    taskExecutionSnapshot([
+      {
+        ...live,
+        assignmentInfo: {
+          surfaceType: "DOCUMENT",
+          driveResourceInfo: { driveFileId: "document" },
+        },
+      },
+    ]),
+    legacy,
+  );
+});
+
+it("reconciles a legacy prepared create with an already-known exact identity", async (t) => {
+  const f = await fixture(t);
+  const scope = { operationId: f.plan.operationId, listId: f.plan.listId };
+  await f.journal.withOwner(scope, (session) =>
+    session.write({
+      schemaVersion: 1,
+      phase: "prepared",
+      plan: f.plan,
+      taskId: "legacy-known",
+      planDigest: taskExecutionPlanDigest(f.plan),
+    }),
+  );
+  f.live.push({
+    id: "legacy-known",
+    title: "Fixture task",
+    status: "needsAction",
+  });
+  assert.equal((await f.run()).outcome, "applied");
+  assert.equal(f.counts().creates, 0);
+  assert.equal(f.register().tasks[0]?.provenance?.source, "fixture-source");
 });

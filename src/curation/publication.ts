@@ -120,6 +120,10 @@ function conflict(path: string) {
   );
 }
 
+export async function requireNoPendingExchange(path: string) {
+  if (await optionalLstat(swapPath(path))) throw conflict(path);
+}
+
 export async function finishExchange(
   path: string,
   after: string,

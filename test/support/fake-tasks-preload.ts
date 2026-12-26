@@ -1,6 +1,10 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
 import { GoogleUserRequester } from "../../src/google-user-requester.js";
+import { withJournalMutationOwner } from "../../src/journal-mutation-owner.js";
+import { writeFileAtomically } from "../../src/write-file-atomically.js";
 
 interface FakeTaskList {
   id: string;
@@ -58,19 +62,36 @@ const prototype = GoogleUserRequester.prototype as unknown as {
 };
 
 prototype.request = async function (options) {
+  const owner = { stateRoot: dirname(statePath), journalPath: statePath };
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const result = await withJournalMutationOwner(owner, () =>
+      requestUnderOwner(this, statePath, options),
+    );
+    if (result.kind === "owned") return result.value;
+    if (result.reason !== "busy") throw new Error(result.evidence);
+    await setTimeout(5);
+  }
+  throw new Error("Timed out waiting for the synthetic Tasks provider.");
+};
+
+async function requestUnderOwner(
+  requester: GoogleUserRequester,
+  statePath: string,
+  options: RequestOptions,
+): Promise<{ data: unknown }> {
   const state = JSON.parse(await readFile(statePath, "utf8")) as FakeTasksState;
   state.requests = [
     ...(state.requests ?? []),
     {
       ...(options.data === undefined ? {} : { body: options.data }),
-      credential: this.credentialPath,
+      credential: requester.credentialPath,
       method: options.method ?? "GET",
       ...(options.params === undefined ? {} : { params: options.params }),
-      scopes: this.scopes,
+      scopes: requester.scopes,
       ...(options.url === undefined ? {} : { url: options.url }),
     },
   ];
-  await writeFile(statePath, `${JSON.stringify(state)}\n`);
+  await writeFileAtomically(statePath, `${JSON.stringify(state)}\n`);
 
   if (options.method === "GET" && options.url === listsUrl) {
     if (state.listReadFailures?.includes("lists") === true) {
@@ -87,7 +108,7 @@ prototype.request = async function (options) {
     };
     state.nextId = (state.nextId ?? 1) + 1;
     state.lists.push(list);
-    await writeFile(statePath, `${JSON.stringify(state)}\n`);
+    await writeFileAtomically(statePath, `${JSON.stringify(state)}\n`);
     return { data: list };
   }
 
@@ -114,7 +135,7 @@ prototype.request = async function (options) {
       if (state.taskWritesIgnored?.includes(taskId) !== true) {
         Object.assign(task, options.data);
       }
-      await writeFile(statePath, `${JSON.stringify(state)}\n`);
+      await writeFileAtomically(statePath, `${JSON.stringify(state)}\n`);
       if (state.taskAfterPatchRenameDirectory !== undefined)
         await rename(
           state.taskAfterPatchRenameDirectory,
@@ -124,7 +145,7 @@ prototype.request = async function (options) {
     }
     if (options.method === "DELETE") {
       task.deleted = true;
-      await writeFile(statePath, `${JSON.stringify(state)}\n`);
+      await writeFileAtomically(statePath, `${JSON.stringify(state)}\n`);
       return { data: {} };
     }
   }
@@ -152,7 +173,7 @@ prototype.request = async function (options) {
       ...state.tasks,
       [listId]: [...(state.tasks?.[listId] ?? []), task],
     };
-    await writeFile(statePath, `${JSON.stringify(state)}\n`);
+    await writeFileAtomically(statePath, `${JSON.stringify(state)}\n`);
     if (state.taskAfterCreateCorruptFile !== undefined)
       await writeFile(
         state.taskAfterCreateCorruptFile,
@@ -185,7 +206,7 @@ prototype.request = async function (options) {
   }
 
   throw new Error(`Unexpected synthetic Tasks request: ${options.url}.`);
-};
+}
 
 function refuseWriteFailure(state: FakeTasksState, keys: string[]): void {
   const refused = keys.find(

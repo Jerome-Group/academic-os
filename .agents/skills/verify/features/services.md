@@ -28,13 +28,107 @@ Check provider and local readback. Failed recovery capture must leave provider T
 unchanged. Inspect the refresh receipt and verify recovery after a missing or
 damaged snapshot. Check that direct Tasks calls reject a plan argument and that the exact-plan
 route refuses a new Module completion while allowing a previously sent completion to reconcile
-without another provider write.
+without another provider write. Replay a lost POST through the original direct
+create with exact owner evidence. Verify the original Task ID, one POST across
+all attempts, and pending native timing. A timed exact-plan continuation change
+must refuse before provider mutation. In the configured register fixtures, select an
+exact `task_id` on the second provider page for each target kind. Verify its
+reported row, full counts, freshness receipt and retained full snapshot. An
+unavailable provider must still read stale.
 
 For covered changes, follow the matching formal skill.
 [Task recovery](../../tasks-recovery/SKILL.md) ·
 [Calendar promotion](../../calendar-promotion/SKILL.md) ·
 [Operations dispatch](../../operations-dispatch/SKILL.md) ·
 [LaunchAgent replacement](../../launchd-installation/SKILL.md)
+
+## Finish
+
+Check discovery and replay on the shipped entry points. Use the [Finish model
+and controls](../../academic-finish/SKILL.md) for the protected proof and its
+`protected_runtime` cases in `repo-schema.json` for the selected witness tests.
+
+```sh
+bin/academic-os finish --schema --action commit
+node --test dist/test/operations/finish-tool.test.js dist/test/skills/finish-boundary.test.js
+node --test dist/test/skills/finish-attempt.test.js dist/test/finish/records.test.js
+node --test --test-name-pattern='configured inspect|unsupported ledger' dist/test/finish/configured.test.js
+```
+
+Send `{"action":"schema","for":"commit"}` as `request_json` through Operations.
+Compare the scoped schema with the CLI and check malformed requests report only
+known field paths, without input values or private keys.
+The same fixture drives `bin/academic-os finish --config … --request … --json`
+and Operations `tools/call` with `academic_finish`. Inspect the isolated target
+without Tasks credentials. Interrupt record verification, then require the CLI
+to exit 2 and Operations to return a pending error with the same intent.
+Repair the source and resume across surfaces. Require one exact record digest
+and no duplicate record, plus refusal of changed intent, duplicate keys,
+oversized input and extra fields. Read the mounted file and both envelopes.
+In the split closeout fixture, an open same-title Task cannot stand in for the
+selected ID when its row is completed. Restore the exact open row and require
+both effort intervals and their evidence basis in the mounted Markdown. Check
+for the exact association, unchanged register bytes, no Task settlement or
+clock, and identical record replay after a later register edit.
+Forecast through both entry points. Check that a configured forecast agrees
+with the eventual default plan, merges global prepared holds without disclosing
+other target identities, and leaves the ledger and register bytes unchanged.
+
+Use the configured inspect cases in `dist/test/finish/configured.test.js` to check
+continuation across receipt pages, older meetings, and past offerings. Require date
+ordering after a historical append, an ambiguity observation for unordered same-day
+records, and no latest cursor after removing or changing an off-page winner. Restore
+its exact bytes and require the original cursor to return. Inspect with a known
+`taskId` beyond the first Task page through both CLI and Operations. Confirm
+that the full Task count and pending receipts survive and that drift on another
+Task still marks the register stale.
+
+The copied attempt helper checks an exact basename beyond the discovery cap and
+uses a new process to resume after an interrupted link while preserving the inbox
+original. Record tests reject cross-paper artifacts and nearby tutorial names,
+accept an exact issued assignment, and verify numbering against older records.
+The Finish exercise-set CLI test cites the declared unit’s lecture alongside the
+issued questions. It rejects out-of-scope sources and a marking guide alone,
+then checks exact supersession and allocated replay.
+The scoped cursor follows the last measured spell across a split and reads an
+owner correction that supersedes a Finish record.
+
+Run the configured Final Review case and the Operations final-study fixture to
+check the same paper and Task rules on both paths.
+
+```sh
+node --test --test-name-pattern='configured Finish completes only' dist/test/finish/configured.test.js
+node --test dist/test/operations/final-study-tool.test.js
+node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion' dist/test/operations/configured-direct-task-recovery.test.js
+```
+
+The configured Finish fixtures cover Task readback interruption, immutable
+prepared snapshots, lost create replies and repeat requests. Verify the send
+count, original Task ID and completion timestamp, exact Task Register and
+persisted receipt. The record and verified Task effect can settle while native
+timing remains pending. Interrupt a direct completion before its first Finish
+receipt, then inspect and resume from a fresh client. Check the original
+completion timestamp, both measured spells, and one provider status write.
+Repeat with an already-completed Task and a date-only reschedule, interrupting
+the exact GET and verified journal publication respectively. Require the retained
+actual or plan, zero provider writes, and retirement of the handle on receipt
+publication. Interrupt an edit requiring a first send and require explicit Finish
+resume to refuse it. Check that a split continuation keeps only the parent
+timing receipt. For a lost create, reject wrong digests and preimage IDs before
+accepting exact Owner evidence. Check that an incorrect witness leaves timing pending or conflicted,
+manual drift requires exact approval, and a split closeout needs every slot
+with one effort receipt. The copied skill fixture parses its
+shipped examples and executes its effort helper. Require discovery of the
+local closeout reference, which binds publication, native witness and unknown
+send recovery to the existing local journal. The copied skill fixture checks
+instruction discovery and offline execution. It does not observe a live local
+journal or editor.
+
+Use synthetic provider and native attestations in these fixtures. For a live
+timing claim, set and reread both native start and end through computer use
+in signed-in Chrome on the authorized Mac mini. Preserve completion status,
+manual edits, and split sessions. A provider date or fixture attestation supplies no live
+clock evidence.
 
 ## Configured client readback (live host)
 

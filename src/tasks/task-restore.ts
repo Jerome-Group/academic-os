@@ -1,9 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
+import { liveDoDate } from "./do-date.js";
 import {
   TaskRestoreClaimError,
   TaskRestoreOwnershipError,
 } from "./file-task-restore-journal.js";
 import { refreshTaskTargetSnapshot } from "./refresh-task-registers.js";
+import { taskExecutionSnapshot } from "./task-execution-plan.js";
+import { definitiveTaskProviderRejection } from "./task-failure.js";
 import {
   parseTaskLifecycleState,
   sameTaskProviderIdentity,
@@ -11,12 +14,11 @@ import {
   type TaskLifecycleState,
   type TaskProviderIdentity,
 } from "./task-lifecycle.js";
-import { taskExecutionSnapshot } from "./task-execution-plan.js";
+import type { TaskRecoverySnapshot } from "./task-recovery-types.js";
 import {
   parseTaskRestorePlan,
   taskRestorePlanDigest,
 } from "./task-restore-plan.js";
-import type { TaskRecoverySnapshot } from "./task-recovery-types.js";
 import type {
   TaskRestoreInput,
   TaskRestoreJournalRecord,
@@ -33,6 +35,7 @@ interface RestoreSource {
   currentEntry?: TaskLifecycleEntry;
   identities: TaskProviderIdentity[];
   originalIdentities: TaskProviderIdentity[];
+  originalDoDate?: string;
 }
 class RestoreRefusal extends Error {
   constructor(
@@ -134,12 +137,21 @@ async function executeOwned(
     state = parseTaskLifecycleState(await input.lifecycle.read());
     if (state.revision !== plan.expectedLifecycleRevision)
       refuse("stale-lifecycle");
-    source = restoreSource(snapshot, plan, state);
+    source = restoreSource(
+      snapshot,
+      plan,
+      state,
+      input.deferNativeTiming === true,
+    );
     await assertMissing(input, source, live);
   } catch (error) {
     return refused(plan, error, "preflight-unavailable");
   }
-  if (input.apply !== true) return result(plan, "preview", null);
+  if (input.apply !== true)
+    return {
+      ...result(plan, "preview", null),
+      ...(source.originalDoDate && { originalDoDate: source.originalDoDate }),
+    };
   try {
     await input.recovery.capture({
       target: plan.target,
@@ -209,7 +221,7 @@ async function executeOwned(
       throw new Error("Provider did not return a Task ID.");
     record = { ...record, taskId: created.id };
   } catch (error) {
-    if (definitiveRejection(error)) {
+    if (definitiveTaskProviderRejection(error)) {
       try {
         await session.write({ ...record, phase: "rejected" });
       } catch {
@@ -248,11 +260,17 @@ async function verifyAndFinish(
     return result(plan, "uncertain", null, "unknown-create-outcome");
   let source: RestoreSource;
   let live: LiveTask[];
+  let observedAt: string;
   let register: TaskRegister;
   let state: TaskLifecycleState;
   try {
     state = parseTaskLifecycleState(await input.lifecycle.read());
-    source = restoreSource(snapshot, plan, state);
+    source = restoreSource(
+      snapshot,
+      plan,
+      state,
+      input.deferNativeTiming === true,
+    );
     if (
       source.originalIdentities.some(
         (identity) =>
@@ -264,17 +282,20 @@ async function verifyAndFinish(
       listId: plan.listId,
       taskId,
     });
-    if (!matches(source, taskId, readback)) refuse("readback-conflict");
+    if (!matches(source, taskId, readback, record.phase === "applied"))
+      refuse("readback-conflict");
     const current = await input.target.registerStore.read();
     if (current?.listId !== plan.listId) refuse("list-mismatch");
     register = current;
     live = await input.reader.listTasks({ listId: plan.listId });
+    observedAt = new Date().toISOString();
     taskExecutionSnapshot(live);
     if (
       !matches(
         source,
         taskId,
         live.find((task) => task.id === taskId),
+        record.phase === "applied",
       )
     )
       refuse("final-snapshot-conflict");
@@ -297,12 +318,15 @@ async function verifyAndFinish(
     }
   }
   try {
-    const withProvenance = restoreProvenance(register, source, taskId);
-    if (!isDeepStrictEqual(register, withProvenance))
-      await input.target.registerStore.write(withProvenance);
-    const refreshed = await refreshTaskTargetSnapshot(input.target, {
-      listTasks: async () => live,
-    });
+    const refreshed = await refreshTaskTargetSnapshot(
+      input.target,
+      { listId: plan.listId, live, observedAt },
+      (current) => {
+        if (!isDeepStrictEqual(register, current))
+          refuse("register-changed-during-restore");
+        return restoreProvenance(current, source, taskId);
+      },
+    );
     if (refreshed.report.freshness !== "fresh")
       return result(plan, "uncertain", taskId, "local-recording-unverified");
     const previous = source.currentEntry ?? source.historicalEntry;
@@ -354,13 +378,18 @@ async function verifyAndFinish(
   } catch {
     return result(plan, "uncertain", taskId, "recovery-release-failed");
   }
-  return { ...result(plan, "applied", taskId), registerFresh: true };
+  return {
+    ...result(plan, "applied", taskId),
+    registerFresh: true,
+    ...(source.originalDoDate && { originalDoDate: source.originalDoDate }),
+  };
 }
 
 function restoreSource(
   snapshot: TaskRecoverySnapshot,
   plan: TaskRestorePlan,
   state: TaskLifecycleState,
+  deferNativeTiming: boolean,
 ): RestoreSource {
   if (
     snapshot.snapshotId !== plan.snapshotId ||
@@ -450,6 +479,9 @@ function restoreSource(
     refuse("completed-lifecycle-evidence-conflict");
   const unsupported = [
     ...(task.assignmentInfo === undefined ? [] : ["assignmentInfo"]),
+    ...(task.deadline === undefined || task.deadline === ""
+      ? []
+      : ["deadline"]),
     ...((task.notes !== undefined && task.notes !== "") ||
     (row?.notes !== undefined && row.notes !== "")
       ? ["notes"]
@@ -461,7 +493,14 @@ function restoreSource(
   ];
   if (unsupported.length > 0)
     throw new RestoreRefusal("unsupported-fields", unsupported);
-  if ((task.due !== undefined && task.due !== "") || row?.doDate !== undefined)
+  const originalDoDate = liveDoDate(task.due);
+  if (
+    ((task.due !== undefined && task.due !== "") ||
+      row?.doDate !== undefined) &&
+    (!deferNativeTiming ||
+      originalDoDate === undefined ||
+      (row?.doDate !== undefined && row.doDate !== originalDoDate))
+  )
     throw new RestoreRefusal("native-timing-unavailable", ["due"]);
   return {
     task: { ...task, title: task.title },
@@ -470,6 +509,7 @@ function restoreSource(
     ...(currentEntry === undefined ? {} : { currentEntry }),
     identities: candidates,
     originalIdentities,
+    ...(originalDoDate && { originalDoDate }),
   };
 }
 
@@ -569,6 +609,7 @@ function matches(
   source: RestoreSource,
   taskId: string,
   task: LiveTask | undefined,
+  previouslyApplied: boolean,
 ): boolean {
   return (
     task !== undefined &&
@@ -577,7 +618,11 @@ function matches(
     task.title === source.task.title &&
     (task.status ?? "needsAction") === (source.task.status ?? "needsAction") &&
     (task.notes === undefined || task.notes === "") &&
-    (task.due === undefined || task.due === "") &&
+    (task.due === undefined ||
+      task.due === "" ||
+      (previouslyApplied &&
+        source.originalDoDate !== undefined &&
+        liveDoDate(task.due) === source.originalDoDate)) &&
     (task.parent === undefined || task.parent === "")
   );
 }
@@ -673,16 +718,4 @@ function result(
     identityHistoryRestored: false,
     ...(code === undefined ? {} : { code }),
   };
-}
-function definitiveRejection(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) return false;
-  const value = error as { code?: unknown; response?: { status?: unknown } };
-  const status = value.response?.status ?? value.code;
-  return (
-    typeof status === "number" &&
-    status >= 400 &&
-    status < 500 &&
-    status !== 408 &&
-    status !== 429
-  );
 }

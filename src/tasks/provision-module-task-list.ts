@@ -1,4 +1,17 @@
+import { mkdir, unlink } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { sha256 } from "../checksum.js";
+import { resolveStateRoot } from "../config/resolve-state-root.js";
+import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { OperationalError } from "../operational-error.js";
+import { definitiveTaskProviderRejection } from "./task-failure.js";
+import {
+  hasCode,
+  publish,
+  readPrivateFile,
+  requireDirectory,
+  syncDirectory,
+} from "./task-recovery-files.js";
 import type {
   ConfiguredModuleIdentity,
   TaskListReader,
@@ -9,18 +22,63 @@ import type {
   TaskTargetProvisionReport,
 } from "./types.js";
 
-// The persisted list ID is a target's task-list identity; a title is only ever how a list is found
-// the first time, and never how it is resolved again.
-export async function provisionTaskList(input: {
+type ProvisionState = Parameters<typeof resolveStateRoot>[0];
+
+interface ProvisionInput {
+  state: ProvisionState;
   target: TaskTargetIdentity;
   reader: TaskListReader;
   writer: TaskListWriter;
   registerStore: TaskRegisterStore;
   apply: boolean;
-}): Promise<TaskTargetProvisionReport> {
+}
+
+export async function provisionTaskList(
+  input: ProvisionInput,
+): Promise<TaskTargetProvisionReport> {
+  if (!input.apply) return observeAndProvision(input);
+  const stateRoot = await resolveStateRoot(input.state);
+  const directory = join(stateRoot, "task-list-provision");
+  await mkdir(directory, { mode: 0o700 }).catch((error: unknown) => {
+    if (!hasCode(error, "EEXIST")) throw error;
+  });
+  await requireDirectory(directory);
+  const titlePath = join(directory, `title-${sha256(input.target.title)}.json`);
+  const targetKey = sha256(
+    JSON.stringify([input.target.kind, input.target.key]),
+  );
+  const byTitle = await withJournalMutationOwner(
+    { stateRoot, journalPath: titlePath },
+    () =>
+      withJournalMutationOwner(
+        { stateRoot, journalPath: join(directory, `target-${targetKey}.json`) },
+        () => observeAndProvision(input, titlePath),
+      ),
+  );
+  if (byTitle.kind === "refused") throw provisionFailure(byTitle.evidence);
+  if (byTitle.value.kind === "refused")
+    throw provisionFailure(byTitle.value.evidence);
+  return byTitle.value.value;
+}
+
+// The bound ID remains authoritative after retitle. Use the title for first binding.
+async function observeAndProvision(
+  input: ProvisionInput,
+  intentPath?: string,
+): Promise<TaskTargetProvisionReport> {
   const title = input.target.title;
   const register = await input.registerStore.read();
   const lists = await input.reader.listTaskLists();
+  const intent =
+    intentPath === undefined ? undefined : await readIntent(intentPath);
+  const identity = JSON.stringify([input.target.kind, input.target.key]);
+  const knownIdPath = intentPath === undefined ? undefined : `${intentPath}.id`;
+  const knownId =
+    knownIdPath === undefined ? undefined : await readIntent(knownIdPath);
+  if (knownId !== undefined && intent === undefined)
+    throw provisionFailure(
+      "The private Task-list create intent is incomplete.",
+    );
   // Seeding writes the register before the list exists, so the header's ID — and never the file —
   // is what says the target is already bound. Without one, provisioning runs as it does for a
   // target with no register at all, and fills the skeleton it finds.
@@ -32,6 +90,13 @@ export async function provisionTaskList(input: {
         `The Task register for ${title} names a task list Google does not have: ${boundListId}.`,
       );
     }
+    if (intent === identity && intentPath !== undefined) {
+      if (knownId !== undefined && knownId !== boundListId)
+        throw provisionFailure(
+          "The Task register is bound to a different ID than the unresolved create.",
+        );
+      await clearIntent(intentPath);
+    }
     return targetReport({
       target: input.target,
       outcome: "provisioned",
@@ -42,7 +107,14 @@ export async function provisionTaskList(input: {
     });
   }
 
-  const named = lists.filter((list) => list.title === title);
+  if (intent !== undefined && intent !== identity)
+    throw provisionFailure(
+      "A different target has an unresolved create for this Task-list title.",
+    );
+  const named =
+    knownId === undefined
+      ? lists.filter((list) => list.title === title)
+      : lists.filter(({ id }) => id === knownId);
   if (named.length > 1) {
     throw new OperationalError(
       "ambiguous-target",
@@ -50,7 +122,7 @@ export async function provisionTaskList(input: {
     );
   }
   const adopted = named[0];
-  if (!input.apply) {
+  if (intentPath === undefined || knownIdPath === undefined) {
     return targetReport({
       target: input.target,
       outcome: "preview",
@@ -60,11 +132,31 @@ export async function provisionTaskList(input: {
       register: "not-written",
     });
   }
-  const listId =
-    adopted === undefined
-      ? (await input.writer.createTaskList(title)).id
-      : requireListId(adopted, title);
+  let listId: string;
+  if (adopted !== undefined) {
+    listId = requireListId(adopted, title);
+  } else {
+    if (intent !== undefined)
+      throw provisionFailure(
+        "A previous Task-list create remains unresolved; retry after checking the provider.",
+      );
+    await publish(dirname(intentPath), basename(intentPath), identity);
+    try {
+      listId = requireListId(await input.writer.createTaskList(title), title);
+    } catch (error) {
+      if (definitiveTaskProviderRejection(error)) await clearIntent(intentPath);
+      throw error;
+    }
+    await publish(dirname(knownIdPath), basename(knownIdPath), listId);
+    const readback = await input.reader.listTaskLists();
+    if (!readback.some(({ id }) => id === listId))
+      throw provisionFailure(
+        "The created Task-list ID is not visible to the configured reader; create remains unresolved.",
+      );
+  }
   await input.registerStore.write({ listId, tasks: register?.tasks ?? [] });
+  if (intent !== undefined || adopted === undefined)
+    await clearIntent(intentPath);
   return targetReport({
     target: input.target,
     outcome: "provisioned",
@@ -77,6 +169,7 @@ export async function provisionTaskList(input: {
 
 export async function provisionModuleTaskList(input: {
   module: ConfiguredModuleIdentity;
+  state: ProvisionState;
   reader: TaskListReader;
   writer: TaskListWriter;
   registerStore: TaskRegisterStore;
@@ -88,6 +181,7 @@ export async function provisionModuleTaskList(input: {
       key: `${input.module.semester}/${input.module.module}`,
       title: input.module.module,
     },
+    state: input.state,
     reader: input.reader,
     writer: input.writer,
     registerStore: input.registerStore,
@@ -103,8 +197,31 @@ export async function provisionModuleTaskList(input: {
   };
 }
 
+function readIntent(path: string): Promise<string | undefined> {
+  return readPrivateFile(path, 4096).catch((error: unknown) => {
+    if (!hasCode(error, "ENOENT")) throw error;
+    return undefined;
+  });
+}
+
+async function clearIntent(path: string): Promise<void> {
+  await unlink(`${path}.id`).catch((error: unknown) => {
+    if (!hasCode(error, "ENOENT")) throw error;
+  });
+  await unlink(path);
+  await syncDirectory(dirname(path));
+}
+
+function provisionFailure(message: string): OperationalError {
+  return new OperationalError("operational-failure", message);
+}
+
 function requireListId(list: { id?: string }, title: string): string {
-  if (typeof list.id !== "string" || list.id === "") {
+  if (
+    typeof list.id !== "string" ||
+    list.id.trim() === "" ||
+    list.id.includes("\0")
+  ) {
     throw new OperationalError(
       "invalid-target",
       `Task-list provisioning found no provider ID for ${title}.`,

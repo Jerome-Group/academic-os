@@ -4,7 +4,7 @@ import { observeImports } from "../imports/observe.js";
 import { reason } from "../imports/targets.js";
 import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
-import { type ImportsOperation, importsUsage } from "./imports-usage.js";
+import { type ImportsOperation, importsUsage } from "./usage.js";
 
 export async function runImportsCommand(
   command: ImportsOperation,

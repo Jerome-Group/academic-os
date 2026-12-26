@@ -15,14 +15,37 @@ Run from the repository root:
 node .agents/skills/tasks-recovery/run.mjs
 ```
 
-Require the positive and restored probes to report 30 schedules; both `task-id` and `plan-digest` source mutants must fail `exact journal identity mutation must be rejected`. Require positive TLC exit 0 and broken model exit 12 with `IdentityPreserved` violated. Inspect the printed evidence directory's `results.json`. A source hash refusal alone is not mutation evidence. The runner changes bundle inputs in memory; it never edits production source.
+Require the positive and restored probes to report 30 schedules; both `task-id` and `plan-digest` source mutants must fail `exact journal identity mutation must be rejected`. Run `bin/academic-os repo-models --subsystem tasks-recovery --output "$aos_models"` with a fresh external output path. Require positive TLC exit 0 and broken model exit 12 with `IdentityPreserved` violated. Inspect the printed evidence directory's `results.json`. A source hash refusal alone is not mutation evidence. The runner changes bundle inputs in memory; it never edits production source.
 
 Compare the [recovery flow](chart.mmd) with the executed model using Pstack statechart and `view.mjs`. The view groups steps within one displayed state.
 
 Run `node --test dist/test/cli/tasks-apply-plan-cli.test.js` for exact-plan completion recovery.
-New and prepared Module completion plans must refuse before provider access. An uncertain
-historic send requires exact provider readback and the original plan before publishing
-local completion. Replaying its applied journal must send no provider mutation.
+New and prepared external Module completion plans refuse before provider access.
+The first-party evidenced route accepts one exact provider Task ID. Verify an already
+completed Task with GET, full LIST and register readback while preserving the issuer
+timestamp and sending zero PATCH requests. Historic uncertain sends keep their
+original plan and verify by the exact provider ID. Applied replays send zero provider
+mutations.
+
+Run `node --test dist/test/tasks/task-execution.test.js dist/test/tasks/task-lifecycle-execution.test.js`
+for action-level controls. Contradictory GET or full LIST, stale backup, terminal or
+unsupported targets, and a changed local register must block an applied result.
+Date-only due dates and notes must agree with the provider and verified mirror. An
+unknown creation retains its occurrence reservation and cannot send again.
+Configured tests confirm explicit adoption of an exact ID through Finish
+resume, `tasks_apply_plan`, and the original direct Module or Research create.
+For direct calls, repeat the original fields and occurrence with
+`reconcile_create_json`. Require the original timing digest when supplied by
+the retained plan. Reject a different intent, Task ID or evidence reference.
+The ID must be absent from the preserved preimage and agree with the original
+operation, provider and lifecycle. Reconcile split continuations only while
+the parent Finish slot remains authoritative. Inspect the request log for one
+POST across the lost reply and all retries, with native timing still pending.
+A timed exact-plan change to a continuation must refuse before any PATCH,
+including when its timing contains the requested day and its operation
+contains only title or notes.
+An exact supersession after a pre-send refusal retires the original plan
+against replay.
 
 ## Direct operations
 
@@ -41,8 +64,9 @@ node --test dist/test/tasks/research-task-register-store.test.js dist/test/cli/r
 Research register writes use `withResearchProjectRecordOwner` on the canonical
 project root and recheck the Definition digest before publication.
 
-Require the positive and restored fixtures to pass and the compiled mutation omitting the capture
-to fail the zero-writes assertion. Read the retained `results.json`. Run pstack `statechart` on
+Require the positive and restored fixtures to pass. The missing-capture source mutant must fail the
+zero-writes assertion. The deferred-capture source mutant must fail the assertion at the exact
+provider PATCH boundary. Read the retained `results.json`. Run pstack `statechart` on
 [DirectRecovery.tla](DirectRecovery.tla) with `DirectRecovery.cfg`, `direct-view.mjs`, pinned TLC
 and Java 21 in external scratch. Compare [the chart](direct-chart.mmd). Setting
 `PermitMissingBackup = TRUE` must violate `SendRequiresBackup`.
@@ -50,17 +74,39 @@ and Java 21 in external scratch. Compare [the chart](direct-chart.mmd). Setting
 The model bounds one configured direct invocation and one send. It abstracts complete observation,
 durable capture, pre-send refusal and outcome reporting. The compiled checks exercise real file
 recovery with injected provider state. Neither check establishes provider atomicity or locks an
-unrelated Google editor. Direct calls use the recovery store without the exact-plan replay journal.
+unrelated Google editor. Direct calls prepare or resume an exact-plan journal and use the durable preimage before any first send. A known Task ID remains bound when readback conflicts. A good retry verifies that ID without another write.
+A scoped Finish inspect and resume recover interrupted native timing with the
+same Task journal. Its explicit reconciliation path refuses a fresh provider
+send, including when the Task journal has no operation to reconcile.
 
 ## Read-only refresh
 
 Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-task-recovery-store.test.js dist/test/tasks/task-operation-journal-file.test.js`.
+An older observation must leave the current receipt and its last success intact.
+The restore probe advances the clock during local publication and checks the
+receipt against the original provider observation time.
+
+Run `node --test dist/test/tasks/google-tasks-client.test.js dist/test/tasks/pagination-recovery.test.js dist/test/tasks/file-task-refresh-receipt-store.test.js dist/test/tasks/task-restore.test.js`.
+Complete paging requires unique IDs and bounded pages and items. A refused
+walk leaves the mirror untouched. A complete retry records the new provider
+state. Run the exact register reads and unavailable provider cases in
+`dist/test/operations/configured-direct-task-recovery.test.js`. The fixture
+selects an ID on the second page, checks the full recovery snapshot and count,
+and distinguishes fresh absence from a stale empty result.
+
+For list provisioning, run `node --test dist/test/cli/tasks-provision-cli.test.js dist/test/tasks/provision-task-list.test.js`.
+Competing applies must emit at most one POST before register binding. A known
+create ID must be visible to the reader, and an unresolved send must block a
+second POST. Replay recovers the visible ID and preserves the bound register.
+
 A repeated pull must read back the register and verify the selected snapshot.
 Remove that snapshot and check that a complete capture replaces it. Corrupt it
 and check for a stale receipt. A changing journal or unreadable history must
-block a new capture. Warm listings must recheck private file metadata and exact
-bytes. Same-size changes, wrong filenames and orphaned pins must fail closed.
+block a new capture. Warm listings and captures must recheck private file metadata and exact bytes.
+Same-size changes, wrong filenames and orphaned pins must fail closed.
 The runtime fixtures also verify a second full read before reuse or pruning.
+Assignment fixtures check safe source links, filtered access data, matching live
+and recovered observation digests, and a restore refusal with zero creates.
 The model
 covers the independent pre-send capture.
 

@@ -2,6 +2,10 @@ import { lstat, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { readControlDocument } from "../conformance/control-document.js";
 import { isRecord } from "../conformance/value-shape.js";
+import {
+  numberedRecordId,
+  recordNumberKey,
+} from "../contract/numbered-record.js";
 import { readSafeFile } from "../mounted/read-safe-file.js";
 import { OperationalError } from "../operational-error.js";
 
@@ -36,8 +40,8 @@ export async function readFinalReviewRecords(
       "invalid-target",
       "Past-paper records must be inside the Module.",
     );
-  const names = (await readdir(directory)).filter((name) =>
-    /^\d+-[^/]+\.md$/u.test(name),
+  const names = (await readdir(directory)).filter(
+    (name) => numberedRecordId(name) !== undefined,
   );
   const completed: FinalReviewRecord[] = [];
   const superseded = new Set<string>();
@@ -54,7 +58,7 @@ export async function readFinalReviewRecords(
       : [value.supersedes];
     for (const id of replacements) {
       if (typeof id === "string" || typeof id === "number")
-        superseded.add(String(id).replace(/^0+(?=\d)/u, ""));
+        superseded.add(recordNumberKey(String(id)));
     }
     if (
       value.mode !== "final-review" ||
@@ -74,10 +78,7 @@ export async function readFinalReviewRecords(
     });
   }
   return completed.filter(({ path }) => {
-    const recordId = path.split("/").at(-1)?.split("-")[0];
-    return (
-      recordId !== undefined &&
-      !superseded.has(recordId.replace(/^0+(?=\d)/u, ""))
-    );
+    const recordId = numberedRecordId(path.split("/").at(-1) ?? "");
+    return recordId !== undefined && !superseded.has(recordNumberKey(recordId));
   });
 }

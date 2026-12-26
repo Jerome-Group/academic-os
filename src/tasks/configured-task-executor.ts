@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { loadCohortTasksConfig } from "../commands/load-cohort-tasks-config.js";
 import { resolveStateRoot } from "../config/index.js";
+import { isClockContinuationOccurrence } from "../finish/task-clock.js";
 import {
   configuredResearchProjectTaskTarget,
   configuredTaskTarget,
@@ -12,10 +14,12 @@ import {
 import {
   createGoogleTaskOperationWriter,
   createGoogleTaskRefreshReader,
+  type TasksRequester,
 } from "./google-tasks-client.js";
 import { executeTaskPlan } from "./task-execution.js";
 import { parseTaskExecutionPlan } from "./task-execution-plan.js";
 import type {
+  TaskCreateReconciliation,
   TaskExecutionChecks,
   TaskExecutionPlan,
   TaskExecutionReport,
@@ -28,12 +32,27 @@ import {
 import {
   createFileTaskOperationJournal,
   findTaskCreationSource,
+  readTaskCreationHistory,
+  readTaskOperationPlan,
 } from "./task-operation-journal-file.js";
+
+export function readConfiguredTaskPlan(stateRoot: string, operationId: string) {
+  return readTaskOperationPlan(stateRoot, operationId);
+}
 
 export async function applyConfiguredTaskPlan(input: {
   configPath: string;
   plan: unknown;
-}): Promise<TaskExecutionReport> {
+  executionMode?: "evidenced";
+  verifyAuthority?: () => Promise<string | undefined>;
+  retainTiming?: () => Promise<string | undefined>;
+  authorizeContinuation?: () => Promise<string | undefined>;
+  allowContinuationCompletion?: boolean;
+  requestsClockChange?: boolean;
+  reconcileOnly?: true;
+  reconcileCreate?: TaskCreateReconciliation;
+  requesters?: { read: TasksRequester; write: TasksRequester };
+}): Promise<TaskExecutionReport & { continuation?: true }> {
   let plan: TaskExecutionPlan;
   try {
     plan = parseTaskExecutionPlan(input.plan);
@@ -47,6 +66,14 @@ export async function applyConfiguredTaskPlan(input: {
       code: "invalid-plan",
     };
   }
+  if (
+    plan.operation.name === "create" &&
+    isClockContinuationOccurrence(plan.sourceOccurrenceId) &&
+    (input.authorizeContinuation === undefined ||
+      plan.operation.doDate !== undefined)
+  )
+    return continuationConflict("native-clock-continuation-mismatch", null);
+
   const { config, tasks } = await loadCohortTasksConfig(input.configPath);
   const stateRoot = await resolveStateRoot(config);
   const target =
@@ -79,17 +106,80 @@ export async function applyConfiguredTaskPlan(input: {
         undefined,
         knownCreation?.sourceOccurrenceId,
       );
+      const continuation = isClockContinuationOccurrence(
+        lifecycleChecks.boundOccurrenceId,
+      );
+      const operation = plan.operation;
+      if (
+        continuation &&
+        ((operation.name === "complete" &&
+          !input.allowContinuationCompletion) ||
+          (operation.name === "change" &&
+            (input.requestsClockChange || operation.doDate !== undefined)))
+      )
+        return continuationConflict(
+          "native-clock-continuation-timing-owned-by-parent",
+          operation.taskId,
+        );
+
+      const retainTiming = continuation ? undefined : input.retainTiming;
+      const verifyEffectAuthority = async () =>
+        (await input.authorizeContinuation?.()) ??
+        (await input.verifyAuthority?.()) ??
+        (await retainTiming?.());
+
       executed = await executeTaskPlan({
         plan,
         target,
+        ...(input.reconcileCreate && {
+          reconcileCreate: input.reconcileCreate,
+        }),
+        ...(input.reconcileOnly && { reconcileOnly: true }),
+        nativeDateChanges: true,
         journal: createFileTaskOperationJournal(stateRoot),
-        reader: createGoogleTaskRefreshReader(tasks.credentials.scheduledRead),
+        reader: createGoogleTaskRefreshReader(
+          tasks.credentials.scheduledRead,
+          input.requesters?.read,
+        ),
         writer: createGoogleTaskOperationWriter(
           tasks.credentials.interactiveWrite,
+          input.requesters?.write,
         ),
-        checks: lifecycleChecks,
+        checks: {
+          ...lifecycleChecks,
+          beforeWrite: async (observed) =>
+            (await input.authorizeContinuation?.()) ??
+            (await lifecycleChecks.beforeWrite?.(observed)),
+          beforeSend: verifyEffectAuthority,
+          ...(retainTiming && { beforeReadback: verifyEffectAuthority }),
+          ...((input.verifyAuthority || input.reconcileCreate) && {
+            beforeFinalize: async (taskId) => {
+              const conflict =
+                (await input.verifyAuthority?.()) ??
+                (await lifecycleChecks.beforeFinalize?.(taskId));
+              if (conflict || !input.reconcileCreate) return conflict;
+              const related = await readTaskCreationHistory(stateRoot, {
+                target: plan.target,
+                listId: plan.listId,
+              });
+              if (
+                related.some(
+                  (entry) =>
+                    entry.taskId === taskId &&
+                    entry.plan.operationId !== plan.operationId,
+                )
+              )
+                return "provider-already-bound";
+            },
+          }),
+        },
+        ...(input.executionMode === undefined
+          ? {}
+          : { executionMode: input.executionMode }),
       });
-      return executed;
+      return continuation && operation.name === "complete"
+        ? { ...executed, continuation: true }
+        : executed;
     });
   } catch {
     return executed === undefined
@@ -107,6 +197,17 @@ export async function applyConfiguredTaskPlan(input: {
           registerFresh: false,
           code: "lifecycle-owner-failed",
         };
+  }
+
+  function continuationConflict(code: string, taskId: string | null) {
+    return {
+      schemaVersion: 1 as const,
+      operationId: plan.operationId,
+      outcome: "conflict" as const,
+      taskId,
+      registerFresh: false,
+      code,
+    };
   }
 
   function moduleTarget() {
@@ -129,7 +230,7 @@ export async function createTaskLifecycleExecutionChecks(
   plan: TaskExecutionPlan,
   now: () => string = () => new Date().toISOString(),
   knownSourceOccurrenceId?: string,
-): Promise<TaskExecutionChecks> {
+): Promise<TaskExecutionChecks & { boundOccurrenceId?: string }> {
   const state = await session.read();
   const entries = state.entries.filter(
     (entry) =>
@@ -151,53 +252,122 @@ export async function createTaskLifecycleExecutionChecks(
             ].some((identity) => sameTaskProviderIdentity(identity, provider)),
           ),
         );
+  const boundOccurrenceId = bound?.occurrenceId ?? knownSourceOccurrenceId;
   const bindingConflict =
+    (provider !== undefined &&
+      ((isClockContinuationOccurrence(plan.sourceOccurrenceId) &&
+        plan.sourceOccurrenceId !== bound?.occurrenceId) ||
+        (isClockContinuationOccurrence(knownSourceOccurrenceId) &&
+          bound === undefined))) ||
     (bound !== undefined &&
       knownSourceOccurrenceId !== undefined &&
       bound.occurrenceId !== knownSourceOccurrenceId) ||
     (plan.sourceOccurrenceId !== undefined &&
-      (bound?.occurrenceId ?? knownSourceOccurrenceId) !== undefined &&
-      plan.sourceOccurrenceId !==
-        (bound?.occurrenceId ?? knownSourceOccurrenceId));
+      boundOccurrenceId !== undefined &&
+      plan.sourceOccurrenceId !== boundOccurrenceId);
   const occurrenceId =
-    bound?.occurrenceId ??
-    knownSourceOccurrenceId ??
+    boundOccurrenceId ??
     plan.sourceOccurrenceId ??
     (provider
       ? `provider:${JSON.stringify([provider.listId, provider.taskId])}`
       : "");
   const previous =
     bound ?? entries.find((entry) => entry.occurrenceId === occurrenceId);
-  return {
-    beforeWrite: async () => {
-      if (bindingConflict) return "source-occurrence-mismatch";
+  function identityConflict(taskId?: string) {
+    if (bindingConflict) return "source-occurrence-mismatch";
+    const latest = previous?.providers.at(-1);
+    if (provider === undefined) {
       if (
-        (plan.operation.name === "create" ||
-          plan.operation.name === "change") &&
-        plan.operation.doDate !== undefined
+        taskId !== undefined &&
+        entries.some(
+          (entry) =>
+            entry.occurrenceId !== occurrenceId &&
+            entry.providers.some((binding) =>
+              [
+                binding.canonical,
+                ...binding.aliases.map((alias) => alias.identity),
+              ].some((identity) =>
+                sameTaskProviderIdentity(identity, {
+                  listId: plan.listId,
+                  taskId,
+                }),
+              ),
+            ),
+        )
       )
-        return "native-timing-unavailable";
-      const decision = taskLifecycleDecision(state, {
-        target: plan.target,
-        occurrenceId,
-        ...(provider ? { provider } : {}),
-      });
-      if (!decision.allowed) return decision.reason;
+        return "provider-already-bound";
+      if (
+        taskId !== undefined &&
+        latest !== undefined &&
+        !sameTaskProviderIdentity(latest.canonical, {
+          listId: plan.listId,
+          taskId,
+        })
+      )
+        return "source-already-bound";
+      return undefined;
+    }
+    if (
+      latest === undefined ||
+      sameTaskProviderIdentity(latest.canonical, provider)
+    )
+      return undefined;
+    return latest.aliases.some((alias) =>
+      sameTaskProviderIdentity(alias.identity, provider),
+    )
+      ? "alias-only-task"
+      : "superseded-task";
+  }
+
+  const decision = taskLifecycleDecision(state, {
+    target: plan.target,
+    occurrenceId,
+    ...(provider ? { provider } : {}),
+  });
+  const disposition =
+    plan.operation.name === "complete"
+      ? "completed"
+      : plan.operation.name === "cancel"
+        ? "owner-dismissed"
+        : "active";
+  return {
+    ...(boundOccurrenceId && { boundOccurrenceId }),
+    beforeWrite: async ({ live }) => {
+      const identity = identityConflict();
+      if (identity !== undefined) return identity;
+      if (
+        !decision.allowed &&
+        !(
+          decision.reason === "completed" &&
+          plan.operation.name === "complete" &&
+          live.some(
+            (task) =>
+              task.id === provider?.taskId && task.status === "completed",
+          )
+        )
+      )
+        return decision.reason;
       if (
         plan.operation.name === "create" &&
-        previous !== undefined &&
-        previous.providers.length > 0
+        (previous?.providers.length ?? 0) > 0
       )
         return "source-already-bound";
     },
+    beforeFinalize: async (taskId) => {
+      const identity = identityConflict(taskId);
+      if (identity !== undefined) return identity;
+      if (!decision.allowed && decision.reason !== disposition)
+        return decision.reason;
+    },
     afterApplied: async ({ taskId }) => {
-      if (bindingConflict)
+      if (identityConflict(taskId) !== undefined)
         throw new Error(
-          "Task provider identity is already bound to a different source occurrence.",
+          "Task provider identity conflicts with the selected occurrence.",
         );
       if (
         previous?.disposition === "completed" ||
-        previous?.disposition === "owner-dismissed"
+        previous?.disposition === "owner-dismissed" ||
+        previous?.evidenceRef === `operation:${plan.operationId}`
       )
         return;
       const canonical = { listId: plan.listId, taskId };
@@ -214,12 +384,7 @@ export async function createTaskLifecycleExecutionChecks(
           kind: "source-occurrence",
           id: occurrenceId,
         },
-        disposition:
-          plan.operation.name === "complete"
-            ? "completed"
-            : plan.operation.name === "cancel"
-              ? "owner-dismissed"
-              : "active",
+        disposition,
         recordedAt: now(),
         evidenceRef: `operation:${plan.operationId}`,
         providers: [
@@ -228,6 +393,14 @@ export async function createTaskLifecycleExecutionChecks(
         ],
       };
       await session.record(entry);
+      const observed = (await session.read()).entries.find(
+        (item) =>
+          item.target.kind === entry.target.kind &&
+          item.target.key === entry.target.key &&
+          item.occurrenceId === entry.occurrenceId,
+      );
+      if (!isDeepStrictEqual(entry, observed))
+        throw new Error("Task lifecycle publication did not read back.");
     },
   };
 }

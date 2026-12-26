@@ -4,8 +4,8 @@ import { describe, it } from "node:test";
 import {
   createGoogleTaskListReader,
   createGoogleTaskListWriter,
-  createGoogleTaskRefreshReader,
   createGoogleTaskOperationWriter,
+  createGoogleTaskRefreshReader,
   type TasksHttpRequest,
   type TasksRequester,
 } from "../../src/tasks/index.js";
@@ -111,7 +111,12 @@ describe("Google Tasks adapter", () => {
     const requester: TasksRequester = {
       request: async <T>(request: TasksHttpRequest) => {
         requests.push(request);
-        return { data: { id: "created", title: "Attempt tutorial 3" } as T };
+        return {
+          data: {
+            id: request.method === "GET" ? "task/one" : "created",
+            title: "Attempt tutorial 3",
+          } as T,
+        };
       },
     };
     const writer = createGoogleTaskOperationWriter("/private/write", requester);
@@ -130,10 +135,15 @@ describe("Google Tasks adapter", () => {
     });
     assert.deepEqual(
       await writer.readTask({ listId: "list/one", taskId: "task/one" }),
-      { id: "created", title: "Attempt tutorial 3" },
+      { id: "task/one", title: "Attempt tutorial 3" },
     );
     await writer.deleteTask({ listId: "list/one", taskId: "task/one" });
 
+    assert.ok(
+      requests
+        .filter(({ method }) => method !== "GET")
+        .every(({ retry }) => retry === false),
+    );
     assert.deepEqual(
       requests.map(({ url, method, data }) => ({ url, method, data })),
       [
@@ -220,4 +230,96 @@ it("refuses cycling and empty Tasks pagination tokens before a third request", a
       assert.equal(calls, token === "repeat" ? 2 : 1);
     }
   }
+});
+
+it("refuses malformed Tasks pages before they can authorize a partial list", async () => {
+  for (const page of [
+    null,
+    { items: "invalid" },
+    { items: [null] },
+    { items: [{ title: "Unidentified" }] },
+  ]) {
+    const reader = createGoogleTaskRefreshReader("/private/synthetic", {
+      request: async <T>() => ({ data: page as T }),
+    });
+    await assert.rejects(
+      reader.listTasks({ listId: "fixture" }),
+      /malformed Tasks page/u,
+    );
+  }
+});
+
+it("refuses an empty successful Task read instead of treating it as deletion", async () => {
+  const writer = createGoogleTaskOperationWriter("/private/synthetic", {
+    request: async <T>() => ({ data: undefined as T }),
+  });
+  await assert.rejects(
+    writer.readTask({ listId: "fixture", taskId: "known" }),
+    /malformed Task readback/u,
+  );
+});
+
+it("refuses a successful read of a different Task ID", async () => {
+  const writer = createGoogleTaskOperationWriter("/private/synthetic", {
+    request: async <T>() => ({ data: { id: "another" } as T }),
+  });
+  await assert.rejects(
+    writer.readTask({ listId: "fixture", taskId: "known" }),
+    /returned a different Task ID/u,
+  );
+});
+
+it("rejects overlong or incomplete walks and duplicate identities", async () => {
+  const read = (next: (call: number) => unknown) => {
+    let calls = 0;
+    const reader = createGoogleTaskRefreshReader("/private/synthetic", {
+      request: async <T>() => ({ data: next(++calls) as T }),
+    });
+    return {
+      result: reader.listTasks({ listId: "fixture" }),
+      calls: () => calls,
+    };
+  };
+  const oversized = read(() => ({
+    items: Array.from({ length: 101 }, (_, index) => ({ id: String(index) })),
+  }));
+  await assert.rejects(oversized.result, /malformed Tasks page/u);
+  assert.equal(oversized.calls(), 1);
+
+  const tooManyPages = read((call) => ({ nextPageToken: String(call) }));
+  await assert.rejects(tooManyPages.result, /exceeded the page limit/u);
+  assert.equal(tooManyPages.calls(), 2_000);
+
+  const duplicate = read((call) => ({
+    items: [{ id: "same" }],
+    ...(call === 1 && { nextPageToken: "second" }),
+  }));
+  await assert.rejects(duplicate.result, /duplicate ID/u);
+  assert.equal(duplicate.calls(), 2);
+
+  const empty = read(() => ({}));
+  assert.deepEqual(await empty.result, []);
+});
+
+it("refuses a Task-list page with an unidentified title", async () => {
+  const reader = createGoogleTaskListReader("/private/synthetic", {
+    request: async <T>() => ({ data: { items: [{ id: "list" }] } as T }),
+  });
+  await assert.rejects(reader.listTaskLists(), /malformed Tasks page/u);
+});
+
+it("does not interpret a server error as a missing Task", async () => {
+  const failure = Object.assign(new Error("Synthetic server error"), {
+    code: 404,
+    response: { status: 500 },
+  });
+  const writer = createGoogleTaskOperationWriter("/private/synthetic", {
+    request: async () => {
+      throw failure;
+    },
+  });
+  await assert.rejects(
+    writer.readTask({ listId: "fixture", taskId: "known" }),
+    failure,
+  );
 });

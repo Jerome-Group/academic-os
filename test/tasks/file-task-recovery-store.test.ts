@@ -24,6 +24,7 @@ import {
   type TaskRegister,
   type TaskRegisterTarget,
 } from "../../src/tasks/index.js";
+import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import type {
   TaskRecoveryCapture,
   TaskRecoveryRetention,
@@ -254,23 +255,46 @@ it("projects away raw auth, provider errors and unknown fields without changing 
   assert.equal((await test.store.list(target)).length, 1);
 });
 
-it("preserves assigned Task source identities and empty assignment evidence while projecting away nested extras", async () => {
+it("preserves safe assignment links and source identities without retaining access data", async () => {
   const test = await fixture();
+  const documentLink =
+    "https://docs.google.com/document/d/synthetic-document/edit?tab=t.0#task-anchor";
+  const chatLink =
+    "https://mail.google.com/chat/u/0/#chat/space/synthetic-space";
+  const unsafeLinks = [
+    "discarded-relative-link",
+    "javascript:discarded-script",
+    "http://docs.google.com/document/d/discarded-cleartext/edit",
+    "https://docs.google.com.invalid/discarded-external-host",
+    "https://person:discarded-secret@docs.google.com/document/d/example/edit",
+    "https://docs.google.com/document/d/example/edit?resource_key=discarded-key",
+    "https://chat.google.com/#chat/space/example?access_token=discarded-token",
+    "https://docs.google.com/a#discarded-control%0Asequence",
+    `https://docs.google.com/#Bearer%20${"x".repeat(32)}`,
+  ];
   const observation = {
     ...capture(),
     live: [
       {
         id: "task-1",
-        title: "Assigned synthetic task",
+        title: "Assigned synthetic document task",
         assignmentInfo: {
           surfaceType: "DOCUMENT",
           access_token: `Bearer ${"x".repeat(32)}`,
-          linkToTask: "discarded-assignment-link",
+          linkToTask: documentLink,
           driveResourceInfo: {
             driveFileId: "synthetic-drive-file-1",
             resourceKey: "discarded-resource-key",
             authorization: "discarded-resource-auth",
           },
+        },
+      },
+      {
+        id: "task-2",
+        title: "Assigned synthetic Chat task",
+        assignmentInfo: {
+          surfaceType: "SPACE",
+          linkToTask: chatLink,
           spaceInfo: {
             space: "spaces/synthetic-1",
             token: "discarded-space-auth",
@@ -279,26 +303,52 @@ it("preserves assigned Task source identities and empty assignment evidence whil
         },
       },
       {
-        id: "task-2",
+        id: "task-3",
         title: "Assigned task with unavailable source details",
         assignmentInfo: {},
       },
+      ...unsafeLinks.map((linkToTask, index) => ({
+        id: `unsafe-link-${index}`,
+        assignmentInfo: { linkToTask },
+      })),
     ],
   };
   const snapshot = await test.store.capture(observation);
+  const path = join(test.directory, `${snapshot.snapshotId}.json`);
   const reopened = await createFileTaskRecoveryStore(test.input).read(
     snapshot.snapshotId,
   );
   assert.deepEqual(reopened.live[0]?.assignmentInfo, {
     surfaceType: "DOCUMENT",
+    linkToTask: documentLink,
     driveResourceInfo: { driveFileId: "synthetic-drive-file-1" },
+  });
+  assert.deepEqual(reopened.live[1]?.assignmentInfo, {
+    surfaceType: "SPACE",
+    linkToTask: chatLink,
     spaceInfo: { space: "spaces/synthetic-1" },
   });
-  assert.deepEqual(reopened.live[1]?.assignmentInfo, {});
-  const bytes = await readFile(
-    join(test.directory, `${snapshot.snapshotId}.json`),
-    "utf8",
+  for (const row of reopened.live.slice(2))
+    assert.deepEqual(row.assignmentInfo, {});
+  assert.equal(
+    taskExecutionSnapshot(reopened.live),
+    taskExecutionSnapshot(observation.live),
   );
+  const documentTask = reopened.live[0];
+  assert.ok(documentTask?.assignmentInfo);
+  assert.notEqual(
+    taskExecutionSnapshot([documentTask]),
+    taskExecutionSnapshot([
+      {
+        ...documentTask,
+        assignmentInfo: {
+          ...documentTask.assignmentInfo,
+          linkToTask: documentLink.replace("task-anchor", "moved-task-anchor"),
+        },
+      },
+    ]),
+  );
+  const bytes = await readFile(path, "utf8");
   assert.equal(bytes.includes("discarded-"), false);
   assert.equal(bytes.includes("Bearer"), false);
   assert.equal(
@@ -350,7 +400,7 @@ it("validates checksums and rejects unsafe files without pruning or repairing th
 
 it("revalidates warm recovery listings and isolates returned summaries", async () => {
   const test = await fixture();
-  const snapshot = await test.store.capture({
+  const request: TaskRecoveryCapture = {
     ...capture(),
     operation: {
       operationId: "operation-1",
@@ -358,7 +408,8 @@ it("revalidates warm recovery listings and isolates returned summaries", async (
       phase: "before-send",
       taskId: null,
     },
-  });
+  };
+  const snapshot = await test.store.capture(request);
   const path = join(test.directory, `${snapshot.snapshotId}.json`);
   const original = await readFile(path, "utf8");
   const timestamp = new Date(initialTime);
@@ -371,6 +422,10 @@ it("revalidates warm recovery listings and isolates returned summaries", async (
 
   const reopened = createFileTaskRecoveryStore(test.input);
   assert.deepEqual(await reopened.list(target), [expected]);
+  assert.equal(
+    (await reopened.capture(request)).snapshotId,
+    snapshot.snapshotId,
+  );
   const originalTimes = await stat(path);
   const altered = original.replace(
     "Observed description",
@@ -385,6 +440,13 @@ it("revalidates warm recovery listings and isolates returned summaries", async (
     originalTimes.mtime.getTime(),
   );
   await assert.rejects(reopened.list(target), /checksum/u);
+  await assert.rejects(
+    reopened.capture(capture("Different task")),
+    /checksum/u,
+  );
+  assert.deepEqual(await readdir(test.directory), [
+    `${snapshot.snapshotId}.json`,
+  ]);
 
   await writeFile(path, original);
   await chmod(path, 0o644);
@@ -519,8 +581,22 @@ it("skips unchanged backup and register writes while refreshing receipts and cat
     },
   };
   const live = [
-    { id: "1", title: "Read" },
-    { id: "2", title: "Draft" },
+    {
+      id: "1",
+      title: "Read",
+      assignmentInfo: {
+        surfaceType: "DOCUMENT",
+        linkToTask: "https://docs.google.com/document/d/fixture/edit#task",
+      },
+    },
+    {
+      id: "2",
+      title: "Draft",
+      assignmentInfo: {
+        surfaceType: "SPACE",
+        linkToTask: "https://chat.google.com/#access_token=discarded-token",
+      },
+    },
   ];
   const pull = () => refreshTaskTarget(input, { listTasks: async () => live });
   assert.equal((await pull()).freshness, "fresh");

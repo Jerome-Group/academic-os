@@ -92,6 +92,7 @@ async function provisionModule(
   const resolved = await resolveTarget(configured);
   return await provisionModuleTaskList({
     module: { semester: target.semester, module: target.module },
+    state: config,
     reader: createGoogleTaskListReader(tasks.credentials.scheduledRead),
     writer: createGoogleTaskListWriter(tasks.credentials.interactiveWrite),
     registerStore: createModuleTaskRegisterStore(resolved),
@@ -110,6 +111,7 @@ async function provisionResearchProject(
   });
   const provisioned = await provisionTaskList({
     target: target.identity,
+    state: config,
     reader: createGoogleTaskListReader(tasks.credentials.scheduledRead),
     writer: createGoogleTaskListWriter(tasks.credentials.interactiveWrite),
     registerStore: target.registerStore,

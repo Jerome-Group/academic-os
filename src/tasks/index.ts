@@ -1,8 +1,4 @@
 export {
-  applyTaskOperation,
-  applyTaskTargetOperation,
-} from "./apply-task-operation.js";
-export {
   activeResearchProjectTaskTargets,
   activeTaskRegisterTargets,
   cohortTaskTargets,
@@ -11,6 +7,8 @@ export {
 } from "./configured-task-targets.js";
 export { createDeferredTaskRegisterStore } from "./deferred-task-register-store.js";
 export { isDoDate } from "./do-date.js";
+export { createFileTaskLifecycleStore } from "./file-task-lifecycle-store.js";
+export { createFileTaskRefreshReceiptStore } from "./file-task-refresh-receipt-store.js";
 export type {
   TasksHttpRequest,
   TasksRequester,
@@ -18,8 +16,8 @@ export type {
 export {
   createGoogleTaskListReader,
   createGoogleTaskListWriter,
-  createGoogleTaskRefreshReader,
   createGoogleTaskOperationWriter,
+  createGoogleTaskRefreshReader,
   TASKS_READONLY_SCOPE,
   TASKS_WRITE_SCOPE,
 } from "./google-tasks-client.js";
@@ -36,51 +34,47 @@ export {
   refreshTaskRegisters,
   refreshTaskTarget,
   refreshTaskTargets,
-  type TaskRegisterTarget,
   type TaskRefreshTarget,
+  type TaskRegisterTarget,
 } from "./refresh-task-registers.js";
+export { executeTaskPlan } from "./task-execution.js";
+export {
+  parseTaskExecutionPlan,
+  taskExecutionSnapshot,
+} from "./task-execution-plan.js";
+export type {
+  TaskExecutionPlan,
+  TaskExecutionReport,
+} from "./task-execution-types.js";
+export {
+  emptyTaskLifecycleState,
+  recordTaskLifecycle,
+  taskLifecycleDecision,
+} from "./task-lifecycle.js";
+export { createFileTaskOperationJournal } from "./task-operation-journal-file.js";
 export type {
   LiveTask,
+  ResearchTaskProvenance,
   TaskOperation,
   TaskOperationName,
-  TaskOperationReport,
   TaskOperationWriter,
   TaskProvenance,
-  ResearchTaskProvenance,
   TaskProvisionReport,
   TaskRefreshModuleReport,
   TaskRefreshReader,
-  TaskRefreshResearchProjectReport,
+  TaskRefreshReceipt,
+  TaskRefreshReceiptStore,
   TaskRefreshReport,
-  TaskRegisterCounts,
+  TaskRefreshResearchProjectReport,
   TaskRegister,
+  TaskRegisterCounts,
   TaskRegisterEntry,
   TaskRegisterProvenance,
   TaskRegisterReadReport,
   TaskRegisterStore,
   TaskResearchProjectProvisionReport,
   TaskTargetIdentity,
-  TaskTargetOperationReport,
   TaskTargetProvisionReport,
-  TaskTargetRegisterReadReport,
   TaskTargetRefreshReport,
+  TaskTargetRegisterReadReport,
 } from "./types.js";
-
-export {
-  taskExecutionSnapshot,
-  parseTaskExecutionPlan,
-} from "./task-execution-plan.js";
-export { executeTaskPlan } from "./task-execution.js";
-export { createFileTaskOperationJournal } from "./task-operation-journal-file.js";
-export { createFileTaskRefreshReceiptStore } from "./file-task-refresh-receipt-store.js";
-export { createFileTaskLifecycleStore } from "./file-task-lifecycle-store.js";
-export {
-  taskLifecycleDecision,
-  recordTaskLifecycle,
-  emptyTaskLifecycleState,
-} from "./task-lifecycle.js";
-export type {
-  TaskExecutionPlan,
-  TaskExecutionReport,
-} from "./task-execution-types.js";
-export type { TaskRefreshReceipt, TaskRefreshReceiptStore } from "./types.js";

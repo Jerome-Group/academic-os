@@ -25,7 +25,7 @@ Coverage begins with successful installed captures. Changes made between refresh
 
 ## Review one restore
 
-Create a private `task-restore/1` JSON plan naming one snapshot, original Task ID and stable source occurrence. Use the strict schema exposed by `src/tasks/task-restore-types.ts`. Bind the current full-list `expectedSnapshot`, `expectedLifecycleRevision`, exact target/list, stable operation ID, policy version and the Owner's exact approval reference. The scheduling field explicitly acknowledges an API-fields-only recreation and unavailable timing. If the historical provider has a date, native timing, description, hierarchy or external assignment, the current adapter refuses rather than silently dropping it.
+Create a private `task-restore/1` JSON plan naming one snapshot, original Task ID and stable source occurrence. Use the strict schema exposed by `src/tasks/task-restore-types.ts`. Bind the current full-list `expectedSnapshot`, `expectedLifecycleRevision`, exact target/list, stable operation ID, policy version and the Owner's exact approval reference. The scheduling field acknowledges that the original clock is unavailable. A verified historical do-date is retained for native placement of the recreated Task. A conflicting or unusable date, deadline, notes, hierarchy or external assignment blocks restore.
 
 Run `tasks restore --config <private-config> --plan <private-plan> --json` to preview. Completion means a fresh provider/lifecycle preflight returned `preview`; inspection of a JSON file alone is insufficient. Review the proposed original-to-new identity boundary and limitations with the Owner before applying the exact plan with `--apply`. This procedure supplies no standing authority to recreate real academic work.
 
@@ -33,9 +33,18 @@ Owner-dismissed occurrences stay dismissed. Completed historical work is recreat
 
 ## Reconcile interruption
 
-Retry the same operation ID and identical plan. A known new ID is read back and reconciled into lifecycle evidence and the register without another create. An unknown creation outcome remains `uncertain`; preserve its source claim, receipt and retained snapshot. Reobserve exact identities and resolve the original operation before another plan. A new operation ID is not a retry strategy.
+Retry the same operation ID and identical plan. For direct Task calls, retain the exact
+arguments, including the occurrence ID and timing when present. If the provider effect was
+recorded before interruption and Finish inspection has no timing receipt, retry that original
+call to resume timing. A known new ID is read back and reconciled into lifecycle evidence and the register without another create. An unknown creation outcome remains `uncertain`; preserve its source claim, receipt and retained snapshot. Reobserve exact identities and resolve the original operation before another plan. A new operation ID is not a retry strategy.
 
-After an applied result, read the normal register and receipt, verify the new provider ID/status/provenance and old cancelled history, and confirm client propagation when required. Google assigns a new ID; original IDs, edit history, completion timestamps, hierarchy and timing are not restored by this API route. Never describe it as recovery of the original Google object.
+After a provider recreation, read the register and receipt to confirm the new ID, status,
+provenance and original cancelled history. A restored open Task with an observed historical
+do-date stays pending until its new placement is saved and both endpoints are read back through
+the [native clock procedure](../skills/finish/references/native-task-clock.md). Keep the original
+do-date. For completed work, leave actual timing pending unless independently evidenced and
+authorized for that exact work. Google assigns a new ID, with its own completion timestamp when
+applicable. Preserve the historical snapshot as evidence of the original object.
 
 ## Storage and rollout
 
@@ -43,9 +52,9 @@ History lives under the configured private state root in `task-recovery`; restor
 
 Install only from a clean reviewed revision after the existing morning routine is idle. Retain the current source hash, built artifacts, original plist bytes and process/job status. Temporarily coordinate the existing services using the documented maintenance window, build once, reload the same Operations service and restore the unchanged refresh plist. Confirm the protocol catalog, source/build hashes, job cadence and all target capture/refresh receipts. A read-only provider refresh can establish initial coverage; synthetic restore acceptance supplies no authority for live deletion or recreation tests.
 
-Rollback reinstalls the retained source/build and identical services without removing new recovery history, restore claims or lifecycle mappings. Do not rewind real provider state or private journals. Exact plans reject clock placement. Restore requests must explicitly acknowledge that timing cannot be recovered.
+Rollback reinstalls the retained source/build and identical services without removing new recovery history, restore claims or lifecycle mappings. Preserve current provider state and private journals.
 
-The [Google Tasks resource](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks) exposes a date but no scheduling time. [Task insertion](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/insert) creates a new Task and cannot recreate Docs/Chat assignments. Assignment source IDs are retained as evidence; their recreation is unsupported.
+The [Google Tasks resource](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks) exposes a date but no scheduling time. [Task insertion](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/insert) creates a new Task and cannot recreate Docs/Chat assignments. Recovery captures retain assignment identities, HTTPS source links on Google assignment surfaces, and provider deadlines. Links with access parameters and unknown assignment fields such as Drive resource keys are omitted. The restore adapter refuses assignments and deadlines.
 
 ## Interrupted register write
 

@@ -1,7 +1,10 @@
 import { fileURLToPath } from "node:url";
-import { applyConfiguredTaskPlan } from "../tasks/configured-task-executor.js";
+import { loadLocalConfig } from "../config/index.js";
+import { OperationalError } from "../operational-error.js";
+import { applyConfiguredTaskMutation } from "../tasks/configured-task-timing.js";
 import { configuredTaskTools } from "./configured-task-tools.js";
 import { createMcpDispatcher } from "./dispatch-mcp-message.js";
+import { createFinishTool } from "./finish-tool.js";
 import { createModuleRecordsTool } from "./module-records-tool.js";
 import {
   OPERATIONS_PORT,
@@ -10,11 +13,7 @@ import {
 } from "./serve-operations.js";
 import { resolveTailnetAddresses } from "./tailnet-address.js";
 import { createTaskPlanTool } from "./task-plan-tools.js";
-import type {
-  McpServerInfo,
-  OperationTool,
-  ServedOperationTool,
-} from "./types.js";
+import type { McpServerInfo, OperationTool } from "./types.js";
 
 export const OPERATIONS_SERVER_INFO: McpServerInfo = {
   name: "academic-os",
@@ -42,8 +41,14 @@ export async function runOperationsServer(input: {
 
 export async function createConfiguredOperationsTools(
   configPath: string,
-): Promise<ServedOperationTool[]> {
-  const direct = await configuredTaskTools(configPath);
+): Promise<OperationTool[]> {
+  const config = await loadLocalConfig(configPath);
+  if (!("activeSemester" in config))
+    throw new OperationalError(
+      "invalid-config",
+      "Operations requires the Academic OS cohort configuration.",
+    );
+  const direct = config.tasks ? await configuredTaskTools(configPath) : [];
   return [
     ...direct.map<OperationTool>((tool) => ({
       ...tool,
@@ -57,10 +62,20 @@ export async function createConfiguredOperationsTools(
         return await selected.call(values);
       },
     })),
-    createTaskPlanTool(async (plan) =>
-      applyConfiguredTaskPlan({ configPath, plan }),
-    ),
+    ...(config.tasks
+      ? [
+          createTaskPlanTool(async (plan, timing, reconcileCreate) =>
+            applyConfiguredTaskMutation({
+              configPath,
+              plan,
+              ...(timing && { timing }),
+              ...(reconcileCreate && { reconcileCreate }),
+            }),
+          ),
+        ]
+      : []),
     createModuleRecordsTool(configPath),
+    createFinishTool(configPath),
   ];
 }
 

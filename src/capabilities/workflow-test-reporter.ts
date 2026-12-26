@@ -1,13 +1,16 @@
-import { lstat, readFile } from "node:fs/promises";
-import { isAbsolute, relative, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import { Readable } from "node:stream";
 import { spec, type TestEvent } from "node:test/reporters";
+import {
+  journeyFailureLabel,
+  journeyReceiptLabel,
+  journeyReceiptName,
+  verifyJourneyReceipt,
+} from "./teaching-journey-evidence.js";
 
 const journeySuite = "dist/test/seed-templates/compilation-startup.test.js";
 const journeyTest =
   "runs the synthetic cheatsheet journey without executing host startup files";
-const receiptLabel = "Synthetic cheatsheet journey evidence: ";
-const failureLabel = "Synthetic cheatsheet journey failed: ";
 
 const requiredTexTests = [
   [
@@ -85,12 +88,12 @@ export default async function* reportWorkflowTests(
         }
       } else if (file === journeySuite) {
         const { line, message } = event.data;
-        if (line !== undefined && message.startsWith(receiptLabel)) {
+        if (line !== undefined && message.startsWith(journeyReceiptLabel)) {
           const paths = receipts.get(line) ?? [];
-          paths.push(message.slice(receiptLabel.length));
+          paths.push(message.slice(journeyReceiptLabel.length));
           receipts.set(line, paths);
         }
-        if (message.startsWith(failureLabel)) failureLog = message;
+        if (message.startsWith(journeyFailureLabel)) failureLog = message;
       }
       return event;
     })
@@ -99,37 +102,28 @@ export default async function* reportWorkflowTests(
   const paths =
     journeyLine === undefined ? [] : (receipts.get(journeyLine) ?? []);
   const receiptPath = paths.length === 1 ? paths[0] : undefined;
-  if (receiptPath !== undefined) yield `${receiptLabel}${receiptPath}\n`;
-  if (!required) return;
+  if (!required) {
+    if (receiptPath !== undefined)
+      yield `${journeyReceiptLabel}${receiptPath}\n`;
+    return;
+  }
   for (const [file, tests] of pending) {
     for (const name of tests) {
       process.stderr.write(`Missing passing TeX assertion: ${file}: ${name}\n`);
       process.exitCode = 1;
     }
   }
-  if (!recorderOnly && !(await readableJourneyReceipt(receiptPath))) {
+  if (recorderOnly) return;
+  const root = process.env.ACADEMIC_OS_TEST_JOURNEY_ROOT;
+  try {
+    if (root === undefined || receiptPath !== join(root, journeyReceiptName))
+      throw new Error("Missing receipt from the current Teaching run.");
+    await verifyJourneyReceipt(root);
+    yield `${journeyReceiptLabel}${receiptPath}\n`;
+  } catch {
     process.stderr.write(
       "Required synthetic cheatsheet journey receipt is missing or invalid.\n",
     );
     process.exitCode = 1;
-  }
-}
-
-async function readableJourneyReceipt(path: string | undefined) {
-  if (path === undefined || !isAbsolute(path)) return false;
-  try {
-    const file = await lstat(path);
-    if (!file.isFile() || file.size > 256 * 1024) return false;
-    const receipt = JSON.parse(await readFile(path, "utf8"));
-    const digest = /^[a-f0-9]{64}$/u;
-    return (
-      receipt.status === "passed" &&
-      [receipt.layoutProfiles.openBook, receipt.layoutProfiles.dense].every(
-        ({ pdfSha256 }) =>
-          typeof pdfSha256 === "string" && digest.test(pdfSha256),
-      )
-    );
-  } catch {
-    return false;
   }
 }

@@ -10,14 +10,32 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { it } from "node:test";
 import { runBoundedProcess } from "../../src/bounded-process.js";
-import { sha256Bytes } from "../../src/checksum.js";
+import {
+  createJourneyEvidenceRoot,
+  journeyFailureLabel,
+  journeyReceiptLabel,
+  journeyReceiptName,
+  requireJourneyEvidenceRoot,
+  verifyJourneyReceipt,
+} from "../../src/capabilities/teaching-journey-evidence.js";
+import {
+  cheatsheetExecutablePath,
+  findCheatsheetExecutable,
+} from "../../src/cheatsheet/toolchain.js";
 import { createLatexStartupFixture } from "../support/latex-startup.js";
 
+const toolPath = cheatsheetExecutablePath();
+const latexmk = findCheatsheetExecutable("latexmk", {
+  ACADEMIC_OS_TOOL_PATH: toolPath,
+});
+const seedPath = [toolPath, process.env.PATH].filter(Boolean).join(delimiter);
 const latexAvailable =
-  spawnSync("latexmk", ["-norc", "-version"], {
+  latexmk !== undefined &&
+  spawnSync(resolve(latexmk), ["-norc", "-version"], {
+    env: { ...process.env, PATH: seedPath },
     timeout: 10_000,
   }).status === 0;
 const compiler = resolve("scripts/compile-seed-templates.mjs");
@@ -39,7 +57,7 @@ async function compileTemplates(root: string, home: string, temporary: string) {
     executable: process.execPath,
     args: [compiler],
     cwd: root,
-    env: { ...process.env, HOME: home, TMPDIR: temporary },
+    env: { ...process.env, HOME: home, PATH: seedPath, TMPDIR: temporary },
     timeoutMs: 120_000,
     log,
   });
@@ -101,10 +119,13 @@ it("reports latexmk stderr when a seed template fails compilation", {
 it("runs the synthetic cheatsheet journey without executing host startup files", async (t) => {
   const fixture = await createLatexStartupFixture();
   if (fixture === undefined) {
-    t.skip("latexmk unavailable");
+    t.skip("TeX/Poppler version check unavailable");
     return;
   }
-  const root = await mkdtemp(join(tmpdir(), "synthetic-journey-startup-"));
+  const root =
+    process.env.ACADEMIC_OS_TEST_JOURNEY_ROOT ||
+    (await createJourneyEvidenceRoot());
+  await requireJourneyEvidenceRoot(root);
   const log = join(root, "journey.log");
   let stdout = "";
   try {
@@ -137,34 +158,12 @@ it("runs the synthetic cheatsheet journey without executing host startup files",
       0,
       `Synthetic journey failed (${result.signal ?? result.code}). Logs: ${log}`,
     );
-    const receipt = JSON.parse(stdout);
-    assert.equal(receipt.status, "passed", log);
-    assert.ok(receipt.workspace.startsWith(`${root}/`), log);
-    const preview = await readFile(join(receipt.workspace, "preview.png"));
-    assert.equal(
-      preview.subarray(0, 8).toString("hex"),
-      "89504e470d0a1a0a",
-      log,
-    );
-    const personal = join(
-      receipt.workspace,
-      "Modules/Y2S1/MH2100/10 Learning Materials/30 Personal Notes",
-    );
-    for (const [mode, evidence] of [
-      ["open-book", receipt.layoutProfiles.openBook],
-      ["dense", receipt.layoutProfiles.dense],
-    ]) {
-      const pdf = await readFile(
-        join(personal, `Synthetic ${mode} layout.pdf`),
-      );
-      assert.equal(pdf.subarray(0, 5).toString(), "%PDF-", log);
-      assert.equal(sha256Bytes(pdf), evidence.pdfSha256, log);
-    }
-    const receiptPath = join(root, "journey.json");
+    const receiptPath = join(root, journeyReceiptName);
     await writeFile(receiptPath, stdout, { flag: "wx", mode: 0o600 });
-    t.diagnostic(`Synthetic cheatsheet journey evidence: ${receiptPath}`);
+    await verifyJourneyReceipt(root);
+    t.diagnostic(`${journeyReceiptLabel}${receiptPath}`);
   } catch (error) {
-    t.diagnostic(`Synthetic cheatsheet journey failed: ${log}`);
+    t.diagnostic(`${journeyFailureLabel}${log}`);
     throw error;
   }
   await fixture.cleanup();

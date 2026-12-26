@@ -9,7 +9,7 @@
     ".agents/skills/local-verification/omit-runtime.cfg": "8a4e5873950bfa6a33085b91c35b2f273486922dd6631d7df70a6a68a0ecc37c",
     ".agents/skills/local-verification/omit-template.cfg": "4dc59af6600629cfd0bc2b5561db4c17c9727d579aeebcd60a032fa3b301f5f4",
     ".agents/skills/local-verification/view.mjs": "9c92ce0a2f5271b7d82728e770346a24b43fbab297e334a4e35018e6ec3689a4",
-    ".agents/skills/verify/feature-map.json": "3c8c771ee7c1a665279057640a159d21513ab9061cee454ce17e1cf3bffdd9c5",
+    ".agents/skills/verify/feature-map.json": "e7347284f9d2eaf7efeddcda2e9323ea06807a55dfc0038cb32c3d587753de36",
     "bin/academic-os": "e177994472bbe9c361431bc66bc583c9df96182be7a8ccc9ec71fcb137fba6ab",
     "bin/check-template": "7f2b6f745556d1c5300573fcf1c9ba35da6a77c1ed2a5efc2b78f05ce546b305",
     "docs/engineering.md": "62f0cf692196fbe55b277b2ff214cbe8cf52aa707f1c82e0e5f54b86c8d2176a",

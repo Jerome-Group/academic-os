@@ -23,6 +23,12 @@ import {
   verificationWorkflows,
   workflowTestFiles,
 } from "../../src/capabilities/checks.js";
+import {
+  createJourneyEvidenceRoot,
+  journeyReceiptName,
+  verifyJourneyReceipt,
+} from "../../src/capabilities/teaching-journey-evidence.js";
+import { sha256Bytes } from "../../src/checksum.js";
 
 it("assigns every compiled suite once and includes every catalogued test", async () => {
   const selections = await Promise.all(
@@ -211,6 +217,9 @@ it("rejects absent or replaced teaching checks through the public command", asyn
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       ACADEMIC_OS_TOOL_PATH: fixture,
+      TMPDIR: fixture,
+      TMP: fixture,
+      TEMP: fixture,
     };
     delete env.NODE_TEST_CONTEXT;
     for (const [variant, source] of [
@@ -257,6 +266,47 @@ it("rejects absent or replaced teaching checks through the public command", asyn
     }
   } finally {
     await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+it("requires the current journey workspace and exact PDF bytes", async () => {
+  const root = await createJourneyEvidenceRoot();
+  const nextRun = await createJourneyEvidenceRoot();
+  try {
+    const workspace = join(root, "academic-os-synthetic-midterm-proof");
+    const personal = join(
+      workspace,
+      "Modules/Y2S1/MH2100/10 Learning Materials/30 Personal Notes",
+    );
+    await mkdir(personal, { recursive: true });
+    const preview = join(workspace, "preview.png");
+    await writeFile(preview, Buffer.from("89504e470d0a1a0a", "hex"));
+    const pdf = Buffer.from("%PDF-1.7 fixture");
+    const dense = join(personal, "Synthetic dense layout.pdf");
+    await writeFile(join(personal, "Synthetic open-book layout.pdf"), pdf);
+    await writeFile(dense, pdf);
+
+    const profile = { pdfSha256: sha256Bytes(pdf) };
+    const receipt = JSON.stringify({
+      status: "passed",
+      workspace,
+      preview,
+      layoutProfiles: { openBook: profile, dense: profile },
+    });
+    for (const run of [root, nextRun])
+      await writeFile(join(run, journeyReceiptName), receipt);
+
+    await verifyJourneyReceipt(root);
+    await assert.rejects(
+      verifyJourneyReceipt(nextRun),
+      /workspace must belong/u,
+    );
+    await writeFile(dense, "%PDF-1.7 changed fixture");
+    await assert.rejects(verifyJourneyReceipt(root), /strictly equal/u);
+  } finally {
+    await Promise.all(
+      [root, nextRun].map((run) => rm(run, { recursive: true, force: true })),
+    );
   }
 });
 

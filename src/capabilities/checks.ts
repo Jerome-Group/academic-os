@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { createJourneyEvidenceRoot } from "./teaching-journey-evidence.js";
 
 export const CHECK_PROFILE_TIMEOUT_MS = 900_000;
 const DEFAULT_PROCESS_TIMEOUT_MS = 480_000;
@@ -270,6 +271,7 @@ export async function runWorkflowChecks(
   retainPrivateLog = false,
 ): Promise<ProcessEvidence[]> {
   const files = await workflowTestFiles(root, workflow);
+  const teaching = workflow === "teaching";
   const options = retainPrivateLog
     ? { diagnosticBytes: PRIVATE_LOG_BYTES }
     : {};
@@ -278,7 +280,10 @@ export async function runWorkflowChecks(
       ...options,
       action: `synthetic workflow ${workflow}`,
       env: {
-        ACADEMIC_OS_REQUIRE_TEST_TEX: workflow === "teaching" ? "1" : "",
+        ACADEMIC_OS_REQUIRE_TEST_TEX: teaching ? "1" : "",
+        ACADEMIC_OS_TEST_JOURNEY_ROOT: teaching
+          ? await createJourneyEvidenceRoot()
+          : "",
         ACADEMIC_OS_TEST_RECORDER_ONLY: "",
       },
       executable: process.execPath,

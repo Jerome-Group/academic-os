@@ -1,52 +1,53 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { after } from "node:test";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
 import { runBoundedProcess } from "../../src/bounded-process.js";
-import { findCheatsheetExecutable } from "../../src/cheatsheet/toolchain.js";
+import {
+  cheatsheetExecutablePath,
+  findCheatsheetExecutable,
+} from "../../src/cheatsheet/toolchain.js";
 
-const run = promisify(execFile);
 const script = fileURLToPath(import.meta.url);
 const shellQuote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 
 export async function createLatexStartupFixture() {
-  const toolPath = process.env.ACADEMIC_OS_TOOL_PATH ?? process.env.PATH ?? "";
-  const latexmk = findCheatsheetExecutable("latexmk", {
-    ACADEMIC_OS_TOOL_PATH: toolPath,
-  });
-  if (latexmk === undefined) {
-    assert.notEqual(
-      process.env.ACADEMIC_OS_REQUIRE_TEST_TEX,
-      "1",
-      "Required latexmk executable is unavailable.",
+  const required = process.env.ACADEMIC_OS_REQUIRE_TEST_TEX === "1";
+  const toolPath = cheatsheetExecutablePath();
+  const selectedTools = { ACADEMIC_OS_TOOL_PATH: toolPath };
+  const latexmk = findCheatsheetExecutable("latexmk", selectedTools);
+  const pdftoppm = findCheatsheetExecutable("pdftoppm", selectedTools);
+  if (latexmk === undefined || pdftoppm === undefined) {
+    assert.ok(
+      !required,
+      `Required ${latexmk === undefined ? "latexmk" : "pdftoppm"} executable is unavailable.`,
     );
     return undefined;
   }
-
-  const pdftoppm = findCheatsheetExecutable("pdftoppm", {
-    ACADEMIC_OS_TOOL_PATH: toolPath,
-  });
-  assert.ok(pdftoppm, "Required pdftoppm executable is unavailable.");
   const root = await mkdtemp(join(tmpdir(), "latex-startup-"));
   const home = join(root, "home");
   const bin = join(root, "bin");
   const violation = join(root, "missing-norc");
-  const path = [bin, toolPath, process.env.PATH]
-    .filter(Boolean)
-    .join(delimiter);
+  const path = [bin, toolPath].filter(Boolean).join(delimiter);
   const overrides = {
     HOME: home,
     XDG_CONFIG_HOME: join(home, ".config"),
     TEXMFHOME: join(home, "texmf"),
     TEXMFCONFIG: join(home, "texmf-config"),
     TEXMFVAR: join(home, "texmf-var"),
-    PATH: [path, process.env.PATH].filter(Boolean).join(delimiter),
+    PATH: [
+      ...new Set([
+        bin,
+        ...toolPath.split(delimiter),
+        ...(process.env.PATH ?? "").split(delimiter),
+      ]),
+    ]
+      .filter(Boolean)
+      .join(delimiter),
     ACADEMIC_OS_TOOL_PATH: path,
   };
   const env = { ...process.env, ...overrides };
@@ -68,6 +69,27 @@ export async function createLatexStartupFixture() {
       join(home, ".latexmkrc"),
       'open(my $out, ">", "$ENV{HOME}/startup-executed") or die $!; close($out); die "quality-startup-sentinel\\n";\n',
     );
+    for (const [executable, args] of [
+      [latexmk, ["-norc", "-version"]],
+      [pdftoppm, ["-v"]],
+    ] as const) {
+      const version = await runBoundedProcess({
+        executable: resolve(executable),
+        args: [...args],
+        cwd: process.cwd(),
+        env,
+        timeoutMs: 10_000,
+      });
+      assertClean();
+      if (version.code !== 0) {
+        assert.ok(
+          !required,
+          `Required version check failed for ${executable} (${version.signal ?? version.code}).`,
+        );
+        await rm(root, { recursive: true, force: true });
+        return undefined;
+      }
+    }
     // The portable compiler sets its own HOME. Observe its actual argv too.
     await writeFile(
       join(bin, "latexmk"),
@@ -77,12 +99,10 @@ if [ "$1" != "-norc" ]; then
   printf '%s\\n' 'latexmk invocation did not start with -norc' >&2
   exit 65
 fi
-exec ${shellQuote(process.execPath)} ${shellQuote(script)} ${shellQuote(latexmk)} "$@"
+exec ${shellQuote(process.execPath)} ${shellQuote(script)} ${shellQuote(resolve(latexmk))} "$@"
 `,
       { mode: 0o700 },
     );
-    await run("latexmk", ["-norc", "-version"], { env, timeout: 10_000 });
-    await run(pdftoppm, ["-v"], { env, timeout: 10_000 });
   } catch (error) {
     await rm(root, { recursive: true, force: true });
     throw error;

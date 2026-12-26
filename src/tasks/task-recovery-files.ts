@@ -20,6 +20,19 @@ export async function readPrivateFile(
   path: string,
   limit = maximumFileBytes,
 ): Promise<string> {
+  return decodePrivateFile(await readPrivateFileBytes(path, limit));
+}
+
+export function decodePrivateFile(bytes: Buffer): string {
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+    bytes,
+  );
+}
+
+export async function readPrivateFileBytes(
+  path: string,
+  limit = maximumFileBytes,
+): Promise<Buffer> {
   const file = await open(
     path,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -34,9 +47,10 @@ export async function readPrivateFile(
       info.size > limit
     )
       throw new Error("Unsafe or oversized Task recovery file.");
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      await file.readFile(),
-    );
+    const bytes = await file.readFile();
+    if (bytes.length > limit)
+      throw new Error("Unsafe or oversized Task recovery file.");
+    return bytes;
   } finally {
     await file.close();
   }

@@ -58,7 +58,10 @@ Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-ta
 A repeated pull must read back the register and verify the selected snapshot.
 Remove that snapshot and check that a complete capture replaces it. Corrupt it
 and check for a stale receipt. A changing journal or unreadable history must
-block a new capture. The runtime fixtures check these observations. The model
+block a new capture. Warm listings must recheck private file metadata and exact
+bytes. Same-size changes, wrong filenames and orphaned pins must fail closed.
+The runtime fixtures also verify a second full read before reuse or pruning.
+The model
 covers the independent pre-send capture.
 
 ## Coverage and limits

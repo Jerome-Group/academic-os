@@ -97,7 +97,6 @@ export async function createLatexStartupFixture() {
         return undefined;
       }
     }
-    // The portable compiler sets its own HOME. Observe its actual argv too.
     await writeFile(
       join(bin, "latexmk"),
       `#!/bin/sh

@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { spec, type TestEvent } from "node:test/reporters";
 import {
@@ -61,6 +61,7 @@ export default async function* reportWorkflowTests(
       .filter(([file]) => !recorderOnly || file !== journeySuite)
       .map(([file, tests]) => [file, new Set(tests)]),
   );
+  let passedTest = false;
   let journeyLine: number | undefined;
   const receipts = new Map<number, string[]>();
   let failureLog: string | undefined;
@@ -88,6 +89,12 @@ export default async function* reportWorkflowTests(
         } else if (event.type === "test:fail") {
           process.exitCode = 1;
         } else if (event.data.details.type === "test") {
+          // Node reports test files with no tests as successful tests named after their paths.
+          if (
+            event.data.file !== undefined &&
+            resolve(name) !== event.data.file
+          )
+            passedTest = true;
           pending.get(file)?.delete(name);
           if (file === journeySuite && name === journeyTest) journeyLine = line;
         }
@@ -103,6 +110,10 @@ export default async function* reportWorkflowTests(
       return event;
     })
     .compose(spec());
+  if (!passedTest) {
+    process.stderr.write("No verification tests completed successfully.\n");
+    process.exitCode = 1;
+  }
   if (failureLog !== undefined) yield `${failureLog}\n`;
   const paths =
     journeyLine === undefined ? [] : (receipts.get(journeyLine) ?? []);

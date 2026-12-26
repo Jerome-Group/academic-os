@@ -1,4 +1,4 @@
-import { OperationalError } from "../mounted/index.js";
+import { OperationalError } from "../operational-error.js";
 
 export interface ParsedArgumentTokens {
   values: ReadonlyMap<string, string>;

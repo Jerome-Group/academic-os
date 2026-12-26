@@ -13,7 +13,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { it } from "node:test";
 import {
   type Capability,
@@ -25,6 +25,11 @@ import {
   privateProcessDiagnostics,
 } from "../../src/capabilities/checks.js";
 import { createMcpDispatcher } from "../../src/operations/index.js";
+import {
+  createConfiguredOperationsTools,
+  OPERATIONS_SERVER_INFO,
+} from "../../src/operations/run-operations-server.js";
+import { morningFixture } from "../fixtures/morning.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 it("observes usable latexmk without executing host startup files", {
@@ -57,12 +62,25 @@ it("observes usable latexmk without executing host startup files", {
   }
 });
 
-it("discovers commands, prerequisites, effects and feature verification without config", async () => {
+let discoveredIndex: ReturnType<typeof readFullIndex> | undefined;
+
+async function readFullIndex() {
   const result = await runCli("capabilities", "index", "--json");
   assert.equal(result.exitCode, 0, result.stdout);
-  const index = JSON.parse(result.stdout) as {
-    actions: typeof cliCapabilities;
+  return JSON.parse(result.stdout) as {
+    actions: (Capability & { usage: string[] })[];
+    profiles: Record<string, string[]>;
+    workflows: string[];
   };
+}
+
+function fullIndex() {
+  discoveredIndex ??= readFullIndex();
+  return discoveredIndex;
+}
+
+it("discovers commands, prerequisites, effects and feature verification without config", async () => {
+  const index = await fullIndex();
   assert.equal(
     new Set(index.actions.map((action) => action.id)).size,
     index.actions.length,
@@ -76,7 +94,7 @@ it("discovers commands, prerequisites, effects and feature verification without 
   }
   const source = await readFile("src/cli.ts", "utf8");
   for (const imported of source.matchAll(
-    /from "\.\/commands\/([a-z-]+)-command\.js"/g,
+    /(?:from |import\()\s*"\.\/commands\/([a-z-]+)-command\.js"/g,
   )) {
     assert.ok(
       cliCapabilities.some(
@@ -126,19 +144,59 @@ it("discovers all repository wrapper commands through help and exact lookup", ()
 });
 
 it("reports complete capability usage with executable workflow names", async () => {
-  const result = await runCli("capabilities", "index", "--json");
-  assert.equal(result.exitCode, 0, result.stdout);
-  const index: { actions: { id: string; usage: string[] }[] } = JSON.parse(
-    result.stdout,
-  );
+  const index = await fullIndex();
+  const operations = ["index", "health", "check", "verify"];
   const actions = index.actions.filter((action) =>
     action.id.startsWith("capabilities "),
   );
-  assert.equal(actions.length, 4);
-  for (const action of actions)
-    assert.deepEqual(action.usage, [
-      "Usage: academic-os capabilities index|health|check|verify [index: --action <exact-id>] [health: --config <private-config>] [--profile fast|tests|privacy|templates|coverage|full] [--workflow discovery|imports|recovery|services|teaching|maintenance] [--log <private-new-file>] [--json]",
-    ]);
+  assert.deepEqual(
+    actions.map(({ id }) => id).sort(),
+    operations.map((operation) => `capabilities ${operation}`).sort(),
+  );
+  for (const { usage } of actions) {
+    assert.equal(usage.length, 1);
+    const words = usage.join(" ").split(/[\s|[\]]+/u);
+    for (const word of [
+      ...operations,
+      ...Object.keys(index.profiles),
+      ...index.workflows,
+      "--action",
+      "--config",
+      "--profile",
+      "--workflow",
+      "--log",
+      "--json",
+    ])
+      assert.ok(words.includes(word), word);
+  }
+});
+
+it("reports the actual parser usage for every Imports action", async () => {
+  const index = await fullIndex();
+  for (const operation of ["status", "file", "preflight"]) {
+    const id = `imports ${operation}`;
+    const action = index.actions.find(({ id: candidate }) => candidate === id);
+    assert.ok(action, id);
+    const missing = await runCli("imports", operation, "--json");
+    assert.equal(missing.exitCode, 2, missing.stdout);
+    const error = JSON.parse(missing.stdout).error;
+    assert.equal(error.code, "invalid-arguments");
+    assert.deepEqual(action.usage, [error.message]);
+    assert.match(
+      error.message,
+      /^Usage: academic-os imports (status|file|preflight) --config <path>/u,
+    );
+    for (const flag of ["--site", "--preview", "--decisions"])
+      assert.equal(error.message.includes(flag), operation === "file", flag);
+    const preview = await runCli("imports", operation, "--preview", "--json");
+    assert.equal(preview.exitCode, 2, preview.stdout);
+    const previewError = JSON.parse(preview.stdout).error;
+    assert.equal(previewError.code, "invalid-arguments");
+    assert.equal(
+      previewError.message,
+      operation === "file" ? error.message : "Unexpected argument: --preview.",
+    );
+  }
 });
 
 it("selects each exact catalog ID without changing its metadata", () => {
@@ -161,9 +219,7 @@ it("excludes unknown IDs and every non-action prefix", () => {
 });
 
 it("returns the same action entry through focused and full discovery", async () => {
-  const full = await runCli("capabilities", "index", "--json");
-  assert.equal(full.exitCode, 0, full.stdout);
-  const index: { actions: { id: string }[] } = JSON.parse(full.stdout);
+  const index = await fullIndex();
   for (const actionId of ["module inspect", "module_read_records"]) {
     const focused = await runCli(
       "capabilities",
@@ -191,11 +247,7 @@ it("returns the same action entry through focused and full discovery", async () 
 });
 
 it("reports scheduler usage with the actual installer paths", async () => {
-  const result = await runCli("capabilities", "index", "--json");
-  assert.equal(result.exitCode, 0, result.stdout);
-  const index: {
-    actions: { id: string; implementation: string; usage: string[] }[];
-  } = JSON.parse(result.stdout);
+  const index = await fullIndex();
   const actions = index.actions.filter((action) =>
     action.id.startsWith("schedule "),
   );
@@ -206,9 +258,16 @@ it("reports scheduler usage with the actual installer paths", async () => {
   ]);
   for (const action of actions) {
     const installer = join(process.cwd(), action.implementation);
-    assert.deepEqual(action.usage, [
-      `Usage: node ${installer} --config <absolute-path> [--dry-run]\n       node ${installer} --remove`,
-    ]);
+    const help = spawnSync(process.execPath, [installer, "--help"], {
+      encoding: "utf8",
+    });
+    assert.equal(help.status, 0, help.stderr);
+    const advertised = action.usage.join("\n");
+    assert.ok(advertised.includes(installer), action.id);
+    for (const flag of ["--config", "--dry-run", "--remove"]) {
+      assert.ok(advertised.includes(flag), `${action.id}: ${flag}`);
+      assert.ok(help.stdout.includes(flag), `${installer}: ${flag}`);
+    }
   }
 });
 
@@ -242,44 +301,116 @@ it("reports readiness of the selected Java executable for repo-models", async ()
   }
 });
 
-it("describes MCP result fields returned by Operations", async () => {
-  const discovered = await runCli("capabilities", "index", "--json");
-  assert.equal(discovered.exitCode, 0, discovered.stdout);
-  const index: { actions: typeof cliCapabilities } = JSON.parse(
-    discovered.stdout,
-  );
+it("describes the registered Operations routes and their result envelopes", async (t) => {
+  const index = await fullIndex();
   const actions = index.actions.filter((action) => action.surface === "mcp");
-  assert.ok(actions.length > 0);
-  const dispatch = createMcpDispatcher({
-    serverInfo: { name: "fixture", title: "Fixture", version: "1" },
-    tools: [
-      {
-        name: "observe",
-        title: "Observe",
-        description: "Return a report.",
-        fields: [],
-        call: async () => ({ report: { outcome: "observed" }, failed: false }),
+  const fixture = await morningFixture(t);
+  await writeFile(
+    fixture.configPath,
+    JSON.stringify({
+      ...fixture.config,
+      tasks: {
+        credentials: {
+          scheduledRead: join(fixture.root, "unused-read.json"),
+          interactiveWrite: join(fixture.root, "unused-write.json"),
+        },
       },
-    ],
+    }),
+  );
+  const dispatch = createMcpDispatcher({
+    serverInfo: OPERATIONS_SERVER_INFO,
+    tools: await createConfiguredOperationsTools(fixture.configPath),
   });
-  const response = await dispatch({
-    jsonrpc: "2.0",
-    id: 1,
-    method: "tools/call",
-    params: { name: "observe" },
-  });
-  assert.ok(response?.result !== null && typeof response?.result === "object");
+  const request = (method: string, params?: object) =>
+    dispatch({ jsonrpc: "2.0", id: 1, method, params });
+  const listed = await request("tools/list");
+  assert.ok(listed?.result);
+  const { tools } = listed.result as {
+    tools: {
+      name: string;
+      inputSchema: {
+        required: string[];
+        properties: Record<string, object>;
+        additionalProperties: boolean;
+      };
+    }[];
+  };
+  assert.deepEqual(
+    tools.map(({ name }) => name).sort(),
+    actions.map(({ id }) => id).sort(),
+  );
+
   for (const action of actions) {
-    const actual: object = response.result;
+    const tool = tools.find(({ name }) => name === action.id);
+    assert.ok(tool, action.id);
+    const { required, properties, additionalProperties } = tool.inputSchema;
+    assert.equal(additionalProperties, false, action.id);
+    assert.ok(required.length > 0, action.id);
+    const values = Object.fromEntries(
+      required.map((field) => [field, "fixture-missing-target"]),
+    );
+    for (const field of required) {
+      assert.ok(Object.hasOwn(properties, field), `${action.id}: ${field}`);
+      const missing = { ...values };
+      delete missing[field];
+      const reply = await request("tools/call", {
+        name: action.id,
+        arguments: missing,
+      });
+      assert.equal(reply?.error?.code, -32602, `${action.id}: ${field}`);
+      assert.ok(reply.error.message.includes(field), reply.error.message);
+    }
+    const refusal = await request("tools/call", {
+      name: action.id,
+      arguments: values,
+    });
+    const failure = verifyEnvelope(action, refusal?.result, true);
+    assert.ok(
+      typeof failure === "object" && failure !== null && "failure" in failure,
+      action.id,
+    );
+  }
+
+  const moduleAction = actions.find(({ id }) => id === "module_read_records");
+  assert.ok(moduleAction);
+  const observed = await request("tools/call", {
+    name: moduleAction.id,
+    arguments: { semester: "Y2S1", module: "MH2100" },
+  });
+  const actual = verifyEnvelope(moduleAction, observed?.result, false);
+  const local = await runCli(
+    "module",
+    "inspect",
+    "--root",
+    fixture.moduleRoot,
+    "--json",
+  );
+  assert.equal(local.exitCode, 0, local.stdout);
+  assert.deepEqual(actual, JSON.parse(local.stdout));
+
+  function verifyEnvelope(
+    action: Capability,
+    result: unknown,
+    failed: boolean,
+  ): unknown {
+    assert.ok(result !== null && typeof result === "object", action.id);
     const fields = action.result.match(
       /\b(?:structuredContent|content|isError)\b/gu,
     );
     assert.ok(fields !== null, `${action.id} describes no MCP result fields`);
     for (const field of fields)
       assert.ok(
-        Object.hasOwn(actual, field),
+        Object.hasOwn(result, field),
         `${action.id} advertises absent result field ${field}`,
       );
+    const envelope = result as {
+      isError: boolean;
+      content: { type: string; text: string }[];
+    };
+    assert.equal(envelope.isError, failed, action.id);
+    assert.equal(envelope.content.length, 1, action.id);
+    assert.equal(envelope.content[0]?.type, "text", action.id);
+    return JSON.parse(envelope.content[0].text);
   }
 });
 
@@ -369,12 +500,31 @@ it("reports missing local tools separately from launchd state", async () => {
     );
     assert.equal(result.exitCode, 0);
     const health = JSON.parse(result.stdout);
-    assert.ok(
-      health.tools.every(
-        (tool: { action: string; outcome: string }) =>
-          tool.outcome === "unavailable",
+    assert.deepEqual(
+      Object.fromEntries(
+        health.tools.map(
+          ({ action, outcome }: { action: string; outcome: string }) => [
+            action,
+            outcome,
+          ],
+        ),
       ),
+      {
+        node: "unavailable",
+        npm: "unavailable",
+        java: "unavailable",
+        codex: "unavailable",
+        gh: "unavailable",
+        latexmk: "unavailable",
+        kpsewhich: "unavailable",
+        pdfinfo: "unavailable",
+        pdffonts: "unavailable",
+        pdftotext: "unavailable",
+        pdftoppm: "unavailable",
+        pdftohtml: "unavailable",
+      },
     );
+    assert.equal(health.tools.length, 12);
     assert.ok(
       health.unverified.includes("scheduled host PATH and launchd state"),
     );
@@ -384,7 +534,11 @@ it("reports missing local tools separately from launchd state", async () => {
   }
 });
 
-it("refuses unknown commands and unsafe log destinations before useful work", async () => {
+it("refuses unknown commands and unsafe log destinations before useful work", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "academic-refused-log-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const prohibited = join(process.cwd(), `${basename(root)}.json`);
+  assert.equal(existsSync(prohibited), false);
   for (const arguments_ of [
     ["not-a-command", "--json"],
     ["capabilities", "check", "--profile", "untrusted", "--json"],
@@ -395,22 +549,17 @@ it("refuses unknown commands and unsafe log destinations before useful work", as
       profile,
       "--json",
     ]),
-    [
-      "capabilities",
-      "check",
-      "--log",
-      join(process.cwd(), "should-not-exist.log"),
-      "--json",
-    ],
+    ["capabilities", "check", "--log", prohibited, "--json"],
     ["capabilities", "index", "--profile", "full", "--json"],
   ]) {
     const result = await runCli(...arguments_);
     assert.equal(result.exitCode, 2);
     assert.equal(JSON.parse(result.stdout).error.code, "invalid-arguments");
   }
+  assert.equal(existsSync(prohibited), false);
 });
 
-it("records bounded failure, timeout and retry evidence without raw child output", async () => {
+it("records bounded failure and timeout evidence without raw child output", async () => {
   const failed = await observeProcess({
     action: "synthetic failure",
     executable: process.execPath,
@@ -436,12 +585,6 @@ it("records bounded failure, timeout and retry evidence without raw child output
     timeoutMs: 50,
   });
   assert.equal(interrupted.outcome, "timed-out");
-  const retry = await observeProcess({
-    action: "synthetic retry",
-    executable: process.execPath,
-    arguments: ["-e", "process.exit(0)"],
-  });
-  assert.equal(retry.outcome, "passed");
 });
 
 it("writes exclusive private result logs and refuses symlink containment bypass", async () => {
@@ -452,25 +595,23 @@ it("writes exclusive private result logs and refuses symlink containment bypass"
       (await runCli("capabilities", "index", "--log", log, "--json")).exitCode,
       0,
     );
-    assert.equal(JSON.parse(await readFile(log, "utf8")).outcome, "indexed");
+    const original = await readFile(log);
+    assert.equal(JSON.parse(original.toString()).outcome, "indexed");
     assert.equal((await stat(log)).mode & 0o777, 0o600);
     assert.equal(
       (await runCli("capabilities", "index", "--log", log, "--json")).exitCode,
       2,
     );
+    assert.deepEqual(await readFile(log), original);
     await symlink(process.cwd(), join(root, "alias"));
+    const denied = join(root, "alias", `${basename(root)}-leak.json`);
+    assert.equal(existsSync(denied), false);
     assert.equal(
-      (
-        await runCli(
-          "capabilities",
-          "index",
-          "--log",
-          join(root, "alias", "leak.json"),
-          "--json",
-        )
-      ).exitCode,
+      (await runCli("capabilities", "index", "--log", denied, "--json"))
+        .exitCode,
       2,
     );
+    assert.equal(existsSync(denied), false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

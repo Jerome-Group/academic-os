@@ -41,6 +41,6 @@
     "test/seed-templates/compilation-startup.test.ts": "4d4eda7d3551017b09a067304c86cdf415c7dca6",
     "test/support/cheatsheet-svg.ts": "70f49f9d7b20bea7b3f13b4eb3a4de86507e67e9",
     "test/support/cheatsheet-toolchain.ts": "275675d23b339f611f33a125ed227707522a511f",
-    "test/support/latex-startup.ts": "9c71a8c4eb9a0f4e88dc1589ae9bafadf2af6181"
+    "test/support/latex-startup.ts": "f90389c6c51d1bfaf8a430247890377562067754"
   }
 }

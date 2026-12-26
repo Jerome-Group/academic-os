@@ -52,7 +52,8 @@ For exact PR proof, follow [repository verification](features/local-verification
 ## Evidence
 
 Record each command, exit code, and private evidence path. For capability workflows check
-`outcome: passed` and all child results. For `repo-verify` check `passed: true`
+`outcome: passed` and all child results. Workflow verification requires at
+least one selected suite and one passing test. For `repo-verify` check `passed: true`
 and the evidence for each check. Check skips against the coverage claim.
 Read the mapped output, state, or provider assertions before claiming a mutation
 or byte-preserving preview. Record real prerequisites that prevented a drive as

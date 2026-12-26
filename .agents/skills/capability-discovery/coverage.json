@@ -2,16 +2,17 @@
   "schemaVersion": 1,
   "sourceHashes": {
     "scripts/check-contract-tests.mjs": "22137346a0d1a41e1273ca4d10091611986149357ce8e2bfb62c30de697b6e7e",
-    "src/capabilities/catalog.ts": "65eff4fd7da693ec69ea3a09d7d9c5efe20f480d2c31061aec31ff4066b6716e",
-    "src/capabilities/checks.ts": "dc4fd5d1c834a09dd1e41996c9f8c00a69078736b2e39dc01804ec7386239e76",
-    "src/capabilities/command.ts": "dedf19829aff1a59f231a9f0adf55721baa077fb621264264a3021fc55a70ee9",
+    "src/capabilities/catalog.ts": "fc63f2bfc04d15165f1b6f7ba3967ef4adb6e30875564d2d1fe6c3d745bcbb04",
+    "src/capabilities/checks.ts": "c2dd11be891f85b7ae9bab584177608842df3b92255ae5952382fb7a90991711",
+    "src/capabilities/command.ts": "d8663aa9c1dfaec67bea40b9f02b1e99092dd78c17dc0a5eaf6d2a481ce6e3d5",
     "src/capabilities/teaching-journey-evidence.ts": "8db863e7779e57534ac2f678b52e3c3529d919ef518c9bf2abc05c831cc09840",
-    "src/capabilities/workflow-test-reporter.ts": "6a94dbbbdbc69ab13e0395517932207a9efcd00326e2370eeb9d7591734a6f7d",
-    "src/cli.ts": "637ef2dc3f9bb32e359b96ab228922aeeff81b8c4ec6ddda0a1bbbfb7a88b835",
+    "src/capabilities/workflow-test-reporter.ts": "e41f1b8e4722651f33c90cca1c27693d1be330dcbb3c66363ff44731c591cf99",
+    "src/cli.ts": "9c7663254c2379ee8bda0274f4421d0a0a16b6e74ba37962226ac3ec5d1b7eef",
+    "src/commands/imports-usage.ts": "598dd921136712b08f712177b1cb989f0a63f2ed0e6004cdd917d73ccf5871bb",
     "src/commands/tasks-operate-command.ts": "25dd19e46de6ed8b37f286759104ee63922ac8ec8d175c812230b4192433c6ea",
     "test/capabilities/build-provenance.test.ts": "034bb0a893205eadc107a0342664a3f19754a992039d2876e4dbb5a593293e1a",
-    "test/capabilities/capabilities.test.ts": "af6fbeb9193aa7cca1088116745c2e06956a9600f4518b1c52a1794c78c482bc",
-    "test/capabilities/workflow-checks.test.ts": "59142d587e3c4e1a20fcad7d2c8216999dbdd12bf58f95e2b6f0253302cb58c8",
+    "test/capabilities/capabilities.test.ts": "c61489effcd37d469fa016de2d4f9eded9853b9683cc4171d5109dc0fa51572e",
+    "test/capabilities/workflow-checks.test.ts": "37302e5b04a9d08ecd91a71e30800dc3bbb15e3bfefe836934674721505d33b2",
     "test/cli/module-inspect-cli.test.ts": "00fb3f360249ca17fd5990079a904e08e23b035186d8cc4133c6705ee9a361ec"
   }
 }

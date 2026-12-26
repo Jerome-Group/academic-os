@@ -1,7 +1,8 @@
 import { isAbsolute, normalize } from "node:path";
 
 import type { AcademicConfig, ConfiguredModule } from "../config/index.js";
-import { OperationalError, type LocalConfig } from "../mounted/index.js";
+import type { LocalConfig } from "../mounted/types.js";
+import { OperationalError } from "../operational-error.js";
 import type { CohortSelection, ExcludedModule } from "./types.js";
 
 export interface CohortAuditPlan {

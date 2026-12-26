@@ -271,6 +271,7 @@ export async function runWorkflowChecks(
   retainPrivateLog = false,
 ): Promise<ProcessEvidence[]> {
   const files = await workflowTestFiles(root, workflow);
+  if (files.length === 0) return [];
   const teaching = workflow === "teaching";
   const options = retainPrivateLog
     ? { diagnosticBytes: PRIVATE_LOG_BYTES }

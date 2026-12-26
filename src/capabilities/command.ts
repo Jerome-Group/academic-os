@@ -7,8 +7,7 @@ import {
   findCheatsheetExecutable,
 } from "../cheatsheet/toolchain.js";
 import { parseArgumentTokens } from "../commands/argument-tokens.js";
-import { loadLocalConfig } from "../config/index.js";
-import { OperationalError } from "../mounted/index.js";
+import { OperationalError } from "../operational-error.js";
 import { type Capability, capabilityIndex } from "./catalog.js";
 import {
   type CheckProfile,
@@ -118,6 +117,9 @@ export async function runCapabilitiesCommand(
   } else if (operation === "health") {
     const configPath = values.get("--config");
     if (configPath !== undefined) {
+      const { loadLocalConfig } = await import(
+        "../config/load-local-config.js"
+      );
       const config = await loadLocalConfig(configPath);
       if (typeof config.driveMount === "string") {
         excludedLogRoots.push(config.driveMount);
@@ -190,12 +192,16 @@ export async function runCapabilitiesCommand(
       operation === "check"
         ? await runChecks(profile as CheckProfile, root, log !== undefined)
         : await runWorkflowChecks(root, workflow, log !== undefined);
-    const passed = checks.every((check) => check.outcome === "passed");
+    const passed =
+      checks.length > 0 && checks.every((check) => check.outcome === "passed");
     result = {
       schemaVersion: 1,
       outcome: passed ? "passed" : "failed",
       ...(operation === "check" ? { profile } : { workflow }),
       checks,
+      ...(checks.length === 0
+        ? { failure: "No compiled test suites were selected." }
+        : {}),
       coveredChecks:
         profile === "full"
           ? {

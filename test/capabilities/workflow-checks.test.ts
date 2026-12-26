@@ -6,6 +6,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -30,6 +31,7 @@ import {
 } from "../../src/capabilities/teaching-journey-evidence.js";
 import { findCheatsheetExecutable } from "../../src/cheatsheet/toolchain.js";
 import { sha256Bytes } from "../../src/checksum.js";
+import { runCliWithEnvironment } from "../support/run-cli.js";
 
 it("assigns every compiled suite once and includes every catalogued test", async () => {
   const selections = await Promise.all(
@@ -105,64 +107,80 @@ it("exercises the printed cheatsheet interface in the teaching workflow", async 
   }
 });
 
+async function stageWorkflow(fixture: string, areas: string[]) {
+  const root = join(fixture, "installation");
+  await cp("dist/src", join(root, "dist/src"), { recursive: true });
+  await mkdir(join(root, "bin"));
+  await cp("bin/academic-os", join(root, "bin/academic-os"));
+  await writeFile(join(root, "package.json"), '{"type":"module"}\n');
+  await symlink(
+    join(process.cwd(), "node_modules"),
+    join(root, "node_modules"),
+    "junction",
+  );
+  const tests = join(root, "dist/test");
+  for (const area of areas) await mkdir(join(tests, area), { recursive: true });
+  return { root, tests };
+}
+
+const servicesAreas = ["calendar", "tasks", "operations", "launchd", "cli"];
+
+function verifyInstalledWorkflow(
+  installation: string,
+  workflow: string,
+  log: string,
+  overrides: NodeJS.ProcessEnv = {},
+) {
+  const env = { ...process.env, ...overrides };
+  delete env.NODE_TEST_CONTEXT;
+  return spawnSync(
+    process.execPath,
+    [
+      "bin/academic-os",
+      "capabilities",
+      "verify",
+      "--workflow",
+      workflow,
+      "--json",
+      "--log",
+      log,
+    ],
+    { cwd: installation, env, encoding: "utf8", timeout: 10_000 },
+  );
+}
+
 it("reports a failing selected CLI journey and a clean retry through the public command", async () => {
   const fixture = await mkdtemp(join(tmpdir(), "academic-workflow-proof-"));
-  const installation = join(fixture, "installation");
   try {
-    await cp("dist/src", join(installation, "dist/src"), { recursive: true });
-    await cp("dist/test/support", join(installation, "dist/test/support"), {
-      recursive: true,
-    });
-    await writeFile(join(installation, "package.json"), '{"type":"module"}\n');
-    await symlink(
-      join(process.cwd(), "node_modules"),
-      join(installation, "node_modules"),
-      "junction",
+    const { root: installation, tests } = await stageWorkflow(
+      fixture,
+      servicesAreas,
     );
-    for (const area of ["calendar", "tasks", "operations", "launchd", "cli"])
-      await mkdir(join(installation, "dist/test", area), { recursive: true });
+    await mkdir(join(tests, "support"));
+    for (const file of ["fake-calendar-preload.js", "run-cli.js"])
+      await cp(join("dist/test/support", file), join(tests, "support", file));
     await writeFile(
-      join(installation, "dist/test/calendar/domain.test.js"),
+      join(tests, "calendar/domain.test.js"),
       'import { test } from "node:test"; test("domain", () => console.log("probe-start", "x".repeat(20000)));\n',
     );
-    const journey = join(
-      installation,
-      "dist/test/cli/calendar-refresh-cli.test.js",
-    );
-    const original = await readFile(
-      "dist/test/cli/calendar-refresh-cli.test.js",
-      "utf8",
-    );
-    const assertion = 'assert.equal(report.outcome, "refreshed");';
-    assert.ok(original.includes(assertion));
+    const calendarJourney = "cli/calendar-refresh-cli.test.js";
+    await cp(join("dist/test", calendarJourney), join(tests, calendarJourney));
+    const commandRoot = join(installation, "dist/src/commands");
+    const command = join(commandRoot, "calendar-refresh-command.js");
+    const original = join(commandRoot, "calendar-refresh-original.js");
+    await rename(command, original);
     await writeFile(
-      journey,
-      original.replace(
-        assertion,
-        'assert.equal(report.outcome, "private-workflow-sentinel");',
-      ),
+      command,
+      `import {runCalendarRefreshCommand as refresh} from "./calendar-refresh-original.js";
+export async function runCalendarRefreshCommand(...args) {
+  await refresh(...args);
+  process.stderr.write("private-workflow-sentinel");
+  process.exitCode = 7;
+}
+`,
     );
-    const environment = { ...process.env };
-    delete environment.NODE_TEST_CONTEXT;
     const run = (log: string) =>
-      spawnSync(
-        process.execPath,
-        [
-          join(installation, "dist/src/cli.js"),
-          "capabilities",
-          "verify",
-          "--workflow",
-          "services",
-          "--json",
-          "--log",
-          join(fixture, log),
-        ],
-        {
-          cwd: installation,
-          env: environment,
-          encoding: "utf8",
-        },
-      );
+      verifyInstalledWorkflow(installation, "services", join(fixture, log));
     const failed = run("failed.json");
     assert.equal(failed.status, 1, failed.stdout + failed.stderr);
     assert.equal(JSON.parse(failed.stdout).outcome, "failed");
@@ -173,40 +191,78 @@ it("reports a failing selected CLI journey and a clean retry through the public 
     assert.equal(detail.truncated, false);
     assert.ok(detail.stdout.includes("probe-start"));
     assert.ok(detail.stdout.includes("private-workflow-sentinel"));
-    await writeFile(journey, original);
+    await rename(original, command);
     const retry = run("retry.json");
     assert.equal(retry.status, 0, retry.stdout + retry.stderr);
     assert.equal(JSON.parse(retry.stdout).outcome, "passed");
+    const recovered = JSON.parse(
+      await readFile(join(fixture, "retry.json"), "utf8"),
+    ).checks[0].privateDiagnostics;
+    assert.match(
+      recovered.stdout,
+      /mirrors the complete forward Live calendar/u,
+    );
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
 });
 
+it("fails Services when nothing runs, including when Node reports an empty file as passed", async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), "academic-empty-workflow-"));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  const { root: installation, tests } = await stageWorkflow(
+    fixture,
+    servicesAreas,
+  );
+  const suite = join(tests, "calendar/domain.test.js");
+  for (const [variant, source] of [
+    ["missing", undefined],
+    ["empty", ""],
+    [
+      "skip",
+      'import { test } from "node:test"; test("skipped", {skip:true}, () => {});',
+    ],
+    [
+      "todo",
+      'import { test } from "node:test"; test("todo", {todo:true}, () => {});',
+    ],
+    ["passed", 'import { test } from "node:test"; test("ran", () => {});'],
+  ] as const) {
+    if (source !== undefined) await writeFile(suite, source);
+    const log = join(fixture, `${variant}.json`);
+    const result = verifyInstalledWorkflow(installation, "services", log);
+    const passed = variant === "passed";
+    const report = JSON.parse(result.stdout);
+    assert.equal(
+      result.status,
+      passed ? 0 : 1,
+      `${variant}: ${result.stdout}${result.stderr}`,
+    );
+    assert.equal(report.outcome, passed ? "passed" : "failed", variant);
+    const retained = JSON.parse(await readFile(log, "utf8"));
+    if (variant === "missing") {
+      assert.match(retained.failure, /No compiled test suites/u);
+      assert.deepEqual(retained.checks, []);
+    } else if (!passed) {
+      assert.match(
+        retained.checks[0].privateDiagnostics.stderr,
+        /No verification tests completed successfully/u,
+      );
+    }
+  }
+});
+
 it("rejects absent or replaced teaching checks through the public command", async () => {
   const fixture = await mkdtemp(join(tmpdir(), "academic-teaching-proof-"));
-  const installation = join(fixture, "installation");
   try {
-    await cp("dist/src", join(installation, "dist/src"), { recursive: true });
-    await mkdir(join(installation, "bin"));
-    await cp("bin/academic-os", join(installation, "bin/academic-os"));
-    await writeFile(join(installation, "package.json"), '{"type":"module"}\n');
-    await symlink(
-      join(process.cwd(), "node_modules"),
-      join(installation, "node_modules"),
-      "junction",
-    );
-
-    const tests = join(installation, "dist/test");
-    for (const area of [
+    const { root: installation, tests } = await stageWorkflow(fixture, [
       "learning-materials",
       "skills",
       "cheatsheet",
       "conformance",
       "seed-templates",
       "cli",
-    ])
-      await mkdir(join(tests, area), { recursive: true });
-
+    ]);
     const unrelated =
       'import { test } from "node:test"; test("unrelated passing assertion", () => {});\n';
     await writeFile(join(tests, "cheatsheet/other.test.js"), unrelated);
@@ -216,16 +272,14 @@ it("rejects absent or replaced teaching checks through the public command", asyn
       "seed-templates/compilation-startup",
     ];
     const env: NodeJS.ProcessEnv = {
-      ...process.env,
       ACADEMIC_OS_TOOL_PATH: fixture,
       TMPDIR: fixture,
       TMP: fixture,
       TEMP: fixture,
     };
-    delete env.NODE_TEST_CONTEXT;
     for (const [variant, source] of [
       ["absent", undefined],
-      ["empty", "// Empty compiled suite.\n"],
+      ["empty", ""],
       ["unrelated", unrelated],
     ] as const) {
       if (source !== undefined)
@@ -233,19 +287,11 @@ it("rejects absent or replaced teaching checks through the public command", asyn
           await writeFile(join(tests, `${suite}.test.js`), source);
 
       const log = join(fixture, `${variant}.json`);
-      const result = spawnSync(
-        process.execPath,
-        [
-          "bin/academic-os",
-          "capabilities",
-          "verify",
-          "--workflow",
-          "teaching",
-          "--json",
-          "--log",
-          log,
-        ],
-        { cwd: installation, env, encoding: "utf8", timeout: 10_000 },
+      const result = verifyInstalledWorkflow(
+        installation,
+        "teaching",
+        log,
+        env,
       );
       assert.equal(
         result.status,
@@ -345,7 +391,7 @@ it("requires the current journey workspace and exact PDF bytes", async () => {
   }
 });
 
-it("keeps the full compiled rule check out of standalone Coverage", async () => {
+it("runs one compiled test stage for Full and standalone Coverage", async (t) => {
   const index = spawnSync(
     process.execPath,
     ["dist/src/cli.js", "capabilities", "index", "--json"],
@@ -367,20 +413,61 @@ it("keeps the full compiled rule check out of standalone Coverage", async () => 
     !profiles.full.includes("build"),
     "Full already builds for rule coverage",
   );
+  const root = await mkdtemp(join(tmpdir(), "academic-profile-trace-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const trace = join(root, "trace");
+  await writeFile(
+    join(root, "npm"),
+    '#!/bin/sh\nprintf "%s\t%s\n" "$ACADEMIC_OS_REQUIRE_TEST_TEX" "$*" >> "$ACADEMIC_OS_TEST_NPM_TRACE"\n',
+    { mode: 0o700 },
+  );
+  for (const [profile, testStage] of [
+    ["full", "test"],
+    ["coverage", "rule-coverage:check"],
+  ] as const) {
+    await writeFile(trace, "");
+    const result = await runCliWithEnvironment(
+      { PATH: root, ACADEMIC_OS_TEST_NPM_TRACE: trace },
+      "capabilities",
+      "check",
+      "--profile",
+      profile,
+      "--json",
+    );
+    assert.equal(result.exitCode, 0, result.stdout);
+    const commands = (await readFile(trace, "utf8")).trimEnd().split("\n");
+    assert.deepEqual(
+      commands.filter((line) =>
+        /\b(?:build|test|rule-coverage:check|privacy:check)$/u.test(line),
+      ),
+      [`1\trun --ignore-scripts ${testStage}`],
+    );
+  }
+
   const manifest = z
     .object({
       scripts: z.object({
         "rule-coverage:check": z.string(),
-        "prerule-coverage:check": z.literal("npm run build"),
-        pretest: z.literal("npm run build"),
-        test: z.literal(
-          "node scripts/check-contract-rule-coverage.mjs --all-tests",
-        ),
+        "prerule-coverage:check": z.string(),
+        pretest: z.string(),
+        test: z.string(),
       }),
     })
     .parse(JSON.parse(await readFile("package.json", "utf8")));
-  assert.equal(
-    manifest.scripts["rule-coverage:check"],
-    "node scripts/check-contract-rule-coverage.mjs",
+  for (const prehook of ["pretest", "prerule-coverage:check"] as const)
+    assert.deepEqual(manifest.scripts[prehook].trim().split(/\s+/u), [
+      "npm",
+      "run",
+      "build",
+    ]);
+  const entry = "scripts/check-contract-rule-coverage.mjs";
+  assert.deepEqual(
+    manifest.scripts["rule-coverage:check"].trim().split(/\s+/u),
+    ["node", entry],
   );
+  assert.deepEqual(manifest.scripts.test.trim().split(/\s+/u), [
+    "node",
+    entry,
+    "--all-tests",
+  ]);
 });

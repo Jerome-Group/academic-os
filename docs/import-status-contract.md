@@ -86,7 +86,10 @@ version before resuming. A previous decision alone cannot satisfy a missing
 copy or link. A repair reports `planned` in preview and `applied` after
 publication. `matched` confirms the existing decision and any required
 placement. For `interrupted`, read the site gap and retry the same decision.
-A copy or link may already be present.
+A copy or link may already be present. A pending checkpoint identifies the
+reviewed editions it admitted. A different placement for one of those
+editions is disputed. Other decisions stay unadmitted until evaluated.
+Earlier checkpoints can resume without asserting per-decision admission.
 
 Research stays read-only. Cite the course link, `SHA-256 <digest>` and
 `NTULearn/Source editions/<source>/<receipt>.json` in the project's Source

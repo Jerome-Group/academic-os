@@ -127,6 +127,7 @@ const pending = z.strictObject({
   site: z.string(),
   root: z.string(),
   definition: z.string(),
+  reviewed: z.array(record.shape.edition).optional(),
   copies: z.array(
     z.strictObject({
       source: z.string(),
@@ -277,22 +278,32 @@ export async function reconcile(
   const pendingPath = join(directory, `${course.siteId}.pending.json`);
   const resumed = !!(await optionalLstat(pendingPath));
   if (resumed) {
-    for (const entry of site.entries) {
-      const edition = editionKey(course.siteId, entry);
-      if (overrides.has(edition)) reviewed.set(edition, "interrupted");
-    }
     const plan = decode(
       await readNoFollow(pendingPath, 64 * 1024 * 1024),
       pending,
       "pending filing",
     );
-    for (const row of moduleDecisions(plan.register.after).values())
-      if (row.siteId === course.siteId && overrides.has(row.edition))
-        reviewed.set(row.edition, "interrupted");
+    if (
+      plan.site === course.siteId &&
+      plan.root === root &&
+      plan.reviewed?.length
+    ) {
+      const decisions = moduleDecisions(plan.register.after);
+      for (const edition of plan.reviewed) {
+        const row = decisions.get(edition);
+        const requested = overrides.get(edition);
+        if (row?.siteId === course.siteId && requested)
+          reviewed.set(
+            edition,
+            sameDecision(row, requested) ? "interrupted" : "disputed",
+          );
+      }
+    }
     if (preview)
       throw new Error("Interrupted filing. Run without --preview to resume.");
     await publish(publisher, pendingPath, route, plan);
-    reviewed.clear();
+    for (const [edition, status] of reviewed)
+      if (status === "interrupted") reviewed.set(edition, "applied");
   }
   const definition = await controls(root, paths.definition);
   const before = await controls(root, paths.curationRegister);
@@ -517,6 +528,9 @@ export async function reconcile(
       site: course.siteId,
       root,
       definition: sha256(definition),
+      reviewed: [...reviewed].flatMap(([edition, status]) =>
+        status === "interrupted" ? [edition] : [],
+      ),
       copies,
       map: {
         before: original,

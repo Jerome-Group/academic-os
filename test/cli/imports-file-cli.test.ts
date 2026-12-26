@@ -490,6 +490,14 @@ it("resumes an interrupted register exchange without overwriting an intervening 
   assert.equal(staged.exitCode, 72, staged.stdout + staged.stderr);
   assert.equal(await read(f.copy), issued.body);
   assert.equal(await read(f.register), "");
+  const checkpoint = join(
+    f.config.stateRoot,
+    "filing",
+    `${sha256(lecture)}.pending.json`,
+  );
+  const legacy = JSON.parse(await read(checkpoint));
+  delete legacy.reviewed;
+  await writeFile(checkpoint, JSON.stringify(legacy));
   const map = await read(f.map);
   assert.ok(map.includes(destination));
   await writeFile(f.map, `${map} `);
@@ -768,6 +776,17 @@ const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
   assert.ok((await read(f.map)).includes(destination));
   assert.equal(await read(f.register), prior);
   await reviewed(2, "interrupted", "--preview");
+  const alternate = destination.replace("Hints.txt", "Hints_Alternate.txt");
+  await save(alternate);
+  await reviewed(2, "disputed", "--preview");
+  const other = key(item.body, item.id);
+  await save(destination, other);
+  assert.deepEqual(
+    (await f.file(2, "--decisions", path, "--preview")).reviewed,
+    [{ edition: other, status: "not-admitted" }],
+  );
+  assert.equal(await read(f.register), prior);
+  await save(destination);
   await reviewed(0, "matched");
 
   const before = await read(f.register);
@@ -783,7 +802,6 @@ const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
   assert.ok((await read(f.map)).includes(destination));
   await reviewed(0, "matched");
   assert.equal(await read(f.register), before);
-  const alternate = destination.replace("Hints.txt", "Hints_Alternate.txt");
   await save(alternate);
   await reviewed(2, "disputed");
   assert.equal(await read(f.register), before);

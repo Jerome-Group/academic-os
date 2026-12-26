@@ -802,6 +802,8 @@
           "surfaces a late deadline change and withholds a relabelled answer despite identical bytes",
           "keeps unresolved material retryable when the configured reader is unavailable",
           "resumes an interrupted register exchange without overwriting an intervening Module edit",
+          "reports reviewed decisions after placement, including disputes and untouched prior editions",
+          "fences a scheduled publication when the schedule changes after staging the copy",
           "repairs local figure links while preserving the instructor's markdown and the original page digest",
           "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress"
         ],

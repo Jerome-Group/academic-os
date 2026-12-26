@@ -13,7 +13,7 @@
     "src/conformance/research-project-controls/sources.ts": "87748e325ef472b5622f9d5bddb342d26a6b421dba7090af51ed0066c3c05be3",
     "src/conformance/validate-curation-register.ts": "fbe9ba0dcea91917e6ef0746fabd4dfb70d06972f2a17b5fd95dea25eba4f5fe",
     "src/contract/media-gallery.ts": "5ec0428f8fc2d11ba9893837fb78b1c3bccec72582a98cada22a9451d28098ee",
-    "src/curation/apply.ts": "b5aa0d4e78e04511dfe18ee3ccfefb806e84978a86f6f9dc3be180fc4a2384a1",
+    "src/curation/apply.ts": "a56630215c4068fd05aaf049e4ba9f37e411acaab1d6809534438d7c2e2342e1",
     "src/curation/classify.ts": "486fda2c9dd330a53976b5f4b970b4214cfcc211ae6f8d29f3e4ae38c664dc76",
     "src/curation/collection.ts": "a2fdfc578aa8e9903aa03e24ed33cb06423287ed9be13d43600cebae5ba7ee62",
     "src/curation/companion.ts": "273b2d92456959c5c6e1bd19ed88b93e2b4b6e075302e3097d958f470686c868",
@@ -37,7 +37,7 @@
     "src/native-rename.ts": "404ee6396ed9245c5c76107ffe52b92495292123bdb3f9ec2493e3b3ec971901",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",
     "src/routine/run-morning-routine.ts": "d122851ee50e01dad1b3852c6133706113d1ff1b5410cb4294d885074b412536",
-    "test/cli/imports-file-cli.test.ts": "21ab1149d674ff713e592966f302d627a9b1d408c4a79f75bc99c0ad613c5182",
+    "test/cli/imports-file-cli.test.ts": "5b6537fabc62b1f514c51efb869163cdd183547559c5b3e06953f19e71d3b5aa",
     "test/curation/gallery.test.ts": "304c272ba6807bd095f906a51862b8f050a2267b85bd00387e93498766c73385",
     "test/fixtures/imports.ts": "e568406c242183885271a874f1e25a28c39de749cd9cfa4b22bd5af52bbb1304"
   }

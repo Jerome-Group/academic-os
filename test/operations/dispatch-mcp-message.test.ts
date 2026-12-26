@@ -152,6 +152,7 @@ describe("the Operations server's MCP surface", () => {
   });
 
   it("refuses an unknown tool, a missing argument and an undeclared one", async () => {
+    const privateKey = "/synthetic/private/argument-key";
     const unknownTool = await request("tools/call", { name: "nothing" });
     const missing = await request("tools/call", {
       name: "echo",
@@ -159,7 +160,7 @@ describe("the Operations server's MCP surface", () => {
     });
     const undeclared = await request("tools/call", {
       name: "echo",
-      arguments: { said: "hello", shouted: "hello" },
+      arguments: { said: "hello", [privateKey]: "hello" },
     });
 
     assert.equal(unknownTool.error?.code, -32602);
@@ -167,7 +168,8 @@ describe("the Operations server's MCP surface", () => {
     assert.equal(missing.error?.code, -32602);
     assert.match(missing.error?.message ?? "", /requires said/u);
     assert.equal(undeclared.error?.code, -32602);
-    assert.match(undeclared.error?.message ?? "", /does not take shouted/u);
+    assert.match(undeclared.error?.message ?? "", /undeclared argument/u);
+    assert.ok(!JSON.stringify(undeclared).includes(privateKey));
   });
 
   it("admits only a valid identified call to invoke its tool", async () => {

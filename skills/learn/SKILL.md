@@ -11,7 +11,7 @@ argument-hint: '[module code | "absolute teaching-folder path"] [what to work on
 
 Once the standard Module root is resolved, make this the first source call for a direct
 named lecture, practice question or grading request. Pass the exact unit or block name
-(`Tutorial 2` for `Tutorial 2 Q4`). See Continue an activity for a follow-on session, or
+(`Practice A` for `Practice A Q4`). See Continue an activity for a follow-on session, or
 Other source routes for a named final or custom route.
 
 ```sh

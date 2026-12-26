@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "scripts/build-learn-skill-runtime.mjs": "e52da21ee404eb1223cb11a7664948dd681d9381",
     "seed-templates/docs/20 Teaching Procedure.template.md": "d4db049e386d80fb4b2c8c0bda5f921e9a1319f0",
-    "skills/learn/SKILL.md": "8cf6a080e075812c8c192c95d1ad21dbd544a8e2",
+    "skills/learn/SKILL.md": "33211b2c8db1a108a70c99c9fd6eb5261ae859af",
     "skills/learn/scripts/read-source-map.js": "0fdce419cb95eb31a0735fa46d3c3f4c05c1c126",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",

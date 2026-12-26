@@ -712,7 +712,7 @@ test("Finish rejects ambiguous or oversized input and keeps storage paths privat
 
   const args = await f.send("tools/call", {
     name: "academic_finish",
-    arguments: { request_json: JSON.stringify(inspect), configPath: f.root },
+    arguments: { request_json: JSON.stringify(inspect), [f.root]: "invalid" },
   });
   assert.equal(args.error.code, -32602);
   assert.equal(args.result, undefined);

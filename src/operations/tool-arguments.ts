@@ -51,13 +51,10 @@ export function readToolArguments(
   }
   const supplied = arguments_ ?? {};
   const declared = new Set(tool.fields.map(({ name }) => name));
-  const undeclared = Object.keys(supplied).filter(
-    (name) => !declared.has(name),
-  );
-  if (undeclared.length > 0) {
+  if (Object.keys(supplied).some((name) => !declared.has(name))) {
     throw new OperationalError(
       "invalid-arguments",
-      `${tool.name} does not take ${undeclared.join(", ")}.`,
+      `${tool.name} received an undeclared argument. Check tools/list.`,
     );
   }
   const values = new Map<string, string>();

@@ -8,9 +8,9 @@
     "src/operations/parse-transport-json.ts": "54dbd659915268665040ec60d734dc00e5f1d688",
     "src/operations/serve-operations.ts": "d72ddb1adc15f049673c5df878d7fa4b28a982a9",
     "src/operations/tailnet-address.ts": "b06fbb042e269b60c574eb78b91277ceccee68ec",
-    "src/operations/tool-arguments.ts": "812b71c0532ca1cb4af581874fdfb9c97de16608",
+    "src/operations/tool-arguments.ts": "8e5ca997cdac04ec0f88f1b2f64ebca0ce8c300a",
     "src/operations/types.ts": "5d6a12649376377dc0de11301995f47d0cab8fcd",
-    "test/operations/dispatch-mcp-message.test.ts": "fd4d211df71dbdf4377268b812f8d0e2748acc45",
+    "test/operations/dispatch-mcp-message.test.ts": "ddb53ddcb4a2c1aa7efa4885ba993ed3016652c2",
     "test/operations/serve-operations.test.ts": "7c4e7c7f71fb5134cdf4e672621c654f6783883e",
     "test/operations/task-client-instructions.test.ts": "05a88bb042abc7138bf810b7211b017cd43d0bdb",
     "test/support/repository-fixtures.ts": "96a1f4d9871001f649f7976697a6dd4b2a0c230d"

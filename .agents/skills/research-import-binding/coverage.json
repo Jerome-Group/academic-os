@@ -27,7 +27,7 @@
     "src/mounted/read-research-project-controls.ts": "bb85eeced75870b24f5f4f6f78a96ac7f079cc13",
     "src/mounted/research-project-authority.ts": "d863677a0668e33f36d68d91084c11ebc83991a2",
     "src/mounted/research-project-seed-target-state.ts": "ba8a356a2c9cb2894a5781cd3890c31755cf0b6a",
-    "src/pinned/research-project-shared-control-refresh.ts": "8b85f02bffebc3462035a5ce67d3959fb036f0ba",
+    "src/pinned/research-project-shared-control-refresh.ts": "190aa2f221cd099c61fdb6d79d2f8bf179e63333",
     "src/seed/create-research-project-seed-plan.ts": "4963d2f18abc248a5a4ef8cfa92c5bca83b81cd7",
     "test/cli/imports-file-cli.test.ts": "91311ec65b2575bbdd61a1134e9bfd0a19334fb5",
     "test/cli/imports-preflight-cli.test.ts": "f08ad00207482d1c9fbb081ef7155ee8de1176ff",

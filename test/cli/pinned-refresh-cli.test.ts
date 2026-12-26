@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   mkdir,
   mkdtemp,
@@ -8,9 +9,9 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { afterEach, describe, it } from "node:test";
-
+import { pathToFileURL } from "node:url";
 import {
   renderResearchProjectTemplate,
   researchProjectControlPaths,
@@ -22,8 +23,9 @@ import {
   pinnedDocumentPaths,
 } from "../../src/contract/pinned-documents.js";
 import { researchProjectSharedControlPaths } from "../../src/contract/research-project-structure.js";
+import { mountedPublicationPaths } from "../../src/mounted/replace-mounted-file.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
-import { runCli } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 const teachingProcedure = pinnedDocumentPaths.teachingProcedure;
@@ -39,6 +41,7 @@ async function cohortFixture(
   options: {
     duplicateModules?: string[];
     researchStatus?: "active" | "inactive";
+    stateBase?: string | undefined;
   } = {},
 ): Promise<{
   root: string;
@@ -50,8 +53,12 @@ async function cohortFixture(
   const root = await mkdtemp(join(tmpdir(), "academic-os-pinned-cli-"));
   temporaryRoots.push(root);
   const driveMount = join(root, "Drive");
-  const stateRoot = join(root, "state");
-  await mkdir(stateRoot, { recursive: true });
+  const stateRoot =
+    options.stateBase === undefined
+      ? join(root, "state")
+      : await mkdtemp(join(options.stateBase, "pinned-cli-state-"));
+  if (options.stateBase === undefined) await mkdir(stateRoot);
+  else temporaryRoots.push(stateRoot);
   const moduleRoots = new Map<string, string>();
   for (const module of modules) {
     const moduleRoot = join(driveMount, "Modules", "Y2S1", module);
@@ -215,6 +222,200 @@ describe("academic-os pinned refresh", () => {
     const repeat = await runCli(...args, "--apply");
     assert.equal(repeat.exitCode, 0, repeat.stdout);
     assert.equal(JSON.parse(repeat.stdout).rewritten, 0);
+  });
+
+  it("holds an interrupted exclusive publication even when the destination was created", async () => {
+    const fixture = await cohortFixture(["MH2100"]);
+    const target = join(fixture.moduleRoots.get("MH2100") ?? "", "AGENTS.md");
+    const expected = await readFile(target);
+    await rm(target);
+    const tools = join(fixture.root, "tools");
+    await mkdir(tools);
+    const compiler = execFileSync("which", ["cc"], { encoding: "utf8" }).trim();
+    const compilerThatDropsRenameReceipt = `#!/bin/sh
+set -eu
+"$PINNED_TEST_COMPILER" "$@"
+for output do :; done
+mv "$output" "$output.real"
+cat > "$output" <<'SH'
+#!/bin/sh
+"$0.real" "$@" > /dev/null || exit $?
+kill -KILL $$
+SH
+`;
+    await writeFile(join(tools, "cc"), compilerThatDropsRenameReceipt, {
+      mode: 0o700,
+    });
+    const args = [
+      "pinned",
+      "refresh",
+      "--config",
+      fixture.configPath,
+      "--json",
+    ];
+    const applied = await runCliWithEnvironment(
+      { PATH: `${tools}:${process.env.PATH}`, PINNED_TEST_COMPILER: compiler },
+      ...args,
+      "--document",
+      "AGENTS.md",
+      "--apply",
+    );
+    assert.equal(applied.exitCode, 2, JSON.stringify(applied));
+    const report = JSON.parse(applied.stdout);
+    assert.equal(report.outcome, "partially-rewritten");
+    assert.equal(report.rewritten, 0);
+    assert.match(
+      report.refusals.join(" "),
+      /destination matches the intended bytes/u,
+    );
+    assert.deepEqual(await readFile(target), expected);
+    const events = (await readFile(report.journal, "utf8"))
+      .trim()
+      .split("\n")
+      .map((row) => JSON.parse(row));
+    assert.deepEqual(
+      events.map(({ type }) => type),
+      ["intent", "unconfirmed"],
+    );
+    await assert.rejects(readFile(events[0].capture), { code: "ENOENT" });
+    assert.equal(
+      await readFile(events[0].recoveryMarker, "utf8"),
+      `${basename(events[0].capture)}\n`,
+    );
+
+    const beforeRetry = await treeSnapshot(fixture.root);
+    for (const scope of [[], ["--document", "AGENTS.md"]]) {
+      const retry = await runCli(...args, ...scope, "--apply");
+      assert.equal(retry.exitCode, 2, JSON.stringify(retry));
+      assert.match(retry.stdout, /pinned refresh is active or interrupted/u);
+    }
+    assert.deepEqual(await treeSnapshot(fixture.root), beforeRetry);
+    await rm(events[0].recoveryMarker);
+    const recovered = await runCli(...args, "--apply");
+    assert.equal(recovered.exitCode, 0, JSON.stringify(recovered));
+    assert.equal(JSON.parse(recovered.stdout).rewritten, 0);
+    assert.equal(JSON.parse(recovered.stdout).journal, undefined);
+  });
+
+  it("reports a verified rewrite when the final marker removal sync fails", async () => {
+    const stateBase = process.env.PINNED_RECOVERY_TEST_STATE_BASE;
+    const fixture = await cohortFixture(["MH2100"], { stateBase });
+    const target = join(fixture.moduleRoots.get("MH2100") ?? "", "AGENTS.md");
+    const expected = await readFile(target);
+    await writeFile(target, "earlier bytes");
+    if (stateBase !== undefined) {
+      const refused = await runCli(
+        "pinned",
+        "refresh",
+        "--config",
+        fixture.configPath,
+        "--apply",
+        "--json",
+      );
+      assert.equal(refused.exitCode, 2, JSON.stringify(refused));
+      assert.match(refused.stdout, /same filesystem.*--recovery-root/u);
+      assert.equal(await readFile(target, "utf8"), "earlier bytes");
+    }
+    const recoveryRoot = join(fixture.root, "private originals");
+    await mkdir(recoveryRoot, { mode: 0o700 });
+    const { marker } = mountedPublicationPaths(target);
+    const inject = join(fixture.root, "fail-marker-removal-sync.cjs");
+    await writeFile(
+      inject,
+      `
+const { existsSync } = require("node:fs");
+const { syncBuiltinESMExports } = require("node:module");
+const fs = require("node:fs/promises");
+const open = fs.open;
+fs.open = async (path, ...rest) => {
+  const handle = await open(path, ...rest);
+  if (path === ${JSON.stringify(dirname(target))}) {
+    const sync = handle.sync.bind(handle);
+    handle.sync = async () => {
+      if (!existsSync(${JSON.stringify(marker)})) throw new Error("injected final sync failure");
+      return sync();
+    };
+  }
+  return handle;
+};
+syncBuiltinESMExports();
+`,
+    );
+    const args = [
+      "pinned",
+      "refresh",
+      "--config",
+      fixture.configPath,
+      "--document",
+      "AGENTS.md",
+      "--apply",
+      "--recovery-root",
+      recoveryRoot,
+      "--json",
+    ];
+    const applied = await runCliWithEnvironment(
+      { NODE_OPTIONS: `--import=${pathToFileURL(inject)}` },
+      ...args,
+    );
+    assert.equal(applied.exitCode, 2, JSON.stringify(applied));
+    const report = JSON.parse(applied.stdout);
+    assert.equal(report.outcome, "partially-rewritten");
+    assert.equal(report.rewritten, 1);
+    assert.match(
+      report.refusals.join(" "),
+      /Publication verified and recovery marker removed.*injected final sync failure/u,
+    );
+    const events = (await readFile(report.journal, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(
+      events.map(({ type }) => type),
+      ["backup", "intent", "result"],
+    );
+    assert.match(events[2].cleanupWarning, /injected final sync failure/u);
+    const { capture, recoveryMarker, retained } = events[1];
+    assert.equal(dirname(dirname(retained)), recoveryRoot);
+    assert.equal(await readFile(retained, "utf8"), "earlier bytes");
+    assert.deepEqual(await readFile(target), expected);
+    await assert.rejects(readFile(capture), { code: "ENOENT" });
+    await assert.rejects(readFile(recoveryMarker), { code: "ENOENT" });
+
+    const retry = await runCli(...args);
+    assert.equal(retry.exitCode, 0, JSON.stringify(retry));
+    assert.equal(JSON.parse(retry.stdout).rewritten, 0);
+    assert.equal(JSON.parse(retry.stdout).journal, undefined);
+  });
+
+  it("reports each applicable hold before reading damaged controls", async () => {
+    const fixture = await cohortFixture(["MH2100"]);
+    const module = fixture.moduleRoots.get("MH2100") ?? "";
+    for (const root of [module, fixture.researchRoot]) {
+      const path = join(root, "AGENTS.md");
+      const { marker } = mountedPublicationPaths(path);
+      await writeFile(marker, "");
+      await writeFile(path, Buffer.from([0xff]));
+    }
+    const args = [
+      "pinned",
+      "refresh",
+      "--config",
+      fixture.configPath,
+      "--apply",
+      "--json",
+    ];
+    for (const scope of [
+      [],
+      ["--document", "AGENTS.md"],
+      ["--research-project", "example-project"],
+    ]) {
+      const result = await runCli(...args, ...scope);
+      assert.equal(result.exitCode, 2, JSON.stringify(result));
+      assert.match(
+        result.stdout + result.stderr,
+        /pinned refresh is active or interrupted/u,
+      );
+    }
   });
 
   it("reports a current cohort and exits zero", async () => {

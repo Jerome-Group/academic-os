@@ -86,8 +86,31 @@ academic-os pinned refresh --config "$config" --research-project example-project
 Module refresh accepts `--semester` and `--document`. Preview from the intended release checkout.
 Before applying, retain useful local instructions in the Profile or the local preferences overlay.
 Review exact changes and add `--apply` only for the approved scope. Inactive Research projects
-permit preview only. Keep the private original-byte backups and journal until a fresh preview and
-mounted readback agree. For `partially-rewritten`, inspect them before retrying.
+permit preview only. Apply requires a C compiler and a mounted filesystem with native
+exclusive rename and exchange. A replacement keeps a verified original-byte backup and
+moves the displaced file itself to a private per-run directory. Edits through an already-open
+file descriptor can still appear in that displaced file. Keep both copies and the private journal
+until the editors are closed and the mounted and synchronized copies have been read back.
+
+For replacements, recovery defaults to the configured state root when it shares the target
+filesystem. If state lives on a different filesystem, add `--recovery-root "$private_recovery"`
+to the approved apply. Use an existing user-owned directory with no group or world access, on
+the target filesystem and outside Drive and the repository. The journal records the precise
+`retained` path alongside the sibling `capture`, `recoveryMarker` and original backup.
+
+For a retained marker, use its content (the capture basename) and the exact marker path to
+identify one journal intent. For an empty, unreadable or unmatched marker, hold the refresh.
+Confirm that no publisher is active and inspect candidate journal intents and both capture
+locations. A marker can be created before any capture is staged. If the destination, candidate
+captures and verified backups do not establish what happened, keep the marker for recovery.
+A reused marker path alone cannot identify a run. Compare the destination and both capture
+locations with the intent digests. Preserve and reconcile competing edits before clearing a
+hold or retrying.
+
+A cleanup warning after verified publication counts that rewrite and stops the remaining run.
+The marker was removed from the current directory view. Recheck that view, the destination
+and the journal's private retained path before retrying. Run apply on one host at a time and
+independently read the synchronized copies where they are used.
 [Mounted-write checks](agents/safe-drive-testing.md#prove-a-mounted-write-before-it-happens)
 
 ## Learning and imports

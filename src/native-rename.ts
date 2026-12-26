@@ -1,10 +1,9 @@
 import { execFile, spawn } from "node:child_process";
+import type { BigIntStats } from "node:fs";
 import { chmod, lstat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
-
 import { nativeRenameSource } from "./native-rename-source.js";
-import type { BigIntStats } from "node:fs";
 export interface FileIdentity {
   dev: string;
   ino: string;
@@ -68,12 +67,18 @@ export async function runNativeRename(input: {
   binary: string;
   rootFd: number;
   root: FileIdentity;
+  destination?: { fd: number; root: FileIdentity };
   operation: NativeRenameOperation;
   source: string;
   target: string;
   sourceIdentity: FileIdentity;
   targetIdentity: FileIdentity | null;
 }): Promise<NativeRenameResult> {
+  const { destination } = input;
+  if (destination !== undefined && input.operation !== "exclusive")
+    throw new Error(
+      "Cross-directory rename requires an exclusive destination.",
+    );
   const args = [
     input.operation,
     directFilename(input.source),
@@ -84,12 +89,21 @@ export async function runNativeRename(input: {
     input.sourceIdentity.ino,
     input.targetIdentity?.dev ?? "0",
     input.targetIdentity?.ino ?? "0",
+    ...(destination === undefined
+      ? []
+      : [destination.root.dev, destination.root.ino]),
   ];
   if (input.source === input.target)
     throw new Error("Native file names must differ.");
   return await new Promise((resolve) => {
     const child = spawn(input.binary, args, {
-      stdio: ["ignore", "pipe", "pipe", input.rootFd],
+      stdio: [
+        "ignore",
+        "pipe",
+        "pipe",
+        input.rootFd,
+        ...(destination === undefined ? [] : [destination.fd]),
+      ],
     });
     const stdout: Buffer[] = [];
     let outputBytes = 0;

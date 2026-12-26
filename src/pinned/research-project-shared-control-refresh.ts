@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { sha256 } from "../checksum.js";
 import { requireActiveResearchProject } from "../config/index.js";
 import { firstDifference } from "../conformance/first-difference.js";
@@ -5,14 +6,16 @@ import type { ResearchProjectControls } from "../conformance/index.js";
 import type { ResearchProjectContract } from "../conformance/research-project-contract.js";
 import { renderResearchProjectTemplate } from "../conformance/research-project-control-paths.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
+import { assertNoMountedPublication } from "../mounted/replace-mounted-file.js";
 import type { ResolvedConfiguredResearchProjectRoots } from "../mounted/resolve-configured-research-project-roots.js";
-import { backupPinnedCopy } from "./backup-pinned-copy.js";
 import {
   type ProvenPinnedCopyTarget,
   provePinnedCopyTarget,
-  writePinnedCopy,
 } from "./pinned-copy-io.js";
-import { openPinnedDocumentJournal } from "./pinned-document-journal.js";
+import {
+  type ProvenPinnedRewrite,
+  publishPinnedRewrites,
+} from "./publish-pinned-rewrites.js";
 import type { PinnedCopyState, PinnedRefreshOutcome } from "./types.js";
 
 export interface ResearchSharedControlRewrite {
@@ -93,119 +96,81 @@ export function planResearchSharedControlRefresh(input: {
 }
 
 export async function executeResearchSharedControlRefresh(input: {
-  plan: ResearchSharedControlRefreshPlan;
+  readPlan(): Promise<ResearchSharedControlRefreshPlan>;
   target: ResolvedConfiguredResearchProjectRoots;
   mode: "preview" | "apply";
+  recoveryRoot?: string;
 }): Promise<ResearchSharedControlRefreshReport> {
   if (input.mode === "apply")
     requireActiveResearchProject(input.target.project);
-  const summary = {
+  const context = {
     schemaVersion: 1,
     command: "pinned refresh",
     target: { kind: "research-project", key: input.target.project.key },
     mode: input.mode,
-    counts: input.plan.counts,
-    rewrites: input.plan.rewrites.map(publicRewrite),
     unresolved: [] as [],
   } as const;
-  if (input.mode === "preview" || input.plan.rewrites.length === 0) {
+  try {
+    for (const path of researchProjectSharedControlPaths)
+      await assertNoMountedPublication(join(input.target.projectRoot, path));
+  } catch (error) {
+    return {
+      ...context,
+      outcome: "refused",
+      counts: { current: 0, stale: 0, missing: 0 },
+      rewrites: [],
+      rewritten: 0,
+      refusals: [error instanceof Error ? error.message : String(error)],
+    };
+  }
+  const plan = await input.readPlan();
+  const summary = {
+    ...context,
+    counts: plan.counts,
+    rewrites: plan.rewrites.map(publicRewrite),
+  };
+  if (input.mode === "preview" || plan.rewrites.length === 0) {
     return {
       ...summary,
-      outcome: input.plan.outcome,
+      outcome: plan.outcome,
       rewritten: 0,
       refusals: [],
     };
   }
 
-  const proven: Array<{
-    rewrite: ResearchSharedControlRewrite;
-    target: ProvenPinnedCopyTarget;
-    original?: Uint8Array;
-  }> = [];
+  const proven: ProvenPinnedRewrite[] = [];
   const refusals: string[] = [];
-  for (const rewrite of input.plan.rewrites) {
+  for (const rewrite of plan.rewrites) {
     const result = await proveResearchTarget(rewrite, input.target);
-    if ("target" in result) proven.push({ rewrite, ...result });
+    if ("target" in result)
+      proven.push({
+        rewrite,
+        ...result,
+        subject: { researchProject: rewrite.project, path: rewrite.path },
+      });
     else refusals.push(result.refusal);
   }
   if (refusals.length > 0) {
     return { ...summary, outcome: "refused", rewritten: 0, refusals };
   }
 
-  const journal = await openPinnedDocumentJournal(input.target.stateRoot);
-  const backups = new Map<string, string>();
-  try {
-    for (const { rewrite, original } of proven) {
-      if (original === undefined || rewrite.observedSha256 === null) continue;
-      const backup = await backupPinnedCopy({
-        stateRoot: input.target.stateRoot,
-        runId: journal.runId,
-        targetKind: "research-projects",
-        targetKey: rewrite.project,
-        relativePath: rewrite.path,
-        contents: original,
-        expectedSha256: rewrite.observedSha256,
-      });
-      backups.set(rewrite.path, backup);
-      await journal.append({
-        researchProject: rewrite.project,
-        path: rewrite.path,
-        type: "backup",
-        from: rewrite.observedSha256,
-        backup,
-      });
-    }
-  } catch (error) {
-    return {
-      ...summary,
-      outcome: "refused",
-      rewritten: 0,
-      refusals: [error instanceof Error ? error.message : String(error)],
-      journal: journal.path,
-    };
-  }
-
-  let rewritten = 0;
-  for (const { rewrite, target } of proven) {
-    const subject = {
-      researchProject: rewrite.project,
-      path: rewrite.path,
-    };
-    const to = sha256(rewrite.expected);
-    const backup = backups.get(rewrite.path);
-    await journal.append({
-      ...subject,
-      type: "intent",
-      state: rewrite.state,
-      from: rewrite.observedSha256,
-      to,
-      ...(backup === undefined ? {} : { backup }),
-    });
-    const evidence = await writePinnedCopy(rewrite, target);
-    if (evidence !== undefined) {
-      await journal.append({ ...subject, type: "refused", evidence });
-      return {
-        ...summary,
-        outcome: rewritten === 0 ? "refused" : "partially-rewritten",
-        rewritten,
-        refusals: [`${rewrite.project} ${rewrite.path}: ${evidence}`],
-        journal: journal.path,
-      };
-    }
-    await journal.append({ ...subject, type: "result", outcome: "rewritten" });
-    rewritten += 1;
-  }
+  const result = await publishPinnedRewrites(
+    input.target.stateRoot,
+    proven,
+    input.recoveryRoot,
+  );
   return {
     ...summary,
-    outcome: "current",
-    counts: {
-      current: input.plan.counts.current + input.plan.rewrites.length,
-      stale: 0,
-      missing: 0,
-    },
-    rewritten,
-    refusals: [],
-    journal: journal.path,
+    ...result,
+    ...(result.outcome === "current"
+      ? {
+          counts: {
+            current: plan.counts.current + plan.rewrites.length,
+            stale: 0,
+            missing: 0,
+          },
+        }
+      : {}),
   };
 }
 

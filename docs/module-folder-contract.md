@@ -279,7 +279,8 @@ the Curation Register and subject vocabulary in `70 Learning/GLOSSARY.md`.
 
 **MF-AGENTS-004 (deterministic).** `AGENTS.md`, five procedures in `docs/` and
 `70 Learning/templates/preferences.md` match their [seed sources](../seed-templates/) byte
-for byte after `MODULE_CODE` substitution. Preserve useful local text before a scoped refresh.
+for byte after `MODULE_CODE` substitution. Preserve useful local text before a [scoped refresh](operator-guide.md#pinned-refresh).
+Refresh retains each displaced file in private recovery on the target filesystem.
 Keep confirmed teaching preferences specific to the Module in `70 Learning/preferences.local.md`.
 Read this optional overlay after the shared preferences. Seeding and refresh leave it alone.
 

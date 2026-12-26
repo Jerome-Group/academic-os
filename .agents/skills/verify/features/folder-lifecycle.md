@@ -41,7 +41,11 @@ produce `incompatible-history`. See the
 ## Evidence
 
 Check preview versus publication and resumed readback. For pinned refresh, compare the
-backed-up bytes and current copy. The compiled fixtures use fake providers.
+backed-up bytes, privately retained file and current copy. Confirm that edits through an
+open descriptor reach the retained file after publication. A lost receipt leaves a hold.
+A final cleanup warning counts the verified rewrite and names the retained file. Recheck
+marker visibility before a fresh apply. An ordinary replay creates no new journal. The compiled
+fixtures use disposable folders and fake providers.
 Use the [seed ownership](../../seed-ownership/SKILL.md),
 [Research seed intake](../../research-seed-intake/SKILL.md), and
 [Research import binding](../../research-import-binding/SKILL.md) skills for changes

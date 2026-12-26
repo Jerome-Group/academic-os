@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { planCohortAudit } from "../cohort/index.js";
 import type { AcademicConfig } from "../config/index.js";
 import {
@@ -9,11 +10,12 @@ import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import {
   type LocalConfig,
   OperationalError,
+  type ResolvedTarget,
   readModuleControls,
   resolveConfiguredSemesterRoots,
-  type ResolvedTarget,
   resolveTarget,
 } from "../mounted/index.js";
+import { assertNoMountedPublication } from "../mounted/replace-mounted-file.js";
 import { observePinnedCopy } from "./pinned-copy-io.js";
 import type {
   CohortPinnedCopies,
@@ -67,6 +69,10 @@ async function readableModule(
     const resolved = await resolveTarget(target);
     let controls: ObservedModuleCopies["controls"];
     if (document === undefined) {
+      for (const name of pinnedDocumentNames)
+        await assertNoMountedPublication(
+          join(resolved.moduleRoot, pinnedDocumentPaths[name]),
+        );
       await ensureMaterialized(resolved.moduleRoot);
       const observed = await readModuleControls(resolved.moduleRoot);
       controls = Object.fromEntries(

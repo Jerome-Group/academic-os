@@ -1,29 +1,29 @@
 import assert from "node:assert/strict";
-import {
-  chmod,
+import { createHash } from "node:crypto";
+import fs, {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-
-import {
-  executePinnedDocumentRefresh,
-  planPinnedDocumentRefresh,
-  type PinnedRefreshPlan,
-} from "../../src/pinned/index.js";
 import {
   interpolateModuleCode,
   pinnedDocumentNames,
   pinnedDocumentPaths,
 } from "../../src/contract/pinned-documents.js";
+import {
+  executePinnedDocumentRefresh,
+  type PinnedRefreshPlan,
+  planPinnedDocumentRefresh,
+} from "../../src/pinned/index.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 
 const temporaryRoots: string[] = [];
@@ -103,59 +103,51 @@ async function planFor(
   });
 }
 
+async function journalEvents(journal: string | undefined) {
+  assert.ok(journal);
+  return (await readFile(journal, "utf8"))
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
 describe("executePinnedDocumentRefresh", () => {
-  it("writes nothing in preview, and rewrites the stale copy on apply", async () => {
+  it("journals verified replacement and preserves the exact original bytes", async () => {
     const tree = await cohortTree();
     const target = join(
       tree.moduleRoots.get("MH2100") ?? "",
       teachingProcedure,
     );
-    await writeFile(target, "# Edited in the module\n", "utf8");
+    const original = Buffer.from("\uFEFF# Local procedure\r\n", "utf8");
+    await writeFile(target, original);
+    const plan = await planFor(tree.moduleRoots);
+    const cohort = cohortOf(tree);
 
     const preview = await executePinnedDocumentRefresh({
-      plan: await planFor(tree.moduleRoots),
-      cohort: cohortOf(tree),
+      plan,
+      cohort,
       mode: "preview",
     });
-
     assert.equal(preview.outcome, "stale");
     assert.equal(preview.rewritten, 0);
-    assert.equal(await readFile(target, "utf8"), "# Edited in the module\n");
     assert.equal(preview.journal, undefined);
-
-    const applied = await executePinnedDocumentRefresh({
-      plan: await planFor(tree.moduleRoots),
-      cohort: cohortOf(tree),
-      mode: "apply",
-    });
-
-    assert.equal(applied.outcome, "current");
-    assert.equal(applied.rewritten, 1);
-    assert.equal(
-      await readFile(target, "utf8"),
-      seededBody("teachingProcedure", "MH2100"),
-    );
-  });
-
-  it("journals every rewrite with the checksum it replaced and the one it wrote", async () => {
-    const tree = await cohortTree();
-    const target = join(
-      tree.moduleRoots.get("MH2100") ?? "",
-      teachingProcedure,
-    );
-    await writeFile(target, "# Edited in the module\n", "utf8");
+    assert.deepEqual(await readFile(target), original);
+    assert.deepEqual(await readdir(tree.stateRoot), []);
 
     const report = await executePinnedDocumentRefresh({
-      plan: await planFor(tree.moduleRoots),
+      plan,
       cohort: cohortOf(tree),
       mode: "apply",
     });
 
-    const events = (await readFile(report.journal ?? "", "utf8"))
-      .split("\n")
-      .filter((line) => line.length > 0)
-      .map((line) => JSON.parse(line) as Record<string, unknown>);
-
+    assert.equal(report.outcome, "current");
+    assert.equal(report.rewritten, 1);
+    const published = await readFile(target);
+    assert.deepEqual(
+      published,
+      Buffer.from(seededBody("teachingProcedure", "MH2100")),
+    );
+    const events = await journalEvents(report.journal);
     assert.deepEqual(
       events.map(({ type, sequence }) => [type, sequence]),
       [
@@ -165,42 +157,19 @@ describe("executePinnedDocumentRefresh", () => {
       ],
     );
     const [backup, intent, result] = events;
-    assert.equal(
-      await readFile(String(backup?.backup), "utf8"),
-      "# Edited in the module\n",
-    );
-    assert.equal(backup?.from, intent?.from);
-    assert.equal(intent?.path, teachingProcedure);
-    assert.equal(intent?.module, "MH2100");
-    assert.match(String(intent?.from), /^[0-9a-f]{64}$/u);
-    assert.match(String(intent?.to), /^[0-9a-f]{64}$/u);
-    assert.notEqual(intent?.from, intent?.to);
-    assert.equal(result?.outcome, "rewritten");
-    assert.equal(intent?.runId, result?.runId);
-  });
-
-  it("backs up the exact original UTF-8 bytes, including a BOM", async () => {
-    const tree = await cohortTree();
-    const target = join(
-      tree.moduleRoots.get("MH2100") ?? "",
-      teachingProcedure,
-    );
-    const original = Buffer.from([0xef, 0xbb, 0xbf, ...Buffer.from("stale\n")]);
-    await writeFile(target, original);
-
-    const report = await executePinnedDocumentRefresh({
-      plan: await planFor(tree.moduleRoots),
-      cohort: cohortOf(tree),
-      mode: "apply",
-    });
-
-    assert.equal(report.outcome, "current");
-    const events = (await readFile(report.journal ?? "", "utf8"))
-      .trim()
-      .split("\n")
-      .map((line) => JSON.parse(line) as Record<string, unknown>);
-    const backup = events.find(({ type }) => type === "backup");
-    assert.deepEqual(await readFile(String(backup?.backup)), original);
+    assert.ok(backup && intent && result);
+    assert.deepEqual(await readFile(String(backup.backup)), original);
+    assert.equal(intent.backup, backup.backup);
+    assert.equal(intent.path, teachingProcedure);
+    assert.equal(intent.module, "MH2100");
+    const hash = (bytes: Buffer) =>
+      createHash("sha256").update(bytes).digest("hex");
+    assert.equal(backup.from, hash(original));
+    assert.equal(intent.from, hash(original));
+    assert.equal(intent.to, hash(published));
+    assert.equal(result.outcome, "rewritten");
+    assert.equal(backup.runId, intent.runId);
+    assert.equal(intent.runId, result.runId);
   });
 
   it("refuses invalid UTF-8 before any target is rewritten", async () => {
@@ -245,10 +214,13 @@ describe("executePinnedDocumentRefresh", () => {
       await readFile(target, "utf8"),
       seededBody("teachingProcedure", "MH2100"),
     );
-    const intent = JSON.parse(
-      (await readFile(report.journal ?? "", "utf8")).split("\n")[0] ?? "{}",
-    ) as { from: unknown };
-    assert.equal(intent.from, null);
+    const events = await journalEvents(report.journal);
+    assert.deepEqual(
+      events.map(({ type }) => type),
+      ["intent", "result"],
+    );
+    assert.equal(events[0]?.from, null);
+    assert.equal(events[0]?.backup, undefined);
   });
 
   it("refuses the whole run when one target moved under the plan, writing nothing", async () => {
@@ -288,8 +260,7 @@ describe("executePinnedDocumentRefresh", () => {
 
   it("refuses a target that resolves outside the Drive mount", async () => {
     const tree = await cohortTree();
-    const outside = join(tmpdir(), "academic-os-pinned-escape.md");
-    temporaryRoots.push(outside);
+    const outside = join(dirname(tree.driveMount), "pinned-escape.md");
     await writeFile(outside, "# Edited in the module\n", "utf8");
     const target = join(
       tree.moduleRoots.get("MH2100") ?? "",
@@ -306,6 +277,10 @@ describe("executePinnedDocumentRefresh", () => {
 
     assert.equal(report.outcome, "refused");
     assert.equal(report.rewritten, 0);
+    assert.match(
+      report.refusals.join(" "),
+      /the target is not an ordinary file/u,
+    );
     assert.equal(await readFile(outside, "utf8"), "# Edited in the module\n");
   });
 
@@ -371,7 +346,8 @@ describe("executePinnedDocumentRefresh", () => {
       /ancestor docs is not an ordinary directory/u,
     );
     await assert.rejects(
-      readFile(join(outsideDocs, "20 Teaching Procedure.md")),
+      readFile(join(outsideDocs, basename(teachingProcedure))),
+      { code: "ENOENT" },
     );
   });
 
@@ -398,53 +374,104 @@ describe("executePinnedDocumentRefresh", () => {
     );
   });
 
-  it("says partially-rewritten when a write fails after earlier ones landed", async () => {
+  it("journals partial publication and retries only the retained copy", async (t) => {
     const tree = await cohortTree(["CC0006", "MH2100"]);
-    for (const module of ["CC0006", "MH2100"]) {
-      await writeFile(
-        join(tree.moduleRoots.get(module) ?? "", teachingProcedure),
-        `# Edited in ${module}\n`,
-        "utf8",
-      );
-    }
+    const first = join(tree.moduleRoots.get("CC0006") ?? "", teachingProcedure);
+    const second = join(
+      tree.moduleRoots.get("MH2100") ?? "",
+      teachingProcedure,
+    );
+    const firstOriginal = "# Edited in CC0006\n";
+    const secondOriginal = "# Edited in MH2100\n";
+    await writeFile(first, firstOriginal, "utf8");
+    await writeFile(second, secondOriginal, "utf8");
     const plan = await planFor(tree.moduleRoots);
-    const blocked = join(tree.moduleRoots.get("MH2100") ?? "", "docs");
-    await chmod(blocked, 0o555);
+    const open = fs.open;
+    const denied = t.mock.method(
+      fs,
+      "open",
+      async (...args: Parameters<typeof open>) => {
+        const [path, flags] = args;
+        if (
+          typeof path === "string" &&
+          dirname(path) === dirname(second) &&
+          basename(path).endsWith(".pending") &&
+          flags === "wx"
+        ) {
+          throw new Error("fixture: marker open denied");
+        }
+        return open(...args);
+      },
+    );
+    syncBuiltinESMExports();
+    const report = await executePinnedDocumentRefresh({
+      plan,
+      cohort: cohortOf(tree),
+      mode: "apply",
+    }).finally(() => {
+      denied.mock.restore();
+      syncBuiltinESMExports();
+    });
 
-    try {
-      const report = await executePinnedDocumentRefresh({
-        plan,
-        cohort: cohortOf(tree),
-        mode: "apply",
-      });
+    assert.equal(report.outcome, "partially-rewritten");
+    assert.equal(report.rewritten, 1);
+    assert.match(
+      report.refusals.join(" "),
+      /MH2100.*fixture: marker open denied/u,
+    );
+    const firstPublished = seededBody("teachingProcedure", "CC0006");
+    assert.equal(await readFile(first, "utf8"), firstPublished);
+    assert.equal(await readFile(second, "utf8"), secondOriginal);
+    const events = await journalEvents(report.journal);
+    assert.deepEqual(
+      events.map(({ module, type }) => [module, type]),
+      [
+        ["CC0006", "backup"],
+        ["MH2100", "backup"],
+        ["CC0006", "intent"],
+        ["CC0006", "result"],
+        ["MH2100", "intent"],
+        ["MH2100", "refused"],
+      ],
+    );
+    assert.equal(
+      await readFile(String(events[0]?.backup), "utf8"),
+      firstOriginal,
+    );
+    assert.equal(
+      await readFile(String(events[1]?.backup), "utf8"),
+      secondOriginal,
+    );
+    await assert.rejects(readFile(String(events[4]?.capture)), {
+      code: "ENOENT",
+    });
+    await assert.rejects(readFile(String(events[4]?.recoveryMarker)), {
+      code: "ENOENT",
+    });
 
-      assert.equal(report.outcome, "partially-rewritten");
-      assert.equal(report.rewritten, 1);
-      assert.equal(
-        await readFile(
-          join(tree.moduleRoots.get("CC0006") ?? "", teachingProcedure),
-          "utf8",
-        ),
-        seededBody("teachingProcedure", "CC0006"),
-      );
-      const events = (await readFile(report.journal ?? "", "utf8"))
-        .split("\n")
-        .filter((line) => line.length > 0)
-        .map((line) => JSON.parse(line) as Record<string, unknown>);
-      assert.deepEqual(
-        events.map(({ module, type }) => [module, type]),
-        [
-          ["CC0006", "backup"],
-          ["MH2100", "backup"],
-          ["CC0006", "intent"],
-          ["CC0006", "result"],
-          ["MH2100", "intent"],
-          ["MH2100", "refused"],
-        ],
-      );
-    } finally {
-      await chmod(blocked, 0o755);
-    }
+    const retry = await executePinnedDocumentRefresh({
+      plan: await planFor(tree.moduleRoots),
+      cohort: cohortOf(tree),
+      mode: "apply",
+    });
+    assert.equal(retry.outcome, "current");
+    assert.equal(retry.rewritten, 1);
+    assert.deepEqual(
+      (await journalEvents(retry.journal)).map(({ module, type }) => [
+        module,
+        type,
+      ]),
+      [
+        ["MH2100", "backup"],
+        ["MH2100", "intent"],
+        ["MH2100", "result"],
+      ],
+    );
+    assert.equal(await readFile(first, "utf8"), firstPublished);
+    assert.equal(
+      await readFile(second, "utf8"),
+      seededBody("teachingProcedure", "MH2100"),
+    );
   });
 
   it("leaves a cohort that is already current untouched and writes no journal", async () => {

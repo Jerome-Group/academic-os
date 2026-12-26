@@ -264,7 +264,8 @@ before updating shared guidance.
 `deliverable-check.md`, `meeting-note.md`, `promotion-record.md` and `session-record.md`
 in `60 Templates/` match their [seed sources](../seed-templates/research-project/) after
 project name and record path substitution. Keep LaTeX, preferences, registers, meeting notes
-and academic work project-owned.
+and academic work project-owned. [Shared-control refresh](operator-guide.md#pinned-refresh) retains
+each displaced file in private recovery on the target filesystem.
 
 **RP-DOCS-001 (deterministic).** `docs/` contains only the four procedures in the universal tree.
 Record source, meeting, claim and deliverable events with the corresponding records.

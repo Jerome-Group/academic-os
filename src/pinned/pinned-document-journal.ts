@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { constants } from "node:fs";
 import { mkdir, open } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 interface PinnedDocumentJournalEnvelope {
   schemaVersion: 1;
@@ -21,16 +22,15 @@ type PinnedDocumentJournalBody =
       from: string | null;
       to: string;
       backup?: string;
+      capture: string;
+      recoveryMarker: string;
     }
   | { type: "backup"; from: string; backup: string }
   | { type: "result"; outcome: "rewritten" }
-  | { type: "refused"; evidence: string };
+  | { type: "refused" | "unconfirmed"; evidence: string };
 
 export type PinnedDocumentJournalEntry = PinnedDocumentJournalSubject &
   PinnedDocumentJournalBody;
-
-export type PinnedDocumentJournalEvent = PinnedDocumentJournalEnvelope &
-  PinnedDocumentJournalEntry;
 
 export interface PinnedDocumentJournal {
   runId: string;
@@ -62,7 +62,6 @@ export async function openPinnedDocumentJournal(
         sequence,
         recordedAt: new Date().toISOString(),
       };
-      sequence += 1;
       const file = await open(path, "a", 0o600);
       try {
         await file.writeFile(
@@ -73,6 +72,23 @@ export async function openPinnedDocumentJournal(
       } finally {
         await file.close();
       }
+      if (sequence === 0) await syncPinnedDirectories(dirname(path), stateRoot);
+      sequence += 1;
     },
   };
+}
+
+export async function syncPinnedDirectories(leaf: string, stateRoot: string) {
+  for (let path = resolve(leaf); ; path = dirname(path)) {
+    const directory = await open(
+      path,
+      constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+    );
+    try {
+      await directory.sync();
+    } finally {
+      await directory.close();
+    }
+    if (path === resolve(stateRoot) || path === dirname(path)) return;
+  }
 }

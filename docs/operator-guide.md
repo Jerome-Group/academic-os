@@ -86,8 +86,13 @@ academic-os pinned refresh --config "$config" --research-project example-project
 Module refresh accepts `--semester` and `--document`. Preview from the intended release checkout.
 Before applying, retain useful local instructions in the Profile or the local preferences overlay.
 Review exact changes and add `--apply` only for the approved scope. Inactive Research projects
-permit preview only. Keep the private original-byte backups and journal until a fresh preview and
-mounted readback agree. For `partially-rewritten`, inspect them before retrying.
+permit preview only. Apply requires a C compiler and a mount that supports native exclusive
+rename and exchange. Keep the original-byte backups and private journal until preview and
+mounted readback agree. If the run was interrupted or publication is unconfirmed, find the
+journal intent for the reported recovery marker. Independently compare the destination, the
+capture if present, and the backup against the intent digests. Preserve any competing edit
+and reconcile its contents before clearing the marker or retrying. Run apply on one host at
+a time and independently read the synchronized copies where they are used.
 [Mounted-write checks](agents/safe-drive-testing.md#prove-a-mounted-write-before-it-happens)
 
 ## Learning and imports

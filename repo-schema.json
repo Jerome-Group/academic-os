@@ -585,11 +585,13 @@
         "chart": ".agents/skills/pinned-refresh/chart.mmd",
         "controls": [
           ".agents/skills/pinned-refresh/ignore-scope.cfg",
-          ".agents/skills/pinned-refresh/skip-backup.cfg"
+          ".agents/skills/pinned-refresh/skip-backup.cfg",
+          ".agents/skills/pinned-refresh/lose-capture.cfg"
         ],
         "control_expectations": {
           ".agents/skills/pinned-refresh/ignore-scope.cfg": "SelectedScopeOnly",
-          ".agents/skills/pinned-refresh/skip-backup.cfg": "BackupBeforeReplacement"
+          ".agents/skills/pinned-refresh/skip-backup.cfg": "BackupBeforeReplacement",
+          ".agents/skills/pinned-refresh/lose-capture.cfg": "ChangedSourcePreserved"
         }
       },
       "protected_runtime": {
@@ -597,7 +599,12 @@
           "refreshes and verifies only AGENTS.md in a selected historical semester",
           "previews a stale copy without writing, then rewrites it on apply",
           "refreshes only one Research project's shared controls with an original backup",
-          "closes refused refreshes with an incomplete message"
+          "closes refused refreshes with an incomplete message",
+          "holds an interrupted exclusive publication even when the destination was created"
+        ],
+        "test/mounted/replace-mounted-file.test.ts": [
+          "retains an in-place edit made after the final source observation",
+          "retains a name taken after the final source observation"
         ]
       }
     },

@@ -41,7 +41,9 @@ produce `incompatible-history`. See the
 ## Evidence
 
 Check preview versus publication and resumed readback. For pinned refresh, compare the
-backed-up bytes and current copy. The compiled fixtures use fake providers.
+backed-up bytes and current copy. Confirm a lost native receipt leaves a recovery hold
+that a fresh apply reports, and an ordinary replay creates no new journal. The compiled
+fixtures use disposable folders and fake providers.
 Use the [seed ownership](../../seed-ownership/SKILL.md),
 [Research seed intake](../../research-seed-intake/SKILL.md), and
 [Research import binding](../../research-import-binding/SKILL.md) skills for changes

@@ -1,12 +1,14 @@
-import { lstat, readFile, realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
-import { sha256, sha256Bytes } from "../checksum.js";
+import { sha256Bytes } from "../checksum.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
+import { readBytesNoFollow } from "../mounted/read-safe-file.js";
 import {
-  createMountedFile,
-  replaceMountedFile,
+  assertNoMountedPublication,
+  type mountedPublicationPaths,
+  publishMountedFile,
 } from "../mounted/replace-mounted-file.js";
 import type { PinnedCopyState } from "./types.js";
 
@@ -59,6 +61,7 @@ async function resolvePinnedCopy(
 
 export async function observePinnedCopy(input: CopyLocation) {
   const proof = await resolvePinnedCopy(input);
+  await assertNoMountedPublication(proof.path);
   return readProvedText(proof);
 }
 
@@ -75,6 +78,7 @@ export async function provePinnedCopyTarget(
   let original: Uint8Array | undefined;
   try {
     proof = await resolvePinnedCopy(input);
+    await assertNoMountedPublication(proof.path);
     original = await readProvedBytes(proof);
   } catch (error) {
     if (
@@ -117,32 +121,17 @@ export async function provePinnedCopyTarget(
 export async function writePinnedCopy(
   rewrite: PinnedCopyBytes,
   target: ProvenPinnedCopyTarget,
-): Promise<string | undefined> {
-  const expectedSha256 = sha256(rewrite.expected);
-  try {
-    if (rewrite.observedSha256 === null) {
-      if ((await readProvedText(target)) !== undefined) {
-        return "the name was taken before this run could write it.";
-      }
-      await createMountedFile({
-        path: target.path,
-        contents: rewrite.expected,
-      });
-    } else {
-      await replaceMountedFile({
-        path: target.path,
-        contents: rewrite.expected,
-        expectedSha256: rewrite.observedSha256,
-        readContents: async () => await readProvedText(target),
-      });
-    }
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-  const written = await readProvedText(target).catch(() => undefined);
-  return written !== undefined && sha256(written) === expectedSha256
-    ? undefined
-    : "the copy did not arrive intact.";
+  binary: string,
+  paths: ReturnType<typeof mountedPublicationPaths>,
+) {
+  return await publishMountedFile({
+    binary,
+    paths,
+    path: target.path,
+    contents: rewrite.expected,
+    expectedSha256: rewrite.observedSha256,
+    readContents: () => readProvedText(target),
+  });
 }
 
 async function readProvedText(
@@ -157,7 +146,7 @@ async function readProvedBytes(
 ): Promise<Uint8Array | undefined> {
   await proveOrdinaryAncestors(target);
   if (!(await proveOrdinaryTarget(target))) return undefined;
-  const bytes = await readFile(target.path);
+  const bytes = await readBytesNoFollow(target.path);
   await proveOrdinaryAncestors(target);
   if (!(await proveOrdinaryTarget(target))) {
     throw new Error("the target disappeared while it was read.");

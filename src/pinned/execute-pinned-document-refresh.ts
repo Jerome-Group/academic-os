@@ -1,26 +1,17 @@
-import { sha256 } from "../checksum.js";
-import { backupPinnedCopy } from "./backup-pinned-copy.js";
 import {
-  provePinnedCopyTarget,
   type ProvenPinnedCopyTarget,
-  writePinnedCopy,
+  provePinnedCopyTarget,
 } from "./pinned-copy-io.js";
 import {
-  openPinnedDocumentJournal,
-  type PinnedDocumentJournalSubject,
-} from "./pinned-document-journal.js";
+  type ProvenPinnedRewrite,
+  publishPinnedRewrites,
+} from "./publish-pinned-rewrites.js";
 import type {
   CohortPinnedCopies,
   PinnedCopyRewrite,
   PinnedRefreshPlan,
   PinnedRefreshReport,
 } from "./types.js";
-
-interface ProvenRewrite {
-  rewrite: PinnedCopyRewrite;
-  target: ProvenPinnedCopyTarget;
-  original?: Uint8Array;
-}
 
 export async function executePinnedDocumentRefresh(input: {
   plan: PinnedRefreshPlan;
@@ -57,91 +48,33 @@ export async function executePinnedDocumentRefresh(input: {
     };
   }
 
-  const proven: ProvenRewrite[] = [];
+  const proven: ProvenPinnedRewrite[] = [];
   const refusals: string[] = [];
   for (const rewrite of input.plan.rewrites) {
     const target = await proveTarget(rewrite, input.cohort);
-    if ("target" in target) proven.push({ rewrite, ...target });
+    if ("target" in target)
+      proven.push({
+        rewrite,
+        ...target,
+        subject: {
+          module: rewrite.module,
+          semester: rewrite.semester,
+          path: rewrite.path,
+        },
+      });
     else refusals.push(target.refusal);
   }
   if (refusals.length > 0) {
     return { ...summary, outcome: "refused", rewritten: 0, refusals };
   }
 
-  const journal = await openPinnedDocumentJournal(input.cohort.stateRoot);
-  const backups = new Map<string, string>();
-  try {
-    for (const { rewrite, original } of proven) {
-      if (original === undefined || rewrite.observedSha256 === null) continue;
-      const key = `${rewrite.module}\0${rewrite.path}`;
-      const backup = await backupPinnedCopy({
-        stateRoot: input.cohort.stateRoot,
-        runId: journal.runId,
-        targetKind: "modules",
-        targetKey: rewrite.module,
-        relativePath: rewrite.path,
-        contents: original,
-        expectedSha256: rewrite.observedSha256,
-      });
-      backups.set(key, backup);
-      await journal.append({
-        module: rewrite.module,
-        semester: rewrite.semester,
-        path: rewrite.path,
-        type: "backup",
-        from: rewrite.observedSha256,
-        backup,
-      });
-    }
-  } catch (error) {
-    return {
-      ...summary,
-      outcome: "refused",
-      rewritten: 0,
-      refusals: [error instanceof Error ? error.message : String(error)],
-      journal: journal.path,
-    };
-  }
-  let rewritten = 0;
-  for (const { rewrite, target } of proven) {
-    const subject: PinnedDocumentJournalSubject = {
-      module: rewrite.module,
-      semester: rewrite.semester,
-      path: rewrite.path,
-    };
-    const to = sha256(rewrite.expected);
-    const backup = backups.get(`${rewrite.module}\0${rewrite.path}`);
-    await journal.append({
-      ...subject,
-      type: "intent",
-      state: rewrite.state,
-      from: rewrite.observedSha256,
-      to,
-      ...(backup === undefined ? {} : { backup }),
-    });
-    const evidence = await writePinnedCopy(rewrite, target);
-    if (evidence !== undefined) {
-      await journal.append({ ...subject, type: "refused", evidence });
-      return {
-        ...summary,
-        // Earlier copies in this run are already written, and no rollback can unwrite them without
-        // holding every original. The journal is the record of how far it got.
-        outcome: rewritten === 0 ? "refused" : "partially-rewritten",
-        rewritten,
-        refusals: [`${rewrite.module} ${rewrite.path}: ${evidence}`],
-        journal: journal.path,
-      };
-    }
-    await journal.append({ ...subject, type: "result", outcome: "rewritten" });
-    rewritten += 1;
-  }
+  const result = await publishPinnedRewrites(input.cohort.stateRoot, proven);
   return {
     ...summary,
-    outcome: "current",
-    counts: { current: totalCopies(input.plan), stale: 0, missing: 0 },
-    rewritten,
-    refusals: [],
-    journal: journal.path,
+    ...result,
+    ...(result.outcome === "current"
+      ? { counts: { current: totalCopies(input.plan), stale: 0, missing: 0 } }
+      : {}),
   };
 }
 

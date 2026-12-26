@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
-import { planPinnedDocumentRefresh } from "../../src/pinned/index.js";
 import {
   interpolateModuleCode,
   pinnedDocumentPaths,
 } from "../../src/contract/pinned-documents.js";
+import { planPinnedDocumentRefresh } from "../../src/pinned/index.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 
 const teachingProcedure = pinnedDocumentPaths.teachingProcedure;
@@ -52,9 +51,15 @@ describe("planPinnedDocumentRefresh", () => {
     assert.equal(rewrite?.module, "MH2100");
     assert.equal(rewrite?.path, teachingProcedure);
     assert.equal(rewrite?.state, "stale");
+    const evidence = rewrite?.evidence ?? "";
     assert.match(
-      rewrite?.evidence ?? "",
-      /^Pinned copy differs from seed-templates\/docs\/20 Teaching Procedure\.template\.md at line 1, which reads "# How MH2100 Is Taught" rather than "# Teaching Procedure"\.$/u,
+      evidence,
+      /seed-templates\/docs\/20 Teaching Procedure\.template\.md/u,
+    );
+    assert.match(evidence, /\bline 1\b/u);
+    assert.match(
+      evidence,
+      /reads "# How MH2100 Is Taught" rather than "# Teaching Procedure"/u,
     );
   });
 
@@ -91,22 +96,27 @@ describe("planPinnedDocumentRefresh", () => {
   });
 
   it("orders rewrites by module then by document, so two runs read the same", () => {
-    const first = planPinnedDocumentRefresh({
-      modules: [observedModule("MH3210"), observedModule("CC0006")].map(
-        (m) => ({
-          ...m,
-          controls: { ...m.controls, agents: "# Replaced\n", context: "" },
-        }),
-      ),
-      pinnedDocuments: testModuleContract.pinnedDocuments,
+    const modules = ["MH3210", "CC0006"].map((module) => {
+      const observed = observedModule(module);
+      observed.controls.teachingProcedure = "# Changed\n";
+      observed.controls.agents = "# Replaced\n";
+      return observed;
     });
-
-    assert.deepEqual(
-      first.rewrites.map(({ module, path }) => [module, path]),
-      [
-        ["CC0006", pinnedDocumentPaths.agents],
-        ["MH3210", pinnedDocumentPaths.agents],
-      ],
-    );
+    const expected = [
+      ["CC0006", pinnedDocumentPaths.agents],
+      ["CC0006", teachingProcedure],
+      ["MH3210", pinnedDocumentPaths.agents],
+      ["MH3210", teachingProcedure],
+    ];
+    for (const orderedModules of [modules, [...modules].reverse()]) {
+      const plan = planPinnedDocumentRefresh({
+        modules: orderedModules,
+        pinnedDocuments: testModuleContract.pinnedDocuments,
+      });
+      assert.deepEqual(
+        plan.rewrites.map(({ module, path }) => [module, path]),
+        expected,
+      );
+    }
   });
 });

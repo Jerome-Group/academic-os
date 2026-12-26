@@ -6,14 +6,35 @@ stateDiagram-v2
   s1: Exact historical document selected
   s2: Original bytes backed up
   s3: Previewed source changed
-  s4: Selected copy updated and read back
+  s4: Replacement staged
   s5: Refresh refused
   s6: Backed-up source changed
+  s7: Unpublished with recovery hold
+  s8: Source check passed
+  s9: Staged source changed
+  s10: Original bytes captured
+  s11: Late edit before exchange
+  s12: Selected copy updated and read back
+  s13: Published with recovery hold
+  s14: Competing bytes captured
   [*] --> s0
   s0 --> s1: preview one historical cohort and path
   s1 --> s2: verify and retain the original
   s1 --> s3: source bytes change
-  s2 --> s4: replace and reread the selected copy
+  s2 --> s4: record intent and stage verified bytes
   s2 --> s6: source bytes change
   s3 --> s5: refuse a stale source
+  s4 --> s7: interrupt publication
+  s4 --> s8: check original bytes again
+  s4 --> s9: source bytes change
   s6 --> s5: refuse a stale source
+  s8 --> s7: interrupt publication
+  s8 --> s10: exchange and retain the displaced copy
+  s8 --> s11: source bytes change
+  s9 --> s5: refuse a stale source
+  s9 --> s7: interrupt publication
+  s10 --> s12: verify publication and clear the hold
+  s10 --> s13: hold for recovery
+  s11 --> s7: interrupt publication
+  s11 --> s14: exchange and retain the displaced copy
+  s14 --> s13: hold for recovery

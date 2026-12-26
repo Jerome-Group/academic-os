@@ -8,13 +8,21 @@
     "src/contract/pinned-documents.ts": "d3971b31cc8be083f16a941020e4cccd0443be94",
     "src/contract/research-project-structure.ts": "cb8631bb20dfc69111e6534fe23a3b38592630ca",
     "src/mounted/ensure-materialized.ts": "a0d00c37768b69398157f34b4f7bf4dcd56e23b4",
-    "src/mounted/replace-mounted-file.ts": "a9e5f085037b0749e4e8359a42fde3d12f4fc2c7",
-    "src/pinned/backup-pinned-copy.ts": "29014c4e0b6651ee88602f00c99fe0283c4dcb2f",
-    "src/pinned/execute-pinned-document-refresh.ts": "dbc5cdcafe236c90ddd506fa03dd3e636a1669a9",
-    "src/pinned/observe-cohort-pinned-copies.ts": "828692903506e1c0959a1c882ccac026d66fcb63",
-    "src/pinned/pinned-copy-io.ts": "1533736dc5ff26ae1f2628d64e250407ad1318d0",
+    "src/mounted/read-safe-file.ts": "e9eb77478d2cbb114aedd0e5c3da5e0a69ca3cc2",
+    "src/mounted/replace-mounted-file.ts": "a541ed352446a7cc27e669f35c88fbaa60604abe",
+    "src/native-rename-source.ts": "cea0dc6a3b8b66825f083cf9ebf05e99e250f45c",
+    "src/native-rename.ts": "0ac0ddc6cde9bf98b76a6ec1ed750834fb1baeed",
+    "src/pinned/backup-pinned-copy.ts": "0d1340fb6e375f343e6f27ace3a1c28ab9ad6b8e",
+    "src/pinned/execute-pinned-document-refresh.ts": "cb6486b563e4d701c00d5c72499523668bff8f04",
+    "src/pinned/observe-cohort-pinned-copies.ts": "ea7634e7d9ddc760c318c12d0444bd3a384e1d8b",
+    "src/pinned/pinned-copy-io.ts": "3e59f3b6b86dec839ed07bab85371b4f0fed2f38",
+    "src/pinned/pinned-document-journal.ts": "05af5052d9f26efa47bf9b2f35b40bfb97c4700f",
     "src/pinned/plan-pinned-document-refresh.ts": "872dbedc50c310ebcba757bab65361540b8a7d8c",
-    "src/pinned/research-project-shared-control-refresh.ts": "8b85f02bffebc3462035a5ce67d3959fb036f0ba",
-    "test/cli/pinned-refresh-cli.test.ts": "abf6f3a44620e0fd064969c064db21263ad850f0"
+    "src/pinned/publish-pinned-rewrites.ts": "3c2fc1a470a8e381c6869068695658337205964b",
+    "src/pinned/research-project-shared-control-refresh.ts": "c84948768e22ed6c789d445ec397c598bfafbf92",
+    "test/cli/pinned-refresh-cli.test.ts": "5c1b0df51dd2af97debbe40a7ec818db9014d92d",
+    "test/mounted/replace-mounted-file.test.ts": "b84e044addfc59e45b2e3dfe99a4cf80d748b928",
+    "test/pinned/execute-pinned-document-refresh.test.ts": "2e542d5af2ddd60c7b40657f4d07b46479e6edc8",
+    "test/pinned/plan-pinned-document-refresh.test.ts": "181a9824685d2155571eb0df329acdd5fbc5eeed"
   }
 }

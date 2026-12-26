@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   mkdir,
   mkdtemp,
@@ -8,7 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import {
@@ -23,7 +24,7 @@ import {
 } from "../../src/contract/pinned-documents.js";
 import { researchProjectSharedControlPaths } from "../../src/contract/research-project-structure.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
-import { runCli } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 const teachingProcedure = pinnedDocumentPaths.teachingProcedure;
@@ -215,6 +216,81 @@ describe("academic-os pinned refresh", () => {
     const repeat = await runCli(...args, "--apply");
     assert.equal(repeat.exitCode, 0, repeat.stdout);
     assert.equal(JSON.parse(repeat.stdout).rewritten, 0);
+  });
+
+  it("holds an interrupted exclusive publication even when the destination was created", async () => {
+    const fixture = await cohortFixture(["MH2100"]);
+    const target = join(fixture.moduleRoots.get("MH2100") ?? "", "AGENTS.md");
+    const expected = await readFile(target);
+    await rm(target);
+    const tools = join(fixture.root, "tools");
+    await mkdir(tools);
+    const compiler = execFileSync("which", ["cc"], { encoding: "utf8" }).trim();
+    // Lose the native receipt after the real exclusive rename succeeds.
+    await writeFile(
+      join(tools, "cc"),
+      `#!/bin/sh
+set -eu
+"$PINNED_TEST_COMPILER" "$@"
+for output do :; done
+mv "$output" "$output.real"
+cat > "$output" <<'SH'
+#!/bin/sh
+"$0.real" "$@" > /dev/null || exit $?
+kill -KILL $$
+SH
+`,
+      { mode: 0o700 },
+    );
+    const args = [
+      "pinned",
+      "refresh",
+      "--config",
+      fixture.configPath,
+      "--json",
+    ];
+    const applied = await runCliWithEnvironment(
+      { PATH: `${tools}:${process.env.PATH}`, PINNED_TEST_COMPILER: compiler },
+      ...args,
+      "--document",
+      "AGENTS.md",
+      "--apply",
+    );
+    assert.equal(applied.exitCode, 2, JSON.stringify(applied));
+    const report = JSON.parse(applied.stdout);
+    assert.equal(report.outcome, "partially-rewritten");
+    assert.equal(report.rewritten, 0);
+    assert.match(
+      report.refusals.join(" "),
+      /destination matches the intended bytes/u,
+    );
+    assert.deepEqual(await readFile(target), expected);
+    const events = (await readFile(report.journal, "utf8"))
+      .trim()
+      .split("\n")
+      .map((row) => JSON.parse(row));
+    assert.deepEqual(
+      events.map(({ type }) => type),
+      ["intent", "unconfirmed"],
+    );
+    await assert.rejects(readFile(events[0].capture), { code: "ENOENT" });
+    assert.equal(
+      await readFile(events[0].recoveryMarker, "utf8"),
+      `${basename(events[0].capture)}\n`,
+    );
+
+    const beforeRetry = await treeSnapshot(fixture.root);
+    for (const scope of [[], ["--document", "AGENTS.md"]]) {
+      const retry = await runCli(...args, ...scope, "--apply");
+      assert.equal(retry.exitCode, 2, JSON.stringify(retry));
+      assert.match(retry.stdout, /pinned refresh is active or interrupted/u);
+    }
+    assert.deepEqual(await treeSnapshot(fixture.root), beforeRetry);
+    await rm(events[0].recoveryMarker);
+    const recovered = await runCli(...args, "--apply");
+    assert.equal(recovered.exitCode, 0, JSON.stringify(recovered));
+    assert.equal(JSON.parse(recovered.stdout).rewritten, 0);
+    assert.equal(JSON.parse(recovered.stdout).journal, undefined);
   });
 
   it("reports a current cohort and exits zero", async () => {

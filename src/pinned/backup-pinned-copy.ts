@@ -1,7 +1,8 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { sha256Bytes } from "../checksum.js";
+import { syncPinnedDirectories } from "./pinned-document-journal.js";
 
 export async function backupPinnedCopy(input: {
   stateRoot: string;
@@ -22,10 +23,14 @@ export async function backupPinnedCopy(input: {
     input.relativePath,
   );
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-  await writeFile(path, input.contents, {
-    flag: "wx",
-    mode: 0o600,
-  });
+  const file = await open(path, "wx", 0o600);
+  try {
+    await file.writeFile(input.contents);
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+  await syncPinnedDirectories(dirname(path), input.stateRoot);
   const backedUp = await readFile(path);
   if (sha256Bytes(backedUp) !== input.expectedSha256) {
     throw new Error(`Backup did not preserve original bytes at ${path}.`);

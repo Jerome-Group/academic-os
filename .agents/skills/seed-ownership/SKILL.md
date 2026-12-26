@@ -7,6 +7,8 @@ description: Verify exclusive staging, publication, readback and interrupted see
 
 Use the [external fixture setup](../verify/SKILL.md) and a compiled checkout.
 Run `node --test --test-concurrency=1 dist/test/cli/seed-cli.test.js dist/test/cli/journal-ownership-cli.test.js`.
+On macOS, run `node --test dist/test/mounted/ensure-materialized.test.js`. The probe
+must refuse a missing second path even when the first path is present.
 Run `node --test dist/test/seed/seed-operation-journal.test.js` for the journal boundary.
 Run `node --test --test-name-pattern 'journals a publication conflict' dist/test/mounted/seed-mounted-module.test.js`
 for mounted replay. It removes the outcome after a durable failure, checks that preview

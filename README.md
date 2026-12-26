@@ -26,6 +26,7 @@ bin/academic-os capabilities verify --workflow discovery --json
 See [local CLI installation](docs/machine-setup.md#local-cli-installation) for linking a selected
 release. `bin/academic-os schema` uses Python 3.11 or newer. See the
 [verify skill](.agents/skills/verify/SKILL.md) for evidence and fixture limits.
+A workflow must select a compiled suite and report at least one passing test.
 
 Use `npm run check` for the full offline checks, including one synthetic cheatsheet journey
 with TeX and Poppler. Full verification requires passing TeX assertions, the current preview and PDF digests, and PDF page counts read back with Poppler.

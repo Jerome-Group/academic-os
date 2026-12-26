@@ -1,8 +1,8 @@
-import { resolveConfiguredAuditTarget } from "../cohort/index.js";
-import { loadLocalConfig, requireLocalConfig } from "../config/index.js";
-import { resolveTarget, OperationalError } from "../mounted/index.js";
+import { resolveConfiguredAuditTarget } from "../cohort/plan-cohort-audit.js";
 import { readMountedRecordReport } from "../mounted/module-records.js";
 import { resolveRecordModule } from "../mounted/resolve-record-module.js";
+import { resolveTarget } from "../mounted/resolve-target.js";
+import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
 
 export async function runModuleInspectCommand(
@@ -51,6 +51,10 @@ async function inspectConfigured(
   semester: string | undefined,
   module: string | undefined,
 ) {
+  const [{ loadLocalConfig }, { requireLocalConfig }] = await Promise.all([
+    import("../config/load-local-config.js"),
+    import("../config/parse-config.js"),
+  ]);
   const config = await loadLocalConfig(path);
   const target =
     "activeSemester" in config

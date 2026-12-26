@@ -1,3 +1,4 @@
+import { importsUsage } from "../commands/imports-usage.js";
 import {
   retiredTaskOperationMessage,
   retiredTaskOperations,
@@ -501,6 +502,7 @@ export const cliCapabilities: Capability[] = [
       ["test/cli/imports-status-cli.test.ts", "test/imports/schedule.test.ts"],
     ),
     implementation: "src/commands/imports-command.ts",
+    usage: [importsUsage("status")],
     reads: [
       "Module and Research bindings, schedule, receipts, manifests and source bytes",
     ],
@@ -521,6 +523,7 @@ export const cliCapabilities: Capability[] = [
       ["test/cli/imports-file-cli.test.ts", "test/curation/gallery.test.ts"],
     ),
     implementation: "src/commands/imports-command.ts",
+    usage: [importsUsage("file")],
     reads: ["verified site editions, project evidence and academic decisions"],
     invocation:
       "node dist/src/cli.js imports file --config <private-config> [--site <key>] [--preview] [--decisions <review.json>] --json",
@@ -538,6 +541,7 @@ export const cliCapabilities: Capability[] = [
       ["test/cli/imports-preflight-cli.test.ts"],
     ),
     implementation: "src/commands/imports-command.ts",
+    usage: [importsUsage("preflight")],
     reads: [
       "Module and Research bindings, course routes and destination paths",
     ],

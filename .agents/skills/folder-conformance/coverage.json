@@ -3,7 +3,7 @@
   "sourceHashes": {
     "docs/module-folder-contract.md": "f9708b7bdd6afc244e4d085411448e4852c2d9719d314a76c6e6f1bcfccd7a4d",
     "docs/research-project-folder-contract.md": "38750c26424b26a58095ba315111632ba32516e39b75880ec50c7307326f5ce7",
-    "src/commands/module-inspect-command.ts": "8ff9e8c3cf7f000aec149706e280bb63643d7af9ba0f5d8e759cac3205451cd8",
+    "src/commands/module-inspect-command.ts": "8a6b5a36024fa5577de2c8a878a34de168d3034402134585b8d229d790d4f050",
     "src/conformance/audit-contextual-structure.ts": "31eb81908116d7b13c67b8ce2485778cf40d1ddc9431d1dfaa107454025bfa27",
     "src/conformance/audit-curated-naming.ts": "8357668651807530fb4cfcd89121113e411d06b91813a9fb77ba9327d26f52aa",
     "src/conformance/audit-governed-content.ts": "0882f9f4489d7a081e32e29e54cfd22abb3011c797fd75f5e75524c74442ac3c",

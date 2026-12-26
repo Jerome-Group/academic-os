@@ -1,5 +1,5 @@
 import { ConfigurationError } from "../config/configuration-error.js";
-import { OperationalError } from "../mounted/index.js";
+import { OperationalError } from "../operational-error.js";
 
 export function writeOperationalError(error: unknown, json: boolean): void {
   const operationalError =

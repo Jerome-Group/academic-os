@@ -4,13 +4,14 @@ import { observeImports } from "../imports/observe.js";
 import { reason } from "../imports/targets.js";
 import { OperationalError } from "../operational-error.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
+import { type ImportsOperation, importsUsage } from "./imports-usage.js";
 
 export async function runImportsCommand(
-  command: "status" | "preflight" | "file",
+  command: ImportsOperation,
   args: string[],
   json: boolean,
 ) {
-  const usage = `Usage: academic-os imports ${command} --config <path>${command === "file" ? " [--site <key>] [--preview] [--decisions <review.json>]" : ""} [--json]`;
+  const usage = importsUsage(command);
   const { values, flags } = parseArgumentTokens({
     arguments: args,
     command,

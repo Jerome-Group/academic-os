@@ -1,6 +1,11 @@
+import { stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { Readable } from "node:stream";
 import { spec, type TestEvent } from "node:test/reporters";
+import {
+  cheatsheetExecutables,
+  requireCheatsheetExecutable,
+} from "../cheatsheet/toolchain.js";
 import {
   journeyFailureLabel,
   journeyReceiptLabel,
@@ -116,13 +121,21 @@ export default async function* reportWorkflowTests(
   if (recorderOnly) return;
   const root = process.env.ACADEMIC_OS_TEST_JOURNEY_ROOT;
   try {
+    for (const name of cheatsheetExecutables) {
+      const path = requireCheatsheetExecutable(name);
+      if (!(await stat(path)).isFile())
+        throw new Error(
+          `Selected cheatsheet executable is not a file: ${name}.`,
+        );
+    }
     if (root === undefined || receiptPath !== join(root, journeyReceiptName))
       throw new Error("Missing receipt from the current Teaching run.");
     await verifyJourneyReceipt(root);
     yield `${journeyReceiptLabel}${receiptPath}\n`;
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
-      "Required synthetic cheatsheet journey receipt is missing or invalid.\n",
+      `Required synthetic cheatsheet journey evidence is missing or invalid: ${message}\n`,
     );
     process.exitCode = 1;
   }

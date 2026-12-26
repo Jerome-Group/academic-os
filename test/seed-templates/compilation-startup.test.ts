@@ -19,7 +19,6 @@ import {
   journeyReceiptLabel,
   journeyReceiptName,
   requireJourneyEvidenceRoot,
-  verifyJourneyReceipt,
 } from "../../src/capabilities/teaching-journey-evidence.js";
 import {
   cheatsheetExecutablePath,
@@ -160,7 +159,6 @@ it("runs the synthetic cheatsheet journey without executing host startup files",
     );
     const receiptPath = join(root, journeyReceiptName);
     await writeFile(receiptPath, stdout, { flag: "wx", mode: 0o600 });
-    await verifyJourneyReceipt(root);
     t.diagnostic(`${journeyReceiptLabel}${receiptPath}`);
   } catch (error) {
     t.diagnostic(`${journeyFailureLabel}${log}`);

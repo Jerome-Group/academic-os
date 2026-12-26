@@ -5,13 +5,13 @@
     "src/capabilities/catalog.ts": "3895491e23e399ef93f2c2ceaf1554253e71f2d2cb942e47d51eb2e18403119b",
     "src/capabilities/checks.ts": "dc4fd5d1c834a09dd1e41996c9f8c00a69078736b2e39dc01804ec7386239e76",
     "src/capabilities/command.ts": "dedf19829aff1a59f231a9f0adf55721baa077fb621264264a3021fc55a70ee9",
-    "src/capabilities/teaching-journey-evidence.ts": "e11a156df3e46db83f102c9c72e47cd00a135796463564633037a51520726728",
-    "src/capabilities/workflow-test-reporter.ts": "08c13c97f7c64c16a11f1d81677cd5858d50b6dbbe28c58a712b8a06791c30ae",
+    "src/capabilities/teaching-journey-evidence.ts": "8db863e7779e57534ac2f678b52e3c3529d919ef518c9bf2abc05c831cc09840",
+    "src/capabilities/workflow-test-reporter.ts": "6a94dbbbdbc69ab13e0395517932207a9efcd00326e2370eeb9d7591734a6f7d",
     "src/cli.ts": "637ef2dc3f9bb32e359b96ab228922aeeff81b8c4ec6ddda0a1bbbfb7a88b835",
     "src/commands/tasks-operate-command.ts": "25dd19e46de6ed8b37f286759104ee63922ac8ec8d175c812230b4192433c6ea",
     "test/capabilities/build-provenance.test.ts": "034bb0a893205eadc107a0342664a3f19754a992039d2876e4dbb5a593293e1a",
     "test/capabilities/capabilities.test.ts": "af6fbeb9193aa7cca1088116745c2e06956a9600f4518b1c52a1794c78c482bc",
-    "test/capabilities/workflow-checks.test.ts": "67f7edcf789891309061bf01104cdefe086b2a563f8b8a35f87f7300c195c996",
+    "test/capabilities/workflow-checks.test.ts": "59142d587e3c4e1a20fcad7d2c8216999dbdd12bf58f95e2b6f0253302cb58c8",
     "test/cli/module-inspect-cli.test.ts": "00fb3f360249ca17fd5990079a904e08e23b035186d8cc4133c6705ee9a361ec"
   }
 }

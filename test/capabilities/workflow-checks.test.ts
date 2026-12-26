@@ -28,6 +28,7 @@ import {
   journeyReceiptName,
   verifyJourneyReceipt,
 } from "../../src/capabilities/teaching-journey-evidence.js";
+import { findCheatsheetExecutable } from "../../src/cheatsheet/toolchain.js";
 import { sha256Bytes } from "../../src/checksum.js";
 
 it("assigns every compiled suite once and includes every catalogued test", async () => {
@@ -280,29 +281,63 @@ it("requires the current journey workspace and exact PDF bytes", async () => {
     );
     await mkdir(personal, { recursive: true });
     const preview = join(workspace, "preview.png");
-    await writeFile(preview, Buffer.from("89504e470d0a1a0a", "hex"));
-    const pdf = Buffer.from("%PDF-1.7 fixture");
-    const dense = join(personal, "Synthetic dense layout.pdf");
-    await writeFile(join(personal, "Synthetic open-book layout.pdf"), pdf);
-    await writeFile(dense, pdf);
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+TJkAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await writeFile(preview, png);
+    const pdf = await readFile("docs/examples/mathematics-cheatsheet.pdf");
+    const openBook = join(personal, "Synthetic open-book layout.pdf");
+    await writeFile(openBook, pdf);
+    await writeFile(join(personal, "Synthetic dense layout.pdf"), pdf);
 
-    const profile = { pdfSha256: sha256Bytes(pdf) };
-    const receipt = JSON.stringify({
+    const profile = { pdfSha256: sha256Bytes(pdf), pages: 2 };
+    const evidence = {
       status: "passed",
       workspace,
       preview,
+      previewSha256: sha256Bytes(png),
       layoutProfiles: { openBook: profile, dense: profile },
-    });
+    };
+    const receipt = JSON.stringify(evidence);
     for (const run of [root, nextRun])
       await writeFile(join(run, journeyReceiptName), receipt);
 
-    await verifyJourneyReceipt(root);
+    if (findCheatsheetExecutable("pdfinfo") !== undefined) {
+      await verifyJourneyReceipt(root);
+      const wrongPageCount = {
+        ...evidence,
+        layoutProfiles: { openBook: { ...profile, pages: 1 }, dense: profile },
+      };
+      await writeFile(
+        join(root, journeyReceiptName),
+        JSON.stringify(wrongPageCount),
+      );
+      await assert.rejects(
+        verifyJourneyReceipt(root),
+        /Unexpected page count/u,
+      );
+      await writeFile(join(root, journeyReceiptName), receipt);
+    }
     await assert.rejects(
       verifyJourneyReceipt(nextRun),
       /workspace must belong/u,
     );
-    await writeFile(dense, "%PDF-1.7 changed fixture");
-    await assert.rejects(verifyJourneyReceipt(root), /strictly equal/u);
+    await writeFile(preview, png.subarray(0, 8));
+    await assert.rejects(verifyJourneyReceipt(root), /Invalid PNG preview/u);
+    const changedPng = Buffer.from(png);
+    changedPng.writeUInt8(2, 24);
+    await writeFile(preview, changedPng);
+    await assert.rejects(
+      verifyJourneyReceipt(root),
+      /Unexpected PNG preview digest/u,
+    );
+    await writeFile(preview, png);
+    await writeFile(openBook, pdf.subarray(0, -10));
+    await assert.rejects(
+      verifyJourneyReceipt(root),
+      /Unexpected digest for the open-book PDF/u,
+    );
   } finally {
     await Promise.all(
       [root, nextRun].map((run) => rm(run, { recursive: true, force: true })),

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { lstat, mkdtemp, readFile, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
+import { runBoundedProcess } from "../bounded-process.js";
+import { requireCheatsheetExecutable } from "../cheatsheet/toolchain.js";
 import { sha256Bytes } from "../checksum.js";
 
 export const journeyReceiptLabel = "Synthetic cheatsheet journey evidence: ";
@@ -43,7 +45,17 @@ export async function verifyJourneyReceipt(root: string): Promise<void> {
   const preview = join(workspace, "preview.png");
   assert.equal(receipt.preview, preview);
   const png = await readArtifact(preview);
-  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.ok(
+    png.subarray(0, 16).toString("hex") ===
+      "89504e470d0a1a0a0000000d49484452" &&
+      png.subarray(-12).toString("hex") === "0000000049454e44ae426082",
+    "Invalid PNG preview framing.",
+  );
+  assert.equal(
+    sha256Bytes(png),
+    receipt.previewSha256,
+    "Unexpected PNG preview digest.",
+  );
 
   const personal = join(
     workspace,
@@ -53,11 +65,41 @@ export async function verifyJourneyReceipt(root: string): Promise<void> {
     ["open-book", receipt.layoutProfiles.openBook],
     ["dense", receipt.layoutProfiles.dense],
   ]) {
-    const pdf = await readArtifact(
-      join(personal, `Synthetic ${mode} layout.pdf`),
+    const path = join(personal, `Synthetic ${mode} layout.pdf`);
+    const pdf = await readArtifact(path);
+    assert.equal(
+      sha256Bytes(pdf),
+      evidence.pdfSha256,
+      `Unexpected digest for the ${mode} PDF.`,
     );
-    assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
-    assert.equal(sha256Bytes(pdf), evidence.pdfSha256);
+    assert.ok(
+      Number.isInteger(evidence.pages) && evidence.pages > 0,
+      `Invalid page count in journey receipt for ${mode}.`,
+    );
+
+    let output = "";
+    const result = await runBoundedProcess({
+      executable: requireCheatsheetExecutable("pdfinfo"),
+      args: [path],
+      cwd: workspace,
+      env: { ...process.env, LC_ALL: "C" },
+      timeoutMs: 10_000,
+      onOutput: (chunk, channel) => {
+        if (channel === "stdout") output += chunk.toString();
+        assert.ok(output.length <= 64 * 1024, "Oversized pdfinfo output.");
+      },
+    });
+    assert.equal(result.code, 0, `pdfinfo could not read the ${mode} PDF.`);
+    assert.ok(
+      pdf.subarray(-1024).toString("latin1").trimEnd().endsWith("%%EOF"),
+      `Missing end marker in the ${mode} PDF.`,
+    );
+    const pages = Number(/^Pages:[ \t]+(\d+)$/mu.exec(output)?.[1]);
+    assert.equal(
+      pages,
+      evidence.pages,
+      `Unexpected page count in ${mode} PDF.`,
+    );
   }
 }
 

@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "scripts/cheatsheet-template-assets.mjs": "5442c2b95a864aadc134bef82967fc1450fc9f7c",
-    "scripts/synthetic-cheatsheet-journey.mjs": "d20a4af18fa9ec1545843eed8b826e0da0af78e6",
+    "scripts/synthetic-cheatsheet-journey.mjs": "1f3d1cb6c3691882f02795c58dd1d505ba05faca",
     "seed-templates/70 Learning/templates/mathematics-cheatsheet-preamble.template.tex": "e81dc705c8515e406cf58b8bed57c3dde22a9a1f",
     "seed-templates/cheatsheet/mathematics-cheatsheet-authoring.template.tex": "a9bd5b3808dcfb8e7fa0080d0b2e0beda8a7f333",
     "seed-templates/cheatsheet/mathematics-cheatsheet-finals-specimen.template.tex": "56ad5ac70200e6d224c4cdb88c4ef19273335d2b",
     "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex": "02c248a1999ec627a11ea91c9504fbb61fde6a5a",
     "seed-templates/docs/40 Cheatsheet Procedure.template.md": "c70b7412d5f49e4478f76a9fa2c7100f6f019866",
     "src/bounded-process.ts": "bbd875da847032f1ac74d2b0aff92acdac892ec3",
-    "src/capabilities/teaching-journey-evidence.ts": "819343d9a34596cdc7e4fb424df2276401bc7715",
+    "src/capabilities/teaching-journey-evidence.ts": "bd6f3e99d2ed85c03dfaec8233475d3875d18d15",
     "src/cheatsheet/canonical-content.ts": "bc8f6ad4ca9ec983c41e25dcdfe2ddba17a25515",
     "src/cheatsheet/canonical-template.ts": "9030654d8ee9eab0ebe235e2b6c8a9d960f478bf",
     "src/cheatsheet/cli.ts": "d0c118be149887d1382238dc890a039d1919a7f1",
@@ -33,7 +33,7 @@
     "test/cheatsheet/portable-release.test.ts": "bfbc98100ae0f70c3a85f62dc59671709aba9d81",
     "test/cheatsheet/prepare.test.ts": "7f2d0c387e389fa9a88e0558a2eccae24d158b37",
     "test/seed-templates/cheatsheet-procedure.test.ts": "fa258e89b3b9a0b78f3d592375558c321ce9cd85",
-    "test/seed-templates/compilation-startup.test.ts": "336a869328fae4dcd0243f19ea60f094fe519b5f",
-    "test/support/latex-startup.ts": "c360b357c908dafb72363fad591a55b5c377a2b3"
+    "test/seed-templates/compilation-startup.test.ts": "599df286342e8a1e7594ebbd56380b5c6447f937",
+    "test/support/latex-startup.ts": "9c71a8c4eb9a0f4e88dc1589ae9bafadf2af6181"
   }
 }

@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { journeyReceiptLabel } from "../dist/src/capabilities/teaching-journey-evidence.js";
 import { researchContractRuleEnforcement } from "../dist/src/conformance/research-rule-enforcement.js";
 import { contractRuleEnforcement } from "../dist/src/conformance/rule-enforcement.js";
 import {
@@ -42,9 +43,9 @@ console.log(
 const testOutput = await runPassingTests(selectedTests, {
   recorderOnly: !allTests,
 });
-const teachingEvidence = /^(Synthetic cheatsheet journey evidence: .+)$/mu.exec(
-  testOutput,
-)?.[1];
+const teachingEvidence = testOutput
+  .split("\n")
+  .find((line) => line.startsWith(journeyReceiptLabel));
 if (teachingEvidence !== undefined) console.log(teachingEvidence);
 assertCompleteRuleEvidence(readRuleEvidence(testOutput), normativeRules);
 assertSameRules(

@@ -73,18 +73,25 @@ export async function createLatexStartupFixture() {
       [latexmk, ["-norc", "-version"]],
       [pdftoppm, ["-v"]],
     ] as const) {
-      const version = await runBoundedProcess({
+      const failure = await runBoundedProcess({
         executable: resolve(executable),
         args: [...args],
         cwd: process.cwd(),
         env,
         timeoutMs: 10_000,
-      });
+      }).then(
+        ({ code, signal }) => (code === 0 ? undefined : (signal ?? code)),
+        (error: NodeJS.ErrnoException) => {
+          if (["ENOENT", "EACCES", "ENOEXEC"].includes(error.code ?? ""))
+            return error.code;
+          throw error;
+        },
+      );
       assertClean();
-      if (version.code !== 0) {
+      if (failure !== undefined) {
         assert.ok(
           !required,
-          `Required version check failed for ${executable} (${version.signal ?? version.code}).`,
+          `Required version check failed for ${executable} (${failure}).`,
         );
         await rm(root, { recursive: true, force: true });
         return undefined;

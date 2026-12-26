@@ -115,7 +115,8 @@ Both layouts use `AGENTS.md` as the sole root instruction file. Keep local instr
 Profile. Preview `pinned refresh` before updating shared copies. Apply requires native atomic
 publication on the mounted filesystem. Replacements retain both the original-byte backup and the
 displaced file in private recovery on the target filesystem. See [pinned refresh](docs/operator-guide.md#pinned-refresh)
-for `--recovery-root` and interrupted runs. Audit rule set 2 keeps earlier checks separate from the new layout.
+for `--recovery-root` and interrupted runs. The Module audit uses rule set 2 and Research uses rule set 3.
+Earlier observations remain in history and are compared only within their own rule set.
 
 ## What it is for
 

@@ -7,6 +7,17 @@ import type {
   CheatsheetBuildEvidence,
 } from "./types.js";
 
+export async function joinWorkspaceJobs<T extends readonly unknown[] | []>(
+  jobs: T,
+) {
+  try {
+    return await Promise.all(jobs);
+  } catch (error) {
+    await Promise.allSettled(jobs);
+    throw error;
+  }
+}
+
 export async function retainCheatsheetBuild(input: {
   destination: string;
   source: string;
@@ -45,7 +56,7 @@ export async function retainCheatsheetBuild(input: {
     renders: CheatsheetBuildEvidence["renders"],
     prefix: string,
   ) =>
-    Promise.all(
+    joinWorkspaceJobs(
       renders.map(async ({ path, page, sha256 }) => ({
         ...(await copy(path, `${prefix}-page-${page}.png`, sha256)),
         page,

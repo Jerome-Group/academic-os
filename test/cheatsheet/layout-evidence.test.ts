@@ -241,6 +241,22 @@ it("refuses missing page renders and nonembedded release fonts after a real rebu
     verifyPortableCheatsheetRelease(input),
     /Incomplete built render: expected pages 1 through 1/u,
   );
+  await writeFile(
+    rasterTool,
+    `#!/bin/sh
+if [ "$5" = built ]; then
+  echo "injected render failure" >&2
+  exit 42
+fi
+sleep 0.15
+test -d "$PWD" && touch "$(dirname "$0")/finished"
+`,
+  );
+  await assert.rejects(
+    verifyPortableCheatsheetRelease(input),
+    /injected render failure/u,
+  );
+  await readFile(join(root, "finished"));
   await rm(rasterTool);
 
   const actualPdffonts = findCheatsheetExecutable("pdffonts");

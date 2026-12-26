@@ -2270,6 +2270,14 @@ async function compilePortableSource(root, filename) {
 // src/cheatsheet/retained-build.ts
 import { copyFile, readFile as readFile6, writeFile } from "node:fs/promises";
 import { join as join4 } from "node:path";
+async function joinWorkspaceJobs(jobs) {
+  try {
+    return await Promise.all(jobs);
+  } catch (error) {
+    await Promise.allSettled(jobs);
+    throw error;
+  }
+}
 async function retainCheatsheetBuild(input) {
   const copy = async (from, path, expectedSha256) => {
     const destination = join4(input.destination, path);
@@ -2285,7 +2293,7 @@ async function retainCheatsheetBuild(input) {
     await writeFile(join4(input.destination, path), body, { flag: "wx" });
     return { path, sha256: sha256Bytes(Buffer.from(body, "utf8")) };
   };
-  const copyRenders = (renders, prefix) => Promise.all(
+  const copyRenders = (renders, prefix) => joinWorkspaceJobs(
     renders.map(async ({ path, page, sha256: sha2562 }) => ({
       ...await copy(path, `${prefix}-page-${page}.png`, sha2562),
       page
@@ -2679,7 +2687,7 @@ function numberedRenderPaths(names, root, prefix, extension, pageCount) {
   return numbered.map(({ name }) => join5(root, name));
 }
 function readRenderedPages(paths) {
-  return Promise.all(
+  return joinWorkspaceJobs(
     paths.map(async (path, index) => ({
       page: index + 1,
       path,
@@ -2754,13 +2762,13 @@ async function verifyPortableCheatsheetRelease(input) {
       throw new Error("Release filename must end in .tex.");
     }
     const builtPdfName = texName.replace(/\.tex$/u, ".pdf");
-    await Promise.all([
+    await joinWorkspaceJobs([
       mkdir(join5(buildRoot, "aux"), { recursive: true }),
       mkdir(referenceRoot),
       mkdir(renderRoot)
     ]);
     const referencePdf = join5(referenceRoot, "released.pdf");
-    await Promise.all([
+    await joinWorkspaceJobs([
       writeFile2(join5(buildRoot, texName), input.source, "utf8"),
       writeFile2(referencePdf, input.releasedPdf)
     ]);
@@ -2889,7 +2897,7 @@ async function verifyPortableCheatsheetRelease(input) {
     });
     if (releasedGeometry.pageCount !== pageCount)
       throw new Error("Released PDF does not match the isolated source build.");
-    const [builtFonts, releasedFonts] = await Promise.all([
+    const [builtFonts, releasedFonts] = await joinWorkspaceJobs([
       command("pdffonts", [builtPdf], buildRoot),
       command("pdffonts", [referencePdf], referenceRoot)
     ]);
@@ -2901,11 +2909,11 @@ async function verifyPortableCheatsheetRelease(input) {
       throw new Error(
         "The released PDF has no font evidence or an unembedded font."
       );
-    const [builtText, releasedText] = await Promise.all([
+    const [builtText, releasedText] = await joinWorkspaceJobs([
       command("pdftotext", ["-layout", builtPdf, "-"], buildRoot),
       command("pdftotext", ["-layout", referencePdf, "-"], referenceRoot)
     ]);
-    await Promise.all([
+    await joinWorkspaceJobs([
       command("pdftoppm", ["-png", "-r", "180", builtPdf, "built"], renderRoot),
       command(
         "pdftoppm",
@@ -2928,7 +2936,7 @@ async function verifyPortableCheatsheetRelease(input) {
       "png",
       releasedGeometry.pageCount
     );
-    const [builtRenders, releasedRenders] = await Promise.all([
+    const [builtRenders, releasedRenders] = await joinWorkspaceJobs([
       readRenderedPages(builtPaths),
       readRenderedPages(releasedPaths)
     ]);

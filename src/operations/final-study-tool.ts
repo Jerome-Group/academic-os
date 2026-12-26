@@ -1,4 +1,5 @@
 import {
+  classifyFinalTask,
   type FinalPaper,
   finalAssessmentDirectory,
   matchFinalPapers,
@@ -12,13 +13,20 @@ import {
 } from "../learning-materials/final-review-records.js";
 import { OperationalError } from "../operational-error.js";
 import {
-  applyTaskOperation,
   readTaskRegister,
   type TaskOperation,
   type TaskRefreshTarget,
   type TaskRegisterEntry,
+  type TaskTargetRefreshReport,
 } from "../tasks/index.js";
-import type { TaskToolPort } from "./task-tools.js";
+import { moduleTaskRegisterTarget } from "../tasks/refresh-task-registers.js";
+import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
+import { parseTaskTiming } from "../tasks/task-timing.js";
+import {
+  operationIdField,
+  type TaskToolPort,
+  timingField,
+} from "./task-tools.js";
 import type { OperationTool } from "./types.js";
 
 type FinalMode = ReturnType<typeof parseFinalStudyRequest>["mode"];
@@ -38,7 +46,7 @@ export function finalStudyTool(
     name: "tasks_final_study",
     title: "Resolve past final study",
     description:
-      "Resolve a past final and its task rows from the Module's question inventory. Inspect first. Switch an existing open task only on explicit acceptance. Complete a review only on explicit finish, using the same exact task ID on retry.",
+      "Resolve a past final in the Module question inventory. Inspect first. Switch one open Task only on the latest explicit acceptance. Complete a review only after an explicitly finished session covering the selected paper and exact Task ID. Reuse the same Task ID on retry.",
     fields: [
       {
         name: "semester",
@@ -66,6 +74,8 @@ export function finalStudyTool(
         description:
           "Exact task ID selected from inspect. Required for switch and complete-review.",
       },
+      operationIdField,
+      timingField,
     ],
     call: async (values) => {
       const action = values.get("action");
@@ -73,6 +83,18 @@ export function finalStudyTool(
       const semester = values.get("semester");
       const module = values.get("module");
       const taskId = values.get("task_id");
+      const operationId = values.get("operation_id");
+      const timing = parseTaskTiming(values.get("timing_json"));
+      if (timing && action === "inspect")
+        throw new OperationalError(
+          "invalid-arguments",
+          "Only switch and complete-review accept Task timing.",
+        );
+      if (operationId !== undefined && action !== "switch")
+        throw new OperationalError(
+          "invalid-arguments",
+          "operation_id is available for an explicitly accepted switch.",
+        );
       if (
         !request ||
         !semester ||
@@ -111,7 +133,8 @@ export function finalStudyTool(
       const reviews = await readFinalReviewRecords(root, paper.questions);
       const snapshot = await readTaskRegister({ target, reader: port.reader });
       const head = { paper: paper.title, mode: study.mode, sources };
-      if (snapshot.outcome !== "read" || snapshot.register.listId === null)
+      const observed = finalObservation(snapshot.register, paper.questions);
+      if (snapshot.outcome !== "read" || observed === undefined)
         return {
           failed: true,
           report: { ...head, outcome: "stale", register: snapshot.register },
@@ -128,51 +151,88 @@ export function finalStudyTool(
         exactPaper: study.name === paper.questions,
         mode: study.mode,
       });
-      const alreadyCompleted = task.status === "completed";
-      const listId = snapshot.register.listId;
+      const registerTarget = moduleTaskRegisterTarget(target);
+      let latest = observed;
+      let clock: Awaited<ReturnType<TaskToolPort["apply"]>>["timing"];
       for (const operation of operations) {
-        await assertLiveSelection(port, target, listId, task);
-        const result = await applyTaskOperation({ ...port, target, operation });
+        const result = await port.apply({
+          target: registerTarget,
+          operation,
+          options: {
+            ...(operationId !== undefined && { operationId }),
+            ...(timing &&
+              (action === "switch" || operation.name === "complete") && {
+                timing,
+              }),
+          },
+          finalStudy: latest,
+        });
+        const verified = result.register
+          ? finalObservation(result.register, paper.questions)
+          : result.timing?.task?.taskId === task.taskId &&
+              result.timing.task.listId === latest.listId
+            ? latest
+            : undefined;
         if (
           result.outcome !== "applied" ||
-          result.register?.freshness !== "fresh"
+          !result.registerFresh ||
+          verified === undefined ||
+          result.taskId !== task.taskId ||
+          verified.listId !== observed.listId
         )
           return {
             failed: true,
             report: {
               ...head,
-              outcome: "unverified",
+              outcome:
+                result.outcome === "conflict" || result.outcome === "pending"
+                  ? result.outcome
+                  : "unverified",
               taskId: task.taskId,
               operation: result,
             },
           };
+        latest = verified;
+        clock = result.timing;
       }
-      const register = await target.registerStore.read();
+      const register = await target.registerStore.read().catch(() => undefined);
+      if (
+        register === undefined ||
+        register.listId !== latest.listId ||
+        taskRegisterGeneration(register) !== latest.registerGeneration
+      )
+        return {
+          failed: true,
+          report: {
+            ...head,
+            outcome: "unverified",
+            taskId: task.taskId,
+            code: "local-recording-unverified",
+          },
+        };
       const refreshed = finalRegisterEntry(
         papers,
         paper,
-        register?.tasks ?? [],
+        register.tasks,
         reviews,
       );
-      const observed = refreshed.tasks.find(
-        (row) => row.taskId === task.taskId,
-      );
+      const row = refreshed.tasks.find((entry) => entry.taskId === task.taskId);
       const expectedStatus =
         action === "complete-review" ? "completed" : "open";
       const verified =
-        register?.listId === listId &&
-        observed?.status === expectedStatus &&
-        observed.mode === study.mode &&
-        observed.provenance?.assessment === paper.questions;
+        row?.status === expectedStatus &&
+        row.mode === study.mode &&
+        row.provenance?.assessment === paper.questions;
       return {
         failed: !verified,
         report: {
           ...head,
           entry: refreshed,
+          ...(clock && { timing: clock }),
           taskId: task.taskId,
           outcome: !verified
             ? "unverified"
-            : alreadyCompleted
+            : task.status === "completed"
               ? "already-completed"
               : "applied",
         },
@@ -192,10 +252,7 @@ function planFinalTaskWrite(input: {
   const current = entry.tasks.find((row) => row.taskId === taskId);
   const unclear = exactPaper
     ? entry.unresolved.find(
-        (row) =>
-          row.taskId === taskId &&
-          !row.conflictingTitle &&
-          (!paperBinding(row) || paperBinding(row) === entry.assessment),
+        (row) => row.taskId === taskId && !row.conflictingTitle,
       )
     : undefined;
   const task = current ?? unclear;
@@ -214,7 +271,12 @@ function planFinalTaskWrite(input: {
       "Finished work keeps its existing mode and history.",
     );
   const observedMode = current?.mode ?? unclear?.mode;
-  if (action === "complete-review" && observedMode !== "review")
+  if (
+    action === "complete-review" &&
+    (observedMode !== "review" ||
+      (task.provenance?.assessment !== undefined &&
+        task.provenance.assessment !== entry.assessment))
+  )
     throw new OperationalError(
       "invalid-target",
       "Only the selected Final Review task can be completed. Resolve unclear titles with an accepted switch first.",
@@ -240,43 +302,50 @@ function planFinalTaskWrite(input: {
       "An open task already matches or could match this paper. Resolve it before switching modes.",
     );
   const operations: TaskOperation[] = [];
-  if (needsTitle || task.provenance?.assessment !== entry.assessment) {
+  if (
+    action === "switch" ||
+    (task.status === "open" && task.provenance?.assessment !== entry.assessment)
+  ) {
     operations.push({
       name: "change",
       taskId: task.taskId,
-      ...(needsTitle
-        ? { title: mode === "review" ? `${entry.title} Review` : entry.title }
+      ...(action === "switch"
+        ? {
+            title: needsTitle
+              ? mode === "review"
+                ? `${entry.title} Review`
+                : entry.title
+              : task.title,
+          }
         : {}),
       provenance: { assessment: entry.assessment },
     });
   }
-  if (action === "complete-review" && task.status === "open")
+  if (action === "complete-review")
     operations.push({ name: "complete", taskId: task.taskId });
   return { task, operations };
 }
 
-async function assertLiveSelection(
-  port: TaskToolPort,
-  target: TaskRefreshTarget,
-  listId: string,
-  task: IdentifiedTask,
-): Promise<void> {
-  const register = await target.registerStore.read();
-  const live = await port.writer.readTask({ listId, taskId: task.taskId });
-  const row = register?.tasks.find((entry) => entry.taskId === task.taskId);
+function finalObservation(
+  report: Pick<
+    TaskTargetRefreshReport,
+    "freshness" | "listId" | "providerSnapshot" | "generation"
+  >,
+  assessment: string,
+) {
   if (
-    register?.listId !== listId ||
-    row?.title !== task.title ||
-    row.status !== task.status ||
-    live?.id !== task.taskId ||
-    live.deleted ||
-    live.title !== task.title ||
-    (live.status === "completed" ? "completed" : "open") !== task.status
+    report.freshness !== "fresh" ||
+    report.listId === null ||
+    report.providerSnapshot === undefined ||
+    report.generation === undefined
   )
-    throw new OperationalError(
-      "invalid-target",
-      "The selected task changed. Inspect the paper and task again before writing.",
-    );
+    return undefined;
+  return {
+    assessment,
+    listId: report.listId,
+    providerSnapshot: report.providerSnapshot,
+    registerGeneration: report.generation,
+  };
 }
 
 function finalRegisterEntry(
@@ -291,29 +360,30 @@ function finalRegisterEntry(
   for (const row of rows) {
     if (!row.taskId) continue;
     const task = { ...row, taskId: row.taskId };
-    if (row.status !== "open" && reviewedTaskIds.has(task.taskId)) {
-      tasks.push({ ...task, mode: "review" });
-      continue;
-    }
-    const { name, mode } = parseFinalStudyRequest(row.title);
-    const matches = /\sFinal(?:\s+Review)?$/iu.test(row.title.trim())
-      ? matchFinalPapers(papers, name)
-      : [];
-    const binding = paperBinding(row);
+    const assessment = row.provenance?.assessment;
+    const binding = assessment?.startsWith(`${finalAssessmentDirectory}/`)
+      ? assessment
+      : undefined;
+    const { match, mode } = classifyFinalTask(
+      papers,
+      paper,
+      row.title,
+      binding,
+    );
     if (
-      binding
-        ? binding === paper.questions && matches.includes(paper)
-        : matches.length === 1 && matches[0] === paper
+      row.status === "completed" &&
+      reviewedTaskIds.has(task.taskId) &&
+      (assessment === undefined || assessment === paper.questions)
     ) {
+      tasks.push({ ...task, mode: "review" });
+    } else if (match === "matched") {
       tasks.push({ ...task, mode });
-    } else if (matches.includes(paper) || binding === paper.questions) {
-      unresolved.push(
-        matches.includes(paper)
-          ? { ...task, mode }
-          : matches.length > 0
-            ? { ...task, conflictingTitle: true }
-            : task,
-      );
+    } else if (match === "ambiguous") {
+      unresolved.push({ ...task, mode });
+    } else if (match === "conflict") {
+      unresolved.push({ ...task, conflictingTitle: true });
+    } else if (match === "unlabeled") {
+      unresolved.push(task);
     }
   }
   const reviewed = reviewRecords.length > 0;
@@ -330,11 +400,4 @@ function finalRegisterEntry(
     tasks,
     unresolved,
   };
-}
-
-function paperBinding(row: TaskRegisterEntry): string | undefined {
-  const assessment = row.provenance?.assessment;
-  return assessment?.startsWith(`${finalAssessmentDirectory}/`)
-    ? assessment
-    : undefined;
 }

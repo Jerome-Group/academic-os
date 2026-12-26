@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-range=${1:?usage: bin/check-secrets BASE..HEAD}
+range=${1:?usage: sh scripts/scan-commits.sh BASE..HEAD}
 git rev-list "$range" >/dev/null
 
 if [ -n "${GITLEAKS:-}" ]; then

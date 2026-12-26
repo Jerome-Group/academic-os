@@ -2,67 +2,78 @@
 name: research-project
 description: Route work into one synced academic-os Research-project folder and its own live procedures.
 disable-model-invocation: true
-argument-hint: "<project identity> [-- what to work on]"
+argument-hint: "[project identity --] [what to work on]"
 ---
 
 # Research project
 
-The Owner wants to work in one Research-project folder.
+Use the selected project's live router and procedures. They govern the work.
 
-This file is a route. It finds the project and then yields to that folder's router and procedures.
-It carries no research conduct of its own; where this file and a project control disagree, the
-project control wins and this file is wrong.
+## Select the project
 
-## 1. Find the candidates
+Text before the first standalone `--` selects the project. Text after it is the
+work request. Without a separator, honor an explicit project selection, including
+a bare project identity. Treat ordinary instructions such as “Start the next
+unit like last time” as the work request.
 
-Run this skill's bundled `scripts/find-candidates.zsh`. It searches both places macOS mounts a
-Drive for directories immediately below `Modules/Research/`:
+Without an explicit project selection, run this skill's
+`scripts/find-candidates.zsh --current` from the session working directory. A
+`standard` or `local` line followed by a folder path identifies the current
+project root. On empty output, ask for the project identity. On refusal, report
+what needs repair. If the request may refer to a different project, clarify scope.
 
-`$HOME/Library/CloudStorage/GoogleDrive-*/My Drive/Modules/Research/*` and
-`/Volumes/*/My Drive/Modules/Research/*`.
+For explicit selection, run `scripts/find-candidates.zsh` and the same finder
+with `--local "<project identity>"`. The standard list deduplicates resolved
+folders. The local lookup checks the folder basename and requires an ordinary
+`AGENTS.md` and `AGENT_INSTRUCTIONS.md` pair. Both modes look immediately below
+`Modules/Research` on these mounts:
 
-The helper keeps directories carrying `00 Project Admin/10 Project Definition.json`, resolves
-aliases and prints each resolved path once.
+- `$HOME/Library/CloudStorage/GoogleDrive-*/My Drive/Modules/Research/*`
+- `/Volumes/*/My Drive/Modules/Research/*`
 
-A machine can expose one Drive through both mount families. Compare every resolved candidate path,
-so one folder reached by two aliases remains one candidate.
+Read the ordinary, contained `00 Project Admin/10 Project Definition.json` of
+each standard candidate. Require a valid current-version Definition. Match its `project.folder`, `project.key`, `project.title`
+or folder basename. Ignore case, trim surrounding whitespace, and treat runs of
+spaces, hyphens and underscores as the same separator. Require an exact match.
+If any Definition cannot be read or parsed, or has an invalid version or schema,
+stop and name that candidate.
+Stop on a finder refusal, zero matches, or matches in genuinely different
+folders. Use `/learn` with an absolute path for a personal teaching folder.
 
-## 2. Select the project
+## Load the live route
 
-Text before the first standalone `--` is the project identity. Text after it is the work request;
-when there is no `--`, the whole invocation is the identity and no work was supplied.
+Read the selected folder's ordinary `AGENTS.md`. For a standard project, read the
+ordinary, contained `00 Project Admin/00 Project Profile.md` and the Definition
+together with the router. Require a valid current-version JSON Definition and
+agreement on identity and scope. Reuse the Definition already read during
+explicit selection. Stop on missing, invalid or linked controls.
+Read `docs/00 Structure and Naming.md` before standard project file operations.
 
-The Definition and the four registers use strict JSON. An unreadable, malformed or older-version
-Definition cannot establish the project identity.
+For a local project, verify that its router points to its own ordinary
+`AGENT_INSTRUCTIONS.md` and read that file. Stop on a broken or linked pointer.
+Choose one route in the live `AGENTS.md` or its verified local instruction file.
+Read its required procedure and controls before acting.
+Use the current session route for finish or wrap-up. Ask only when materially
+different routes remain plausible.
 
-Read each candidate's Project Definition. If any Definition cannot be read or parsed, stop and name
-that candidate—the discovery set is not trustworthy. Match the invocation's project identity
-against the Definition's `project.folder`, `project.key` and `project.title`, as well as the folder
-basename.
-Compare case-insensitively after trimming and treating runs of spaces, hyphens and underscores as
-the same separator. Do not use a partial or fuzzy match.
+## Answer and continue
 
-Stop and ask when nothing matches or when matching leaves folders that are genuinely different.
-Say the selected folder once before doing project work.
+For ongoing work, identify the meeting and exact unit or exercise set from the live
+route. Batch the independent meeting, map and source evidence needed for the question.
+Identify a matching prior record before repeating a derivation. For a configured project,
+use Finish `action: "inspect"` with the project `target` and
+`recordCursor: {area, meeting, unit}` when it can narrow a wider search or recover needed
+receipts. A broad latest record is a clue when scope is unclear. Skip inspect when the
+path is clear or the route is local-only.
 
-## 3. Load the project's controls
+If the cursor is missing, ambiguous, stale or unavailable, read the applicable meeting
+area's numbered records. Follow a verified Research Map link directly when it resolves
+the record. Read the relevant prior record and established result under the live route.
+Check the exact unit or set, session date, supersession and sources. Continue from
+evidence the matching records share. Read a Task entry only when needed. Dependent writes
+require the verified Finish receipt and current exact Task, where applicable.
 
-Read the selected folder’s `AGENTS.md`. Check `00 Project Admin/00 Project Profile.md`
-and `00 Project Admin/10 Project Definition.json` against the requested identity.
-Read `docs/00 Structure and Naming.md` before any file operation.
-
-## 4. Choose the route
-
-Read the routes from the live `AGENTS.md`, then map the requested work to exactly one route it names.
-Read every document that route names, including its register or template, before acting. Do not
-substitute an installed skill's remembered route list for the live router.
-
-Ask which route when the request genuinely fits more than one or names no meaningful area. Do not
-invent a route or use `/learn`: that skill resolves Module teaching workspaces, not Research
-projects.
-
-## 5. Work under the route
-
-Run the requested work under the live router, its Safety section and the procedure loaded in step
-4. Put every artifact, register change and parked result where those controls say. End this skill's
-authority here.
+Name the selected project once, then give the requested explanation, proof,
+feedback or next step directly. Follow the Owner's requested depth and mode.
+Use the installed Finish skill with the exact scope and the live procedure when
+the Owner closes the session. Carry forward existing record and Task bindings.

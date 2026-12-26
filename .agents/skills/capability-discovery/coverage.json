@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "sourceHashes": {
     "scripts/check-contract-tests.mjs": "22137346a0d1a41e1273ca4d10091611986149357ce8e2bfb62c30de697b6e7e",
-    "src/capabilities/catalog.ts": "fc63f2bfc04d15165f1b6f7ba3967ef4adb6e30875564d2d1fe6c3d745bcbb04",
-    "src/capabilities/checks.ts": "c2dd11be891f85b7ae9bab584177608842df3b92255ae5952382fb7a90991711",
+    "src/capabilities/catalog.ts": "b50a22198bd011af50bff1db0d1fdde68e9bb0e203f4f4c407b707a69d877d3b",
+    "src/capabilities/checks.ts": "d9f6cd26c09e224a4ab151982868f541234208ecb582961a3949b39e3ca6b0e7",
     "src/capabilities/command.ts": "d8663aa9c1dfaec67bea40b9f02b1e99092dd78c17dc0a5eaf6d2a481ce6e3d5",
     "src/capabilities/teaching-journey-evidence.ts": "8db863e7779e57534ac2f678b52e3c3529d919ef518c9bf2abc05c831cc09840",
     "src/capabilities/workflow-test-reporter.ts": "6ec25c338c629b097493a858255038dde83819c94219229991a000697581c907",
-    "src/cli.ts": "9c7663254c2379ee8bda0274f4421d0a0a16b6e74ba37962226ac3ec5d1b7eef",
-    "src/commands/imports-usage.ts": "598dd921136712b08f712177b1cb989f0a63f2ed0e6004cdd917d73ccf5871bb",
+    "src/cli.ts": "3989dfe9e6f294bccba84e39ac433ef85f765f9adcbac3ed65e6e0ba4aaa7622",
     "src/commands/tasks-operate-command.ts": "25dd19e46de6ed8b37f286759104ee63922ac8ec8d175c812230b4192433c6ea",
+    "src/commands/usage.ts": "7eec265cfaee9c2f5067e0b7fe94f1fd741dd7ebc1de1cc0aa0b5c110a895afa",
     "test/capabilities/build-provenance.test.ts": "034bb0a893205eadc107a0342664a3f19754a992039d2876e4dbb5a593293e1a",
     "test/capabilities/capabilities.test.ts": "c61489effcd37d469fa016de2d4f9eded9853b9683cc4171d5109dc0fa51572e",
-    "test/capabilities/workflow-checks.test.ts": "e2df9be647b95c79d1859f641bad2014f2459f4af0e197ba7ee5cfd18bd2c99b",
+    "test/capabilities/workflow-checks.test.ts": "1dd6f70d8477814f773369c9c0cd5ca563d31316dfe1d7c50a7cab32d49bed82",
     "test/cli/module-inspect-cli.test.ts": "00fb3f360249ca17fd5990079a904e08e23b035186d8cc4133c6705ee9a361ec"
   }
 }

@@ -51,10 +51,12 @@ export interface LiveTask {
   title?: string;
   notes?: string;
   due?: string;
+  deadline?: string;
   status?: "needsAction" | "completed";
   deleted?: boolean;
   assignmentInfo?: {
     surfaceType?: string;
+    linkToTask?: string;
     driveResourceInfo?: { driveFileId?: string };
     spaceInfo?: { space?: string };
   };
@@ -124,30 +126,6 @@ export type TaskOperation =
   | { name: "cancel"; taskId: string };
 
 export type TaskOperationName = TaskOperation["name"];
-
-// `unverified` also covers lost write responses: refresh must settle remote state before retry.
-export interface TaskOperationReport {
-  schemaVersion: 1;
-  command: `tasks ${TaskOperationName}`;
-  outcome: "applied" | "unverified" | "parked";
-  module: ConfiguredModuleIdentity;
-  taskId: string | null;
-  register: TaskRefreshModuleReport | null;
-  failure?: {
-    code: string;
-    message: string;
-  };
-}
-
-export interface TaskTargetOperationReport {
-  schemaVersion: 1;
-  command: `tasks ${TaskOperationName}`;
-  outcome: TaskOperationReport["outcome"];
-  target: TaskTargetIdentity;
-  taskId: string | null;
-  register: TaskTargetRefreshReport | null;
-  failure?: TaskOperationReport["failure"];
-}
 
 export interface TaskRegisterReadReport {
   schemaVersion: 1;

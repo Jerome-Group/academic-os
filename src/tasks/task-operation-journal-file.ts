@@ -4,12 +4,12 @@ import {
   mkdir,
   open,
   readdir,
-  readFile,
   realpath,
   rename,
   unlink,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../checksum.js";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import {
@@ -17,9 +17,11 @@ import {
   taskExecutionPlanDigest,
 } from "./task-execution-plan.js";
 import type {
+  TaskExpectedEffect,
   TaskOperationJournal,
   TaskOperationJournalRecord,
 } from "./task-execution-types.js";
+import { hasCode, readPrivateFile } from "./task-recovery-files.js";
 import type { TaskTargetIdentity } from "./types.js";
 
 export class TaskOperationOwnershipError extends Error {
@@ -95,17 +97,7 @@ export function createFileTaskOperationJournal(
           if (sourcePath !== undefined)
             await checkOccurrence(sourcePath, scope.operationId);
           const path = join(directory, `${sha256(scope.operationId)}.json`);
-          const read = async () => {
-            try {
-              const info = await lstat(path);
-              if (!info.isFile() || info.isSymbolicLink())
-                throw new Error("Task journal must be an ordinary file.");
-              return parseJournal(JSON.parse(await readFile(path, "utf8")));
-            } catch (error) {
-              if (hasCode(error, "ENOENT")) return undefined;
-              throw error;
-            }
-          };
+          const read = () => readJournal(path, scope.operationId, scope.listId);
           let active = true;
           let pending: Promise<unknown> = Promise.resolve();
           const admitted: Promise<unknown>[] = [];
@@ -172,6 +164,49 @@ export function createFileTaskOperationJournal(
   };
 }
 
+export async function supersedeUnsentFinishPlan(
+  stateRoot: string,
+  plan: TaskOperationJournalRecord["plan"],
+  successor: string,
+) {
+  if (!plan.operationId.startsWith("finish:")) return false;
+  const planDigest = taskExecutionPlanDigest(plan);
+  const create = plan.operation.name === "create";
+  return createFileTaskOperationJournal(stateRoot).withOwner(
+    {
+      operationId: plan.operationId,
+      listId: plan.listId,
+      ...(create &&
+        plan.sourceOccurrenceId && {
+          sourceOccurrence: {
+            target: plan.target,
+            id: plan.sourceOccurrenceId,
+          },
+        }),
+    },
+    async (session) => {
+      const before = await session.read();
+      if (before && before.planDigest !== planDigest) return false;
+      if (before?.phase === "superseded") return before.successor === successor;
+      if (
+        before &&
+        (before.phase !== "prepared" || (create && before.taskId !== null))
+      )
+        return false;
+      await session.write({
+        ...before,
+        schemaVersion: 1,
+        plan,
+        planDigest,
+        phase: "superseded",
+        successor,
+        taskId: plan.operation.name === "create" ? null : plan.operation.taskId,
+      });
+      return true;
+    },
+  );
+}
+
 async function withOwners<T>(
   stateRoot: string,
   paths: readonly string[],
@@ -198,9 +233,17 @@ function parseJournal(value: unknown): TaskOperationJournalRecord {
   if (
     Object.keys(record).some(
       (key) =>
-        !["schemaVersion", "plan", "planDigest", "phase", "taskId"].includes(
-          key,
-        ),
+        ![
+          "schemaVersion",
+          "plan",
+          "planDigest",
+          "phase",
+          "taskId",
+          "effect",
+          "verifiedTaskSnapshot",
+          "successor",
+          "reconciliationRef",
+        ].includes(key),
     )
   )
     throw new Error("Unknown task journal field.");
@@ -209,24 +252,174 @@ function parseJournal(value: unknown): TaskOperationJournalRecord {
   if (
     record.schemaVersion !== 1 ||
     record.planDigest !== taskExecutionPlanDigest(plan) ||
-    !["prepared", "uncertain", "verified", "applied", "rejected"].includes(
-      String(phase),
-    ) ||
+    typeof phase !== "string" ||
+    ![
+      "prepared",
+      "uncertain",
+      "verified",
+      "applied",
+      "rejected",
+      "superseded",
+    ].includes(phase) ||
     !(
       record.taskId === null ||
-      (typeof record.taskId === "string" && record.taskId.length > 0)
+      (typeof record.taskId === "string" && record.taskId.trim() !== "")
     )
   )
     throw new Error("Invalid task journal evidence.");
   if ((phase === "verified" || phase === "applied") && record.taskId === null)
     throw new Error("Verified task journal has no identity.");
+  if (
+    (plan.operation.name !== "create" &&
+      record.taskId !== plan.operation.taskId) ||
+    (plan.operation.name === "create" &&
+      phase === "prepared" &&
+      record.effect !== undefined &&
+      record.taskId !== null)
+  )
+    throw new Error(
+      "Task journal operation has a conflicting provider identity.",
+    );
+  const effect = parseEffect(record.effect, plan.operation.name);
+  const verifiedTaskSnapshot = optionalDigest(record.verifiedTaskSnapshot);
+  if (
+    verifiedTaskSnapshot !== undefined &&
+    ((phase !== "verified" && phase !== "applied") ||
+      plan.operation.name === "cancel")
+  )
+    throw new Error("Unexpected verified Task snapshot.");
+  const successor = record.successor;
+  const reconciliationRef = record.reconciliationRef;
+  if (
+    (phase === "superseded"
+      ? !/^finish:[a-f0-9]{64}$/u.test(plan.operationId) ||
+        typeof successor !== "string" ||
+        !/^finish:[a-f0-9]{64}$/u.test(successor) ||
+        successor === plan.operationId ||
+        (plan.operation.name === "create" && record.taskId !== null)
+      : successor !== undefined) ||
+    (reconciliationRef !== undefined &&
+      (plan.operation.name !== "create" ||
+        record.taskId === null ||
+        !["verified", "applied"].includes(phase) ||
+        typeof reconciliationRef !== "string" ||
+        reconciliationRef.length > 512 ||
+        reconciliationRef.trim() === "" ||
+        /\p{Cc}/u.test(reconciliationRef)))
+  )
+    throw new Error("Invalid Task operation reconciliation.");
   return {
     schemaVersion: 1,
     plan,
+    ...(typeof successor === "string" && { successor }),
+    ...(typeof reconciliationRef === "string" && { reconciliationRef }),
+    ...(effect === undefined ? {} : { effect }),
+    ...(verifiedTaskSnapshot === undefined ? {} : { verifiedTaskSnapshot }),
     planDigest: record.planDigest,
     phase: phase as TaskOperationJournalRecord["phase"],
     taskId: record.taskId,
   };
+}
+
+function optionalDigest(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !/^[a-f0-9]{64}$/u.test(value))
+    throw new Error("Invalid Task journal digest.");
+  return value;
+}
+
+function parseEffect(
+  value: unknown,
+  operation: TaskOperationJournalRecord["plan"]["operation"]["name"],
+): TaskExpectedEffect | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    operation === "cancel" ||
+    Object.keys(value).some(
+      (key) =>
+        ![
+          "task",
+          "alreadyCompleted",
+          "unchangedCompletion",
+          "localOnly",
+          "nativeDate",
+          "previousProvenance",
+        ].includes(key),
+    )
+  )
+    throw new Error("Invalid expected Task effect.");
+  const {
+    task,
+    alreadyCompleted,
+    unchangedCompletion,
+    localOnly,
+    nativeDate,
+    previousProvenance,
+  } = value as Record<string, unknown>;
+  const taskDigest = optionalDigest(task);
+  const provenanceDigest = optionalDigest(previousProvenance);
+  if (
+    taskDigest === undefined ||
+    (alreadyCompleted !== undefined &&
+      (alreadyCompleted !== true || operation !== "complete")) ||
+    (unchangedCompletion !== undefined &&
+      (typeof unchangedCompletion !== "string" || alreadyCompleted !== true)) ||
+    (localOnly !== undefined &&
+      (localOnly !== true || operation !== "change")) ||
+    (nativeDate !== undefined &&
+      (nativeDate !== true || operation !== "change")) ||
+    (provenanceDigest !== undefined && operation !== "change")
+  )
+    throw new Error("Invalid expected Task effect.");
+  return {
+    task: taskDigest,
+    ...(alreadyCompleted === true ? { alreadyCompleted } : {}),
+    ...(typeof unchangedCompletion === "string" ? { unchangedCompletion } : {}),
+    ...(localOnly === true ? { localOnly } : {}),
+    ...(nativeDate === true ? { nativeDate } : {}),
+    ...(provenanceDigest === undefined
+      ? {}
+      : { previousProvenance: provenanceDigest }),
+  };
+}
+
+async function readJournal(path: string, operationId: string, listId?: string) {
+  try {
+    const record = parseJournal(
+      JSON.parse(await readPrivateFile(path, 1024 * 1024)),
+    );
+    if (
+      record.plan.operationId !== operationId ||
+      (listId !== undefined && record.plan.listId !== listId)
+    )
+      throw new Error("Task journal scope mismatch.");
+    return record;
+  } catch (error) {
+    if (hasCode(error, "ENOENT")) return undefined;
+    throw error;
+  }
+}
+
+export async function readTaskOperationPlan(
+  stateRoot: string,
+  operationId: string,
+) {
+  return (await readTaskOperationRecord(stateRoot, operationId))?.plan;
+}
+
+export async function readTaskOperationRecord(
+  stateRoot: string,
+  operationId: string,
+): Promise<TaskOperationJournalRecord | undefined> {
+  const entry = await historyDirectory(stateRoot);
+  if (entry === undefined) return undefined;
+  return readJournal(
+    join(entry.directory, `${sha256(operationId)}.json`),
+    operationId,
+  );
 }
 
 function assertTransition(
@@ -234,24 +427,36 @@ function assertTransition(
   next: TaskOperationJournalRecord,
 ): void {
   if (previous === undefined) {
-    if (next.phase !== "prepared")
+    if (next.phase !== "prepared" && next.phase !== "superseded")
       throw new Error("Task journal must begin before sending.");
     return;
   }
   if (
     previous.planDigest !== next.planDigest ||
-    (previous.taskId !== null && previous.taskId !== next.taskId)
+    (previous.successor !== undefined &&
+      previous.successor !== next.successor) ||
+    (previous.reconciliationRef !== undefined &&
+      previous.reconciliationRef !== next.reconciliationRef) ||
+    (previous.reconciliationRef === undefined &&
+      next.reconciliationRef !== undefined &&
+      (previous.phase !== "uncertain" || previous.taskId !== null)) ||
+    (previous.taskId !== null && previous.taskId !== next.taskId) ||
+    ((previous.effect !== undefined || previous.phase !== "prepared") &&
+      !isDeepStrictEqual(previous.effect, next.effect)) ||
+    (previous.verifiedTaskSnapshot !== undefined &&
+      previous.verifiedTaskSnapshot !== next.verifiedTaskSnapshot)
   )
     throw new Error("Task journal identity changed.");
   const allowed: Record<
     TaskOperationJournalRecord["phase"],
     readonly TaskOperationJournalRecord["phase"][]
   > = {
-    prepared: ["prepared", "uncertain", "verified", "rejected"],
+    prepared: ["prepared", "uncertain", "verified", "rejected", "superseded"],
     uncertain: ["uncertain", "verified", "rejected"],
     verified: ["verified", "applied"],
     applied: ["applied"],
     rejected: ["rejected"],
+    superseded: ["superseded"],
   };
   if (!allowed[previous.phase].includes(next.phase))
     throw new Error("Task journal cannot rewind execution.");
@@ -278,7 +483,7 @@ async function replaceSynced(
     } finally {
       await parent.close();
     }
-    if ((await readFile(path, "utf8")) !== contents)
+    if ((await readPrivateFile(path, 1024 * 1024)) !== contents)
       throw new Error("Task journal publication did not verify.");
   } finally {
     await unlink(temporary).catch((error: unknown) => {
@@ -287,21 +492,12 @@ async function replaceSynced(
   }
 }
 
-function hasCode(error: unknown, code: string): boolean {
-  return (
-    error instanceof Error && (error as NodeJS.ErrnoException).code === code
-  );
-}
-
 async function checkOccurrence(
   path: string,
   operationId: string,
 ): Promise<void> {
   try {
-    const info = await lstat(path);
-    if (!info.isFile() || info.isSymbolicLink())
-      throw new Error("Invalid source occurrence reservation.");
-    const reserved: unknown = JSON.parse(await readFile(path, "utf8"));
+    const reserved: unknown = JSON.parse(await readPrivateFile(path, 4096));
     if (
       typeof reserved !== "object" ||
       reserved === null ||
@@ -313,19 +509,11 @@ async function checkOccurrence(
     const previousId = Reflect.get(reserved, "operationId") as string;
     if (previousId !== operationId) {
       const previousPath = join(dirname(path), `${sha256(previousId)}.json`);
-      const previousInfo = await lstat(previousPath).catch(() => {
+      const previous = await readJournal(previousPath, previousId);
+      if (previous === undefined)
         throw new Error(
           "Prior source journal is unavailable; retain its reservation.",
         );
-      });
-      if (!previousInfo.isFile() || previousInfo.isSymbolicLink())
-        throw new Error("Invalid prior source operation evidence.");
-      const previousBytes = await readFile(previousPath, "utf8").catch(() => {
-        throw new Error(
-          "Prior source journal is unavailable; retain its reservation.",
-        );
-      });
-      const previous = parseJournal(JSON.parse(previousBytes));
       const occurrence = previous.plan.sourceOccurrenceId;
       const expectedName =
         occurrence === undefined
@@ -341,7 +529,12 @@ async function checkOccurrence(
         );
       if (
         previous.taskId !== null ||
-        (previous.phase !== "prepared" && previous.phase !== "rejected")
+        (previous.phase !== "prepared" &&
+          previous.phase !== "rejected" &&
+          !(
+            previous.phase === "superseded" &&
+            previous.successor === operationId
+          ))
       )
         throw new TaskOperationOccurrenceError(
           "A source occurrence already belongs to an operation that may have applied.",
@@ -394,10 +587,11 @@ export async function findTaskCreationSource(
       .filter((item) => /^[a-f0-9]{64}\.json$/u.test(item))
       .sort()) {
       const path = join(directory, name);
-      const metadata = await lstat(path);
-      if (!metadata.isFile() || metadata.isSymbolicLink())
-        throw new Error("Task journal must be an ordinary file.");
-      const record = parseJournal(JSON.parse(await readFile(path, "utf8")));
+      const record = parseJournal(
+        JSON.parse(await readPrivateFile(path, 1024 * 1024)),
+      );
+      if (name !== `${sha256(record.plan.operationId)}.json`)
+        throw new Error("Task creation history identity mismatch.");
       const { plan } = record;
       if (
         plan.operation.name !== "create" ||
@@ -472,17 +666,9 @@ async function readTaskOperationHistory(
     .filter((name) => /^[a-f0-9]{64}\.json$/u.test(name))
     .sort()) {
     const path = join(directory, name);
-    const metadata = await lstat(path);
-    if (
-      !metadata.isFile() ||
-      metadata.isSymbolicLink() ||
-      metadata.nlink !== 1 ||
-      metadata.uid !== process.getuid?.() ||
-      (metadata.mode & 0o777) !== 0o600 ||
-      metadata.size > 1024 * 1024
-    )
-      throw new Error("Unsafe task creation history file.");
-    const record = parseJournal(JSON.parse(await readFile(path, "utf8")));
+    const record = parseJournal(
+      JSON.parse(await readPrivateFile(path, 1024 * 1024)),
+    );
     if (name !== `${sha256(record.plan.operationId)}.json`)
       throw new Error("Task creation history identity mismatch.");
     if (

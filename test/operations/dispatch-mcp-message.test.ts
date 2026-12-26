@@ -18,7 +18,12 @@ const echo: OperationTool = {
   title: "Echo",
   description: "Return what it was given.",
   fields: [
-    { name: "said", description: "What to say back.", required: true },
+    {
+      name: "said",
+      description: "What to say back.",
+      required: true,
+      maxLength: 5,
+    },
     { name: "twice", description: "Say it again." },
   ],
   call: async (values) => ({
@@ -91,7 +96,12 @@ describe("the Operations server's MCP surface", () => {
       inputSchema: {
         type: "object",
         properties: {
-          said: { type: "string", description: "What to say back." },
+          said: {
+            type: "string",
+            description: "What to say back.",
+            minLength: 1,
+            maxLength: 5,
+          },
           twice: { type: "string", description: "Say it again." },
         },
         required: ["said"],
@@ -100,14 +110,19 @@ describe("the Operations server's MCP surface", () => {
     });
   });
 
-  it("returns a tool's report as text content", async () => {
+  it("returns compact JSON text without changing report values", async () => {
+    const values = { said: "hello", twice: 'Space:  "🎓"\nNext line' };
     const answer = await request("tools/call", {
       name: "echo",
-      arguments: { said: "hello" },
+      arguments: values,
     });
 
-    assert.equal((answer.result as { isError: boolean }).isError, false);
-    assert.deepEqual(reportOf(answer.result), { said: "hello", twice: null });
+    assert.equal(answer.error, undefined);
+    assert.deepEqual(answer.result, {
+      content: [{ type: "text", text: JSON.stringify(values) }],
+      isError: false,
+    });
+    assert.deepEqual(reportOf(answer.result), values);
   });
 
   it("marks an operation that did not apply as an error result", async () => {
@@ -173,7 +188,7 @@ describe("the Operations server's MCP surface", () => {
       jsonrpc: "2.0",
       id: 7,
       method: "tools/call",
-      params: { name: "echo", arguments: { said: "hello" } },
+      params: { name: "echo", arguments: { said: "🎓éllo" } },
     } as const;
     const { id, ...notification } = valid;
     assert.equal(await observe(notification), undefined);
@@ -192,9 +207,16 @@ describe("the Operations server's MCP surface", () => {
       assert.equal(calls, 0, "a refused request invoked the tool");
       assert.ok(result?.error);
     }
+    const oversized = await observe({
+      ...valid,
+      params: { name: "echo", arguments: { said: "🎓élloo" } },
+    });
+    assert.equal(calls, 0, "an oversized declared field invoked the tool");
+    assert.equal(oversized?.error?.code, -32602);
+    assert.match(oversized.error.message, /said.*5 characters/u);
     const result = await observe({ ...notification, id });
     assert.equal(calls, 1);
-    assert.deepEqual(reportOf(result?.result), { said: "hello", twice: null });
+    assert.deepEqual(reportOf(result?.result), { said: "🎓éllo", twice: null });
   });
 
   it("refuses an argument that is not a string", async () => {

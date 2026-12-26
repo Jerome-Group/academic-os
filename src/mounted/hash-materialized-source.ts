@@ -1,9 +1,9 @@
-import { constants } from "node:fs";
 import { createHash } from "node:crypto";
+import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
+import { OperationalError } from "../operational-error.js";
 import { ensureMaterialized } from "./ensure-materialized.js";
 import { resolveSafeFile } from "./read-safe-file.js";
-import { OperationalError } from "../operational-error.js";
 
 export async function hashMaterializedSource(
   root: string,
@@ -11,7 +11,10 @@ export async function hashMaterializedSource(
 ): Promise<{ byteLength: number; sha256: string }> {
   const path = await resolveSafeFile(root, file.split("/"), "Exercise source");
   await ensureMaterialized(path);
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  const handle = await open(
+    path,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
   try {
     const before = await handle.stat();
     if (!before.isFile() || before.size === 0)

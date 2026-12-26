@@ -3,3 +3,9 @@ export type ImportsOperation = "status" | "preflight" | "file";
 export function importsUsage(command: ImportsOperation): string {
   return `Usage: academic-os imports ${command} --config <path>${command === "file" ? " [--site <key>] [--preview] [--decisions <review.json>]" : ""} [--json]`;
 }
+
+export const finishUsage = [
+  "Usage: academic-os finish --config <private-config> --request <json-file> [--json]",
+  "       academic-os finish --schema [--action <inspect|plan|commit|resume|clock>]",
+  "       academic-os finish --help",
+];

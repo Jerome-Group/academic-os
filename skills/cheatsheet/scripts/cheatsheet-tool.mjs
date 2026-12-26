@@ -3076,6 +3076,65 @@ var moduleControlPaths = {
 // src/conformance/definition-shape.ts
 import { isAbsolute as isAbsolute3, win32 } from "node:path";
 
+// src/tasks/do-date.ts
+function isDoDate(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+// src/conformance/rule-enforcement.ts
+var contractRuleEnforcement = {
+  "MF-ADMIN-001": "deterministic",
+  "MF-AGENTS-001": "deterministic",
+  "MF-AGENTS-002": "deterministic",
+  "MF-AGENTS-003": "judgment",
+  "MF-AGENTS-004": "deterministic",
+  "MF-ASSESSMENTS-001": "deterministic",
+  "MF-AUDIT-001": "deterministic",
+  "MF-AUDIT-002": "deterministic",
+  "MF-AUDIT-003": "deterministic",
+  "MF-CHEATSHEET-001": "deterministic",
+  "MF-CHEATSHEET-002": "deterministic",
+  "MF-CHEATSHEET-003": "deterministic",
+  "MF-CHEATSHEET-004": "judgment",
+  "MF-CHEATSHEET-005": "deterministic",
+  "MF-CHEATSHEET-006": "judgment",
+  "MF-CURATION-001": "deterministic",
+  "MF-CURATION-002": "judgment",
+  "MF-CURATION-003": "judgment",
+  "MF-CURATION-004": "judgment",
+  "MF-CURATION-006": "judgment",
+  "MF-DEFINITION-001": "deterministic",
+  "MF-DEFINITION-002": "deterministic",
+  "MF-DOCS-001": "deterministic",
+  "MF-LATEX-001": "deterministic",
+  "MF-LEARNING-001": "deterministic",
+  "MF-LEARNING-002": "deterministic",
+  "MF-NAMING-001": "deterministic",
+  "MF-NAMING-002": "deterministic",
+  "MF-OPEN-001": "deterministic",
+  "MF-PROFILE-001": "deterministic",
+  "MF-PROFILE-002": "judgment",
+  "MF-PROFILE-003": "deterministic",
+  "MF-ROOT-001": "deterministic",
+  "MF-ROOT-002": "deterministic",
+  "MF-ROOT-003": "deterministic",
+  "MF-SEED-001": "judgment",
+  "MF-SEED-002": "deterministic",
+  "MF-SEED-003": "deterministic",
+  "MF-TASKS-001": "deterministic",
+  "MF-TEXTBOOK-001": "deterministic",
+  "MF-TEXTBOOK-002": "deterministic",
+  "MF-TEXTBOOK-003": "deterministic",
+  "MF-TEXTBOOK-004": "deterministic",
+  "MF-TRANSITION-001": "judgment",
+  "MF-TUTORIALS-001": "deterministic",
+  "MF-UNIVERSAL-001": "deterministic",
+  "MF-WORKSPACES-001": "deterministic"
+};
+function enforcementForRule(ruleId) {
+  return contractRuleEnforcement[ruleId];
+}
+
 // src/conformance/value-shape.ts
 function isRecord(value) {
   if (typeof value !== "object" || value === null) return false;
@@ -3097,9 +3156,12 @@ var contextualAssessments = [
 ];
 var contextualWorkspaces = ["projects", "labs"];
 function readDefinitionIdentity(value) {
+  return readIdentity(value, (term) => typeof term === "number");
+}
+function readIdentity(value, isSemester) {
   const module = value.module;
   const offering = value.offering;
-  if (!isRecord(module) || !isRecord(offering) || !nonEmptyString(module.code) || !nonEmptyString(module.title) || !nonEmptyString(offering.academic_year) || typeof offering.semester !== "number") {
+  if (!isRecord(module) || !isRecord(offering) || !nonEmptyString(module.code) || !nonEmptyString(module.title) || !nonEmptyString(offering.academic_year) || !isSemester(offering.semester)) {
     return void 0;
   }
   return {
@@ -3264,6 +3326,14 @@ function validateIdentityAndOffering(value, identity) {
       "module.code, module.title, offering.academic_year, and numeric offering.semester are required."
     ];
   }
+  const problems = identity.semester === "unknown" ? validateNonSemesterIdentity(identity, value.exceptions) : validateCourseIdentity(identity);
+  const offering = value.offering;
+  if (!isRecord(offering) || typeof offering.status !== "string" || !["active", "past", "future"].includes(offering.status)) {
+    problems.push("offering.status must be active, past, or future.");
+  }
+  return problems;
+}
+function validateCourseIdentity(identity) {
   const problems = [];
   if (!/^[A-Z]{2,4}\d{4}[A-Z]?$/.test(identity.code)) {
     problems.push(
@@ -3275,12 +3345,40 @@ function validateIdentityAndOffering(value, identity) {
       `offering.academic_year ${identity.academicYear} is not YYYY-YYYY.`
     );
   }
-  if (![1, 2].includes(identity.semester)) {
+  if (identity.semester !== 1 && identity.semester !== 2) {
     problems.push(`offering.semester ${identity.semester} is not 1 or 2.`);
   }
-  const offering = value.offering;
-  if (!isRecord(offering) || typeof offering.status !== "string" || !["active", "past", "future"].includes(offering.status)) {
-    problems.push("offering.status must be active, past, or future.");
+  return problems;
+}
+function validateNonSemesterIdentity(identity, exceptions) {
+  const problems = [];
+  if (!/^[A-Z]+$/u.test(identity.code)) {
+    problems.push(
+      "A non-semester module.code must contain uppercase letters only."
+    );
+  }
+  if (identity.academicYear !== "unknown") {
+    problems.push('A non-semester offering.academic_year must be "unknown".');
+  }
+  const rules = /* @__PURE__ */ new Set();
+  if (Array.isArray(exceptions)) {
+    for (const exception of exceptions) {
+      if (!isRecord(exception) || !nonEmptyString(exception.rule)) continue;
+      if (Object.hasOwn(contractRuleEnforcement, exception.rule)) {
+        rules.add(exception.rule);
+      } else {
+        problems.push(
+          `Exception cites unknown Module rule ${JSON.stringify(exception.rule)}.`
+        );
+      }
+    }
+  }
+  for (const rule of ["MF-ROOT-001", "MF-DEFINITION-001"]) {
+    if (!rules.has(rule)) {
+      problems.push(
+        `A non-semester workspace requires an evidenced ${rule} exception.`
+      );
+    }
   }
   return problems;
 }
@@ -3357,11 +3455,10 @@ function validateEvidence(value) {
   if (!isRecord(value)) return ["evidence must be a mapping."];
   const problems = [];
   for (const [name, item] of Object.entries(value)) {
-    if (!isRecord(item) || !nonEmptyString(item.source) || !nonEmptyString(item.checked_at) || !/^\d{4}-\d{2}-\d{2}$/.test(item.checked_at)) {
+    if (!isRecord(item) || !nonEmptyString(item.source) || !isDoDate(item.checked_at)) {
       problems.push(
         `evidence.${name} requires source and checked_at in YYYY-MM-DD form.`
       );
-      continue;
     }
   }
   return problems;
@@ -3444,60 +3541,6 @@ function renderColumns(columns2) {
 }
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-// src/conformance/rule-enforcement.ts
-var contractRuleEnforcement = {
-  "MF-ADMIN-001": "deterministic",
-  "MF-AGENTS-001": "deterministic",
-  "MF-AGENTS-002": "deterministic",
-  "MF-AGENTS-003": "judgment",
-  "MF-AGENTS-004": "deterministic",
-  "MF-ASSESSMENTS-001": "deterministic",
-  "MF-AUDIT-001": "deterministic",
-  "MF-AUDIT-002": "deterministic",
-  "MF-AUDIT-003": "deterministic",
-  "MF-CHEATSHEET-001": "deterministic",
-  "MF-CHEATSHEET-002": "deterministic",
-  "MF-CHEATSHEET-003": "deterministic",
-  "MF-CHEATSHEET-004": "judgment",
-  "MF-CHEATSHEET-005": "deterministic",
-  "MF-CHEATSHEET-006": "judgment",
-  "MF-CURATION-001": "deterministic",
-  "MF-CURATION-002": "judgment",
-  "MF-CURATION-003": "judgment",
-  "MF-CURATION-004": "judgment",
-  "MF-CURATION-006": "judgment",
-  "MF-DEFINITION-001": "deterministic",
-  "MF-DEFINITION-002": "deterministic",
-  "MF-DOCS-001": "deterministic",
-  "MF-LATEX-001": "deterministic",
-  "MF-LEARNING-001": "deterministic",
-  "MF-LEARNING-002": "deterministic",
-  "MF-NAMING-001": "deterministic",
-  "MF-NAMING-002": "deterministic",
-  "MF-OPEN-001": "deterministic",
-  "MF-PROFILE-001": "deterministic",
-  "MF-PROFILE-002": "judgment",
-  "MF-PROFILE-003": "deterministic",
-  "MF-ROOT-001": "deterministic",
-  "MF-ROOT-002": "deterministic",
-  "MF-ROOT-003": "deterministic",
-  "MF-SEED-001": "judgment",
-  "MF-SEED-002": "deterministic",
-  "MF-SEED-003": "deterministic",
-  "MF-TASKS-001": "deterministic",
-  "MF-TEXTBOOK-001": "deterministic",
-  "MF-TEXTBOOK-002": "deterministic",
-  "MF-TEXTBOOK-003": "deterministic",
-  "MF-TEXTBOOK-004": "deterministic",
-  "MF-TRANSITION-001": "judgment",
-  "MF-TUTORIALS-001": "deterministic",
-  "MF-UNIVERSAL-001": "deterministic",
-  "MF-WORKSPACES-001": "deterministic"
-};
-function enforcementForRule(ruleId) {
-  return contractRuleEnforcement[ruleId];
 }
 
 // src/conformance/control-finding.ts
@@ -3738,6 +3781,14 @@ function isCompatibleContractVersion(version, requestedVersion = supportedContra
   return version === requestedVersion;
 }
 function validateDefinition(source, expectedCode, expectedSemester, expectedContractVersion = supportedContractVersion) {
+  return validateDefinitionRecord(
+    source,
+    expectedContractVersion,
+    readDefinitionIdentity,
+    (identity) => validateSelectedIdentity(identity, expectedCode, expectedSemester)
+  );
+}
+function validateDefinitionRecord(source, expectedContractVersion, readIdentity2, validateSelection) {
   if (source === void 0) {
     return {
       findings: [
@@ -3779,7 +3830,7 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
   if (versionProblems.length > 0) {
     return { findings };
   }
-  const identity = readDefinitionIdentity(value);
+  const identity = readIdentity2(value);
   const shapeProblems = validateDefinitionShape(value, identity);
   findings.push(
     shapeProblems.length === 0 ? controlFinding(
@@ -3790,31 +3841,8 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
       "The Definition contains the required machine-readable fields."
     ) : failedControl("MF-DEFINITION-001", definitionPath, shapeProblems)
   );
-  if (identity !== void 0) {
-    const expectedTerm = semesterNumber(expectedSemester);
-    const contradictions = [
-      ...identity.code === expectedCode ? [] : [
-        `module.code is ${identity.code}; selected module is ${expectedCode}.`
-      ],
-      ...expectedTerm === void 0 || identity.semester === expectedTerm ? [] : [
-        `offering.semester is ${identity.semester}; selected semester ${expectedSemester} denotes semester ${expectedTerm}.`
-      ]
-    ];
-    findings.push(
-      contradictions.length === 0 ? controlFinding(
-        "MF-DEFINITION-001",
-        definitionPath,
-        "pass",
-        `Definition identifies ${identity.code}, ${identity.academicYear} semester ${identity.semester}.`,
-        "Definition identity and offering agree with the selected module."
-      ) : controlFinding(
-        "MF-DEFINITION-001",
-        definitionPath,
-        "requires-decision",
-        contradictions.join(" "),
-        "Selected-folder and Definition evidence contradict each other."
-      )
-    );
+  if (identity !== void 0 && validateSelection !== void 0) {
+    findings.push(validateSelection(identity));
   }
   const evidenceProblems = validateContextEvidence(value);
   findings.push(
@@ -3836,6 +3864,30 @@ function validateDefinition(source, expectedCode, expectedSemester, expectedCont
     findings,
     ...identity === void 0 ? {} : { definition: identity }
   };
+}
+function validateSelectedIdentity(identity, expectedCode, expectedSemester) {
+  const expectedTerm = semesterNumber(expectedSemester);
+  const contradictions = [
+    ...identity.code === expectedCode ? [] : [
+      `module.code is ${identity.code}; selected module is ${expectedCode}.`
+    ],
+    ...expectedTerm === void 0 || identity.semester === expectedTerm ? [] : [
+      `offering.semester is ${identity.semester}; selected semester ${expectedSemester} denotes semester ${expectedTerm}.`
+    ]
+  ];
+  return contradictions.length === 0 ? controlFinding(
+    "MF-DEFINITION-001",
+    definitionPath,
+    "pass",
+    `Definition identifies ${identity.code}, ${identity.academicYear} semester ${identity.semester}.`,
+    "Definition identity and offering agree with the selected module."
+  ) : controlFinding(
+    "MF-DEFINITION-001",
+    definitionPath,
+    "requires-decision",
+    contradictions.join(" "),
+    "Selected-folder and Definition evidence contradict each other."
+  );
 }
 function validateVersions(value, expectedContractVersion) {
   const problems = [];

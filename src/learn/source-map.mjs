@@ -1,32 +1,95 @@
-import { galleryWeekPaths } from "../contract/media-gallery.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { readSourceMap } from "../conformance/source-map.js";
-import { sha256, TextDecoder, withModule } from "./macos.mjs";
+import { selectSourceMapTarget } from "../conformance/source-map-target.js";
+import { validatePersonalDefinition } from "../conformance/validate-definition.js";
+import { galleryWeekPaths } from "../contract/media-gallery.js";
+import { sha256, TextDecoder, TextEncoder, withModule } from "./macos.mjs";
 
-function readModuleSourceMap(root) {
+function readLessonControls(read, decoder) {
+  const paths = {
+    router: moduleControlPaths.agents,
+    profile: moduleControlPaths.profile,
+    procedure: moduleControlPaths.teachingProcedure,
+    preferences: moduleControlPaths.teachingPreferences,
+    localPreferences: "70 Learning/preferences.local.md",
+  };
+  const controls = Object.entries(paths).map(([name, path]) => {
+    const bytes = read(path);
+    if (bytes === undefined && name !== "localPreferences")
+      throw new Error(`Missing lesson control: ${path}.`);
+    return { name, path, bytes, text: bytes && decoder.decode(bytes) };
+  });
+  const lesson = {};
+  for (const { name, path, bytes, text } of controls) {
+    const after = read(path);
+    if (bytes ? !after?.equals(bytes) : after !== undefined)
+      throw new Error(`Lesson control changed during observation: ${path}.`);
+    if (text === undefined) continue;
+    lesson[name] =
+      name === "procedure"
+        ? { path, ...directProcedure(text) }
+        : { path, text };
+  }
+  return lesson;
+}
+
+function directProcedure(text) {
+  const { length, sha256: expected } = ACADEMIC_OS_TEACHING_TAIL;
+  const prefix = text.slice(0, -length);
+  if (
+    !prefix.includes("\n## Direct teaching\n") ||
+    sha256(new TextEncoder().encode(text.slice(-length))) !== expected
+  )
+    return { scope: "full", text };
+  return { scope: "direct", text: prefix };
+}
+
+function readModuleSourceMap(root, personal, target, lesson) {
   return withModule(root, (read) => {
+    const definitionPath = moduleControlPaths.definition;
+    const definitionBytes = personal ? read(definitionPath) : undefined;
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    const definition = personal
+      ? validatePersonalDefinition(
+          definitionBytes && decoder.decode(definitionBytes),
+        )
+      : undefined;
+    const problem = definition?.findings.find(
+      ({ status }) => status !== "pass",
+    );
+    if (problem) throw new Error(problem.evidence);
+
     const path = moduleControlPaths.sourceMap;
     const bytes = read(path);
-    const source =
-      bytes === undefined
-        ? undefined
-        : new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-            bytes,
-          );
+    const source = bytes === undefined ? undefined : decoder.decode(bytes);
     const map = readSourceMap(source);
     if (map.kind !== "valid") throw new Error(map.finding.evidence);
+    const lessonControls = lesson
+      ? readLessonControls(read, decoder)
+      : undefined;
     const after = read(path);
     if (after === undefined || !after.equals(bytes))
       throw new Error("Source Map changed during observation.");
+    if (definitionBytes && !read(definitionPath)?.equals(definitionBytes))
+      throw new Error("Module Definition changed during observation.");
     return {
+      ...(definitionBytes && {
+        definition: {
+          path: definitionPath,
+          sha256: sha256(definitionBytes),
+          ...definition.definition,
+        },
+      }),
       schemaVersion: 1,
       outcome: "read",
       module: root.split("/").at(-1),
+      ...(lessonControls && { lesson: lessonControls }),
       sourceMap: {
         path,
         sha256: sha256(bytes),
         units: map.units,
         exerciseSets: map.exerciseSets,
+        ...(target !== undefined && selectSourceMapTarget(map, target)),
       },
     };
   });
@@ -67,9 +130,15 @@ export function run(args) {
       })),
     );
   }
-  if (args.length !== 1)
+  const personal = args.length === 2 && args[1] === "--personal";
+  const lesson = args[1] === "--lesson";
+  const target =
+    args.length === 3 && (lesson || args[1] === "--target") && args[2].trim()
+      ? args[2]
+      : undefined;
+  if (args.length !== 1 && !personal && target === undefined)
     throw new Error(
-      "Usage: /usr/bin/osascript -l JavaScript <reader> <resolved-module-root> [--week 1..13]",
+      "Usage: /usr/bin/osascript -l JavaScript <reader> <resolved-module-root> [--personal | --week 1..13 | --target <exact-name> | --lesson <exact-name>]",
     );
-  return JSON.stringify(readModuleSourceMap(args[0]));
+  return JSON.stringify(readModuleSourceMap(args[0], personal, target, lesson));
 }

@@ -24,13 +24,19 @@ node --test dist/test/mounted/research-project-authority.test.js \
   dist/test/conformance/plan-research-project-conformance.test.js \
   dist/test/cli/research-project-cli.test.js \
   dist/test/cli/imports-preflight-cli.test.js \
-  dist/test/cli/imports-file-cli.test.js
+  dist/test/cli/imports-file-cli.test.js \
+  dist/test/skills/research-project-boundary.test.js
 ```
 
 The fixtures exercise rejected canonical paths, an unchanged read, Definition
 disappearance, redirection and digest change, root entry kinds with a bound Definition,
 seed and audit without a project-root mirror, and verified original and
-explicitly equivalent Research receipts. They use synthetic mounts.
+explicitly equivalent Research receipts. They use synthetic mounts. The copied
+router fixtures check the standard candidate list, named local lookup, and the
+current standard and local project roots. They refuse distinct named matches,
+linked controls and competing Module authority. Only the selected standard
+project's Definition establishes its identity and scope on the current-root
+path.
 
 Run the repository's formal verifier for [coverage.json](coverage.json).
 To regenerate [chart.mmd](chart.mmd), run the Pstack statechart command in
@@ -63,5 +69,6 @@ The model covers one mounted read and root audit, or one routing decision. It ab
 parsing, Definition and inventory reads, identity diagnostics and hashing.
 It cannot observe a change restored before the reread. It excludes races
 between metadata and byte reads, stability of other files, receipt validation, and live importer
-or course collection behavior. Refresh the source bindings after covered
-changes.
+or course collection behavior. The copied router fixtures exercise the shell
+entry point and scoped paths. The model does not simulate agent route selection.
+Refresh the source bindings after covered changes.

@@ -1,28 +1,28 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
-import { syncBuiltinESMExports } from "node:module";
 import { renameSync, writeFileSync } from "node:fs";
 import {
   chmod,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   stat,
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
-import { applyTaskTargetOperation } from "../../src/tasks/apply-task-operation.js";
-import { refreshTaskTarget } from "../../src/tasks/refresh-task-registers.js";
 import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
+import { refreshTaskTarget } from "../../src/tasks/refresh-task-registers.js";
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
+import { directTaskFixture } from "../support/direct-task-fixture.js";
 
 const row = {
   task_id: "first",
@@ -357,18 +357,27 @@ test("an edit arriving after the last read is captured and blocks the next write
   const pull = await refreshTaskTarget(target, reader);
   assert.equal(pull.freshness, "stale");
   assert.match(pull.failure?.message ?? "", /active or interrupted/u);
-  const result = await applyTaskTargetOperation({
-    target,
-    reader,
-    writer: {
-      createTask: provider,
-      readTask: provider,
-      patchTask: provider,
-      deleteTask: provider,
+  const apply = directTaskFixture(
+    t,
+    {
+      reader,
+      writer: {
+        createTask: provider,
+        readTask: provider,
+        patchTask: provider,
+        deleteTask: provider,
+      },
     },
-    operation: { name: "create", title: "Hold" },
-  });
-  assert.equal(result.outcome, "parked");
+    target,
+  );
+  await assert.rejects(
+    apply({
+      target,
+      operation: { name: "create", title: "Hold", doDate: "2026-08-27" },
+      options: { sourceOccurrenceId: "fixture/hold-1" },
+    }),
+    /selected Task register could not be read/u,
+  );
   assert.equal(calls, 0);
   await assert.rejects(
     second.write({ ...register, listId: "replaced" }),

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Finish Academic Work"
+  short_description: "Close or resume an academic session"
+  default_prompt: "Use $finish to wrap up the current academic session."

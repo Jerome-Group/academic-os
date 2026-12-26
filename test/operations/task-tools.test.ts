@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-
+import { describe, it, type TestContext } from "node:test";
+import type { OperationTool } from "../../src/operations/index.js";
 import {
   createTaskTools,
   type TaskToolPort,
 } from "../../src/operations/index.js";
-import { applyTaskOperation } from "../../src/tasks/index.js";
-import type { OperationTool } from "../../src/operations/index.js";
 import type {
-  TaskOperationReport,
+  TaskExecutionReport,
   TaskRegisterReadReport,
 } from "../../src/tasks/index.js";
+import { directTaskFixture } from "../support/direct-task-fixture.js";
 import {
   createFakeTaskList,
   createInMemoryTaskRegisterStore,
@@ -24,7 +23,7 @@ interface Fixture {
   store: InMemoryTaskRegisterStore;
 }
 
-function setupFixture(): Fixture {
+function setupFixture(t: TestContext): Fixture {
   const list = createFakeTaskList({
     listId: "module-list",
     tasks: [
@@ -48,6 +47,10 @@ function setupFixture(): Fixture {
       },
     ],
   });
+  const target = {
+    identity: { kind: "module" as const, title: "MODULE", key: "Y2S1/MODULE" },
+    registerStore: store,
+  };
   const port: TaskToolPort = {
     target: ({ semester, module }) => {
       if (semester !== "Y2S1" || module !== "MODULE") {
@@ -57,7 +60,7 @@ function setupFixture(): Fixture {
       }
       return { semester, module, registerStore: store };
     },
-    writer: list.writer,
+    apply: directTaskFixture(t, list, target),
     reader: list.reader,
   };
   return {
@@ -80,8 +83,8 @@ function call(
 }
 
 describe("the served task tools", () => {
-  it("serves exactly the v1 surface", () => {
-    const tools = setupFixture().tools;
+  it("serves exactly the direct surface", (t) => {
+    const tools = setupFixture(t).tools;
     assert.deepEqual(
       [...tools.keys()],
       ["tasks_create", "tasks_change", "tasks_complete", "tasks_read_register"],
@@ -93,6 +96,9 @@ describe("the served task tools", () => {
         "module",
         "title",
         "do_date",
+        "timing_json",
+        "source_occurrence_id",
+        "reconcile_create_json",
         "notes",
         "assessment",
         "source",
@@ -101,18 +107,22 @@ describe("the served task tools", () => {
     );
   });
 
-  it("pushes a created task to the live list, then refreshes the register", async () => {
-    const fixture = setupFixture();
+  it("pushes a created task to the live list, then refreshes the register", async (t) => {
+    const fixture = setupFixture(t);
 
     const { report, failed } = await call(fixture, "tasks_create", {
       title: "Attempt tutorial 3",
+      source_occurrence_id: "tutorial-3/first-attempt",
       do_date: "2026-08-27",
       notes: "Deadline Friday",
       assessment: "Quiz 2",
     });
 
     assert.equal(failed, false);
-    const operation = report as TaskOperationReport;
+    const operation = report as TaskExecutionReport & {
+      command: string;
+      module: { semester: string; module: string };
+    };
     assert.equal(operation.command, "tasks create");
     assert.equal(operation.outcome, "applied");
     assert.deepEqual(operation.module, { semester: "Y2S1", module: "MODULE" });
@@ -138,70 +148,49 @@ describe("the served task tools", () => {
     });
   });
 
-  it("rejects programmatic research provenance before a module live-list write", async () => {
-    const fixture = setupFixture();
-
-    await assert.rejects(
-      applyTaskOperation({
-        target: {
-          semester: "Y2S1",
-          module: "MODULE",
-          registerStore: fixture.store,
-        },
-        operation: {
-          name: "create",
-          title: "Check a claim",
-          provenance: {
-            source: "source-1",
-            claim: "claim-1",
-            meeting: "20 Supervisor Meetings/2026-09-01 Scope.md",
-            deliverable: "paper",
-          },
-        },
-        writer: fixture.list.writer,
-        reader: fixture.list.reader,
-      }),
-      /claim, meeting, deliverable provenance is available only for research-project targets/u,
-    );
-    assert.equal(fixture.list.tasks().length, 1);
-    assert.equal(fixture.store.current()?.tasks.length, 1);
-  });
-
-  it("parks a push the live list refuses and leaves the register without a row", async () => {
-    const fixture = setupFixture();
+  it("reports a provider refusal and leaves the register without a row", async (t) => {
+    const fixture = setupFixture(t);
     fixture.list.refuseWrites();
 
     const { report, failed } = await call(fixture, "tasks_create", {
       title: "Attempt tutorial 3",
+      source_occurrence_id: "tutorial-3/first-attempt",
+      do_date: "2026-08-27",
     });
 
     assert.equal(failed, true);
-    const operation = report as TaskOperationReport;
-    assert.equal(operation.outcome, "parked");
+    const operation = report as TaskExecutionReport & {
+      command: string;
+      module: { semester: string; module: string };
+    };
+    assert.equal(operation.outcome, "failed");
     assert.equal(operation.taskId, null);
-    assert.equal(operation.failure?.code, "operational-failure");
+    assert.equal(operation.code, "provider-rejected");
     assert.equal(fixture.store.current()?.tasks.length, 1);
     assert.equal(fixture.list.tasks().length, 1);
   });
 
-  it("keeps a verified push applied when the refresh behind it could not pull", async () => {
-    const fixture = setupFixture();
+  it("reports an unavailable preflight before creating a Task", async (t) => {
+    const fixture = setupFixture(t);
     fixture.list.refuseReads();
 
     const { report, failed } = await call(fixture, "tasks_create", {
       title: "Attempt tutorial 3",
+      source_occurrence_id: "tutorial-3/first-attempt",
+      do_date: "2026-08-27",
     });
 
-    assert.equal(failed, false);
-    const operation = report as TaskOperationReport;
-    assert.equal(operation.outcome, "applied");
-    assert.equal(operation.taskId, "created-1");
-    assert.equal(operation.register?.freshness, "stale");
-    assert.equal(fixture.store.current()?.tasks.at(-1)?.taskId, "created-1");
+    assert.equal(failed, true);
+    const operation = report as TaskExecutionReport;
+    assert.equal(operation.outcome, "conflict");
+    assert.equal(operation.code, "preflight-unavailable");
+    assert.equal(operation.taskId, null);
+    assert.equal(fixture.store.current()?.tasks.length, 1);
+    assert.equal(fixture.list.tasks().length, 1);
   });
 
-  it("changes a task's do-date on the live list and mirrors it back", async () => {
-    const fixture = setupFixture();
+  it("changes a task's do-date on the live list and mirrors it back", async (t) => {
+    const fixture = setupFixture(t);
 
     const { report, failed } = await call(fixture, "tasks_change", {
       task_id: "mirrored",
@@ -209,13 +198,13 @@ describe("the served task tools", () => {
     });
 
     assert.equal(failed, false);
-    assert.equal((report as TaskOperationReport).outcome, "applied");
+    assert.equal((report as TaskExecutionReport).outcome, "applied");
     assert.equal(fixture.list.tasks()[0]?.due, "2026-08-28T00:00:00.000Z");
     assert.equal(fixture.store.current()?.tasks[0]?.doDate, "2026-08-28");
   });
 
-  it("refuses a do-date carrying a time rather than truncating it", async () => {
-    const fixture = setupFixture();
+  it("refuses a do-date carrying a time rather than truncating it", async (t) => {
+    const fixture = setupFixture(t);
 
     await assert.rejects(
       call(fixture, "tasks_change", {
@@ -227,15 +216,15 @@ describe("the served task tools", () => {
     assert.equal(fixture.store.current()?.tasks[0]?.doDate, "2026-08-21");
   });
 
-  it("refuses a change that names nothing to change", async () => {
+  it("refuses a change that names nothing to change", async (t) => {
     await assert.rejects(
-      call(setupFixture(), "tasks_change", { task_id: "mirrored" }),
-      /at least one of title, do_date, notes or provenance/u,
+      call(setupFixture(t), "tasks_change", { task_id: "mirrored" }),
+      /takes a title, do_date, notes, provenance or timing_json plan/u,
     );
   });
 
-  it("ticks a task on the live list and completes its register row", async () => {
-    const fixture = setupFixture();
+  it("ticks a task on the live list and completes its register row", async (t) => {
+    const fixture = setupFixture(t);
 
     const { failed } = await call(fixture, "tasks_complete", {
       task_id: "mirrored",
@@ -246,8 +235,8 @@ describe("the served task tools", () => {
     assert.equal(fixture.store.current()?.tasks[0]?.status, "completed");
   });
 
-  it("reads the register by pulling the live list first, keeping provenance", async () => {
-    const fixture = setupFixture();
+  it("reads the register by pulling the live list first, keeping provenance", async (t) => {
+    const fixture = setupFixture(t);
     await fixture.list.writer.createTask({
       listId: "module-list",
       task: { title: "Added on the phone", due: "2026-08-30T00:00:00.000Z" },
@@ -282,8 +271,8 @@ describe("the served task tools", () => {
     ]);
   });
 
-  it("reports a register it could not pull as stale rather than as read", async () => {
-    const fixture = setupFixture();
+  it("reports a register it could not pull as stale rather than as read", async (t) => {
+    const fixture = setupFixture(t);
     fixture.list.refuseReads();
 
     const { report, failed } = await call(fixture, "tasks_read_register", {});
@@ -295,23 +284,23 @@ describe("the served task tools", () => {
     assert.equal(read.tasks.length, 1);
   });
 
-  it("fails visibly when the module is not one the mini configures", async () => {
+  it("fails visibly when the module is not one the mini configures", async (t) => {
     await assert.rejects(
-      call(setupFixture(), "tasks_read_register", { module: "OTHER" }),
+      call(setupFixture(t), "tasks_read_register", { module: "OTHER" }),
       /not mapped to semester/u,
     );
   });
 });
 
-it("changes local provenance on the same task without patching unrelated Google fields", async () => {
-  const fixture = setupFixture();
+it("changes local provenance on the same task without patching unrelated Google fields", async (t) => {
+  const fixture = setupFixture(t);
   const before = fixture.list.tasks();
   const result = await call(fixture, "tasks_change", {
     task_id: "mirrored",
     source: "30 Assessments/40 Finals/Review_Questions.pdf",
   });
   assert.equal(result.failed, false);
-  assert.equal((result.report as TaskOperationReport).taskId, "mirrored");
+  assert.equal((result.report as TaskExecutionReport).taskId, "mirrored");
   assert.deepEqual(fixture.list.tasks(), before);
   const refreshed = await call(fixture, "tasks_read_register", {});
   const row = (refreshed.report as TaskRegisterReadReport).tasks.find(

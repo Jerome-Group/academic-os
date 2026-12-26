@@ -1,0 +1,127 @@
+---
+name: academic-finish
+description: Verify that Academic OS Finish preserves exact intent and partial results, reconciles Task sends without duplicates, and waits for verified native timing.
+---
+
+# Verify Finish custody and closeout
+
+Build and follow the [Services journey](../verify/features/services.md#finish).
+Run the repository model command from the clean source under review. Use Java 21,
+the pinned TLC jar, and owned external scratch.
+
+```sh
+bin/academic-os repo-models --subsystem academic-finish --output "$aos_proof/finish-model"
+```
+
+Require the normal model to pass and inspect each mutant trace in the model
+logs. The protected proof requires TLC exit 12 and the exact invariant name.
+
+| Control | Missing guard | Required violation |
+| --- | --- | --- |
+| `replace-intent.cfg` | A replay can replace the selected activity intent | `BoundIntentPreserved` |
+| `replace-snapshot.cfg` | A changed Task preimage replaces the prepared one | `BoundSnapshotPreserved` |
+| `resend.cfg` | An unacknowledged create sends twice | `AtMostOneProviderSend` |
+| `wrong-readback.cfg` | Contradictory Task readback counts as settlement | `SettledTaskHasExactReadback` |
+| `overwrite-manual.cfg` | A manual placement is prepared without exact approval | `ManualPlacementProtected` |
+| `date-only.cfg` | A verified date and Task receipt count as finished timing | `AppliedRequiresNativeClock` |
+
+The [chart](chart.mmd) groups the [model](Finish.tla) by observable stage. It
+omits same-stage refusals, re-reads, and repair of record, authority and Task
+observations. Check those steps in the traces. Recreate the chart with the
+installed Pstack `statechart` command.
+
+```sh
+TLA2TOOLS="$PWD/.agents/skills/seed-ownership/vendor/tla2tools.jar" \
+  "$pstack/statechart/scripts/statechart" .agents/skills/academic-finish/Finish.tla \
+  --config .agents/skills/academic-finish/normal.cfg \
+  --view .agents/skills/academic-finish/view.mjs --out "$aos_proof/finish-chart"
+```
+
+## Bindings and limits
+
+The copied Finish replay verifies reference discovery and runs the effort helper.
+The local route binds its checkpoints to the live workspace journal. The model
+and configured runtime proof do not attest live local journal or editor behavior.
+
+- `request-schema.ts` derives scoped discovery and safe invalid field paths
+  from the checked Finish shape. The CLI and Operations fixture exercises
+  discovery without configuration and rejects private values and field names.
+- `run-finish.ts` and `journal.ts` bind the selected intent, read back the
+  required publication before Task work, retain the exact Task plan, and
+  checkpoint independently verified effects. `records.ts` and
+  `record-state.ts` handle the publication/readback gap. The model allows
+  interruption between those actions and the Task send and verification actions.
+  The mapped runtime tests cover exact paper and tutorial artifact custody,
+  legacy identifiers, split-work continuation, and an interrupted attempt
+  publication recovered from fresh discovery of its unchanged original.
+  The configured runtime explicitly supersedes invalid source evidence before
+  record allocation, then exercises the same recovery after a prior settlement.
+  It refuses to replace an allocated record and checks preservation of old bytes
+  and one Task send. The model's changed-intent control is an unauthorized
+  replacement. Explicit correction and byte-version replay are runtime checks.
+  The read-only open Task association checks the exact mounted register row
+  before record allocation. On correction it must agree with any inherited
+  Task identity and completion evidence. The association adds no Task effect.
+  Runtime replay checks same-title collisions, mounted split effort and basis,
+  and byte preservation across a later register edit. The model abstracts
+  record contents and live Task status.
+- `finish-tasks.ts`, `task-execution.ts` and the guarded operation journal
+  supply exact Task identity, provider and register readback, and conservative
+  replay. The model uses one immutable snapshot and one changed snapshot.
+  Interruption after the durable uncertain checkpoint can leave zero sends.
+  An unacknowledged create stays pending until exact owner-confirmed identity
+  is validated against the preimage, provider and lifecycle. Explicitly
+  superseded unsent plans retain immutable original journal evidence. A
+  completion retains the original
+  Task identity and reconciles by readback without repeating the send.
+  `task-timing-handoff.ts` retains the original timing and Definition reference
+  before a direct provider send or a durable readback-only checkpoint. A bounded
+  Finish inspection lists scoped recovery handles backed by recoverable Task
+  operation records. Configured replay recovers a split after one provider
+  write, and recovers a lost create with exact Owner evidence. Readback-only
+  replays preserve the completion timestamp and split actual, or the date-only
+  schedule request, after an exact GET conflict or failed verified checkpoint.
+  The exact-plan control provides the date in timing input, with only unchanged
+  metadata in the provider plan. It refuses changed Definition bytes and a
+  drifted provider date before recovering the original timing. These replays
+  require zero provider writes. The prepared-edit control interrupts a
+  change requiring a provider write and verifies that discovery omits it and
+  explicit resume cannot send it. Split continuation completion keeps timing
+  under its parent receipt. The model abstracts discovery and timing handoff.
+  Configured inspect also tests exact Task projection beyond the first page,
+  full-register freshness, and pending receipts for other activities.
+  The configured Final Review replay checks exact issued questions, colliding
+  Task titles, explicit review mode, and wrong-paper provenance. Publication
+  includes a Task link only when the local Module register matches the
+  selected review. Replay retains the originally pinned record bytes and actual
+  effort both with and without the Task link. Restart
+  checks refuse changed paper inventory or conflicting Task provenance before
+  sending and resume once the original evidence is restored. The storage checks
+  refuse unsupported ledger versions on inspect and resume, preserving bytes
+  and provider state. Hot rollback and interrupted initialization have separate
+  fixture checks.
+- `task-clock.ts`, `clock-interval.ts` and `clock-storage.ts` require a
+  current native binding, fresh readback, and all required slots. The model
+  allows a manual replacement only after current exact approval. Its split case
+  witnesses two slots in parent-first order under one Finish receipt. An
+  observable timing conflict parks the current result and preserves past
+  receipts. Runtime regressions cover retained continuation identities through
+  a correction, the full split's provider readback, rebinding after unrelated
+  metadata drift, and native release of an uncertain superseded hold. Client attestations are synthetic in the fixture.
+- Bounds cover one selected activity in five representative cases, zero to two
+  clock slots, one relevant fault at a time and arbitrary retry length. The model
+  abstracts authority and byte, provider and mirror checks as observations. The
+  runtime cases exercise correction, competing clock claims and continuation
+  admission. They check read-only forecasts against scheduled plans, including
+  global prepared holds, future-sample exclusion and target privacy. The move
+  control removes the owner's exact witnessed slot while keeping an unrelated
+  coincident hold and rejecting a stale preimage. The helper controls preserve
+  bounded effort on turn replay, park 129 native slots without truncating effort,
+  and exercise ordered split placement across a repeated hour. The model leaves
+  forecast allocation, concurrent recipients, alternate slot ordering, provider
+  races after readback, filesystem durability, elapsed-time estimation,
+  and physical editor behavior outside its scope. The continued validity of
+  witnessed native times requires actual computer-use readback.
+
+After covered changes, compare the product transitions and the model. Run the
+normal proof, named controls and mapped replay before refreshing [coverage](coverage.json).

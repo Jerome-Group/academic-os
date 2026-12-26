@@ -50,7 +50,7 @@ An approved initial intake may join that same plan through a private manifest:
 The root and each row use exactly the shown keys. Manifest `schemaVersion` selects intake policy
 `1` or `2`; unsupported versions refuse the plan. Version 1 retains its original destinations and
 plan identity, with no policy field in the plan. Version 2 adds the initial meeting schedule and records `intakePolicyVersion: 2`
-in the private plan and journal. Both policies produce folders under contract version 4.
+in the private plan and journal. Both policies produce the current layout with version-4 Project Definitions.
 
 Manifest JSON uses unique keys, Unicode scalar strings and safe integer literals without negative
 zero. It is at most 8 MiB with at most 128 nesting levels. These limits govern the manifest,
@@ -159,7 +159,7 @@ as MF-ROOT-003 does for Modules. Only a file qualifies: `.scratch/` remains requ
 A version-4 Definition may include `"imports": {"ntulearn": {"course_id": "_123_1"}}`.
 Use the exact site ID from the private inventory. Keep the collection outside
 the project and Drive. Check the project key, folder, status, programme profile,
-site binding and [source receipts](import-status-contract.md#research).
+site binding and [source receipts](import-status-contract.md#review-a-source).
 Preserve personal files and supervisor records. A new source needs review
 before it enters the Source Register. Only the project owns that decision.
 
@@ -327,10 +327,11 @@ calendar. A Task milestone must already occur in a Deliverable-register row and 
 selected deliverable when both pointers are present. The register records the pointer; the Live
 calendar remains the authority for the event's existence and current state.
 
-At meeting or session closeout, change Tasks only for work explicitly reported complete and next
-actions explicitly accepted. Push through the target-specific task operation, verify the provider
-result, then refresh the register. Never infer completion, acceptance or a new do-date. Resolve an
-exact deadline through Calendar preview and verified promotion.
+Use [`/finish`](../skills/finish/) with the
+[Research Procedure](../seed-templates/research-project/docs/20%20Research%20Procedure.template.md)
+to close the selected session. Reconcile a Task only with an exact binding and evidence of completed
+scope or an explicitly accepted next action. Verify the provider and register readback. Meeting
+settlement still requires Owner confirmation. Calendar preview and verified promotion govern exact deadlines.
 
 **RP-RESEARCH-001 (deterministic).** `40 Research Map.json` starts as `{"threads": []}`. Each row has
 an immutable `key`, unique positive `order`, `title`, existing Questions-ledger key, coarse status

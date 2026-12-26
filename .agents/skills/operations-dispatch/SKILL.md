@@ -30,8 +30,9 @@ Run pstack `/statechart` for [OperationsDispatch.tla](OperationsDispatch.tla), `
 
 `createMcpDispatcher` checks the JSON-RPC envelope and defined request ID. `callTool` resolves the
 registered tool and passes declared fields through `readToolArguments` before invocation.
-The model abstracts one request and one declared-field handler. Tool-specific schemas, output
-validation, target configuration, provider effects and authenticated live deployment have their
+All registered tools use this admission path, including the Finish request envelope.
+The model abstracts one request and one declared-field handler. Nested document checks,
+target configuration, provider effects and authenticated live deployment have their
 own evidence. This route does not establish runtime authorization beyond the observed handler.
 
 Refresh [coverage.json](coverage.json), model and chart after covered changes.

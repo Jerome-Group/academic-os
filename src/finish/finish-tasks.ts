@@ -1,0 +1,613 @@
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { sha256 } from "../checksum.js";
+import { resolveTasksConfig } from "../config/index.js";
+import {
+  acceptsFinalReviewTask,
+  classifyFinalTask,
+  parseFinalStudyRequest,
+  readFinalPapers,
+} from "../learning-materials/final-papers.js";
+import { applyConfiguredTaskPlan } from "../tasks/configured-task-executor.js";
+import {
+  configuredResearchProjectTaskTarget,
+  configuredTaskTarget,
+} from "../tasks/configured-task-targets.js";
+import { liveDoDate } from "../tasks/do-date.js";
+import { createFileTaskLifecycleStore } from "../tasks/file-task-lifecycle-store.js";
+import {
+  createGoogleTaskListReader,
+  createGoogleTaskRefreshReader,
+  type TasksRequester,
+} from "../tasks/google-tasks-client.js";
+import {
+  moduleTaskRegisterTarget,
+  observeLiveTaskList,
+} from "../tasks/refresh-task-registers.js";
+import { taskExecutionSnapshot } from "../tasks/task-execution-plan.js";
+import type {
+  TaskCreateReconciliation,
+  TaskExecutionPlan,
+} from "../tasks/task-execution-types.js";
+import {
+  sameTaskProviderIdentity,
+  type TaskProviderIdentity,
+} from "../tasks/task-lifecycle.js";
+import { supersedeUnsentFinishPlan } from "../tasks/task-operation-journal-file.js";
+import type {
+  LiveTask,
+  TaskRegister,
+  TaskRegisterEntry,
+} from "../tasks/types.js";
+import { FinishProblem } from "./finish-problem.js";
+import type { FinishTarget } from "./finish-target.js";
+import type { Receipt } from "./journal.js";
+import type { FinishIntent, Target } from "./request.js";
+import { isClockContinuationOccurrence } from "./task-clock.js";
+
+export type FinishTaskRequesters = {
+  read: TasksRequester;
+  write: TasksRequester;
+};
+type TaskReadback = {
+  listId: string;
+  taskId: string;
+  title: string;
+  status: "open" | "completed";
+  doDate?: string;
+  completedAt?: string;
+};
+const taskPageSize = 50;
+
+function unavailable() {
+  return new FinishProblem(
+    "pending",
+    "tasks-unavailable",
+    "Restore read access to the configured Google Task list, then resume the same activity.",
+  );
+}
+
+function listConflict() {
+  return new FinishProblem(
+    "conflict",
+    "task-list-mismatch",
+    "Reconcile the exact configured list title and ID with the target's Task register.",
+  );
+}
+
+function observedStatus(task: LiveTask): "completed" | "open" {
+  return task.status === "completed" ? "completed" : "open";
+}
+
+function mirrorMatches(row: TaskRegisterEntry, live: LiveTask) {
+  return (
+    row.title === (live.title ?? "") &&
+    row.doDate === liveDoDate(live.due) &&
+    (row.notes ?? "") === (live.notes ?? "")
+  );
+}
+
+export function configuredFinishTasks(
+  target: Target,
+  selected: FinishTarget,
+  configPath: string,
+  requesters?: FinishTaskRequesters,
+) {
+  const { config, stateRoot } = selected;
+  const taskTarget =
+    "module" in target
+      ? moduleTaskRegisterTarget(configuredTaskTarget(config, target))
+      : configuredResearchProjectTaskTarget(config, target.researchProject);
+
+  async function readRegister() {
+    try {
+      return await taskTarget.registerStore.read();
+    } catch {
+      throw new FinishProblem(
+        "pending",
+        "task-register-unavailable",
+        "Read or repair the configured Task register, then resume the same activity.",
+      );
+    }
+  }
+
+  async function identifyList(listId: string) {
+    if (!config.tasks)
+      throw new FinishProblem(
+        "pending",
+        "tasks-unconfigured",
+        "Configure Google Tasks for this Academic OS instance, then resume the same activity.",
+      );
+    let credential: string;
+    try {
+      credential = resolveTasksConfig(config).credentials.scheduledRead;
+    } catch {
+      throw unavailable();
+    }
+    try {
+      const lists = await createGoogleTaskListReader(
+        credential,
+        requesters?.read,
+      ).listTaskLists();
+      const byTitle = lists.filter(
+        ({ title }) => title === taskTarget.identity.title,
+      );
+      const byId = lists.filter(({ id }) => id === listId);
+      if (
+        byTitle.length !== 1 ||
+        byId.length !== 1 ||
+        byTitle[0]?.id !== listId
+      )
+        throw listConflict();
+      return credential;
+    } catch (error) {
+      if (error instanceof FinishProblem) throw error;
+      throw unavailable();
+    }
+  }
+
+  async function observe(listId: string) {
+    const credential = await identifyList(listId);
+    try {
+      const reader = createGoogleTaskRefreshReader(
+        credential,
+        requesters?.read,
+      );
+      const live = await observeLiveTaskList(reader, listId);
+      return { live, snapshot: taskExecutionSnapshot(live) };
+    } catch {
+      throw unavailable();
+    }
+  }
+
+  async function boundList(listId: string) {
+    const register = await readRegister();
+    if (!register?.listId)
+      throw new FinishProblem(
+        "pending",
+        "task-list-unprovisioned",
+        "Provision the selected target's Task list and verify its ID before resuming.",
+      );
+    if (register.listId !== listId) throw listConflict();
+    return register;
+  }
+
+  async function requireCanonical(
+    link: TaskProviderIdentity,
+    status: "open" | "completed",
+  ) {
+    try {
+      const state = await createFileTaskLifecycleStore({
+        stateRoot,
+        excludedRoots: [
+          config.driveMount,
+          fileURLToPath(new URL("../../../", import.meta.url)),
+        ],
+      }).read();
+      const entry = state.entries.find(
+        (entry) =>
+          entry.target.kind === taskTarget.identity.kind &&
+          entry.target.key === taskTarget.identity.key &&
+          entry.providers.some(
+            ({ canonical, aliases }) =>
+              sameTaskProviderIdentity(canonical, link) ||
+              aliases.some(({ identity }) =>
+                sameTaskProviderIdentity(identity, link),
+              ),
+          ),
+      );
+      if (
+        entry &&
+        (!sameTaskProviderIdentity(
+          entry.providers.at(-1)?.canonical ?? link,
+          link,
+        ) ||
+          entry.disposition === "owner-dismissed" ||
+          (entry.disposition === "completed" && status !== "completed"))
+      )
+        throw new FinishProblem(
+          "conflict",
+          "task-lifecycle-conflict",
+          "Inspect the current occurrence and its canonical provider Task.",
+        );
+      return entry;
+    } catch (error) {
+      if (error instanceof FinishProblem) throw error;
+      throw new FinishProblem(
+        "pending",
+        "task-lifecycle-unavailable",
+        "Restore readable Task lifecycle evidence before resuming.",
+      );
+    }
+  }
+
+  async function requireExact(
+    link: TaskProviderIdentity,
+    register: TaskRegister,
+    live: LiveTask[],
+    allowObservedCompletion = false,
+  ) {
+    const matches = register.tasks.filter(
+      ({ taskId }) => taskId === link.taskId,
+    );
+    const row = matches[0];
+    const observed = live.find(({ id }) => id === link.taskId);
+    if (
+      matches.length !== 1 ||
+      !row ||
+      row.status === "cancelled" ||
+      !observed ||
+      observed.deleted ||
+      (observed.hidden && observed.status !== "completed") ||
+      observed.assignmentInfo ||
+      observed.parent ||
+      live.some(({ parent, deleted }) => parent === link.taskId && !deleted)
+    )
+      throw new FinishProblem(
+        "conflict",
+        "task-identity-conflict",
+        "Inspect the selected Task's exact identity, visibility and ownership.",
+      );
+    const status = observedStatus(observed);
+    if (
+      !mirrorMatches(row, observed) ||
+      (row.status !== status &&
+        !(
+          allowObservedCompletion &&
+          status === "completed" &&
+          row.status === "open"
+        ))
+    )
+      throw new FinishProblem(
+        "conflict",
+        "stale-task-register",
+        "Read the Tasks register through the provider and reconcile the selected Task before resuming.",
+      );
+    const occurrence = await requireCanonical(link, status);
+    if (!isDeepStrictEqual(register, await boundList(link.listId)))
+      throw new FinishProblem(
+        "conflict",
+        "stale-task-register",
+        "Reinspect the register after the concurrent change.",
+      );
+    const readback: TaskReadback = {
+      ...link,
+      title: row.title,
+      status,
+      ...(row.doDate && { doDate: row.doDate }),
+      ...(status === "completed" &&
+        observed.completed && { completedAt: observed.completed }),
+    };
+    return { readback, row, observed, occurrence };
+  }
+
+  type ExactTask = Awaited<ReturnType<typeof requireExact>>;
+
+  async function verifyEffect(
+    receipt: Receipt,
+    { readback, row, occurrence }: ExactTask,
+    allowNativeDate: boolean,
+  ) {
+    if (isClockContinuationOccurrence(occurrence?.occurrenceId))
+      throw new FinishProblem(
+        "conflict",
+        "native-clock-continuation-timing-owned-by-parent",
+        "Use the original Finish activity for this continuation's effort and native time.",
+      );
+    const operation = receipt.taskPlan?.operation;
+    if (
+      (operation?.name === "complete" && readback.status !== "completed") ||
+      (operation &&
+        !allowNativeDate &&
+        "doDate" in operation &&
+        readback.doDate !== operation.doDate) ||
+      (operation?.name === "create" && readback.title !== operation.title) ||
+      (receipt.taskResult?.completedAt &&
+        readback.completedAt !== receipt.taskResult.completedAt)
+    )
+      throw new FinishProblem(
+        "conflict",
+        "task-effect-drift",
+        "Read the current Task and reconcile it with the recorded effect. Resume never resends a settled effect.",
+      );
+    await requireFinalReviewBinding(
+      selected.root,
+      receipt.intent,
+      row,
+      operation?.name === "complete",
+    );
+    return readback;
+  }
+
+  async function verifyTask(
+    receipt: Receipt,
+    link: TaskProviderIdentity,
+    allowNativeDate = false,
+  ) {
+    const register = await boundList(link.listId);
+    const { live } = await observe(link.listId);
+    return verifyEffect(
+      receipt,
+      await requireExact(link, register, live),
+      allowNativeDate,
+    );
+  }
+
+  return {
+    async inspect(prioritized: Set<string>, offset = 0, taskId?: string) {
+      const register = await readRegister();
+      const listId = register?.listId;
+      const rows =
+        register?.tasks.filter((row) => row.taskId !== undefined) ?? [];
+      const rowIds = new Set(rows.map(({ taskId }) => taskId));
+      let liveById = new Map<string, LiveTask>();
+      let freshness: "unprovisioned" | "register-only" | "fresh" | "stale" =
+        listId === undefined ? "unprovisioned" : "register-only";
+      let issue: string | undefined;
+      if (listId !== undefined && config.tasks) {
+        try {
+          const { live } = await observe(listId);
+          liveById = new Map(live.map((task) => [task.id, task]));
+          freshness =
+            rows.every((row) => {
+              const task = liveById.get(row.taskId ?? "");
+              return row.status === "cancelled"
+                ? !task || task.deleted === true
+                : task !== undefined &&
+                    !task.deleted &&
+                    mirrorMatches(row, task) &&
+                    observedStatus(task) === row.status;
+            }) &&
+            live.every(
+              (task) => task.deleted === true || rowIds.has(task.id),
+            ) &&
+            isDeepStrictEqual(register, await boundList(listId))
+              ? "fresh"
+              : "stale";
+          if (freshness === "stale") issue = "stale-task-register";
+        } catch (error) {
+          if (error instanceof FinishProblem) issue = error.code;
+          else throw error;
+        }
+      }
+      const selectedRows =
+        taskId === undefined
+          ? [...rows].sort(
+              (a, b) =>
+                Number(prioritized.has(b.taskId ?? "")) -
+                Number(prioritized.has(a.taskId ?? "")),
+            )
+          : rows.filter((row) => row.taskId === taskId);
+      return {
+        title: taskTarget.identity.title,
+        listId: listId ?? null,
+        freshness,
+        ...(issue && { issue }),
+        count: rows.length,
+        offset,
+        limit: taskPageSize,
+        entries: selectedRows
+          .slice(offset, offset + taskPageSize)
+          .map(({ taskId, title, status, doDate }) => {
+            const live = liveById.get(taskId ?? "");
+            return {
+              taskId,
+              title,
+              status,
+              ...(doDate && { doDate }),
+              ...(live?.assignmentInfo && { assigned: true }),
+              ...(live?.hidden && { hidden: true }),
+            };
+          }),
+      };
+    },
+
+    async prepare(receipt: Receipt): Promise<TaskExecutionPlan> {
+      const effect = receipt.intent.task;
+      if (effect?.name !== "create" && effect?.name !== "complete")
+        throw new Error("Expected a Task creation or completion.");
+      if (!selected.active)
+        throw new FinishProblem(
+          "conflict",
+          "inactive-task-target",
+          "Retain historical coursework or track an exact existing Task for this inactive target.",
+        );
+      const { listId, ...operation } = effect;
+      const register = await boundList(listId);
+      const { live, snapshot } = await observe(listId);
+      if ("taskId" in operation) {
+        const { row } = await requireExact(
+          { listId, taskId: operation.taskId },
+          register,
+          live,
+          true,
+        );
+        await requireFinalReviewBinding(
+          selected.root,
+          receipt.intent,
+          row,
+          true,
+        );
+      }
+      const plan = {
+        schemaVersion: 1 as const,
+        operationId: operationId(receipt),
+        target: taskTarget.identity,
+        listId,
+        expectedSnapshot: snapshot,
+        policyVersion: "academic-finish-v1",
+      };
+      if (operation.name === "create") {
+        const { sourceOccurrenceId, notes, provenance, ...create } = operation;
+        return {
+          ...plan,
+          sourceOccurrenceId,
+          operation: {
+            ...create,
+            ...(notes === undefined ? {} : { notes }),
+            ...(provenance === undefined ? {} : { provenance }),
+          },
+        };
+      }
+      return {
+        ...plan,
+        operation: { name: "complete", taskId: operation.taskId },
+      };
+    },
+
+    verify: verifyTask,
+
+    async nativeObservations(
+      receipt: Receipt,
+      coordinates: { taskId: string; occurrenceId?: string }[],
+    ) {
+      const listId = receipt.taskLink?.listId;
+      if (!listId) throw listConflict();
+      const register = await boundList(listId);
+      const { live } = await observe(listId);
+      return Promise.all(
+        coordinates.map(async ({ taskId, occurrenceId }) => {
+          const link = { listId, taskId };
+          const exact = await requireExact(link, register, live);
+          const { readback, observed, occurrence } = exact;
+          if (occurrenceId === undefined) {
+            await verifyEffect(receipt, exact, true);
+          } else if (occurrence?.occurrenceId !== occurrenceId) {
+            throw new FinishProblem(
+              "conflict",
+              "native-clock-continuation-mismatch",
+              "Use the same-list Task from the exact Finish continuation occurrence.",
+            );
+          }
+
+          const providerIdentity = sha256(
+            JSON.stringify({
+              listId,
+              taskId,
+              title: readback.title,
+              status: readback.status,
+              completedAt: readback.completedAt,
+              notes: observed.notes,
+              deadline: observed.deadline,
+            }),
+          );
+          return {
+            task: readback,
+            providerIdentity,
+            providerVersion: sha256(
+              JSON.stringify({
+                providerIdentity,
+                doDate: readback.doDate,
+                etag: observed.etag,
+                updated: observed.updated,
+              }),
+            ),
+          };
+        }),
+      );
+    },
+
+    retireUnsent(plan: TaskExecutionPlan, successor: string) {
+      if (
+        !selected.active ||
+        !isDeepStrictEqual(plan.target, taskTarget.identity)
+      )
+        return Promise.resolve(false);
+      return supersedeUnsentFinishPlan(stateRoot, plan, successor);
+    },
+
+    apply(
+      plan: TaskExecutionPlan,
+      intent: FinishIntent,
+      beforeSend: () => Promise<string | undefined>,
+      reconcileCreate?: TaskCreateReconciliation,
+    ) {
+      if (!selected.active)
+        throw new FinishProblem(
+          "conflict",
+          "inactive-task-target",
+          "Resume Task changes only for an active configured target.",
+        );
+      if (!isDeepStrictEqual(plan.target, taskTarget.identity))
+        throw listConflict();
+      return applyConfiguredTaskPlan({
+        configPath,
+        plan,
+        executionMode: "evidenced",
+        ...(reconcileCreate && { reconcileCreate }),
+        ...(requesters && { requesters }),
+        verifyAuthority: async () => {
+          await identifyList(plan.listId);
+          const blocked = await beforeSend();
+          const { operation } = plan;
+          if (
+            blocked ||
+            intent.kind !== "final-review" ||
+            operation.name !== "complete"
+          )
+            return blocked;
+          try {
+            const register = await boundList(plan.listId);
+            const row = register.tasks.find(
+              ({ taskId }) => taskId === operation.taskId,
+            );
+            if (!row || row.status === "cancelled")
+              return "task-identity-conflict";
+            await requireFinalReviewBinding(selected.root, intent, row, true);
+          } catch (error) {
+            if (error instanceof FinishProblem) return error.code;
+            throw error;
+          }
+          return undefined;
+        },
+      });
+    },
+  };
+}
+
+export function operationId(receipt: Receipt) {
+  return `finish:${receipt.digest}`;
+}
+
+async function requireFinalReviewBinding(
+  root: string,
+  intent: FinishIntent,
+  row: TaskRegisterEntry,
+  completes: boolean,
+) {
+  if (!("module" in intent.target) || !completes) return;
+  if (
+    intent.kind !== "final-review" &&
+    parseFinalStudyRequest(row.title).mode !== "review"
+  )
+    return;
+  const mismatch = () =>
+    new FinishProblem(
+      "conflict",
+      "final-review-task-mismatch",
+      "Select the exact Final Review Task for the issued questions in this completed record.",
+    );
+  if (intent.kind !== "final-review" || !intent.record) throw mismatch();
+  const { sources, scope } = intent.record;
+  const papers = await readFinalPapers(root, intent.target.module).catch(() => {
+    throw mismatch();
+  });
+  const issued = papers.filter(({ questions }) =>
+    sources.some(({ file }) => file === questions),
+  );
+  const [paper] = issued;
+  if (!paper || issued.length !== 1) throw mismatch();
+  const selection = classifyFinalTask(
+    papers,
+    paper,
+    row.title,
+    row.provenance?.assessment,
+  );
+  if (
+    !acceptsFinalReviewTask(
+      selection,
+      "target" in scope && scope.target === paper.questions,
+    )
+  )
+    throw mismatch();
+}

@@ -1,18 +1,23 @@
 import { OperationalError } from "../operational-error.js";
+import type {
+  ApplyDirectTaskOperation,
+  DirectTaskOptions,
+} from "../tasks/direct-task-operation.js";
 import {
-  applyTaskOperation,
-  applyTaskTargetOperation,
   isDoDate,
   type ResearchTaskProvenance,
   readTaskRegister,
   readTaskTargetRegister,
   type TaskOperation,
-  type TaskOperationWriter,
   type TaskProvenance,
   type TaskRefreshReader,
   type TaskRefreshTarget,
   type TaskRegisterTarget,
 } from "../tasks/index.js";
+import { moduleTaskRegisterTarget } from "../tasks/refresh-task-registers.js";
+import { parseTaskCreateReconciliation } from "../tasks/task-execution-plan.js";
+import { parseTaskTiming } from "../tasks/task-timing.js";
+import { parseTransportJson } from "./parse-transport-json.js";
 import type {
   OperationTool,
   OperationToolField,
@@ -22,7 +27,7 @@ import type {
 export interface TaskToolPort {
   target(module: { semester: string; module: string }): TaskRefreshTarget;
   researchProjectTarget?(key: string): TaskRegisterTarget;
-  writer: TaskOperationWriter;
+  apply: ApplyDirectTaskOperation;
   reader: TaskRefreshReader;
 }
 
@@ -51,14 +56,59 @@ const researchProjectFields: OperationToolField[] = [
 const taskField: OperationToolField = {
   name: "task_id",
   description:
-    "The Google task ID, as the Task register holds it. A task the register has no row for parks until the register is read.",
+    "The Google task ID, as the Task register holds it. Read the register first and supply one exact scoped ID.",
   required: true,
+};
+
+const registerTaskField: OperationToolField = {
+  name: "task_id",
+  description:
+    "Return rows for this exact Task ID. Omit to return all rows. The pull and register counts always cover the entire target.",
 };
 
 const doDateField: OperationToolField = {
   name: "do_date",
   description:
     "The day the work is planned, as YYYY-MM-DD. It is never a deadline and never carries a time.",
+};
+
+export const timingField: OperationToolField = {
+  name: "timing_json",
+  description:
+    "Optional JSON with Finish activity kind, workload and plan for scheduling, or actual effort when completing. Follow the native clock receipt in signed-in Chrome on the authorized Mac mini.",
+};
+
+export const reconcileCreateField: OperationToolField = {
+  name: "reconcile_create_json",
+  description:
+    "After an unknown POST, supply the confirmed exact Task ID and owner evidence reference as taskId and ownerRef. Repeat the original create arguments. Recovery sends no new create.",
+};
+
+export function parseCreateEvidence(value: string | undefined) {
+  if (value === undefined) return undefined;
+  try {
+    return parseTaskCreateReconciliation(
+      parseTransportJson(Buffer.from(value)),
+    );
+  } catch {
+    throw new OperationalError(
+      "invalid-arguments",
+      "reconcile_create_json must contain the exact taskId and ownerRef.",
+    );
+  }
+}
+
+const sourceOccurrenceField: OperationToolField = {
+  name: "source_occurrence_id",
+  description:
+    "Stable source ID for this exact occurrence of work. Reuse it and the original fields on retry.",
+  required: true,
+};
+
+export const operationIdField: OperationToolField = {
+  name: "operation_id",
+  description:
+    "Optional caller-chosen ID for a fresh requested change with previously used fields. Repeat the original arguments verbatim on retry.",
 };
 
 const notesField: OperationToolField = {
@@ -72,7 +122,7 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
       name: "tasks_create",
       title: "Create a task",
       description:
-        "Create a task on a module's live task list, then refresh its Task register. The task appears on the Owner's phone; a push the list refuses parks and leaves the register with no row for it.",
+        "Create one scheduled Task for an exact Module work occurrence and verify its live identity and register.",
       fields: [
         ...moduleFields,
         {
@@ -81,6 +131,9 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
           required: true,
         },
         doDateField,
+        timingField,
+        sourceOccurrenceField,
+        reconcileCreateField,
         notesField,
         {
           name: "assessment",
@@ -111,10 +164,12 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
       name: "tasks_change",
       title: "Change a task",
       description:
-        "Change a task's title, do-date, notes or local provenance on a module's live task list, then refresh its Task register.",
+        "Change an open Module Task and verify the result in the live list and register. Repeat the original arguments verbatim on retry.",
       fields: [
         ...moduleFields,
         taskField,
+        operationIdField,
+        timingField,
         { name: "title", description: "The new task title." },
         doDateField,
         notesField,
@@ -130,10 +185,13 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
           ...optional(values, "notes"),
           ...moduleProvenance(values),
         };
-        if (Object.keys(change).length === 0) {
+        if (
+          Object.keys(change).length === 0 &&
+          !parseTaskTiming(values.get("timing_json"))?.plan
+        ) {
           throw new OperationalError(
             "invalid-arguments",
-            "tasks_change takes at least one of title, do_date, notes or provenance.",
+            "tasks_change takes a title, do_date, notes, provenance or timing_json plan.",
           );
         }
         return await operate(port, values, {
@@ -147,8 +205,8 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
       name: "tasks_complete",
       title: "Complete a task",
       description:
-        "After Owner confirmation, complete the exact task on the Module's live list and refresh its Task register.",
-      fields: [...moduleFields, taskField],
+        "After the scoped work is finished, verify completion of the exact Module Task and its register. Reuse the same Task ID when reconciling.",
+      fields: [...moduleFields, taskField, timingField],
       call: async (values) =>
         await operate(port, values, {
           name: "complete",
@@ -160,9 +218,10 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
       title: "Read a module's Task register",
       description:
         "Pull a module's live task list into its Task register and return the register's rows with their provenance. Reading pulls first: the live list is the authority, and a list that cannot be reached reads stale.",
-      fields: moduleFields,
+      fields: [...moduleFields, registerTaskField],
       call: async (values) => {
         const report = await readTaskRegister({
+          taskId: values.get("task_id"),
           target: port.target(moduleOf(values)),
           reader: port.reader,
         });
@@ -192,7 +251,7 @@ function createResearchProjectTaskTools(
       name: "research_tasks_create",
       title: "Create a research-project task",
       description:
-        "Create a task on a research project's live task list, then refresh its Task register.",
+        "Create one scheduled Task for an exact Research work occurrence and verify its live identity and register.",
       fields: [
         ...researchProjectFields,
         {
@@ -201,6 +260,9 @@ function createResearchProjectTaskTools(
           required: true,
         },
         doDateField,
+        timingField,
+        sourceOccurrenceField,
+        reconcileCreateField,
         notesField,
         {
           name: "assessment",
@@ -246,10 +308,12 @@ function createResearchProjectTaskTools(
       name: "research_tasks_change",
       title: "Change a research-project task",
       description:
-        "Change a task's title, do-date, notes or local provenance on a research project's live task list, then refresh its Task register.",
+        "Change an open Research Task and verify the result in the live list and register. Repeat the original arguments verbatim on retry.",
       fields: [
         ...researchProjectFields,
         taskField,
+        operationIdField,
+        timingField,
         { name: "title", description: "The new task title." },
         doDateField,
         notesField,
@@ -265,10 +329,13 @@ function createResearchProjectTaskTools(
           ...optional(values, "notes"),
           ...researchProvenance(values),
         };
-        if (Object.keys(change).length === 0) {
+        if (
+          Object.keys(change).length === 0 &&
+          !parseTaskTiming(values.get("timing_json"))?.plan
+        ) {
           throw new OperationalError(
             "invalid-arguments",
-            "research_tasks_change takes at least one of title, do_date, notes or provenance.",
+            "research_tasks_change takes a title, do_date, notes, provenance or timing_json plan.",
           );
         }
         return await operateResearchProject(port, values, {
@@ -282,8 +349,8 @@ function createResearchProjectTaskTools(
       name: "research_tasks_complete",
       title: "Complete a research-project task",
       description:
-        "After Owner confirmation, complete the exact task on the Research project's live list and refresh its Task register.",
-      fields: [...researchProjectFields, taskField],
+        "After the scoped work is finished, verify completion of the exact Research Task and its register. Reuse the same Task ID when reconciling.",
+      fields: [...researchProjectFields, taskField, timingField],
       call: async (values) =>
         await operateResearchProject(port, values, {
           name: "complete",
@@ -295,9 +362,10 @@ function createResearchProjectTaskTools(
       title: "Read a research project's Task register",
       description:
         "Pull a research project's live task list into its Task register and return rows with their provenance.",
-      fields: researchProjectFields,
+      fields: [...researchProjectFields, registerTaskField],
       call: async (values) => {
         const report = await readTaskTargetRegister({
+          taskId: values.get("task_id"),
           target: port.researchProjectTarget(
             required(values, "research_project"),
           ),
@@ -314,17 +382,17 @@ async function operate(
   values: ReadonlyMap<string, string>,
   operation: TaskOperation,
 ): Promise<OperationToolResult> {
-  const report = await applyTaskOperation({
-    target: port.target(moduleOf(values)),
+  const module = moduleOf(values);
+  const target = moduleTaskRegisterTarget(port.target(module));
+  const report = await port.apply({
+    target,
     operation,
-    writer: port.writer,
-    reader: port.reader,
+    options: directOptions(values, operation),
   });
-  // The push is what the operation was asked to do, so a verified one whose follow-up pull then
-  // failed is applied and not an error: the task is on the Owner's phone, and reporting it as a
-  // failure is what invites the calling agent to push it a second time. The report names the
-  // stale register, which a later read settles.
-  return { report, failed: report.outcome !== "applied" };
+  return {
+    report: { ...report, command: `tasks ${operation.name}`, module },
+    failed: report.outcome !== "applied" || !report.registerFresh,
+  };
 }
 
 async function operateResearchProject(
@@ -334,13 +402,41 @@ async function operateResearchProject(
   values: ReadonlyMap<string, string>,
   operation: TaskOperation,
 ): Promise<OperationToolResult> {
-  const report = await applyTaskTargetOperation({
-    target: port.researchProjectTarget(required(values, "research_project")),
+  const target = port.researchProjectTarget(
+    required(values, "research_project"),
+  );
+  const report = await port.apply({
+    target,
     operation,
-    writer: port.writer,
-    reader: port.reader,
+    options: directOptions(values, operation),
   });
-  return { report, failed: report.outcome !== "applied" };
+  return {
+    report: {
+      ...report,
+      command: `tasks ${operation.name}`,
+      target: target.identity,
+    },
+    failed: report.outcome !== "applied" || !report.registerFresh,
+  };
+}
+
+function directOptions(
+  values: ReadonlyMap<string, string>,
+  operation: TaskOperation,
+): DirectTaskOptions {
+  const timing = parseTaskTiming(values.get("timing_json"));
+  const operationId = values.get("operation_id");
+  const reconcileCreate = parseCreateEvidence(
+    values.get(reconcileCreateField.name),
+  );
+  return {
+    ...(reconcileCreate && { reconcileCreate }),
+    ...(operation.name === "create" && {
+      sourceOccurrenceId: required(values, "source_occurrence_id"),
+    }),
+    ...(operationId !== undefined && { operationId }),
+    ...(timing && { timing }),
+  };
 }
 
 function moduleOf(values: ReadonlyMap<string, string>): {

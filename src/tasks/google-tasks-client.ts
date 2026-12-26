@@ -1,6 +1,7 @@
 import { GoogleUserRequester } from "../google-user-requester.js";
 import { checkedNextPageToken } from "../provider-page-token.js";
 
+import { TaskReadbackConflictError } from "./task-failure.js";
 import type {
   LiveTask,
   TaskList,
@@ -21,6 +22,8 @@ const taskListsUrl = `${tasksApiUrl}/users/@me/lists`;
 // module's list and its tasks each arrive in as few pages as the API allows.
 const TASK_LIST_PAGE_SIZE = 1000;
 const TASK_PAGE_SIZE = 100;
+const MAX_TASK_PAGES = 2_000;
+const MAX_TASK_ITEMS = 100_000;
 
 export interface TasksHttpRequest {
   url: string;
@@ -34,6 +37,7 @@ export interface TasksHttpRequest {
     showAssigned?: true;
   };
   data?: Record<string, unknown>;
+  retry?: false;
 }
 
 export interface TasksRequester {
@@ -59,17 +63,21 @@ export function createGoogleTaskListReader(
 ): TaskListReader {
   return {
     listTaskLists: async () =>
-      await readPages<TaskList>(async (pageToken) => {
-        const response: { data: TaskListPage } = await requester.request({
-          url: taskListsUrl,
-          method: "GET",
-          params: {
-            maxResults: TASK_LIST_PAGE_SIZE,
-            ...(pageToken === undefined ? {} : { pageToken }),
-          },
-        });
-        return response.data;
-      }),
+      await readPages<TaskList>(
+        TASK_LIST_PAGE_SIZE,
+        async (pageToken) => {
+          const response: { data: TaskListPage } = await requester.request({
+            url: taskListsUrl,
+            method: "GET",
+            params: {
+              maxResults: TASK_LIST_PAGE_SIZE,
+              ...(pageToken === undefined ? {} : { pageToken }),
+            },
+          });
+          return response.data;
+        },
+        (list) => typeof list.title === "string",
+      ),
   };
 }
 
@@ -85,12 +93,14 @@ export function createGoogleTaskListWriter(
       const response: { data: { id?: string } } = await requester.request({
         url: taskListsUrl,
         method: "POST",
+        retry: false,
         data: { title },
       });
-      if (typeof response.data.id !== "string" || response.data.id === "") {
+      const id = providerId(response.data);
+      if (id === undefined) {
         throw new Error(`Task-list creation returned no ID for ${title}.`);
       }
-      return { id: response.data.id };
+      return { id };
     },
   };
 }
@@ -106,7 +116,7 @@ export function createGoogleTaskRefreshReader(
     listTasks: async ({ listId }) =>
       // Completed tasks are hidden and a deletion is a flag rather than an absence, so a pull
       // must include every visibility category before absence can establish cancellation.
-      await readPages<LiveTask>(async (pageToken) => {
+      await readPages<LiveTask>(TASK_PAGE_SIZE, async (pageToken) => {
         const response: { data: TaskPage } = await requester.request({
           url: taskCollectionUrl(listId),
           method: "GET",
@@ -136,17 +146,20 @@ export function createGoogleTaskOperationWriter(
       const response: { data: { id?: string } } = await requester.request({
         url: taskCollectionUrl(listId),
         method: "POST",
+        retry: false,
         data: { ...task },
       });
-      if (typeof response.data.id !== "string" || response.data.id === "") {
+      const id = providerId(response.data);
+      if (id === undefined) {
         throw new Error(`Task creation returned no ID for ${task.title}.`);
       }
-      return { id: response.data.id };
+      return { id };
     },
     patchTask: async ({ listId, taskId, patch }) => {
       await requester.request({
         url: taskUrl(listId, taskId),
         method: "PATCH",
+        retry: false,
         data: { ...patch },
       });
     },
@@ -156,6 +169,12 @@ export function createGoogleTaskOperationWriter(
           url: taskUrl(listId, taskId),
           method: "GET",
         });
+        if (providerId(response.data) === undefined)
+          throw new Error("Provider returned a malformed Task readback.");
+        if (response.data.id !== taskId)
+          throw new TaskReadbackConflictError(
+            "Provider returned a different Task ID.",
+          );
         return response.data;
       } catch (error) {
         // A task Google no longer has is the verified outcome of a cancel push, not a failure.
@@ -167,6 +186,7 @@ export function createGoogleTaskOperationWriter(
       await requester.request({
         url: taskUrl(listId, taskId),
         method: "DELETE",
+        retry: false,
       });
     },
   };
@@ -175,7 +195,7 @@ export function createGoogleTaskOperationWriter(
 function isMissingTaskError(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const value = error as { code?: unknown; response?: { status?: unknown } };
-  return value.code === 404 || value.response?.status === 404;
+  return (value.response?.status ?? value.code) === 404;
 }
 
 function taskUrl(listId: string, taskId: string): string {
@@ -186,18 +206,54 @@ function taskCollectionUrl(listId: string): string {
   return `${tasksApiUrl}/lists/${encodeURIComponent(listId)}/tasks`;
 }
 
-async function readPages<TItem>(
+async function readPages<TItem extends { id?: string }>(
+  pageSize: number,
   readPage: (
     pageToken: string | undefined,
   ) => Promise<{ items?: TItem[]; nextPageToken?: string }>,
+  validateItem?: (item: TItem) => boolean,
 ): Promise<TItem[]> {
   const items: TItem[] = [];
   let pageToken: string | undefined;
   const seenPageTokens = new Set<string>();
+  const seenIds = new Set<string>();
   do {
+    if (seenPageTokens.size >= MAX_TASK_PAGES)
+      throw new Error("Provider Tasks pagination exceeded the page limit.");
     const page = await readPage(pageToken);
-    items.push(...(page.items ?? []));
+    if (
+      typeof page !== "object" ||
+      page === null ||
+      Array.isArray(page) ||
+      (page.items !== undefined &&
+        (!Array.isArray(page.items) || page.items.length > pageSize))
+    )
+      throw new Error("Provider returned a malformed Tasks page.");
+    const received = page.items ?? [];
+    if (items.length + received.length > MAX_TASK_ITEMS)
+      throw new Error("Provider Tasks pagination exceeded the item limit.");
+    for (const item of received) {
+      const id = providerId(item);
+      if (
+        id === undefined ||
+        (validateItem !== undefined && !validateItem(item))
+      )
+        throw new Error("Provider returned a malformed Tasks page.");
+      if (seenIds.has(id))
+        throw new Error("Provider Tasks pagination returned a duplicate ID.");
+      seenIds.add(id);
+      items.push(item);
+    }
     pageToken = checkedNextPageToken(page.nextPageToken, seenPageTokens);
   } while (pageToken !== undefined);
   return items;
+}
+
+function providerId(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  const id: unknown = Reflect.get(value, "id");
+  return typeof id === "string" && id.trim() !== "" && !id.includes("\0")
+    ? id
+    : undefined;
 }

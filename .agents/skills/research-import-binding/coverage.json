@@ -9,12 +9,12 @@
     ".agents/skills/research-import-binding/normal.cfg": "f55c770cdf340879ad7d4291b0d3236a8d68d54e",
     ".agents/skills/research-import-binding/view.mjs": "3c5347676bf5777697289cafda0dc236d27afd3e",
     "seed-templates/research-project/00 Project Admin/10 Project Definition.template.json": "d81b40b1c6faa7eb65e2818213751e11033b58cf",
-    "seed-templates/research-project/AGENTS.template.md": "7893f47d605397d2ffb010533143aa593cc104fc",
+    "seed-templates/research-project/AGENTS.template.md": "80e4c330eea7d9a7be78ac54b3aa74895e34104c",
     "seed-templates/research-project/docs/00 Structure and Naming.template.md": "ab5248a2846a9c77a88cf812386370b25327a3d5",
-    "seed-templates/research-project/docs/10 Sources and Provenance.template.md": "1167e36951a3b0dcb9e0ebb35130f0ebbe29d065",
-    "seed-templates/research-project/docs/30 Deliverables Procedure.template.md": "c12f76ec46449a3f0af962f4a4fc91b441cbdf17",
-    "skills/research-project/SKILL.md": "d5f43cd1221b760c7ec64dfe8369265b2c9262ae",
-    "skills/research-project/scripts/find-candidates.zsh": "d69a5607e0ffe6bfbebfc1f76f3d603ee2e2df67",
+    "seed-templates/research-project/docs/10 Sources and Provenance.template.md": "c76c4201f2fbcf8446f96f82ed5ca2f02db219d9",
+    "seed-templates/research-project/docs/30 Deliverables Procedure.template.md": "70ee82c2eb7afa73cd4c60374b24f7feda71d43c",
+    "skills/research-project/SKILL.md": "838371d8df299d77092d44ae75334d929f283edf",
+    "skills/research-project/scripts/find-candidates.zsh": "243b1bbe6863d7e52f248ab27198eabbdfb3c691",
     "src/conformance/plan-research-project-conformance.ts": "6d93448507f6fefa911c2416f1b7ebdc187625de",
     "src/conformance/research-project-contract.ts": "a5848245bd89699fb5f0e2c05df2e2f95d7a5fec",
     "src/conformance/research-project-control-paths.ts": "5e48a56c07297aa8c4fd86c7f8c79536b089b364",
@@ -35,7 +35,7 @@
     "test/conformance/plan-research-project-conformance.test.ts": "203b76e6e520ae735247b884802c94d4c872a4d7",
     "test/conformance/validate-research-project-definition.test.ts": "bab53087f7fab5b04cbcff15fb9f0e94f2ccd8f1",
     "test/mounted/research-project-authority.test.ts": "ab156348f28b881eb03ab25a88736ff9e98c6678",
-    "test/skills/research-project-boundary.test.ts": "366c00032a8995313b0cfc24ae0b5344a95f5295"
+    "test/skills/research-project-boundary.test.ts": "2146db3e034ca1dee67401d2c06db734521c7d3b"
   },
   "verification": {
     "models": {

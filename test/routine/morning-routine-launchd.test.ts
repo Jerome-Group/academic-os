@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { planLaunchdJob } from "../../src/launchd/index.js";
 import { describeMorningRoutineLaunchdJob } from "../../src/routine/index.js";
+import { describeStateRefreshLaunchdJob } from "../../src/routine/state-refresh-launchd.js";
 
 function plan(hostTimeZone = "Asia/Singapore") {
   return planLaunchdJob({
@@ -58,10 +59,21 @@ describe("the morning routine's LaunchAgent", () => {
     assert.throws(() => plan("Europe/London"), /Asia\/Singapore/u);
   });
 
-  it("is a separate job from the 05:00 Calendar Refresh", () => {
-    assert.notEqual(
-      plan().label,
-      "com.jerome-group.academic-os.calendar-refresh",
-    );
+  it("has a distinct label from periodic state refresh", () => {
+    const refresh = planLaunchdJob({
+      description: describeStateRefreshLaunchdJob({
+        nodePath: "/usr/local/bin/node",
+        runnerModulePath:
+          "/private/academic-os/dist/src/routine/state-refresh-launchd-runner.js",
+        cliPath: "/private/academic-os/dist/src/cli.js",
+        configPath: "/private/academic-os/config.json",
+        notificationPath: "/private/academic-os/notifications.log",
+      }),
+      hostTimeZone: "Asia/Singapore",
+      homeDirectory: "/Users/owner",
+      uid: 501,
+    });
+    assert.equal(refresh.schedule?.kind, "interval");
+    assert.notEqual(plan().label, refresh.label);
   });
 });

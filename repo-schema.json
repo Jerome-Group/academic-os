@@ -20,6 +20,96 @@
   },
   "supplemental_model_cases": "repo-model-cases.json",
   "subsystems": {
+    "academic-finish": {
+      "journey": ".agents/skills/verify/features/services.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/operations/finish-tool.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/academic-finish/SKILL.md",
+        "bindings": ".agents/skills/academic-finish/coverage.json",
+        "model": ".agents/skills/academic-finish/Finish.tla",
+        "config": ".agents/skills/academic-finish/normal.cfg",
+        "chart": ".agents/skills/academic-finish/chart.mmd",
+        "controls": [
+          ".agents/skills/academic-finish/replace-intent.cfg",
+          ".agents/skills/academic-finish/replace-snapshot.cfg",
+          ".agents/skills/academic-finish/resend.cfg",
+          ".agents/skills/academic-finish/wrong-readback.cfg",
+          ".agents/skills/academic-finish/overwrite-manual.cfg",
+          ".agents/skills/academic-finish/date-only.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/academic-finish/replace-intent.cfg": "BoundIntentPreserved",
+          ".agents/skills/academic-finish/replace-snapshot.cfg": "BoundSnapshotPreserved",
+          ".agents/skills/academic-finish/resend.cfg": "AtMostOneProviderSend",
+          ".agents/skills/academic-finish/wrong-readback.cfg": "SettledTaskHasExactReadback",
+          ".agents/skills/academic-finish/overwrite-manual.cfg": "ManualPlacementProtected",
+          ".agents/skills/academic-finish/date-only.cfg": "AppliedRequiresNativeClock"
+        }
+      },
+      "protected_runtime": {
+        "test/operations/finish-tool.test.ts": [
+          "closeout eval: public Finish CLI and Operations resume the same record and split effort",
+          "Finish rejects ambiguous or oversized input and keeps storage paths private",
+          "Finish exercise sets accept unit background and require exact questions to complete"
+        ],
+        "test/finish/configured.test.ts": [
+          "configured Module resumes an interrupted completion and preserves fresh effort and bytes",
+          "configured inspect follows the final measured spell and exact work cursor",
+          "configured Finish completes only the explicitly selected Final Review paper and Task",
+          "prepared invalid evidence can be corrected without replacing publication or repeating a Task effect",
+          "prepared record with an allocation requires identical replay",
+          "the documented plan closes on one stable activity and Task",
+          "unavailable source and stale Definition preserve independent progress without preparing a Task",
+          "configured Tasks refuse stale notes, renamed list and changed prepared snapshot",
+          "configured authority changes after the Task preimage are rejected before send",
+          "an unacknowledged create retains the immutable plan and never sends a second POST",
+          "date scaffolding on creation requires native boundaries and survives a lost reply",
+          "configured planning learns from prior explicit interval plans",
+          "native reschedule keeps duration, refuses manual drift and checks refreshed provider day",
+          "moving an already witnessed plan carries its duration or an explicit replacement to the new day",
+          "split actual intervals bind separate occurrences while preserving completion",
+          "parked timed work in another session blocks native edits and continuations until corrected"
+        ],
+        "test/finish/journal.test.ts": [
+          "record and exact planned Task survive lost replies across new connections",
+          "elapsed local history qualifies before UTC midnight and future intervals stay excluded"
+        ],
+        "test/finish/effort.test.ts": [
+          "stale in-progress observations do not erase bounded terminal effort",
+          "split actuals beyond the native slot budget retain all evidenced effort"
+        ],
+        "test/skills/finish-placement.test.ts": [
+          "an earlier approved split keeps its dependent work feasible",
+          "an approved split uses the editable suffix after a repeated hour",
+          "move availability stays scoped to the exact Task and keeps coincident events busy"
+        ],
+        "test/operations/configured-direct-task-recovery.test.ts": [
+          "configured split continuation completion uses the parent effort only",
+          "fresh Finish discovery recovers interrupted direct completion with exact split timing",
+          "Finish discovery reconciles lost direct creates only with exact owner evidence"
+        ],
+        "test/tasks/task-execution.test.ts": [
+          "does not finalize complete when the final list contradicts verified provider state"
+        ],
+        "test/finish/records.test.ts": [
+          "numbers ordinary Module records, replays exact bytes and appends corrections",
+          "publishes a complete Final Review through the existing past-paper reader",
+          "Research closeout preserves actual work and exact Task identity on replay",
+          "binds the exact tutorial and issued assignment independently of a Task title"
+        ],
+        "test/skills/finish-attempt.test.ts": [
+          "installed attempts replay an interrupted exclusive publication and keep any partial stage hidden",
+          "installed attempt helper selects an exact name in a crowded Downloads folder"
+        ],
+        "test/skills/finish-boundary.test.ts": [
+          "the copied Finish skill discovers its references and usable runtime examples"
+        ]
+      }
+    },
     "audit-observations": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
       "behavior": [
@@ -570,7 +660,7 @@
           "refuses another method and another path"
         ],
         "test/operations/task-client-instructions.test.ts": [
-          "shipped routers and settlement procedures reach the served direct Task tools"
+          "shipped routers name discoverable direct Task tools with their exact scope"
         ]
       }
     },
@@ -849,8 +939,18 @@
         ],
         "test/operations/configured-direct-task-recovery.test.ts": [
           "configured direct Task writes retain the preimage before sending",
+          "configured direct Task writes wait for delayed preimage publication",
           "configured direct Task writes fail closed when preimage capture fails",
-          "configured direct completion patches the exact task and publishes it fresh"
+          "configured direct Task writes refuse provider drift during capture",
+          "configured direct completion patches the exact task and publishes it fresh",
+          "configured direct completion rejects wrong readback identity then reconciles without another PATCH",
+          "configured direct creation reserves a lost create and refuses a changed intent",
+          "configured direct change checks registration and refuses assigned Tasks",
+          "configured Task reschedule preserves provider date until the exact native clock is witnessed",
+          "already-completed Task accepts exact split effort after an unknown receipt without another status write",
+          "configured split continuation completion uses the parent effort only",
+          "configured open split continuation refuses invalid occurrence and serializes competing effort before send",
+          "configured split continuation never retries a create with an unknown identity"
         ],
         "test/cli/tasks-apply-plan-cli.test.ts": [
           "Module plans refuse first completion sends and reconcile a matching historic send"

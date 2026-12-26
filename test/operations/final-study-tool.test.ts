@@ -162,12 +162,17 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       ]);
   };
   const status = async () => JSON.parse(await readFile(register, "utf8")).tasks;
-  const recordReview = async (number: string, taskId: string, file: string) => {
+  const recordReview = async (
+    number: string,
+    taskId: string,
+    file: string,
+    kind = "session",
+  ) => {
     await writeFile(
       join(records, `${number}-final-review.md`),
       [
         "---",
-        "kind: session",
+        `kind: ${kind}`,
         "status: complete",
         "mode: final-review",
         `task_id: ${taskId}`,
@@ -218,12 +223,12 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     ["legacy", "same-id"],
   );
   assert.equal(
-    (await call("tasks_complete", { task_id: "legacy" })).taskId,
+    (await call("tasks_complete", { task_id: "legacy" }, true)).taskId,
     "legacy",
   );
   assert.equal(
-    (await call("tasks_complete", { task_id: "legacy" })).outcome,
-    "applied",
+    (await call("tasks_complete", { task_id: "legacy" }, true)).outcome,
+    "pending",
   );
 
   const renamed = await inspect("review XX4321 21/22");
@@ -239,16 +244,26 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     (await finish("same-id", "review XX1234 21/22", true)).failure.code,
     "missing-target",
   );
-  await recordReview("0002", "same-id", questions);
-  const first = await finish("same-id", "review XX1234 21/22");
-  assert.equal(first.taskId, "same-id");
-  assert.equal(first.entry.assessment, questions);
-  assert.equal(first.entry.covered, true);
-  assert.equal(first.entry.reviewed, true);
-  assert.equal(first.entry.attemptTaskCompleted, true);
+  await recordReview("0004", "same-id", questions, "grading");
   assert.equal(
-    (await finish("same-id", "XX1234 21/22 Final Review")).outcome,
-    "already-completed",
+    (await finish("same-id", "review XX1234 21/22", true)).failure.code,
+    "missing-target",
+  );
+  assert.deepEqual(await writes(), [["legacy", { status: "completed" }]]);
+  await recordReview("0002", "same-id", questions);
+  const first = await finish("same-id", "review XX1234 21/22", true);
+  assert.equal(first.taskId, "same-id");
+  assert.equal(first.outcome, "pending");
+  assert.equal(first.operation.code, "native-clock-pending");
+  const firstEntry = (await inspect("review XX1234 21/22")).entry;
+  assert.equal(firstEntry.assessment, questions);
+  assert.equal(firstEntry.covered, true);
+  assert.equal(firstEntry.reviewed, true);
+  assert.equal(firstEntry.attemptTaskCompleted, true);
+  const repeated = await finish("same-id", "XX1234 21/22 Final Review", true);
+  assert.equal(
+    repeated.operation.timing.receipt.digest,
+    first.operation.timing.receipt.digest,
   );
 
   const recreated = await inspect("XX1234 23/24 Final Review");
@@ -260,15 +275,18 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     "invalid-target",
   );
   await recordReview("0003", "new-id", later);
-  const fresh = await finish("new-id", "review XX1234 23/24");
+  const fresh = await finish("new-id", "review XX1234 23/24", true);
   assert.equal(fresh.taskId, "new-id");
-  assert.equal(fresh.entry.assessment, later);
-  assert.equal(fresh.entry.covered, true);
-  assert.equal(fresh.entry.reviewed, true);
-  assert.equal(fresh.entry.attemptTaskCompleted, false);
+  assert.equal(fresh.outcome, "pending");
+  const freshEntry = (await inspect("review XX1234 23/24")).entry;
+  assert.equal(freshEntry.assessment, later);
+  assert.equal(freshEntry.covered, true);
+  assert.equal(freshEntry.reviewed, true);
+  assert.equal(freshEntry.attemptTaskCompleted, false);
+  const freshReplay = await finish("new-id", "review XX1234 23/24", true);
   assert.equal(
-    (await finish("new-id", "review XX1234 23/24")).outcome,
-    "already-completed",
+    freshReplay.operation.timing.receipt.digest,
+    fresh.operation.timing.receipt.digest,
   );
 
   const switched = await call("tasks_final_study", {
@@ -277,6 +295,16 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     task_id: "open-attempt",
   });
   assert.equal(switched.taskId, "open-attempt");
+  const switchedAgain = await call("tasks_final_study", {
+    action: "switch",
+    request: "review XX1234 22/23",
+    task_id: "open-attempt",
+  });
+  assert.equal(switchedAgain.outcome, "applied");
+  assert.equal(
+    (await writes()).filter(([id]: [string]) => id === "open-attempt").length,
+    1,
+  );
   await renameOnProvider("open-attempt", "Study this paper tomorrow");
   assert.equal(
     (await inspect("review XX1234 22/23")).entry.unresolved[0].taskId,
@@ -291,8 +319,8 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   const beforeRefresh = await readFile(register, "utf8");
   await call("tasks_read_register");
   assert.equal(await readFile(register, "utf8"), beforeRefresh);
-  assert.deepEqual((await inspect("review XX1234 21/22")).entry, first.entry);
-  assert.deepEqual((await inspect("XX1234 23/24 Final")).entry, fresh.entry);
+  assert.deepEqual((await inspect("review XX1234 21/22")).entry, firstEntry);
+  assert.deepEqual((await inspect("XX1234 23/24 Final")).entry, freshEntry);
   assert.equal(
     await readFile(grading, "utf8"),
     "Legacy attempt and feedback: 64/100.\n",
@@ -357,15 +385,20 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   assert.equal(historicalReview.reviewed, true);
   assert.equal(historicalReview.attemptTaskCompleted, false);
   assert.equal(historicalReview.reviewRecords[0].taskId, "new-id");
-  assert.equal(
-    (await finish("new-id", "review XX1234 23/24")).outcome,
-    "already-completed",
+  const changedTitle = await finish("new-id", "review XX1234 23/24", true);
+  assert.equal(changedTitle.operation.taskId, "new-id");
+  const laterAttempt = await call(
+    "tasks_create",
+    {
+      title: "XX1234 23/24 Final",
+      do_date: "2026-08-22",
+      source_occurrence_id: "paper-23-24/attempt-1",
+      assessment: later,
+    },
+    true,
   );
-  const laterAttempt = await call("tasks_create", {
-    title: "XX1234 23/24 Final",
-    assessment: later,
-  });
-  await call("tasks_complete", { task_id: laterAttempt.taskId });
+  assert.equal(laterAttempt.code, "native-clock-pending");
+  await call("tasks_complete", { task_id: laterAttempt.taskId }, true);
   const bothModes = (await inspect("XX1234 23/24 Final")).entry;
   assert.equal(bothModes.assessment, later);
   assert.equal(bothModes.reviewed, true);
@@ -382,18 +415,27 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       [laterAttempt.taskId, "attempt"],
     ],
   );
-  await call("tasks_complete", { task_id: "open-attempt" });
+  await call("tasks_complete", { task_id: "open-attempt" }, true);
   await renameOnProvider("open-attempt", "XX1234 22/23 Final Review");
   assert.equal((await inspect(`review ${switchPaper}`)).entry.reviewed, false);
   assert.deepEqual(await writes(), [
-    ["legacy", { status: "completed" }],
     ["legacy", { status: "completed" }],
     ["same-id", { status: "completed" }],
     ["new-id", { status: "completed" }],
     ["open-attempt", { title: "XX1234 22/23 Final Review" }],
     ["open-attempt", { title: "XX1234 22/23 Final" }],
-    ["tasks", { title: "XX1234 23/24 Final" }],
+    ["tasks", { title: "XX1234 23/24 Final", due: "2026-08-22T00:00:00.000Z" }],
     [laterAttempt.taskId, { status: "completed" }],
     ["open-attempt", { status: "completed" }],
   ]);
+
+  await recordReview("0005", "same-id", later);
+  const conflictingHistory = (await inspect(`review ${later}`)).entry;
+  assert.equal(conflictingHistory.reviewed, true);
+  assert.equal(
+    conflictingHistory.tasks.some(
+      ({ taskId }: { taskId: string }) => taskId === "same-id",
+    ),
+    false,
+  );
 });

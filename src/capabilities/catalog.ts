@@ -1,8 +1,8 @@
-import { importsUsage } from "../commands/imports-usage.js";
 import {
   retiredTaskOperationMessage,
   retiredTaskOperations,
 } from "../commands/tasks-operate-command.js";
+import { finishUsage, importsUsage } from "../commands/usage.js";
 import { checkProfiles } from "./checks.js";
 
 const buildPrerequisite = "built runtime from npm ci && npm run build";
@@ -78,7 +78,42 @@ function cli(
   };
 }
 
+const finishWrites = [
+  "numbered academic content record in the selected target",
+  "private Finish receipts and effort ledger",
+  "exact Google Task and mounted register when an eligible effect is requested",
+];
+const finishTests = [
+  "test/operations/finish-tool.test.ts",
+  "test/finish/configured.test.ts",
+  "test/finish/records.test.ts",
+  "test/skills/finish-attempt.test.ts",
+  "test/skills/finish-boundary.test.ts",
+];
+
 export const cliCapabilities: Capability[] = [
+  {
+    ...cli(
+      "finish",
+      finishWrites,
+      [
+        "exact Module or Research identity; configured Google Tasks for a provider effect",
+      ],
+      'request action="inspect"',
+      finishTests,
+    ),
+    invocation:
+      "bin/academic-os finish --config <private-config> --request <json-file> --json",
+    usage: finishUsage,
+    options: {
+      "--request": "Ordinary UTF-8 JSON file with unique keys, up to 1 MiB.",
+      "--schema":
+        "Print the Finish request shape without loading configuration.",
+      "--action": "With --schema, show only the selected Finish action.",
+    },
+    result:
+      "JSON reports inspected or applied (exit 0), pending or conflict with evidence and next step (exit 2). Inspect accepts taskId for an exact Task and recordCursor for an exact work scope.",
+  },
   {
     id: "schema",
     surface: "cli",
@@ -174,12 +209,14 @@ export const cliCapabilities: Capability[] = [
     id: "learn read-source-map",
     surface: "script",
     invocation:
-      '/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" [--week <1..13>]',
+      '/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" [--personal | --week <1..13> | --target <name> | --lesson <name>]',
     prerequisites: [
       "macOS with built-in JavaScript for Automation and Foundation",
       "copied learn skill and a physical readable Module root",
     ],
-    reads: ["ordered Source Map JSON or one Media Gallery week"],
+    reads: [
+      "ordered Source Map JSON, lesson controls, explicit personal Definition or one Media Gallery week",
+    ],
     writes: [],
     riskFlags: [],
     preview: null,
@@ -191,7 +228,27 @@ export const cliCapabilities: Capability[] = [
     status: "supported",
     health: "not-observed",
     result:
-      "Returns the ordered Source Map with its digest, or dated transcript paths and purposes for one week.",
+      "Returns the Source Map and digest with optional target selection, checked live lesson controls or a personal Definition, or dated transcript paths for one week.",
+  },
+  {
+    id: "research-project find-candidates",
+    surface: "script",
+    invocation:
+      'skills/research-project/scripts/find-candidates.zsh [--local "<project identity>"]',
+    prerequisites: [
+      "macOS zsh",
+      "copied Research skill and a supported Drive mount",
+    ],
+    reads: ["Research roots and exact candidate control metadata"],
+    writes: [],
+    riskFlags: [],
+    preview: null,
+    implementation: "skills/research-project/scripts/find-candidates.zsh",
+    tests: ["test/skills/research-project-boundary.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Lists standard Research candidates or finds an exact local-router candidate. Ambiguous and broken named local routes exit 2.",
   },
   {
     ...cli("config validate", [], [], null, [
@@ -344,11 +401,15 @@ export const cliCapabilities: Capability[] = [
   cli(
     "tasks provision",
     ["private task state", "Google Tasks list with --apply"],
-    ["exact Module or Research-project target; Google Tasks write credentials"],
+    [
+      "exact Module or Research-project target; Google Tasks read and write credentials",
+      "local private state with reliable SQLite filesystem locking for --apply",
+    ],
     "omit --apply",
     [
       "test/cli/tasks-provision-cli.test.ts",
       "test/cli/research-tasks-cli.test.ts",
+      "test/tasks/provision-task-list.test.ts",
     ],
   ),
   cli(
@@ -645,6 +706,35 @@ export function capabilityIndex(actionId?: string) {
     });
   }
   actions.push({
+    id: "academic_finish",
+    surface: "mcp",
+    invocation: "MCP tools/call academic_finish with request_json",
+    usage: [
+      "academic_finish(request_json: string)",
+      'For discovery, send {"action":"schema","for":"commit"} as request_json.',
+    ],
+    prerequisites: [
+      "configured Operations server; Tailnet reachability; exact Module or Research identity for activity requests",
+    ],
+    reads: [
+      "configured Definition, prior records, private Finish receipts and exact Task readback when configured",
+    ],
+    writes: finishWrites,
+    riskFlags: [
+      "academic-content",
+      "external-write",
+      "writes-state",
+      "requires-target-authorization",
+    ],
+    preview: 'request action="inspect"',
+    implementation: "src/operations/finish-tool.ts",
+    tests: finishTests,
+    status: "supported",
+    health: "not-observed",
+    result:
+      "JSON text with an outcome, evidence and next steps. Inspect accepts taskId for an exact Task and recordCursor for an exact work scope. Pending and conflict carry isError: true.",
+  });
+  actions.push({
     id: "module_read_records",
     surface: "mcp",
     invocation: "MCP tools/call module_read_records",
@@ -704,8 +794,10 @@ export function capabilityIndex(actionId?: string) {
         health: "not-observed",
         result:
           operation === "read_register"
-            ? "MCP JSON text and isError. Configured refresh retains prior history and a freshness receipt."
-            : "MCP JSON text and isError. Direct calls retain prior state before sending and park when capture fails.",
+            ? "MCP JSON text and isError. Optional task_id filters returned rows. The entire register is refreshed and retains its prior history and freshness receipt."
+            : operation === "create"
+              ? "MCP JSON text and isError. Recover an unknown POST by repeating the original arguments with reconcile_create_json and the exact owner-confirmed Task ID. Recovery sends no new POST."
+              : "MCP JSON text and isError. Direct calls retain prior state before sending and park when capture fails.",
       });
     }
   actions.push({
@@ -806,9 +898,13 @@ export function capabilityIndex(actionId?: string) {
     surface: "script",
     invocation:
       "node dist/src/operations/run-operations-server.js <private-config>",
-    prerequisites: ["Tailnet address; private Tasks credentials/configuration"],
+    prerequisites: [
+      "Tailnet address; private cohort configuration; optional Tasks credentials",
+    ],
     reads: ["configuration; credentials"],
-    writes: ["Tailnet-only listening socket; serves authorized task writes"],
+    writes: [
+      "Tailnet-only listening socket; serves Finish and configured Tasks operations",
+    ],
     riskFlags: [
       "network-server",
       "external-write",

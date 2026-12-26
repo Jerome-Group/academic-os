@@ -22,7 +22,26 @@ bin/academic-os capabilities verify --workflow teaching --json --log "$aos_proof
 
 Require the compiled suite and shipped cheatsheet journey to pass. For the shipped
 `learn` reader, run `npm run learn-runtime:check` and inspect the Source Map
-tests for ordered units, ambiguous inputs and missing sources.
+tests for ordered units, ambiguous inputs and missing sources. Run
+`node --test dist/test/skills/learn-{source-map,boundary}.test.js` on macOS.
+Require `--target` to return the named unit, tutorial block or exercise set with its
+ordered scope and source roles. Require `--lesson` to return the same selection with
+the live router, Profile, procedure and preferences in one copied-reader call. Compare
+the direct section with the live prefix, retain legacy and edited tails verbatim, and
+refuse linked lesson controls and missing required controls. Verify case, spacing and numeric padding. A name
+with colliding spellings or no match returns the full map. A malformed unit outside
+the selected scope must still block the read. Require the copied
+reader to accept an explicit term-based course and an evidenced non-semester workspace.
+Remove either required exception and check the refusal. The configured Task Register
+must refuse the same non-semester Definition.
+
+On a fresh copy of a saved partial Module and Research session, continue with only the
+target and mounted evidence. Compare the selected record with a broad Finish inspect
+after adding a newer record for a different activity. Require the same established work
+with a scoped inspect and with the task-independent mounted route after emptying the
+private ledger or adding an invalid cursor candidate outside the exact work. Keep the
+original record and artifacts byte-identical. For an unresolved same-day tie, use only
+the still-verified work. Pending effects require independent receipt recovery.
 
 For rendered navigation evidence, require the `cheatsheet-navigation` fixture under
 TeX and Poppler. It checks every column start and both normal and continuation
@@ -53,4 +72,4 @@ and inspect every page and enlarged column at the frozen PDF hash.
 Test installed rollout with per-host file hashes, finder and client catalog, and a
 synthetic drive through the installed runtime. Preserve Module-editable TeX when
 refreshing pinned procedures. Report platform or executable skips explicitly.
-A router fixture does not exercise an interactive teaching session or real adoption.
+For interactive teaching and independent grading, run the [native evaluation](../native-evaluation.md).

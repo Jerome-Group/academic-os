@@ -1,12 +1,7 @@
-import { Ajv } from "ajv";
 import { OperationalError } from "../operational-error.js";
 import { isJsonObject } from "./json-object.js";
 import { readToolArguments, toolInputSchema } from "./tool-arguments.js";
-import type {
-  JsonRpcResponse,
-  McpServerInfo,
-  ServedOperationTool,
-} from "./types.js";
+import type { JsonRpcResponse, McpServerInfo, OperationTool } from "./types.js";
 
 export const SUPPORTED_PROTOCOL_VERSIONS = [
   "2025-06-18",
@@ -30,17 +25,9 @@ export type McpDispatcher = (
 ) => Promise<JsonRpcResponse | undefined>;
 
 export function createMcpDispatcher(input: {
-  tools: readonly ServedOperationTool[];
+  tools: readonly OperationTool[];
   serverInfo: McpServerInfo;
 }): McpDispatcher {
-  const outputAjv = new Ajv({ strict: false, validateFormats: false });
-  const outputs = new Map(
-    input.tools.flatMap((tool) =>
-      "outputSchema" in tool && tool.outputSchema
-        ? [[tool.name, outputAjv.compile(tool.outputSchema)] as const]
-        : [],
-    ),
-  );
   const tools = new Map(input.tools.map((tool) => [tool.name, tool]));
   return async (message) => {
     if (
@@ -59,11 +46,7 @@ export function createMcpDispatcher(input: {
       return undefined;
     }
     try {
-      const response = success(
-        id,
-        await route(message.method, message.params, id),
-      );
-      return response;
+      return success(id, await route(message.method, message.params));
     } catch (error) {
       if (error instanceof UnknownMethod) {
         return failure(id, METHOD_NOT_FOUND, error.message);
@@ -74,11 +57,7 @@ export function createMcpDispatcher(input: {
     }
   };
 
-  async function route(
-    method: string,
-    params: unknown,
-    id: string | number | null,
-  ): Promise<unknown> {
+  async function route(method: string, params: unknown): Promise<unknown> {
     if (method === "initialize") return initialize(params);
     if (method === "ping") return {};
     if (method === "tools/list") {
@@ -87,15 +66,11 @@ export function createMcpDispatcher(input: {
           name: tool.name,
           title: tool.title,
           description: tool.description,
-          inputSchema:
-            "fields" in tool ? toolInputSchema(tool.fields) : tool.inputSchema,
-          ...("outputSchema" in tool && tool.outputSchema
-            ? { outputSchema: tool.outputSchema }
-            : {}),
+          inputSchema: toolInputSchema(tool.fields),
         })),
       };
     }
-    if (method === "tools/call") return await callTool(params, id);
+    if (method === "tools/call") return callTool(params);
     throw new UnknownMethod(`Unknown method: ${method}.`);
   }
 
@@ -112,10 +87,7 @@ export function createMcpDispatcher(input: {
     };
   }
 
-  async function callTool(
-    params: unknown,
-    id: string | number | null,
-  ): Promise<unknown> {
+  async function callTool(params: unknown): Promise<unknown> {
     const name = isJsonObject(params) ? params.name : undefined;
     const tool = typeof name === "string" ? tools.get(name) : undefined;
     if (tool === undefined) {
@@ -125,27 +97,11 @@ export function createMcpDispatcher(input: {
       );
     }
     const arguments_ = isJsonObject(params) ? params.arguments : undefined;
-    const call =
-      "fields" in tool
-        ? tool.call.bind(tool, readToolArguments(tool, arguments_))
-        : tool.call.bind(tool, arguments_, { jsonRpcId: id });
-    // Everything past the parse is the operation itself, and an operation that fails is a result
-    // the calling agent reads rather than a protocol error: the report says what the live list
-    // and the register now hold, which is the only thing that tells it what to do next.
+    const values = readToolArguments(tool, arguments_);
     try {
-      const { report, failed } = await call();
-      const validate = outputs.get(tool.name);
-      if (validate && !validate(report))
-        throw new Error(
-          "Operation result violates its declared output schema.",
-        );
+      const { report, failed } = await tool.call(values);
       return {
-        content: [
-          validate
-            ? { type: "text", text: JSON.stringify(report) }
-            : text(report),
-        ],
-        ...(validate ? { structuredContent: report } : {}),
+        content: [text(report)],
         isError: failed,
       };
     } catch (error) {
@@ -173,7 +129,7 @@ export function createMcpDispatcher(input: {
 }
 
 function text(value: unknown): { type: "text"; text: string } {
-  return { type: "text", text: JSON.stringify(value, null, 2) };
+  return { type: "text", text: JSON.stringify(value) };
 }
 
 // A JSON-RPC notification carries no id and is answered with nothing at all; anything else is a

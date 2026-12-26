@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -88,6 +88,37 @@ describe("academic-os tasks provision", () => {
         },
       ],
     );
+  });
+
+  it("sends only one create during concurrent apply and replays the saved binding", async () => {
+    const fixture = await setupFixture();
+    const contenders = await Promise.all([
+      runTasksProvision(fixture, "--apply", "--json"),
+      runTasksProvision(fixture, "--apply", "--json"),
+    ]);
+
+    assert.ok(contenders.some(({ exitCode }) => exitCode === 0));
+    for (const result of contenders) {
+      const report = JSON.parse(result.stdout);
+      if (result.exitCode === 0) assert.equal(report.list.listId, "created-1");
+      else {
+        assert.equal(result.exitCode, 2);
+        assert.match(report.error.message, /Another invocation owns/u);
+      }
+    }
+    const replay = await runTasksProvision(fixture, "--apply", "--json");
+    assert.equal(replay.exitCode, 0, JSON.stringify(replay));
+    assert.equal(JSON.parse(replay.stdout).list.action, "bound");
+    const provider = await readProvider(fixture);
+    assert.deepEqual(provider.lists, [{ id: "created-1", title: "MH2100" }]);
+    assert.equal(
+      provider.requests.filter(({ method }) => method === "POST").length,
+      1,
+    );
+    assert.deepEqual(JSON.parse(await readRegisterText(fixture)), {
+      list_id: "created-1",
+      tasks: [],
+    });
   });
 
   it("previews an adoptable list without writing a register", async () => {
@@ -305,7 +336,8 @@ async function readRegisterOrUndefined(
 ): Promise<string | undefined> {
   try {
     return await readRegisterText(fixture);
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return undefined;
   }
 }

@@ -43,8 +43,8 @@ Learning occurs under the active meeting's `10 Learning/`, not in Source Materia
 Research. Use the source's own order, record every locator in the numbered session record and build
 walkthrough PDFs from `60 Templates/learning-walkthrough.tex`.
 
-Reading completes only when the session record says what the Owner can reconstruct and what remains
-unclear. Coverage alone remains `kind: session`.
+Record the actual reading scope and unresolved points in a `kind: session` record.
+Record unaided reconstruction only when demonstrated.
 
 ## Promotion
 

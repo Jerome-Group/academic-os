@@ -6,19 +6,31 @@ import {
   type OperationTool,
   type TaskToolPort,
 } from "../../src/operations/index.js";
-import type { TaskTargetOperationReport } from "../../src/tasks/index.js";
+import type {
+  TaskExecutionReport,
+  TaskTargetIdentity,
+} from "../../src/tasks/index.js";
+import { directTaskFixture } from "../support/direct-task-fixture.js";
 import {
   createFakeTaskList,
   createInMemoryTaskRegisterStore,
 } from "../support/fake-task-list.js";
 
 describe("the served research-project task tools", () => {
-  it("creates a research task through its target identity and shared live-list boundary", async () => {
+  it("creates a research task through its target identity and shared live-list boundary", async (t) => {
     const list = createFakeTaskList({ listId: "research-list", tasks: [] });
     const store = createInMemoryTaskRegisterStore({
       listId: "research-list",
       tasks: [],
     });
+    const target = {
+      identity: {
+        kind: "research-project" as const,
+        key: "ureca-y2",
+        title: "URECA Y2",
+      },
+      registerStore: store,
+    };
     const port: TaskToolPort = {
       target: () => {
         throw new Error("the module adapter was not selected");
@@ -27,7 +39,7 @@ describe("the served research-project task tools", () => {
         identity: { kind: "research-project", key, title: "URECA Y2" },
         registerStore: store,
       }),
-      writer: list.writer,
+      apply: directTaskFixture(t, list, target),
       reader: list.reader,
     };
     const tools = new Map<string, OperationTool>(
@@ -63,6 +75,7 @@ describe("the served research-project task tools", () => {
       new Map([
         ["research_project", "ureca-y2"],
         ["title", "Read the first paper"],
+        ["source_occurrence_id", "C-01/paper-1/read-1"],
         ["do_date", "2026-09-07"],
         ["claim", "C-01"],
         ["meeting", "2026-09-01 supervisor meeting"],
@@ -71,7 +84,9 @@ describe("the served research-project task tools", () => {
     );
 
     assert.equal(failed, false);
-    const operation = report as TaskTargetOperationReport;
+    const operation = report as TaskExecutionReport & {
+      target: TaskTargetIdentity;
+    };
     assert.deepEqual(operation.target, {
       kind: "research-project",
       key: "ureca-y2",

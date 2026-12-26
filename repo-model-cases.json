@@ -4,6 +4,11 @@
       "config": ".agents/skills/tasks-recovery/Recovery.cfg",
       "expected": null,
       "model": ".agents/skills/tasks-recovery/Recovery.tla"
+    },
+    {
+      "config": ".agents/skills/tasks-recovery/recovery-identity-mutation.cfg",
+      "expected": "IdentityPreserved",
+      "model": ".agents/skills/tasks-recovery/Recovery.tla"
     }
   ]
 }

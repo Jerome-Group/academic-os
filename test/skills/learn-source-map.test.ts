@@ -16,8 +16,12 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { promisify } from "node:util";
+import { validateDefinition } from "../../src/conformance/validate-definition.js";
+import { createModuleTaskRegisterStore } from "../../src/tasks/module-task-register-store.js";
+import { editModuleDefinition } from "../fixtures/module-controls.js";
+
 const onMac = { skip: process.platform !== "darwin" };
 const sourceMapName = "40 Source Map.json";
 const sourceMapPath = `00 Module Admin/${sourceMapName}`;
@@ -61,7 +65,7 @@ async function replacementReader(
     `
 ObjC.import("Foundation");
 ObjC.bindFunction("rename", ["int", ["char *", "char *"]]);
-function run([script, root, targetPath, replacement]) {
+function run([script, root, targetPath, replacement, ...options]) {
   const source = $.NSString.stringWithContentsOfFileEncodingError(
     script, $.NSUTF8StringEncoding, null);
   let opens = 0;
@@ -78,7 +82,7 @@ function run([script, root, targetPath, replacement]) {
       };
     },
   });
-  return Function("$", "args", ObjC.unwrap(source) + "\\nreturn run(args);")(bridge, [root]);
+  return Function("$", "args", ObjC.unwrap(source) + "\\nreturn run(args);")(bridge, [root, ...options]);
 }
 `,
   );
@@ -180,6 +184,462 @@ test(
     });
     assert.equal((await run()).stdout, result.stdout);
     assert.deepEqual(await snapshot(module), before);
+  },
+);
+
+test(
+  "copied learn scopes an exact target after validating the whole Source Map",
+  onMac,
+  async (t) => {
+    const { module, reader, run, sourceMap } = await fixture(
+      t,
+      "Modules/Y2S1/AB1234",
+    );
+    const secondUnit = units[1];
+    assert.ok(secondUnit);
+    const before = await snapshot(module);
+    const readTarget = (target: string) =>
+      run(reader, [module, "--target", target]);
+    const full = await run();
+    assert.equal(full.status, 0, full.stderr);
+    const envelope = JSON.parse(full.stdout);
+    const unit = await readTarget("2");
+    assert.equal(unit.status, 0, unit.stderr);
+    assert.deepEqual(JSON.parse(unit.stdout), {
+      ...envelope,
+      sourceMap: {
+        ...envelope.sourceMap,
+        selection: { kind: "unit", name: "2" },
+        units: [secondUnit],
+        exerciseSets: [],
+      },
+    });
+    const exercise = await readTarget("Review");
+    assert.equal(exercise.status, 0, exercise.stderr);
+    assert.deepEqual(JSON.parse(exercise.stdout), {
+      ...envelope,
+      sourceMap: {
+        ...envelope.sourceMap,
+        selection: { kind: "exercise-set", name: "Review" },
+      },
+    });
+    assert.equal((await readTarget("Revi")).stdout, full.stdout);
+    assert.equal((await readTarget("review")).stdout, exercise.stdout);
+    assert.deepEqual(await snapshot(module), before);
+
+    await writeFile(
+      sourceMap,
+      line({
+        units,
+        exercise_sets: [{ ...exerciseSets[0], block: "2" }],
+      }),
+    );
+    assert.equal((await readTarget("2")).stdout, (await run()).stdout);
+    await writeFile(
+      sourceMap,
+      line({
+        units: [
+          units[0],
+          {
+            ...secondUnit,
+            source: { ...secondUnit.source, lectures: ["../outside"] },
+          },
+        ],
+      }),
+    );
+    const rejected = await readTarget("10");
+    assert.equal(rejected.status, 1, rejected.stderr);
+    assert.equal(rejected.stdout, "");
+    assert.match(rejected.stderr, /not module-relative/u);
+    await writeFile(sourceMap, source);
+    assert.equal((await readTarget("2")).stdout, unit.stdout);
+  },
+);
+
+test(
+  "copied learn bundles live lesson controls and a checked target",
+  onMac,
+  async (t) => {
+    const { cwd, module, run, reader, sourceMap } = await fixture(t, "AB1234");
+    const router = "AGENTS.md";
+    const profile = "00 Module Admin/00 Module Profile.md";
+    const procedure = "docs/20 Teaching Procedure.md";
+    const preferences = "70 Learning/templates/preferences.md";
+    const localPreferences = "70 Learning/preferences.local.md";
+    await mkdir(join(module, "docs"));
+    await mkdir(join(module, "70 Learning/templates"), { recursive: true });
+    const stock = (
+      await readFile(
+        "seed-templates/docs/20 Teaching Procedure.template.md",
+        "utf8",
+      )
+    ).replaceAll("MODULE_CODE", "AB1234");
+    const customized = stock.replace(
+      "## Direct teaching",
+      "## Direct teaching\n\nLocal convention — use λ 📖.",
+    );
+    await Promise.all([
+      writeFile(join(module, router), "# Active router\n"),
+      writeFile(join(module, profile), "Active Profile\n"),
+      writeFile(join(module, procedure), customized),
+      writeFile(join(module, preferences), "Shared preferences\n"),
+    ]);
+
+    const readLesson = (target = "  REVIEW  ") =>
+      run(reader, [module, "--lesson", target]);
+    const before = await snapshot(module);
+    const direct = await readLesson();
+    assert.equal(direct.status, 0, direct.stderr);
+    const targeted = await run(reader, [module, "--target", "Review"]);
+    assert.equal(targeted.status, 0, targeted.stderr);
+    const checked = JSON.parse(direct.stdout);
+    assert.deepEqual(checked, {
+      ...JSON.parse(targeted.stdout),
+      lesson: {
+        router: { path: router, text: "# Active router\n" },
+        profile: { path: profile, text: "Active Profile\n" },
+        procedure: {
+          path: procedure,
+          scope: "direct",
+          text: customized.slice(0, customized.indexOf("## Activity targets")),
+        },
+        preferences: { path: preferences, text: "Shared preferences\n" },
+      },
+    });
+    assert.deepEqual(await snapshot(module), before);
+
+    await writeFile(
+      join(module, localPreferences),
+      "Keep this personal preference.\n",
+    );
+    assert.deepEqual(
+      JSON.parse((await readLesson()).stdout).lesson.localPreferences,
+      {
+        path: localPreferences,
+        text: "Keep this personal preference.\n",
+      },
+    );
+    for (const fallback of [
+      customized.replace("## Activity targets", "## Activity targéts"),
+      `${customized}\nA local restriction follows the stock tail.\n`,
+      "# Teaching Procedure\n\nOlder local procedure.\n",
+    ]) {
+      await writeFile(join(module, procedure), fallback);
+      const result = await readLesson("unknown");
+      assert.equal(result.status, 0, result.stderr);
+      const observed = JSON.parse(result.stdout);
+      assert.deepEqual(observed.lesson.procedure, {
+        path: procedure,
+        scope: "full",
+        text: fallback,
+      });
+      const plain = await run();
+      assert.deepEqual(observed.sourceMap, JSON.parse(plain.stdout).sourceMap);
+    }
+
+    await writeFile(
+      sourceMap,
+      line({
+        units: [
+          units[0],
+          {
+            ...units[1],
+            source: { ...units[1]?.source, lectures: ["../outside"] },
+          },
+        ],
+      }),
+    );
+    const invalid = await readLesson("10");
+    assert.equal(invalid.status, 1, invalid.stderr);
+    assert.equal(invalid.stdout, "");
+    assert.match(invalid.stderr, /not module-relative/u);
+    await writeFile(sourceMap, source);
+
+    await rm(join(module, localPreferences));
+    await symlink(join(module, preferences), join(module, localPreferences));
+    const linked = await readLesson();
+    assert.equal(linked.status, 1, linked.stderr);
+    assert.equal(linked.stdout, "");
+    assert.match(linked.stderr, /preferences\.local\.md/u);
+    await rm(join(module, localPreferences));
+    const replacement = join(cwd, "changed-preferences.md");
+    await writeFile(replacement, "Changed during observation.\n");
+    const harness = await replacementReader(cwd, "preferences.md", 4);
+    const changed = await run(harness, [
+      reader,
+      module,
+      join(module, preferences),
+      replacement,
+      "--lesson",
+      "Review",
+    ]);
+    assert.equal(changed.status, 1, changed.stderr);
+    assert.equal(changed.stdout, "");
+    assert.match(changed.stderr, /Lesson control changed during observation/u);
+    assert.equal((await readLesson()).status, 0);
+    await rm(join(module, procedure));
+    const missing = await readLesson();
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.equal(missing.stdout, "");
+    assert.match(
+      missing.stderr,
+      /Missing lesson control: docs\/20 Teaching Procedure\.md/u,
+    );
+  },
+);
+
+test(
+  "copied learn resolves padded names and keeps all tutorial coverage and source roles",
+  onMac,
+  async (t) => {
+    const { module, reader, run, sourceMap } = await fixture(t);
+    const readTarget = (target: string) =>
+      run(reader, [module, "--target", target]);
+    const tutorial = {
+      block: "Tutorial 09",
+      exercises: "Questions 1–4",
+      sources: [
+        { file: "Issued.pdf", locator: "Q1–4", role: "questions" },
+        { file: "Annotated.pdf", locator: "Q1–4", role: "annotated questions" },
+        {
+          file: "Solutions.pdf",
+          locator: "Q1–3",
+          role: "solutions",
+          missing: ["Q4 solution"],
+        },
+      ],
+    };
+    const [first, second] = units;
+    assert.ok(first && second);
+    const scope = [
+      {
+        unit: "Chapter 06",
+        source: {
+          ...first.source,
+          teaching_weeks: [10],
+          tutorials: [tutorial],
+        },
+      },
+      { unit: "Handout 0", source: first.source },
+      { unit: "Handout 00", source: second.source },
+      {
+        unit: "Chapter 07",
+        source: {
+          ...second.source,
+          teaching_weeks: [11],
+          tutorials: [{ ...tutorial, exercises: "Question 4" }],
+        },
+      },
+    ];
+    await writeFile(sourceMap, line({ units: scope }));
+    const full = await run();
+    assert.equal(full.status, 0, full.stderr);
+    const chapter = await readTarget("  CHAPTER  6 ");
+    assert.equal(chapter.status, 0, chapter.stderr);
+    assert.deepEqual(JSON.parse(chapter.stdout).sourceMap, {
+      ...JSON.parse(full.stdout).sourceMap,
+      selection: { kind: "unit", name: "Chapter 06" },
+      units: [scope[0]],
+    });
+    const match = await readTarget("tutorial 9");
+    assert.equal(match.status, 0, match.stderr);
+    assert.deepEqual(JSON.parse(match.stdout).sourceMap, {
+      ...JSON.parse(full.stdout).sourceMap,
+      selection: { kind: "tutorial", name: "Tutorial 09" },
+      units: [scope[0], scope[3]],
+    });
+    assert.equal((await readTarget("Tutorial 09")).stdout, match.stdout);
+    assert.equal((await readTarget("Handout 0")).stdout, full.stdout);
+    assert.equal((await readTarget("Handout 000")).stdout, full.stdout);
+
+    await writeFile(
+      sourceMap,
+      line({
+        units: [
+          ...scope,
+          {
+            unit: "Chapter 08",
+            source: {
+              ...second.source,
+              tutorials: [{ ...tutorial, block: "Tutorial 9" }],
+            },
+          },
+        ],
+      }),
+    );
+    assert.equal((await readTarget("Tutorial 9")).stdout, (await run()).stdout);
+  },
+);
+
+test(
+  "copied learn validates an explicit personal teaching root under Research",
+  onMac,
+  async (t) => {
+    const { admin, module, reader, run } = await fixture(
+      t,
+      "Modules/Research/Personal Study",
+    );
+    const definitionPath = "00 Module Admin/10 Module Definition.json";
+    const definition = editModuleDefinition((value) => ({
+      ...value,
+      module: { code: "EX0001", title: "Personal Study" },
+      exceptions: [
+        {
+          rule: "MF-ROOT-001",
+          reason: "Standalone local location",
+          evidence: ["course-site"],
+        },
+      ],
+    }));
+    const path = join(admin, "10 Module Definition.json");
+    const readPersonal = () => run(reader, [module, "--personal"]);
+    assert.match((await readPersonal()).stderr, /No readable control/u);
+    await writeFile(path, definition);
+    await writeFile(join(module, "AGENTS.md"), "# Personal Study\n");
+    const before = await snapshot(module);
+    const outcome = await readPersonal();
+    assert.equal(outcome.status, 0, outcome.stderr);
+    const result = JSON.parse(outcome.stdout);
+    assert.deepEqual(result.definition, {
+      path: definitionPath,
+      sha256: sha256(definition),
+      code: "EX0001",
+      title: "Personal Study",
+      academicYear: "2026-2027",
+      semester: 1,
+    });
+    assert.equal(result.sourceMap.sha256, sha256(source));
+    assert.deepEqual(await snapshot(module), before);
+
+    await writeFile(
+      path,
+      definition.replace(
+        '"schema_version": 3',
+        '"schema_version": 3, "schema_version": 3',
+      ),
+    );
+    const ambiguous = await readPersonal();
+    assert.equal(ambiguous.status, 1);
+    assert.match(ambiguous.stderr, /Duplicate object key/u);
+    assert.equal(ambiguous.stdout, "");
+    await rm(path);
+    await symlink(join(module, "AGENTS.md"), path);
+    const linked = await readPersonal();
+    assert.equal(linked.status, 1);
+    assert.equal(linked.stdout, "");
+  },
+);
+
+test(
+  "copied learn admits an evidenced non-semester workspace only through --personal",
+  onMac,
+  async (t) => {
+    const { admin, cwd, module, reader, run } = await fixture(t, "EXAM");
+    const path = join(admin, "10 Module Definition.json");
+    const readPersonal = () => run(reader, [module, "--personal"]);
+    const exceptions = [
+      {
+        rule: "MF-ROOT-001",
+        reason: "Standalone local location",
+        evidence: ["owner"],
+      },
+      {
+        rule: "MF-DEFINITION-001",
+        reason: "No academic term",
+        evidence: ["owner"],
+      },
+      { rule: "MF-LEARNING-002", reason: "Project order", evidence: ["owner"] },
+    ];
+    const offering = {
+      academic_year: "unknown",
+      semester: "unknown",
+      status: "active",
+    };
+    const ownerEvidence = {
+      source: "Owner instructions",
+      checked_at: "2026-12-26",
+    };
+    const definition = (fields: Record<string, unknown> = {}) =>
+      editModuleDefinition((value) => ({
+        ...value,
+        module: { code: "EXAM", title: "Independent competition" },
+        offering,
+        evidence: { ...value.evidence, owner: ownerEvidence },
+        exceptions,
+        ...fields,
+      }));
+    const bytes = definition();
+    await writeFile(path, bytes);
+    const before = await snapshot(module);
+    const result = await readPersonal();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).definition, {
+      path: "00 Module Admin/10 Module Definition.json",
+      sha256: sha256(bytes),
+      code: "EXAM",
+      title: "Independent competition",
+      academicYear: "unknown",
+      semester: "unknown",
+    });
+    assert.equal(JSON.parse((await run()).stdout).definition, undefined);
+    assert.ok(
+      validateDefinition(bytes, "EXAM", "Y2S1").findings.some(
+        ({ status }) => status === "fail",
+      ),
+    );
+    const store = createModuleTaskRegisterStore({
+      moduleRoot: module,
+      module: "EXAM",
+      semester: "Y2S1",
+      stateRoot: cwd,
+    });
+    await assert.rejects(() => store.read(), { code: "invalid-target" });
+    assert.deepEqual(await snapshot(module), before);
+    assert.deepEqual(await readdir(cwd), []);
+
+    for (const [control, problem] of [
+      [{ exceptions: exceptions.slice(1) }, /MF-ROOT-001/u],
+      [
+        { exceptions: [exceptions[0]] },
+        /requires an evidenced MF-DEFINITION-001/u,
+      ],
+      [
+        { exceptions: [...exceptions, { ...exceptions[0], rule: "garbage" }] },
+        /unknown Module rule/u,
+      ],
+      [
+        {
+          exceptions: [
+            { ...exceptions[0], evidence: ["absent"] },
+            ...exceptions.slice(1),
+          ],
+        },
+        /undeclared evidence/u,
+      ],
+      [
+        {
+          evidence: { owner: { ...ownerEvidence, checked_at: "2026-02-30" } },
+        },
+        /checked_at/u,
+      ],
+      [
+        { offering: { ...offering, academic_year: "2026-2027" } },
+        /academic_year/u,
+      ],
+      [{ offering: { ...offering, status: "cancelled" } }, /offering.status/u],
+      [
+        { module: { code: "EX0001", title: "Independent competition" } },
+        /uppercase letters only/u,
+      ],
+      [{ contract_version: 9 }, /requires upgrade/u],
+      [{ offering: { ...offering, extra: true } }, /undeclared field/u],
+    ] as const) {
+      await writeFile(path, definition(control));
+      const rejected = await readPersonal();
+      assert.equal(rejected.status, 1, rejected.stderr);
+      assert.equal(rejected.stdout, "");
+      assert.match(rejected.stderr, problem);
+    }
   },
 );
 

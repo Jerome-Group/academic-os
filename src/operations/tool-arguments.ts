@@ -4,7 +4,15 @@ import type { OperationTool, OperationToolField } from "./types.js";
 
 export interface ToolInputSchema {
   type: "object";
-  properties: Record<string, { type: "string"; description: string }>;
+  properties: Record<
+    string,
+    {
+      type: "string";
+      description: string;
+      minLength?: number;
+      maxLength?: number;
+    }
+  >;
   required: string[];
   additionalProperties: false;
 }
@@ -15,9 +23,13 @@ export function toolInputSchema(
   return {
     type: "object",
     properties: Object.fromEntries(
-      fields.map(({ name, description }) => [
+      fields.map(({ name, description, maxLength }) => [
         name,
-        { type: "string" as const, description },
+        {
+          type: "string" as const,
+          description,
+          ...(maxLength !== undefined && { minLength: 1, maxLength }),
+        },
       ]),
     ),
     required: fields
@@ -66,7 +78,28 @@ export function readToolArguments(
         `${tool.name} takes ${field.name} as a non-empty string.`,
       );
     }
+    if (
+      field.maxLength !== undefined &&
+      exceedsLength(value, field.maxLength)
+    ) {
+      throw new OperationalError(
+        "invalid-arguments",
+        `${tool.name} takes ${field.name} as at most ${field.maxLength} characters.`,
+      );
+    }
     values.set(field.name, value);
   }
   return values;
+}
+
+function exceedsLength(value: string, maxLength: number): boolean {
+  if (value.length <= maxLength) return false;
+  if (value.length > 2 * maxLength) return true;
+  // JSON Schema counts Unicode code points. JavaScript length counts UTF-16 code units.
+  let length = 0;
+  for (const _ of value) {
+    length += 1;
+    if (length > maxLength) return true;
+  }
+  return false;
 }

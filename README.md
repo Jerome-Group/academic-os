@@ -27,12 +27,11 @@ See [local CLI installation](docs/machine-setup.md#local-cli-installation) for l
 release. `bin/academic-os schema` uses Python 3.11 or newer. See the
 [verify skill](.agents/skills/verify/SKILL.md) for evidence and fixture limits.
 
-Use `npm run check` for full offline verification. The synthetic cheatsheet journey runs
-once. It checks the TeX assertions, preview and PDF digests, and page counts with Poppler.
+Use `npm run check` for the full offline checks, including one synthetic cheatsheet journey
+with TeX and Poppler. Full verification requires passing TeX assertions, the current preview and PDF digests, and PDF page counts read back with Poppler.
 See the [verification profile](docs/agents/capabilities.md#verification-profile) for focused checks.
-When you only add runtime cases to existing suites,
-[protected PR verification](.agents/skills/verify/features/local-verification.md)
-selects the owners of those cases and the changed files. Shared changes still run all suites.
+[Protected PR verification](.agents/skills/verify/features/local-verification.md) runs all subsystem
+checks when the proof schema, shared runners, test helpers or fixtures change.
 
 ## Open a Module
 

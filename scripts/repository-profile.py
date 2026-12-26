@@ -2,7 +2,6 @@
 """Resolve the repository's schema and verify a committed candidate."""
 
 import argparse
-from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -23,15 +22,13 @@ BASE_CHECK_NAMES = ("template", "secrets", "install", "build", "formal-bindings"
 CHECK_NAMES = (*BASE_CHECK_NAMES, "models", "runtime")
 RUNTIME_WORKERS = 3
 HOST_CHECK_NAMES = ("template", "install", "build", "formal-bindings")
-SCHEMA = "repo-schema.json"
 PROOF_INPUTS = {
-    "bin/academic-os", "bin/check-template", "docs/engineering.md",
+    "repo-schema.json", "repo-model-cases.json", "scripts/check-repository-models.mjs",
+    "scripts/check-formal-bindings.mjs", "scripts/repository-profile.py", "bin/check-template",
+    "bin/academic-os", "docs/engineering.md",
     ".agents/skills/verify/feature-map.json", ".agents/skills/verify/SKILL.md",
-    "scripts/check-repository-models.mjs", "scripts/check-formal-bindings.mjs",
-    "scripts/clean-build-output.mjs", "scripts/repository-profile.py",
-    "scripts/scan-commits.sh", "scripts/verification_storage.py",
-    "src/capabilities/checks.ts", "src/capabilities/command.ts",
-    "src/capabilities/workflow-test-reporter.ts", "src/cli.ts",
+    "scripts/clean-build-output.mjs", "scripts/scan-commits.sh", "scripts/verification_storage.py",
+    "src/conformance/research-project-controls/shared.ts",
 }
 MAX_MODEL_LOG = 512 * 1024
 REPOSITORY = "Jerome-Group/academic-os"
@@ -104,7 +101,7 @@ def read_model_cases(record):
 
 
 def profile():
-    record = json.loads((ROOT / SCHEMA).read_text())
+    record = json.loads((ROOT / "repo-schema.json").read_text())
     if (type(record["schema_version"]) is not int or record["schema_version"] != 1
             or type(record["proof_version"]) is not int or record["proof_version"] != 1
             or record["profile"] not in {"formal", "lightweight"}):
@@ -298,66 +295,8 @@ def validate_retired_formal_owners(retired, prior_owners, current_owners, base):
             raise ValueError(f"Protected owner {name} still has a skill or live sources: {orphaned}")
 
 
-def unique_object(entries):
-    record = OrderedDict(entries)
-    if len(record) != len(entries):
-        raise ValueError("Duplicate JSON object key")
-    return record
-
-
-def schema_for_comparison(source):
-    def invalid_constant(value):
-        raise ValueError(f"Invalid JSON constant: {value}")
-
-    # Keep numeric tokens distinct from booleans, arrays and rounded floats.
-    def number(token):
-        return (token,)
-
-    return json.loads(source, object_pairs_hook=unique_object, parse_int=number,
-                      parse_float=number, parse_constant=invalid_constant)
-
-
-def appended_runtime_owners(previous, candidate):
-    try:
-        prior, current = map(schema_for_comparison, (previous, candidate))
-        old_areas, new_areas = prior["subsystems"], current["subsystems"]
-        if list(old_areas) != list(new_areas):
-            return set()
-        affected = set()
-        for name, old in old_areas.items():
-            new = new_areas[name]
-            for key in ("protected_runtime", "host_runtime"):
-                if key not in old and key not in new:
-                    continue
-                before, after = old.get(key, OrderedDict()), new[key]
-                if not isinstance(before, OrderedDict) or not isinstance(after, OrderedDict):
-                    return set()
-                if not runtime_names(after) or (key in old and not runtime_names(before)):
-                    return set()
-                if (list(after)[:len(before)] != list(before)
-                        or any(after[file][:len(cases)] != cases for file, cases in before.items())):
-                    return set()
-                if before != after:
-                    affected.add(name)
-                    if key in old:
-                        new[key] = before
-                    else:
-                        del new[key]
-        return affected if prior == current else set()
-    except (KeyError, TypeError, ValueError, AttributeError):
-        return set()
-
-
-def global_proof_inputs(policy):
-    capabilities = policy.get("capabilities", {})
-    paths = [policy.get("supplemental_model_cases"),
-             *(capabilities.get(key) for key in ("cli", "feature_map", "verify_skill"))]
-    return PROOF_INPUTS | {path for path in paths if isinstance(path, str)}
-
-
 def proof_selection(policy, base):
-    protected_schema = git("show", f"{base}:{SCHEMA}")
-    protected = json.loads(protected_schema)
+    protected = json.loads(git("show", f"{base}:repo-schema.json"))
     changed = set(git("diff", "--no-renames", "--name-only", "-z", base, "HEAD").split("\0")) - {""}
     current_owners = policy["subsystems"]
     prior_owners = protected["subsystems"]
@@ -365,19 +304,15 @@ def proof_selection(policy, base):
     if retired:
         validate_retired_formal_owners(retired, prior_owners, current_owners, base)
         return sorted(current_owners)
-    if (changed & (global_proof_inputs(protected) | global_proof_inputs(policy))
-            or any(("/" not in path and path not in {SCHEMA, "README.md"})
-                   or path.startswith((".github/", "seed-templates/")) for path in changed)):
+    if changed & PROOF_INPUTS or any(
+        ("/" not in path and path != "README.md")
+        or path.startswith((".github/", "seed-templates/", "src/capabilities/", "test/support/", "test/fixtures/"))
+        or (path.startswith("src/") and path.count("/") == 1)
+        or (path.startswith("test/") and not path.endswith(".test.ts"))
+        for path in changed
+    ):
         return sorted(current_owners)
     selected = {"local-verification"}
-    if SCHEMA in changed:
-        if any(not git("ls-tree", ref, "--", SCHEMA).startswith("100644 blob ")
-               for ref in (base, "HEAD")):
-            return sorted(current_owners)
-        affected = appended_runtime_owners(protected_schema, git("show", f"HEAD:{SCHEMA}"))
-        if not affected:
-            return sorted(current_owners)
-        selected.update(affected)
     protected_bindings = [Path(path) for path in git(
         "ls-tree", "-r", "--name-only", "-z", base, "--", str(SKILLS)).split("\0")
         if Path(path).name in {"coverage.json", "bindings.json"}]
@@ -406,17 +341,12 @@ def proof_selection(policy, base):
         sources.update(area["protected_runtime"])
         sources.update(area.get("host_runtime", {}))
         sources.add(area["journey"])
-        owner_changes = {path for path in changed if path.startswith(f"{owner.as_posix()}/")}
-        known |= sources | owner_changes
-        if not prior or changed & sources or owner_changes:
+        known |= sources
+        if not prior or changed & sources or any(
+            path.startswith(f".agents/skills/{name}/") for path in changed
+        ):
             selected.add(name)
-    unowned = changed - known
-    if any(path.startswith(("src/", "test/", "scripts/", "bin/")) for path in unowned):
-        return sorted(current_owners)
-    if SCHEMA in changed and any(
-        path not in {SCHEMA, "README.md"} and not (path.startswith("docs/") and path.endswith(".md"))
-        for path in unowned
-    ):
+    if any(path.startswith(("src/", "test/", "scripts/", "bin/")) for path in changed - known):
         return sorted(current_owners)
     return sorted(selected)
 

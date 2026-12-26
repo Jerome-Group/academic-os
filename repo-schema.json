@@ -492,7 +492,7 @@
           "test_important_flow_without_a_chart_is_refused",
           "test_removing_an_owner_requires_retiring_or_rebinding_its_implementation",
           "test_runtime_owners_overlap_and_keep_ordered_failure_evidence",
-          "test_runtime_schema_appends_keep_affected_owners_and_refuse_unsupported_diffs"
+          "test_shared_inputs_require_all_owners_even_when_partially_bound"
         ]
       }
     },

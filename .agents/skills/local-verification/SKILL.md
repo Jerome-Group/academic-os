@@ -14,9 +14,7 @@ records their evidence in selection order. When the portable report names
 host cases, compare the exact host case list and revision before admission.
 
 Run `PYTHONPATH=scripts python3 -B -m unittest scripts/test_repository_profile.py`.
-Require appended protected and host cases to select their owners alongside current and
-protected owners of changed files. Require full selection for removed, reordered, replaced
-or duplicated cases, mixed global changes, unbound source changes and other schema edits.
+Require full selection for shared helpers and fixtures even when some owners bind them.
 Require refusal for stale coordinates, omitted owners or cases, failed and
 skipped runtime checks, incomplete quality results, and the wrong invariant.
 Run the actual template guard on a disposable candidate with shared text
@@ -35,8 +33,6 @@ The model covers one attempt, an intervening head or base change, ordinary
 check results, template, model and runtime evidence admission, and a retry.
 `Start` maps to candidate admission, `Observe` to the repository checks and
 evidence readers, and `Admit` to the repo-local protected squash preflight.
-The model treats completeness relative to the selected plan. The Git fixture exercises
-selection from prior and candidate schemas and source ownership.
 The proof assumes custody of the local checkout and evidence. GitHub checks
 the reviewed head at squash. The merged parent and tree readback detects
 a base race at the network boundary. Refresh [coverage.json](coverage.json)

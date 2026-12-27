@@ -1,15 +1,18 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/textbooks/apply-shelf-rows.ts": "1d402fc78fa69e8e47e174ee300f9dc4ce4b698c",
+    "src/textbooks/apply-shelf-rows.ts": "54fe0e5415fff2737bd43f4f9fa14e91cf835048",
     "src/textbooks/open-file-shelf.ts": "cf488a7766008b30d11eb662bd2cc5307181d4b2",
-    "src/textbooks/reconcile-shelf-run.ts": "9698faa41fdf81ee79f61fa8f9275b1ceec11719",
+    "src/textbooks/reconcile-shelf-run.ts": "4f8e4f0415f3e34a2c0f93a293e7d6c9a72c4a79",
     "src/textbooks/shelf-file-observation.ts": "266720b1a5c497e11318530f6f273007da074854",
-    "src/textbooks/shelf-run-journal.ts": "ce5d2cf41d2f2a2dfaf6e1759ec2db326a4ea85e",
+    "src/textbooks/shelf-run-journal.ts": "ec7f2af70473ae276558880f758f1bea2f0fe130",
     "src/textbooks/types.ts": "8dd40e5f9285bbe0316de7ff72170614a75a4a9a",
-    "test/textbooks/shelf-preservation-process.test.ts": "649f1c1c6551d720546504c63dcd086a9d7c2ee2",
+    "test/textbooks/shelf-preservation-process.test.ts": "81be3a462ed9de7d81ab6de444594eb481e1680c",
     "src/native-rename-source.ts": "e43aadd6fd1edccc770a346c5b5014dbdad99eb5",
-    "src/native-rename.ts": "a94d215c3727e8c6023a4546c98ebd3328c16914",
-    "test/support/shelf-process-fixture.ts": "40c0900bf8c41d4d3faa5a9208c67b6fcf1619e8"
+    "src/native-rename.ts": "a57bdf884b6d9f1b6ab17f3afdbfce43acd44dd6",
+    "test/support/shelf-process-fixture.ts": "40c0900bf8c41d4d3faa5a9208c67b6fcf1619e8",
+    "src/textbooks/file-shelf-reader.ts": "d0dfc0ce89f526f0ba946bdaa57827b7f43c0662",
+    "src/textbooks/shelf-capability-probe.ts": "6d499260c4d97a1ffe699803c49200a0253c4c04",
+    "src/contract/mount-artifacts.ts": "32dd82591d2dd5e779b08504764b6b91cacbdc25"
   }
 }

@@ -21,8 +21,6 @@ export function createFileShelfIndexReader(
   };
 }
 
-// The index is edited in place rather than rewritten, so the Owner's comments, ordering and
-// formatting survive a catch-up: what an append changes is the entries it adds and nothing else.
 export function appendShelfEntries(
   document: Document,
   appends: readonly ShelfIndexAppend[],

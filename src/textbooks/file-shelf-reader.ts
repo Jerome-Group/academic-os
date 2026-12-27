@@ -11,9 +11,15 @@ import { SHELF_INDEX_FILENAME } from "./file-shelf-index-store.js";
 import { observeShelfFile } from "./shelf-file-observation.js";
 import type { ShelfReader } from "./types.js";
 
-export function createFileShelfReader(shelfRoot: string): ShelfReader {
+export type ShelfListingVersion = 1 | 2;
+export const CURRENT_SHELF_LISTING_VERSION = 2;
+
+export function createFileShelfReader(
+  shelfRoot: string,
+  listingVersion: ShelfListingVersion = CURRENT_SHELF_LISTING_VERSION,
+): ShelfReader {
   return {
-    listBooks: async () => await listShelfRoot(shelfRoot),
+    listBooks: async () => await listShelfRoot(shelfRoot, listingVersion),
     checksum: async (file) => {
       const observed = await observeShelfFile(shelfRoot, file);
       if (observed === null) throw new Error(`Shelf book missing: ${file}.`);
@@ -22,7 +28,10 @@ export function createFileShelfReader(shelfRoot: string): ShelfReader {
   };
 }
 
-async function listShelfRoot(shelfRoot: string): Promise<string[]> {
+async function listShelfRoot(
+  shelfRoot: string,
+  listingVersion: ShelfListingVersion,
+): Promise<string[]> {
   let entries: Dirent[];
   try {
     entries = await readdir(shelfRoot, { withFileTypes: true });
@@ -49,7 +58,11 @@ async function listShelfRoot(shelfRoot: string): Promise<string[]> {
       throw new Error(`Nonordinary Shelf entry: ${name}.`);
     if (
       "size" in observed &&
-      isFinderIconMountArtifact({ name, isFile: true, size: observed.size })
+      isFinderIconMountArtifact({
+        name,
+        isFile: true,
+        size: listingVersion === 1 ? 0 : observed.size,
+      })
     )
       continue;
     files.push(name);

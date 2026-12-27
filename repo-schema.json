@@ -1120,6 +1120,8 @@
       },
       "protected_runtime": {
         "test/textbooks/shelf-preservation-process.test.ts": [
+          "releases only matching native artifacts and preserves an unrelated sidecar",
+          "reconciles a pre-version Shelf journal with its original listing projection",
           "contends across cold canonical aliases and retry preserves both entries and Owner nodes",
           "retains a late atomic Owner edit and reports published-unconfirmed",
           "negative control proves ordinary index replacement destroys a late edit and leaves no captured original"

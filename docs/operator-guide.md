@@ -406,6 +406,9 @@ Review before `--apply`. Existing entries, order and comments remain. The apply 
 a compiler and supported filesystem exchange and sync. Already indexed names can remain unread,
 so confirm a book's checksum when cutting a chapter. For interruption, inspect the exact run
 with `reconcile` and retain the journal and index captures. An unresolved result fences new apply.
+Unversioned journals use their original listing rules, which filtered every ordinary Finder
+icon file. Current runs filter only empty ordinary Finder icon files. A cleanup warning identifies
+any retained private compiler directory for exact-path inspection.
 The Owner resolves duplicates, invalid names or changes to existing entries.
 [Textbook library contract](module-folder-contract.md#the-textbook-library)
 

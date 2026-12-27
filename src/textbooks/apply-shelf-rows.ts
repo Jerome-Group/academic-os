@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { lstat, mkdir, open, realpath, rm } from "node:fs/promises";
+import { type BigIntStats, constants } from "node:fs";
+import { lstat, mkdir, open, realpath, rmdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { compileNativeRename, runNativeRename } from "../native-rename.js";
 import {
@@ -8,13 +8,17 @@ import {
   type readShelfIndexDocument,
   SHELF_INDEX_FILENAME,
 } from "./file-shelf-index-store.js";
-import { createFileShelfReader } from "./file-shelf-reader.js";
+import {
+  CURRENT_SHELF_LISTING_VERSION,
+  createFileShelfReader,
+} from "./file-shelf-reader.js";
 import { observeShelfRun } from "./reconcile-shelf-run.js";
 import {
   probeShelfCapabilities,
   writeSyncedShelfFile,
 } from "./shelf-capability-probe.js";
 import {
+  hasCode,
   identity,
   observeShelfFile,
   requireShelfRoot,
@@ -29,6 +33,12 @@ import type {
   ShelfIndexOutcome,
   ShelfMutationEvidence,
 } from "./types.js";
+
+interface OwnedRuntime {
+  path: string;
+  ancestry: { path: string; identity: ShelfIdentity }[];
+  artifacts: Map<string, BigIntStats>;
+}
 
 type MutationResult =
   | { outcome: "complete"; index: "written"; evidence: ShelfMutationEvidence }
@@ -59,7 +69,7 @@ export async function applyShelfRows(input: {
     reasons: [],
   };
   let run: ShelfRun | undefined;
-  let ownedRuntime: { path: string; identity: ShelfIdentity } | undefined;
+  let ownedRuntime: OwnedRuntime | undefined;
   let publicationAttempted = false;
   const root = await open(
     input.shelfRoot,
@@ -92,6 +102,10 @@ export async function applyShelfRows(input: {
       });
     }
     const contents = appendShelfEntries(input.current.document, input.appends);
+    const stateIdentity = identity(
+      await lstat(input.stateRoot, { bigint: true }),
+    );
+    await requireShelfRoot(input.stateRoot, stateIdentity);
     const runtimeParent = join(input.stateRoot, "shelf-runs");
     await mkdir(runtimeParent, { mode: 0o700 }).catch((error: unknown) => {
       if (
@@ -99,23 +113,35 @@ export async function applyShelfRows(input: {
       )
         throw error;
     });
-    const runtimeStat = await lstat(runtimeParent);
+    const runtimeStat = await lstat(runtimeParent, { bigint: true });
     if (
       !runtimeStat.isDirectory() ||
       (await realpath(runtimeParent)) !== runtimeParent ||
-      runtimeStat.uid !== process.getuid?.() ||
-      (runtimeStat.mode & 0o777) !== 0o700
+      Number(runtimeStat.uid) !== process.getuid?.() ||
+      (runtimeStat.mode & 0o777n) !== 0o700n
     )
       throw new Error(
         "Shelf native runtime parent must be canonical, owned and private.",
       );
     const runtime = join(runtimeParent, runId);
     await mkdir(runtime, { mode: 0o700 });
+    const artifacts = new Map<string, BigIntStats>();
     ownedRuntime = {
       path: runtime,
-      identity: identity(await lstat(runtime, { bigint: true })),
+      ancestry: [
+        { path: input.stateRoot, identity: stateIdentity },
+        { path: runtimeParent, identity: identity(runtimeStat) },
+        {
+          path: runtime,
+          identity: identity(await lstat(runtime, { bigint: true })),
+        },
+      ],
+      artifacts,
     };
-    const binary = await compileNativeRename(runtime);
+    await requireRuntime(ownedRuntime);
+    const binary = await compileNativeRename(runtime, (path, stat) => {
+      artifacts.set(path, stat);
+    });
     run = {
       runId,
       shelfRoot: input.shelfRoot,
@@ -124,6 +150,7 @@ export async function applyShelfRows(input: {
       books,
       activeBook: null,
       listing,
+      listingVersion: CURRENT_SHELF_LISTING_VERSION,
       initialIndex: input.current.observation,
       probe: `.academic-os-shelf-probe-${runId}`,
       probeIdentity: null,
@@ -238,15 +265,7 @@ export async function applyShelfRows(input: {
   } finally {
     if (ownedRuntime !== undefined) {
       try {
-        const stat = await lstat(ownedRuntime.path, { bigint: true });
-        if (
-          !stat.isDirectory() ||
-          !sameIdentity(identity(stat), ownedRuntime.identity)
-        )
-          evidence.reasons.push(
-            `Shelf native runtime directory changed: ${ownedRuntime.path}.`,
-          );
-        else await rm(ownedRuntime.path, { recursive: true });
+        await releaseRuntime(ownedRuntime, evidence.reasons);
       } catch (error) {
         evidence.reasons.push(
           `Could not release Shelf native runtime ${ownedRuntime.path}: ${error instanceof Error ? error.message : String(error)}`,
@@ -255,6 +274,46 @@ export async function applyShelfRows(input: {
     }
     await root.close();
   }
+}
+
+async function requireRuntime(runtime: OwnedRuntime): Promise<void> {
+  for (const { path, identity } of runtime.ancestry)
+    await requireShelfRoot(path, identity);
+}
+
+async function releaseRuntime(
+  runtime: OwnedRuntime,
+  reasons: string[],
+): Promise<void> {
+  for (const [path, expected] of runtime.artifacts) {
+    await requireRuntime(runtime);
+    const current = await lstat(path, { bigint: true }).catch(
+      (error: unknown) => {
+        if (hasCode(error, "ENOENT")) return null;
+        throw error;
+      },
+    );
+    if (current === null) continue;
+    if (
+      !current.isFile() ||
+      current.nlink !== 1n ||
+      Number(current.uid) !== process.getuid?.() ||
+      !sameIdentity(identity(current), identity(expected)) ||
+      current.mode !== expected.mode ||
+      current.size !== expected.size ||
+      current.mtimeNs !== expected.mtimeNs ||
+      current.ctimeNs !== expected.ctimeNs
+    ) {
+      reasons.push(`Retained changed Shelf native runtime artifact: ${path}.`);
+      continue;
+    }
+    await unlink(path);
+  }
+  await requireRuntime(runtime);
+  await rmdir(runtime.path).catch((error: unknown) => {
+    if (!hasCode(error, "ENOTEMPTY") && !hasCode(error, "EEXIST")) throw error;
+    reasons.push(`Retained nonempty Shelf native runtime: ${runtime.path}.`);
+  });
 }
 
 async function requireBooks(

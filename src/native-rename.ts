@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
-import type { BigIntStats } from "node:fs";
-import { chmod, lstat, writeFile } from "node:fs/promises";
+import { type BigIntStats, constants } from "node:fs";
+import { lstat, open } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { nativeRenameSource } from "./native-rename-source.js";
@@ -34,14 +34,30 @@ export type NativeRenameResult =
   | { kind: "moved" | "refused" | "partial"; phase: string; errno: number }
   | { kind: "unknown"; evidence: string };
 
-export async function compileNativeRename(directory: string): Promise<string> {
+export async function compileNativeRename(
+  directory: string,
+  recordArtifact?: (path: string, stat: BigIntStats) => void,
+): Promise<string> {
   if (process.platform !== "darwin" && process.platform !== "linux")
     throw new Error(
       "Atomic publication requires verified Darwin/Linux native rename operations.",
     );
   const source = join(directory, "native-rename.c");
   const binary = join(directory, "native-rename");
-  await writeFile(source, nativeRenameSource, { flag: "wx", mode: 0o600 });
+  const sourceFile = await open(source, "wx", 0o600);
+  try {
+    await sourceFile.writeFile(nativeRenameSource);
+    recordArtifact?.(source, await sourceFile.stat({ bigint: true }));
+  } finally {
+    await sourceFile.close();
+  }
+  const occupied = await lstat(binary).catch((error: unknown) => {
+    if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
+      throw error;
+    return null;
+  });
+  if (occupied !== null)
+    throw new Error("Native rename executable path is already occupied.");
   try {
     await executeFile(
       "cc",
@@ -56,10 +72,21 @@ export async function compileNativeRename(directory: string): Promise<string> {
       `Atomic publication needs a working C compiler: ${error instanceof Error ? error.message : "compilation failed"}`,
     );
   }
-  await chmod(binary, 0o700);
-  const stat = await lstat(binary);
-  if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid?.())
-    throw new Error("Native rename executable is not an owned ordinary file.");
+  const executable = await open(
+    binary,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const stat = await executable.stat();
+    if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid?.())
+      throw new Error(
+        "Native rename executable is not an owned ordinary file.",
+      );
+    await executable.chmod(0o700);
+    recordArtifact?.(binary, await executable.stat({ bigint: true }));
+  } finally {
+    await executable.close();
+  }
   return binary;
 }
 

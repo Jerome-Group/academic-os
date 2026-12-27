@@ -438,7 +438,9 @@ export async function applyClock(
     )
       return mismatch();
     const occurrenceId = slotOccurrence(receipt, request.slot);
-    const [readback] = await tasks.nativeObservations(receipt, [
+    const {
+      observations: [readback],
+    } = await tasks.nativeObservations(receipt, [
       surplus
         ? {
             taskId: request.taskId,
@@ -543,7 +545,9 @@ export async function applyClock(
   ];
   const finalWitness =
     request.stage === "witness" && priorWitnesses.length === slots.length - 1;
-  const [observed, ...priorObservations] = await tasks.nativeObservations(
+  const {
+    observations: [observed, ...priorObservations],
+  } = await tasks.nativeObservations(
     receipt,
     finalWitness ? withOriginal(readbacks, original.taskId) : readbacks,
   );
@@ -669,7 +673,7 @@ export async function applyClock(
 
 type NativeObservation = Awaited<
   ReturnType<TaskPort["nativeObservations"]>
->[number];
+>["observations"][number];
 
 function approveReplacement(
   request: Extract<ClockRequest, { stage: "prepare" }>,
@@ -765,7 +769,7 @@ export async function verifyClockReceipt(receipt: Receipt, tasks: TaskPort) {
   const saved = receipt.clockSlots?.filter((item) => item.witness) ?? [];
   const originalTaskId = receipt.taskLink?.taskId;
   if (!saved.length || !originalTaskId) return;
-  const observations = await tasks.nativeObservations(
+  const { observations, registerFresh } = await tasks.nativeObservations(
     receipt,
     withOriginal(
       saved.map((item) => coordinates(receipt, item)),
@@ -773,5 +777,8 @@ export async function verifyClockReceipt(receipt: Receipt, tasks: TaskPort) {
     ),
   );
   verifyWitnessedSlots(saved, observations);
-  return observations.find(({ task }) => task.taskId === originalTaskId)?.task;
+  const original = observations.find(
+    ({ task }) => task.taskId === originalTaskId,
+  );
+  if (original) return { task: original.task, registerFresh };
 }

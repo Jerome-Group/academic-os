@@ -62,6 +62,10 @@ by the owner. Discover the recovery flags with
 `bin/academic-os capabilities index --action "tasks provision" --json`.
 See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
+Replaying an exact Task plan with witnessed native timing checks the full Task
+register against the same live list used to verify the witness. Reconcile a
+stale register and retry the original operation to confirm both results.
+
 Use the installed [`/learn`](skills/learn/) skill with the activity to explain or practise.
 It uses the current Module when the folder is clear. Give a Module code or absolute path
 to select a different folder. For a continuation, its Teaching Procedure resolves the next

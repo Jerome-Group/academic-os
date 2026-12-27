@@ -102,6 +102,10 @@ and configured runtime proof do not attest live local journal or editor behavior
   under its parent receipt. The model abstracts discovery and timing handoff.
   Configured inspect also tests exact Task projection beyond the first page,
   full-register freshness, and pending receipts for other activities.
+  Witnessed exact-plan replay checks the full register against its existing
+  provider observation and preserves the witness when another Task drifts.
+  A fresh replay requires verified mirror agreement and sends no Task writes.
+  The model abstracts mirror freshness as an observation.
   The configured Final Review replay checks exact issued questions, colliding
   Task titles, explicit review mode, and wrong-paper provenance. Publication
   includes a Task link only when the local Module register matches the

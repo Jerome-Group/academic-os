@@ -118,9 +118,15 @@ After witnessing its timing, replay must preserve the original completion
 timestamp and receipt.
 Conflicting provenance must refuse. Timing-only Module and Research changes
 must retain the requested plan with zero provider writes.
+For witnessed exact-plan replay, change an unrelated provider Task and require
+the witness to remain intact while the report marks the register stale. After
+reconciling the mirror, replay must apply with one list walk per replay and zero
+provider writes. Invalid configuration or Definition must surface before any
+provider request.
 
 ```sh
-node --test --test-name-pattern='configured Finish completes only' dist/test/finish/configured.test.js
+node --test --test-name-pattern='configured Finish completes only|witnessed exact-plan replay' dist/test/finish/configured.test.js
+node --test --test-name-pattern='pre-write configuration' dist/test/cli/tasks-apply-plan-cli.test.js
 node --test dist/test/operations/final-study-tool.test.js
 node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion|timing-only Task changes' dist/test/operations/configured-direct-task-recovery.test.js
 ```

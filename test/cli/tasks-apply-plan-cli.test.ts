@@ -205,6 +205,44 @@ test("exact-plan CLI rejects ambiguous or malformed JSON before any Task observa
   }
 });
 
+test("exact-plan CLI surfaces pre-write configuration and Definition failures", async () => {
+  const f = await fixture();
+  const providerBefore = await readFile(f.providerPath);
+  const configBefore = await readFile(f.configPath);
+  await writeFile(f.configPath, "{");
+  const invalid = await f.run("apply-plan", "--plan", f.planPath);
+  assert.equal(invalid.exitCode, 2, invalid.stdout + invalid.stderr);
+  const { error } = JSON.parse(invalid.stdout);
+  assert.equal(error?.code, "invalid-config", invalid.stdout);
+  assert.match(error.message, /cohort configuration/u);
+  assert(!invalid.stdout.includes(f.configPath));
+
+  await writeFile(f.configPath, configBefore);
+  await writeFile(
+    join(
+      f.root,
+      "Drive",
+      "Semester",
+      "MH2100",
+      "00 Module Admin",
+      "10 Module Definition.json",
+    ),
+    "{}",
+  );
+  const wrongDefinition = await f.run("apply-plan", "--plan", f.planPath);
+  assert.equal(
+    wrongDefinition.exitCode,
+    2,
+    wrongDefinition.stdout + wrongDefinition.stderr,
+  );
+  const conflict = JSON.parse(wrongDefinition.stdout);
+  assert.equal(conflict.outcome, "conflict");
+  assert.equal(conflict.code, "invalid-definition");
+  assert.match(conflict.next, /mounted Definition/u);
+  assert.deepEqual(await readFile(f.providerPath), providerBefore);
+  assert.deepEqual(await readdir(f.stateRoot), []);
+});
+
 test("compiled exact-plan CLI persists identity/provenance, refreshes its receipt and replays without duplicate effects", async () => {
   const f = await fixture();
   const first = await f.run("apply-plan", "--plan", f.planPath);

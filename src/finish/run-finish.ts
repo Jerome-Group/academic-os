@@ -52,6 +52,7 @@ export type FinishReport = {
   };
   tasks?: Awaited<ReturnType<TaskPort["inspect"]>>;
   task?: Awaited<ReturnType<TaskPort["verify"]>>;
+  taskRegisterFresh?: boolean;
   effort?: ReturnType<typeof summarizeEffort>["effort"];
   globalEffort?: ReturnType<typeof summarizeEffort>["globalEffort"];
   effortDetails?: ReturnType<typeof summarizeEffort>["effortDetails"];
@@ -694,7 +695,10 @@ export async function runFinish(
             "Preserve the Task and use its current Finish timing intent.",
           );
         const clockTask = await verifyClockReceipt(current, tasks);
-        if (clockTask) report.task = clockTask;
+        if (clockTask) {
+          report.task = clockTask.task;
+          report.taskRegisterFresh = clockTask.registerFresh;
+        }
         if (clock?.state === "pending") throw clockPending(current);
       });
     } catch (error) {

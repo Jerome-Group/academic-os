@@ -66,6 +66,9 @@ Move the linked video twice. Interrupt the first update just after exchanging
 the Markdown or TXT. Retry and confirm the second move updates both links
 without changing the lesson body or leaving a recovery copy. Preserve any
 conflicting edits. Check that an unaffected week files despite a linked week
-and that reviewed decisions report their actual placement outcome. Research
-stays read-only and needs no compiler. Confirm original and equivalent
+and that reviewed decisions report their actual placement outcome. Exercise a
+disputed unit scope that includes the Course materials bootstrap. Check the
+Source Map and register bytes and confirm the copy is absent. Then replay a
+valid scope and confirm the unit, copy and links appear once. Research stays
+read-only and needs no compiler. Confirm original and equivalent
 citations. Live access and playback need separate evidence.

@@ -14,49 +14,55 @@ export function studyMap(text: string): StudyMap {
 export function relate(map: StudyMap, p: Placement) {
   const { destination: file, role, locator, units, section, block } = p;
   if (units.length === 0 && isUnmappedAssessment(p)) return false;
+  const courseMaterials = "Course materials";
+  if (
+    !units.length ||
+    units.some(
+      (name) =>
+        name !== courseMaterials && !map.units.some((u) => u.unit === name),
+    )
+  )
+    throw new Error(
+      "Confirm which current Source Map units teach this material.",
+    );
+  const shared =
+    section === "tutorials"
+      ? map.exercise_sets?.find((s) => s.block === block)
+      : undefined;
+  if (shared?.units.some((name) => !units.includes(name)))
+    throw new Error(
+      `Exercise set ${block} spans additional units. Confirm scope.`,
+    );
+
   let changed = false;
   if (
-    units.includes("Course materials") &&
-    !map.units.some((u) => u.unit === "Course materials")
+    units.includes(courseMaterials) &&
+    !map.units.some((u) => u.unit === courseMaterials)
   ) {
     changed = true;
     map.units.push({
-      unit: "Course materials",
+      unit: courseMaterials,
       source: {
-        topics: ["Course materials"],
+        topics: [courseMaterials],
         lectures: [],
         textbook: [],
         tutorials: [],
       },
     });
   }
-  if (
-    !units.length ||
-    units.some((name) => !map.units.some((u) => u.unit === name))
-  )
-    throw new Error(
-      "Confirm which current Source Map units teach this material.",
-    );
-  if (section === "tutorials") {
-    const shared = map.exercise_sets?.find((s) => s.block === block);
-    if (shared) {
-      if (shared.units.some((name) => !units.includes(name)))
-        throw new Error(
-          `Exercise set ${block} spans additional units. Confirm scope.`,
-        );
-      for (const u of units) {
-        if (shared.units.includes(u)) continue;
-        shared.units.push(u);
-        changed = true;
-      }
-      const source = shared.sources.find((s) => s.file === file);
-      if (!source) {
-        shared.sources.push({ file, role, locator });
-        changed = true;
-      } else if (source.role !== role) {
-        source.role = role;
-        changed = true;
-      }
+  if (shared) {
+    for (const u of units) {
+      if (shared.units.includes(u)) continue;
+      shared.units.push(u);
+      changed = true;
+    }
+    const source = shared.sources.find((s) => s.file === file);
+    if (!source) {
+      shared.sources.push({ file, role, locator });
+      changed = true;
+    } else if (source.role !== role) {
+      source.role = role;
+      changed = true;
     }
   }
   for (const { unit, source } of map.units) {
@@ -87,7 +93,7 @@ export function relate(map: StudyMap, p: Placement) {
         changed = true;
       }
     }
-    if (map.exercise_sets?.some((s) => s.block === block)) continue;
+    if (shared) continue;
     const existing = source.tutorials.find(
       (e) => typeof e !== "string" && e.block === block,
     );

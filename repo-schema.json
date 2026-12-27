@@ -971,6 +971,7 @@
           "keeps unresolved material retryable when the configured reader is unavailable",
           "resumes an interrupted register exchange without overwriting an intervening Module edit",
           "reports reviewed decisions after placement, including disputes and untouched prior editions",
+          "keeps disputed placements out of the Source Map and admits valid Course materials bootstrap",
           "fences a scheduled publication when the schedule changes after staging the copy",
           "repairs local figure links while preserving the instructor's markdown and the original page digest",
           "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress"

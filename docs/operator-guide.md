@@ -49,7 +49,8 @@ academic-os audit --config "$config" --research-project example-project --json
 ```
 
 Inspect validates the four Module JSON controls and reports their paths, digests and Source Map unit
-order. Audit reads the active cohort, or an explicit Module (`--semester` and `--module`) or
+order. Use `module inspect --personal --root <module-root> --json` for an explicitly
+selected personal folder. Audit reads the active cohort, or an explicit Module (`--semester` and `--module`) or
 Research project. Mounted inventory is the default. Use `--inventory drive-api` with one exact
 configured folder ID. Resolve incomplete inventory before interpreting absence. Audit writes private
 observations beneath `stateRoot/observations/` and leaves academic targets unchanged.

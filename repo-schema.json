@@ -248,7 +248,8 @@
           "reports a failing selected CLI journey and a clean retry through the public command"
         ],
         "test/cli/module-inspect-cli.test.ts": [
-          "CLI and Operations agree on exact bytes and teaching order, and reject ambiguous JSON"
+          "CLI and Operations agree on exact bytes and teaching order, and reject ambiguous JSON",
+          "explicit personal inspection uses Definition identity and reads the four selected records without writes"
         ]
       }
     },

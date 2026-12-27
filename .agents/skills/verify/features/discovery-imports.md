@@ -25,6 +25,10 @@ or
 Inspect the compiled fixture result. For `module inspect` compare CLI and
 Operations payloads with the four files. Changing a Task Register must
 affect only its own record. A read should leave all four files intact.
+Run the compiled `module-inspect-cli` test for `module inspect --personal --root <module-root>`.
+Use a descriptive folder name with an evidenced standalone or course Definition. Require the
+Definition code, all four byte digests and an identical readback. Check refusal without
+`--personal`, with configured selection, with missing exceptions and with symlinked controls.
 The register describes recorded work. It cannot establish student mastery.
 For `offering readiness`, an empty cohort exits 2 with empty Module results.
 For a selected Module, saved editions still require verified bytes and scheduled

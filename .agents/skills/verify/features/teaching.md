@@ -27,8 +27,11 @@ tests for ordered units, ambiguous inputs and missing sources. Run
 `node --test dist/test/skills/learn-{source-map,boundary}.test.js` on macOS.
 Require `--target` to return the named unit, tutorial block or exercise set with its
 ordered scope and source roles. Require `--lesson` to return the same selection with
-the live router, Profile, procedure and preferences in the first source call. If the
-client supplies only the skill path, load the skill in that call and skip a broad inventory.
+the live router, Profile, procedure and preferences in the first source call.
+For a stock tutorial, retain the named block across its ordered units and
+sibling blocks sharing a file. Compare all the named block's source entries.
+Exercise custom guidance, ambiguous selection and invalid off-target data.
+If the client supplies only the skill path, load the skill in that call and skip a broad inventory.
 Require a direct Node execution of the copied file to exit with the `osascript` usage.
 Read mapped PDF pages and matching prior files from the primary skill. Skip reopening
 controls marked stock and opening the special routes for an ordinary named PDF lesson.

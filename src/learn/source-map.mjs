@@ -66,6 +66,49 @@ function directProcedure(text) {
   return { scope: "direct", text: prefix };
 }
 
+function lessonSelection(selected, controls) {
+  if (
+    selected?.selection.kind !== "tutorial" ||
+    !controls?.router.stock ||
+    !controls.procedure.stock ||
+    !controls.preferences.stock ||
+    controls.localPreferences
+  )
+    return selected;
+  const name = selected.selection.name;
+  const fileKey = (file) =>
+    file
+      .split("/")
+      .filter((part) => part && part !== ".")
+      .join("/")
+      .normalize("NFC")
+      .toLowerCase();
+  const files = new Set(
+    selected.units.flatMap(({ source }) =>
+      source.tutorials.flatMap((block) =>
+        typeof block !== "string" && block.block === name
+          ? block.sources.map(({ file }) => fileKey(file))
+          : [],
+      ),
+    ),
+  );
+  return {
+    ...selected,
+    units: selected.units.map((unit) => ({
+      ...unit,
+      source: {
+        ...unit.source,
+        tutorials: unit.source.tutorials.filter((block) =>
+          typeof block === "string"
+            ? files.has(fileKey(block))
+            : block.block === name ||
+              block.sources.some(({ file }) => files.has(fileKey(file))),
+        ),
+      },
+    })),
+  };
+}
+
 function readModuleSourceMap(root, personal, target, lesson) {
   const module = root.split("/").at(-1);
   return withModule(root, (read, _, fd) => {
@@ -116,7 +159,7 @@ function readModuleSourceMap(root, personal, target, lesson) {
         exerciseSets: map.exerciseSets,
         ...(!selected &&
           map.document.finals && { finals: map.document.finals }),
-        ...selected,
+        ...lessonSelection(selected, lessonControls),
       },
     };
   });

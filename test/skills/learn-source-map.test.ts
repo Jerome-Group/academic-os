@@ -673,6 +673,87 @@ test(
       },
     });
 
+    const block = {
+      block: "Named practice",
+      exercises: "Q1–Q3",
+      sources: [
+        { file: "Issued.pdf", locator: "Q1–Q3", role: "questions" },
+        { file: "Scheme.pdf", locator: "Q1–Q3", role: "solutions" },
+      ],
+    };
+    const sibling = {
+      ...block,
+      block: "Other practice",
+      sources: [{ file: "Reserved.pdf", locator: "Q4", role: "solutions" }],
+    };
+    const sharedSheet = {
+      ...block,
+      block: "Shared sheet",
+      sources: [{ file: "./Issued.pdf", locator: "Q4", role: "questions" }],
+    };
+    const withTutorials = units.map((unit) => ({
+      ...unit,
+      source: {
+        ...unit.source,
+        tutorials: [sibling, "Legacy.md", sharedSheet, block],
+      },
+    }));
+    await writeFile(sourceMap, line({ units: withTutorials }));
+    const sourceSnapshot = await snapshot(module);
+    const narrow = await readLesson("Named practice");
+    assert.equal(narrow.status, 0, narrow.stderr);
+    const wide = await run(reader, [module, "--target", "Named practice"]);
+    assert.equal(wide.status, 0, wide.stderr);
+    const selected = JSON.parse(wide.stdout).sourceMap;
+    assert.deepEqual(JSON.parse(narrow.stdout).sourceMap, {
+      ...selected,
+      units: withTutorials.map((unit) => ({
+        ...unit,
+        source: { ...unit.source, tutorials: [sharedSheet, block] },
+      })),
+    });
+    assert.deepEqual(selected.units, withTutorials);
+    assert.deepEqual(await snapshot(module), sourceSnapshot);
+
+    const localRouter = `${stockRouter}\nUse sibling blocks when reviewing this Module.\n`;
+    await writeFile(join(module, router), localRouter);
+    const local = await readLesson("Named practice");
+    assert.equal(local.status, 0, local.stderr);
+    assert.deepEqual(JSON.parse(local.stdout).sourceMap, selected);
+    await writeFile(join(module, router), stockRouter);
+
+    await writeFile(
+      sourceMap,
+      line({
+        units: withTutorials,
+        exercise_sets: [{ ...exerciseSets[0], block: "named practice" }],
+      }),
+    );
+    const ambiguous = await readLesson("Named practice");
+    assert.equal(ambiguous.status, 0, ambiguous.stderr);
+    assert.deepEqual(
+      JSON.parse(ambiguous.stdout).sourceMap,
+      JSON.parse((await run()).stdout).sourceMap,
+    );
+
+    await writeFile(
+      sourceMap,
+      line({
+        units: [
+          ...withTutorials,
+          {
+            unit: "Unselected",
+            source: { ...units[0]?.source, lectures: ["../outside.pdf"] },
+          },
+        ],
+      }),
+    );
+    const offTarget = await readLesson("Named practice");
+    assert.equal(offTarget.status, 1, offTarget.stderr);
+    assert.equal(offTarget.stdout, "");
+    assert.match(offTarget.stderr, /not module-relative/u);
+    await writeFile(sourceMap, source);
+
     const editedRouter = `${stockRouter}\nRead the named local guidance first.\n`;
     const editedPreferences = stockPreferences.replace("Module's", "course’s");
     await Promise.all([

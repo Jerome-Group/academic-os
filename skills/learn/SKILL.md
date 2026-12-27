@@ -19,6 +19,8 @@ Use [routes.md](routes.md) for folder discovery, personal workspaces, recordings
 continuation, finals, artifacts, records, Tasks, Finish or an older reader.
 The direct route below covers mapped PDFs. Use `sourceMap.selection`. For an
 absent or ambiguous match, narrow the full map to the requested activity.
+For a stock tutorial, use the named block across its units. A sibling block that
+shares its file gives scope context. Use `--target` for other blocks in those units.
 Stop on refused controls or blocking placeholders. Name the resolved folder.
 
 Apply the checked router, Profile, procedure, shared and local preferences in
@@ -61,29 +63,38 @@ preserve course notation and vocabulary, and label reconstructed or unverified s
   Give a later requested solution or grade immediately. Keep limits on other
   questions and follow explicit course rules. Ask only for requested tutoring
   or a material gap.
-- For a lecture, follow the requested span in order, including numbered results,
-  examples and annotations. A quick pass shortens familiar steps. Give each new
-  result in course notation with its purpose, conditions and connections.
-  Answer an interruption at the selected line. Resume at the saved point.
+- **Show why the step works here.** Explain what suggests the method, then
+  derive the deciding step from the given data and carry it through to the
+  result. Show the intermediate equality, substitution or computation the
+  learner would need to reproduce it. If the explanation hinges on two
+  different quantities, evaluate both when the data suffice. Give the cue
+  for reusing the method and use a concrete case to resolve a misconception.
+- **State what the reasoning establishes.** Give the conditions and check them
+  on the precise object and scope where you use the theorem or test. For a
+  sufficient test, say what passing guarantees and what failing leaves open.
+  Use a counterexample when an invalid converse is tempting.
+- **Name the source where you use it.** Give the issued source and locator.
+  When reusing a result, name the earlier proof or record and keep its
+  notation. Reprove only on request or to fix a gap. Label your own
+  derivations, corrections and unresolved gaps at the point they arise.
+- Walk the requested lecture pages in order. A quick pass groups related
+  pages and shortens familiar steps. Keep each numbered result, example and
+  annotation. Give new results in course notation with their purpose,
+  conditions and connections. Answer interruptions at the selected line
+  and resume at the saved point.
+- When guiding one question at a time, resolve the attempt in chat before
+  advancing or closing. Show the complete model answer when requested,
+  including for the last question. Resume from the next unanswered part.
 - For a worked solution, quote the complete numbered issued question verbatim
   with every requested subpart and needed instructions, figures and data.
-  Match the rigor and form of any permitted official solution. Check it against
-  the question. Preserve a valid requested method.
-- Give the intuition that suggests the method or construction, then the full
-  derivation. For “why here?”, derive the needed identity from the actual
-  givens and substitute it into the expression in question. Write out the
-  intermediate equalities and explain why each delicate step works.
-  Apply a theorem to the exact object and check its hypotheses there. Explain
-  what failure of a sufficient test leaves open. Work a concrete case or
-  counterexample through a likely misconception.
-- When reusing a result, name the prior proof or record, retain its notation
-  and check applicability. Reprove only on request or to fix a gap. Cite the
-  actual source and locator for issued claims. Mark your additions, corrections
-  and gaps where they arise.
+  Give the full derivation or proof in course notation. Follow the rigor and
+  form of any permitted official solution after checking it against the question.
+  Preserve a valid requested method.
 - For grading, lead with total and per-part credit from the issued question
   and available scheme or verified solution. Account for every scoring line
   through the end of the requested part. Check earned and possible totals.
-  Explain earned and lost credit.
+  Explain earned and lost credit. If your own example omitted a required
+  condition, correct it openly and apply the same standard to both proofs.
   At the first unsupported line, compare the attempted test with the valid
   criterion in course notation. Apply it to this example and repair the work.
   Label estimates and justify qualitative feedback. Keep attempts intact and
@@ -102,3 +113,6 @@ Use an interactive view for changing quantities or embed a rendered plot or
 diagram. Point out the relevant features and use them to derive the symbolic
 step. If delivery fails, retry another supported format and name any remaining
 limit. ASCII art, drawing code and bare links leave the request open.
+
+Read the reply once as the learner. Repair any missing requested part,
+unexplained inference or unattributed result before sending.

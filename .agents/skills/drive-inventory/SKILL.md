@@ -19,5 +19,19 @@ One folder, one continuation and one transient retry bound the model.
 completeness from diagnostics. In an isolated build, accept an empty cursor.
 Require the malformed-page case to fail, then restore and rerun
 `node --test dist/test/drive/inventory-drive-module.test.js`.
+The folder-page model covers pagination for one listing. The runtime suite covers
+folder and shortcut graphs and reuse across paths within one inventory.
+After building, run `node --test dist/test/drive/*.test.js` for runtime
+coverage. Require partial inventory for repeated ancestors and preserve
+entries through both valid paths, including trash evidence. Require a complete
+listing to serve all remaining paths, a partial listing to stay retryable, and
+a new inventory to read fresh pages. Require one
+diagnostic per shortcut loop regardless of listing order and separate
+diagnostics for shortcut-to-ancestor paths. Conflicting targets for a single
+shortcut must mark the inventory partial in either listing order.
+For adapter parity, omit
+`30 Assessments/10 Quizzes` from the mounted inventory in a disposable
+build. The declared-tree assertion must fail. Restore and rerun.
+
 The [bindings](coverage.json) cover the adapter and fixtures. No live account,
 atomic provider snapshot or sync convergence is implied.

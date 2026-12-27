@@ -8,6 +8,7 @@ import { isIsoTimestamp, isRecord } from "./validation-primitives.js";
 const inventoryEntryKinds = new Set(["directory", "file", "symlink", "other"]);
 const diagnosticKinds = new Set([
   "duplicate-visible-name",
+  "folder-cycle",
   "pagination-failure",
   "rate-limit",
   "shortcut-cycle",

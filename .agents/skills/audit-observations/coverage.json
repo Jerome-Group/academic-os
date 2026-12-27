@@ -12,7 +12,7 @@
     "src/observation/research-types.ts": "e27a737924a0291cf88f02bc919e27645bd19fa1b4d78725eb9348b8f8835bae",
     "src/observation/types.ts": "e923de08c9911eda4546ffed238f3dde1a3756e91434963e51c276751b641a9c",
     "src/observation/validate-audit-observation.ts": "2d8dcbfc31fd250b4bbd4c572535366b72d5be6f49d21acb49db563375b3fb77",
-    "src/observation/validate-inventory.ts": "e76f703bc707665aea82c7104db545c7acae62193fbea6cf4b23c9c9cc354139",
+    "src/observation/validate-inventory.ts": "b332c6580b7ade27781468bb62c72719b205fa929067996467eda060c3786fc1",
     "src/observation/validate-research-audit-observation.ts": "76f4852508f4508d52105c3a9b9436a9fedbeb9f2db0627248f5899121cbd63f",
     "src/observation/validation-primitives.ts": "0b34cd315182e882dd5f5a8528439d8fdfcc14281013f064a3302a6de6de454e",
     "src/report/audit-report.ts": "39a5ae0f190c64f57aebc8cd97560804a76d503a1db7e4bf49404cc6bb88b110",

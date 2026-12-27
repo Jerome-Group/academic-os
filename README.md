@@ -255,6 +255,15 @@ version-4 Definition and its folder, includes shared practice boundaries, and
 follows customized controls in full. Use the meeting cycle for agenda or
 meeting-record changes.
 
+## Audit a folder
+
+The Drive adapter keeps distinct paths to shared folders and reuses complete
+folder listings within each inventory. It stops descending when a folder
+repeats an ancestor and reports the affected path. Each shortcut loop produces
+one diagnostic. Conflicting targets for one shortcut make the inventory partial.
+Module and Research audits with `--inventory drive-api` refuse partial inventory
+as unsafe.
+
 ## Contracts
 
 After an interrupted Module or Research seed, use `--apply --resume` with the same

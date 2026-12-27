@@ -6,22 +6,23 @@ import { afterEach, describe, it } from "node:test";
 
 import { auditModule } from "../../src/conformance/index.js";
 import {
-  inventoryDriveModule,
   type DriveFile,
   type DriveFilePage,
   type DriveFilesClient,
   type DriveListRequest,
+  inventoryDriveModule,
 } from "../../src/drive/index.js";
 import {
   inventoryMountedModule,
   type LocalConfig,
 } from "../../src/mounted/index.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
 import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
-import { universalPaths } from "../fixtures/universal-structure.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
+import { validModuleControls } from "../fixtures/module-controls.js";
+import { universalPaths } from "../fixtures/universal-structure.js";
 
 const temporaryRoots: string[] = [];
+const fixtureContent = "synthetic\n";
 
 afterEach(async () => {
   await Promise.all(
@@ -45,15 +46,19 @@ describe("inventory adapter contract", () => {
     const stateRoot = join(root, "State");
     await mkdir(moduleRoot, { recursive: true });
     await mkdir(stateRoot);
-    for (const [path, kind] of [...universalPaths, ...learningWorkspacePaths]) {
+    const declaredTree = [
+      ...universalPaths,
+      ...learningWorkspacePaths,
+      ["30 Assessments/10 Quizzes", "directory"],
+    ] as const;
+    for (const [path, kind] of declaredTree) {
       const target = join(moduleRoot, path);
       if (kind === "directory") await mkdir(target, { recursive: true });
       else {
         await mkdir(dirname(target), { recursive: true });
-        await writeFile(target, "synthetic\n");
+        await writeFile(target, fixtureContent);
       }
     }
-    await mkdir(join(moduleRoot, "30 Assessments", "10 Quizzes"));
     const config: LocalConfig = {
       driveMount: join(root, "Drive"),
       stateRoot,
@@ -64,7 +69,7 @@ describe("inventory adapter contract", () => {
     const mounted = await inventoryMountedModule(config);
     const drive = await inventoryDriveModule(
       { moduleCode: "MH2100", moduleFolderId: "root-id" },
-      new TreeDriveClient(toDriveTree(mounted.inventory.entries)),
+      new TreeDriveClient(toDriveTree(declaredTree)),
     );
     const controls = validModuleControls();
 
@@ -87,6 +92,16 @@ describe("inventory adapter contract", () => {
       testModuleContract,
     );
 
+    const expectedEntries = [...declaredTree].sort(([left], [right]) =>
+      left.localeCompare(right),
+    );
+    for (const inventory of [mounted.inventory, drive]) {
+      const entries = inventory.entries
+        .map(({ path, kind }) => [path, kind] as const)
+        .sort(([left], [right]) => left.localeCompare(right));
+      assert.deepEqual(entries, expectedEntries, inventory.provenance?.source);
+    }
+    assert.equal(mountedResult.outcome, "conformant");
     assert.deepEqual(driveResult, mountedResult);
     assert.deepEqual(mounted.inventory.provenance, {
       source: "mounted",
@@ -104,27 +119,27 @@ describe("inventory adapter contract", () => {
 });
 
 function toDriveTree(
-  entries: Awaited<
-    ReturnType<typeof inventoryMountedModule>
-  >["inventory"]["entries"],
+  entries: readonly (readonly [string, "directory" | "file"])[],
 ): Map<string, DriveFile[]> {
   const children = new Map<string, DriveFile[]>();
-  for (const entry of entries) {
-    const segments = entry.path.split("/");
+  for (const [path, kind] of entries) {
+    const segments = path.split("/");
     const name = segments.pop() ?? "";
     const parentPath = segments.join("/");
     const parentId = parentPath === "" ? "root-id" : `id:${parentPath}`;
     const list = children.get(parentId) ?? [];
     list.push({
-      id: `id:${entry.path}`,
+      id: `id:${path}`,
       name,
       mimeType:
-        entry.kind === "directory"
+        kind === "directory"
           ? "application/vnd.google-apps.folder"
           : "application/octet-stream",
       parents: [parentId],
       modifiedTime: "2026-08-12T00:00:00.000Z",
-      ...(entry.kind === "file" ? { size: String(entry.size ?? 0) } : {}),
+      ...(kind === "file"
+        ? { size: String(Buffer.byteLength(fixtureContent)) }
+        : {}),
       trashed: false,
     });
     children.set(parentId, list);

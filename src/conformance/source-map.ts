@@ -63,7 +63,7 @@ type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
 export type SourceMapDocument = {
   units: Mutable<SourceMapUnitEntry>[];
   exercise_sets?: Mutable<SourceMapExerciseSet>[];
-  finals?: { questions: string; academic_year: string }[];
+  finals?: { questions: string; academic_year: string; semester?: 1 | 2 }[];
 };
 
 export type SourceMapRead =
@@ -284,10 +284,12 @@ function finalEditionProblems(value: unknown): string[] {
     if (!isRecord(entry)) return [`${label} must be a mapping.`];
     const problems = undeclaredFields(
       entry,
-      ["questions", "academic_year"],
+      ["questions", "academic_year", "semester"],
       label,
     );
-    const { questions, academic_year: edition } = entry;
+    const { questions, academic_year: edition, semester } = entry;
+    if (semester !== undefined && semester !== 1 && semester !== 2)
+      return [...problems, `${label} Semester must be 1 or 2.`];
     const paper =
       typeof questions === "string"
         ? parseFinalQuestionsPath(questions)
@@ -297,10 +299,13 @@ function finalEditionProblems(value: unknown): string[] {
         ...problems,
         `${label} requires an exact flat final questions path.`,
       ];
-    if (typeof edition !== "string" || !finalAcademicYears(paper, edition))
+    if (
+      typeof edition !== "string" ||
+      !finalAcademicYears(paper, edition, semester)
+    )
       return [
         ...problems,
-        `${label} academic_year must be consecutive YYYY-YYYY and agree with the file year or years.`,
+        `${label} academic_year must be consecutive YYYY-YYYY and agree with the file year and any stated semester.`,
       ];
     const prior = entries.get(questions);
     if (prior !== undefined)

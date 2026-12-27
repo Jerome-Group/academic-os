@@ -186,6 +186,25 @@ it("leaves staged and interrupted work untouched until manual filing, then recov
   );
   assert.equal(await read(f.copy), issued.body);
   assert.equal(await read(f.register), after);
+  const corrected = destination.replace("_Hints", "_2026_Hints");
+  const renamed =
+    after +
+    JSON.stringify({
+      schema_version: 4,
+      edition: key(issued.body),
+      timestamp: "2026-10-10T12:13:14Z",
+      rename: { from: destination, to: corrected, sha256: sha256(issued.body) },
+    }) +
+    "\n";
+  await writeFile(f.register, renamed);
+  await rm(f.copy);
+  await writeFile(f.map, empty);
+  const replay = await f.file();
+  assert.deepEqual(replay.modules[0].placed, [corrected]);
+  assert.equal(await read(join(f.moduleRoot, corrected)), issued.body);
+  assert.equal(await read(f.map), map.replaceAll(destination, corrected));
+  assert.equal(await read(f.register), renamed);
+  await assert.rejects(read(f.copy), { code: "ENOENT" });
   assert.equal(await read(join(f.moduleRoot, paths.taskRegister)), beforeTasks);
 });
 

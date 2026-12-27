@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
+import { academicName, sittingYear } from "../../src/contract/academic-name.js";
 import { readSourceMap } from "../../src/conformance/source-map.js";
 import {
   collidingSourceMaps,
@@ -138,6 +139,8 @@ it("preserves exact final editions and refuses inconsistent or duplicate binding
     [[null], /must be a mapping/u],
     [[{ ...bare, role: "questions" }], /unknown field "role"/u],
     [[{ ...bare, academic_year: undefined }], /academic_year must be/u],
+    [[{ ...bare, semester: 3 }], /Semester must be/u],
+    [[{ ...bare, semester: 1 }], /academic_year must be/u],
     [[{ ...bare, academic_year: "24-25" }], /academic_year must be/u],
     [[{ ...bare, academic_year: "2023-2025" }], /academic_year must be/u],
     [[{ ...bare, academic_year: "2023-2024" }], /academic_year must be/u],
@@ -178,5 +181,37 @@ it("preserves exact final editions and refuses inconsistent or duplicate binding
     const result = read(invalid);
     assert.equal(result.kind, "invalid");
     assert.match(result.finding.evidence, message);
+  }
+});
+
+it("name every activity by the printed year or the paper's own semester", () => {
+  const offering = { academicYear: "2025-2026", semester: 2 };
+  assert.deepEqual(
+    academicName("XX1234", "XX4321 Final Review", sittingYear(offering)),
+    {
+      title: "XX1234 2026 Final (XX4321) Review",
+      stem: "XX1234_Final_2026_XX4321_Review",
+    },
+  );
+  for (const label of [
+    "25/26",
+    "AY2025/26",
+    "2025 – 2026",
+    "2025_2026",
+    "AY 25—26",
+  ]) {
+    assert.equal(sittingYear(offering, label, 1), "2025");
+    assert.equal(sittingYear(offering, label, 2), "2026");
+  }
+  assert.equal(sittingYear(offering, "2025"), "2025");
+  assert.equal(sittingYear(offering, "AY2026", 1), "2026");
+  assert.equal(sittingYear(offering, "99/00"), "2000");
+  for (const invalid of [
+    "25/27",
+    "2025/2024",
+    "2025-2026-2027",
+    "2025-01-10",
+  ]) {
+    assert.throws(() => sittingYear(offering, invalid), /consecutive/u);
   }
 });

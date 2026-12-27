@@ -17,6 +17,7 @@ module-relative `support/<artifact-id>/manifest.json`; no repository configurati
 ## 1. Resolve assessment context and enumerate sources
 
 Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`.
+Use `offeringYear` for current sheet names. Keep the issued year on past material.
 Use its control paths and digests to read the Profile, `10 Module Definition.json` and
 `40 Source Map.json` in `00 Module Admin/`.
 Use the source inventory alongside the Source Map in declaration order, including tutorial roles

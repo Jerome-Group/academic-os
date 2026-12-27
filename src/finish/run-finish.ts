@@ -427,7 +427,7 @@ export async function runFinish(
             const target = intent.record.scope.target ?? intent.title;
             if (
               [target, ...intent.record.sources.map(({ file }) => file)].some(
-                (file) => parseFinalQuestionsPath(file)?.codes.includes(module),
+                (file) => parseFinalQuestionsPath(file)?.codes[0] === module,
               ) ||
               (target.toUpperCase().startsWith(`${module} `) &&
                 isNamedFinal(target))

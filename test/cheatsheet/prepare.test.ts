@@ -79,6 +79,7 @@ it("prepares a copied helper from the direct JSON files in unit order", async (t
   await copyHelper();
   const expected = await prepareCheatsheet(input);
   assert.equal(expected.status, "context-discovered");
+  assert.equal(expected.offeringYear, "2026");
   assert.deepEqual(
     expected.controls.map(({ path }) => path),
     [

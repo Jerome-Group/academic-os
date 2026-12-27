@@ -311,7 +311,11 @@ relationships. A localized page also records its filed digest.
 
 Keep the original lines of a migrated register intact before the one
 verified history checksum. A previously private edition may receive a
-placement once. Check [the filing procedure](import-status-contract.md)
+placement once. Append a v4 `rename` event against that edition for a corrected name.
+Bind the exact old and new paths (`from`, `to`) and filed `sha256`, plus the old and new
+`block` if its name changes. Verify both bytes and links before and after the move.
+Replay preserves the original receipt, folder, Module, format and source identity.
+Check [the filing procedure](import-status-contract.md)
 for interrupted work, conflicts and replay.
 
 ### Task register
@@ -406,21 +410,21 @@ pattern in `70 Learning/20 Tutorials/<block>/`. Their new records carry `units` 
 existing single-unit records remain valid. A resolved exercise set establishes source scope.
 
 The optional `finals` sequence records verified academic years for individual papers,
-including when `units` is empty. Each entry has exactly two fields.
+including when `units` is empty.
 
 - `questions` is the exact module-relative path to the flat questions PDF under
   `30 Assessments/40 Finals/`.
 - `academic_year` is `YYYY-YYYY` with consecutive years, as verified from the
-  issued paper. A single filename year must be one endpoint. A filename with
-  two years must agree with both in order.
+  issued paper. Retain both years in this field.
+- Record the issued `semester` (1 or 2) when known. It selects the first or
+  second year respectively for the filename. Older entries without a semester
+  must still match one endpoint, or both in order for a legacy pair.
 
 For example, an issued paper named `XX1234_Final_2025_Questions.pdf` may correspond
 to either 2024–2025 or 2025–2026. Record one verified entry for its full
-questions path. Duplicate and conflicting entries are invalid. Hyphenated
-ranges in filenames are usable directly. Legacy single-year and
-underscore-separated range filenames require an entry before Final Study
-or Finish can resolve them. A paper's filename must include the selected Module
-code. Use the exact questions path when several papers match a title.
+questions path. Duplicate and conflicting entries are invalid. Final Study and Finish
+require this entry for single years and legacy underscore pairs. They also read legacy
+hyphenated ranges directly. Use the exact questions path when a title remains ambiguous.
 
 A unit may additionally carry `teaching_weeks`, as unique positive integers, and module-relative
 path sequences named `supplementary_materials`, `past_papers`, `practice_tests`, or
@@ -693,9 +697,15 @@ folders use Title Case with spaces and sparse numeric prefixes where specified. 
 **MF-NAMING-002 (deterministic).** A file deliberately placed in Learning Materials, Tutorials,
 Assessments, Projects/Labs or Resources is curated. Its name begins with the uppercase module code,
 then Title Case underscore-separated tokens, including uppercase initialisms and internal-capital
-proper names. Source and artifact counters may use one or two digits; dates use `YYYY-MM-DD`, years
-use four digits, adjacent academic-year ranges use `YYYY-YYYY`, and extensions are lowercase. Ignore importer ordering prefixes when reading an issued
-number. The rule exempts `.scratch`, `build`, `docs`, `70 Learning`, root controls and
+proper names. Source and artifact counters may use one or two digits. Use `YYYY-MM-DD` for
+dates and lowercase extensions. Ignore importer ordering prefixes when reading an issued number.
+
+For every new or corrected name, retain a single printed year. Map an academic year pair
+to its first year for semester 1 and second year for semester 2. Use the source's own
+sitting for past material, the Definition for current work. The same rule governs tests,
+Tasks, solutions, sheets and learning folders. A distinguishing old code follows the
+year, as in `XX1234_Final_2023_XX4321_Questions.pdf` and `XX1234 2023 Final (XX4321)`.
+Keep original source text and exact historical identifiers in evidence. The rule exempts `.scratch`, `build`, `docs`, `70 Learning`, root controls and
 `10 Learning Materials/20 Textbook Chapters`, whose names MF-TEXTBOOK-004 fixes exactly. The dedicated
 `10 Learning Materials/30 Personal Notes/support/` tree is artifact-owned support and is exempt;
 its release pairs outside that tree remain governed.

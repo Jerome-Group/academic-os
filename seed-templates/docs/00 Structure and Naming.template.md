@@ -91,10 +91,14 @@ decision, recorded in the Definition with its evidence.
 A file deliberately placed in Learning Materials, Tutorials, Assessments, Projects and Labs, or
 Resources is **curated**, and its name is built rather than carried over:
 
-- The module code first, then Title Case tokens separated by underscores.
+- MODULE_CODE first, then Title Case tokens separated by underscores.
 - Sequence numbers are two digits, read from the source's own numbering — never from a file's
   position in a listing, and never from a listing prefix.
-- Dates are `YYYY-MM-DD`, years are four digits, extensions are lowercase.
+- Dates use `YYYY-MM-DD`. Keep a single printed year. For a pair, S1 takes the first
+  year and S2 the second. Use the paper's own semester for past work and the Definition
+  for current work. Apply this to all names, including tests, Tasks, sheets and folders.
+- A distinguishing older code goes after the year, before
+  `_Questions` or `_Solutions`, or in parentheses at the end of a title. Use lowercase extensions.
 - Qualifiers that earn their place: `Questions`, `Solutions`, `Annotated`, `Graded`, `Draft_01`.
   `Final` names the final examination, so a finished file carries no version suffix.
 - On a name collision, compare the two files first, then separate them by year, sequence, source

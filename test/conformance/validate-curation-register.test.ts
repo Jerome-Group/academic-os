@@ -110,3 +110,41 @@ test("retains distinct clean and marked copies, and permits one explicit promoti
     /Duplicate edition/u,
   );
 });
+
+test("a name correction replays at the same edition without rewriting its original receipt", () => {
+  const row = issue("2025-2026");
+  const from = row.placement?.destination;
+  assert.ok(from);
+  const to = from.replace("2025-2026", "2025");
+  const event = {
+    schema_version: 4,
+    edition: row.edition,
+    timestamp: "2026-10-12T03:04:05Z",
+    rename: { from, to, sha256: row.sha256 },
+  };
+  const current = moduleDecisions(lines(row, event));
+  assert.deepEqual(
+    [...current.values()],
+    [{ ...row, placement: { ...row.placement, destination: to } }],
+  );
+  for (const invalid of [
+    { sha256: sha256("different") },
+    { from: to },
+    { to: to.replace("AB1234", "XY5678") },
+    { to: `90 Resources/${to.split("/").at(-1)}` },
+    { to: to.replace(".pdf", ".txt") },
+    { block: { from: "Other", to: "Lecture 01" } },
+  ]) {
+    assert.throws(
+      () =>
+        moduleDecisions(
+          lines(row, { ...event, rename: { ...event.rename, ...invalid } }),
+        ),
+      /Curation rename/u,
+    );
+  }
+  assert.throws(
+    () => moduleDecisions(lines(row, event, event)),
+    /Curation rename/u,
+  );
+});

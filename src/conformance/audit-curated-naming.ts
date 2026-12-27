@@ -23,7 +23,7 @@ export function auditCuratedNaming(inventory: Inventory): Finding[] {
             "MF-NAMING-002",
             path,
             `Curated filename ${basename(path)} does not match ${inventory.moduleCode}_Title_Case.ext with supported sequence, year, and date tokens.`,
-            "Curated academic files require the module prefix, at least one Title Case token, optional numeric qualifiers, and a lowercase extension.",
+            "Start with the owning Module and activity. Keep a printed year or use the first AY year for S1 and the second for S2. Move old codes after the year. Use a lowercase extension.",
           ),
         ],
   );

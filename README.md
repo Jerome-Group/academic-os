@@ -53,10 +53,11 @@ For an explicitly selected personal folder, run
 `bin/academic-os module inspect --personal --root "$module_root" --json`.
 Inspect uses the validated Definition code even when the folder has a descriptive name.
 
-Use the course and academic year or the exact questions path to select a final.
-A legacy filename with a single year or an underscore-separated year pair
-requires an exact `questions` and `academic_year` entry in the Source Map
-`finals` list. Confirm the edition on the issued paper before recording it.
+Name work with the owning Module and one year. Keep a printed year. For an academic
+year pair use the first year for S1 and the second for S2, including older papers.
+The [Learn reader](skills/learn/routes.md) returns the title and file stem.
+Select a final by title, academic year, printed code or exact questions path.
+Record the verified edition in [Source Map finals](docs/module-folder-contract.md#the-teaching-workspace).
 
 Morning checks the active Modules and active Research projects separately.
 It stores reusable observations in private local SQLite. Use `--rebuild` to

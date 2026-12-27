@@ -455,11 +455,11 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
         plainRange,
       );
       const older = await inspect(`review ${alias} 2024/2025 Final`);
-      assert.equal(older.paper, priorTitle);
+      assert.equal(older.paper, "XX1234 2025 Final (XX4321)");
       assert.equal(older.sources.questions.file, old);
       assert.equal(older.sources.solutions.file, oldSolutions);
       const makeup = await inspect(makeupTitle);
-      assert.equal(makeup.paper, makeupTitle);
+      assert.equal(makeup.paper, "XX1234 2025 Makeup Final");
       assert.equal(makeup.sources.questions.file, newer);
       assert.equal(makeup.sources.solutions, null);
       assert.equal((await inspect(old)).sources.questions.file, old);
@@ -478,6 +478,27 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       );
       assert.equal((await inspect(old)).sources.questions.file, old);
 
+      const prior = `${finals}/XX1234_Final_2022_XX4321_Questions.pdf`;
+      const current = `${finals}/XX1234_Final_2022_Questions.pdf`;
+      t.after(async () => {
+        await rm(join(moduleRoot, prior), { force: true });
+        await rm(join(moduleRoot, current), { force: true });
+      });
+      await writeFile(join(moduleRoot, prior), "Prior code, April");
+      await writeFile(join(moduleRoot, current), "Current code, November");
+      await writeMap(source(prior, "2021-2022"), source(current, "2022-2023"));
+      assert.equal(
+        (await inspect("XX1234 2022 Final")).sources.questions.file,
+        current,
+      );
+      const tagged = await inspect("XX1234 2022 Final (XX4321) Review");
+      assert.equal(tagged.sources.questions.file, prior);
+      assert.equal(tagged.mode, "review");
+      assert.equal(
+        (await inspect("XX4321 2022 Final")).sources.questions.file,
+        prior,
+      );
+      await refuse("XX1234 2022 Final (XX9876)", "missing-target");
       await writeMap(olderEdition, source(old, "2025-2026"));
       await refuse(old, "invalid-target");
       await writeMap(olderEdition, olderEdition);

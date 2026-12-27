@@ -14,19 +14,11 @@ function isCalendarDay(value: string): boolean {
   );
 }
 
-function isAcademicYear(value: string): boolean {
-  if (/^[0-9]{4}$/u.test(value)) return Number(value) >= 1;
-  const match = /^([0-9]{4})-([0-9]{4})$/u.exec(value);
-  return (
-    match !== null &&
-    Number(match[1]) >= 1 &&
-    Number(match[2]) === Number(match[1]) + 1
-  );
-}
-
 function isNumericToken(token: string): boolean {
   return (
-    /^[0-9]{1,2}$/u.test(token) || isAcademicYear(token) || isCalendarDay(token)
+    /^[0-9]{1,2}$/u.test(token) ||
+    /^[1-9][0-9]{3}$/u.test(token) ||
+    isCalendarDay(token)
   );
 }
 
@@ -36,6 +28,10 @@ export function isCuratedFileName(name: string, moduleCode: string): boolean {
   const tokens = (match[1] ?? "").slice(moduleCode.length + 1).split("_");
   const title = (token: string) => /^[A-Z][A-Za-z0-9]*$/u.test(token);
   return (
+    !/^[A-Z]{2,4}\d{4}[A-Z]?$/iu.test(tokens[0] ?? "") &&
+    !/(?:^|_)(?:\d{4}_\d{4}|AY(?:\d{2}|\d{4})_(?:\d{2}|\d{4}))(?:_|$)/iu.test(
+      match[1] ?? "",
+    ) &&
     tokens.some(title) &&
     tokens.every((token) => title(token) || isNumericToken(token))
   );

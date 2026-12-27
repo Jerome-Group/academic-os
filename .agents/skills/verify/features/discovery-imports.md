@@ -58,7 +58,9 @@ manual and scheduled files, map links, changed notice and stable repeat.
 
 For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.
 Remove the copy, links and local index. Verify recovery without duplicate
-decisions. Test a revised item, a split site, a protected answer, a personal
+decisions. After a verified name correction, remove the copy and links again.
+Require replay to restore only the corrected path and preserve both receipts.
+Test a revised item, a split site, a protected answer, a personal
 edit, a local figure link and a retained attachment. Open the course page and
 check the files, transcript paths and local originals. Verify that edited
 pages and transcripts survive a retry. Restore a missing illustration.

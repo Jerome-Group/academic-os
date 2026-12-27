@@ -1,5 +1,6 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { join, posix } from "node:path";
+import { finalTitle } from "../contract/academic-name.js";
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import {
   readSourceMap,
@@ -8,6 +9,7 @@ import {
 import {
   finalAcademicYears,
   finalAssessmentDirectory,
+  hasFinalLabel,
   type IssuedFinal,
   isNamedFinal,
   matchesFinalTitle,
@@ -44,22 +46,34 @@ export async function readFinalPapers(
   const files = [...names].sort().flatMap((name) => {
     const questions = `${finalAssessmentDirectory}/${name}`;
     const parsed = parseFinalQuestionsPath(questions);
-    return parsed?.codes.includes(module) ? [{ name, questions, parsed }] : [];
+    return parsed?.codes[0] === module ? [{ name, questions, parsed }] : [];
   });
-  const editions = files.some(({ parsed }) => !parsed.canonical)
-    ? new Map(
-        (knownEditions ?? (await readLegacyFinalEditions(root)))?.map(
-          ({ questions, academic_year }) => [questions, academic_year],
-        ),
-      )
-    : undefined;
+  const editions =
+    knownEditions || files.some(({ parsed }) => !parsed.selfDescribing)
+      ? new Map(
+          (knownEditions ?? (await readFinalEditions(root)))?.map((entry) => [
+            entry.questions,
+            entry,
+          ]),
+        )
+      : undefined;
   return files.flatMap(({ name, questions, parsed }) => {
-    const years = finalAcademicYears(parsed, editions?.get(questions));
+    const source = editions?.get(questions);
+    const years = finalAcademicYears(
+      parsed,
+      source?.academic_year,
+      source?.semester,
+    );
     if (!years) return [];
     const { startYear, endYear } = years;
     const { codes, qualifier } = parsed;
-    const edition = qualifier ? ` ${qualifier}` : "";
-    const title = `${module} ${startYear.slice(-2)}/${endYear.slice(-2)}${edition} Final`;
+    const dated = years.year ?? `${startYear.slice(-2)}/${endYear.slice(-2)}`;
+    const title = finalTitle(
+      module,
+      dated,
+      qualifier,
+      years.year ? codes[1] : undefined,
+    );
     const solutions = name.replace(/_Questions\.pdf$/u, "_Solutions.pdf");
     return [
       {
@@ -76,7 +90,7 @@ export async function readFinalPapers(
   });
 }
 
-async function readLegacyFinalEditions(root: string) {
+async function readFinalEditions(root: string) {
   const path = moduleControlPaths.sourceMap;
   if (!(await optionalLstat(join(root, path)))) return undefined;
   const map = readSourceMap(
@@ -93,7 +107,17 @@ export function matchFinalPapers(
 ): FinalPaper[] {
   const path = papers.filter((paper) => paper.questions === name);
   if (path.length) return path;
-  return papers.filter((paper) => matchesFinalTitle(name, paper));
+  const matches = papers.filter((paper) => matchesFinalTitle(name, paper));
+  const exact = matches.filter(
+    (paper) =>
+      paper.year &&
+      parseFinalStudyRequest(paper.title).name.toUpperCase() ===
+        name.toUpperCase(),
+  );
+  return exact.length > 0 &&
+    matches.every((paper) => exact.includes(paper) || paper.codes.length > 1)
+    ? exact
+    : matches;
 }
 
 export function selectFinalPaper(
@@ -125,9 +149,7 @@ export function classifyFinalTask(
   match: "matched" | "ambiguous" | "unlabeled" | "conflict" | "unrelated";
 } {
   const { name, mode } = parseFinalStudyRequest(title);
-  const matches = /\sFinal(?:\s+Review)?$/iu.test(title.trim())
-    ? matchFinalPapers(papers, name)
-    : [];
+  const matches = hasFinalLabel(title) ? matchFinalPapers(papers, name) : [];
   if (matches.includes(paper)) {
     if (assessment === paper.questions) return { mode, match: "matched" };
     if (assessment !== undefined) return { mode, match: "conflict" };

@@ -174,6 +174,12 @@ function stage(workspace, id, policy = repo) {
   if (policy === repo || existsSync(join(policy, "skills", "finish"))) {
     skills.push("finish");
   }
+  if (
+    scenario.copyCheatsheet &&
+    existsSync(join(policy, "skills", "cheatsheet"))
+  ) {
+    skills.push("cheatsheet");
+  }
   for (const skill of skills) {
     const destination = join(root, ".agents", "skills", skill);
     cpSync(join(policy, "skills", skill), destination, { recursive: true });
@@ -205,7 +211,7 @@ function stage(workspace, id, policy = repo) {
     ...(renderRoot && { renderScratch: true }),
     ...(scenario.selections && { selections: scenario.selections }),
     ...(scenario.controls && { controls: scenario.controls }),
-    criteria: { ...scenario.criteria, ...commonCriteria },
+    criteria: { ...commonCriteria, ...scenario.criteria },
     inputs: inventory(learnerAccessRoot),
   };
   const manifest = json(fixture);

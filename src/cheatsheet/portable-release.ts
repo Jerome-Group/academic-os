@@ -18,6 +18,8 @@ import {
 } from "./canonical-template.js";
 import {
   assertDenseColumnFill,
+  assertDenseColumnInteriors,
+  denseInternalBandLimitMm,
   dominantBodyPointSize,
   fontMeasurementTolerance,
   fontMeasurementZoom,
@@ -167,17 +169,18 @@ function readRenderedPages(paths: string[]) {
   );
 }
 
-async function assertRenderedColor(
+async function verifyRenderedBody(
   root: string,
   pdf: string,
   pageCount: number,
   layout: CheatsheetConstraints["layout"],
+  checkDenseInteriors: boolean,
 ): Promise<void> {
-  await command("pdftoppm", ["-r", "90", pdf, "color-proof"], root);
+  await command("pdftoppm", ["-r", "90", pdf, "body-proof"], root);
   const paths = numberedRenderPaths(
     await readdir(root),
     root,
-    "color-proof",
+    "body-proof",
     "ppm",
     pageCount,
   );
@@ -195,8 +198,15 @@ async function assertRenderedColor(
       height < 1 ||
       raster.length !== start + width * height * 3
     ) {
-      throw new Error(`Invalid color render for PDF page ${index + 1}.`);
+      throw new Error(`Invalid body render for PDF page ${index + 1}.`);
     }
+    if (checkDenseInteriors)
+      assertDenseColumnInteriors(
+        raster.subarray(start),
+        width,
+        height,
+        index + 1,
+      );
     const top = Math.round(((layout?.marginsMm.top ?? 0) * height) / 297);
     const bottom =
       height - Math.round(((layout?.marginsMm.bottom ?? 0) * height) / 297);
@@ -467,12 +477,15 @@ export async function verifyPortableCheatsheetRelease(input: {
     if (!textMatches || !rendersMatch) {
       throw new Error("Released PDF does not match the isolated source build.");
     }
+    const checkDenseInteriors =
+      filledColumns !== undefined && template.status === "canonical";
     if (input.constraints.color === "color") {
-      await assertRenderedColor(
+      await verifyRenderedBody(
         renderRoot,
         referencePdf,
         pageCount,
         input.constraints.layout,
+        checkDenseInteriors,
       );
     }
     const builtPdfBytes = await readFile(builtPdf);
@@ -507,6 +520,11 @@ export async function verifyPortableCheatsheetRelease(input: {
           : [
               `${filledColumns} dense columns fill both edges within ${denseColumnEdgeToleranceMm} mm`,
             ]),
+        ...(checkDenseInteriors
+          ? [
+              `${filledColumns} dense column interiors checked at 90 dpi for blank bands over ${denseInternalBandLimitMm.toFixed(1)} mm`,
+            ]
+          : []),
         template.status === "canonical"
           ? `canonical template ${template.id} SHA-256 ${template.sha256}`
           : "Historical compatibility: canonical-template adoption is not established",

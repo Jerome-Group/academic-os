@@ -26,6 +26,7 @@ import {
   loadCheatsheetEvidence,
 } from "./evidence.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
+import { locateCheatsheet } from "./locate.js";
 import { readCheatsheetManifestDocument } from "./manifest-json.js";
 import { cheatsheetMeasurementSchema } from "./measurement-schema.js";
 import {
@@ -53,6 +54,7 @@ const usage = `Usage:
   cheatsheet-tool template --mode dense|open-book
   cheatsheet-tool doctor
   cheatsheet-tool prepare --module-root <absolute-path> --module-code <code> --assessment <name>
+  cheatsheet-tool locate --module-root <absolute-path> (--manifest <module-relative-path> | --pdf <module-relative-pdf> --pdf-sha256 <digest>) --query <printed-label> [--crop-directory <new-external-scratch-directory> [--crop-context page]]
   cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path> [--template canonical|historical]
   cheatsheet-tool fit --module-root <absolute-path> --manifest <module-relative-path> --measurements <json-path>
   cheatsheet-tool verify --module-root <absolute-path> --manifest <module-relative-path> [--evidence-directory <new-module-relative-support-directory>] [--template canonical|historical]
@@ -72,6 +74,15 @@ const inputSchema = {
     doctor: [],
     template: ["--mode"],
     prepare: ["--module-root", "--module-code", "--assessment"],
+    locate: [
+      "--module-root",
+      "--manifest",
+      "--pdf",
+      "--pdf-sha256",
+      "--query",
+      "--crop-directory",
+      "--crop-context",
+    ],
     audit: ["--module-root", "--manifest", "--template"],
     fit: ["--module-root", "--manifest", "--measurements"],
     verify: [
@@ -230,6 +241,7 @@ async function main(): Promise<void> {
   if (
     operation !== "template" &&
     operation !== "prepare" &&
+    operation !== "locate" &&
     operation !== "audit" &&
     operation !== "fit" &&
     operation !== "verify" &&
@@ -275,6 +287,26 @@ async function main(): Promise<void> {
     });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     if (result.status === "needs-choice") process.exitCode = 2;
+    return;
+  }
+  if (operation === "locate") {
+    const manifestPath = parsed.get("--manifest");
+    const pdfPath = parsed.get("--pdf");
+    const pdfSha256 = parsed.get("--pdf-sha256");
+    const cropDirectory = parsed.get("--crop-directory");
+    const cropContext = parsed.get("--crop-context");
+    if (cropContext !== undefined && cropContext !== "page")
+      throw new Error("--crop-context must be page.");
+    const result = await locateCheatsheet({
+      moduleRoot,
+      query: requiredFlag(parsed, "--query"),
+      ...(manifestPath === undefined ? {} : { manifestPath }),
+      ...(pdfPath === undefined ? {} : { pdfPath }),
+      ...(pdfSha256 === undefined ? {} : { pdfSha256 }),
+      ...(cropDirectory === undefined ? {} : { cropDirectory }),
+      ...(cropContext === undefined ? {} : { cropContext }),
+    });
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
   if (operation === "present-references") {

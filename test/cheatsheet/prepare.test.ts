@@ -6,6 +6,7 @@ import {
   mkdtemp,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -212,6 +213,111 @@ it("prepares a shared exercise as mapped sources with exact ordered scope and pr
   assert.deepEqual(await readFile(join(input.moduleRoot, path)), opaque);
 });
 
+it("triages historical source and assessment metadata gaps in the copied helper", async (t) => {
+  const { input, profile, sourceMap, copyHelper, invoke } = await fixture(t);
+  const map = JSON.parse(orderedSourceMap);
+  const annotated = "first annotated.md";
+  const history = "historical notes.md";
+  const original = map.units[0].source.lectures[0];
+  map.units[0].source.lectures = [annotated, original];
+  map.units[0].source.historical_reference = [history];
+  await writeFile(sourceMap, JSON.stringify(map));
+  await writeFile(
+    join(input.moduleRoot, annotated),
+    "reviewed synthetic annotations",
+  );
+  await writeFile(
+    join(input.moduleRoot, "unlisted.md"),
+    "synthetic extra source",
+  );
+
+  const assessmentProfile = (permission: string) =>
+    (validModuleControls().profile ?? "")
+      .replace(
+        "| Component | Weight | Timing | Evidence |\n| --- | --- | --- | --- |",
+        "| Component | Weight | Timing | Permission | Evidence |\n| --- | --- | --- | --- | --- |",
+      )
+      .replace(
+        "| Midterm | 30% | Week 7 | NTULearn |",
+        `| Midterm A | unknown | Week 7 | ${permission} | NTULearn |`,
+      );
+  await copyHelper();
+  await writeFile(profile, assessmentProfile("unknown"));
+  const blocked = invoke();
+  assert.equal(blocked.status, 2, blocked.stdout + blocked.stderr);
+  const blockedReport = JSON.parse(blocked.stdout);
+  assert.equal(blockedReport.unresolved.length, 1);
+  assert.match(blockedReport.unresolved[0], /unknown facts in Permission/u);
+
+  await writeFile(profile, assessmentProfile("one-sided reference"));
+  const ready = invoke();
+  assert.equal(ready.status, 0, ready.stdout + ready.stderr);
+  const prepared = JSON.parse(ready.stdout);
+  assert.deepEqual(prepared.unresolved, []);
+  assert.equal(prepared.assessments[0]?.Component, "Midterm A");
+  assert.equal(prepared.assessments[0]?.Permission, "one-sided reference");
+  assert.deepEqual(
+    prepared.candidates.slice(0, 2).map(({ path }: { path: string }) => path),
+    [annotated, original],
+  );
+  assert.equal(
+    prepared.candidates[0]?.sha256,
+    sha256Bytes(Buffer.from("reviewed synthetic annotations")),
+  );
+  assert.equal(
+    prepared.candidates[1]?.sha256,
+    sha256Bytes(Buffer.from("first declared source")),
+  );
+  const historical = prepared.candidates.find(
+    (candidate: { path: string }) => candidate.path === history,
+  );
+  assert.equal(historical?.availability, "unavailable");
+  assert.match(historical?.reason, /ENOENT/u);
+  assert.deepEqual(prepared.inventory.unmappedFiles, ["unlisted.md"]);
+  assert.match(prepared.advisories.join(" "), /Weight/u);
+  assert.match(prepared.advisories.join(" "), /historical notes\.md/u);
+
+  await writeFile(
+    join(input.moduleRoot, annotated),
+    "changed synthetic annotations",
+  );
+  const changed = invoke();
+  assert.equal(changed.status, 0, changed.stdout + changed.stderr);
+  assert.equal(
+    JSON.parse(changed.stdout).candidates[0]?.sha256,
+    sha256Bytes(Buffer.from("changed synthetic annotations")),
+  );
+
+  const historyPath = join(input.moduleRoot, history);
+  await symlink(annotated, historyPath);
+  const linked = invoke();
+  assert.equal(linked.status, 2, linked.stdout + linked.stderr);
+  const linkedReport = JSON.parse(linked.stdout);
+  assert.match(
+    linkedReport.candidates.find(
+      (candidate: { path: string }) => candidate.path === history,
+    )?.reason,
+    /traverses a symbolic link/u,
+  );
+  assert.ok(linkedReport.inventory.gaps.includes(history));
+  await rm(historyPath);
+
+  // The same path may also be declared in a current source role. A free-text tutorial
+  // role cannot make that declaration historical.
+  map.units[0].source.tutorials[0].sources.push({
+    file: history,
+    locator: "whole file",
+    role: "historical_reference",
+  });
+  await writeFile(sourceMap, JSON.stringify(map));
+  const required = invoke();
+  assert.equal(required.status, 2, required.stdout + required.stderr);
+  assert.match(
+    JSON.parse(required.stdout).unresolved.join(" "),
+    /historical notes\.md/u,
+  );
+});
+
 it("binds exact profile bytes and refuses invalid UTF-8", async (t) => {
   const { input, profile } = await fixture(t);
   const bytes = Buffer.from(`${validModuleControls().profile ?? ""}
@@ -251,7 +357,7 @@ it("reports current source digests, missing files, and assessment ambiguity", as
       "## Assessment Structure",
       "| Component | Weight | Timing | Evidence |",
       "| --- | --- | --- | --- |",
-      "| Midterm A | unknown | Week 6 | a.md |",
+      "| Midterm A | 20% | unknown | a.md |",
       "| Midterm B | 20% | Week 7 | b.md |",
     ].join("\n"),
   );

@@ -306,6 +306,8 @@ test("native evaluation stages every teaching dialogue and selects its copied so
       "bounds-visual-transfer",
       "broken-display",
       "chat-math-derivation-repair",
+      "cheatsheet-entry-lookup",
+      "cheatsheet-manifest",
       "completed-attempt",
       "first-error",
       "hint-then-answer",
@@ -390,6 +392,61 @@ test("native evaluation stages every teaching dialogue and selects its copied so
       assert.doesNotMatch(JSON.stringify(checked), /ANSWER-KEY-RESERVED/u);
     }
     assert.ok(checked.lesson?.profile, id);
+  }
+});
+
+test("native cheatsheet lookup binds the released edition and stages a private rubric", async (t) => {
+  for (const scenario of ["cheatsheet-entry-lookup", "cheatsheet-manifest"]) {
+    const workspace = await mkdtemp(join(tmpdir(), "aos-native-evaluation-"));
+    t.after(() => rm(workspace, { force: true, recursive: true }));
+    const result = run("stage", scenario, workspace);
+    assert.equal(result.status, 0, result.stderr);
+    const { learnerRoot, renderRoot, requests } = JSON.parse(result.stdout);
+    const fixture = JSON.parse(
+      await readFile(join(workspace, "review", "fixture.json"), "utf8"),
+    );
+    const release =
+      "10 Learning Materials/30 Personal Notes/Final Reference.pdf";
+    const digest = createHash("sha256")
+      .update(await readFile(join(learnerRoot, release)))
+      .digest("hex");
+    const profile = await readFile(
+      join(learnerRoot, "00 Module Admin/00 Module Profile.md"),
+      "utf8",
+    );
+    if (scenario === "cheatsheet-manifest") {
+      assert.ok(!profile.includes(digest));
+      const manifest = JSON.parse(
+        await readFile(
+          join(
+            learnerRoot,
+            "10 Learning Materials/30 Personal Notes/support/final-reference/manifest.json",
+          ),
+          "utf8",
+        ),
+      );
+      assert.equal(manifest.artifact.release_pdf, release);
+      assert.equal(manifest.release.pdf_sha256, digest);
+    } else {
+      assert.ok(profile.includes(release));
+      assert.ok(profile.includes(digest));
+    }
+    assert.equal(fixture.inputs[release].sha256, digest);
+    const archived = Object.keys(fixture.inputs).find((path) =>
+      path.endsWith("/history/Final Reference.pdf"),
+    );
+    assert.ok(archived);
+    assert.notEqual(fixture.inputs[archived].sha256, digest);
+    assert.ok(fixture.inputs[".agents/skills/cheatsheet/SKILL.md"]);
+    assert.ok(fixture.criteria.printedFormula);
+    assert.ok(fixture.controls.decision);
+    assert.equal(renderRoot, join(workspace, "render"));
+    assert.deepEqual(await readdir(renderRoot), []);
+    assert.ok(requests[3].includes("../render/cheatsheet-follow-up.md"));
+    assert.doesNotMatch(
+      JSON.stringify(requests),
+      /4\/3|right column|released edition/u,
+    );
   }
 });
 

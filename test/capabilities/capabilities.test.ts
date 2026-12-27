@@ -221,7 +221,11 @@ it("excludes unknown IDs and every non-action prefix", () => {
 
 it("returns the same action entry through focused and full discovery", async () => {
   const index = await fullIndex();
-  for (const actionId of ["module inspect", "module_read_records"]) {
+  for (const actionId of [
+    "module inspect",
+    "module_read_records",
+    "cheatsheet locate",
+  ]) {
     const focused = await runCli(
       "capabilities",
       "index",
@@ -458,6 +462,11 @@ it("surfaces local write effects on diagnostic and cloud-read operations", () =>
         ?.prerequisites.some((item) => item.includes("kpsewhich")),
     );
   }
+  const locate = actions.find((action) => action.id === "cheatsheet locate");
+  assert.ok(locate);
+  assert.ok(locate.invocation.includes("cheatsheet-tool.mjs locate"));
+  assert.ok(locate.prerequisites.some((item) => item.includes("pdftotext")));
+  assert.deepEqual(locate.tests, ["test/cheatsheet/locate.test.ts"]);
   for (const id of ["tasks_read_register", "research_tasks_read_register"]) {
     const action = actions.find((item) => item.id === id);
     assert.ok(action?.reads.includes("Google Tasks provider"));

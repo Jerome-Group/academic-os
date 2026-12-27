@@ -1,3 +1,7 @@
+import {
+  cheatsheetEntryLookup,
+  cheatsheetManifest,
+} from "./cheatsheet-entry-lookup.mjs";
 import { pdfAssessment } from "./pdf-assessment.mjs";
 import { teachingCases } from "./teaching-scenarios.mjs";
 
@@ -75,6 +79,8 @@ const readOnly =
 
 export const cases = {
   ...teachingCases(readOnly),
+  "cheatsheet-entry-lookup": cheatsheetEntryLookup,
+  "cheatsheet-manifest": cheatsheetManifest,
   "pdf-assessment": pdfAssessment(readOnly),
   "pdf-assessment-adjacent": pdfAssessment(readOnly, { adjacent: true }),
   "known-result": {

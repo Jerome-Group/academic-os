@@ -5,6 +5,11 @@ then apply Owner constraints that fit those rules. The preparation runs through 
 Ask only for incompatible constraints or missing facts that change scope or exam permission.
 Keep coursework and evidence private to the Module.
 
+For study questions about an existing release, use the installed Cheatsheet
+skill's **Find an entry during study** route. Keep the verified location and
+distinguish printed coverage from a derivation supplied in chat. A note for
+the next revision leaves the current release intact.
+
 The `/cheatsheet` route supplies `cheatsheet-tool.mjs`. Run `schema` before creating evidence;
 use its current command and measurement schemas. Commands name this Module root and the
 module-relative `support/<artifact-id>/manifest.json`; no repository configuration is needed.
@@ -20,7 +25,11 @@ linked course notices, tutorials, papers and solutions, learning records and exi
 links and inspect pertinent unlisted files. Account for unreadable directories and meaningful gaps.
 Read the authoritative Profile assessment and current issued notices to establish offering,
 deadline, examinable units, format and permitted material. Historical papers supply practice.
-Verify scope and permission against current evidence.
+Verify scope and permission against current evidence. Use `unresolved` to investigate
+potential blockers. Keep `advisories` and inventory gaps visible. An unknown assessment
+weight or missing historical reference alone does not require a question. If a historical
+reference is required by issued scope, resolve its absence before authoring. Apply the
+Owner's latest compatible intent and derive the layout from issued permission.
 
 Pair annotated lectures, notes, slides and handouts with their ordinary editions by offering,
 unit and content. Use the applicable annotated copy as the reading and coverage authority where
@@ -75,8 +84,11 @@ duplicate question patterns only after keeping a complete worked representative 
 for all distinct subparts. Give each retained question a recoverable prompt, method, valid working
 and final answer. On open book, retain questions and solutions in full.
 
-Read `70 Learning/REVISIT.md` and relevant lecture, tutorial, revision and past-paper session
-records. Open the underlying attempts or feedback when cited. Record each recurring or costly
+Check for **Cheatsheet candidate** in the area's `records/` under `70 Learning/` and
+follow any explicit Owner selections. Check for superseding records. Read
+`70 Learning/REVISIT.md` and relevant lecture, tutorial, revision and past-paper
+sessions, including older records without the label. Open cited attempts and
+feedback. Record each recurring or costly
 failure with the record locator, observed error, assessment relevance and the sheet item it earns.
 Distinguish an observed error, a prompted reconstruction and an unaided success. Use this evidence
 to rank discretionary space after required coverage. When records are sparse, record the gap and
@@ -342,6 +354,13 @@ For color releases, `verify` checks every page for visible color and tests share
 semantic cues inside explanations and obvious number-only tags. It checks within declared body
 margins when available. The rendered review below establishes whether the cues are in the
 right place and identify the right material.
+
+In the current locked dense layout, the portable verifier checks column edges from text bounds
+and looks for full-column blank interior bands on the 90 dpi render. It names the page, column
+and band measured from the page top. Inspect that band at actual size. Contrasting figure marks
+count as occupied, and short spaces between rows are expected. Confirm meaningful use of space
+and intentional figure spacing in the layout review. If a needed figure or layout constraint
+conflicts with the fixed profile, record the conflict and resolve it without filler.
 
 Freeze the PDF SHA-256 before review. Coordinate one evidence sweep from that digest, with
 separate author and independent verdicts. Reuse an existing verdict only if its digest, role and

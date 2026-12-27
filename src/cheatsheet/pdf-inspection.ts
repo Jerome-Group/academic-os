@@ -4,12 +4,18 @@ import type { CheatsheetConstraints } from "./types.js";
 export const fontMeasurementZoom = 3;
 export const fontMeasurementTolerance = 0.2;
 
+const ptPerMm = 72 / 25.4;
+const denseBody = { side: 1.6, gutter: 0.65, top: 4.9, bottom: 4.6 };
+const denseColumns = 4;
+
+// Three missing baselines between occupied rows leave four baseline intervals.
+export const denseInternalBandLimitMm = (4 * 3.75) / ptPerMm;
+
 export function assertDenseColumnFill(xml: string, pageCount: number): number {
-  const ptPerMm = 72 / 25.4;
-  const side = 1.6 * ptPerMm;
-  const gutter = 0.65 * ptPerMm;
-  const top = 4.9 * ptPerMm;
-  const bottomMargin = 4.6 * ptPerMm;
+  const side = denseBody.side * ptPerMm;
+  const gutter = denseBody.gutter * ptPerMm;
+  const top = denseBody.top * ptPerMm;
+  const bottomMargin = denseBody.bottom * ptPerMm;
   const tolerance = denseColumnEdgeToleranceMm * ptPerMm;
   const pages = [
     ...xml.matchAll(
@@ -22,8 +28,8 @@ export function assertDenseColumnFill(xml: string, pageCount: number): number {
     );
   for (const [index, [, width, height, words = ""]] of pages.entries()) {
     const bottom = Number(height) - bottomMargin;
-    const stride = (Number(width) - 2 * side + gutter) / 4;
-    const columns = Array.from({ length: 4 }, () => ({
+    const stride = (Number(width) - 2 * side + gutter) / denseColumns;
+    const columns = Array.from({ length: denseColumns }, () => ({
       first: Infinity,
       last: -Infinity,
     }));
@@ -53,7 +59,52 @@ export function assertDenseColumnFill(xml: string, pageCount: number): number {
       }
     }
   }
-  return pages.length * 4;
+  return pages.length * denseColumns;
+}
+
+export function assertDenseColumnInteriors(
+  rgb: Uint8Array,
+  width: number,
+  height: number,
+  page: number,
+): void {
+  const pxPerMm = width / 210;
+  const rowsPerMm = height / 297;
+  const stride = (210 - 2 * denseBody.side + denseBody.gutter) / denseColumns;
+  const top = Math.ceil(denseBody.top * rowsPerMm);
+  const bottom = Math.floor((297 - denseBody.bottom) * rowsPerMm);
+  for (let column = 0; column < denseColumns; column++) {
+    const start = denseBody.side + column * stride;
+    const left = Math.ceil(start * pxPerMm);
+    const right = Math.floor((start + stride - denseBody.gutter) * pxPerMm);
+    let previousOccupied: number | undefined;
+    for (let row = top; row < bottom; row++) {
+      let darkest = 255;
+      let lightest = 0;
+      // Row contrast accepts printed traces and ignores uniform background paint.
+      for (let x = left; x < right; x++) {
+        const pixel = (row * width + x) * 3;
+        const gray =
+          ((rgb[pixel] ?? 255) * 3 +
+            (rgb[pixel + 1] ?? 255) * 6 +
+            (rgb[pixel + 2] ?? 255)) /
+          10;
+        darkest = Math.min(darkest, gray);
+        lightest = Math.max(lightest, gray);
+        if (darkest <= 225 && lightest - darkest >= 24) break;
+      }
+      if (darkest > 225 || lightest - darkest < 24) continue;
+      if (previousOccupied !== undefined) {
+        const firstBlankRow = previousOccupied + 1;
+        const gapMm = (row - firstBlankRow) / rowsPerMm;
+        if (gapMm > denseInternalBandLimitMm)
+          throw new Error(
+            `Dense page ${page} column ${column + 1} has an unoccupied body band ${(firstBlankRow / rowsPerMm).toFixed(1)}–${(row / rowsPerMm).toFixed(1)} mm from the page top (${gapMm.toFixed(1)} mm; at most ${denseInternalBandLimitMm.toFixed(1)} mm).`,
+          );
+      }
+      previousOccupied = row;
+    }
+  }
 }
 
 function attribute(attributes: string, name: string): number {

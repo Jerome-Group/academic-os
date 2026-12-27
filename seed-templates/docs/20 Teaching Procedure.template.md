@@ -303,6 +303,9 @@ does not complete the whole set. Existing single-unit records stay unchanged.
 The body says what was covered, produced, demonstrated, unresolved, and worth revisiting.
 Keep the next subpart and source page. For a repaired mistake, retain the original
 inference, its correction and the cue that makes the method reusable.
+For a requested future sheet change, label the selected decision or worked step
+**Cheatsheet candidate** and cite the source, example and applicable release
+location. Distinguish material printed on the sheet from a missing explanation.
 Keep the original plan and identify actual study time as measured, reported, estimated, or
 unknown. Record preparation, rendering, and verification elapsed separately when evidenced.
 Keep the exact bound Task ID and observed state with the record or Finish receipt. Keep the

@@ -112,13 +112,22 @@ Select reviewed TeX paths to publish prepared items while a sibling needs correc
 Teaching PDF publication uses Python 3.9 or newer.
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
-directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and
-PDF digests and packages the original manifest bytes. Portable verification
-checks font embedding in the released and rebuilt PDFs and compares every
+directly. The [cheatsheet helper](skills/cheatsheet/) reports assessment
+preparation blockers alongside advisories for optional historical gaps and
+unknown assessment weights. It checks the issued TeX and PDF digests and
+packages the original manifest bytes. Portable verification checks font
+embedding in the released and rebuilt PDFs and compares every
 rendered page. Use `--template historical` for earlier layouts. The audit
 identifies the lock matched by the released TeX. Fit and portable verification
-check the 2 mm margins on both edges of locked finals columns. Keep exact
-review packages private.
+check the 2 mm margins on both edges of locked finals columns. Portable
+verification also flags full-column blank bands in current dense releases.
+Keep exact review packages private.
+
+To [find a printed entry during study](skills/cheatsheet/SKILL.md#find-an-entry-during-study),
+use `cheatsheet-tool locate` with the current manifest or the exact PDF and
+its recorded digest. A unique match can render nearby lines to private scratch.
+For a PDF without a manifest, `--crop-context page` also shows where to look.
+Save revision ideas in the session record until a revision is requested.
 
 ## Finish academic work
 

@@ -319,6 +319,9 @@
         ],
         "test/cheatsheet/prepare.test.ts": [
           "prepares a copied helper from the direct JSON files in unit order"
+        ],
+        "test/skills/cheatsheet-boundary.test.ts": [
+          "routes creation and revision through scoped preparation and existing-release checks through the manifest"
         ]
       },
       "host_runtime": {

@@ -45,6 +45,7 @@ Use Java 21 and the repository’s pinned TLC for formal verification.
 ## Drive
 
 Choose the journey from the [feature index](features/README.md).
+For usage audits, [check study history](native-evaluation.md#review-learning-history) first.
 Use the [native evaluation](native-evaluation.md) for blinded
 Module and Research teaching trials and the split-effort Finish replay.
 Use `actions[].tests` in the capability index to find mapped assertions.

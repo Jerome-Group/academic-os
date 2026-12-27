@@ -152,6 +152,10 @@ Omit `--action` for the full draft-7 schema with local references. Use
 
 ## Evaluate academic workflows
 
+For an authorized workflow audit, [find current and archived study chats](.agents/skills/verify/native-evaluation.md#review-learning-history)
+by exact project on each host. The installed Finish history command reads local index and file metadata.
+It omits titles, messages and transcript paths.
+
 Stage a synthetic, blinded Module or Research trial with
 `node scripts/native-evaluation.mjs stage known-result <empty-external-workspace>`.
 The [evaluation guide](.agents/skills/verify/native-evaluation.md)

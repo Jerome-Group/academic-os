@@ -112,6 +112,8 @@ before force-adding ignored files.
 - Use [`/learn`](skills/learn/) and [`/cheatsheet`](skills/cheatsheet/) with the
   selected Module's pinned procedures. [`/research-project`](skills/research-project/)
   hands off to the synced project's router.
+- For improvements based on usage, [review learning history](.agents/skills/verify/native-evaluation.md#review-learning-history)
+  on Studio first, including archives and other hosts.
 - For Calendar, Tasks, Textbook Shelf and morning checks, use the [operator guide](docs/operator-guide.md).
   Follow the [issue procedure](docs/agents/issue-tracker.md) for maintained queues.
 - Read [Drive safety](docs/agents/safe-drive-testing.md) before Drive writes or

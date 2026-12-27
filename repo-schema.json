@@ -132,7 +132,8 @@
           "copied Finish reconstructs reviewed turn ranges and keeps pause and delivery evidence",
           "copied Finish parks unsafe local rollouts before releasing excerpts",
           "copied Finish groups multipart user evidence and refuses malformed UTF-8",
-          "copied Finish checks compressed rollout evidence against decoder availability"
+          "copied Finish checks compressed rollout evidence against decoder availability",
+          "installed history separates archive state, unavailable files and background work by project"
         ],
         "test/skills/finish-boundary.test.ts": [
           "the copied Finish skill discovers its references and usable runtime examples"

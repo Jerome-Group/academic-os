@@ -52,10 +52,8 @@ describe("Shelf CLI preservation and recovery", () => {
         ...(json ? ["--json"] : []),
       );
       await waitShelfBarrier(f);
-      await writeFile(
-        join(f.shelfRoot, "00 Index.yaml"),
-        "late: cli-preserved\nbooks: {}\n",
-      );
+      const late = "late: cli-preserved\nbooks: {}\n";
+      await writeFile(join(f.shelfRoot, "00 Index.yaml"), late);
       await releaseShelfBarrier(f);
       const result = await running;
       assert.equal(result.exitCode, 2, result.stderr);
@@ -65,6 +63,7 @@ describe("Shelf CLI preservation and recovery", () => {
         const report = JSON.parse(result.stdout);
         assert.equal(report.outcome, "partial");
         assert.equal(report.index, "published-unconfirmed");
+        assert.equal(report.mutation.journal, run.path);
         assert.deepEqual(report.mutation.captures, [capture]);
       } else {
         assert.match(result.stdout, /: partial\n/u);
@@ -74,12 +73,11 @@ describe("Shelf CLI preservation and recovery", () => {
             .split("\n")
             .includes(`Retained index capture/proposal: ${capture}`),
         );
-        assert.match(result.stdout, /Recovery:/u);
+        const recovery = /^Recovery: (.+)$/mu.exec(result.stdout)?.[1];
+        assert.ok(recovery);
+        assert.equal(JSON.parse(recovery).journal, run.path);
       }
-      assert.equal(
-        await readFile(capture, "utf8"),
-        "late: cli-preserved\nbooks: {}\n",
-      );
+      assert.equal(await readFile(capture, "utf8"), late);
       const reconciled = await runCli(
         "textbooks",
         "reconcile",
@@ -90,10 +88,11 @@ describe("Shelf CLI preservation and recovery", () => {
         "--json",
       );
       assert.equal(reconciled.exitCode, 2, reconciled.stderr);
-      const report = JSON.parse(reconciled.stdout);
-      assert.equal(report.state, "partial");
-      assert.equal(report.runId, run.runId);
-      assert.ok(report.paths.includes(capture));
+      const observation = JSON.parse(reconciled.stdout);
+      assert.equal(observation.state, "partial");
+      assert.equal(observation.runId, run.runId);
+      assert.equal(observation.journal, run.path);
+      assert.ok(observation.paths.includes(capture));
     });
   }
 });

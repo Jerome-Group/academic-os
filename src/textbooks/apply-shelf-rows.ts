@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, mkdir, open, realpath } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rm } from "node:fs/promises";
 import { join } from "node:path";
-
-import { createFileShelfReader } from "./file-shelf-reader.js";
+import { compileNativeRename, runNativeRename } from "../native-rename.js";
 import {
   appendShelfEntries,
   type readShelfIndexDocument,
   SHELF_INDEX_FILENAME,
 } from "./file-shelf-index-store.js";
+import { createFileShelfReader } from "./file-shelf-reader.js";
 import { observeShelfRun } from "./reconcile-shelf-run.js";
 import {
   probeShelfCapabilities,
@@ -18,12 +18,11 @@ import {
   identity,
   observeShelfFile,
   requireShelfRoot,
+  type ShelfIdentity,
   sameFile,
   sameIdentity,
   shelfName,
-  type ShelfIdentity,
 } from "./shelf-file-observation.js";
-import { compileNativeRename, runNativeRename } from "../native-rename.js";
 import { appendShelfRun, type ShelfRun } from "./shelf-run-journal.js";
 import type {
   ShelfIndexAppend,
@@ -60,6 +59,7 @@ export async function applyShelfRows(input: {
     reasons: [],
   };
   let run: ShelfRun | undefined;
+  let ownedRuntime: { path: string; identity: ShelfIdentity } | undefined;
   let publicationAttempted = false;
   const root = await open(
     input.shelfRoot,
@@ -111,6 +111,10 @@ export async function applyShelfRows(input: {
       );
     const runtime = join(runtimeParent, runId);
     await mkdir(runtime, { mode: 0o700 });
+    ownedRuntime = {
+      path: runtime,
+      identity: identity(await lstat(runtime, { bigint: true })),
+    };
     const binary = await compileNativeRename(runtime);
     run = {
       runId,
@@ -232,6 +236,23 @@ export async function applyShelfRows(input: {
       evidence,
     };
   } finally {
+    if (ownedRuntime !== undefined) {
+      try {
+        const stat = await lstat(ownedRuntime.path, { bigint: true });
+        if (
+          !stat.isDirectory() ||
+          !sameIdentity(identity(stat), ownedRuntime.identity)
+        )
+          evidence.reasons.push(
+            `Shelf native runtime directory changed: ${ownedRuntime.path}.`,
+          );
+        else await rm(ownedRuntime.path, { recursive: true });
+      } catch (error) {
+        evidence.reasons.push(
+          `Could not release Shelf native runtime ${ownedRuntime.path}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
     await root.close();
   }
 }

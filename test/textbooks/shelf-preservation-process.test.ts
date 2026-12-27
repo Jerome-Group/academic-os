@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import {
   lstat,
+  mkdir,
   open,
-  readFile,
   readdir,
+  readFile,
   rename,
   rm,
   symlink,
   writeFile,
-  mkdir,
 } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -21,11 +21,11 @@ import {
   compileShelfInterposer,
   latestShelfRun,
   releaseShelfBarrier,
+  type ShelfProcessFixture,
   shelfBook,
   shelfProcessFixture,
   startShelfProcess,
   waitShelfBarrier,
-  type ShelfProcessFixture,
 } from "../support/shelf-process-fixture.js";
 
 const fixtures: ShelfProcessFixture[] = [];
@@ -117,7 +117,10 @@ describe("real Shelf processes and native boundaries", () => {
       await readFile(join(f.shelfRoot, "00 Index.yaml"), "utf8"),
       /destroyed-by-control/u,
     );
-    await assert.rejects(readFile(report.mutation.captures[0]));
+    const run = await latestShelfRun(f);
+    const capture = join(f.shelfRoot, run.proposal);
+    assert.deepEqual(report.mutation.captures, [capture]);
+    await assert.rejects(readFile(capture), { code: "ENOENT" });
   });
 
   it("rechecks catch-up bytes after planning and withholds stale hashes", async () => {
@@ -434,6 +437,7 @@ describe("real Shelf processes and native boundaries", () => {
     const refused = await startShelfProcess(f, { path: emptyPath }).finished;
     assert.equal(JSON.parse(refused.stdout).outcome, "refused", refused.stderr);
     assert.deepEqual(await readdir(f.shelfRoot), [shelfBook]);
+    assert.deepEqual(await readdir(join(f.stateRoot, "shelf-runs")), []);
     const request = JSON.parse(await readFile(f.request, "utf8"));
     await writeFile(f.request, JSON.stringify({ ...request, mode: "preview" }));
     const preview = await startShelfProcess(f, { path: emptyPath }).finished;
@@ -471,6 +475,7 @@ describe("real Shelf processes and native boundaries", () => {
       "approved book",
     );
     assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
+    assert.deepEqual(await readdir(join(f.stateRoot, "shelf-runs")), []);
     assert.match(
       JSON.stringify(report.mutation.recovery),
       /capability probe needs exact-path inspection/u,

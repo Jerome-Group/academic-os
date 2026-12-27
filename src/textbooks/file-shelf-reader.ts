@@ -1,6 +1,10 @@
-import { isMountArtifact } from "../contract/mount-artifacts.js";
 import type { Dirent } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  FINDER_ICON_FILENAME,
+  isFinderIconMountArtifact,
+} from "../contract/mount-artifacts.js";
 
 import { OperationalError } from "../operational-error.js";
 import { SHELF_INDEX_FILENAME } from "./file-shelf-index-store.js";
@@ -28,22 +32,27 @@ async function listShelfRoot(shelfRoot: string): Promise<string[]> {
       `The Textbook shelf cannot be listed: ${shelfRoot}.`,
     );
   }
+  const files: string[] = [];
   for (const entry of entries) {
+    const { name } = entry;
     if (
-      !entry.name.startsWith(".") &&
-      entry.name !== SHELF_INDEX_FILENAME &&
-      !entry.isFile() &&
-      !entry.isDirectory()
+      entry.isDirectory() ||
+      name.startsWith(".") ||
+      name === SHELF_INDEX_FILENAME
     )
-      throw new Error(`Nonordinary Shelf entry: ${entry.name}.`);
+      continue;
+    const observed =
+      entry.isFile() && name === FINDER_ICON_FILENAME
+        ? await lstat(join(shelfRoot, name))
+        : entry;
+    if (!observed.isFile())
+      throw new Error(`Nonordinary Shelf entry: ${name}.`);
+    if (
+      "size" in observed &&
+      isFinderIconMountArtifact({ name, isFile: true, size: observed.size })
+    )
+      continue;
+    files.push(name);
   }
-  return entries
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        !isMountArtifact({ name: entry.name, isFile: true, size: 0 }) &&
-        entry.name !== SHELF_INDEX_FILENAME,
-    )
-    .map(({ name }) => name)
-    .sort();
+  return files.sort();
 }

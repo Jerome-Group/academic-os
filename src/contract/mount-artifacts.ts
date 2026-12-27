@@ -1,5 +1,5 @@
 // Finder can recreate this empty marker. Removing it also removes the folder icon.
-const FINDER_ICON_FILENAME = "Icon\r";
+export const FINDER_ICON_FILENAME = "Icon\r";
 
 type MountEntry = {
   name: string;

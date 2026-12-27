@@ -63,7 +63,7 @@
     "src/contract/learning-workspace.ts": "4e36dda12284afed645e87968d6558cf0bc0787aff0c49a47e8b89c98fdc8912",
     "src/contract/load-module-contract.ts": "40c7190803125bcd784fe255cc875447dcac345539e519c7cf87a93f7891d121",
     "src/contract/media-gallery.ts": "5ec0428f8fc2d11ba9893837fb78b1c3bccec72582a98cada22a9451d28098ee",
-    "src/contract/mount-artifacts.ts": "c9bbcd259f11bafcad0ea470ce63985bca613903dd5c5eee92fd42dbb5a54ab0",
+    "src/contract/mount-artifacts.ts": "e9e56fbb70f523dc82948fe0ae24d7a73e0537cf2145b35d6b9f6c26b0223302",
     "src/contract/task-register.ts": "3db29128eeebd01a000200c4f99e26c817628bb6cc1b9709d034f134fdb2b229",
     "src/contract/textbook-register.ts": "a9942627bb69bda22c9e577a495c75856baf32403401963cced8ba5cb147ac71",
     "src/contract/universal-structure.ts": "6f331f528ef73689e28e31d1b717f6b21bf4edea07c7b9e62a313cb702c0faec",

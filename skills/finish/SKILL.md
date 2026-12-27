@@ -5,7 +5,7 @@ description: Close or resume an Academic OS Module, Research, or explicit person
 
 # Finish academic work
 
-1. **Bind the session.** Resolve one exact target from the latest Owner request and reviewed session. Make the configured inspect below the first source call when the cursor is known. Then apply the live router, procedure, preferences, Definition and source controls. Reuse evidence while its scope and bytes match. Ask only about a material unresolved choice. The closeout request authorizes proceeding within its scope.
+1. **Bind the session.** Resolve one exact target from the latest Owner request and reviewed session. With a known cursor, inspect below before reading other controls. Then apply the live router, procedure, preferences, Definition and source controls. Reuse evidence while its scope and bytes match. Ask only about a material unresolved choice. The closeout request authorizes proceeding within its scope.
 2. **Inspect once for routine configured closeout.** With an exact work cursor,
    use the first call below for the live workspace controls, matching prior record,
    Task observation and receipts. Include the known Task ID without guessing it.
@@ -25,10 +25,24 @@ description: Close or resume an Academic OS Module, Research, or explicit person
 
 ## First configured call
 
+When the exact academic folder and work cursor are known, build the request
+with the copied helper. Pass the selected absolute Module or Research root,
+the exact cursor JSON and, when known, the exact Task ID as a third argument.
+Set `finish_skill` to the directory containing this skill.
+
+```sh
+node "$finish_skill/scripts/inspect.mjs" "$academic_root" "$record_cursor_json"
+```
+
+The helper reads the selected Definition once. It sends its identity and digest
+through the request. Use the canonical `target` from the successful report for
+later actions. If the Definition differs from the configured copy, reconcile
+the workspace before continuing.
+
 Use Operations `academic_finish` with `workspace_context: "start"` and
-`request_json` set to the serialized inspect request. On the configured host,
-save the full result to a new private report. Use `jq` to show the controls
-in the same call, or read `workspace.documents` in the saved JSON.
+`request_json` set to the serialized inspect request. Use the same request with
+`--start` on the configured host. Save the full CLI result to a new private
+report and display the controls from it in the same call.
 
 ```sh
 (

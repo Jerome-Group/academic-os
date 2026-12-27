@@ -33,7 +33,7 @@ function required(
   const rule = clockRequirement(
     {
       activityId: intent.activityId,
-      plan,
+      ...(plan && { plan }),
       actual: intent.actual ?? { kind: "unknown" },
     },
     proposedPlacement,

@@ -7,7 +7,10 @@ Use this procedure for a lost Task, a previous version, an interrupted restore o
 Configured direct MCP writes save the prior provider list and local register before
 sending. A failed capture parks the request before it reaches Google. Ordinary
 Module and Research-project register reads also capture history before publishing
-their refreshed registers. Direct snapshots have no exact-plan operation receipt.
+their refreshed registers. Current direct writes link before and after
+snapshots to the exact operation journal by operation ID and plan digest.
+Read that journal to verify the outcome. Ordinary refreshes and older direct
+snapshots can lack an operation link.
 
 A successful pull names its recovery snapshot in the private refresh receipt.
 On an unchanged pull the provider list, target, config and register generation

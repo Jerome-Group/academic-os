@@ -3,7 +3,7 @@
   "sourceBlobs": {
     "seed-templates/AGENTS.template.md": "079d8aede40fa5b699519df54adc6673cf0f5e23",
     "seed-templates/research-project/AGENTS.template.md": "80e4c330eea7d9a7be78ac54b3aa74895e34104c",
-    "src/cohort/plan-cohort-audit.ts": "86540eafc48ff8d236406534e46dc126453abdbe",
+    "src/cohort/plan-cohort-audit.ts": "6e168fde44eb2a4442f660fc26866f150e14c1aa",
     "src/commands/pinned-refresh-command.ts": "41fe16ee172ace3192618eacde3f198e9e23d048",
     "src/contract/pinned-documents.ts": "d3971b31cc8be083f16a941020e4cccd0443be94",
     "src/contract/research-project-structure.ts": "cb8631bb20dfc69111e6534fe23a3b38592630ca",

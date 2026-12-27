@@ -23,7 +23,7 @@ import { OperationalError } from "../operational-error.js";
 import { isDoDate } from "../tasks/do-date.js";
 import { FinishProblem } from "./finish-problem.js";
 import { recordDirectory, recordText } from "./record-evidence.js";
-import type { RecordCursor, Target } from "./request.js";
+import type { RecordCursor, StartupTarget, Target } from "./request.js";
 
 const moduleAreas = [
   "10 Lectures",
@@ -34,7 +34,10 @@ const moduleAreas = [
 const researchAreas = ["10 Learning", "20 Exercises"];
 const meetings = "20 Supervisor Meetings";
 
-export async function resolveFinishTarget(configPath: string, target: Target) {
+export async function resolveFinishTarget(
+  configPath: string,
+  target: StartupTarget,
+) {
   const config = await loadLocalConfig(configPath);
   if (!("activeSemester" in config))
     throw new OperationalError(
@@ -46,22 +49,32 @@ export async function resolveFinishTarget(configPath: string, target: Target) {
   return { config, stateRoot, ...resolved };
 }
 
-async function resolveAcademicRoot(config: AcademicConfig, target: Target) {
+async function resolveAcademicRoot(
+  config: AcademicConfig,
+  target: StartupTarget,
+) {
   if ("module" in target) {
-    const { moduleRoot: root } = await resolveTarget(
-      resolveConfiguredAuditTarget(config, target.semester, target.module),
+    const {
+      moduleRoot: root,
+      semester,
+      module,
+    } = await resolveTarget(
+      resolveConfiguredAuditTarget(
+        config,
+        "semester" in target ? target.semester : undefined,
+        target.module,
+      ),
     );
     return {
       root,
-      active: config.semesters[target.semester]?.status === "active",
+      identity: { semester, module },
+      active: config.semesters[semester]?.status === "active",
       writable: true,
       definitionPath: writtenControlPaths.definition,
       definitionMatches: (source: string) =>
-        validateDefinition(
-          source,
-          target.module,
-          target.semester,
-        ).findings.every(({ status }) => status === "pass"),
+        validateDefinition(source, module, semester).findings.every(
+          ({ status }) => status === "pass",
+        ),
     };
   }
   const { projectRoot: root, project } =
@@ -72,6 +85,7 @@ async function resolveAcademicRoot(config: AcademicConfig, target: Target) {
     );
   return {
     root,
+    identity: { researchProject: project.key },
     active: project.status === "active",
     writable: project.status === "active",
     definitionPath: researchProjectControlPaths.definition,

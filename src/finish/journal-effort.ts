@@ -13,6 +13,7 @@ import {
   type PlanInput,
   type Planned,
   plannedSchema,
+  storedPlanSchema,
   summarizeEffort,
   workloadSchema,
   type ZonedInterval,
@@ -69,7 +70,7 @@ function readEntry(row: Row) {
     kind: activityKindSchema.parse(row.kind),
     workload:
       row.workload === null ? undefined : workloadSchema.parse(row.workload),
-    plan: plannedSchema.parse(json(text(row, "plan"))),
+    plan: storedPlanSchema.parse(json(text(row, "plan"))),
     actual:
       row.actual === null
         ? ({ kind: "unknown" } as const)
@@ -106,7 +107,7 @@ function unknownPlans(entries: readonly Entry[]) {
     Extract<Planned, { kind: "historical-unknown" }>
   >();
   for (const { planOrigin, plan } of entries)
-    if (plan.kind === "historical-unknown") byOrigin.set(planOrigin, plan);
+    if (plan?.kind === "historical-unknown") byOrigin.set(planOrigin, plan);
   return byOrigin;
 }
 
@@ -114,7 +115,11 @@ function selectPlans(entries: readonly Entry[]): Effort[] {
   const unknownOrigins = unknownPlans(entries);
   const allocated = new Map<string, Entry>();
   for (const entry of entries) {
-    if (entry.linked === undefined || unknownOrigins.has(entry.planOrigin))
+    if (
+      !entry.plan ||
+      entry.linked === undefined ||
+      unknownOrigins.has(entry.planOrigin)
+    )
       continue;
     const previous = allocated.get(entry.linked);
     if (previous === undefined || previous.planOrigin < entry.planOrigin)
@@ -123,7 +128,8 @@ function selectPlans(entries: readonly Entry[]): Effort[] {
   return entries.map((entry) => ({
     activityId: entry.activityId,
     actual: entry.actual,
-    ...(!unknownOrigins.has(entry.planOrigin) &&
+    ...(entry.plan &&
+      !unknownOrigins.has(entry.planOrigin) &&
       (entry.linked === undefined || allocated.get(entry.linked) === entry) && {
         plan: entry.plan,
       }),
@@ -337,10 +343,10 @@ function estimateFromHistory(
             ? actual.basis.anchors
             : [];
     const planDate = eligibleDay(
-      plan.kind === "minutes" && plan.date > entry.date
+      plan?.kind === "minutes" && plan.date > entry.date
         ? plan.date
         : entry.date,
-      plan.kind === "intervals" ? plan.intervals : [],
+      plan?.kind === "intervals" ? plan.intervals : [],
     );
     const actualDate = eligibleDay(
       "date" in actual && actual.date && actual.date > entry.date
@@ -422,9 +428,9 @@ function estimateFromHistory(
       });
     const plan = effectivePlans.get(activityId);
     const explicit =
-      (entry.plan.kind === "intervals" &&
+      (entry.plan?.kind === "intervals" &&
         (entry.plan.basis === undefined || entry.plan.basis === "override")) ||
-      (entry.plan.kind === "minutes" && entry.plan.basis === "override");
+      (entry.plan?.kind === "minutes" && entry.plan.basis === "override");
     if (!explicit || !observedDates.plan || ambiguousPlans.has(activityId))
       continue;
     const planned =

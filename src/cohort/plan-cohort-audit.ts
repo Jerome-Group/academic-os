@@ -12,35 +12,36 @@ export interface CohortAuditPlan {
 
 export function resolveConfiguredAuditTarget(
   config: AcademicConfig,
-  semester: string,
+  semester: string | undefined,
   module: string,
 ): LocalConfig {
   validateCohortConfig(config);
   const matchingMappings = Object.entries(config.semesters).filter(
     ([, value]) => value.modules.includes(module),
   );
-  if (matchingMappings.length !== 1 || matchingMappings[0]?.[0] !== semester) {
+  const matching = matchingMappings[0];
+  if (
+    matching === undefined ||
+    matchingMappings.length !== 1 ||
+    (semester !== undefined && matching[0] !== semester)
+  ) {
     throw new OperationalError(
       matchingMappings.length > 1 ? "ambiguous-target" : "missing-target",
       matchingMappings.length > 1
         ? `Module ${module} is mapped to multiple semesters.`
-        : `Module ${module} is not mapped to semester ${semester}.`,
+        : semester === undefined
+          ? `Module ${module} is not configured.`
+          : `Module ${module} is not mapped to semester ${semester}.`,
     );
   }
-  const semesterConfig = config.semesters[semester];
-  if (semesterConfig === undefined) {
-    throw new OperationalError(
-      "missing-target",
-      `Semester ${semester} is not configured.`,
-    );
-  }
+  const [matchingSemester, semesterConfig] = matching;
   return {
     driveMount: config.driveMount,
     stateRoot: config.stateRoot,
-    semester,
+    semester: matchingSemester,
     module,
-    semesterRoots: { [semester]: semesterConfig.root },
-    ...driveApiTarget(config, semester, module),
+    semesterRoots: { [matchingSemester]: semesterConfig.root },
+    ...driveApiTarget(config, matchingSemester, module),
   };
 }
 

@@ -20,7 +20,7 @@ import {
 import { recordText } from "./record-evidence.js";
 import { hasRecordAllocation } from "./record-state.js";
 import { publishRecord } from "./records.js";
-import type { FinishRequest, Target } from "./request.js";
+import type { BoundFinishRequest, Target } from "./request.js";
 import {
   applyClock,
   clockPending,
@@ -98,16 +98,17 @@ function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
     digest,
     revision,
     phase,
-    plan: observedPlan.length
+    ...(observedPlan.length
       ? {
-          kind: "intervals" as const,
-          intervals: observedPlan,
-          ...(plan.kind === "intervals" && plan.basis && { basis: plan.basis }),
+          plan: {
+            kind: "intervals" as const,
+            intervals: observedPlan,
+            ...(plan?.kind === "intervals" &&
+              plan.basis && { basis: plan.basis }),
+          },
         }
-      : plan.kind === "historical-unknown"
-        ? { kind: plan.kind }
-        : plan,
-    ...(observedPlan.length && plan.kind === "minutes"
+      : plan && { plan }),
+    ...(observedPlan.length && plan?.kind === "minutes"
       ? { initialPlan: plan }
       : {}),
     ...(intent.action === "commit" && {
@@ -206,10 +207,11 @@ function summarizeEffort({
 }
 
 export async function runFinish(
-  request: FinishRequest,
+  request: BoundFinishRequest,
   selected: FinishTarget,
   configPath: string,
   tasks: TaskPort,
+  expectedDefinition?: string,
 ): Promise<FinishReport> {
   const report: FinishReport = {
     schemaVersion: 1,
@@ -219,7 +221,14 @@ export async function runFinish(
   };
   let current: Receipt | undefined;
   try {
-    report.definitionSha256 = await definitionSha256(selected);
+    const definition = await definitionSha256(selected);
+    if (expectedDefinition && expectedDefinition !== definition)
+      throw new FinishProblem(
+        "conflict",
+        "definition-changed",
+        "Reconcile the selected workspace Definition with the configured copy before inspecting this activity.",
+      );
+    report.definitionSha256 = definition;
     if (request.action === "inspect") {
       const view = await inspectFinishJournal(
         selected.stateRoot,
@@ -603,7 +612,7 @@ export async function runFinish(
               saved.length > 0 || current.intent.task?.name === "change",
             );
             if (
-              current.plan.kind === "historical-unknown" &&
+              current.plan?.kind === "historical-unknown" &&
               (report.task.status !== "completed" || !report.task.completedAt)
             )
               throw new FinishProblem(

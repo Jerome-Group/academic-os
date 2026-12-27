@@ -59,7 +59,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   custody transition. The copied skill keeps the private CLI report and displays
   its controls in the first call. Its checked Research example keeps the
   inspect/recovery coordinates, two spells and the open Task association. The
-  normal commit and native witness guards still apply.
+  normal commit and native witness guards still apply. The startup helper reads
+  a selected client Definition and supplies its identity and digest. Replay
+  the same Module and Research inspection from another mount and refuse a
+  changed client digest before loading the scoped journal or Tasks. The model
+  does not include this read-only startup selection.
 - `request-schema.ts` derives scoped discovery and safe invalid field paths
   from the checked Finish shape. The CLI and Operations fixture checks
   discovery without configuration, expands the compact full CLI schema to its
@@ -81,8 +85,10 @@ and configured runtime proof do not attest live local journal or editor behavior
   before record allocation. On correction it must agree with any inherited
   Task identity and completion evidence. The association adds no Task effect.
   Runtime replay checks same-title collisions, mounted split effort and basis,
-  and byte preservation across a later register edit. The model abstracts
-  record contents and live Task status.
+  and byte preservation across a later register edit. The replay also checks
+  that a closeout without a supplied or inherited plan emits no plan and adds
+  no planned minutes. The model abstracts plan and record contents and live
+  Task status.
 - `finish-tasks.ts`, `task-execution.ts` and the guarded operation journal
   supply exact Task identity, provider and register readback, and conservative
   replay. The model uses one immutable snapshot and one changed snapshot.

@@ -10,7 +10,11 @@ import {
 } from "./finish-tasks.js";
 import { type Receipt, withFinishContinuation } from "./journal.js";
 import { recordText } from "./record-evidence.js";
-import { parseFinishRequest, type Target } from "./request.js";
+import {
+  type BoundFinishRequest,
+  parseFinishRequest,
+  type Target,
+} from "./request.js";
 import { finishRequestErrorMessage } from "./request-schema.js";
 import { type FinishReport, runFinish } from "./run-finish.js";
 
@@ -27,17 +31,22 @@ export async function runConfiguredFinish(input: {
 }): Promise<
   FinishReport & { workspace?: Awaited<ReturnType<typeof startContext>> }
 > {
-  const request = parseRequest(input.request);
+  const parsed = parseRequest(input.request);
+  const expectedDefinition =
+    "definitionSha256" in parsed.target
+      ? parsed.target.definitionSha256
+      : undefined;
   const cursor =
-    input.start && request.action === "inspect" && request.recordCursor;
+    input.start && parsed.action === "inspect" && parsed.recordCursor;
   if (
-    input.start &&
-    (!cursor || "meeting" in cursor !== "researchProject" in request.target)
+    (input.start || expectedDefinition) &&
+    (!cursor || "meeting" in cursor !== "researchProject" in parsed.target)
   )
     throw new FinishRequestError(
       "Finish startup requires an inspect request with an exact work cursor for its target.",
     );
-  const target = await resolveFinishTarget(input.configPath, request.target);
+  const target = await resolveFinishTarget(input.configPath, parsed.target);
+  const request: BoundFinishRequest = { ...parsed, target: target.identity };
   if (request.action === "resume") {
     const recovered = await resumePendingTaskTiming(
       input.configPath,
@@ -57,6 +66,7 @@ export async function runConfiguredFinish(input: {
       input.configPath,
       input.requesters,
     ),
+    expectedDefinition,
   );
   return cursor
     ? { ...report, workspace: await startContext(target.root, cursor, report) }

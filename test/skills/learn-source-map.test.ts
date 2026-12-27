@@ -377,14 +377,21 @@ test("copied lesson only hints at exact prior work", onMac, async (t) => {
       { file: annotated, role: "annotated questions", locator: "Q1" },
     ],
   };
-  const tutorialMap = (blocks: (typeof typed)[]) =>
+  const tutorialMap = (
+    blocks: (typeof typed)[],
+    otherTutorials: string[] = [],
+    sets = exerciseSets,
+  ) =>
     line({
       units: units.map((unit) =>
         unit.unit === "2"
           ? { ...unit, source: { ...unit.source, tutorials: blocks } }
-          : unit,
+          : {
+              ...unit,
+              source: { ...unit.source, tutorials: otherTutorials },
+            },
       ),
-      exercise_sets: exerciseSets,
+      exercise_sets: sets,
     });
   const oldIssued = `${tutorial}/0003-legacy.md`;
   await writeFile(
@@ -405,6 +412,67 @@ test("copied lesson only hints at exact prior work", onMac, async (t) => {
     tutorialMap([typed, { ...typed, block: "Practice B" }]),
   );
   assert.deepEqual(await prior(typed.block), { status: "fallback" });
+  const dotted = "20 Tutorials/./Issued.pdf";
+  const shared = (file: string) => ({
+    ...typed,
+    block: "Practice B",
+    sources: [{ file, role: "questions", locator: "Q2" }],
+  });
+  await writeFile(sourceMap, tutorialMap([typed, shared(dotted)]));
+  assert.deepEqual(
+    await prior(typed.block),
+    { status: "fallback" },
+    "a dotted sibling path leaves the legacy owner ambiguous",
+  );
+
+  await writeFile(sourceMap, tutorialMap([typed], [dotted]));
+  assert.deepEqual(await prior(typed.block), { status: "fallback" });
+  await mkdir(join(module, "20 Tutorials"));
+  await writeFile(join(module, issued), "synthetic source");
+  const lower = "20 Tutorials/issued.pdf";
+  const caseSensitive = await lstat(join(module, lower)).then(
+    () => false,
+    (error) => {
+      assert.equal(error.code, "ENOENT");
+      return true;
+    },
+  );
+  if (caseSensitive) await writeFile(join(module, lower), "distinct source");
+  await writeFile(sourceMap, tutorialMap([typed, shared(lower)]));
+  assert.deepEqual(
+    await prior(typed.block),
+    caseSensitive ? { path: oldIssued } : { status: "fallback" },
+    "case-sensitive volumes can keep the two legacy owners distinct",
+  );
+  const casePacket = await run(reader, [module, "--lesson", typed.block]);
+  assert.equal(casePacket.status, 0, casePacket.stderr);
+  assert.deepEqual(
+    JSON.parse(casePacket.stdout).sourceMap.units[0].source.tutorials,
+    caseSensitive ? [typed] : [typed, shared(lower)],
+  );
+
+  const aliasRecord = (target: string) =>
+    record(`unit: "2"\ntarget: "${target}"`, "ADJACENT_SECRET");
+  await writeFile(sourceMap, tutorialMap([typed]));
+  await writeFile(join(module, oldIssued), aliasRecord(dotted));
+  assert.deepEqual(await prior(typed.block), { status: "fallback" });
+  await writeFile(
+    sourceMap,
+    tutorialMap(
+      [{ ...typed, sources: shared(dotted).sources }],
+      [],
+      [
+        {
+          block: "Review",
+          exercises: "Q3",
+          units: ["2"],
+          sources: [{ file: issued, locator: "Q3", role: "questions" }],
+        },
+      ],
+    ),
+  );
+  assert.deepEqual(await prior(typed.block), { status: "fallback" });
+  await writeFile(join(module, oldIssued), aliasRecord(issued));
   const alternate = "20 Tutorials/Reissue.pdf";
   const secondSheet = { file: alternate, role: "questions", locator: "Q2" };
   const otherEdition = `${tutorial}/0005-reissue.md`;
@@ -703,7 +771,7 @@ test(
           sibling,
           "Legacy.md",
           sharedSheet,
-          "e\u0301xtra.pdf",
+          "E\u0301xtra.pdf",
           i === 0 ? block : secondBlock,
         ],
       },
@@ -723,7 +791,7 @@ test(
           ...unit.source,
           tutorials: [
             sharedSheet,
-            "e\u0301xtra.pdf",
+            "E\u0301xtra.pdf",
             i === 0 ? block : secondBlock,
           ],
         },

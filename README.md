@@ -93,6 +93,7 @@ If the client supplies only the skill path, load the skill in that same call. Us
 direct source steps for PDFs and for controls marked stock. The reader returns local
 teaching guidance. For stock Module controls it can
 also locate prior records for the exact activity without exposing their contents.
+If multiple activities map to the same file, a file-only tutorial record needs further review.
 Read the relevant PDF pages, figures,
 attempt, prior records and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.

@@ -90,12 +90,19 @@ describe("the learn skill", () => {
       readFile("seed-templates/AGENTS.template.md", "utf8"),
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
     ]);
-    for (const text of [router, procedure]) {
-      assert.ok(text.includes("`/learn`"));
-      assert.ok(text.includes("`00 Module Admin/40 Source Map.json`"));
-    }
-    assert.match(router, /installed `\/learn` reader/u);
-    assert.match(procedure, /copied skill's reader/u);
+    const sourceMap = "`00 Module Admin/40 Source Map.json`";
+    assert.ok(router.includes(sourceMap));
+    assert.match(
+      router,
+      /^\/usr\/bin\/osascript -l JavaScript ".*\/scripts\/read-source-map\.js" "<module-root>" --lesson /mu,
+    );
+    const directTeaching = procedure
+      .split(/^## /mu)
+      .find((section) => section.startsWith("Direct teaching\n"));
+    const sourceMapRoute = directTeaching
+      ?.split(/\n\s*\n/u)
+      .find((paragraph) => paragraph.includes(sourceMap));
+    assert.match(sourceMapRoute ?? "", /`\/learn`\s+reader/u);
   });
 
   it("leaves compile invocation to the pinned procedure", async () => {

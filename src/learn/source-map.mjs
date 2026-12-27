@@ -4,7 +4,7 @@ import { selectSourceMapTarget } from "../conformance/source-map-target.js";
 import { validatePersonalDefinition } from "../conformance/validate-definition.js";
 import { galleryWeekPaths } from "../contract/media-gallery.js";
 import { sha256, TextDecoder, TextEncoder, withModule } from "./macos.mjs";
-import { readPriorWork } from "./prior-work.mjs";
+import { readPriorWork, tutorialFileKey } from "./prior-work.mjs";
 
 function matchesStockControl(name, module, bytes, text) {
   const stock = ACADEMIC_OS_STOCK_LESSON_CONTROLS[name];
@@ -20,7 +20,7 @@ function matchesStockControl(name, module, bytes, text) {
   );
 }
 
-function readLessonControls(read, decoder, module, fd, selected, map) {
+function readLessonControls(read, decoder, module, fd, selected, map, fileKey) {
   const paths = {
     router: moduleControlPaths.agents,
     profile: moduleControlPaths.profile,
@@ -44,7 +44,7 @@ function readLessonControls(read, decoder, module, fd, selected, map) {
         : { path, text };
   }
   if (selected && lesson.router.stock && lesson.procedure.stock) {
-    const priorWork = readPriorWork(fd, selected, map, decoder);
+    const priorWork = readPriorWork(fd, selected, map, decoder, fileKey);
     if (priorWork) lesson.priorWork = priorWork;
   }
   for (const { path, bytes } of controls) {
@@ -66,7 +66,7 @@ function directProcedure(text) {
   return { scope: "direct", text: prefix };
 }
 
-function lessonSelection(selected, controls) {
+function lessonSelection(selected, controls, fileKey) {
   if (
     selected?.selection.kind !== "tutorial" ||
     !controls?.router.stock ||
@@ -76,13 +76,6 @@ function lessonSelection(selected, controls) {
   )
     return selected;
   const name = selected.selection.name;
-  const fileKey = (file) =>
-    file
-      .split("/")
-      .filter((part) => part && part !== ".")
-      .join("/")
-      .normalize("NFC")
-      .toLowerCase();
   const files = new Set(
     selected.units.flatMap(({ source }) =>
       source.tutorials.flatMap((block) =>
@@ -132,8 +125,12 @@ function readModuleSourceMap(root, personal, target, lesson) {
     if (map.kind !== "valid") throw new Error(map.finding.evidence);
     const selected =
       target === undefined ? undefined : selectSourceMapTarget(map, target);
+    const fileKey =
+      lesson && selected?.selection.kind === "tutorial"
+        ? tutorialFileKey(fd)
+        : undefined;
     const lessonControls = lesson
-      ? readLessonControls(read, decoder, module, fd, selected, map)
+      ? readLessonControls(read, decoder, module, fd, selected, map, fileKey)
       : undefined;
     const after = read(path);
     if (after === undefined || !after.equals(bytes))
@@ -159,7 +156,7 @@ function readModuleSourceMap(root, personal, target, lesson) {
         exerciseSets: map.exerciseSets,
         ...(!selected &&
           map.document.finals && { finals: map.document.finals }),
-        ...lessonSelection(selected, lessonControls),
+        ...lessonSelection(selected, lessonControls, fileKey),
       },
     };
   });

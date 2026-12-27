@@ -18,6 +18,22 @@ ObjC.bindFunction("getattrlistbulk", [
   ["int", "void *", "void *", "unsigned long", "unsigned long"],
 ]);
 
+ObjC.bindFunction("fpathconf", ["long", ["int", "int"]]);
+
+const caseSensitiveNames = 11; // _PC_CASE_SENSITIVE
+
+export function tutorialFileKey(moduleFd) {
+  const caseSensitive = Number($.fpathconf(moduleFd, caseSensitiveNames)) === 1;
+  return (path) => {
+    const key = path
+      .split("/")
+      .filter((part) => part && part !== ".")
+      .join("/")
+      .normalize("NFC");
+    return caseSensitive ? key : key.toLowerCase();
+  };
+}
+
 const directoryBytes = 4096;
 const maximumEntries = 64;
 const maximumPaths = 8;
@@ -145,18 +161,20 @@ function distinctRecords(records, digest) {
   return { distinct, incomplete };
 }
 
-function legacyTutorialTargets(map, { kind, name }) {
+function legacyTutorialTargets(map, { kind, name }, fileKey) {
   const targets = new Map();
   if (kind !== "tutorial") return targets;
   const blocks = map.units.flatMap(({ source }) => source.tutorials);
   const other = new Set(
-    map.exerciseSets.flatMap(({ sources }) => sources.map(({ file }) => file)),
+    map.exerciseSets.flatMap(({ sources }) =>
+      sources.map(({ file }) => fileKey(file)),
+    ),
   );
   const selected = [];
   for (const block of blocks) {
-    if (typeof block === "string") other.add(block);
+    if (typeof block === "string") other.add(fileKey(block));
     else if (block.block === name) selected.push(...block.sources);
-    else for (const { file } of block.sources) other.add(file);
+    else for (const { file } of block.sources) other.add(fileKey(file));
   }
   const files = new Set(selected.map(({ file }) => file));
   for (const { file, role } of selected) {
@@ -164,16 +182,17 @@ function legacyTutorialTargets(map, { kind, name }) {
       /\.pdf$/iu.test(file) &&
       (role === "questions" || (files.size === 1 && role === "notes"))
     )
-      targets.set(file, !other.has(file));
+      targets.set(file, !other.has(fileKey(file)));
   }
   return targets;
 }
 
-function scopedPrior(fd, read, selected, map, lecture, decoder) {
+function scopedPrior(fd, read, selected, map, lecture, decoder, fileKey) {
   const entries = numberedEntries(fd);
   if (!entries) return undefined;
   const selectedUnits = selected.units.map(({ unit }) => unit);
-  const legacy = legacyTutorialTargets(map, selected.selection);
+  const legacy = legacyTutorialTargets(map, selected.selection, fileKey);
+  const legacyKeys = fileKey && new Set(Array.from(legacy.keys(), fileKey));
   const byNumber = new Map();
   let fallback = false;
   for (const entry of entries) {
@@ -189,9 +208,10 @@ function scopedPrior(fd, read, selected, map, lecture, decoder) {
         ? unit
         : undefined;
     if (target !== selected.selection.name && legacy.get(target) !== true) {
-      if (legacy.get(target) === false) fallback = true;
-      if (typeof target !== "string" || legacy.has(target))
-        group.unknown = true;
+      const ambiguous =
+        typeof target === "string" && legacyKeys?.has(fileKey(target));
+      if (ambiguous) fallback = true;
+      if (typeof target !== "string" || ambiguous) group.unknown = true;
       continue;
     }
     const date = metadata.get("date");
@@ -294,12 +314,12 @@ function scopedPrior(fd, read, selected, map, lecture, decoder) {
   };
 }
 
-export function readPriorWork(moduleFd, selected, map, decoder) {
+export function readPriorWork(moduleFd, selected, map, decoder, fileKey) {
   const lecture = selected.selection.kind === "unit";
   const directory = `70 Learning/${lecture ? "10 Lectures" : "20 Tutorials"}/records`;
   try {
     const result = observeDirectory(moduleFd, directory, (fd, read) =>
-      scopedPrior(fd, read, selected, map, lecture, decoder),
+      scopedPrior(fd, read, selected, map, lecture, decoder, fileKey),
     );
     if (result) {
       const { matches, fallback, changedScope } = result;

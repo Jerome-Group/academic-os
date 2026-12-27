@@ -43,7 +43,10 @@ with colliding spellings or no match returns the full map. A malformed unit outs
 the selected scope must still block the read. Require the copied
 reader to identify prior records with stock controls. Require exact paths for
 lectures and tutorials and keep even short answer text out of the packet. Verify
-that distinct records remain visible and identical copies collapse. For a replacement
+that distinct records remain visible and identical copies collapse. A legacy file-only
+target needs fallback if it shares a path with another tutorial or exercise set. Check
+dot and Unicode aliases and repeat on a case-sensitive volume to confirm distinct
+case spellings stay separate. For a replacement
 with a changed source or locator, keep the old path separate from current work. Unresolved
 evidence, links or an area above the bound must signal fallback. Require the copied reader to accept an explicit
 term-based course and an evidenced non-semester workspace.

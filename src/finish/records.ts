@@ -462,6 +462,7 @@ async function verifySupersededRecord(
       identity: trustedLegacy ? recordIdentity(fields, pastPapers, papers) : {},
     });
   }
+  if (!pastPapers && peers.length === 0) return;
   peers.push({
     path: previous.path,
     number,

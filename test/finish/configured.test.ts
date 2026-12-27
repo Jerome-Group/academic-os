@@ -626,6 +626,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
     const corrected = await f.run({
       ...f.moduleIntent,
       supersedes: settled.receipt?.digest,
+      title: "01 Sets clarification",
       actual: { ...f.moduleIntent.actual, minutes: 30 },
     });
     assert.equal(
@@ -641,7 +642,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
     const next = await f.run({ action: "inspect", target: moduleTarget });
     assert.equal(
       next.latestRecord?.path,
-      `${moduleArea}/records/0009-01-sets.md`,
+      `${moduleArea}/records/0009-01-sets-clarification.md`,
     );
     assert.equal(next.latestRecord?.next, f.moduleRecord.next);
     assert.equal(next.pending?.length, 1);

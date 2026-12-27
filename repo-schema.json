@@ -765,15 +765,20 @@
             "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex",
             "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex",
             "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex",
-            "src/privacy/find-publication-boundary-violations.ts"
+            "src/privacy/approved-publication-line-hashes.ts",
+            "src/privacy/find-publication-boundary-violations.ts",
+            "test/privacy/scan-publication-candidates.ts"
           ],
-          "positive": "admits only the exact distributed cheatsheet assets",
+          "positive": "keeps every tracked or untracked publication candidate inside the boundary",
           "negative_control": "rejects neighboring assets and scans every marker combination"
         }
       },
       "protected_runtime": {
         "test/privacy/publication-boundary.test.ts": [
-          "admits only the exact distributed cheatsheet assets",
+          "checks staged blobs when worktree bytes are sanitized or missing",
+          "checks staged content without reading through a replaced worktree directory",
+          "checks added coursework in executable tests with approved synthetic lines",
+          "scans named normative research-project documents for injected coursework",
           "rejects neighboring assets and scans every marker combination",
           "detects credentials, academic content, and private state before publication",
           "keeps neighboring compiled PDFs outside the specimen allowance",

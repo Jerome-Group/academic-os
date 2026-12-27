@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { it } from "node:test";
 
 import { findPublicationBoundaryViolations } from "../../src/privacy/index.js";
+import { scanPublicationCandidates } from "./scan-publication-candidates.js";
 
 it("detects credentials, academic content, and private state before publication", () => {
   const privateKey = [
@@ -46,27 +56,121 @@ it("detects credentials, academic content, and private state before publication"
 });
 
 it("keeps every tracked or untracked publication candidate inside the boundary", async () => {
-  const paths = execFileSync(
-    "git",
-    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-    { encoding: "utf8" },
-  )
-    .split("\0")
-    .filter((path) => path.length > 0);
-  const candidates = await Promise.all(
-    paths.map(async (path) => {
-      try {
-        return { path, contents: await readFile(path, "utf8") };
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT")
-          return undefined;
-        throw error;
-      }
-    }),
-  );
-  const files = candidates.filter((candidate) => candidate !== undefined);
+  assert.deepEqual(await scanPublicationCandidates(process.cwd()), []);
+});
 
-  assert.deepEqual(findPublicationBoundaryViolations(files), []);
+it("checks staged blobs when worktree bytes are sanitized or missing", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "aos-publication-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const caller = join(root, "caller");
+  const fixture = join(root, "fixture");
+  await Promise.all([mkdir(caller), mkdir(fixture)]);
+  const callerGit = fixtureGit(caller);
+  await writeFile(join(caller, "caller.txt"), "Caller index sentinel");
+  callerGit.run("add", "--", "caller.txt");
+  const callerIndex = join(caller, ".git", "index");
+  const before = await readFile(callerIndex);
+  const git = fixtureGit(fixture, {
+    ...process.env,
+    GIT_INDEX_FILE: callerIndex,
+  });
+  const document = join(fixture, "workshop.md");
+  const key = ["-----BEGIN", " PRIVATE KEY-----"].join("");
+  await writeFile(document, [`# ${"Theorem"}`, key].join("\n"));
+  git.run("add", "--", "workshop.md");
+  const expected = [
+    { path: "workshop.md", kind: "academic-content", snapshot: "index" },
+    { path: "workshop.md", kind: "credential", snapshot: "index" },
+  ];
+  await writeFile(document, "Public workshop guide");
+  assert.deepEqual(await scanPublicationCandidates(fixture, git.env), expected);
+  await rm(document);
+  assert.deepEqual(await scanPublicationCandidates(fixture, git.env), expected);
+  assert.deepEqual(await readFile(callerIndex), before);
+  const selectedIndex = join(root, "selected-index");
+  const selectedEnv = { ...git.env, GIT_INDEX_FILE: selectedIndex };
+  await writeFile(document, `# ${"Theorem"}`);
+  execFileSync("git", ["add", "--", "workshop.md"], {
+    cwd: fixture,
+    env: selectedEnv,
+  });
+  await rm(document);
+  assert.deepEqual(await scanPublicationCandidates(fixture, selectedEnv), [
+    expected[0],
+  ]);
+});
+
+it("checks staged content without reading through a replaced worktree directory", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "aos-publication-"));
+  const other = await mkdtemp(join(tmpdir(), "aos-publication-"));
+  t.after(() =>
+    Promise.all(
+      [root, other].map((path) => rm(path, { recursive: true, force: true })),
+    ),
+  );
+  const git = fixtureGit(root);
+  const folder = join(root, "workshop");
+  await mkdir(folder);
+  await writeFile(join(folder, "intro.md"), `# ${"Theorem"}`);
+  git.run("add", "--", "workshop/intro.md");
+  await rm(folder, { recursive: true });
+  await writeFile(join(other, "intro.md"), Buffer.alloc(8 * 1024 * 1024 + 1));
+  await symlink(other, folder);
+  assert.deepEqual(await scanPublicationCandidates(root, git.env), [
+    { path: "workshop/intro.md", kind: "academic-content", snapshot: "index" },
+  ]);
+});
+
+function fixtureGit(cwd: string, inherited = process.env) {
+  const env = { ...inherited };
+  const local = execFileSync("git", ["rev-parse", "--local-env-vars"], {
+    encoding: "utf8",
+  });
+  for (const name of local.trim().split("\n")) delete env[name];
+  const run = (...args: string[]) => execFileSync("git", args, { cwd, env });
+  run("init", "--quiet", "--template=");
+  return { env, run };
+}
+
+it("checks added coursework in executable tests with approved synthetic lines", () => {
+  const candidate = {
+    path: "test/privacy/publication-boundary.test.ts",
+    contents: [
+      'import { it } from "node:test";',
+      '    { path: "sorting.ts", contents: "// SC' +
+        '1003 Lab: implement sorting." },',
+    ].join("\n"),
+  };
+  assert.deepEqual(findPublicationBoundaryViolations([candidate]), []);
+  const sibling = "test/privacy/publication-sibling.test.ts";
+  assert.deepEqual(
+    findPublicationBoundaryViolations([{ ...candidate, path: sibling }]),
+    [{ path: sibling, kind: "academic-content" }],
+  );
+  const key = ["-----BEGIN", " PRIVATE KEY-----"].join("");
+  assert.deepEqual(
+    findPublicationBoundaryViolations([
+      { ...candidate, contents: `${candidate.contents}\n${key}` },
+    ]),
+    [{ path: candidate.path, kind: "credential" }],
+  );
+
+  const violation = [{ path: candidate.path, kind: "academic-content" }];
+  assert.deepEqual(
+    findPublicationBoundaryViolations([
+      { ...candidate, contents: `${candidate.contents}\n// ${"Theorem"}\n` },
+    ]),
+    violation,
+  );
+  assert.deepEqual(
+    findPublicationBoundaryViolations([
+      {
+        ...candidate,
+        contents: `${candidate.contents}\n${candidate.contents}`,
+      },
+    ]),
+    violation,
+  );
 });
 
 it("admits the exact generic compiled cheatsheet example", () => {
@@ -127,6 +231,8 @@ it("admits a seed-source template carrying its destination's name", () => {
 
 it("scans named normative research-project documents for injected coursework", () => {
   const normative = [
+    "docs/module-folder-contract.md",
+    "docs/operator-guide.md",
     "docs/research-project-folder-contract.md",
     "docs/research/ureca-spms-research-project-workspaces.md",
   ].map((path) => ({
@@ -139,8 +245,7 @@ it("scans named normative research-project documents for injected coursework", (
   };
 
   assert.deepEqual(findPublicationBoundaryViolations(normative), [
-    { path: normative[0]?.path, kind: "academic-content" },
-    { path: normative[1]?.path, kind: "academic-content" },
+    ...normative.map(({ path }) => ({ path, kind: "academic-content" })),
   ]);
   assert.deepEqual(findPublicationBoundaryViolations([unnamed]), [
     { path: unnamed.path, kind: "academic-content" },
@@ -194,14 +299,6 @@ const assets = [
   "mathematics-cheatsheet-finals-specimen",
   "mathematics-cheatsheet-preamble",
 ].map((name) => `skills/cheatsheet/assets/${name}.tex`);
-
-it("admits only the exact distributed cheatsheet assets", () => {
-  const clean = assets.map((path) => ({
-    path,
-    contents: "\\documentclass{article}",
-  }));
-  assert.deepEqual(findPublicationBoundaryViolations(clean), []);
-});
 
 it("rejects neighboring assets and scans every marker combination", () => {
   const key = ["-----BEGIN", " PRIVATE KEY-----"].join("");

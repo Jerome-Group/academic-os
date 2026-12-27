@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { posix } from "node:path";
+import { approvedPublicationLineHashes } from "./approved-publication-line-hashes.js";
 
 export interface PublicationCandidate {
   path: string;
@@ -39,13 +41,6 @@ const academicTextExtensions = new Set([
   ".tex",
   ".ts",
   ".txt",
-]);
-const allowedSyntheticOrNormativeText = new Set([
-  "docs/module-folder-contract.md",
-  "docs/operator-guide.md",
-  "docs/research/ntu-ay2026-27-semester-1.md",
-  "src/calendar/ntu-academic-calendar.ts",
-  "test/fixtures/module-controls.ts",
 ]);
 const distributedCheatsheetAssets = new Set([
   "skills/cheatsheet/assets/chatgpt-logo.tex",
@@ -125,26 +120,37 @@ function isAcademicTextFilename(filename: string): boolean {
 }
 
 function containsAcademicText(path: string, contents: string): boolean {
-  if (
-    allowedSyntheticOrNormativeText.has(path) ||
-    isExecutableSyntheticTest(path, contents) ||
-    !academicTextExtensions.has(posix.extname(path).toLowerCase())
-  ) {
+  if (!academicTextExtensions.has(posix.extname(path).toLowerCase())) {
     return false;
   }
+  const text = withoutApprovedPublicationLines(path, contents);
   return (
     /\b(?:week|lecture|tutorial|assignment|quiz|midterm|final|lab|project|exercise|problem set|study guide)\s*(?:0?[1-9]|[1-9][0-9])\b/iu.test(
-      contents,
+      text,
     ) ||
     /^(?:#{1,6}|\/\/|%)\s*(?:course notes|study guide|proof|theorem|exercise|lab|project(?!\s+controls\b))\b/imu.test(
-      contents,
+      text,
     ) ||
     /(?:\b[A-Z]{2,4}[0-9]{4}[A-Z]?\b[^\r\n]{0,160}\b(?:week|lecture|tutorial|assignment|quiz|midterm|final|lab|project|proof|theorem|exercise|problem set|study guide|course notes)\b|\b(?:week|lecture|tutorial|assignment|quiz|midterm|final|lab|project|proof|theorem|exercise|problem set|study guide|course notes)\b[^\r\n]{0,160}\b[A-Z]{2,4}[0-9]{4}[A-Z]?\b)/iu.test(
-      contents,
+      text,
     )
   );
 }
 
-function isExecutableSyntheticTest(path: string, contents: string): boolean {
-  return path.endsWith(".test.ts") && contents.includes('from "node:test"');
+function withoutApprovedPublicationLines(
+  path: string,
+  contents: string,
+): string {
+  if (!Object.hasOwn(approvedPublicationLineHashes, path)) return contents;
+  const remaining = [...(approvedPublicationLineHashes[path] ?? [])];
+  return contents
+    .split("\n")
+    .map((line) => {
+      const hash = createHash("sha256").update(line).digest("hex");
+      const allowed = remaining.indexOf(hash);
+      if (allowed === -1) return line;
+      remaining.splice(allowed, 1);
+      return "";
+    })
+    .join("\n");
 }

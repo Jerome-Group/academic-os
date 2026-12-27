@@ -3,7 +3,7 @@
   "features": {
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Verify standard and explicit personal Module record digests. Check private bindings, saved and scheduled editions, interrupted filing, Module links, offline course pages and weekly lessons with local attachments.",
+      "observation": "Check staged and working publication candidates. Verify standard and explicit personal Module record digests. Check private bindings, saved and scheduled editions, interrupted filing, Module links, offline course pages and weekly lessons with local attachments.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",

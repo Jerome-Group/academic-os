@@ -38,7 +38,7 @@
     "src/native-rename.ts": "404ee6396ed9245c5c76107ffe52b92495292123bdb3f9ec2493e3b3ec971901",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",
     "src/routine/run-morning-routine.ts": "d122851ee50e01dad1b3852c6133706113d1ff1b5410cb4294d885074b412536",
-    "test/cli/imports-file-cli.test.ts": "ebd97942285b39bcc7c9e4e0e51809665ea667078f7101e0db0defda8cb59cfe",
+    "test/cli/imports-file-cli.test.ts": "baa6caa277f3092e9702f4cf7f31a5581c2e897a043ddb41adbf1f082d2bd63e",
     "test/curation/gallery.test.ts": "304c272ba6807bd095f906a51862b8f050a2267b85bd00387e93498766c73385",
     "test/fixtures/imports.ts": "e568406c242183885271a874f1e25a28c39de749cd9cfa4b22bd5af52bbb1304"
   }

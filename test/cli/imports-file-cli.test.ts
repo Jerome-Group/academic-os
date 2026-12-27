@@ -819,13 +819,13 @@ it("keeps disputed placements out of the Source Map and admits valid Course mate
   const edition = key(issued.body);
   const path = join(f.root, "review.json");
   const shared = {
-    block: "Tutorial 06",
-    exercises: "Tutorial 6",
+    block: "Practice A",
+    exercises: "Practice A",
     units: ["Handout 4", "Handout 5"],
     sources: [
       {
         role: "questions",
-        file: "20 Tutorials/MH2100_Tutorial_06_Questions.txt",
+        file: "20 Tutorials/Practice Questions.txt",
         locator: "All",
       },
     ],
@@ -848,7 +848,7 @@ it("keeps disputed placements out of the Source Map and admits valid Course mate
             units,
             section: "tutorials",
             locator: "Whole file",
-            block: "Tutorial 06",
+            block: shared.block,
           },
         },
       ]),
@@ -863,7 +863,7 @@ it("keeps disputed placements out of the Source Map and admits valid Course mate
     },
     {
       units: ["Course materials", "Handout 4"],
-      reason: /Exercise set Tutorial 06 spans additional units/u,
+      reason: /Exercise set Practice A spans additional units/u,
     },
   ]) {
     await save(units);

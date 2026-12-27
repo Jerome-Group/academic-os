@@ -36,7 +36,7 @@
     "src/pinned/research-project-shared-control-refresh.ts": "190aa2f221cd099c61fdb6d79d2f8bf179e63333",
     "src/research/lesson.mjs": "fbe33b309f9cbb22a14f865d29f00bd366edf65c",
     "src/seed/create-research-project-seed-plan.ts": "4963d2f18abc248a5a4ef8cfa92c5bca83b81cd7",
-    "test/cli/imports-file-cli.test.ts": "c3748a832ddbde7f16089c1290a90812c95935f3",
+    "test/cli/imports-file-cli.test.ts": "8e754331d5a2c4b3a03036b02c18e6c7bb0798e3",
     "test/cli/imports-preflight-cli.test.ts": "f08ad00207482d1c9fbb081ef7155ee8de1176ff",
     "test/cli/research-project-cli.test.ts": "4e90a9e5aa064584f83ca4cef4754e58ed930169",
     "test/conformance/plan-research-project-conformance.test.ts": "203b76e6e520ae735247b884802c94d4c872a4d7",

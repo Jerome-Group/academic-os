@@ -28,20 +28,37 @@ Read `pending` and `recent` for this activity. Pending receipts span all session
 Use the successful startup report and one reviewed input below. Save the input
 as private JSON in `input`. Replace all example values with checked facts.
 The helper supplies the commit action, canonical target, Definition digest,
-work cursor and missing citation hashes. Keep exact verified hashes already
-available, including the attempt receipt. It checks the Definition, prior
-record and citations before sending any request. Keep `commit_request` and
-`commit_report` at fresh private paths, distinct from startup evidence.
+work cursor and verified citation hashes. Resolve any prior-record conflict
+and inspect again before composing. Use fresh private files for every output.
+
+Keep verified `sha256` values on citations, including the attempt receipt.
+For remaining files, run this once with the exact relative paths at the
+start of their review. Inspect those versions. If any file changes, review
+the new version and update its evidence before retrying.
+
+```sh
+(umask 077; set -C
+  node "$finish_skill/scripts/compose.mjs" --snapshot "$academic_root" \
+    "$source" "$tex" "$pdf" > "$snapshot"
+) || exit "$?"
+```
+
+Stop if the snapshot failed or the path was occupied. Use only this fresh
+snapshot when composing. Omit its argument when every citation
+has a checked digest. The helper rechecks the Definition, prior record and
+cited files. It sends nothing.
 
 ```sh
 (
   umask 077
   set -C
-  node "$finish_skill/scripts/compose.mjs" "$academic_root" "$report" "$input" > "$commit_request" ||
+  node "$finish_skill/scripts/compose.mjs" "$academic_root" "$report" "$input" \
+    ${snapshot:+"$snapshot"} > "$commit_request" ||
     exit "$?"
   finish_code=0
-  academic-os finish --config "$config" --request "$commit_request" --json > "$commit_report" ||
-    finish_code=$?
+  {
+    academic-os finish --config "$config" --request "$commit_request" --json >&3 || finish_code=$?
+  } 3>"$commit_report" || exit "$?"
   jq -c '{outcome,failure,error,issue,observations,task,clock,
           receipt:(.receipt | {sessionId,activityId,digest,phase,record,taskLink})}' \
     "$commit_report" || exit "$?"
@@ -157,8 +174,9 @@ checks its digest and reinspects the activity in one call.
     exit 2
   fi
   finish_code=0
-  academic-os finish --config "$config" --request "$request" --json > "$readback" ||
-    finish_code=$?
+  {
+    academic-os finish --config "$config" --request "$request" --json >&3 || finish_code=$?
+  } 3>"$readback" || exit "$?"
   jq -c '
     def receipts: map({sessionId,activityId,digest,phase,record,taskLink});
     {outcome,failure,error,issue,observations,latestRecord,tasks,effort,pendingTaskOperations,

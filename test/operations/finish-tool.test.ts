@@ -1437,12 +1437,17 @@ test("Finish startup batches exact Module and Research context through CLI and O
   await copyFile("skills/finish/scripts/compose.mjs", composeHelper);
   const startupPath = join(f.root, "startup.json");
   const inputPath = join(f.root, "reviewed.json");
-  const compose = (root: string) =>
-    spawnSync(process.execPath, [composeHelper, root, startupPath, inputPath], {
-      cwd: clientRoot,
-      encoding: "utf8",
-      timeout: 4_000,
-    });
+  const snapshot = join(f.root, "reviewed-files.json");
+  const compose = (root: string, ...reviews: string[]) =>
+    spawnSync(
+      process.execPath,
+      [composeHelper, root, startupPath, inputPath, ...reviews],
+      {
+        cwd: clientRoot,
+        encoding: "utf8",
+        timeout: 4_000,
+      },
+    );
   const researchSource = `20 Supervisor Meetings/${meeting}/Sources/Background.md`;
   const researchUnit = `20 Supervisor Meetings/${meeting}/10 Learning/01 Example`;
   const researchRegister = "00 Project Admin/30 Task Register.json";
@@ -1572,7 +1577,38 @@ test("Finish startup batches exact Module and Research context through CLI and O
       assert.match(mismatched.stderr, /target and cursor must match/u);
     }
     await writeFile(startupPath, JSON.stringify(startup));
-    const result = compose(root);
+    const reviews: string[] = [];
+    if ("researchProject" in startup.target) {
+      const unbound = compose(root);
+      assert.equal(unbound.status, 2);
+      assert.equal(unbound.stdout, "");
+      assert.match(unbound.stderr, /reviewed SHA-256/u);
+      const pdf = researchArtifacts.find(({ path }) => path.endsWith(".pdf"));
+      assert(pdf);
+      const reviewedPath = join(root, pdf.path);
+      const original = await readFile(reviewedPath);
+      const captured = spawnSync(
+        process.execPath,
+        [
+          composeHelper,
+          "--snapshot",
+          root,
+          researchSource,
+          ...researchArtifacts.map(({ path }) => path),
+        ],
+        { encoding: "utf8", timeout: 4000 },
+      );
+      assert.equal(captured.status, 0, captured.stderr);
+      await writeFile(snapshot, captured.stdout);
+      reviews.push(snapshot);
+      await writeFile(reviewedPath, "Different PDF after visual inspection");
+      const changed = compose(root, ...reviews);
+      assert.equal(changed.status, 2);
+      assert.equal(changed.stdout, "");
+      assert.match(changed.stderr, /record\.artifacts.*bytes changed/u);
+      await writeFile(reviewedPath, original);
+    }
+    const result = compose(root, ...reviews);
     assert.equal(result.status, 0, result.stderr);
     const request = JSON.parse(result.stdout);
     assertNoStoragePaths(request, f.root);
@@ -1610,6 +1646,15 @@ test("Finish startup batches exact Module and Research context through CLI and O
       );
       await writeFile(inputPath, JSON.stringify(input));
       expectRefusal(/successful Finish startup report/u);
+      await writeFile(
+        startupPath,
+        JSON.stringify({
+          ...startup,
+          latestRecord: undefined,
+          observations: [{ code: "prior-record-drift" }],
+        }),
+      );
+      expectRefusal(/Prior record.*resolve/u);
       await writeFile(startupPath, JSON.stringify(startup));
 
       const priorPath = join(root, startup.latestRecord.path);

@@ -13,7 +13,8 @@ description: Close or resume an Academic OS Module, Research, or explicit person
    target use [local closeout](references/local.md). Ask only about a material gap.
 2. **Check the work.** Batch the exact Owner turns, issued questions or source
    passages, attempts, artifacts and applicable procedure sections for this
-   activity. Reuse verified bytes. Use [artifact recovery](references/artifacts.md)
+   activity. Preserve verified hashes. [Snapshot](references/operations.md#commit)
+   other citations as you review them. Use [artifact recovery](references/artifacts.md)
    for a missing attempt or required output. Grading, mastery, adoption,
    submission, meeting settlement and deadlines need their own evidence and authority.
 3. **Commit.** Use the [routine command and reviewed input](references/operations.md#commit)

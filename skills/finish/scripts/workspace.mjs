@@ -46,7 +46,6 @@ export async function readExact(path, consume, maximumBytes) {
   }
 }
 
-// Keep Finish transport’s unique-key rule in the copied, dependency-free helper.
 export function parseJson(source) {
   const value = JSON.parse(source);
   const containers = [];

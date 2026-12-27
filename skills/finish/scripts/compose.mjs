@@ -29,7 +29,7 @@ async function readJson(path, label) {
   }
 }
 
-async function bindFile(root, path, label, expected) {
+function requireCitationPath(path, label) {
   if (
     typeof path !== "string" ||
     path.length > 1024 ||
@@ -46,11 +46,10 @@ async function bindFile(root, path, label, expected) {
     throw new Error(
       `${label}: use an exact path relative to the academic root.`,
     );
-  if (
-    expected !== undefined &&
-    (typeof expected !== "string" || !digestPattern.test(expected))
-  )
-    throw new Error(`${label}: invalid SHA-256 digest.`);
+}
+
+async function hashFile(root, path, label) {
+  requireCitationPath(path, label);
 
   const hash = createHash("sha256");
   try {
@@ -63,8 +62,18 @@ async function bindFile(root, path, label, expected) {
         "): reopen the ordinary mounted file and confirm its bytes.",
     );
   }
-  const digest = hash.digest("hex");
-  if (expected !== undefined && expected.toLowerCase() !== digest)
+  return hash.digest("hex");
+}
+
+async function bindFile(root, path, label, expected) {
+  if (typeof expected !== "string" || !digestPattern.test(expected)) {
+    requireCitationPath(path, label);
+    throw new Error(
+      `${label}: supply its reviewed SHA-256 digest or snapshot.`,
+    );
+  }
+  const digest = await hashFile(root, path, label);
+  if (expected.toLowerCase() !== digest)
     throw new Error(
       label +
         " (" +
@@ -74,7 +83,20 @@ async function bindFile(root, path, label, expected) {
   return digest;
 }
 
-async function bindEvidence(root, entries, key) {
+async function snapshot([selected, ...paths]) {
+  if (!selected || !paths.length || paths.length > 128)
+    throw new Error(
+      "Usage: node compose.mjs --snapshot <absolute academic root> <one or more citation paths>",
+    );
+  const root = await academicRoot(selected);
+  const entries = Object.create(null);
+  for (const path of new Set(paths)) {
+    entries[path] = await hashFile(root, path, "Review");
+  }
+  return entries;
+}
+
+async function bindEvidence(root, entries, key, reviewed) {
   const label = key === "file" ? "record.sources" : "record.artifacts";
   if (!Array.isArray(entries) || entries.length > 64)
     throw new Error(`${label}: supply up to 64 exact citations.`);
@@ -83,18 +105,37 @@ async function bindEvidence(root, entries, key) {
     const field = `${label}[${index}]`;
     if (!isObject(entry))
       throw new Error(`${field}: supply a citation object.`);
+    const path = entry[key];
+    const saved =
+      typeof path === "string" && Object.hasOwn(reviewed, path)
+        ? reviewed[path]
+        : undefined;
+    if (
+      saved !== undefined &&
+      entry.sha256 !== undefined &&
+      saved !== entry.sha256
+    )
+      throw new Error(
+        `${field}: conflicting reviewed digests. Verify the exact citation.`,
+      );
     bound.push({
       ...entry,
-      sha256: await bindFile(root, entry[key], field, entry.sha256),
+      sha256: await bindFile(root, path, field, saved ?? entry.sha256),
     });
   }
   return bound;
 }
 
-async function compose([selected, reportPath, inputPath, ...extra]) {
+async function compose([
+  selected,
+  reportPath,
+  inputPath,
+  snapshotPath,
+  ...extra
+]) {
   if (!selected || !reportPath || !inputPath || extra.length)
     throw new Error(
-      "Usage: node compose.mjs <absolute academic root> <startup report JSON file> <reviewed input JSON file>",
+      "Usage: node compose.mjs <absolute academic root> <startup report JSON file> <reviewed input JSON file> [review snapshot]",
     );
   const root = await academicRoot(selected);
   const report = await readJson(reportPath, "Startup report");
@@ -112,14 +153,25 @@ async function compose([selected, reportPath, inputPath, ...extra]) {
     throw new Error(
       "Use a successful Finish startup report with its exact work cursor.",
     );
+  if (
+    report.observations?.some(
+      ({ code }) =>
+        code.startsWith("prior-record-") &&
+        (code !== "prior-record-legacy" || !latestRecord),
+    )
+  )
+    throw new Error(
+      "Prior record: resolve the inspection issue and inspect the same cursor again.",
+    );
   const research = "researchProject" in target;
   const identity = await readDefinition(root, research);
   if (identity.definitionSha256 !== definitionSha256)
     throw new Error(
       "Definition: bytes changed. Inspect the selected workspace again.",
     );
+  const meeting = "meeting" in cursor;
   if (
-    research !== "meeting" in cursor ||
+    research !== meeting ||
     (research
       ? target.researchProject !== identity.researchProject
       : target.module !== identity.module || !target.semester) ||
@@ -142,6 +194,11 @@ async function compose([selected, reportPath, inputPath, ...extra]) {
     )
   )
     throw new Error("Use the startup target and Definition for the commit.");
+  const reviewed =
+    snapshotPath === undefined
+      ? {}
+      : await readJson(snapshotPath, "Review snapshot");
+  if (!isObject(reviewed)) throw new Error("Use an exact review snapshot.");
   const { record } = input;
   if (Object.keys(cursor).some((key) => Object.hasOwn(record.scope, key)))
     throw new Error(
@@ -165,14 +222,19 @@ async function compose([selected, reportPath, inputPath, ...extra]) {
     record: {
       ...record,
       scope: { ...record.scope, ...cursor },
-      sources: await bindEvidence(root, record.sources, "file"),
-      artifacts: await bindEvidence(root, record.artifacts, "path"),
+      sources: await bindEvidence(root, record.sources, "file", reviewed),
+      artifacts: await bindEvidence(root, record.artifacts, "path", reviewed),
     },
   };
 }
 
 try {
-  const json = JSON.stringify(await compose(process.argv.slice(2)));
+  const args = process.argv.slice(2);
+  const json = JSON.stringify(
+    args[0] === "--snapshot"
+      ? await snapshot(args.slice(1))
+      : await compose(args),
+  );
   if (Buffer.byteLength(json) + 1 > maxJsonBytes)
     throw new Error("Commit request exceeds 1 MiB.");
   process.stdout.write(`${json}\n`);

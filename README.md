@@ -119,7 +119,7 @@ The Finish skill shows how to display those controls while retaining the full
 private result. Its copied Node helper uses the startup report and reviewed
 Module or Research inputs to build a commit request for CLI or Operations.
 The routine command uses those inputs directly, fills the selected work cursor
-and hashes the exact cited mounted files.
+and rechecks the cited mounted files against the review snapshot or supplied digests.
 Exact stock controls return closeout and filing excerpts, with more sections available as needed.
 Customized controls use the full bounded read.
 Finish can review effort from the authorized current thread's indexed local Codex

@@ -34,6 +34,12 @@
     "src/contract/numbered-record-identity.ts": "848a433c4cdd2b38719e32177103c988652eaacd",
     "src/learn/prior-work.mjs": "8bb879c1d7a102af3215c631483daf4837970755",
     "src/contract/final-paper-identity.ts": "e5438fbced1e1a588841fcd220cbd85fee73b337",
-    "test/conformance/source-map.test.ts": "da495ad80d601fc12ebc99c2fa56a3a84436b984"
+    "test/conformance/source-map.test.ts": "da495ad80d601fc12ebc99c2fa56a3a84436b984",
+    "scripts/evaluation-cases.mjs": "e13ffd8a1ea684bbee66edfe68b64e472ab16848",
+    "scripts/native-evaluation.mjs": "cc78a729b8133815a24d55cbf498b40352dd6626",
+    "scripts/pdf-assessment.mjs": "f3931a53dc7b8cf9ed7344f890189c5ca44ed4a2",
+    "scripts/teaching-dialogues.mjs": "2b23f19b10af44f7c29851ec3918ffa33de67479",
+    "scripts/teaching-scenarios.mjs": "0f720156662608d8bd05d090fe98049a26c143b8",
+    "test/verification/native-evaluation.test.ts": "56eca0ecd221c57c2c0a3646f069d741c0f645a7"
   }
 }

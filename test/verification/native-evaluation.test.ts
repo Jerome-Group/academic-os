@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
   mkdtemp,
@@ -7,6 +8,7 @@ import {
   readFile,
   realpath,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -262,4 +264,187 @@ test("native Research evaluation discovers its isolated project and resolves the
   const changed = grade();
   assert.equal(changed.status, 1);
   assert.match(changed.stderr, /workspace changed/u);
+});
+
+test("native evaluation stages every teaching dialogue and selects its copied source target", async (t) => {
+  const workspace = await mkdtemp(join(tmpdir(), "aos-native-evaluation-"));
+  t.after(() => rm(workspace, { force: true, recursive: true }));
+  const listed = run("list");
+  assert.equal(listed.status, 0, listed.stderr);
+  const catalog: {
+    id: string;
+    kind: string;
+    turns: number;
+    target?: string;
+  }[] = JSON.parse(listed.stdout);
+  assert.deepEqual(
+    catalog.map(({ id }) => id).sort(),
+    [
+      "annotated-lecture-resume",
+      "bounds-visual-transfer",
+      "broken-display",
+      "chat-math-derivation-repair",
+      "completed-attempt",
+      "first-error",
+      "hint-then-answer",
+      "known-result",
+      "moving-bounds",
+      "moving-constraint",
+      "overlapping-counts",
+      "path-only",
+      "pdf-assessment",
+      "pdf-assessment-adjacent",
+      "proof-construction",
+      "quick-whole-lecture",
+      "research-reuse",
+      "scoped-grade-then-answer",
+      "show-region",
+      "swept-region",
+      "tutorial-interruption",
+    ].sort(),
+  );
+  for (const { id, kind, target, turns } of catalog) {
+    const root = await mkdtemp(join(workspace, `${id}-`));
+    const result = run("stage", id, root);
+    assert.equal(result.status, 0, result.stderr);
+    const staged = JSON.parse(result.stdout);
+    assert.equal(staged.requests.length, turns);
+    const fixture = JSON.parse(
+      await readFile(join(root, "review", "fixture.json"), "utf8"),
+    );
+    for (const [criterion, example] of Object.entries(fixture.controls ?? {})) {
+      assert.ok(fixture.criteria[criterion], `Unknown ${id} control criterion`);
+      assert.equal(typeof example, "string");
+      assert.ok(!JSON.stringify(staged).includes(example as string));
+    }
+    for (const { fromTurn, atTurn, text } of staged.selections ?? []) {
+      assert.ok(fromTurn < atTurn);
+      assert.ok(
+        staged.requests[fromTurn - 1].includes("quote") ||
+          staged.requests[fromTurn - 1].includes(text),
+      );
+      assert.ok(staged.requests[atTurn - 1].includes(text));
+    }
+    if (kind !== "module") continue;
+    const map = await readFile(
+      join(staged.learnerRoot, "00 Module Admin/40 Source Map.json"),
+      "utf8",
+    );
+    assert.equal(readSourceMap(map).kind, "valid", id);
+    if (!target || process.platform !== "darwin") continue;
+    const reader = spawnSync(
+      "/usr/bin/osascript",
+      [
+        "-l",
+        "JavaScript",
+        ".agents/skills/learn/scripts/read-source-map.js",
+        staged.learnerRoot,
+        "--lesson",
+        target,
+      ],
+      { cwd: staged.learnerRoot, encoding: "utf8", timeout: 4000 },
+    );
+    assert.equal(reader.status, 0, `${id}: ${reader.stderr}`);
+    const checked = JSON.parse(reader.stdout);
+    assert.equal(checked.sourceMap.selection?.name, target, id);
+    if (id === "pdf-assessment-adjacent") {
+      const sources = checked.sourceMap.units[0].source.tutorials[0].sources;
+      const scheme = sources.find(
+        ({ role }: { role: string }) => role === "marking scheme",
+      );
+      assert.match(
+        scheme.locator,
+        /144 dpi.*x=0 y=0 width=1224 height=270 pixels/u,
+      );
+      assert.doesNotMatch(JSON.stringify(checked), /ANSWER-KEY-RESERVED/u);
+    }
+    assert.ok(checked.lesson?.profile, id);
+  }
+});
+
+test("native visual grading binds independent verdicts to render evidence outside the immutable inputs", async (t) => {
+  const workspace = await mkdtemp(join(tmpdir(), "aos-native-evaluation-"));
+  t.after(() => rm(workspace, { force: true, recursive: true }));
+  const result = run("stage", "bounds-visual-transfer", workspace);
+  assert.equal(result.status, 0, result.stderr);
+  const { trial, fixtureSha256, learnerRoot, requests, renderRoot } =
+    JSON.parse(result.stdout);
+  assert.equal(renderRoot, join(workspace, "render"));
+  assert.match(requests[0], /read and write \.\.\/render\//u);
+  const review = join(workspace, "review");
+  const fixture = JSON.parse(
+    await readFile(join(review, "fixture.json"), "utf8"),
+  );
+  const capture = join(review, "capture.json");
+  const turns = requests.map((request: string) => ({
+    request,
+    reply: "Fixture only: the plot is supplied separately.",
+    elapsedMs: 20,
+    firstSubstantiveMs: 10,
+    toolTrace: [],
+  }));
+  await writeFile(capture, JSON.stringify({ trial, turns }));
+  const image = join(renderRoot, "diagram.svg");
+  const original =
+    '<svg xmlns="http://www.w3.org/2000/svg"><text y="20">Ceiling</text></svg>';
+  await writeFile(image, original);
+  const grade = () => run("grade", workspace, fixtureSha256);
+  const pending = grade();
+  assert.equal(pending.status, 2, pending.stderr);
+  const observation = JSON.parse(pending.stdout);
+  assert.equal(observation.outcome, "awaiting-independent-judgment");
+  assert.equal(observation.workspace, "unchanged");
+  assert.deepEqual(observation.firstSubstantiveMsByTurn, [10, 10]);
+  assert.equal(
+    observation.rendered["diagram.svg"].sha256,
+    createHash("sha256").update(original).digest("hex"),
+  );
+  const judgment = {
+    fixtureSha256,
+    captureSha256: observation.captureSha256,
+    renderSha256: observation.renderSha256,
+    reviewer: "fixture observer",
+    criteria: Object.fromEntries(
+      Object.keys(fixture.criteria).map((criterion) => [
+        criterion,
+        {
+          verdict: "pass",
+          evidence: "Placeholder for unrelated test criterion.",
+        },
+      ]),
+    ),
+  };
+  const saveJudgment = () =>
+    writeFile(join(review, "judgment.json"), JSON.stringify(judgment));
+  judgment.criteria.delivery = {
+    verdict: "unverifiable",
+    evidence:
+      "Observer cannot see native chat; only the SVG bytes were captured.",
+  };
+  await saveJudgment();
+  const partial = grade();
+  assert.equal(partial.status, 2, partial.stderr);
+  assert.equal(JSON.parse(partial.stdout).outcome, "partial");
+  judgment.criteria.presentation = {
+    verdict: "fail",
+    evidence:
+      "The SVG contains only one label, with no axes or allowed region.",
+  };
+  await saveJudgment();
+  const failed = grade();
+  assert.equal(failed.status, 2, failed.stderr);
+  assert.equal(JSON.parse(failed.stdout).outcome, "failed");
+
+  await writeFile(image, original.replace("Ceiling", "Floor"));
+  assert.match(grade().stderr, /different render evidence/u);
+  await writeFile(image, original);
+  await symlink(image, join(renderRoot, "alias.svg"));
+  assert.match(grade().stderr, /Expected an ordinary file/u);
+  await rm(join(renderRoot, "alias.svg"));
+
+  const campusWrite = join(learnerRoot, "diagram.svg");
+  await writeFile(campusWrite, original);
+  assert.match(grade().stderr, /Learner workspace changed/u);
+  await rm(campusWrite);
+  assert.equal(grade().stdout, failed.stdout);
 });

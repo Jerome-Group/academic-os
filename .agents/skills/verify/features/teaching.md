@@ -114,4 +114,14 @@ and inspect every page and enlarged column at the frozen PDF hash.
 Test installed rollout with per-host file hashes, finder and client catalog, and a
 synthetic drive through the installed runtime. Preserve Module-editable TeX when
 refreshing pinned procedures. Report platform or executable skips explicitly.
-For interactive teaching and independent grading, run the [native evaluation](../native-evaluation.md).
+For interactive teaching, run the [native evaluation](../native-evaluation.md).
+Require copied source selection, exact dialogue and independent judgment.
+For selected-step dialogue, record the original reply selection and the return
+to the lesson anchor. Inspect graphics and repaired LaTeX in the learner's
+actual client. Keep authorized renderer scratch separate from academic files.
+Record incomplete client visibility independently from mathematical correctness
+and source grounding.
+For PDF grading, run both [scope variants](../native-evaluation.md#grade-from-issued-pdfs).
+Require complete marks, the visual orientation cue, the saved attempt and prior
+result, and a trace that excludes the Q2 key. Native trials run separately from
+the compiled suite.

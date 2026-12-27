@@ -183,8 +183,11 @@ It omits titles, messages and transcript paths.
 
 Stage a synthetic, blinded Module or Research trial with
 `node scripts/native-evaluation.mjs stage known-result <empty-external-workspace>`.
+Use `node scripts/native-evaluation.mjs list` to find multi-turn lecture, practice
+and visual trials, including [issued PDF grading](.agents/skills/verify/native-evaluation.md#grade-from-issued-pdfs).
 The [evaluation guide](.agents/skills/verify/native-evaluation.md)
-covers isolated Research discovery, independent grading, captured evidence, and the Finish replay.
+covers isolated Research discovery, selected-step continuation, visible output,
+independent grading, and the Finish replay.
 
 ## Publish Calendar proposals
 

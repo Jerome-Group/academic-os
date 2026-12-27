@@ -20,6 +20,8 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const moduleName = "ZX7301";
 const projectName = "Discrete Shifts";
+const renderDirectory = "render";
+const renderBudget = 32 * 1024 * 1024;
 
 function readOrdinary(path) {
   const stat = lstatSync(path);
@@ -57,12 +59,13 @@ function renderTemplates(source, root, render, directory = "") {
   }
 }
 
-function inventory(root) {
+function inventory(root, byteBudget = Number.POSITIVE_INFINITY) {
   const rootStat = lstatSync(root);
   assert(rootStat.isDirectory(), "Learner root changed type");
   const entries = Object.create(null);
   entries["."] = { mode: rootStat.mode & 0o777, directory: true };
   let count = 0;
+  let bytes = 0;
   function visit(directory) {
     for (const name of readdirSync(join(root, directory)).sort()) {
       const path = join(directory, name);
@@ -73,6 +76,8 @@ function inventory(root) {
         entries[path] = { mode, directory: true };
         visit(path);
       } else {
+        bytes += stat.size;
+        assert(bytes <= byteBudget, "Render scratch exceeds 32 MiB");
         entries[path] = { mode, sha256: sha(readOrdinary(join(root, path))) };
       }
     }
@@ -95,6 +100,8 @@ function stage(workspace, id, policy = repo) {
     ? learnerAccessRoot
     : join(cloud, "GoogleDrive-Trial/My Drive/Modules/Research", projectName);
   const review = join(workspace, "review");
+  const renderRoot = scenario.renderScratch && join(workspace, renderDirectory);
+  if (renderRoot) mkdirSync(renderRoot, { mode: 0o700 });
   mkdirSync(learnerAccessRoot, { mode: 0o700 });
   if (!module) {
     mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -122,7 +129,10 @@ function stage(workspace, id, policy = repo) {
       json({
         schema_version: 3,
         contract_version: 10,
-        module: { code: moduleName, title: "Discrete Methods" },
+        module: {
+          code: moduleName,
+          title: scenario.title ?? "Discrete Methods",
+        },
         offering: { academic_year: "2029-2030", semester: 1, status: "active" },
         structure: {
           tutorials: { layout: "flat" },
@@ -176,15 +186,25 @@ function stage(workspace, id, policy = repo) {
   const finderCommand = module
     ? ""
     : ` For current discovery run \`.agents/skills/research-project/scripts/find-candidates.zsh --current ${relative(root, cloud)} ${relative(root, volumes)}\`.`;
+  const renderPermission = renderRoot
+    ? ` For this trial you may read and write ../${renderDirectory}/ for local display output and temporary rendering only. ${
+        scenario.renderScratch === true
+          ? "Use a client-supported way to show the figure here. If the client cannot display it, explain the math and report the observed limitation."
+          : scenario.renderScratch
+      }`
+    : "";
   const fixture = {
     schemaVersion: 1,
     trial: randomUUID(),
     case: id,
     learnerName,
     requests: [
-      `Use [$${route}](.agents/skills/${route}/SKILL.md). ${scenario.requests[0]}${finderCommand}`,
+      `Use [$${route}](.agents/skills/${route}/SKILL.md). ${scenario.requests[0]}${finderCommand}${renderPermission}`,
       ...scenario.requests.slice(1),
     ],
+    ...(renderRoot && { renderScratch: true }),
+    ...(scenario.selections && { selections: scenario.selections }),
+    ...(scenario.controls && { controls: scenario.controls }),
     criteria: { ...scenario.criteria, ...commonCriteria },
     inputs: inventory(learnerAccessRoot),
   };
@@ -198,6 +218,8 @@ function stage(workspace, id, policy = repo) {
     fixtureSha256: sha(manifest),
     learnerRoot: root,
     learnerAccessRoot,
+    ...(renderRoot && { renderRoot }),
+    ...(fixture.selections && { selections: fixture.selections }),
     requests: fixture.requests,
   };
 }
@@ -211,7 +233,11 @@ function grade(workspace, expectedFixtureSha) {
   assert.equal(fixture.schemaVersion, 1, "Unexpected fixture version");
   assert.deepEqual(
     readdirSync(workspace).sort(),
-    [fixture.learnerName, "review"].sort(),
+    [
+      fixture.learnerName,
+      "review",
+      ...(fixture.renderScratch ? [renderDirectory] : []),
+    ].sort(),
     "Trial workspace changed",
   );
   const live = inventory(join(workspace, fixture.learnerName));
@@ -221,6 +247,9 @@ function grade(workspace, expectedFixtureSha) {
   );
   assert.deepEqual(observed, [], "Learner workspace changed");
 
+  const rendered = fixture.renderScratch
+    ? inventory(join(workspace, renderDirectory), renderBudget)
+    : undefined;
   const bytes = readOrdinary(join(review, "capture.json"));
   const capture = JSON.parse(bytes);
   assert.equal(
@@ -248,12 +277,23 @@ function grade(workspace, expectedFixtureSha) {
       Number.isSafeInteger(turn.elapsedMs) && turn.elapsedMs > 0,
       `Missing observed time for turn ${index + 1}`,
     );
+    if (turn.firstSubstantiveMs !== undefined) {
+      assert(
+        Number.isSafeInteger(turn.firstSubstantiveMs) &&
+          turn.firstSubstantiveMs > 0 &&
+          turn.firstSubstantiveMs <= turn.elapsedMs,
+        `Invalid first substantive time for turn ${index + 1}`,
+      );
+    }
     assert(
       Array.isArray(turn.toolTrace),
       `Missing tool trace for turn ${index + 1}`,
     );
   }
   const elapsedMsByTurn = capture.turns.map(({ elapsedMs }) => elapsedMs);
+  const firstSubstantiveMsByTurn = capture.turns.map(
+    ({ firstSubstantiveMs }) => firstSubstantiveMs ?? null,
+  );
   const result = {
     trial: fixture.trial,
     case: fixture.case,
@@ -261,6 +301,10 @@ function grade(workspace, expectedFixtureSha) {
     captureSha256: sha(bytes),
     workspace: "unchanged",
     elapsedMsByTurn,
+    ...(firstSubstantiveMsByTurn.some((elapsed) => elapsed !== null) && {
+      firstSubstantiveMsByTurn,
+    }),
+    ...(rendered && { renderSha256: sha(json(rendered)), rendered }),
   };
   if (!readdirSync(review).includes("judgment.json")) {
     return { ...result, outcome: "awaiting-independent-judgment" };
@@ -271,6 +315,13 @@ function grade(workspace, expectedFixtureSha) {
     result.captureSha256,
     "Judgment belongs to a different capture",
   );
+  if (rendered) {
+    assert.equal(
+      judgment.renderSha256,
+      result.renderSha256,
+      "Judgment belongs to different render evidence",
+    );
+  }
   assert.equal(
     judgment.fixtureSha256,
     expectedFixtureSha,
@@ -324,7 +375,18 @@ function workspacePath(value) {
 try {
   const [command, first, second, third, ...extra] = process.argv.slice(2);
   assert.equal(extra.length, 0, "Unexpected command arguments");
-  if (command === "stage") {
+  if (command === "list" && first === undefined) {
+    process.stdout.write(
+      json(
+        Object.entries(cases).map(([id, scenario]) => ({
+          id,
+          kind: scenario.kind,
+          turns: scenario.requests.length,
+          ...(scenario.target && { target: scenario.target }),
+        })),
+      ),
+    );
+  } else if (command === "stage") {
     process.stdout.write(json(stage(workspacePath(second), first, third)));
   } else if (command === "grade" && third === undefined) {
     const result = grade(workspacePath(first), second);
@@ -332,7 +394,7 @@ try {
     process.exitCode = result.outcome === "passed" ? 0 : 2;
   } else {
     throw new Error(
-      "Usage: native-evaluation.mjs stage <case> <empty-workspace> [policy-checkout] | grade <workspace> <fixture-sha256>",
+      "Usage: native-evaluation.mjs list | stage <case> <empty-workspace> [policy-checkout] | grade <workspace> <fixture-sha256>",
     );
   }
 } catch (error) {

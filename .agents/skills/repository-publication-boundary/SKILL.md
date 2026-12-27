@@ -18,8 +18,9 @@ source bytes, without the line ending. Credential and private-path checks still
 run on the original input.
 The scan cannot establish distribution rights or clear earlier history.
 
-The path property crosses each distributed TeX asset with three placements
-and all combinations of the two fixture markers.
+The positive property scans the real publication candidates, including the
+distributed TeX files. The negative control crosses each asset with three
+placements and all combinations of the two fixture markers.
 
 After [building](../verify/SKILL.md), run `node --test dist/test/privacy/publication-boundary.test.js`.
 Separately admit a sibling path and omit the academic content check in a

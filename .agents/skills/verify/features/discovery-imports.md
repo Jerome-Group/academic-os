@@ -41,6 +41,8 @@ Use `fast` for the basic development checks, `templates` for template fidelity,
 `coverage` for rule or verification selection changes, and `full` for maintenance.
 Follow the [publication boundary skill](../../repository-publication-boundary/SKILL.md)
 after changing public file classification or distributed TeX paths.
+Check both staged and working bytes, including a staged file subsequently
+removed or replaced. Require rejection of extra coursework in a fixture.
 Reuse earlier evidence only with matching source, selection, assertions, and platform.
 
 ## Gotchas

@@ -3,7 +3,7 @@
 Start with [Finish operations](operations.md#inspect). Inspect pending receipts across all sessions for the target, paging only as needed. Match the activity, original intent digest, record allocation and Task effect. Keep independent work moving.
 
 ```json
-{"action":"resume","target":{"researchProject":"example-project"},"sessionId":"example-session","activityId":"example-exercise"}
+{"action":"resume","target":{"researchProject":"example-project"},"sessionId":"example-session","activityId":"example-learning"}
 ```
 
 Resume the original coordinates after fixing the identified prerequisite. Use the original effective work date after midnight. An unknown create keeps its occurrence reservation. Reconcile it against the exact operation, Task List, and provider before another create. Use the [Task reconciliation procedure](native-task-clock.md) for exact Owner-confirmed adoption or `pendingTaskOperations` with no Finish receipt. Use an explicit correction with `supersedes` set to the prior intent digest when actual evidence or a published claim genuinely changes. Preserve the superseded record and known Task ID.

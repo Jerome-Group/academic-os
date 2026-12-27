@@ -99,7 +99,14 @@ or Research session, including explicit personal teaching and custom local Resea
 Tasks and accepted next work. Inspect uses session dates to find where to resume
 and flags ambiguous or altered records. Pass `recordCursor` for the exact area and work.
 For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
-on the configured CLI to read the live procedures and prior record in the same call.
+on the configured CLI to read live controls and the prior record in one call.
+The Finish skill shows how to display those controls while retaining the full
+private CLI result, and gives checked Module and Research commit examples.
+Exact stock controls return closeout and filing excerpts, with more sections available as needed.
+Customized controls use the full bounded read.
+Finish can review effort from the authorized current thread's indexed local Codex
+clocks, including compressed rollouts when a trusted Zstandard decoder is
+installed. Use `read_thread` when local evidence is incomplete.
 Mounted records preserve actual work intervals and their evidence basis. A partial closeout
 can retain the exact open Task from the mounted register for the next session.
 Pass a known `taskId` to return only its

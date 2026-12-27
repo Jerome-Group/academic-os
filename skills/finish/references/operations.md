@@ -35,7 +35,10 @@ Choose the Task effect from the reviewed scope:
 - **Complete record.** For an evidenced full Task and authorized completion, set `task: {name: "complete", listId, taskId}`, `status: "complete"` and `outstanding: []`. Omit `record.openTask`. See the [settled plan example](planning.md#close-the-same-planned-activity).
 - **Already completed Task or effort-only tracking.** Use `task: {name: "track", listId, taskId}` with `actual`. Preserve completion and follow [historical effort](effort.md#historical-tasks) for separately scoped past work.
 
-The Module example records a partial tutorial with one open Task and two measured spells. Substitute current reviewed identities, paths and digests.
+### Module tutorial
+
+This partial tutorial has one open Task and two measured spells. Substitute
+current reviewed identities, paths and digests.
 
 ```json
 {
@@ -69,8 +72,11 @@ The Module example records a partial tutorial with one open Task and two measure
 }
 ```
 
-A Research session commit with an Owner question and supported actual minutes can look like this.
-Use the real Definition digest, verified coverage, and exact existing identifiers.
+### Research session
+
+This partial learning record binds a mapped source and an inspected walkthrough.
+Use the exact existing meeting, area, thread and unit. For exercises use
+`research-exercises` with `20 Exercises`. Copy the matching effort helper output.
 
 ```json
 {
@@ -78,27 +84,36 @@ Use the real Definition digest, verified coverage, and exact existing identifier
   "target": {"researchProject":"example-project"},
   "definitionSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "sessionId": "example-session",
-  "activityId": "example-exercise",
+  "activityId": "example-learning",
   "date": "2027-01-08",
-  "kind": "research-exercises",
-  "title": "Example exercise discussion",
-  "evidenceRef": "example-project:example-session:example-exercise:finish-turn",
-  "actual": {"kind":"reported","date":"2027-01-08","timezone":"Asia/Singapore","minutes":25,"ownerTurn":"owner:example-turn"},
+  "kind": "research-learning",
+  "title": "Example derivation",
+  "evidenceRef": "example-project:example-session:example-learning:finish-turn",
+  "actual": {"kind":"measured","intervals":[
+    {"start":"2027-01-08T09:00+08:00","end":"2027-01-08T09:12+08:00","timezone":"Asia/Singapore","evidence":{"source":"timer","ref":"example-first-spell"}},
+    {"start":"2027-01-08T10:00+08:00","end":"2027-01-08T10:18+08:00","timezone":"Asia/Singapore","evidence":{"source":"timer","ref":"example-second-spell"}}
+  ]},
   "record": {
-    "scope": {"area":"20 Exercises","meeting":"2027-01-08 Example","thread":"example-thread","unit":"01 Examples","basis":"owner-question"},
+    "scope": {"area":"10 Learning","meeting":"2027-01-08 Example","thread":"example-thread","unit":"01 Examples","basis":"source"},
     "status": "partial",
     "openTask": {"listId":"example-list","taskId":"example-task-id"},
     "covered": "Checked the first implication together.",
     "next": "Check the reverse implication.",
-    "sources": [],
-    "artifacts": [],
+    "sources": [
+      {"file":"10 Source Materials/20 Core Sources/example.pdf","locator":"Lemma 2, p. 4","sha256":"2222222222222222222222222222222222222222222222222222222222222222","sourceId":"example-source"}
+    ],
+    "artifacts": [
+      {"path":"20 Supervisor Meetings/2027-01-08 Example/10 Learning/01 Examples/Walkthrough.tex","sha256":"4444444444444444444444444444444444444444444444444444444444444444","role":"walkthrough"},
+      {"path":"20 Supervisor Meetings/2027-01-08 Example/10 Learning/01 Examples/Walkthrough.pdf","sha256":"5555555555555555555555555555555555555555555555555555555555555555","role":"walkthrough","inspected":true}
+    ],
     "outstanding": ["The reverse implication remains open."]
   }
 }
 ```
 
-This record leaves its Task open. The reported minutes stay unplaced until both actual
-endpoints are supported.
+For Owner-reported minutes with no supported endpoints, use the effort helper's
+`{"kind":"reported","date":"2027-01-08","timezone":"Asia/Singapore","minutes":25,"ownerTurn":"owner:example-turn"}`
+as `actual`. The minutes stay unplaced.
 
 ## Verify
 

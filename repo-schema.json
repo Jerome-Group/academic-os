@@ -128,6 +128,12 @@
           "installed attempts replay an interrupted exclusive publication and keep any partial stage hidden",
           "installed attempt helper selects an exact name in a crowded Downloads folder"
         ],
+        "test/skills/finish-local-effort.test.ts": [
+          "copied Finish reconstructs reviewed turn ranges and keeps pause and delivery evidence",
+          "copied Finish parks unsafe local rollouts before releasing excerpts",
+          "copied Finish groups multipart user evidence and refuses malformed UTF-8",
+          "copied Finish checks compressed rollout evidence against decoder availability"
+        ],
         "test/skills/finish-boundary.test.ts": [
           "the copied Finish skill discovers its references and usable runtime examples"
         ]

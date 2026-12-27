@@ -14,10 +14,8 @@ Run `node --test --test-name-pattern 'journals a publication conflict' dist/test
 for mounted replay. It removes the outcome after a durable failure, checks that preview
 and an unapproved resume preserve the failure, completes with explicit resume, then compares
 the repeated journal bytes. The journal test rejects truncated and mismatched receipts.
-
-Check that the losing writer changes nothing, the winning writer reads its
-publication back, and a stopped writer keeps ownership until process death.
-The repeated seed must preserve the published files.
+Run `node --test --test-name-pattern 'refuses a nested link' dist/test/mounted/seed-mounted-research-project.test.js`.
+A link under the staged Research workspace must leave the destination absent.
 
 Run `node --test scripts/seed-tlc-toolchain.test.mjs` from a clean committed
 checkout with a Java 21 JDK to check the pinned offline artifact and its

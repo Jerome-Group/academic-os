@@ -955,6 +955,9 @@
           "refuses an incompatible existing target without changing its content [MF-SEED-002]",
           "reports an interrupted JSON seed deterministically through the compiled CLI before resume"
         ],
+        "test/mounted/seed-mounted-research-project.test.ts": [
+          "refuses a nested link before publishing a staged project"
+        ],
         "test/seed/seed-operation-journal.test.ts": [
           "reads a durable terminal failure or its matching receipt"
         ],

@@ -47,7 +47,7 @@
     "test/cli/tasks-apply-plan-cli.test.ts": "cd707a5ca3f546b677f633a8229a0ee503ddb0ff0722595db720b6c966eb246e",
     "test/cli/tasks-provision-cli.test.ts": "bf7281cf06b8c22a9b313719c9e3742c221dbeae85003efb25429716f8b63f29",
     "test/cli/tasks-refresh-cli.test.ts": "965ad3b41e8a2d848f4f9bafa092ebe37a517b24a4dc07f1425088f62c8d9f38",
-    "test/operations/configured-direct-task-recovery.test.ts": "65a595cde8e5b5722dbde81efe60671b878e36b7923d5729f55126eef182f87e",
+    "test/operations/configured-direct-task-recovery.test.ts": "834105eddb54ddf58515ebf5d9ec9b55b6db6049f2dced95499b25e9bb5bcb97",
     "test/support/fake-tasks-preload.ts": "07fc9f6a2183bd35b6e90b4b78e8c9573b2ce8914ea7c850724e3327fd192313",
     "test/support/provision-cleanup-preload.ts": "38edd3c5110fec7f6ef80d26c0ad285236172d0bd9d0ae9256a96b0b03abed98",
     "test/tasks/file-task-recovery-store.test.ts": "508fd2131ddf15366987fcb19eac5a2936fd2e044a10a3b5698c6fc526fda7f8",

@@ -320,10 +320,12 @@ export async function latestPriorRecord(
       for (const before of entry.supersedes) {
         const candidates = groups.get(before) ?? [];
         const resolution = resolveRecordReplacement(entry.identity, candidates);
-        const expected = entry.claim?.predecessor;
+        const expected =
+          entry.claim && inScope(entry.claim)
+            ? entry.claim.predecessor
+            : undefined;
         if (
           expected &&
-          matches(entry.identity) &&
           (!("predecessor" in resolution) ||
             resolution.predecessor.path !== expected.path ||
             (resolution.predecessor.legacy ?? resolution.predecessor.claim)
@@ -356,7 +358,7 @@ export async function latestPriorRecord(
         }
         const { predecessor } = resolution;
         supersededPaths.add(predecessor.path);
-        if (predecessor.claim && inScope(predecessor.claim))
+        if (predecessor.claim && (expected || inScope(predecessor.claim)))
           await requirePriorBytes(root, predecessor.claim, predecessor.claim);
         if (
           belongsToSession.has(predecessor.path) ||

@@ -515,17 +515,33 @@ describe("configured Finish", { concurrency: 3 }, () => {
         });
         const predecessor = partial.receipt?.record;
         assert(predecessor, JSON.stringify(partial));
+        const sessionId = "later-session";
         const successor = await prior.run({
           ...correction,
+          sessionId,
           retirement: { ...correction.retirement, predecessor },
         });
         assert.equal(successor.outcome, "applied", JSON.stringify(successor));
-        const fresh = await prior.run({
-          action: "inspect",
-          target: moduleTarget,
-          recordCursor: { area: "40 Past Papers", target: questions },
-        });
-        assert.equal(fresh.latestRecord?.path, successor.receipt?.record?.path);
+        const readBack = () =>
+          prior.run({
+            sessionId,
+            action: "inspect",
+            target: moduleTarget,
+            recordCursor: { area: "40 Past Papers", target: questions },
+          });
+        assert.equal(
+          (await readBack()).latestRecord?.path,
+          successor.receipt?.record?.path,
+        );
+        await prior.moduleWrite(
+          predecessor.path,
+          "Edited in the original session.",
+        );
+        const drift = await readBack();
+        assert.equal(drift.latestRecord, undefined);
+        assert(
+          drift.observations?.some(({ code }) => code === "prior-record-drift"),
+        );
       },
     );
     await assert.rejects(

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  lstat,
   mkdir,
   mkdtemp,
   open,
-  readFile,
   readdir,
+  readFile,
+  readlink,
+  realpath,
   rm,
   symlink,
   writeFile,
@@ -54,6 +57,7 @@ describe("the sole file Shelf mutation owner", () => {
     assert.equal(report.outcome, "caught-up", JSON.stringify(report));
     assert.equal(report.index, "written");
     assert.deepEqual(report.mutation?.captures, []);
+    assert.deepEqual(await readdir(join(fixture.stateRoot, "shelf-runs")), []);
     assert.equal(
       await readFile(join(fixture.shelfRoot, final), "utf8"),
       "book",
@@ -136,17 +140,34 @@ describe("the sole file Shelf mutation owner", () => {
     it(`rejects a ${kind} canonical index before publication`, async () => {
       const fixture = await shelfFixture();
       const index = join(fixture.shelfRoot, "00 Index.yaml");
+      const target = join(fixture.shelfRoot, final);
+      const bytes =
+        kind === "invalid-utf8" ? Buffer.from([0xff]) : Buffer.from("books: [");
       if (kind === "directory") await mkdir(index);
-      else if (kind === "symlink")
-        await symlink(join(fixture.shelfRoot, final), index);
-      else
-        await writeFile(
-          index,
-          kind === "invalid-utf8" ? Buffer.from([0xff]) : "books: [",
-        );
+      else if (kind === "symlink") await symlink(target, index);
+      else await writeFile(index, bytes);
+      const original = await lstat(index, { bigint: true });
+      const expected =
+        kind === "invalid-utf8"
+          ? { name: "TypeError", code: "ERR_ENCODING_INVALID_ENCODED_DATA" }
+          : kind === "invalid-yaml"
+            ? {
+                name: "OperationalError",
+                code: "operational-failure",
+                message:
+                  "The shelf's 00 Index.yaml is not a readable Shelf index.",
+              }
+            : { message: `Shelf file is not ordinary: ${index}.` };
       await assert.rejects(
         (await openFileShelf(fixture)).catchUp({ mode: "apply" }),
+        expected,
       );
+      const retained = await lstat(index, { bigint: true });
+      assert.equal(retained.ino, original.ino);
+      assert.equal(retained.dev, original.dev);
+      if (kind === "directory") assert.ok(retained.isDirectory());
+      else if (kind === "symlink") assert.equal(await readlink(index), target);
+      else assert.deepEqual(await readFile(index), bytes);
       assert.equal(
         await readFile(join(fixture.shelfRoot, final), "utf8"),
         "book",
@@ -171,7 +192,9 @@ describe("the sole file Shelf mutation owner", () => {
 });
 
 async function shelfFixture() {
-  const root = await mkdtemp(join(tmpdir(), "academic-os-shelf-owner-"));
+  const root = await realpath(
+    await mkdtemp(join(tmpdir(), "academic-os-shelf-owner-")),
+  );
   roots.push(root);
   const shelfRoot = join(root, "shelf");
   const stateRoot = join(root, "state");

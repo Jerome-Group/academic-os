@@ -239,15 +239,22 @@ cp.spawn=(binary,args,options)=>{
  const child=realSpawn(binary,args,options);
  if(args?.[2]==='00 Index.yaml'){
   const output=child.stdout?.emit.bind(child.stdout);
-  if(output)child.stdout.emit=(event,...values)=>{
-   if(event==='data'){
-    if(fault==='missing')return true;
-    if(fault==='malformed')values[0]=Buffer.from('{');
-    if(fault==='duplicate')values[0]=Buffer.concat([values[0],values[0]]);
-    if(fault==='version')values[0]=Buffer.from(JSON.stringify({...JSON.parse(String(values[0])),version:2}));
-   }
-   return output(event,...values);
-  };
+  if(output&&['missing','malformed','duplicate','version'].includes(fault)){
+   const chunks=[];
+   child.stdout.emit=(event,...values)=>{
+    if(event==='data'){
+     chunks.push(values[0]);
+     return true;
+    }
+    if(event==='end'&&chunks.length>0&&fault!=='missing'){
+     const receipt=Buffer.concat(chunks);
+     if(fault==='malformed')output('data',Buffer.from('{'));
+     if(fault==='duplicate')output('data',Buffer.concat([receipt,receipt]));
+     if(fault==='version')output('data',Buffer.from(JSON.stringify({...JSON.parse(String(receipt)),version:2})));
+    }
+    return output(event,...values);
+   };
+  }
   const emit=child.emit.bind(child);
   child.emit=(event,...values)=>{
    if(event==='close'){

@@ -12,7 +12,7 @@
     "src/mounted/read-safe-file.ts": "e9eb77478d2cbb114aedd0e5c3da5e0a69ca3cc2",
     "src/mounted/replace-mounted-file.ts": "d1a9eacbe487e4d752d0f3762c624d7029b0f802",
     "src/native-rename-source.ts": "e43aadd6fd1edccc770a346c5b5014dbdad99eb5",
-    "src/native-rename.ts": "a94d215c3727e8c6023a4546c98ebd3328c16914",
+    "src/native-rename.ts": "a57bdf884b6d9f1b6ab17f3afdbfce43acd44dd6",
     "src/pinned/backup-pinned-copy.ts": "0d1340fb6e375f343e6f27ace3a1c28ab9ad6b8e",
     "src/pinned/execute-pinned-document-refresh.ts": "f7b057139e735150d5ce080d81404c49cb0d5568",
     "src/pinned/observe-cohort-pinned-copies.ts": "af177de1f2709097eba65c5a66d634e9d33ff0a1",

@@ -3,16 +3,15 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-
+import {
+  appendShelfEntries,
+  readShelfIndexDocument,
+} from "../../src/textbooks/file-shelf-index-store.js";
 import {
   createFileShelfIndexReader,
   SHELF_INDEX_FILENAME,
   type ShelfIndexAppend,
 } from "../../src/textbooks/index.js";
-import {
-  appendShelfEntries,
-  readShelfIndexDocument,
-} from "../../src/textbooks/file-shelf-index-store.js";
 
 const roots: string[] = [];
 const ownerIndex = `# Shelf\nowner: retained\nbooks:\n  Rosen:\n    file: Discrete Mathematics 8e Rosen.pdf\n    title: Discrete Mathematics\n    authors: [Rosen]\n    division: Chapter # Owner word\n    extra: retained\n    sha256: ${"a".repeat(64)}\n`;
@@ -67,8 +66,11 @@ describe("Shelf index documents", () => {
       const shelf = await fixture(contents);
       const { document } = await readShelfIndexDocument(shelf);
       const output = appendShelfEntries(document, [axler]);
-      assert.match(output, /Axler:/u);
       if (contents.includes("#")) assert.match(output, /# Owner/u);
+      await writeFile(join(shelf, SHELF_INDEX_FILENAME), output);
+      assert.deepEqual(await createFileShelfIndexReader(shelf).read(), {
+        books: { Axler: axler.entry },
+      });
     });
   }
 
@@ -89,14 +91,30 @@ describe("Shelf index documents", () => {
     );
   });
 
-  for (const contents of [
-    "books:\n  Rosen: a book\n",
-    "books: [",
-    Buffer.from([0xff, 0xfe]),
+  const unreadableIndex = {
+    name: "OperationalError",
+    code: "operational-failure",
+    message: "The shelf's 00 Index.yaml is not a readable Shelf index.",
+  };
+  for (const { kind, contents, expected } of [
+    {
+      kind: "entry shape",
+      contents: "books:\n  Rosen: a book\n",
+      expected: unreadableIndex,
+    },
+    { kind: "YAML syntax", contents: "books: [", expected: unreadableIndex },
+    {
+      kind: "UTF-8 encoding",
+      contents: Buffer.from([0xff, 0xfe]),
+      expected: {
+        name: "TypeError",
+        code: "ERR_ENCODING_INVALID_ENCODED_DATA",
+      },
+    },
   ]) {
-    it("refuses corrupt data instead of interpreting it as absence", async () => {
+    it(`refuses corrupt ${kind} instead of interpreting it as absence`, async () => {
       const shelf = await fixture(contents);
-      await assert.rejects(createFileShelfIndexReader(shelf).read());
+      await assert.rejects(createFileShelfIndexReader(shelf).read(), expected);
     });
   }
 });

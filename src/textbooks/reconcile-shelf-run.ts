@@ -67,7 +67,10 @@ export async function observeShelfRun(
           source === null && final !== null && sameFile(final, observation);
       }
     }
-    const listing = await createFileShelfReader(run.shelfRoot).listBooks();
+    const listing = await createFileShelfReader(
+      run.shelfRoot,
+      run.listingVersion ?? 1,
+    ).listBooks();
     const finalNames = new Map(
       run.books.map(({ row }) => [row.source, row.entry.file]),
     );

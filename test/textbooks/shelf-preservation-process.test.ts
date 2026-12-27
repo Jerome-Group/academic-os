@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import {
   lstat,
+  mkdir,
   open,
-  readFile,
   readdir,
+  readFile,
   rename,
   rm,
   symlink,
+  unlink,
   writeFile,
-  mkdir,
 } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -21,11 +22,11 @@ import {
   compileShelfInterposer,
   latestShelfRun,
   releaseShelfBarrier,
+  type ShelfProcessFixture,
   shelfBook,
   shelfProcessFixture,
   startShelfProcess,
   waitShelfBarrier,
-  type ShelfProcessFixture,
 } from "../support/shelf-process-fixture.js";
 
 const fixtures: ShelfProcessFixture[] = [];
@@ -117,7 +118,10 @@ describe("real Shelf processes and native boundaries", () => {
       await readFile(join(f.shelfRoot, "00 Index.yaml"), "utf8"),
       /destroyed-by-control/u,
     );
-    await assert.rejects(readFile(report.mutation.captures[0]));
+    const run = await latestShelfRun(f);
+    const capture = join(f.shelfRoot, run.proposal);
+    assert.deepEqual(report.mutation.captures, [capture]);
+    await assert.rejects(readFile(capture), { code: "ENOENT" });
   });
 
   it("rechecks catch-up bytes after planning and withholds stale hashes", async () => {
@@ -427,6 +431,125 @@ describe("real Shelf processes and native boundaries", () => {
     );
   });
 
+  it("releases only matching native artifacts and preserves an unrelated sidecar", async () => {
+    const f = await fixture({ existingIndex: true });
+    const process = startShelfProcess(f, { phase: "started" });
+    await waitShelfBarrier(f);
+    const { runId } = await latestShelfRun(f);
+    const runtime = join(f.stateRoot, "shelf-runs", runId);
+    const sidecar = join(runtime, "owner-evidence.txt");
+    const before = await lstat(runtime, { bigint: true });
+    await writeFile(sidecar, "unrelated bytes", { flag: "wx" });
+    await releaseShelfBarrier(f);
+
+    const result = await process.finished;
+    assert.equal(result.code, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.outcome, "caught-up");
+    assert.equal(report.index, "written");
+    assert.match(
+      report.mutation.reasons.join(" "),
+      /Retained nonempty Shelf native runtime/u,
+    );
+    assert.equal((await lstat(runtime, { bigint: true })).ino, before.ino);
+    assert.deepEqual(await readdir(runtime), ["owner-evidence.txt"]);
+    assert.equal(await readFile(sidecar, "utf8"), "unrelated bytes");
+  });
+
+  it("preserves modified source and replacement executable at native cleanup", async () => {
+    const f = await fixture({ existingIndex: true });
+    const process = startShelfProcess(f, { phase: "before-terminal" });
+    await waitShelfBarrier(f);
+    const { runId } = await latestShelfRun(f);
+    const runtime = join(f.stateRoot, "shelf-runs", runId);
+    const source = join(runtime, "native-rename.c");
+    const binary = join(runtime, "native-rename");
+    const replacement = join(f.root, "owner-file");
+    await writeFile(source, "modified source");
+    await writeFile(replacement, "owner bytes");
+    await unlink(binary);
+    await symlink(replacement, binary);
+    await releaseShelfBarrier(f);
+
+    const result = await process.finished;
+    assert.equal(result.code, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.outcome, "caught-up");
+    assert.match(
+      report.mutation.reasons.join(" "),
+      /Retained changed .*native-rename\.c/u,
+    );
+    assert.match(
+      report.mutation.reasons.join(" "),
+      /Retained changed .*\/native-rename\.(?: |$)/u,
+    );
+    assert.equal(await readFile(source, "utf8"), "modified source");
+    assert.equal((await lstat(binary)).isSymbolicLink(), true);
+    assert.equal(await readFile(replacement, "utf8"), "owner bytes");
+  });
+
+  it("reconciles a pre-version Shelf journal with its original listing projection", async () => {
+    const f = await fixture({ existingIndex: true });
+    const marker = join(f.shelfRoot, "Icon\r");
+    await writeFile(marker, "ordinary nonempty file");
+    const process = startShelfProcess(f, { phase: "started" });
+    await waitShelfBarrier(f);
+    process.child.kill("SIGKILL");
+    assert.equal((await process.finished).signal, "SIGKILL");
+    const { path, runId } = await latestShelfRun(f);
+    const versioned = JSON.parse((await readFile(path, "utf8")).trim());
+    assert.equal(versioned.run.listingVersion, 2);
+    assert.deepEqual(versioned.run.listing, ["Icon\r", shelfBook]);
+    const {
+      listing,
+      listingVersion: _listingVersion,
+      ...historical
+    } = versioned.run;
+    const historicalEvent = {
+      ...versioned,
+      run: {
+        ...historical,
+        listing: listing.filter((name: string) => name !== "Icon\r"),
+      },
+    };
+    await writeFile(path, `${JSON.stringify(historicalEvent)}\n`);
+    const shelf = await openFileShelf(f);
+
+    assert.equal((await shelf.reconcile({ runId })).state, "unapplied");
+    await rename(marker, join(f.root, "owner-marker"));
+    await symlink(join(f.root, "owner-marker"), marker);
+    assert.equal((await shelf.reconcile({ runId })).state, "partial");
+    await unlink(marker);
+    await rename(join(f.root, "owner-marker"), marker);
+
+    const retry = await startShelfProcess(f).finished;
+    assert.equal(retry.code, 0, retry.stderr);
+    assert.equal(JSON.parse(retry.stdout).index, "written");
+    assert.equal(await readFile(marker, "utf8"), "ordinary nonempty file");
+  });
+
+  it("fences a new run when an empty Finder marker becomes an ordinary nonempty entry", async () => {
+    const f = await fixture({ existingIndex: true });
+    const marker = join(f.shelfRoot, "Icon\r");
+    await writeFile(marker, "");
+    const process = startShelfProcess(f, { phase: "started" });
+    await waitShelfBarrier(f);
+    process.child.kill("SIGKILL");
+    assert.equal((await process.finished).signal, "SIGKILL");
+    const { runId } = await latestShelfRun(f);
+    const shelf = await openFileShelf(f);
+    assert.equal((await shelf.reconcile({ runId })).state, "unapplied");
+
+    await writeFile(marker, "new ordinary bytes");
+    assert.equal((await shelf.reconcile({ runId })).state, "partial");
+    const retry = await startShelfProcess(f).finished;
+    assert.equal(retry.code, 0, retry.stderr);
+    const report = JSON.parse(retry.stdout);
+    assert.equal(report.outcome, "refused");
+    assert.match(report.mutation.reasons.join(" "), /unresolved Shelf run/u);
+    assert.equal(await readFile(marker, "utf8"), "new ordinary bytes");
+  });
+
   it("needs no compiler for preview/no-op, and refuses actual append before mounted effects without cc", async () => {
     const f = await fixture();
     const emptyPath = join(f.root, "empty-path");
@@ -434,6 +557,7 @@ describe("real Shelf processes and native boundaries", () => {
     const refused = await startShelfProcess(f, { path: emptyPath }).finished;
     assert.equal(JSON.parse(refused.stdout).outcome, "refused", refused.stderr);
     assert.deepEqual(await readdir(f.shelfRoot), [shelfBook]);
+    assert.deepEqual(await readdir(join(f.stateRoot, "shelf-runs")), []);
     const request = JSON.parse(await readFile(f.request, "utf8"));
     await writeFile(f.request, JSON.stringify({ ...request, mode: "preview" }));
     const preview = await startShelfProcess(f, { path: emptyPath }).finished;
@@ -454,6 +578,40 @@ describe("real Shelf processes and native boundaries", () => {
     assert.equal(JSON.parse(noop.stdout).index, "not-written");
   });
 
+  it("retains ambiguous compiler output when compilation fails after writing it", async () => {
+    const f = await fixture();
+    const compilerPath = join(f.root, "compiler-path");
+    await mkdir(compilerPath);
+    await writeFile(
+      join(compilerPath, "cc"),
+      '#!/bin/sh\nprintf "partial output" > "$8"\nexit 1\n',
+      { mode: 0o700 },
+    );
+    const result = await startShelfProcess(f, { path: compilerPath }).finished;
+    assert.equal(result.code, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.outcome, "refused");
+    assert.match(
+      report.mutation.reasons.join(" "),
+      /needs a working C compiler/u,
+    );
+    assert.match(
+      report.mutation.reasons.join(" "),
+      /Retained nonempty Shelf native runtime/u,
+    );
+    const runtimeRoot = join(f.stateRoot, "shelf-runs");
+    const [runId, ...others] = await readdir(runtimeRoot);
+    assert.ok(runId);
+    assert.deepEqual(others, []);
+    const runtime = join(runtimeRoot, runId);
+    assert.deepEqual(await readdir(runtime), ["native-rename"]);
+    assert.equal(
+      await readFile(join(runtime, "native-rename"), "utf8"),
+      "partial output",
+    );
+    assert.deepEqual(await readdir(f.shelfRoot), [shelfBook]);
+  });
+
   it("refuses unsupported native operations before index publication and retains exact probe evidence", async () => {
     const f = await fixture();
     const library = await compileShelfInterposer(f.root);
@@ -471,6 +629,7 @@ describe("real Shelf processes and native boundaries", () => {
       "approved book",
     );
     assert.equal((await readdir(f.shelfRoot)).includes("00 Index.yaml"), false);
+    assert.deepEqual(await readdir(join(f.stateRoot, "shelf-runs")), []);
     assert.match(
       JSON.stringify(report.mutation.recovery),
       /capability probe needs exact-path inspection/u,

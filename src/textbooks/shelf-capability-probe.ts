@@ -2,20 +2,19 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, rmdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
-
+import { runNativeRename } from "../native-rename.js";
 import {
   identity,
   observeShelfFile,
   requireShelfRoot,
-  sameFile,
-  type ShelfIdentity,
   type ShelfFileObservation,
+  sameFile,
+  sameIdentity,
 } from "./shelf-file-observation.js";
-import { runNativeRename } from "../native-rename.js";
 import {
   appendShelfRun,
-  syncDirectory,
   type ShelfRun,
+  syncDirectory,
 } from "./shelf-run-journal.js";
 
 export async function probeShelfCapabilities(input: {
@@ -108,7 +107,7 @@ export async function probeShelfCapabilities(input: {
     run.probeStep = "cleanup";
     await appendShelfRun(input.journal, run);
     if (
-      !identityMatches(
+      !sameIdentity(
         expected,
         identity(await lstat(directory, { bigint: true })),
       )
@@ -123,10 +122,6 @@ export async function probeShelfCapabilities(input: {
   } finally {
     await root.close();
   }
-}
-
-function identityMatches(a: ShelfIdentity, b: ShelfIdentity): boolean {
-  return a.dev === b.dev && a.ino === b.ino;
 }
 
 async function requireFile(

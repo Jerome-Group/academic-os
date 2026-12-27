@@ -35,7 +35,7 @@
     "src/mounted/read-safe-file.ts": "51f674b153f13167dc2d426b11d1ea37b6794f1e1798a50611c39e41aede4914",
     "src/mounted/seed-file.ts": "d04e28ed7fd1df4dd3a5cb86f0a3ce5b8149bbfbb73cb8bf01bd8b77d95c7339",
     "src/native-rename-source.ts": "a46911ef7484bcf3d61f6180202bd22223c519c11e9252adef2ac724341bc946",
-    "src/native-rename.ts": "404ee6396ed9245c5c76107ffe52b92495292123bdb3f9ec2493e3b3ec971901",
+    "src/native-rename.ts": "37750f328a7c6502ce06e261d4c5d0775503480004c960af651b1915beadd986",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",
     "src/routine/run-morning-routine.ts": "d122851ee50e01dad1b3852c6133706113d1ff1b5410cb4294d885074b412536",
     "test/cli/imports-file-cli.test.ts": "baa6caa277f3092e9702f4cf7f31a5581c2e897a043ddb41adbf1f082d2bd63e",

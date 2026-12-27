@@ -15,7 +15,7 @@ Build through [verify](../verify/SKILL.md). Use a supported local fixture filesy
 compiler. Run the compiled preservation fixtures with owned external temporary paths.
 
 ```sh
-node --test --test-name-pattern 'retains a late|reconciles .*failure without a second exchange|freshly reconciles SIGKILL' dist/test/textbooks/shelf-preservation-process.test.js
+node --test --test-name-pattern 'retains a late|reconciles .*failure without a second exchange|freshly reconciles SIGKILL|native cleanup|matching native artifacts|ambiguous compiler output|original listing projection|empty Finder marker' dist/test/textbooks/shelf-preservation-process.test.js
 ```
 
 Require the uncertain-receipt and process death cases to reconcile exact outcomes, to keep
@@ -35,6 +35,9 @@ move. Catch-up publishes only the index. Reconciliation still observes any sourc
 historical journals. The model covers an existing index, a proposal and one uncertain exchange,
 with book evidence abstracted as stable, moved or unavailable. The compiled fixtures also cover changed
 inodes, raw hashes, the native helper, process signals and preservation under fresh retry.
+Process controls verify that compiler cleanup preserves unexpected entries and changed artifacts.
+They replay an unversioned journal using its original inventory projection and fence versioned
+runs on inventory drift. These controls sit outside the exchange model's bounds.
 Check real provider synchronization and filesystem durability independently.
 
 Refresh [coverage.json](coverage.json), the model and chart after covered changes.

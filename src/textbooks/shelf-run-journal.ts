@@ -1,14 +1,14 @@
 import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
-
+import type { ShelfListingVersion } from "./file-shelf-reader.js";
 import {
   hasCode,
   identity,
-  sameIdentity,
-  shelfName,
   type ShelfFileObservation,
   type ShelfIdentity,
+  sameIdentity,
+  shelfName,
 } from "./shelf-file-observation.js";
 import type { ShelfIndexAppend } from "./types.js";
 
@@ -32,6 +32,7 @@ export interface ShelfRun {
   books: Array<{ row: ShelfJournalRow; observation: ShelfFileObservation }>;
   activeBook: string | null;
   listing: string[];
+  listingVersion?: ShelfListingVersion;
   initialIndex: ShelfFileObservation | null;
   probe: string;
   probeIdentity: ShelfIdentity | null;
@@ -254,6 +255,9 @@ function isRun(value: unknown): value is ShelfRun {
     (value.activeBook === null || isName(value.activeBook)) &&
     Array.isArray(value.listing) &&
     value.listing.every(isName) &&
+    (value.listingVersion === undefined ||
+      value.listingVersion === 1 ||
+      value.listingVersion === 2) &&
     (value.initialIndex === null || isObservation(value.initialIndex)) &&
     isName(value.probe) &&
     isName(value.proposal) &&

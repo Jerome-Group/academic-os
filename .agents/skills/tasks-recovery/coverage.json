@@ -24,7 +24,7 @@
     "src/tasks/google-tasks-client.ts": "95789cadecc8c0cd839ccb6a804627fdc99c13bcaff85b2033017437f4d23edc",
     "src/tasks/json-task-register-store.ts": "91af30e4e75fa9d0a44f2b1da045038d8457e0aa24227f1abbfe17339dc25b54",
     "src/tasks/module-task-register-store.ts": "ea58b819dd76cc901d00f167511570ba97a0f955795ea03aad0160844b2c1d46",
-    "src/tasks/provision-module-task-list.ts": "85e43ce1fc1c2913ad0df451459b71edde5996c6959df3607b4b1b4da8c92e20",
+    "src/tasks/provision-module-task-list.ts": "dcc90ebe011d8eb294b94717f34d372f909e49455c89fe7b0224b8a584759fc7",
     "src/tasks/read-task-register.ts": "886f9bb8151e0dbe519fbec66d372c6b719c8bd9e37274c5835d354c6c1ba9d8",
     "src/tasks/recoverable-register-file.ts": "ae6f80d6e7d3fefe159fb76340b503ccb409270f14a1117f278c708489979ef5",
     "src/tasks/refresh-task-registers.ts": "d718a42850ffe96e802136b21969a66b60e4ddab24110d236a884d52482774ca",

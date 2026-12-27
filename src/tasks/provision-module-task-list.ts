@@ -189,7 +189,6 @@ async function observeAndProvision(
   )
     await recordKnownId(intentPath, intent, knownId);
 
-  // A seeded register can exist before its Task list is bound.
   if (boundListId !== undefined) {
     if (!lists.some(({ id }) => id === boundListId)) {
       throw new OperationalError(

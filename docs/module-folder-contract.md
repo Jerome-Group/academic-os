@@ -426,6 +426,23 @@ questions path. Duplicate and conflicting entries are invalid. Final Study and F
 require this entry for single years and legacy underscore pairs. They also read legacy
 hyphenated ranges directly. Use the exact questions path when a title remains ambiguous.
 
+When correcting a past-paper path, preserve numbered record bytes. In
+`70 Learning/40 Past Papers/records/file-renames.json`, set `version` to 1 and list
+`records` with the current numbered Markdown basename in `record`, its original
+`sha256` and `moves`. Each move maps an original `target` or `sources[].file`
+string `from` to its current value `to`. Resolve once per matching record. For a
+second move update the destination directly. Check both copies of duplicates.
+Copies with the same number and bytes must agree on every move. A
+printed-year title follows the exact original questions citation when both
+identify the same paper. Keep academic years, qualifiers and owning and former
+codes bound to the same paper. Leave signed Finish records and their files in place. Use the corrected
+path for new records. Never infer an edition from an old filename alone.
+
+For an exact paper, a same-day historical evidence appendix accompanies the
+working record only for compatible work or administrative retirement. A version 1 `historical_append` carries a SHA-256 key and
+`evidence_sha256`. It cannot break a tie between two working records or
+replace a signed receipt. Study history still includes the appendix.
+
 A unit may additionally carry `teaching_weeks`, as unique positive integers, and module-relative
 path sequences named `supplementary_materials`, `past_papers`, `practice_tests`, or
 `historical_reference`. The names distinguish current teaching sources, assessment practice, and

@@ -6,7 +6,6 @@ import {
   type NumberedRecord,
   numberedRecordId,
   type PaperBinding,
-  readRecordHeader,
   recordIdentity,
   recordNumberKey,
   replacementNumbers,
@@ -14,6 +13,12 @@ import {
 } from "../contract/numbered-record.js";
 import { readSafeFile } from "../mounted/read-safe-file.js";
 import { OperationalError } from "../operational-error.js";
+import {
+  locatedRecord,
+  readRecordRenames,
+  requireRenameSources,
+  pastPaperRecords as records,
+} from "./record-renames.js";
 
 export interface FinalReviewRecord {
   path: string;
@@ -78,8 +83,6 @@ function recordEvidence(
   };
 }
 
-const records = ["70 Learning", "40 Past Papers", "records"];
-
 export async function readFinalReviewRecords(
   root: string,
   questions: string,
@@ -116,6 +119,7 @@ export async function readFinalStudyRecords(
       "invalid-target",
       "Past-paper records must be inside the Module.",
     );
+  const renames = await readRecordRenames(root, papers);
   const entries: (NumberedRecord & {
     study?: FinalStudyRecord;
     supersedes: string[] | undefined;
@@ -126,7 +130,7 @@ export async function readFinalStudyRecords(
     const components = [...records, name];
     const path = components.join("/");
     const text = await readSafeFile(root, components, "Past-paper record");
-    const fields = readRecordHeader(text)?.fields ?? {};
+    const fields = locatedRecord(path, text, renames)?.fields ?? {};
     const identity = recordIdentity(fields, true, papers);
     entries.push({
       number: recordNumberKey(prefix),
@@ -139,6 +143,7 @@ export async function readFinalStudyRecords(
       }),
     });
   }
+  requireRenameSources(renames, entries);
   const groups = groupNumberedRecords(entries);
   const recordsByIdentity = [...groups.values()].flat();
   const superseded = new Set<string>();

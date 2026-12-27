@@ -1,6 +1,13 @@
+import {
+  locatedRecord,
+  readRecordRenames,
+  requireRenameSources,
+  type RecordRenames,
+} from "../learning-materials/record-renames.js";
 import { opendir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { sha256 } from "../checksum.js";
+import { isRecord } from "../conformance/value-shape.js";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import {
   type AcademicConfig,
@@ -22,7 +29,6 @@ import {
   numberedRecordId,
   type PaperBinding,
   type RecordIdentity,
-  readRecordHeader,
   recordIdentity,
   recordNumberKey,
   replacementNumbers,
@@ -143,9 +149,18 @@ export type PriorRecord = {
   sha256: string;
   date?: string;
   next?: string;
+  fileMoves?: { from: string; to: string }[];
 };
 
-type DatedRecord = PriorRecord & { date: string };
+type DatedRecord = PriorRecord & {
+  date: string;
+  historicalAppend?: boolean;
+  mode?: string | undefined;
+  script?: string | undefined;
+  administrative?: boolean;
+  taskId?: string | undefined;
+  listId?: string | undefined;
+};
 type RecordClaim = DatedRecord & {
   predecessor?: { path: string; sha256: string };
   digest: string;
@@ -174,8 +189,10 @@ function legacyRecord(
   body: string,
   area: string,
   papers?: readonly PaperBinding[],
+  renames?: RecordRenames,
 ) {
-  const header = readRecordHeader(body);
+  const header = locatedRecord(path, body, renames);
+  const fileMoves = renames?.records.get(basename(path))?.moves;
   if (!header || /<!-- academic-finish:/u.test(body)) throw unavailable();
   const { fields, content } = header;
   const date = fields.date;
@@ -186,10 +203,48 @@ function legacyRecord(
     .exec(content)?.[1]
     ?.trim()
     .slice(0, 512);
+  const append = fields.historical_append;
+  const hash = (value: unknown) =>
+    typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
+  const historicalAppend =
+    isRecord(append) &&
+    append.schema === 1 &&
+    hash(append.key) &&
+    hash(append.evidence_sha256) &&
+    !supersedes.length;
+  const scripts = Array.isArray(fields.sources)
+    ? fields.sources.flatMap((source) =>
+        isRecord(source) &&
+        typeof source.file === "string" &&
+        source.file.endsWith("_Attempt.pdf")
+          ? [source.file]
+          : [],
+      )
+    : [];
   const sha = sha256(body);
   return {
     sha256: sha,
-    legacy: { path, sha256: sha, date, ...(next && { next }) },
+    legacy: {
+      path,
+      sha256: sha,
+      date,
+      ...(next && { next }),
+      ...(fileMoves && { fileMoves }),
+      historicalAppend,
+      listId:
+        typeof fields.task_list_id === "string"
+          ? fields.task_list_id
+          : undefined,
+      mode: typeof fields.mode === "string" ? fields.mode : undefined,
+      taskId: typeof fields.task_id === "string" ? fields.task_id : undefined,
+      script: scripts.length
+        ? JSON.stringify([...new Set(scripts)].sort())
+        : undefined,
+      administrative:
+        fields.task_disposition === "administrative-retirement" &&
+        fields.study_evidence === "unknown" &&
+        fields.status === "parked",
+    },
     supersedes,
     identity: recordIdentity(fields, area.endsWith("/40 Past Papers"), papers),
   };
@@ -283,6 +338,10 @@ export async function latestPriorRecord(
         );
       selectedQuestions ??= named[0]?.questions;
     }
+    const renames =
+      area === "70 Learning/40 Past Papers" && "module" in target
+        ? await readRecordRenames(root, catalog)
+        : undefined;
     const entries: IndexedRecord[] = [];
     for await (const entry of await opendir(directory)) {
       const prefix = numberedRecordId(entry.name);
@@ -307,10 +366,20 @@ export async function latestPriorRecord(
         entries.push({
           path,
           number,
-          ...legacyRecord(path, await recordText(root, path), area, catalog),
+          ...legacyRecord(
+            path,
+            await recordText(root, path),
+            area,
+            catalog,
+            renames,
+          ),
         });
       }
     }
+    requireRenameSources(
+      renames,
+      entries.filter((entry) => entry.legacy),
+    );
     const groups = groupNumberedRecords(entries);
     const belongsToSession = new Set<string>();
     const ordered = [...groups.entries()]
@@ -383,6 +452,31 @@ export async function latestPriorRecord(
   }
   if (latest.some(({ path }) => claims.has(path) && !foundClaims.has(path)))
     throw unavailable();
+  if (
+    selectedQuestions &&
+    latest.length > 1 &&
+    latest.every(({ path }) => !claims.has(path))
+  ) {
+    const work = latest.filter(({ historicalAppend }) => !historicalAppend);
+    const [original] = work;
+    if (
+      original &&
+      work.length === 1 &&
+      latest.every((item) => {
+        if (item === original) return true;
+        if (item.administrative && !item.script) return true;
+        for (const field of ["mode", "taskId", "listId", "script"] as const) {
+          if (item[field] && original[field] && item[field] !== original[field])
+            return false;
+        }
+        return (
+          (item.script && item.script === original.script) ||
+          (item.taskId && item.taskId === original.taskId)
+        );
+      })
+    )
+      latest = work;
+  }
   let winner = latest[0];
   if (latest.length > 1) {
     const ranked = latest.map((record) => ({
@@ -409,8 +503,14 @@ export async function latestPriorRecord(
   }
   if (!winner) return undefined;
   await requirePriorBytes(root, winner, claims.get(winner.path));
-  const { path, sha256: hash, date, next } = winner;
-  return { path, sha256: hash, date, ...(next && { next }) };
+  const { path, sha256: hash, date, next, fileMoves } = winner;
+  return {
+    path,
+    sha256: hash,
+    date,
+    ...(next && { next }),
+    ...(fileMoves && { fileMoves }),
+  };
 }
 
 async function requirePriorBytes(

@@ -96,6 +96,8 @@ Compare the scoped schema with the CLI. Require the compact full schema to
 compile with strict draft-7 validation and expand to the `--schema --inline`
 document. Check malformed requests report only known field paths, without input
 values or private keys.
+For a reused questions name, require separate Task histories for the two editions,
+unchanged record bytes, the exact move on inspection and refusal on a stale digest.
 The startup case drives the same scoped inspect through the CLI with `--start`
 and Operations with `workspace_context: "start"`. Require the same exact Task and
 receipts, stock excerpts from exact templates, and the original mounted record.

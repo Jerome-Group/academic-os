@@ -30,6 +30,11 @@ import {
   acceptsFinalReviewTask,
   classifyFinalTask,
 } from "../learning-materials/final-papers.js";
+import {
+  locatedRecord,
+  readRecordRenames,
+  type RecordRenames,
+} from "../learning-materials/record-renames.js";
 import { optionalLstat } from "../mounted/seed-file.js";
 import { createJsonTaskRegisterStore } from "../tasks/json-task-register-store.js";
 import { createModuleTaskRegisterStore } from "../tasks/module-task-register-store.js";
@@ -240,8 +245,16 @@ export async function publishRecord(input: {
       );
     const verifyPredecessor = async () => {
       if (!previous || !priorNumber) return;
+      const renames =
+        area === "70 Learning/40 Past Papers"
+          ? await readRecordRenames(root, moduleScope?.finals)
+          : undefined;
       if (legacy) {
-        const prior = readRecordHeader(await recordText(root, legacy.path));
+        const prior = locatedRecord(
+          legacy.path,
+          await recordText(root, legacy.path),
+          renames,
+        );
         const earlier = recordIdentity(
           prior?.fields ?? {},
           true,
@@ -280,6 +293,7 @@ export async function publishRecord(input: {
         body,
         area === "70 Learning/40 Past Papers",
         moduleScope?.finals ?? [],
+        renames,
       );
     };
     await verifyPredecessor();
@@ -479,6 +493,7 @@ async function verifySupersededRecord(
   replacement: string,
   pastPapers: boolean,
   papers: readonly PaperBinding[],
+  renames?: RecordRenames,
 ) {
   const source = await recordText(root, previous.path);
   if (
@@ -501,7 +516,7 @@ async function verifySupersededRecord(
       continue;
     const path = `${posix.dirname(previous.path)}/${entry.name}`;
     const body = await recordText(root, path);
-    const fields = readRecordHeader(body)?.fields;
+    const fields = locatedRecord(path, body, renames)?.fields;
     const trustedLegacy = fields && !body.includes("<!-- academic-finish:");
     peers.push({
       path,
@@ -515,7 +530,7 @@ async function verifySupersededRecord(
     path: previous.path,
     number,
     identity: recordIdentity(
-      readRecordHeader(source)?.fields ?? {},
+      locatedRecord(previous.path, source, renames)?.fields ?? {},
       pastPapers,
       papers,
     ),

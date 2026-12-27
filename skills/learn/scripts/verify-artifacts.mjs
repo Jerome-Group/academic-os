@@ -12,7 +12,7 @@ import {
   realpath,
   writeFile,
 } from "node:fs/promises";
-import { availableParallelism } from "node:os";
+import { availableParallelism, homedir } from "node:os";
 import {
   basename,
   delimiter,
@@ -23,21 +23,26 @@ import {
   resolve,
   sep,
 } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const usage = [
   "verify-artifacts.mjs check <absolute workspace> <absolute scratch> <absolute file.tex> [...]",
-  "verify-artifacts.mjs publish --reviewed <absolute inspection.json>",
+  "verify-artifacts.mjs publish --reviewed <absolute inspection.json> [<absolute file.tex> ...]",
   "verify-artifacts.mjs readback --reviewed <absolute inspection.json> [<absolute file.tex> ...]",
 ].join("\n");
 const execute = promisify(execFile);
 const publisher = fileURLToPath(
   new URL("./publish-artifact.py", import.meta.url),
 );
-const receiptVersion = 2;
+const receiptVersion = 3;
 const workers = Math.min(3, availableParallelism());
 const toolTimeoutMs = 40_000;
+const dependencies = join(
+  homedir(),
+  ".cache/codex-runtimes/codex-primary-runtime/dependencies",
+);
 const toolPath =
   process.env.ACADEMIC_OS_TOOL_PATH ??
   [
@@ -45,6 +50,11 @@ const toolPath =
     ...(process.platform === "darwin"
       ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"]
       : []),
+    join(dependencies, "bin/override"),
+    join(dependencies, "bin/fallback"),
+    join(dependencies, "native/poppler/poppler/bin"),
+    join(homedir(), "Library/TinyTeX/bin/universal-darwin"),
+    join(homedir(), ".TinyTeX/bin/universal-darwin"),
   ]
     .filter(Boolean)
     .join(delimiter);
@@ -195,6 +205,40 @@ async function inspectDependencies(root, job, build, stem, loadStock, started) {
       `Untracked external TeX input: ${unsupported[0].unsupported}`,
     );
   return { inputs: entries.filter((entry) => !entry.unsupported), problems };
+}
+
+// The recorder lists successful opens. A local class or an optional preamble
+// can become selectable even while all those files still match.
+async function lookupState(root, source, inputs) {
+  const directory = dirname(source);
+  const local = new Set([source]);
+  const installed = new Set();
+  for (const { path } of inputs) {
+    if (!inside(root, path)) installed.add(basename(path).toLowerCase());
+    else if (/\.(?:tex|sty|cls)$/iu.test(path)) local.add(path);
+  }
+  const present = (await readdir(directory)).filter((name) =>
+    installed.has(name.toLowerCase()),
+  );
+  for (const file of local) {
+    const body = (await readOrdinary(file, (handle) => handle.readFile("utf8")))
+      .value;
+    for (const match of body.matchAll(
+      /\\(?:Input)?IfFileExists\s*\{([^{}\\%#\r\n]+)\}/gu,
+    )) {
+      const path = resolve(directory, match[1]);
+      if (!inside(root, path)) continue;
+      if (await ordinary(path, "file", true)) present.push(path);
+      else if (
+        !basename(path).includes(".") &&
+        (await ordinary(`${path}.tex`, "file", true))
+      )
+        present.push(`${path}.tex`);
+    }
+  }
+  return createHash("sha256")
+    .update(JSON.stringify(present.sort()))
+    .digest("hex");
 }
 
 function destination(root, source) {
@@ -356,6 +400,7 @@ async function inspectArtifact(root, runDirectory, source, index, loadStock) {
       sourceSha256,
       pdfSha256,
       inputs,
+      lookupSha256: await lookupState(root, source, inputs),
       derivatives,
       problems,
       pages,
@@ -455,6 +500,12 @@ async function verifyReview(root, runDirectory, artifact, index) {
   }
   await Promise.all([
     (async () => {
+      if ((await lookupState(root, source, inputs)) !== artifact.lookupSha256)
+        throw new Error(
+          `TeX lookup changed. Prepare a fresh inspection for ${source}`,
+        );
+    })(),
+    (async () => {
       if ((await sha256(source)) !== sourceSha256)
         throw new Error(`TeX source changed: ${source}`);
       await Promise.all(
@@ -518,33 +569,43 @@ async function finalize(receipt, readback, sources) {
     );
   if (sources.length !== 0 && selected.length !== sources.length)
     throw new Error("Select distinct sources covered by the review receipt.");
+  const pending = [];
   for (const { artifact, index } of selected) {
     await verifyReview(root, runDirectory, artifact, index);
     const actual = await sha256(artifact.pdf, true);
-    if (actual !== artifact.pdfSha256 && (actual !== null || readback))
+    if (actual === artifact.pdfSha256) continue;
+    if (actual !== null || readback)
       throw new Error(`Destination PDF differs or is missing: ${artifact.pdf}`);
+    const parent = await ordinary(dirname(artifact.pdf), "directory");
+    pending.push({ artifact, parent: identity(parent) });
   }
-  for (const { artifact } of selected) {
-    const { pdf, pdfSha256, candidate } = artifact;
-    if (!readback && (await sha256(pdf, true)) === null) {
-      const parent = await ordinary(dirname(pdf), "directory");
-      try {
-        await execute(
-          "python3",
-          ["-B", publisher, candidate, pdf, pdfSha256, identity(parent)],
-          {
-            env: { ...process.env, PATH: toolPath },
-            timeout: 20_000,
-          },
-        );
-      } catch (error) {
-        throw new Error(
-          `PDF creation could not be confirmed. Preserve the candidate and read back the destination: ${error.stderr?.trim() || error.message}`,
-        );
-      }
+
+  if (pending.length) {
+    try {
+      const processResult = execute("python3", ["-B", publisher], {
+        env: { ...process.env, PATH: toolPath },
+        timeout: 20_000,
+      });
+      await Promise.all([
+        processResult,
+        pipeline([JSON.stringify(pending)], processResult.child.stdin),
+      ]);
+    } catch (error) {
+      throw new Error(
+        `PDF creation could not be confirmed. Preserve the candidates and read back the destinations: ${error.stderr?.trim() || error.message}`,
+      );
     }
-    if ((await sha256(pdf, true)) !== pdfSha256)
-      throw new Error(`Published PDF readback differs: ${pdf}`);
+
+    for (const { artifact, index } of selected) {
+      await verifyReview(root, runDirectory, artifact, index);
+      if ((await sha256(artifact.pdf, true)) !== artifact.pdfSha256)
+        throw new Error(`Published PDF readback differs: ${artifact.pdf}`);
+    }
+  }
+
+  for (const {
+    artifact: { pdf, pdfSha256 },
+  } of selected) {
     console.log(
       JSON.stringify({
         pdf,
@@ -562,7 +623,7 @@ try {
   else if (action === "check") await check(first, second, sources);
   else if (
     first === "--reviewed" &&
-    (action === "readback" || (action === "publish" && sources.length === 0))
+    (action === "readback" || action === "publish")
   )
     await finalize(second, action === "readback", sources);
   else throw new Error(usage);

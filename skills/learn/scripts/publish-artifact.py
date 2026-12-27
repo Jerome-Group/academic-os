@@ -1,6 +1,7 @@
 """Create a reviewed PDF under a bound directory without replacing a name."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import stat
@@ -27,7 +28,23 @@ def directory_at(path):
         raise
 
 
-def create_pdf(candidate, destination, digest, expected_parent):
+def verify_input(path, digest, *, parent=None, copy=None):
+    with os.fdopen(os.open(path, READ_FILE, dir_fd=parent), "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("Expected an ordinary input")
+        check = hashlib.sha256()
+        while chunk := source.read(1 << 20):
+            check.update(chunk)
+            if copy is not None:
+                copy.write(chunk)
+        if check.hexdigest() != digest:
+            raise ValueError(f"Input changed before publication: {path}")
+
+
+def create_pdf(artifact, expected_parent):
+    candidate, destination = Path(artifact["candidate"]), Path(artifact["pdf"])
+    digest = artifact["pdfSha256"]
     parent = directory_at(destination.parent)
     try:
         observed = os.fstat(parent)
@@ -41,7 +58,16 @@ def create_pdf(candidate, destination, digest, expected_parent):
             os.mkdir(stage_name, 0o700, dir_fd=parent)
             stage = os.open(stage_name, DIRECTORY, dir_fd=parent)
             try:
-                write_reviewed_copy(source, candidate.name, stage, digest)
+                out = os.open(
+                    "reviewed.pdf", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=stage
+                )
+                with os.fdopen(out, "wb") as staged:
+                    verify_input(candidate.name, digest, parent=source, copy=staged)
+                    staged.flush()
+                    os.fsync(staged.fileno())
+                for item in artifact["inputs"] + artifact["derivatives"]:
+                    verify_input(item["path"], item["sha256"])
+                verify_input(artifact["source"], artifact["sourceSha256"])
                 os.link(
                     "reviewed.pdf",
                     destination.name,
@@ -63,30 +89,10 @@ def create_pdf(candidate, destination, digest, expected_parent):
         os.close(parent)
 
 
-def write_reviewed_copy(source, name, stage, expected_digest):
-    with os.fdopen(os.open(name, READ_FILE, dir_fd=source), "rb") as inspected:
-        info = os.fstat(inspected.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-            raise ValueError("Reviewed candidate must be an ordinary unlinked file")
-        digest = hashlib.sha256()
-        out = os.open(
-            "reviewed.pdf", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=stage
-        )
-        with os.fdopen(out, "wb") as staged:
-            while chunk := inspected.read(1 << 20):
-                digest.update(chunk)
-                staged.write(chunk)
-            if digest.hexdigest() != expected_digest:
-                raise ValueError("Reviewed candidate bytes changed")
-            staged.flush()
-            os.fsync(staged.fileno())
-
-
 if __name__ == "__main__":
     try:
-        if len(sys.argv) != 5:
-            raise ValueError("Expected a candidate, destination, digest and parent identity")
-        create_pdf(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4])
+        for item in json.load(sys.stdin.buffer):
+            create_pdf(item["artifact"], item["parent"])
     except FileExistsError:
         sys.exit("Destination PDF appeared during publication; its bytes were preserved.")
     except (OSError, ValueError) as error:

@@ -66,6 +66,7 @@ test("copied teaching verifier publishes only reviewed bytes at an unused name",
   const two = join(activity, "verify.tex");
   const issuedMath = String.raw`\documentclass{article}
 \input{../support.tex}
+\IfFileExists{answers.tex}{\input{answers.tex}}{}
 \begin{document}
 Practice \answer
 \end{document}
@@ -81,10 +82,7 @@ Practice \answer
   );
   const run = (args: string[], env = process.env) =>
     spawnSync(process.execPath, [installed, ...args], {
-      env: {
-        ...env,
-        ACADEMIC_OS_TOOL_PATH: env.ACADEMIC_OS_TOOL_PATH ?? effectivePath,
-      },
+      env,
       encoding: "utf8",
       timeout: 20_000,
     });
@@ -131,6 +129,13 @@ Practice \answer
   await assert.rejects(lstat(artifacts[0].pdf), { code: "ENOENT" });
   await writeFile(support, String.raw`\newcommand{\answer}{$2+3=5$}`);
 
+  const optional = join(activity, "answers.tex");
+  await writeFile(optional, String.raw`\renewcommand{\answer}{$2+3=6$}`);
+  const added = publish(receipt);
+  assert.equal(added.status, 1);
+  assert.match(added.stderr, /TeX lookup changed/u);
+  await assert.rejects(lstat(artifacts[0].pdf), { code: "ENOENT" });
+  await rm(optional);
   const candidateBytes = await readFile(artifacts[0].candidate);
   await writeFile(artifacts[0].candidate, "Changed after review");
   const changedCandidate = publish(receipt);
@@ -160,6 +165,10 @@ Practice \answer
     pdfSha256: artifacts[0].pdfSha256,
     outcome: "confirmed",
   });
+  const shadow = join(activity, "article.cls");
+  await writeFile(shadow, "Local class");
+  assert.match(readback(receipt, one).stderr, /TeX lookup changed/u);
+  await rm(shadow);
   await writeFile(support, String.raw`\newcommand{\answer}{$2+3=7$}`);
   assert.match(readback(receipt).stderr, /TeX input changed/u);
   await writeFile(support, String.raw`\newcommand{\answer}{$2+3=5$}`);
@@ -182,6 +191,10 @@ Practice \answer
   );
   assert.equal(failed.artifacts[1].outcome, "prepared");
   assert.equal(publish(failed.receipt).status, 1);
+  await rm(artifacts[1].pdf);
+  assert.equal(run(["publish", "--reviewed", failed.receipt, two]).status, 0);
+  assert.equal(await digest(artifacts[1].pdf), failed.artifacts[1].pdfSha256);
+  assert.equal(run(["publish", "--reviewed", failed.receipt, one]).status, 1);
   assert.equal(await digest(artifacts[0].pdf), artifacts[0].pdfSha256);
 
   const alias = join(activity, "Alias.tex");
@@ -213,17 +226,13 @@ Practice \answer
   const revisedPdf = recovered.artifacts[0].pdf;
   const raceTools = join(fixture, "race-tools");
   await mkdir(raceTools);
-  await writeFile(
-    join(raceTools, "python3"),
-    [
-      "#!/bin/sh",
-      "set -eu",
-      'printf "%s" "Concurrent manual edit" > "$4"',
-      'exec "$ARTIFACT_TEST_PYTHON" "$@"',
-      "",
-    ].join("\n"),
-    { mode: 0o700 },
-  );
+  const intercept = (...commands: string[]) =>
+    writeFile(
+      join(raceTools, "python3"),
+      ["#!/bin/sh", "set -eu", ...commands, ""].join("\n"),
+      { mode: 0o700 },
+    );
+  const runPublisher = '"$ARTIFACT_TEST_PYTHON" "$@"';
   const raceEnv = {
     ...process.env,
     ACADEMIC_OS_TOOL_PATH: [raceTools, effectivePath].join(delimiter),
@@ -231,25 +240,45 @@ Practice \answer
       env: toolEnv,
       encoding: "utf8",
     }).stdout.trim(),
+    ARTIFACT_TEST_DEST: revisedPdf,
+    ARTIFACT_TEST_SOURCE: revised,
   };
-  const race = run(["publish", "--reviewed", recovered.receipt], raceEnv);
+  const submit = () =>
+    run(["publish", "--reviewed", recovered.receipt], raceEnv);
+  await intercept(
+    'printf "%s" "Concurrent manual edit" > "$ARTIFACT_TEST_DEST"',
+    runPublisher,
+  );
+  const race = submit();
   assert.equal(race.status, 1);
   assert.match(race.stderr, /Destination PDF appeared/u);
   assert.equal(await readFile(revisedPdf, "utf8"), "Concurrent manual edit");
   await rm(revisedPdf);
+
+  const save = 'printf " " >> "$ARTIFACT_TEST_SOURCE"';
+  await intercept(save, runPublisher);
+  const beforeLink = submit();
+  assert.equal(beforeLink.status, 1, beforeLink.stdout);
+  assert.match(beforeLink.stderr, /changed before publication/u);
+  await assert.rejects(lstat(revisedPdf), { code: "ENOENT" });
+  await copyFile(one, revised);
+
+  await intercept(runPublisher, save);
+  const afterLink = submit();
+  assert.equal(afterLink.status, 1);
+  assert.equal(afterLink.stdout, "");
+  assert.match(afterLink.stderr, /TeX source changed/u);
+  assert.equal(await digest(revisedPdf), recovered.artifacts[0].pdfSha256);
+  await rm(revisedPdf);
+  await copyFile(one, revised);
+
   const moved = join(workspace, "Moved practice");
   const redirected = join(fixture, "Redirected practice");
   await mkdir(redirected);
-  await writeFile(
-    join(raceTools, "python3"),
-    [
-      "#!/bin/sh",
-      "set -eu",
-      'mv "$ARTIFACT_TEST_ACTIVITY" "$ARTIFACT_TEST_MOVED"',
-      'ln -s "$ARTIFACT_TEST_REDIRECT" "$ARTIFACT_TEST_ACTIVITY"',
-      'exec "$ARTIFACT_TEST_PYTHON" "$@"',
-      "",
-    ].join("\n"),
+  await intercept(
+    'mv "$ARTIFACT_TEST_ACTIVITY" "$ARTIFACT_TEST_MOVED"',
+    'ln -s "$ARTIFACT_TEST_REDIRECT" "$ARTIFACT_TEST_ACTIVITY"',
+    runPublisher,
   );
   const parentRace = run(["publish", "--reviewed", recovered.receipt], {
     ...raceEnv,

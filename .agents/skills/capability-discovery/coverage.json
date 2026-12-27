@@ -12,7 +12,7 @@
     "src/commands/usage.ts": "28d98b37efa6ce57bdb8e69cc727237ba325ec4d49f3dd953c8be5fe2513ae3c",
     "test/capabilities/build-provenance.test.ts": "034bb0a893205eadc107a0342664a3f19754a992039d2876e4dbb5a593293e1a",
     "test/capabilities/capabilities.test.ts": "c61489effcd37d469fa016de2d4f9eded9853b9683cc4171d5109dc0fa51572e",
-    "test/capabilities/workflow-checks.test.ts": "1b2edfa70f5a3c62881ff7d2f2144852c1105351f1461d9d9ca7ae7a5839f6ca",
+    "test/capabilities/workflow-checks.test.ts": "738c8ea3a8928b114381d73ee99f08e7c03b5fb3722f3db1e8e8a357b4228cae",
     "test/cli/module-inspect-cli.test.ts": "5bc4a1418ebd604b7342dd73dc17cc9020e58f40fe363648fc54328b606221ae"
   }
 }

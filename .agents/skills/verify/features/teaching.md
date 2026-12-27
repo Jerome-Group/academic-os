@@ -52,7 +52,9 @@ artifact verifier must return candidate text, previews, diagnostic logs and PDF
 digests in one batch, then publish the exact reviewed bytes at unused names and read them back without
 rebuilding. Require the stale PDF, changed input, altered preview, existing and
 concurrent destination edits, and linked source controls to refuse publication.
-Verify recovery from missing output and a new revision with its own TeX name.
+Exercise a save before and after creation, a newly selectable optional input
+and a locally shadowed class. Verify selected recovery beside a failed sibling,
+recovery from missing output and a revision with its own TeX name.
 Preserve the external-input and BibTeX candidates privately as review-only. This
 synthetic journey leaves mathematical and rendered-page review to the reviewer.
 

@@ -30,7 +30,9 @@ node "$verifier" publish --reviewed "$receipt"
 node "$verifier" readback --reviewed "$receipt" "$source1"
 ```
 
-Publish an inspection receipt after reviewing every candidate in the batch. Publication
+After reviewing all candidates, publish the batch. For partial recovery, append
+only the absolute TeX paths of prepared candidates you have reviewed. A failed
+sibling stays pending and keeps its own diagnostic log. Publication
 checks the exact sources, recorded inputs, PDF, extracted text and previews. It
 creates each PDF at an unused name or confirms identical bytes already there.
 Keep any different PDF and use an unused revision name for new work. After a
@@ -38,10 +40,14 @@ partial publication or an accidentally missing output, the same receipt can
 create or confirm the exact reviewed bytes if its evidence still matches.
 
 For unchanged work, use `readback` with the retained receipt for the whole batch
-or the named TeX paths. It confirms the exact existing PDF, source, recorded
-inputs and reviewed evidence without rerunning TeX. Run `check` for changed
-inputs or a fresh compilation. To bring an earlier-version receipt into this
-workflow, prepare the next revision at an unused name.
+or the named TeX paths. It verifies the exact existing PDF, source, recorded
+inputs and review evidence. It also checks literal local `\IfFileExists`
+and `\InputIfFileExists` lookups and local names that can shadow recorded
+packages. TeX can build paths dynamically. Run a fresh `check` when files
+were added, removed or renamed, the search path or toolchain changed, or the
+input set is uncertain. For an earlier receipt version, prepare a fresh review.
+If a save overlaps publication, preserve any created file and compare its
+bytes before retrying. Use a new revision name for changed work.
 
 Keep the receipt, candidate PDF, extracted text and previews privately for
 readback. Clear disposable build output when the retained evidence is verified.

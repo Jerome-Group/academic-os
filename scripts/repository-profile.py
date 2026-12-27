@@ -3,6 +3,8 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import errno
 import hashlib
 import json
 import os
@@ -549,6 +551,25 @@ def verified_runtime(ledger, coordinates, expected):
                 raise ValueError(f"{name} runtime log digest differs")
 
 
+@contextmanager
+def build_workspace(output):
+    workspace = Path(tempfile.mkdtemp(dir=output, prefix=".build-"))
+    identity = workspace.lstat()
+    try:
+        yield workspace
+    finally:
+        for attempt in range(3):
+            if not os.path.samestat(identity, workspace.lstat()):
+                raise ValueError(f"Verification scratch was replaced: {workspace}")
+            try:
+                shutil.rmtree(workspace)
+                break
+            except OSError as error:
+                # Finder can create .DS_Store after rmtree enumerates the directory.
+                if error.errno != errno.ENOTEMPTY or attempt == 2:
+                    raise
+
+
 def verify(output, base, host_runtime=False, template_tree=None):
     policy = profile()
     require_template_baseline(policy, template_tree)
@@ -573,8 +594,7 @@ def verify(output, base, host_runtime=False, template_tree=None):
               "host_runtime_required": host_plan, "template_tree": template_tree,
               "passed": False, "checks": []}
     try:
-        with tempfile.TemporaryDirectory(dir=output, prefix=".build-") as temporary:
-            workspace = Path(temporary)
+        with build_workspace(output) as workspace:
             checkout = workspace / "checkout"
             scratch = workspace / "tmp"
             scratch.mkdir(mode=0o700)

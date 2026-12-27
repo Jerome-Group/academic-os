@@ -17,10 +17,10 @@
     "repo-schema.json": "b7d3ccb8853f3487341eeb48f7ac1a6d6e0c651484a158c890770526a3d8ad06",
     "scripts/check-formal-bindings.mjs": "e9be5e5289c64dba07b33f2b17a7d9a59050ce00be3aaf789846942255cbd59e",
     "scripts/check-repository-models.mjs": "f75c54c4b2f1a48a1ecbaf43c1f234a108300aaadbe760ba55aa167af3060328",
-    "scripts/repository-profile.py": "2d79865e16eb4e287799adb3ec19d35ec0b54b0ab4693f2b1cc849fc26afdde2",
+    "scripts/repository-profile.py": "98d9c7ae190ea23ba90a16a8f637c81b25c18cc2ab21857ede4dd7ec0918ad0b",
     "scripts/repository-runtime-controls.test.mjs": "964ee78c83963a10aa903c9102ffde8f0e4e18bb9925f7de34238025e5fdec72",
     "scripts/scan-commits.sh": "1e39a10a822603d163a385a33d615be094f16eb86f5dff4c7eb24650e8c69bd6",
-    "scripts/test_repository_profile.py": "e39e7973099690b21b156937cc8e5eddcd1f60a3948c0b7f915d8814efb0c042",
+    "scripts/test_repository_profile.py": "92a4b8a107a07c97dd2759322e5a52c8d10f1c183a27e8a4d0084f14415417ca",
     "scripts/verification_storage.py": "311640a608fbb03a298d942055616ae954a1c81a4a77a4c84219ab861b0f210d"
   }
 }

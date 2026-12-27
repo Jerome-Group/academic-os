@@ -48,11 +48,6 @@ interface RequestOptions {
   params?: unknown;
 }
 
-const statePath = process.env.ACADEMIC_OS_FAKE_TASKS_STATE;
-if (statePath === undefined) {
-  throw new Error("ACADEMIC_OS_FAKE_TASKS_STATE is required.");
-}
-
 const listsUrl = "https://tasks.googleapis.com/tasks/v1/users/@me/lists";
 
 const prototype = GoogleUserRequester.prototype as unknown as {
@@ -63,6 +58,10 @@ const prototype = GoogleUserRequester.prototype as unknown as {
 };
 
 prototype.request = async function (options) {
+  const statePath = process.env.ACADEMIC_OS_FAKE_TASKS_STATE;
+  if (statePath === undefined) {
+    throw new Error("ACADEMIC_OS_FAKE_TASKS_STATE is required.");
+  }
   const owner = { stateRoot: dirname(statePath), journalPath: statePath };
   for (let attempt = 0; attempt < 100; attempt++) {
     const result = await withJournalMutationOwner(owner, () =>

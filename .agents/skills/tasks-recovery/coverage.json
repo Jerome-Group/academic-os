@@ -52,7 +52,7 @@
     "test/cli/tasks-refresh-cli.test.ts": "965ad3b41e8a2d848f4f9bafa092ebe37a517b24a4dc07f1425088f62c8d9f38",
     "test/operations/configured-direct-task-recovery.test.ts": "834105eddb54ddf58515ebf5d9ec9b55b6db6049f2dced95499b25e9bb5bcb97",
     "test/operations/final-study-tool.test.ts": "22ab7138534b8c1eb2688595d88551a6bfa47e6d4d794d7a615e6160dceb6a08",
-    "test/support/fake-tasks-preload.ts": "07fc9f6a2183bd35b6e90b4b78e8c9573b2ce8914ea7c850724e3327fd192313",
+    "test/support/fake-tasks-preload.ts": "6fe62e558dfe9309a64f36cd933267adafc3d15fc36adef856fbf45807de8d44",
     "test/support/provision-cleanup-preload.ts": "38edd3c5110fec7f6ef80d26c0ad285236172d0bd9d0ae9256a96b0b03abed98",
     "test/tasks/file-task-recovery-store.test.ts": "508fd2131ddf15366987fcb19eac5a2936fd2e044a10a3b5698c6fc526fda7f8",
     "test/tasks/google-tasks-client.test.ts": "f86c73735e5e4d5966be40eef9265c1088cc0f96ce91579cb3c668b62f480b2b",

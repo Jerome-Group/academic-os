@@ -58,6 +58,25 @@ export function seedStage(journal: SeedJournal): SeedStage {
   return { root, generation, claim, cleaned, removing, entries };
 }
 
+type DirectoryRole = "mounted" | "state" | "stage";
+
+function stageRole(journal: SeedJournal): DirectoryRole {
+  return journal.started.ownership.stageParent === undefined
+    ? "mounted"
+    : "stage";
+}
+
+export async function inspectSeedStateRoot(
+  root: string,
+): Promise<string | undefined> {
+  try {
+    await readDirectoryIdentity(root, "state");
+    return undefined;
+  } catch (error) {
+    return message(error);
+  }
+}
+
 export async function captureSeedOwnership(
   parent: string,
   stageParent: string,
@@ -80,7 +99,7 @@ export async function captureSeedOwnership(
   }
   return {
     parent: await directoryIdentity(parent, "entry"),
-    stageParent: await directoryIdentity(stageParent, "entry"),
+    stageParent: await directoryIdentity(stageParent, "entry", "state"),
     publicationDirectories,
   };
 }
@@ -126,7 +145,7 @@ export async function claimSeedStage(journal: SeedJournal): Promise<void> {
   await verifyStage(journal);
   if (stage.claim !== undefined) return;
   await mkdir(stage.root, { mode: 0o700 });
-  const identity = await directoryIdentity(stage.root);
+  const identity = await directoryIdentity(stage.root, "tree", "stage");
   await appendSeedJournalEvent(journal, {
     type: "stage-claimed",
     generation: stage.generation,
@@ -161,7 +180,11 @@ export async function proveSeedOperation(
     if (claim?.identity === undefined)
       throw new Error(`Unclaimed ${phase} ancestor ${path || root}.`);
     const ancestor = path === "" ? root : ownedPath(root, path);
-    await proveDirectoryIdentity(ancestor, claim.identity);
+    await proveDirectoryIdentity(
+      ancestor,
+      claim.identity,
+      phase === "staging" && path === "" ? stageRole(journal) : "mounted",
+    );
     ancestors.push(ancestor);
   }
   if (operation.kind === "directory") {
@@ -274,7 +297,7 @@ export async function removeOwnedSeedStage(
       }
     }
     await proveSeedParent(journal);
-    await proveDirectory(stage.root, stage.claim.identity);
+    await proveDirectory(stage.root, stage.claim.identity, stageRole(journal));
     if (!stage.removing.includes(""))
       await appendSeedJournalEvent(journal, {
         type: "stage-entry-removing",
@@ -303,7 +326,7 @@ async function verifyStage(journal: SeedJournal): Promise<void> {
     return;
   }
   if (current === undefined && stage.removing.includes("")) return;
-  await proveDirectory(stage.root, stage.claim.identity);
+  await proveDirectory(stage.root, stage.claim.identity, stageRole(journal));
   const paths: string[] = [];
   async function inventory(root: string, prefix: string): Promise<void> {
     for (const name of await readdir(root)) {
@@ -391,7 +414,7 @@ async function proveParents(
   await proveDirectoryIdentity(targetParent, parent);
   if (stageParent !== undefined) {
     const directory = dirname(journal.started.stagingRoot);
-    await proveDirectoryIdentity(directory, stageParent);
+    await proveDirectoryIdentity(directory, stageParent, "state");
     return [targetParent, directory];
   }
   return [targetParent];
@@ -400,29 +423,35 @@ async function proveParents(
 async function proveDirectory(
   path: string,
   expected: SeedEntryIdentity,
+  role: DirectoryRole = "mounted",
 ): Promise<void> {
-  await proveDirectoryIdentity(path, expected);
+  await proveDirectoryIdentity(path, expected, role);
   await ensureMaterialized(path);
 }
 
 async function proveDirectoryIdentity(
   path: string,
   expected: SeedEntryIdentity,
+  role: DirectoryRole = "mounted",
 ): Promise<void> {
-  if (!sameIdentity(await readDirectoryIdentity(path), expected))
+  if (!sameIdentity(await readDirectoryIdentity(path, role), expected))
     throw new Error(`Seed ancestor identity changed: ${path}.`);
 }
 
 async function directoryIdentity(
   path: string,
   materialization: "tree" | "entry" = "tree",
+  role: DirectoryRole = "mounted",
 ): Promise<SeedEntryIdentity> {
-  const result = await readDirectoryIdentity(path);
+  const result = await readDirectoryIdentity(path, role);
   await ensureMaterialized(path, materialization);
   return result;
 }
 
-async function readDirectoryIdentity(path: string): Promise<SeedEntryIdentity> {
+async function readDirectoryIdentity(
+  path: string,
+  role: DirectoryRole,
+): Promise<SeedEntryIdentity> {
   const current = await metadata(path);
   if (
     current === undefined ||
@@ -433,6 +462,15 @@ async function readDirectoryIdentity(path: string): Promise<SeedEntryIdentity> {
     throw new Error(
       `Seed ancestor is missing, linked or unmaterialized: ${path}.`,
     );
+  if (
+    role !== "mounted" &&
+    (process.getuid?.() !== Number(current.uid) ||
+      (role === "state"
+        ? (current.mode & 0o022n) !== 0n
+        : (current.mode & 0o777n) !== 0o700n))
+  ) {
+    throw new Error(`Unsafe ${role} directory permissions or owner: ${path}.`);
+  }
   return identity(current);
 }
 

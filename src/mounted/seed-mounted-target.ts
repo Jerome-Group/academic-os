@@ -29,6 +29,7 @@ import {
 import {
   captureSeedOwnership,
   inspectSeedOwnership,
+  inspectSeedStateRoot,
   removeOwnedSeedStage,
   seedStage,
 } from "./seed-ownership.js";
@@ -66,6 +67,9 @@ export async function seedMountedTarget(
   mode: SeedMode,
   options: SeedExecutionOptions = {},
 ): Promise<MountedSeedResult> {
+  const stateIssue = await inspectSeedStateRoot(adapter.stateRoot);
+  if (stateIssue !== undefined)
+    return blockedResult(emptyProgress(adapter.plan.operations), [stateIssue]);
   const journalPath = seedJournalPath(adapter.stateRoot, adapter.target);
   if (mode === "preview")
     return await inspectAndSeedTarget(adapter, mode, options, journalPath);

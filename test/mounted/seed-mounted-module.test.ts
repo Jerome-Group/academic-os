@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
   access,
+  chmod,
   lstat,
   mkdir,
   mkdtemp,
@@ -616,6 +617,17 @@ describe("seedMountedModule", () => {
     assert.deepEqual(await readFile(path), before);
   });
 
+  it("refuses a writable state root before journal or staging effects", async () => {
+    const { config, plan, stateRoot, semesterRoot } =
+      await mountedSeedFixture();
+    await chmod(stateRoot, 0o770);
+    const result = await seedMountedModule(config, plan, "apply");
+    assert.equal(result.outcome, "blocked");
+    assert.match(result.evidence.join(" "), /state directory permissions/u);
+    assert.deepEqual(await readdir(stateRoot), []);
+    assert.deepEqual(await readdir(semesterRoot), []);
+  });
+
   it("detects orphaned private stages and resumes a legacy mounted stage", async () => {
     const fixture = await mountedSeedFixture();
     await assert.rejects(
@@ -633,6 +645,16 @@ describe("seedMountedModule", () => {
       stagingRoot: string;
       ownership: { stageParent?: { device: string; inode: string } };
     };
+    await chmod(start.stagingRoot, 0o750);
+    const unsafe = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      { resume: true },
+    );
+    assert.equal(unsafe.outcome, "blocked");
+    assert.match(unsafe.evidence.join(" "), /stage directory permissions/u);
+    await chmod(start.stagingRoot, 0o700);
     await rename(path, `${path}.parked`);
     const orphan = await seedMountedModule(
       fixture.config,

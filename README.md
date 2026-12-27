@@ -134,11 +134,12 @@ A durable Finish receipt holds the original intent during a storage interruption
 After authorized storage recovery, [resume that receipt](skills/finish/references/recovery.md).
 For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
 on the configured CLI to read live controls and the prior record in one call.
-The Finish skill shows how to display those controls while retaining the full
-private result. Its copied Node helper uses the startup report and reviewed
-Module or Research inputs to build a commit request for CLI or Operations.
-The routine command uses those inputs directly, fills the selected work cursor
-and rechecks the cited mounted files against the review snapshot or supplied digests.
+The [Finish skill](skills/finish/SKILL.md#first-configured-call) shows the copied
+commands for startup, commit and readback with private reports. Adapt the checked
+[Module or Research input](skills/finish/references/routine.md#commit).
+The composer fills the selected work cursor and checks mounted citation bytes
+against the review snapshot or supplied digests. Readback checks the exact
+published record and reinspects the selected activity.
 Exact stock controls return closeout and filing excerpts, with more sections available as needed.
 Customized controls use the full bounded read.
 Finish can review effort from the authorized current thread's indexed local Codex
@@ -180,8 +181,9 @@ For a selected Module or Research folder, the copied Finish skill builds the
 startup inspect request from its local Definition and exact work cursor.
 CLI and Operations match its digest to the configured copy and return the
 canonical target. The [readback command](skills/finish/references/operations.md#verify)
-checks the published record's digest and reuses that bound inspect request
-without reloading the controls. Client mount paths stay local.
+builds a read-only inspection from the publication receipt. It verifies the saved
+bytes and matches the fresh receipt even if newer work is now latest. Client mount
+paths stay local.
 For a single request shape, send `{"action":"schema","for":"commit"}` as the
 Operations tool's `request_json`, or run `academic-os finish --schema --action commit`.
 Omit `--action` for the full draft-7 schema with local references. Use

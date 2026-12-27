@@ -1474,8 +1474,27 @@ test("Finish startup batches exact Module and Research context through CLI and O
   }
 
   await f.saveModule(source, sourceText);
+  await f.saveModule(
+    editedPath,
+    "# Edited Teaching Procedure\n\nKeep this custom review in full.\n",
+  );
   const composeHelper = join(clientRoot, "compose.mjs");
   await copyFile("skills/finish/scripts/compose.mjs", composeHelper);
+  const configuredHelper = join(clientRoot, "configured.sh");
+  await copyFile("skills/finish/scripts/configured.sh", configuredHelper);
+  const selectedCli = join(clientRoot, "Selected Academic OS");
+  await symlink(cliPath, selectedCli);
+  const configured = (action: string, ...args: string[]) =>
+    spawnSync(
+      "/bin/bash",
+      [configuredHelper, selectedCli, action, f.configPath, ...args],
+      {
+        cwd: clientRoot,
+        encoding: "utf8",
+        timeout: 4_000,
+        env: { ...process.env, BASH_ENV: "" },
+      },
+    );
   const startupPath = join(f.root, "startup.json");
   const inputPath = join(f.root, "reviewed.json");
   const snapshot = join(f.root, "reviewed-files.json");
@@ -1749,24 +1768,89 @@ test("Finish startup batches exact Module and Research context through CLI and O
 
     const registerPath = join(root, fixture.register);
     const before = sha256(await readFile(registerPath, "utf8"));
-    const bound = fromWorkspace(root, selection.recordCursor, selection.taskId);
-    assert.equal(bound.status, 0, bound.stderr);
-    const applied =
-      index === 0
-        ? (await f.cliRequest(request)).report
-        : (await f.mcpRequest(request)).report;
+    const inspectPath = join(clientRoot, `inspect ${index}.json`);
+    const startPath = join(clientRoot, `start ${index}.json`);
+    const startArgs = [
+      root,
+      JSON.stringify(selection.recordCursor),
+      inspectPath,
+      startPath,
+      selection.taskId,
+    ];
+    const launched = configured("start", ...startArgs);
+    assert.equal(launched.status, 0, launched.stderr);
+    const [summary, ...documents] = launched.stdout
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.equal(summary.outcome, "inspected");
+    const retained = JSON.parse(await readFile(startPath, "utf8"));
+    assert.deepEqual(retained, await start(selection));
+    assert.deepEqual(documents, retained.workspace.documents);
+    for (const path of [inspectPath, startPath]) {
+      assert.equal((await lstat(path)).mode & 0o777, 0o600);
+    }
+    if (index === 0) {
+      const occupied = configured(
+        "start",
+        ...startArgs.slice(0, 2),
+        join(clientRoot, "unopened.json"),
+        startPath,
+        selection.taskId,
+      );
+      assert.equal(occupied.status, 2);
+      assert.equal(occupied.stdout, "");
+      assert.match(occupied.stderr, /fresh private output path/u);
+      assert.deepEqual(JSON.parse(await readFile(startPath, "utf8")), retained);
+    }
+
+    const requestOutput = join(clientRoot, `commit request ${index}.json`);
+    const reportOutput = join(clientRoot, `commit report ${index}.json`);
+    const throughOperations =
+      index === 0 ? undefined : (await f.mcpRequest(request)).report;
+    const savedCommit = configured(
+      "commit",
+      root,
+      startPath,
+      inputPath,
+      requestOutput,
+      reportOutput,
+      ...reviews,
+    );
+    assert.equal(savedCommit.status, 0, savedCommit.stderr);
+    assert.deepEqual(
+      JSON.parse(await readFile(requestOutput, "utf8")),
+      request,
+    );
+    const throughCli = JSON.parse(await readFile(reportOutput, "utf8"));
+    assert.deepEqual(
+      JSON.parse(savedCommit.stdout).receipt.record,
+      throughCli.receipt.record,
+    );
+    const applied = throughOperations ?? throughCli;
     assert.equal(applied.outcome, "applied", JSON.stringify(applied));
     const replay =
-      index === 0
+      throughOperations === undefined
         ? (await f.mcpRequest(request)).report
-        : (await f.cliRequest(request)).report;
+        : throughCli;
     assert.deepEqual(replay.receipt.record, applied.receipt.record);
     assert.equal(replay.receipt.taskLink, undefined);
     assert.equal(replay.clock, undefined);
-    const { status, report: after } = await f.cliRequest(
-      JSON.parse(bound.stdout),
+    const readback = join(clientRoot, `readback ${index}.json`);
+    const verified = configured("verify", root, reportOutput, readback);
+    assert.equal(verified.status, 0, verified.stderr);
+    const after = JSON.parse(await readFile(readback, "utf8"));
+    assert.deepEqual(
+      JSON.parse(await readFile(`${readback}.inspect.json`, "utf8")),
+      {
+        ...JSON.parse(await readFile(inspectPath, "utf8")),
+        sessionId: input.sessionId,
+      },
     );
-    assert.equal(status, 0, JSON.stringify(after));
+    assert.deepEqual(
+      JSON.parse(verified.stdout).latestRecord,
+      after.latestRecord,
+    );
     assert.equal(after.outcome, "inspected");
     assert.deepEqual(after.target, startup.target);
     assert.equal(after.latestRecord.path, applied.receipt.record.path);
@@ -1781,5 +1865,85 @@ test("Finish startup batches exact Module and Research context through CLI and O
     );
     assert.equal(sha256(saved), applied.receipt.record.sha256);
     assert(saved.includes(JSON.stringify(input.record.openTask)));
+    if (index === 0) {
+      const published = join(root, applied.receipt.record.path);
+      for (const collision of [
+        configured(
+          "commit",
+          root,
+          startPath,
+          inputPath,
+          join(clientRoot, "blocked request"),
+          reportOutput,
+          ...reviews,
+        ),
+        configured("verify", root, reportOutput, readback),
+        configured(
+          "verify",
+          root,
+          requestOutput,
+          reportOutput,
+          join(clientRoot, "unexpected action"),
+        ),
+      ]) {
+        assert.equal(collision.status, 2);
+        assert.equal(collision.stdout, "");
+      }
+      assert.deepEqual(
+        JSON.parse(await readFile(reportOutput, "utf8")),
+        throughCli,
+      );
+      assert.deepEqual(JSON.parse(await readFile(readback, "utf8")), after);
+      const wrong = join(clientRoot, "contradictory report.json");
+      for (const [name, change] of Object.entries({
+        session: { sessionId: "other-session" },
+        cursor: {
+          selection: {
+            ...throughCli.receipt.selection,
+            recordCursor: { area: "20 Tutorials", target: "Different work" },
+          },
+        },
+      })) {
+        await writeFile(
+          wrong,
+          JSON.stringify({
+            ...throughCli,
+            receipt: { ...throughCli.receipt, ...change },
+          }),
+        );
+        const mismatch = configured(
+          "verify",
+          root,
+          wrong,
+          join(clientRoot, `unverified-${name}.json`),
+        );
+        assert.equal(mismatch.status, 2, mismatch.stderr);
+        assert.match(mismatch.stderr, /matching.*receipt/u);
+      }
+      await writeFile(published, `${saved}\n`);
+      const stale = configured(
+        "verify",
+        root,
+        reportOutput,
+        join(clientRoot, "unread changed record.json"),
+      );
+      assert.equal(stale.status, 2);
+      assert.equal(stale.stdout, "");
+      assert.match(stale.stderr, /Published record.*bytes changed/u);
+      await writeFile(published, saved);
+
+      const definition = join(
+        root,
+        "00 Module Admin/10 Module Definition.json",
+      );
+      const original = await readFile(definition, "utf8");
+      await writeFile(definition, `${original}\n`);
+      const driftedReadback = join(clientRoot, "definition drift.json");
+      const drifted = configured("verify", root, reportOutput, driftedReadback);
+      assert.equal(drifted.status, 2, drifted.stderr);
+      assert.equal(drifted.stdout, "");
+      assert.match(drifted.stderr, /Definition.*bytes changed/u);
+      await writeFile(definition, original);
+    }
   }
 });

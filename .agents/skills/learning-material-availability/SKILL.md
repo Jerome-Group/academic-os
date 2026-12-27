@@ -15,8 +15,9 @@ reader validates the full map before projecting a unique `--target`. Reject an
 invalid unit outside the selected target and retain full output for ambiguous names.
 The full map retains verified final editions even with empty units. Omit them
 from a matched unit and refuse duplicate declarations.
-Drive `--lesson` through the same copied-reader test. Verify live controls, the
-current stock router, stock-tail projection, full-text fallback for
+Drive `--lesson` through the same copied-reader test. Verify named stock tutorials
+retain every covered unit, selected source and shared-file block after full validation.
+Verify live controls, the current stock router, stock-tail projection, full-text fallback for
 customized controls and the malformed or linked control refusal. Exercise the bounded
 prior-record read with a generic filename, conflicting activity, replacement record,
 and linked or oversized area. For upgrades, repeat the selection with the exact

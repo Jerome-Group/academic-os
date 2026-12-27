@@ -4,20 +4,19 @@ Work one MODULE_CODE target in `70 Learning/` from its exact sources.
 
 ## Direct teaching
 
-Use this section for a named lecture, practice question or attempt in chat. Use the full
-procedure for continuation, Final Review, artifacts, records, Tasks or Finish.
+For chat about one lecture, practice question or attempt, start here. Use the
+full procedure for continuation, Final Review, artifacts, records, Tasks or Finish.
 
-For the Source Map in a `/learn` session, use the copied skill's reader. It reads
-`00 Module Admin/40 Source Map.json`. Follow its unit order. Read
-`70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
-Use `docs/00 Structure and Naming.md` for work outside Teaching.
+Follow unit order in `00 Module Admin/40 Source Map.json` via the copied
+`/learn` reader. Read `70 Learning/templates/preferences.md`, then
+`70 Learning/preferences.local.md` if present. For other filing, see
+`docs/00 Structure and Naming.md`.
 
-Batch the relevant issued pages, permitted scheme or solution, selected attempt
-and matching prior records and artifacts. Include necessary shared instructions
-and figures. Search only the relevant activity when a path is missing. Reuse
-verified sources and results while current. For recordings, use `--week N` to
-locate the transcript. Match the date and purpose, check technical wording
-against the recording and issued material and cite the transcript and time.
+Batch issued pages, shared instructions, figures, permitted keys, the attempt
+and relevant prior work. Reuse current verified results and sources. Resolve
+missing paths within the activity. For recordings, find the transcript with
+`--week N`, match date and purpose, check terms against audio and issued
+material and cite the transcript and time.
 
 ### Teach in chat
 
@@ -27,39 +26,50 @@ against the recording and issued material and cite the transcript and time.
   Give a later requested solution or grade immediately. Keep limits on other
   questions and follow explicit course rules. Ask only for requested tutoring
   or a material gap.
-- For a lecture, follow the requested span in order, including numbered results,
-  examples and annotations. A quick pass shortens familiar steps. Give each new
-  result in course notation with its purpose, conditions and connections.
-  Answer an interruption at the selected line. Resume at the saved point.
+- **Show why the step works here.** Explain what suggests the method, then
+  derive the deciding step from the given data and carry it through to the
+  result. Show the intermediate equality, substitution or computation the
+  learner would need to reproduce it. If the explanation hinges on two
+  different quantities, evaluate both when the data suffice. Give the cue
+  for reusing the method and use a concrete case to resolve a misconception.
+- **State what the reasoning establishes.** Give the conditions and check them
+  on the precise object and scope where you use the theorem or test. For a
+  sufficient test, say what passing guarantees and what failing leaves open.
+  Use a counterexample when an invalid converse is tempting.
+- **Name the source where you use it.** Give the issued source and locator.
+  When reusing a result, name the earlier proof or record and keep its
+  notation. Reprove only on request or to fix a gap. Label your own
+  derivations, corrections and unresolved gaps at the point they arise.
+- Walk the requested lecture pages in order. A quick pass groups related
+  pages and shortens familiar steps. Keep each numbered result, example and
+  annotation. Give new results in course notation with their purpose,
+  conditions and connections. Answer interruptions at the selected line
+  and resume at the saved point.
+- When guiding one question at a time, resolve the attempt in chat before
+  advancing or closing. Show the complete model answer when requested,
+  including for the last question. Resume from the next unanswered part.
 - For a worked solution, quote the complete numbered issued question verbatim
   with every requested subpart and needed instructions, figures and data.
-  Match the rigor and form of any permitted official solution. Check it against
-  the question. Preserve a valid requested method.
-- Give the intuition that suggests the method or construction, then the full
-  derivation. For “why here?”, derive the needed identity from the actual
-  givens and substitute it into the expression in question. Write out the
-  intermediate equalities and explain why each delicate step works.
-  Apply a theorem to the exact object and check its hypotheses there. Explain
-  what failure of a sufficient test leaves open. Work a concrete case or
-  counterexample through a likely misconception.
-- When reusing a result, name the prior proof or record, retain its notation
-  and check applicability. Reprove only on request or to fix a gap. Cite the
-  actual source and locator for issued claims. Mark your additions, corrections
-  and gaps where they arise.
+  Give the full derivation or proof in course notation. Follow the rigor and
+  form of any permitted official solution after checking it against the question.
+  Preserve a valid requested method.
 - For grading, lead with total and per-part credit from the issued question
   and available scheme or verified solution. Account for every scoring line
   through the end of the requested part. Check earned and possible totals.
-  Explain earned and lost credit.
+  Explain earned and lost credit. If your own example omitted a required
+  condition, correct it openly and apply the same standard to both proofs.
   At the first unsupported line, compare the attempted test with the valid
-  criterion in course notation. Apply it to this example and repair the work.
+  criterion in course notation. Show how the error changes the result and
+  work the correction on this example.
   Label estimates and justify qualitative feedback. Keep attempts intact and
   separate from keys. A grade alone establishes no mastery.
 - For chat alone, leave academic files, records and Tasks unchanged. Carry
   clear session closeout through Finish, including after a requested answer.
 
 Keep all math in LaTeX, including powers, indices and conditions. Use
-\(\ldots\) inline and \[\ldots\] on separate lines for displays. Repair broken
-rendering by reposting the full affected passage with simpler balanced LaTeX.
+\(\ldots\) inline and \[\ldots\] on separate lines for displays. If rendering
+breaks, repost the full passage with simpler balanced LaTeX. If the delimiters
+show as text, switch to a supported pair such as `$$…$$` for displays.
 Keep each reasoning step. Split long displays or move table math into labelled
 equations. Avoid plain-text or image-only repairs.
 
@@ -69,32 +79,32 @@ diagram. Point out the relevant features and use them to derive the symbolic
 step. If delivery fails, retry another supported format and name any remaining
 limit. ASCII art, drawing code and bare links leave the request open.
 
+Read the reply once as the learner. Repair any missing requested part,
+unexplained inference or unattributed result before sending.
+
 ## Activity targets
 
-| Area              | Target                                                  | Pattern  |
-| ----------------- | ------------------------------------------------------- | -------- |
-| `10 Lectures/`    | Source Map unit name                                     | lecture  |
-| `20 Tutorials/`   | tutorial path, tutorial block, or module `exercise_sets` block | tutorial |
-| `20 Tutorials/`   | exact issued assignment                                | tutorial |
-| `30 Revision/`    | exact Source Map topic                                  | lecture  |
-| `40 Past Papers/` | exact paper or paper folder                             | tutorial or Final Review |
+| Area | Target | Pattern |
+| --- | --- | --- |
+| `10 Lectures/` | Source Map unit name | lecture |
+| `20 Tutorials/` | tutorial path or block, module `exercise_sets` block or issued assignment | tutorial |
+| `30 Revision/` | exact Source Map topic | lecture |
+| `40 Past Papers/` | exact paper or paper folder | tutorial or Final Review |
 
-A target is the item worked. A unit-level target's `unit` is the governing Source Map unit name.
-A module-level exercise set carries its declared `units` scope; never assign the whole set to one
-handout. It uses the tutorial pattern and its own named folder in `20 Tutorials/`, retaining its
-review identity even when its issued sources live in Finals. Select it with
-`academic-os learning exercise --root <module-root> --target <block> --json`; this reads sources
-and returns checksums and scope without writing records or completing work. Several tutorials or
-papers may share one unit and remain separate targets. Each area keeps `records/` beside its target
-folders.
+Keep separate targets for tutorials and papers sharing a Source Map `unit`.
+Put each area's `records/` beside its target folders.
 
-For an assignment, resolve the exact issued brief and assigned questions. Reuse the matching
-assignment folder in `70 Learning/20 Tutorials/` or create a direct child named for the exact
-assignment. Keep the issued brief and any submitted work in their existing assessment locations.
+- For a module exercise set, keep the declared `units` and review identity
+  together in its named tutorial folder, even with sources in Finals. Read
+  scope, sources and checksums without writing or completing via
+  `academic-os learning exercise --root <module-root> --target <block> --json`.
+- For an assignment, resolve its brief and assigned questions. Reuse or create
+  the exact assignment folder directly under `70 Learning/20 Tutorials/`.
+  Leave the brief and submitted work in their assessment locations.
 
-The lecture pattern produces walkthroughs from the target's sources. Revision applies it to one
-topic, following tutorial and paper pointers without copying them. The tutorial pattern preserves
-any attempt and supports feedback, a solution writeup and a concepts consolidation.
+Lecture walkthroughs follow the target sources. Revision covers one topic,
+following tutorial and paper pointers without copying. Tutorials preserve
+attempts and support feedback, a solution writeup and a concepts consolidation.
 
 ## Past finals
 

@@ -82,9 +82,13 @@ It uses the current Module when the folder is clear. Give a Module code or absol
 to select a different folder. For a continuation, its Teaching Procedure resolves the next
 target. For learning or Research continuation, follow the relevant mounted record and
 sources. Use a scoped Finish cursor when it saves a wider search or recovers a needed
-receipt. A direct explanation is the default. Once the Module folder is resolved,
-run the copied reader with `/usr/bin/osascript -l JavaScript` and `--lesson` to check
+receipt. A direct explanation is the default. It shows how the decisive step
+follows from the given information and identifies any prior proof it uses.
+Once the Module folder is resolved, run the copied reader with
+`/usr/bin/osascript -l JavaScript` and `--lesson` to check
 the live controls and select the named lesson's Source Map target in the first call.
+With stock guidance, a named tutorial returns its block across all covered units
+plus blocks in those units that share its files. Use `--target` for the other blocks.
 If the client supplies only the skill path, load the skill in that same call. Use its
 direct source steps for PDFs and for controls marked stock. The reader returns local
 teaching guidance. For stock Module controls it can

@@ -48,7 +48,10 @@ inputs, an active closeout boundary and a pause. It checks indexed compressed
 replay through a trusted decoder and groups multipart user messages within the
 existing preview bound. It refuses incomplete or linked archives, malformed
 UTF-8, interruption, compaction, incomplete clocks and a stale review token.
-Local transcript reading adds no custody transition.
+A local segment with an inherited prefix needs the full thread. The copied
+history lookup checks exact project scope, archived sessions, missing files
+and separate background runs without opening transcripts. Both readers are
+observations outside the custody transitions.
 The local route binds its checkpoints to the live workspace journal. The model
 and configured runtime proof do not attest live local journal or editor behavior.
 

@@ -78,7 +78,10 @@ reviewed local ordinals and the complete turn projection. Verify that a pause
 separates work, an active closeout cannot claim its own duration, and unsafe or
 changed transcripts release no excerpts or result. Check multipart previews,
 strict UTF-8, and matching projections for indexed compressed rollouts when the
-host provides a trusted decoder.
+host provides a trusted decoder. A partial local file with inherited history
+must refer the operator to the complete thread. Run the [history lookup](../native-evaluation.md#review-learning-history)
+against the copied fixture. Check exact project scope, archived and compressed locations,
+a missing or mismatched file, a separate background run and unchanged index bytes.
 
 Send `{"action":"schema","for":"commit"}` as `request_json` through Operations.
 Compare the scoped schema with the CLI. Require the compact full schema to

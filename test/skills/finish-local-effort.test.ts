@@ -98,10 +98,15 @@ async function fixture(t: TestContext, transcript: string) {
     return db;
   }
   index(rollout).close();
-  function run(args: string[], input?: object, path = process.env.PATH) {
+  function run(
+    args: string[],
+    input?: object,
+    path = process.env.PATH,
+    executable = script,
+  ) {
     return spawnSync(
       process.execPath,
-      ["--disable-warning=ExperimentalWarning", script, ...args],
+      ["--disable-warning=ExperimentalWarning", executable, ...args],
       {
         env: {
           ...process.env,
@@ -115,7 +120,9 @@ async function fixture(t: TestContext, transcript: string) {
       },
     );
   }
-  return { database, home, rollout, index, run };
+  const history = (args: string[]) =>
+    run(args, undefined, undefined, join(dirname(script), "history.mjs"));
+  return { database, home, rollout, index, run, history };
 }
 
 test("copied Finish reconstructs reviewed turn ranges and keeps pause and delivery evidence", async (t) => {
@@ -274,6 +281,13 @@ test("copied Finish parks unsafe local rollouts before releasing excerpts", asyn
     jsonl(
       { ...meta, payload: { id: turnId(1) } },
       ...syntheticTurn(1, "Private", "Done"),
+    ),
+    jsonl(
+      {
+        ...meta,
+        payload: { id: threadId, history_base: { thread_id: turnId(2) } },
+      },
+      ...syntheticTurn(1, "Incomplete lineage", "Done"),
     ),
     `${transcript}{invalid}\n`,
     transcript.trimEnd(),
@@ -444,4 +458,81 @@ test("copied Finish checks compressed rollout evidence against decoder availabil
   await rename(compressed, archive);
   await symlink(archive, compressed);
   refused();
+});
+
+test("installed history separates archive state, unavailable files and background work by project", async (t) => {
+  const { database, home, rollout, history } = await fixture(t, "private text");
+  const project = "Modules/Y9S1/ZX1234";
+  const cwd = join(home, project);
+  const archive = join(
+    home,
+    "archived_sessions",
+    basename(rollout).replace(threadId, `${turnId(1)}_${turnId(2)}`),
+  );
+  await mkdir(dirname(archive));
+  await writeFile(`${archive}.zst`, "not a transcript");
+  const db = new DatabaseSync(database);
+  db.exec(`ALTER TABLE threads ADD COLUMN cwd TEXT;
+    ALTER TABLE threads ADD COLUMN archived INTEGER DEFAULT 0;
+    ALTER TABLE threads ADD COLUMN source TEXT DEFAULT 'vscode';
+    ALTER TABLE threads ADD COLUMN agent_path TEXT;`);
+  db.prepare("UPDATE threads SET cwd = ?").run(join(cwd, "work"));
+  const add = db.prepare("INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?)");
+  add.run(turnId(1), archive, cwd, 1, "cli", null);
+  add.run(turnId(2), rollout, cwd, 0, "exec", null);
+  add.run(turnId(3), rollout, `${cwd}B`, 0, "vscode", null);
+  add.run(turnId(4), rollout, cwd, 0, "vscode", "/root/nested");
+  add.run(turnId(5), rollout, cwd, 1, '{"subagent":{"thread_spawn":{}}}', null);
+  const research = "Modules/Research/Discrete Shifts";
+  const moved = archive.replace(turnId(1), turnId(6));
+  await writeFile(moved, "private moved transcript");
+  add.run(turnId(6), moved, join(home, research), 0, "vscode", "/root");
+  db.close();
+
+  const before = await readFile(database);
+  const observed = history([project, project, research]);
+  assert.equal(observed.status, 0, observed.stderr);
+  assert.deepEqual(JSON.parse(observed.stdout), [
+    {
+      scope: project,
+      matches: [
+        {
+          id: threadId,
+          source: "vscode",
+          archived: false,
+          folder: "sessions",
+          compressed: false,
+        },
+        {
+          id: turnId(1),
+          source: "cli",
+          archived: true,
+          folder: "archived_sessions",
+          compressed: true,
+        },
+        {
+          id: turnId(2),
+          source: "exec",
+          archived: false,
+          folder: "unavailable",
+        },
+      ],
+    },
+    {
+      scope: research,
+      matches: [
+        {
+          id: turnId(6),
+          source: "vscode",
+          archived: false,
+          folder: "archived_sessions",
+          compressed: false,
+        },
+      ],
+    },
+  ]);
+  const broad = history(["Modules/Y9S1/.."]);
+  assert.equal(broad.status, 1);
+  assert.equal(broad.stdout, "");
+  assert.deepEqual(await readFile(database), before);
 });

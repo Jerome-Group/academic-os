@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
+export const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
 const maxBytes = 64 * 1024 * 1024;
 const maxTurns = 64;
 const readFlags =
@@ -37,7 +37,14 @@ function ownedFile(path) {
   return file;
 }
 
-async function indexedRollout(home, threadId) {
+export function codexHome() {
+  const home = process.env.CODEX_HOME ?? join(homedir(), ".codex");
+  requireLocal(realpathSync(home) === home);
+  requireOwnedDirectory(home);
+  return home;
+}
+
+export async function withRolloutIndex(home, inspect) {
   const names = readdirSync(home);
   const databases = names.filter((name) => /^state_\d+\.sqlite$/u.test(name));
   requireLocal(databases.length === 1);
@@ -69,14 +76,20 @@ async function indexedRollout(home, threadId) {
     readOnly: true,
   });
   try {
-    const row = db
-      .prepare("SELECT rollout_path FROM threads WHERE id = ? LIMIT 2")
-      .all(threadId);
-    requireLocal(row.length === 1 && typeof row[0].rollout_path === "string");
-    return row[0].rollout_path;
+    return inspect(db);
   } finally {
     db.close();
   }
+}
+
+function indexedRollout(home, threadId) {
+  return withRolloutIndex(home, (db) => {
+    const rows = db
+      .prepare("SELECT rollout_path FROM threads WHERE id = ? LIMIT 2")
+      .all(threadId);
+    requireLocal(rows.length === 1 && typeof rows[0].rollout_path === "string");
+    return rows[0].rollout_path;
+  });
 }
 
 function sameFile(a, b) {
@@ -101,16 +114,21 @@ function preview(value, limit) {
   return value.length > limit ? `${head}…` : head;
 }
 
-function resolveRollout(home, indexed, threadId) {
+export function resolveRollout(home, indexed, threadId) {
   const name = relative(home, indexed);
   const stem =
     /^(?:sessions\/\d{4}\/\d{2}\/\d{2}|archived_sessions)\/rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}/u.exec(
       name,
     )?.[0];
-  const plain = `${stem}-${threadId}.jsonl`;
+  const plain = name.replace(/\.zst$/u, "");
+  const prefix = `${stem}-${threadId}`;
+  const suffix = plain.slice(prefix.length, -".jsonl".length);
   requireLocal(
     stem &&
-      (name === plain || name === `${plain}.zst`) &&
+      plain.startsWith(prefix) &&
+      plain.endsWith(".jsonl") &&
+      (suffix === "" ||
+        (suffix.startsWith("_") && uuid.test(suffix.slice(1)))) &&
       indexed === join(home, name),
   );
   let directory = home;
@@ -210,6 +228,7 @@ async function localTurns({ path, file: expected }, threadId) {
         requireLocal(
           row.type === "session_meta" &&
             event.id === threadId &&
+            event.history_base == null &&
             !event.forked_from_id &&
             !event.parent_thread_id,
         );
@@ -322,15 +341,14 @@ async function localTurns({ path, file: expected }, threadId) {
 }
 
 export async function readLocalEffort() {
-  const { CODEX_THREAD_ID: threadId, CODEX_HOME = join(homedir(), ".codex") } =
-    process.env;
-  requireLocal(uuid.test(threadId) && realpathSync(CODEX_HOME) === CODEX_HOME);
-  requireOwnedDirectory(CODEX_HOME);
-  const indexed = await indexedRollout(CODEX_HOME, threadId);
-  const rollout = resolveRollout(CODEX_HOME, indexed, threadId);
+  const threadId = process.env.CODEX_THREAD_ID;
+  requireLocal(uuid.test(threadId));
+  const home = codexHome();
+  const indexed = await indexedRollout(home, threadId);
+  const rollout = resolveRollout(home, indexed, threadId);
   const snapshot = await localTurns(rollout, threadId);
-  requireLocal((await indexedRollout(CODEX_HOME, threadId)) === indexed);
-  const current = resolveRollout(CODEX_HOME, indexed, threadId);
+  requireLocal((await indexedRollout(home, threadId)) === indexed);
+  const current = resolveRollout(home, indexed, threadId);
   requireLocal(
     rollout.path === current.path && sameFile(rollout.file, current.file),
   );

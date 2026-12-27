@@ -12,7 +12,8 @@ Follow the parent skill's launch and doctor steps. Confirm the complete TeX and
 Poppler toolchain resolves on the effective tool path (`ACADEMIC_OS_TOOL_PATH`
 when set). The teaching workflow runs the synthetic journey once in the compiled
 suite. The command requires named TeX assertions, this run’s preview and PDF
-digests, and the open-book and dense page counts read back with Poppler.
+digests, and the open-book and dense page counts read back with Poppler. The workflow
+also requires the named passing assertion for the copied teaching verifier.
 The private log points to the receipt and retained workspace.
 
 ```sh
@@ -44,6 +45,18 @@ with a scoped inspect and with the task-independent mounted route after emptying
 private ledger or adding an invalid cursor candidate outside the exact work. Keep the
 original record and artifacts byte-identical. For an unresolved same-day tie, use only
 the still-verified work. Pending effects require independent receipt recovery.
+
+Run `node --test dist/test/skills/teaching-artifacts.test.js` with TeX and
+Poppler while the external scratch launcher is in effect. The copied `/learn`
+artifact verifier must return candidate text, previews, diagnostic logs and PDF
+digests in one batch, then publish the exact reviewed bytes at unused names and read them back without
+rebuilding. Require the stale PDF, changed input, altered preview, existing and
+concurrent destination edits, and linked source controls to refuse publication.
+Exercise a save before and after creation, a newly selectable optional input
+and a locally shadowed class. Verify selected recovery beside a failed sibling,
+recovery from missing output and a revision with its own TeX name.
+Preserve the external-input and BibTeX candidates privately as review-only. This
+synthetic journey leaves mathematical and rendered-page review to the reviewer.
 
 For rendered navigation evidence, require the `cheatsheet-navigation` fixture under
 TeX and Poppler. It checks every column start and both normal and continuation

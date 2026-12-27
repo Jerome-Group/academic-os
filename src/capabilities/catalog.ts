@@ -240,6 +240,33 @@ export const cliCapabilities: Capability[] = [
       "Returns the Source Map and digest with optional target selection, checked live lesson controls or a personal Definition, or dated transcript paths for one week.",
   },
   {
+    id: "learn verify-artifacts",
+    surface: "script",
+    invocation:
+      'node "<learn-skill-directory>/scripts/verify-artifacts.mjs" --help',
+    prerequisites: [
+      "Node >=24, TeX Live and Poppler for preparation, and Python >=3.9 for publication",
+      "copied learn skill and verified private mounted scratch",
+    ],
+    reads: [
+      "trusted TeX sources, recorded inputs, reviewed output and destination PDFs",
+    ],
+    writes: ["private teaching review evidence", "new academic content PDFs"],
+    riskFlags: [
+      "writes-private-evidence",
+      "academic-content",
+      "requires-target-authorization",
+    ],
+    preview:
+      "check writes candidate PDFs and review evidence to private scratch only. readback is read-only.",
+    implementation: "skills/learn/scripts/verify-artifacts.mjs",
+    tests: ["test/skills/teaching-artifacts.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "check returns prepared, review-only or failed. publish only creates missing destinations or confirms identical bytes. readback confirms existing reviewed bytes and recorded inputs.",
+  },
+  {
     id: "research-project find-candidates",
     surface: "script",
     invocation:

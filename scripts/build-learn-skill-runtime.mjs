@@ -20,7 +20,9 @@ const stockControlsCoveredByChatRules = {
   },
   procedure: {
     codeAt: 31,
-    sha256: "0b4bca824095f1d3a209e00801df02e08497440d12dcf2a90616dfbcc0a717cb",
+    sha256: "b1d4b23f02c1faab3afd1691cdf699f2aea85a9248da954a6aa62c191811766f",
+    legacySha256:
+      "0b4bca824095f1d3a209e00801df02e08497440d12dcf2a90616dfbcc0a717cb",
   },
   preferences: {
     sha256: "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",

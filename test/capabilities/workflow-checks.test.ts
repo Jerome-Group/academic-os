@@ -281,6 +281,7 @@ it("rejects absent or replaced teaching checks through the public command", asyn
       'import { test } from "node:test"; test("unrelated passing assertion", () => {});\n';
     await writeFile(join(tests, "cheatsheet/other.test.js"), unrelated);
     const suites = [
+      "skills/teaching-artifacts",
       "cheatsheet/authoring-package",
       "cheatsheet/portable-release",
       "seed-templates/compilation-startup",
@@ -316,6 +317,10 @@ it("rejects absent or replaced teaching checks through the public command", asyn
       const diagnostic = JSON.parse(await readFile(log, "utf8")).checks[0]
         .privateDiagnostics;
       assert.match(diagnostic.stdout, /unrelated passing assertion/u);
+      assert.match(
+        diagnostic.stderr,
+        /Missing passing TeX assertion:.*copied teaching verifier publishes/u,
+      );
       assert.match(
         diagnostic.stderr,
         /Missing passing TeX assertion:.*validates coupled evidence/u,

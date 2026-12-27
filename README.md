@@ -82,6 +82,12 @@ chat lesson's Source Map target in one call.
 It marks exact stock controls as checked and returns local teaching guidance. Read the
 relevant material, attempt and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.
+For changed teaching TeX, the [installed artifact verifier](skills/learn/artifacts.md)
+builds isolated PDF candidates and page previews in one batch. Review the math and
+rendering, then publish the inspected PDF bytes at unused names beside their sources.
+Use the receipt for readback or to restore an absent PDF from exact reviewed bytes.
+Select reviewed TeX paths to publish prepared items while a sibling needs correction.
+Teaching PDF publication uses Python 3.9 or newer.
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
 directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and

@@ -16,7 +16,7 @@ const moduleStock = {
   [moduleControlPaths.structureAndNaming]:
     "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
   [moduleControlPaths.teachingProcedure]:
-    "0b4bca824095f1d3a209e00801df02e08497440d12dcf2a90616dfbcc0a717cb",
+    "b1d4b23f02c1faab3afd1691cdf699f2aea85a9248da954a6aa62c191811766f",
   [moduleControlPaths.teachingPreferences]:
     "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
 };
@@ -25,7 +25,7 @@ const researchStock = {
   [researchProjectControlPaths.agents]:
     "b34ef513f1f8ebfe55ddfc0ddef5f2847486d240f0698d6dd87f651bc83e44e1",
   [researchProjectControlPaths.structureAndNaming]:
-    "ec0f099bd59c455920a91a279fb75f8eec198fe8d59b198214d57d9013702fee",
+    "8aa61977a139fe9c5579775dcb4822d520d1259a55caf84ba8a3a764a62de1b2",
   [researchProjectControlPaths.researchProcedure]:
     "1b27967590732de301092a529de940ac9a1eeccfec90a95c377160800e6c5e34",
   "60 Templates/preferences.md":

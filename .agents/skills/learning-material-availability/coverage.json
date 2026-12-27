@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-learn-skill-runtime.mjs": "2927f46326c20e551f44339def3826d737755944",
+    "scripts/build-learn-skill-runtime.mjs": "f459f9fabdd365cfb2ecb11aafdab610fa961b05",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
     "seed-templates/AGENTS.template.md": "079d8aede40fa5b699519df54adc6673cf0f5e23",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "d4db049e386d80fb4b2c8c0bda5f921e9a1319f0",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "c3848a091cba7b4ec168caf9a95a6a91c46cbc52",
     "skills/learn/SKILL.md": "edb0816abcc91a43c82c43b33807dbfe134ead20",
-    "skills/learn/routes.md": "1e6ac524d2b1ff3e2025990498c8a9de4344b0a7",
-    "skills/learn/scripts/read-source-map.js": "48448e6b19d38719e3d52a101f97f19d15bc99fe",
+    "skills/learn/routes.md": "eac7cb5bfbf80644c6d0d475c696281d17de9f56",
+    "skills/learn/scripts/read-source-map.js": "938d31887e729fe19bb39f300b4058c7a193f0db",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
     "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",
@@ -17,7 +17,7 @@
     "src/conformance/validate-definition.ts": "0b3cae58d5ec988f27d10deac57e9ce514a34c44",
     "src/contract/media-gallery.ts": "99d60a889e5f46e453fcc30236b092a92004b555",
     "src/learn/macos.mjs": "dce2a238641ad6ea7d33daf511ecf32ce8475ca2",
-    "src/learn/source-map.mjs": "27d2a26a77334cfb8677e68b6b7f3b7a566fc567",
+    "src/learn/source-map.mjs": "0760613d1d53437a0c2943570f4a62a1e5375aae",
     "src/learning-materials/assess-learning-materials.ts": "ba63cd7555791776a54c4240e999d4f2d682f96e",
     "src/learning-materials/run-learning-materials.ts": "f056e18fac47610486674da370c69a06bd562848",
     "src/learning-materials/types.ts": "6bc3db68d5c0713dbf08c55590e139ad87c9d5c8",
@@ -27,6 +27,9 @@
     "test/learning-materials/assess-learning-materials.test.ts": "d7188a39af790484843e38b5165618fb85737b5d",
     "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
     "test/skills/learn-boundary.test.ts": "f84c70ed127ab31a3ab574bb559ae1bc55a5f9cd",
-    "test/skills/learn-source-map.test.ts": "a8509475f3ffad7201b2113bfb986b01cd62b8a5"
+    "test/skills/learn-source-map.test.ts": "a8509475f3ffad7201b2113bfb986b01cd62b8a5",
+    "skills/learn/scripts/verify-artifacts.mjs": "6b53182cda012154c5a725dc728213fea08ac828",
+    "test/skills/teaching-artifacts.test.ts": "d47531cc159bcaef45e854a239442c3472124ece",
+    "skills/learn/scripts/publish-artifact.py": "84affc33b91f30f3e6ed412af3b6b3fc2879d508"
   }
 }

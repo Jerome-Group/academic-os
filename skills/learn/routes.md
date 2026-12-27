@@ -81,7 +81,8 @@ Recover the exact Finish receipt and verify the Task before dependent effects.
 
 For a named final or Final Review, follow the live procedure's **Past finals** route.
 Start the explanation as soon as the relevant sources are checked. Follow the Owner's
-latest scope and practice preferences.
+latest scope and practice preferences. When writing or revising teaching TeX, use the
+[artifact verifier](artifacts.md) and the live procedure's review requirements.
 
 For `/finish`, “finish”, or a wrap-up request, load the installed Finish skill with the exact
 scope and live Teaching Procedure. Carry forward existing record and Task bindings.

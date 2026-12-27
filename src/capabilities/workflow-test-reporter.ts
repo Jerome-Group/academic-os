@@ -13,11 +13,18 @@ import {
   verifyJourneyReceipt,
 } from "./teaching-journey-evidence.js";
 
+const artifactSuite = "dist/test/skills/teaching-artifacts.test.js";
 const journeySuite = "dist/test/seed-templates/compilation-startup.test.js";
 const journeyTest =
   "runs the synthetic cheatsheet journey without executing host startup files";
 
 const requiredTexTests = [
+  [
+    artifactSuite,
+    [
+      "copied teaching verifier publishes only reviewed bytes at an unused name",
+    ],
+  ],
   [
     "dist/test/cheatsheet/authoring-package.test.js",
     [
@@ -58,7 +65,10 @@ export default async function* reportWorkflowTests(
   const recorderOnly = process.env.ACADEMIC_OS_TEST_RECORDER_ONLY === "1";
   const pending = new Map<string, Set<string>>(
     requiredTexTests
-      .filter(([file]) => !recorderOnly || file !== journeySuite)
+      .filter(
+        ([file]) =>
+          !recorderOnly || (file !== journeySuite && file !== artifactSuite),
+      )
       .map(([file, tests]) => [file, new Set(tests)]),
   );
   let passedTest = false;

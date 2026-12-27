@@ -247,10 +247,11 @@ including an evidenced standalone workspace without an academic term. Use
 [`/research-project`](skills/research-project/) with your request from a Research project root,
 or supply `project identity -- request` to select a project explicitly. Ask for a direct
 explanation, a hint, independent practice or feedback on your attempt.
-For a current standard Research project, a chat-only lesson or grade validates
-the closed version-4 Definition and its folder before loading the live controls
-with the folder lookup in one call. It scopes exact stock guidance to the activity,
-includes the shared practice boundaries, and follows customized controls in full.
+For a current standard Research project, a chat-only explanation, proof check,
+rehearsal or exercise uses the scoped lookup in one call. It validates the closed
+version-4 Definition and its folder, includes shared practice boundaries, and
+follows customized controls in full. Use the meeting cycle for agenda or
+meeting-record changes.
 
 ## Contracts
 

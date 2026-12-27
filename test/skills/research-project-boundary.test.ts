@@ -43,6 +43,11 @@ describe("the research-project skill", () => {
     const text = await readSkillText();
 
     assert.ok(text.includes(finderPath));
+    const description = text.match(/^description: (.+)$/mu)?.[1];
+    assert.ok(description);
+    assert.ok(description.includes(`${finderPath}" --learning-chat`));
+    assert.match(description, /same first call/u);
+    assert.match(description, /--exercise-chat/u);
     assert.match(text, /Library\/CloudStorage\/GoogleDrive-/u);
     assert.match(text, /\/Volumes\/\*/u);
     assert.match(text, /Modules\/Research/u);

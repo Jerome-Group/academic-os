@@ -1,13 +1,15 @@
 ---
 name: research-project
-description: Route work into one synced academic-os Research-project folder and its own live procedures.
+description: Route work into a synced Research project. For current-project explanations, proof checks or meeting rehearsal in chat, read this skill and run "<research-project-skill-directory>/scripts/find-candidates.zsh" --learning-chat in the same first call. Use --exercise-chat for assigned problems or grading in chat. Append any supplied discovery roots.
 disable-model-invocation: true
 argument-hint: "[project identity --] [what to work on]"
 ---
 
 # Research project
 
-Use the selected project's live router and procedures. They govern the work.
+Use the project's live instructions. When the first call already returned the
+current-project lookup below, check that result and continue from it.
+Use the session working directory or the already verified project root.
 
 ## Select the project
 
@@ -52,24 +54,33 @@ After explicit selection of a standard project, compare the Definition bytes
 from the live packet or control read below with the discovery copy. If they
 differ, repeat selection before acting.
 
-Use `scripts/find-candidates.zsh --current` for the current-root lookup.
-For chat-only learning or exercises, use `--learning-chat` or `--exercise-chat`
-in that same call when the copied skill includes `scripts/read-lesson.js`.
-On success, a standard result appends a packet after the route and root.
+Run `scripts/find-candidates.zsh` once with the mode matching the request.
+Keep any supplied discovery roots as the final two arguments.
+
+- `--learning-chat` covers explanations, proof checks, exploratory questions and
+  rehearsal of an argument for a meeting when the requested result is in chat.
+- `--exercise-chat` covers hints, solutions and grading for assigned problems in chat.
+- `--current` covers broader work, agenda or meeting-record changes, ambiguous
+  intent and older copies without the chat reader.
+
+A standard chat lookup appends a packet after the route and root.
 The reader first validates the closed version-4 Definition against the current
 folder. Compare its exact Definition with the Profile and router for agreement
-on project identity and scope. Use the returned controls directly. A stock
-router marker selects the ordinary Learning or Exercises route. The Owner authors
-mathematics and assessed work. Teach, check and critique. A scoped procedure
-covers this chat route. For broader work, read all required live controls.
-For a custom router, local route or older copy, follow the ordinary route below.
+on project identity and scope. A stock router marker selects the ordinary Learning
+or Exercises route. The Owner authors mathematics and assessed work. Teach,
+check and critique. Use the returned controls for this route and proceed to
+the relevant evidence. Follow a returned custom procedure in full. For a custom
+router, local route or older copy, follow the ordinary route below.
+
+### Ordinary route
 
 Read the selected folder's ordinary `AGENTS.md`. For a standard project, read
 the contained `00 Project Admin/00 Project Profile.md` and current JSON Definition
 with the router. Reuse a checked packet for that root. Verify the Definition
 version, schema, folder and agreement on identity and scope. Stop on missing,
 invalid or linked controls.
-Read `docs/00 Structure and Naming.md` before standard project file operations.
+Read `docs/00 Structure and Naming.md` before standard project file operations
+that go beyond the scoped stock chat route.
 
 For a local project, verify that its router points to its own ordinary
 `AGENT_INSTRUCTIONS.md` and read that file. Stop on a broken or linked pointer.
@@ -81,8 +92,12 @@ different routes remain plausible.
 ## Answer and continue
 
 For ongoing work, identify the meeting and exact unit or exercise set from the live
-route. Batch the independent meeting, map and source evidence needed for the question.
-Identify a matching prior record before repeating a derivation. For a configured project,
+route. Batch the needed meeting and map reads. Follow exact pointers to the matching
+record, derivation or attempt and batch those reads with any needed sources.
+Check ordinary, contained paths within the Owner's allowed scope. In a stock chat route, use the scoped procedure
+and current evidence. Read broader registers or list folders when those
+pointers leave gaps. Identify a matching prior record before
+repeating a derivation. For a configured project,
 use Finish `action: "inspect"` with the project `target` and
 `recordCursor: {area, meeting, unit}` when it can narrow a wider search or recover needed
 receipts. A broad latest record is a clue when scope is unclear. Skip inspect when the
@@ -94,6 +109,11 @@ the record. Read the relevant prior record and established result under the live
 Check the exact unit or set, session date, supersession and sources. Continue from
 evidence the matching records share. Read a Task entry only when needed. Dependent writes
 require the verified Finish receipt and current exact Task, where applicable.
+
+For meeting preparation, give a version the Owner can say aloud. Separate
+what the written work establishes from any unchecked claim and what still
+needs rehearsal. If the record addresses adoption, say in one clause what
+became a Research result or remains meeting work.
 
 Name the selected project once, then give the requested explanation, proof,
 feedback or next step directly. Follow the Owner's requested depth and mode.

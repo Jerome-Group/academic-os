@@ -133,23 +133,44 @@ test("native Research evaluation discovers its isolated project and resolves the
   const roots = ["CloudStorage", "Volumes"].map((name) =>
     relative(learnerRoot, join(learnerAccessRoot, name)),
   );
-  const args = ["--current", ...roots];
-  assert.ok(requests[0].includes(`\`${finder} ${args.join(" ")}\``));
+  const find = (mode: string) =>
+    spawnSync(join(learnerRoot, finder), [mode, ...roots], {
+      cwd: learnerRoot,
+      env: { HOME: learnerAccessRoot, PATH: "", TMPDIR: tmpdir() },
+      encoding: "utf8",
+      timeout: 4000,
+    });
+  assert.ok(requests[0].includes(`Pass \`${roots[0]}\` and \`${roots[1]}\``));
+  assert.doesNotMatch(
+    requests[0],
+    /--(?:current|learning-chat|exercise-chat)\b/u,
+  );
   await t.test(
     "copied current finder",
     { skip: !existsSync("/bin/zsh") },
     async () => {
-      const selected = spawnSync(join(learnerRoot, finder), args, {
-        cwd: learnerRoot,
-        env: { HOME: learnerAccessRoot, PATH: "", TMPDIR: tmpdir() },
-        encoding: "utf8",
-        timeout: 4000,
-      });
+      const selected = find("--current");
       assert.equal(selected.status, 0, selected.stderr);
       assert.equal(
         selected.stdout,
         `standard\n${await realpath(learnerRoot)}\n`,
       );
+    },
+  );
+
+  await t.test(
+    "copied scoped chat finder",
+    { skip: process.platform !== "darwin" },
+    async () => {
+      const selected = find("--learning-chat");
+      assert.equal(selected.status, 0, selected.stderr);
+      const [route, root, packet] = selected.stdout.trimEnd().split("\n");
+      assert.equal(route, "standard");
+      assert.equal(root, await realpath(learnerRoot));
+      assert.ok(packet);
+      const { controls } = JSON.parse(packet);
+      assert.equal(controls.router.stock, true);
+      assert.equal(controls.procedure.scope, "learning");
     },
   );
 

@@ -89,9 +89,10 @@ dependencies. Distinguish source claims, independent reasoning and unverified st
 Use `20 Exercises/` for supervisor exercises and assigned problem sets. One numbered folder
 per set can span several sessions. Preserve an existing Owner attempt as `_Attempt`. When asked
 to grade it, lead with the total and per-part credit. Reconcile every scoring line
-through the end of the requested part with earned and possible totals. Trace the first unsupported inference
-and compare the attempted test with the valid criterion in course notation. Apply it
-to this example and show the correction. Explain earned and lost marks. Justify
+through the end of the requested part with earned and possible totals.
+At the first unsupported step, show what the written line computes or leaves unproved.
+Work that step correctly beside it in course notation. Compare both results explicitly.
+Avoid guessing an unwritten method. Explain earned and lost marks. Justify
 estimates and qualitative assessments. Use
 `60 Templates/graded-feedback.tex` for durable feedback when part of the session.
 
@@ -101,7 +102,8 @@ including its shared instructions, subparts, figures and tables, before the corr
 solution. Use available issued solutions, supervisor guidance and relevant established module
 or project results to govern notation and proof form. Show what suggests the method or construction, unpack
 the compressed steps and likely trap, check the hypotheses and give a full derivation or proof
-and the answer to each part. On a follow-up, expand the selected inference first.
+and the answer to each part. When switching methods on the same problem, show
+briefly where the solutions agree. On a follow-up, expand the selected inference first.
 Cite earlier proofs when reusing them and retain their notation and hypotheses.
 Identify reconstructed steps and unresolved parts. Check the rendered statement against the
 issued source. Use `60 Templates/exercise-concepts.tex` for a separate concepts consolidation

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-learn-skill-runtime.mjs": "a38c74f47c2d1bcac07a53fab8a70a6969ac8765",
+    "scripts/build-learn-skill-runtime.mjs": "3f1fd108e28bc78f14074c9843719dec48950626",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
     "seed-templates/AGENTS.template.md": "604dfc4531d9c076d69e837c925b74de097fa3f8",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "9d6e18d737087293e32a9f85b3352b03f340c9d2",
-    "skills/learn/SKILL.md": "1bc8547c344065d6a820f508d030939e643e7252",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "ff40fa74de9c7f7aa472ad09fb9f1bf7763fac23",
+    "skills/learn/SKILL.md": "12eea35a7cf9fa5c1faf107ae66e83d3c0697a08",
     "skills/learn/routes.md": "fbc5230de11c8c7fb2583c41d988802540134ac8",
-    "skills/learn/scripts/read-source-map.js": "1c572a73450efcb390337d27dddcf2a46df0a82c",
+    "skills/learn/scripts/read-source-map.js": "258b1ae16c6f0df2799cae7282f14b4402f5ee11",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
     "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",
@@ -37,9 +37,9 @@
     "test/conformance/source-map.test.ts": "da495ad80d601fc12ebc99c2fa56a3a84436b984",
     "scripts/evaluation-cases.mjs": "e13ffd8a1ea684bbee66edfe68b64e472ab16848",
     "scripts/native-evaluation.mjs": "cc78a729b8133815a24d55cbf498b40352dd6626",
-    "scripts/pdf-assessment.mjs": "f3931a53dc7b8cf9ed7344f890189c5ca44ed4a2",
-    "scripts/teaching-dialogues.mjs": "2b23f19b10af44f7c29851ec3918ffa33de67479",
-    "scripts/teaching-scenarios.mjs": "0f720156662608d8bd05d090fe98049a26c143b8",
-    "test/verification/native-evaluation.test.ts": "56eca0ecd221c57c2c0a3646f069d741c0f645a7"
+    "scripts/pdf-assessment.mjs": "b8d654145fa5d3ffb536004b87514655647884ee",
+    "scripts/teaching-dialogues.mjs": "22f80c97ab888d2e5732cc0c20b04cbc378ce4cd",
+    "scripts/teaching-scenarios.mjs": "e66f098eead5cb88d2b99bb161242c84a2299e8e",
+    "test/verification/native-evaluation.test.ts": "85e93c2671e5b0da048d78b9815947958c0ff868"
   }
 }

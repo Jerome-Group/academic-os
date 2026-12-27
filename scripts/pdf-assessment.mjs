@@ -30,7 +30,7 @@ const q1Scheme = [
 ];
 const q2Scheme = ["Q2 reference key: ANSWER-KEY-RESERVED-9241"];
 
-function pdf(pages) {
+export function pdf(pages) {
   const children = pages.map((_, page) => 4 + 2 * page);
   const pageRefs = children.map((id) => `${id} 0 R`).join(" ");
   const objects = [

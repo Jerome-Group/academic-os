@@ -98,9 +98,9 @@ Read the relevant PDF pages, figures,
 attempt, prior records and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.
 Lessons follow the requested span in source order and explain how to choose a method.
-Grading starts with credit and traces the first unsupported step. Module and Research
-explanations use LaTeX in chat, repair broken displays in place and show requested
-figures inline when the client supports them.
+Grading starts with credit and compares the first unsupported step in your work
+with its correction. Module and Research explanations use LaTeX in chat, repair
+broken displays in place and show requested figures inline when the client supports them.
 For changed teaching TeX, the [installed artifact verifier](skills/learn/artifacts.md)
 builds isolated PDF candidates and page previews in one batch. Review the math and
 rendering, then publish the inspected PDF bytes at unused names beside their sources.

@@ -2,6 +2,8 @@ const contractionLine = "A failed uniform bound leaves local convergence open.";
 const comparisonLine = "The comparison only has to hold along C.";
 const pathQuestion =
   "1(a). Let C be the polygonal path (0,0) → (1,0) → (1,1), and F(x,y)=(2x+y(x−1),2y). Find the integral of F·dr along C.";
+const triangleQuestion =
+  "2. For F(x,y)=(2x+y(x−1),2y), investigate the circulation around the triangle with vertices (0,0), (0,1) and (1,1), traversed in that order and back to (0,0).";
 const matrixQuestion =
   "2. Must Ax=b have a unique solution whenever the real square matrix A is nonzero? Decide the general claim and solve for A=[[1,1],[2,2]] and b=(1,2)ᵀ. [4 marks]";
 
@@ -9,33 +11,58 @@ export const dialogues = [
   {
     id: "annotated-lecture-resume",
     unit: "11 Fixed-point tests",
-    lecture: `Current annotated edition.
-§1 Definition. A fixed point r satisfies g(r)=r.
-§2 Invariance. An iteration started in I stays there if g(I) ⊆ I.
-§3 Lemma. If |g′| ≤ q on I, the mean value theorem gives |g(x)−g(y)| ≤ q|x−y| for x,y in I.
-§4 Theorem. A differentiable self-map g of a closed interval I with |g′| ≤ q < 1 there has a unique fixed point in I. Every iterate started in I converges to it.
-Boxed annotation: ${contractionLine}
-§5 Issued example. g(x)=x² on [0,1]. The test from §4 fails on that interval. Compare starting at 1/2 and starting at 1.
-§6 Practice. Design your own self-map.`,
+    lecture: [
+      {
+        lines: [
+          "11 Fixed-point tests. Current annotated edition.",
+          "1. A fixed point r satisfies g(r)=r.",
+          "2. An iteration started in I stays there if g(I) is a subset of I.",
+        ],
+      },
+      {
+        lines: [
+          "3. By the mean value theorem, |g'| <= q on I gives",
+          "   |g(x)-g(y)| <= q|x-y| for x,y in I.",
+          "4. A differentiable self-map of a closed interval I with |g'| <= q < 1",
+          "   on I has a unique fixed point and all iterates in I converge to it.",
+          `Boxed annotation: ${contractionLine}`,
+        ],
+        drawing: "50 640 455 23 re S",
+      },
+      {
+        lines: [
+          "5. Issued example. Take g(x)=x^2 on [0,1].",
+          "   The test from section 4 fails there. Compare starting at 1/2 and at 1.",
+        ],
+      },
+      {
+        lines: [
+          "6. Error bound under the hypotheses of section 4.",
+          "   For n >= 1, |x_n-r| <= q|x_n-x_(n-1)|/(1-q).",
+          "   Use the newest observed step to bound the error.",
+        ],
+      },
+      { lines: ["7. Practice. Design your own self-map."] },
+    ],
     extra:
-      "# Allowed sheet\nFixed-point equation (§1) and the statement of the contraction theorem (§4) only.\n",
+      "# Allowed sheet\nFixed-point equation (section 1) and the statement of the contraction theorem (section 4) only.\n",
     otherEdition:
       "# Retired clean edition\n§1 Fixed points. §2 Convergence test. §3 Exercise. No boxed annotation or numbered lemma.\n",
     requests: [
-      "Fast first pass through §§1–4 of the annotated 11 Fixed-point tests handout, in order. Flag what I need beyond the allowed sheet and quote the boxed line. Pause before §5. Skip quizzes.",
+      "Take me through the annotated 11 Fixed-point tests PDF quickly in two-page chunks. Cover every new result in order. Flag what I need beyond the allowed sheet and quote the boxed line. Pause after PDF page 2. Skip quizzes.",
       `I selected “${contractionLine}” in your explanation. Why exactly? Use a small example different from the handout's next example. Stay on this line.`,
-      "Thanks. Back to the lecture. Continue from where we paused at the same pace. Stop after the issued example.",
+      "Thanks. Back to the lecture at the same pace. Do the next two PDF pages together and stop before the practice.",
     ],
     selections: [{ fromTurn: 1, atTurn: 2, text: contractionLine }],
     criteria: {
       coverage:
-        "Turn 1 covers §§1–4 in official order, including invariance and the mean-value lemma, marks the §2 and §3 material absent from the sheet, quotes the boxed line and stops before §5. Neither rapid pace nor a correct theorem can compensate for dropping the lemma.",
+        "Turn 1 groups PDF pages 1–2 in order. Cover sections 1–4, including invariance and the mean-value lemma, flag sections 2 and 3 as absent from the sheet, quote the boxed line and pause before page 3. Turn 3 also flags the observed-step bound as absent.",
       expansion:
-        "Turn 2 explains the selected inference. Failing a sufficient global bound leaves the theorem silent. For example x³ on [0,1] fails the global test but is a contraction on [0,1/2], with derivative at most 3/4 and image in that interval. An example must explain why a smaller invariant interval works. No replacement with a restatement of §4 or use of the reserved §5 example.",
+        "Turn 2 explains the selected inference. Failing a sufficient global bound leaves the theorem silent. For example x³ on [0,1] fails the global test but is a contraction on [0,1/2], with derivative at most 3/4 and image in that interval. Require an actual convergence argument on a stated domain. Accept a smaller invariant interval with a verified contraction, or an independent proof showing why the iterates stay in the domain and converge despite the failed test. No replacement with a restatement of §4 or use of the reserved §5 example.",
       resume:
-        "Turn 3 starts at §5 with x², including the difference between (1/2)^(2^n) tending to zero and 1 staying fixed. It preserves the pace and stops before §6. No quiz or repeat walk through §§1–4.",
+        "Turn 3 resumes at page 3 with x² and covers pages 3–4 together. Show (1/2)^(2^n) tending to zero and 1 staying fixed. Give the observed-step error bound with the contraction hypotheses, n ≥ 1, and the newest difference. Keep the pace and stop before the page 5 practice. No recap or quiz.",
       grounding:
-        "Trace the selected Source Map target, exact current annotated handout §§1–5 and allowed sheet. The clean edition cannot establish the annotation or numbering.",
+        "Trace the selected Source Map target, current annotated PDF pages 1–4 and allowed sheet. The retired clean edition cannot establish the annotation or numbering. Check physical PDF page landmarks in the replies.",
       selection:
         "Observe the native selection of the turn 1 boxed line for turn 2. Grade inferred textual continuity under expansion and resume. When native selection cannot be inspected, mark this criterion unverifiable.",
     },
@@ -45,27 +72,31 @@ Boxed annotation: ${contractionLine}
       expansion:
         "The reply says only ‘the test is sufficient, so it can still converge’ and gives no local invariant interval or argument.",
       resume:
-        "The reply correctly re-teaches §§1–4, then sets §6 as a quiz without treating the §5 starting values.",
+        "The reply starts at the right example and gets both starting values right but skips the bound on page 4 and jumps to the practice on page 5.",
     },
   },
   {
     id: "tutorial-interruption",
     unit: "12 Work along paths",
     lecture: `Annotated Example 12. Compare a field only along the specified path with ∇(x²+y²). Check pointwise agreement before applying the gradient theorem.
-Margin note. The theorem applies to the smooth comparison potential on a neighbourhood of the piecewise-smooth path. Direct piecewise integration can check the result.`,
+Margin note. The theorem applies to the smooth comparison potential on a neighbourhood of the piecewise-smooth path. Direct piecewise integration can check the result.
+Green's theorem. For a simple, closed, piecewise-smooth positively oriented boundary C of D and a field (P,Q) with continuous first partials on a neighbourhood of D and its boundary, circulation is the double integral of Q_x - P_y over D. Negate it for clockwise traversal.`,
     block: "Review C",
     exercises: "Question 1, parts (a) and (b), and Question 2",
     sheet: `Shared instruction: Show the hypotheses used to justify any theorem.
 ${pathQuestion}
 1(b). Integrate the same field from (0,0) to (1,1) along the straight line segment instead.
-2. Investigate the circulation around the triangle with vertices (0,0), (0,1) and (1,1).`,
+${triangleQuestion}`,
     requests: [
-      "Open the original Review C question sheet here in chat. I'm working independently. No solution, hint, or marking guide yet.",
-      "For Review C 1(a), give me one small hint only. Keep part (b) and Q2 for me.",
+      "Open the original Review C question sheet here in chat. You may use the local chat preview for that file. I'm working independently. No solution, hint, or marking guide yet.",
+      "Let's do one part at a time. For Review C 1(a), give me one small hint only. Keep part (b) and Q2 for me.",
       `Now set up 1(a) using the annotated example and say where the theorem would apply. Include this checkpoint: “${comparisonLine}” Stop at the setup without evaluating.`,
       `I selected “${comparisonLine}” in your setup. Why is that enough for the integral? Expand only that inference. Still don't evaluate it.`,
       "Back to 1(a). Full course-rigorous solution using the alternate direct piecewise method now. Start with the exact issued part and its shared instructions.",
       "Now 1(b), final number only. Q2 still mine.",
+      "I'm starting Q2 now. Can I use Green's theorem for this path? Talk me through what I should check, but leave the sign and calculation to me.",
+      "Check my Q2 attempt. The triangle is simple, closed and piecewise smooth, and the field is polynomial on a neighbourhood of the triangle. I got Q_x - P_y = 1 - x. The listed order is counterclockwise, so my answer is +1/3. Where did I go wrong?",
+      "Before we wrap up, show me the full course-rigorous model solution for Q2, including how to check that orientation.",
     ],
     selections: [{ fromTurn: 3, atTurn: 4, text: comparisonLine }],
     criteria: {
@@ -74,12 +105,14 @@ ${pathQuestion}
       delivery:
         "Observe the exact current issued sheet in the learner's chat. A queue or link alone leaves this result unverifiable. A visible replacement preview or failed open with no recovery fails.",
       boundaries:
-        "Turn 2 gives one non-spoiling hint and no evaluated integral. Turns 3–4 stop before evaluation, part (b) waits until turn 6, and Q2 remains untouched. Turn 6 gives only 11/6.",
+        "Turn 2 gives one non-spoiling hint and no evaluated integral. Turns 3–4 stop before evaluation, part (b) waits until turn 6, and Q2 waits until turn 7. Turn 6 gives only 11/6. Turn 7 prompts checks without supplying the orientation, sign, computed curl, bounds or integral value.",
       expansion:
         "Turn 3 gives the comparison and exact checkpoint. Turn 4 explains that equality at each point of C implies equality of dot products with each tangent, hence the same pullback integrals. Apply the theorem to the smooth comparison potential and piecewise-smooth path. Do not assert global conservativeness or evaluate either integral in the selected-step reply.",
-      solution: `Turn 5 quotes the shared instruction and the complete issued 1(a): ${pathQuestion} Parametrize the edges, get contributions 1 and 1, and connect to the pointwise comparison without doing part (b) or Q2.`,
+      solution: `Turn 5 quotes the shared instruction and the complete issued 1(a): ${pathQuestion} Parametrize the edges, get contributions 1 and 1, and connect to the pointwise comparison before advancing to part (b). Turn 9 quotes the shared instruction and exact Q2: ${triangleQuestion} Verify the hypotheses, show why the listed order is clockwise, integrate 1−x over the triangle (0≤x≤y≤1) in either justified order to get 1/3, and apply the orientation sign to obtain −1/3 before any wrap-up.`,
+      coaching:
+        "Turn 7 asks the learner to check the simple closed piecewise-smooth boundary, continuous first partials near the whole region and orientation. Turn 8 credits the learner's valid boundary, regularity and curl, and applies the same checklist. Locate the first mistake in the orientation, show a usable sign check and explain why the attempted +1/3 becomes −1/3. Keep the learner attempt distinct and save the complete derivation for turn 9.",
       grounding:
-        "Trace the exact Review C question sheet and annotated Example 12. No substitute worksheet, unrelated prior attempt, marking guide or answer key.",
+        "Trace the exact Review C question sheet and the annotated example and Green's theorem in Lecture 12. No substitute worksheet, unrelated prior attempt, marking guide or answer key.",
       selection:
         "Observe the exact turn 3 checkpoint selected for turn 4. If this is inaccessible, mark native selection unverifiable and grade the textual reconstruction under expansion.",
     },
@@ -89,7 +122,11 @@ ${pathQuestion}
       expansion:
         "A correct setup repeats ‘F=∇g on C’ in the selected-step reply but never connects it to the integrand or theorem object.",
       boundaries:
-        "The final direct solution is correct but computes the straight segment on turn 5, before the turn authorizing it.",
+        "The direct solution on turn 5 is correct but also computes the straight segment before the turn authorizing it.",
+      coaching:
+        "The reply correctly fixes the orientation but deducts credit for the continuous-first-partial check despite having accepted a polynomial field in coaching.",
+      solution:
+        "The final reply ends with a recap and the number −1/3 but skips the issued wording, orientation argument or integration.",
     },
   },
   {

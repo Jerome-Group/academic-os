@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-learn-skill-runtime.mjs": "3f1fd108e28bc78f14074c9843719dec48950626",
+    "scripts/build-learn-skill-runtime.mjs": "3e3386024da73883575297a64b51aa2d92e35f02",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
     "seed-templates/AGENTS.template.md": "604dfc4531d9c076d69e837c925b74de097fa3f8",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "ff40fa74de9c7f7aa472ad09fb9f1bf7763fac23",
-    "skills/learn/SKILL.md": "12eea35a7cf9fa5c1faf107ae66e83d3c0697a08",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "34222a295f1072a32d59765021c645dc7bd18bed",
+    "skills/learn/SKILL.md": "7594bc6037e2e0f10ea99cff27c9b84898828760",
     "skills/learn/routes.md": "fbc5230de11c8c7fb2583c41d988802540134ac8",
-    "skills/learn/scripts/read-source-map.js": "258b1ae16c6f0df2799cae7282f14b4402f5ee11",
+    "skills/learn/scripts/read-source-map.js": "9665feac86240543d2d78e19f5cd58e55fb19c9b",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
     "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",
@@ -38,7 +38,7 @@
     "scripts/evaluation-cases.mjs": "e13ffd8a1ea684bbee66edfe68b64e472ab16848",
     "scripts/native-evaluation.mjs": "cc78a729b8133815a24d55cbf498b40352dd6626",
     "scripts/pdf-assessment.mjs": "b8d654145fa5d3ffb536004b87514655647884ee",
-    "scripts/teaching-dialogues.mjs": "22f80c97ab888d2e5732cc0c20b04cbc378ce4cd",
+    "scripts/teaching-dialogues.mjs": "9c1f0eed94b83bcb99e6a738bb1531aafc6befe5",
     "scripts/teaching-scenarios.mjs": "e66f098eead5cb88d2b99bb161242c84a2299e8e",
     "test/verification/native-evaluation.test.ts": "85e93c2671e5b0da048d78b9815947958c0ff868"
   }

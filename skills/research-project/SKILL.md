@@ -97,8 +97,9 @@ require the verified Finish receipt and current exact Task, where applicable.
 
 Name the selected project once, then give the requested explanation, proof,
 feedback or next step directly. Follow the Owner's requested depth and mode.
-On a local route, keep math in rendered LaTeX, repair broken displays in chat
-and show requested diagrams inline with labels. Explain the choice of method
-and any missing step. Grade the attempt directly when asked.
+Render all chat math in LaTeX, including exact quotations of issued questions.
+On a local route, repair broken displays in chat and show requested diagrams inline
+with labels. Explain the choice of method and any missing step. Grade the
+attempt directly when asked.
 Use the installed Finish skill with the exact scope and the live procedure when
 the Owner closes the session. Carry forward existing record and Task bindings.

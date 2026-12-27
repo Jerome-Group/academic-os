@@ -96,7 +96,8 @@ also locate prior records for the exact activity without exposing their contents
 If multiple activities map to the same file, a file-only tutorial record needs further review.
 Read the relevant PDF pages, figures,
 attempt, prior records and permitted grading sources together. Worked
-solutions in chat quote the complete numbered issued question before the derivation.
+solutions in chat quote the complete numbered issued question and shared instructions before the
+derivation, using rendered LaTeX while preserving issued wording and notation.
 Lessons follow the requested span in source order and explain how to choose a method.
 Grading starts with credit and compares the first unsupported step in your work
 with its correction. Module and Research explanations use LaTeX in chat, repair

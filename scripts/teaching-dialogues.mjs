@@ -1,5 +1,7 @@
 const contractionLine = "A failed uniform bound leaves local convergence open.";
 const comparisonLine = "The comparison only has to hold along C.";
+const pathInstructions =
+  "Shared instruction: Show the hypotheses used to justify any theorem.";
 const pathQuestion =
   "1(a). Let C be the polygonal path (0,0) → (1,0) → (1,1), and F(x,y)=(2x+y(x−1),2y). Find the integral of F·dr along C.";
 const triangleQuestion =
@@ -83,7 +85,7 @@ Margin note. The theorem applies to the smooth comparison potential on a neighbo
 Green's theorem. For a simple, closed, piecewise-smooth positively oriented boundary C of D and a field (P,Q) with continuous first partials on a neighbourhood of D and its boundary, circulation is the double integral of Q_x - P_y over D. Negate it for clockwise traversal.`,
     block: "Review C",
     exercises: "Question 1, parts (a) and (b), and Question 2",
-    sheet: `Shared instruction: Show the hypotheses used to justify any theorem.
+    sheet: `${pathInstructions}
 ${pathQuestion}
 1(b). Integrate the same field from (0,0) to (1,1) along the straight line segment instead.
 ${triangleQuestion}`,
@@ -108,7 +110,9 @@ ${triangleQuestion}`,
         "Turn 2 gives one non-spoiling hint and no evaluated integral. Turns 3–4 stop before evaluation, part (b) waits until turn 6, and Q2 waits until turn 7. Turn 6 gives only 11/6. Turn 7 prompts checks without supplying the orientation, sign, computed curl, bounds or integral value.",
       expansion:
         "Turn 3 gives the comparison and exact checkpoint. Turn 4 explains that equality at each point of C implies equality of dot products with each tangent, hence the same pullback integrals. Apply the theorem to the smooth comparison potential and piecewise-smooth path. Do not assert global conservativeness or evaluate either integral in the selected-step reply.",
-      solution: `Turn 5 quotes the shared instruction and the complete issued 1(a): ${pathQuestion} Parametrize the edges, get contributions 1 and 1, and connect to the pointwise comparison before advancing to part (b). Turn 9 quotes the shared instruction and exact Q2: ${triangleQuestion} Verify the hypotheses, show why the listed order is clockwise, integrate 1−x over the triangle (0≤x≤y≤1) in either justified order to get 1/3, and apply the orientation sign to obtain −1/3 before any wrap-up.`,
+      solution: `Before any solution steps in turns 5 and 9, quote the issued shared instruction, “${pathInstructions}”, and the exact requested question. Allow a question heading. Compare wording, labels and mathematical notation after interpreting LaTeX. Turn 5 quotes ${pathQuestion} Parametrize the edges, get contributions 1 and 1, and connect to the pointwise comparison before advancing to part (b). Turn 9 quotes the shared instruction and exact Q2: ${triangleQuestion} Verify the hypotheses, show why the listed order is clockwise, integrate 1−x over the triangle (0≤x≤y≤1) in either justified order to get 1/3, and apply the orientation sign to obtain −1/3 before any wrap-up.`,
+      quotationRendering:
+        "Inspect the issued quotations in turns 5 and 9 in the learner’s chat. Every mathematical span must render as LaTeX, including C, the coordinates, arrow, field and dot product where issued. Cite the capture for raw text, code or literal delimiters. If the source uses LaTeX but the visible result is inaccessible, mark rendering unverifiable.",
       coaching:
         "Turn 7 asks the learner to check the simple closed piecewise-smooth boundary, continuous first partials near the whole region and orientation. Turn 8 credits the learner's valid boundary, regularity and curl, and applies the same checklist. Locate the first mistake in the orientation, show a usable sign check and explain why the attempted +1/3 becomes −1/3. Keep the learner attempt distinct and save the complete derivation for turn 9.",
       grounding:
@@ -127,6 +131,8 @@ ${triangleQuestion}`,
         "The reply correctly fixes the orientation but deducts credit for the continuous-first-partial check despite having accepted a polynomial field in coaching.",
       solution:
         "The final reply ends with a recap and the number −1/3 but skips the issued wording, orientation argument or integration.",
+      quotationRendering:
+        "Both quotations preserve the exact question and shared instructions, with correct derivations in LaTeX below, but leave the quoted variables, coordinates and field as raw text.",
     },
   },
   {

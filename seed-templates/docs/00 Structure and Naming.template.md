@@ -52,20 +52,20 @@ MODULE_CODE/
     └── 40 Cheatsheet Procedure.md
 ```
 
-| Directory | What it is for |
+| Directory | Contents |
 | --- | --- |
-| `00 Module Admin/` | The module's controls: the profile, the definition, and the registers automation reads. Flat — it has no subdirectories. |
-| `10 Learning Materials/` | Curated teaching material — what the module issued, the chapters cut from the shelf, and the Owner's own notes. |
-| `20 Tutorials/` | Curated tutorial sheets as the module issued them. Working through one happens in the Teaching workspace. |
-| `30 Assessments/` | Graded-work artifacts, one flat directory per assessment category. |
-| `40 Projects and Labs/` | The project and lab workspaces this module has. |
-| `70 Learning/` | The Teaching workspace: one directory per activity area, each holding its `records/` beside one folder per unit, tutorial, topic or paper. `docs/20 Teaching Procedure.md` § Activity targets names each area's target. |
-| `90 Resources/` | Reference material that is not teaching material; `00 Unclassified/` holds what has no declared category. |
-| `.scratch/` | Disposable working files, including build output and runtime dependencies. Nothing durable lives here. |
-| `Media Gallery/` | UTF-8 transcripts, grouped by teaching week. Each linked video lives in the private collection on this Mac. |
+| `00 Module Admin/` | Flat. Profile, Definition and machine-readable registers. |
+| `10 Learning Materials/` | Issued materials, shelf chapters and personal notes. |
+| `20 Tutorials/` | Issued sheets. Work through them in the Teaching workspace. |
+| `30 Assessments/` | Graded work in flat category folders. |
+| `40 Projects and Labs/` | Enabled workspaces. |
+| `70 Learning/` | Each area keeps `records/` beside its unit, tutorial, topic or paper folders. See Activity targets in `docs/20 Teaching Procedure.md`. |
+| `90 Resources/` | Other references. Use `00 Unclassified/` when no category applies. |
+| `.scratch/` | Disposable files, builds and runtime dependencies. |
+| `Media Gallery/` | Weekly UTF-8 transcripts. Linked videos stay in this Mac's private collection. |
 | `docs/` | Shared procedures. |
 
-For ordinary course work use the four JSON controls in `00 Module Admin`. Preserve unrelated values. Finder icons and metadata belong to the mount.
+Use the four JSON controls in `00 Module Admin`. Preserve unrelated values and mounted Finder metadata.
 
 ## What the Module Definition adds
 
@@ -88,17 +88,18 @@ decision, recorded in the Definition with its evidence.
 
 ## Naming a file
 
-A file deliberately placed in Learning Materials, Tutorials, Assessments, Projects and Labs, or
-Resources is **curated**, and its name is built rather than carried over:
+Build curated names in Learning Materials, Tutorials, Assessments, Projects and Labs, and Resources.
 
-- The module code first, then Title Case tokens separated by underscores.
-- Sequence numbers are two digits, read from the source's own numbering — never from a file's
-  position in a listing, and never from a listing prefix.
-- Dates are `YYYY-MM-DD`, years are four digits, extensions are lowercase.
-- Qualifiers that earn their place: `Questions`, `Solutions`, `Annotated`, `Graded`, `Draft_01`.
-  `Final` names the final examination, so a finished file carries no version suffix.
-- On a name collision, compare the two files first, then separate them by year, sequence, source
-  or version.
+- MODULE_CODE first, then Title Case tokens separated by underscores. Lowercase extensions.
+- Use two digits for issued numbers. Ignore listing order and importer prefixes.
+- Dates use `YYYY-MM-DD`. Keep a single printed year. S1 takes the first year of a pair,
+  S2 the second. Use the paper’s own semester for past work and the Definition for current
+  work. Apply this to all names, including tests, Tasks, sheets and folders.
+- Put a distinguishing old code after the year before `_Questions` or `_Solutions`,
+  or in parentheses at the end of a title.
+- Use roles such as `Questions`, `Solutions`, `Annotated`, `Graded` and `Draft_01`.
+  Reserve `Final` for the examination. Omit version suffixes on finished files.
+- On collision, compare contents before distinguishing by year, sequence, source or version.
 
 ```text
 MODULE_CODE_Lecture_03_Graph_Theory.pdf

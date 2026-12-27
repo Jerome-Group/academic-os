@@ -16,6 +16,7 @@ import {
 import { validateDefinition } from "../conformance/validate-definition.js";
 import { validateProfile } from "../conformance/validate-profile.js";
 import { isRecord } from "../conformance/value-shape.js";
+import { sittingYear } from "../contract/academic-name.js";
 import { readModuleRecord } from "../controls/strict-json.js";
 import { readCheatsheetModuleText } from "./exact-text.js";
 import { resolveModuleFile } from "./module-path.js";
@@ -225,6 +226,9 @@ export async function prepareCheatsheet(input: {
       ...observed.advisories,
     ],
     module: identity,
+    ...(definitionValidation.findings.every(({ status }) => status === "pass")
+      ? { offeringYear: sittingYear(identity) }
+      : {}),
     assessmentRequest: input.assessment,
     assessments,
     controlFindings,

@@ -3590,6 +3590,28 @@ var moduleControlPaths = {
 // src/conformance/definition-shape.ts
 import { isAbsolute as isAbsolute4, win32 } from "node:path";
 
+// src/contract/academic-name.ts
+var fullYear = /^[1-9][0-9]{3}$/u;
+function isAcademicYear(value) {
+  return /^[1-9][0-9]{3}-[1-9][0-9]{3}$/u.test(value) && Number(value.slice(5)) === Number(value.slice(0, 4)) + 1;
+}
+function sittingYear(offering, value, semester = value === void 0 ? offering.semester : void 0) {
+  const printed = (value ?? offering.academicYear).trim().replace(/^AY\s*/iu, "");
+  if (fullYear.test(printed)) return printed;
+  const pair = /^(\d{2}|\d{4})\s*[-/–—−_]\s*(\d{2}|\d{4})$/u.exec(printed);
+  if (!pair || semester !== 1 && semester !== 2)
+    throw new Error(
+      "Supply a printed year or consecutive academic years and S1 or S2."
+    );
+  const [, first = "", second = ""] = pair;
+  const anchor = Number(offering.academicYear.slice(0, 4));
+  const start = first.length === 4 ? Number(first) : second.length === 4 ? Number(second) - 1 : Math.round((anchor - Number(first)) / 100) * 100 + Number(first);
+  const end = start + 1;
+  if (!fullYear.test(String(start)) || !fullYear.test(String(end)) || !String(start).endsWith(first) || !String(end).endsWith(second))
+    throw new Error("The printed academic years must be consecutive.");
+  return String(semester === 1 ? start : end);
+}
+
 // src/tasks/do-date.ts
 function isDoDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -3854,9 +3876,9 @@ function validateCourseIdentity(identity) {
       `module.code ${identity.code} is not an uppercase module code.`
     );
   }
-  if (!/^\d{4}-\d{4}$/.test(identity.academicYear)) {
+  if (!isAcademicYear(identity.academicYear)) {
     problems.push(
-      `offering.academic_year ${identity.academicYear} is not YYYY-YYYY.`
+      `offering.academic_year ${identity.academicYear} is not consecutive YYYY-YYYY.`
     );
   }
   if (identity.semester !== 1 && identity.semester !== 2) {
@@ -4065,8 +4087,9 @@ var filename = new RegExp(
   `^((?:${course}_)+)Final_(\\d{4})(?:([-_])(\\d{4}))?(?:_([A-Za-z0-9_-]+))?_Questions\\.pdf$`,
   "u"
 );
+var historicCode = new RegExp(`^${course}$`, "iu");
 var title = new RegExp(
-  `^(${course}) (\\d{2}|\\d{4})/(\\d{2}|\\d{4})(?: (.+))?$`,
+  `^(${course}) (\\d{2}|\\d{4})(?:[/\u2013\u2014-](\\d{2}|\\d{4}))?(?: (.+))?$`,
   "iu"
 );
 var legacyTitle = new RegExp(
@@ -4078,23 +4101,35 @@ function parseFinalQuestionsPath(path) {
   const match = filename.exec(path.slice(finalPrefix.length));
   if (!match) return void 0;
   const [, codes = "", firstYear = "", separator, secondYear, suffix = ""] = match;
+  const identifiers = codes.slice(0, -1).split("_");
+  const qualifiers = suffix ? suffix.split("_") : [];
+  const alias = qualifiers.at(-1);
+  if (alias && historicCode.test(alias)) {
+    identifiers.push(alias.toUpperCase());
+    qualifiers.pop();
+  }
   return {
-    codes: codes.slice(0, -1).split("_"),
+    codes: identifiers,
     firstYear,
     secondYear,
-    canonical: separator === "-",
-    qualifier: suffix.replaceAll("_", " ")
+    selfDescribing: separator === "-",
+    qualifier: qualifiers.join(" ")
   };
 }
-function finalAcademicYears(paper, academicYear) {
-  const { firstYear, secondYear, canonical } = paper;
-  const edition = academicYear ?? (canonical ? `${firstYear}-${secondYear}` : void 0);
-  const years = edition && /^(\d{4})-(\d{4})$/u.exec(edition);
-  if (!years) return void 0;
-  const [, startYear = "", endYear = ""] = years;
-  if (Number(endYear) !== Number(startYear) + 1 || (secondYear ? firstYear !== startYear || secondYear !== endYear : firstYear !== startYear && firstYear !== endYear))
+function finalAcademicYears(paper, academicYear, semester) {
+  const { firstYear, secondYear, selfDescribing } = paper;
+  const edition = academicYear ?? (selfDescribing ? `${firstYear}-${secondYear}` : void 0);
+  if (!edition || !isAcademicYear(edition)) return void 0;
+  const startYear = edition.slice(0, 4);
+  const endYear = edition.slice(5);
+  if (secondYear ? firstYear !== startYear || secondYear !== endYear : firstYear !== startYear && firstYear !== endYear)
     return void 0;
-  return { startYear, endYear };
+  const qualified = /(?:^| )Semester 0?([12])(?:$| )/iu.exec(paper.qualifier);
+  const term = qualified ? Number(qualified[1]) : semester;
+  if (semester !== void 0 && semester !== term) return void 0;
+  const year = term ? sittingYear({ academicYear: edition, semester: term }) : void 0;
+  if (year && !secondYear && firstYear !== year) return void 0;
+  return { startYear, endYear, year: secondYear ? year : firstYear };
 }
 
 // src/conformance/control-finding.ts
@@ -4308,20 +4343,22 @@ function finalEditionProblems(value) {
     if (!isRecord(entry)) return [`${label} must be a mapping.`];
     const problems = undeclaredFields2(
       entry,
-      ["questions", "academic_year"],
+      ["questions", "academic_year", "semester"],
       label
     );
-    const { questions, academic_year: edition } = entry;
+    const { questions, academic_year: edition, semester } = entry;
+    if (semester !== void 0 && semester !== 1 && semester !== 2)
+      return [...problems, `${label} Semester must be 1 or 2.`];
     const paper = typeof questions === "string" ? parseFinalQuestionsPath(questions) : void 0;
     if (!paper || typeof questions !== "string")
       return [
         ...problems,
         `${label} requires an exact flat final questions path.`
       ];
-    if (typeof edition !== "string" || !finalAcademicYears(paper, edition))
+    if (typeof edition !== "string" || !finalAcademicYears(paper, edition, semester))
       return [
         ...problems,
-        `${label} academic_year must be consecutive YYYY-YYYY and agree with the file year or years.`
+        `${label} academic_year must be consecutive YYYY-YYYY and agree with the file year and any stated semester.`
       ];
     const prior = entries.get(questions);
     if (prior !== void 0)
@@ -4943,6 +4980,7 @@ async function prepareCheatsheet(input) {
       ...observed.advisories
     ],
     module: identity,
+    ...definitionValidation.findings.every(({ status }) => status === "pass") ? { offeringYear: sittingYear(identity) } : {},
     assessmentRequest: input.assessment,
     assessments,
     controlFindings,

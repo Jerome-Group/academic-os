@@ -1,4 +1,4 @@
-import { basename, dirname } from "node:path";
+import { basename, dirname, extname } from "node:path";
 import { z } from "zod";
 import { deriveContextualStructure } from "../conformance/contextual-structure.js";
 import { isCuratedFileName } from "../conformance/curated-filename.js";
@@ -40,11 +40,16 @@ export function checkDestination(
   path: string,
   code: string,
   definition: string,
+  approved?: Placement,
 ) {
   components(path);
   const home = dirname(path);
   if (
-    !isCuratedFileName(basename(path), code) ||
+    !isCuratedFileName(
+      basename(path),
+      code,
+      approved?.destination === path ? "recorded" : "new",
+    ) ||
     !allowedHomes(definition).some(
       (d) =>
         home === d ||
@@ -54,7 +59,7 @@ export function checkDestination(
     )
   )
     throw new Error(
-      "Use a curated filename in an approved existing Module folder.",
+      "Use a curated filename in an approved existing Module folder. Put the owning Module first. Keep one printed year or use the first AY year for S1 and the second for S2.",
     );
 }
 
@@ -159,3 +164,49 @@ export const record = z
       !!r.pageSha256 === (r.kind !== "attachment" && !!r.placement),
   );
 export type RecordRow = z.infer<typeof record>;
+
+const renamePlacement = z.strictObject({
+  from: text,
+  to: text,
+  sha256: hex,
+  block: z.strictObject({ from: text, to: text }).optional(),
+});
+export const curationEvent = record.or(
+  z.strictObject({
+    schema_version: z.literal(4),
+    edition: hex,
+    timestamp: z.iso.datetime(),
+    rename: renamePlacement,
+  }),
+);
+
+export function renamedPlacement(
+  prior: RecordRow | undefined,
+  rename: z.infer<typeof renamePlacement>,
+): RecordRow {
+  const { from, to, sha256, block } = rename;
+  const code = basename(from).split("_")[0];
+  components(to);
+  if (
+    !prior?.placement ||
+    prior.placement.destination !== from ||
+    (prior.pageSha256 ?? prior.sha256) !== sha256 ||
+    (block && prior.placement.block !== block.from) ||
+    from === to ||
+    dirname(from) !== dirname(to) ||
+    extname(from) !== extname(to) ||
+    !code ||
+    !isCuratedFileName(basename(to), code)
+  )
+    throw new Error(
+      "Curation rename requires the same edition, filed bytes, owning Module and folder.",
+    );
+  return {
+    ...prior,
+    placement: placement.parse({
+      ...prior.placement,
+      destination: to,
+      block: block?.to ?? prior.placement.block,
+    }),
+  };
+}

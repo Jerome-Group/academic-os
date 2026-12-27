@@ -172,7 +172,6 @@ async function publish(
   }
   await route.confirm();
   for (const copy of plan.copies) {
-    checkDestination(copy.destination, basename(root), definition);
     components(copy.source);
     const row = [...rows.values()].find(
       (row) =>
@@ -186,6 +185,12 @@ async function publish(
       extname(copy.source).toLowerCase() !== extname(copy.destination)
     )
       throw new Error("Pending copy does not match the recorded material.");
+    checkDestination(
+      copy.destination,
+      basename(root),
+      definition,
+      row.placement,
+    );
     if (copy.page !== undefined && sha256(copy.page) !== row.pageSha256)
       throw new Error("Check the pending page digest before resuming.");
     await ensureCopy(
@@ -449,7 +454,12 @@ export async function reconcile(
       let repair = false;
       if (placement) {
         const { destination } = placement;
-        checkDestination(destination, basename(root), definition);
+        checkDestination(
+          destination,
+          basename(root),
+          definition,
+          previous?.placement,
+        );
         const parent = dirname(join(root, destination));
         if (
           (await realpath(parent)) !== parent ||

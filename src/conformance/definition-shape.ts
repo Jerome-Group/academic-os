@@ -1,5 +1,6 @@
 import { isAbsolute, win32 } from "node:path";
 
+import { isAcademicYear } from "../contract/academic-name.js";
 import { isDoDate } from "../tasks/do-date.js";
 import { contractRuleEnforcement } from "./rule-enforcement.js";
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
@@ -261,9 +262,9 @@ function validateCourseIdentity(identity: ValidatedDefinition): string[] {
       `module.code ${identity.code} is not an uppercase module code.`,
     );
   }
-  if (!/^\d{4}-\d{4}$/.test(identity.academicYear)) {
+  if (!isAcademicYear(identity.academicYear)) {
     problems.push(
-      `offering.academic_year ${identity.academicYear} is not YYYY-YYYY.`,
+      `offering.academic_year ${identity.academicYear} is not consecutive YYYY-YYYY.`,
     );
   }
   if (identity.semester !== 1 && identity.semester !== 2) {

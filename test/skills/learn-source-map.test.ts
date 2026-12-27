@@ -164,6 +164,41 @@ async function fixture(t: TestContext, name = "Personal Maths") {
   return { admin, cwd, module, reader, sourceMap, run, refuse };
 }
 
+test(
+  "copied learn uses the owning Module and the sitting of the issued paper",
+  onMac,
+  async (t) => {
+    const { admin, module, reader, run } = await fixture(
+      t,
+      "Modules/Y2S1/MH2100",
+    );
+    await writeFile(
+      join(admin, "10 Module Definition.json"),
+      editModuleDefinition((value) => value),
+    );
+    const name = (...args: string[]) =>
+      run(reader, [module, "--name", ...args]);
+    const before = await snapshot(module);
+    const current = await name("Test 1");
+    assert.equal(current.status, 0, current.stderr);
+    assert.deepEqual(JSON.parse(current.stdout), {
+      module: "MH2100",
+      year: "2026",
+      title: "MH2100 Test 1 2026",
+      stem: "MH2100_Test_01_2026",
+    });
+    const past = await name("XX1234 Final", "AY22/23", "S2");
+    assert.equal(past.status, 0, past.stderr);
+    assert.deepEqual(JSON.parse(past.stdout), {
+      module: "MH2100",
+      year: "2023",
+      title: "MH2100 2023 Final (XX1234)",
+      stem: "MH2100_Final_2023_XX1234",
+    });
+    assert.deepEqual(await snapshot(module), before);
+  },
+);
+
 test("copied learn gives Node callers the native command", async (t) => {
   const { cwd, reader } = await fixture(t);
   await assert.rejects(

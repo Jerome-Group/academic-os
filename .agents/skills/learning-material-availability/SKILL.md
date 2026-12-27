@@ -13,6 +13,8 @@ healthy sibling reports available.
 On macOS, run `node --test dist/test/skills/learn-source-map.test.js`. The copied
 reader validates the full map before projecting a unique `--target`. Reject an
 invalid unit outside the selected target and retain full output for ambiguous names.
+Drive `--name` on the same copied reader. A current S1 activity takes the opening
+year. An old S2 paper takes the closing year and keeps the old code at the end.
 The full map retains verified final editions even with empty units. Omit them
 from a matched unit and refuse duplicate declarations.
 Drive `--lesson` through the same copied-reader test. Verify named stock tutorials

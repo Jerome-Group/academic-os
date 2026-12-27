@@ -14,7 +14,7 @@ import type { RecordCursor } from "./request.js";
 const moduleStock = {
   [moduleControlPaths.agents]: stockTeaching.router,
   [moduleControlPaths.structureAndNaming]:
-    "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
+    "344f06c5df49ff8171030402b987a80d033db0ef38c3275e7f30302d515c0fa0",
   [moduleControlPaths.teachingProcedure]: stockTeaching.procedure,
   [moduleControlPaths.teachingPreferences]: stockTeaching.preferences,
 };

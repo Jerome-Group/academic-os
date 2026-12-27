@@ -80,6 +80,12 @@ When chronology stays unclear, continue from corroborated work and ask only if a
 changes what to teach. Read Task state when the work depends on it.
 Recover the exact Finish receipt and verify the Task before dependent effects.
 
+For a new title or file stem, use the same reader with
+`--name "Test 1"` for current work or `--name "XX4321 Final" 22/23 S2` for a
+past sitting. Pass a single printed year unchanged. For an explicit pair supply the paper’s
+semester. S1 selects the first year, S2 the second. The owning Module leads.
+Append the file role to `stem`. Preserve exact paths when citing existing work.
+
 ## Teach or guide the requested activity
 
 For a named final or Final Review, follow the live procedure's **Past finals** route.

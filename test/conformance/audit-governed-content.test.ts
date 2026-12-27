@@ -332,10 +332,15 @@ describe("auditModule governed content", () => {
       "20 Tutorials/MH2100_Tutorial_01_University_Copy.pdf",
       "40 Projects and Labs/MH2100_Copyright_Notice.pdf",
       "20 Tutorials/MH2100_Career_LinkedIn_NTU.pdf",
-      "30 Assessments/30 Midterms/MH2100_Test_2025-2026_Practice_1.pdf",
+      "30 Assessments/30 Midterms/MH2100_Test_2025_Practice_1.pdf",
+      "30 Assessments/40 Finals/MH2100_Final_2025_XX1234_Questions.pdf",
       "10 Learning Materials/30 Personal Notes/support/aid/history/raw source.TEX",
     ];
     const invalid = [
+      "30 Assessments/30 Midterms/MH2100_Test_2025-2026_Practice_1.pdf",
+      "30 Assessments/40 Finals/MH2100_XX1234_Final_2025_Questions.pdf",
+      "30 Assessments/40 Finals/MH2100_Final_XX1234_2025_Questions.pdf",
+      "90 Resources/MH2100_Syllabus_2025_2026_Semester_1.pdf",
       "20 Tutorials/MH2100_Test_2025-2027.pdf",
       "20 Tutorials/MH2100_Test_123.pdf",
       "20 Tutorials/MH2100__Notes.pdf",

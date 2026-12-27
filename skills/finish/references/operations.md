@@ -66,6 +66,8 @@ questions and original attempt artifact. Complete only the matched Attempt
 Task in the configured list. A title shared by multiple papers needs exact
 assessment provenance. Check the same Task and paper in Final Study after
 closeout. Preparation and partial work use their own evidence values.
+For new names use the owning Module. Keep one printed year, or take the
+first year of the source's academic year for S1 and the second for S2.
 Keep artifacts in the named work folder,
 removing the `_Questions` suffix from its filename stem when creating it. Use
 `unaided` only for exact unaided evidence. Omit a retained plan and use its

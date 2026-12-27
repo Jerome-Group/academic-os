@@ -7,6 +7,9 @@ The Owner invokes the `learn` and `cheatsheet` routers.
 ## Drive
 
 Check [folder conformance](../../folder-conformance/SKILL.md) for structural or rule changes.
+Run `node --test dist/test/operations/final-study-tool.test.js` to resolve two papers
+in one calendar year. Check the current and legacy code, tagged review and refusal
+of a wrong code. The register and provider must remain unchanged during inspection.
 
 Follow the parent skill's launch and doctor steps. Confirm the complete TeX and
 Poppler toolchain resolves on the effective tool path (`ACADEMIC_OS_TOOL_PATH`

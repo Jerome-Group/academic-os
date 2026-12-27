@@ -1,5 +1,10 @@
 import { sha256 } from "../checksum.js";
-import { components, record, type RecordRow } from "../curation/records.js";
+import {
+  components,
+  curationEvent,
+  renamedPlacement,
+  type RecordRow,
+} from "../curation/records.js";
 import { decode } from "../imports/records.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
@@ -28,11 +33,15 @@ export function moduleDecisions(text: string) {
   for (const [i, line] of lines.entries()) {
     const row = decode(
       line,
-      record,
+      curationEvent,
       `Curation Register line ${i + 1} (use v4 with a verified edition and ISO timestamp)`,
     );
-    if (row.placement) components(row.placement.destination);
     const prior = events.get(row.edition);
+    if ("rename" in row) {
+      events.set(row.edition, renamedPlacement(prior, row.rename));
+      continue;
+    }
+    if (row.placement) components(row.placement.destination);
     if (prior && (prior.placement || !row.placement))
       throw new Error(`Duplicate edition on line ${i + 1}.`);
     events.set(row.edition, row);

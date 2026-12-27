@@ -1,7 +1,11 @@
 import { moduleControlPaths } from "../conformance/control-paths.js";
 import { readSourceMap } from "../conformance/source-map.js";
 import { selectSourceMapTarget } from "../conformance/source-map-target.js";
-import { validatePersonalDefinition } from "../conformance/validate-definition.js";
+import { academicName, sittingYear } from "../contract/academic-name.js";
+import {
+  validateDefinition,
+  validatePersonalDefinition,
+} from "../conformance/validate-definition.js";
 import { galleryWeekPaths } from "../contract/media-gallery.js";
 import { sha256, TextDecoder, TextEncoder, withModule } from "./macos.mjs";
 import { readPriorWork, tutorialFileKey } from "./prior-work.mjs";
@@ -162,7 +166,34 @@ function readModuleSourceMap(root, personal, target, lesson) {
   });
 }
 
+function readName([root, , label, issued, term]) {
+  if (term !== undefined && !/^S[12]$/iu.test(term))
+    throw new Error("Use S1 or S2.");
+  const parts = root.split("/");
+  const module = parts.at(-1);
+  return withModule(root, (read) => {
+    const path = moduleControlPaths.definition;
+    const bytes = read(path);
+    const source =
+      bytes &&
+      new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const { definition, findings } = /^[A-Z]{2,4}\d{4}[A-Z]?$/u.test(module)
+      ? validateDefinition(source, module, parts.at(-2))
+      : validatePersonalDefinition(source);
+    const problem = findings.find(({ status }) => status !== "pass");
+    if (problem || !definition)
+      throw new Error(problem?.evidence ?? "Missing Module identity.");
+    if (!read(path)?.equals(bytes))
+      throw new Error("Module Definition changed during observation.");
+    const { code } = definition;
+    const year = sittingYear(definition, issued, term && Number(term[1]));
+    return { module: code, year, ...academicName(code, label, year) };
+  });
+}
+
 export function run(args) {
+  if (args[1] === "--name" && args.length >= 3 && args.length <= 5)
+    return JSON.stringify(readName(args));
   if (
     args.length === 3 &&
     args[1] === "--week" &&

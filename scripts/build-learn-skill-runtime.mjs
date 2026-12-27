@@ -29,7 +29,7 @@ if (!direct.startsWith(chat) || !skill.trimEnd().endsWith(direct))
     "Keep Teach in chat in the learn skill and the Teaching Procedure identical.",
   );
 const usage =
-  "Usage: /usr/bin/osascript -l JavaScript <reader> <resolved-module-root> [--personal | --week 1..13 | --target <exact-name> | --lesson <exact-name>]";
+  "Usage: /usr/bin/osascript -l JavaScript <reader> <resolved-module-root> [--personal | --week 1..13 | --target <exact-name> | --lesson <exact-name> | --name <activity> [printed-year [S1|S2]]]";
 const stockControlsCoveredByChatRules = {
   router: {
     codeAt: 2,

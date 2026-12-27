@@ -15,8 +15,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, type TestContext, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { sha256 } from "../../src/checksum.js";
 import { loadCohortTasksConfig } from "../../src/commands/load-cohort-tasks-config.js";
+import { moduleControlPaths } from "../../src/conformance/control-paths.js";
 import {
   isConfiguredFinishContinuation,
   runConfiguredFinish,
@@ -28,6 +30,7 @@ import {
   parseFinishRequest,
   type SessionRecord,
 } from "../../src/finish/request.js";
+import { readFinalPapers } from "../../src/learning-materials/final-papers.js";
 import { readFinalReviewRecords } from "../../src/learning-materials/final-review-records.js";
 import { configuredTaskTarget } from "../../src/tasks/configured-task-targets.js";
 import { applyConfiguredTaskMutation } from "../../src/tasks/configured-task-timing.js";
@@ -183,7 +186,7 @@ async function fixture(t: TestContext, withTasks = true) {
     ],
   });
   await moduleWrite(source, sourceText);
-  await moduleWrite("00 Module Admin/40 Source Map.json", {
+  await moduleWrite(moduleControlPaths.sourceMap, {
     units: [
       {
         unit: "01 Sets",
@@ -330,11 +333,11 @@ describe("configured Finish", { concurrency: 3 }, () => {
 
   test("configured Finish completes only the explicitly selected Final Review paper and Task", async (t) => {
     const finals = "30 Assessments/40 Finals";
-    const stem = "MH2100_Final_2024-2025";
+    const stem = `${moduleTarget.module}_Final_2024`;
     const paperTitle = `${moduleTarget.module} 24/25 Final`;
     const reviewTitle = `${paperTitle} Review`;
     const questions = `${finals}/${stem}_Questions.pdf`;
-    const alternate = `${finals}/${stem}_Semester_1_Questions.pdf`;
+    const alternate = `${finals}/${moduleTarget.module}_Final_2024-2025_Semester_1_Questions.pdf`;
     await t.test(
       "exact provenance resolves a colliding review title",
       async (t) => {
@@ -432,6 +435,11 @@ describe("configured Finish", { concurrency: 3 }, () => {
       const area = "70 Learning/40 Past Papers";
       const pdf = "%PDF-1.4\nSynthetic fixture\n";
       await f.moduleWrite(questions, pdf);
+      const map = join(f.moduleRoot, moduleControlPaths.sourceMap);
+      await f.moduleWrite(moduleControlPaths.sourceMap, {
+        ...JSON.parse(await readFile(map, "utf8")),
+        finals: [{ questions, academic_year: "2024-2025" }],
+      });
       if (collision) await f.moduleWrite(alternate, pdf);
       await mkdir(join(f.moduleRoot, area, "records"), { recursive: true });
       const artifacts: SessionRecord["artifacts"] = [];
@@ -530,12 +538,16 @@ describe("configured Finish", { concurrency: 3 }, () => {
       }
       const result = await f.run(intent);
       assert.ok(result.receipt?.record, JSON.stringify(result));
-      assert.deepEqual(await readFinalReviewRecords(f.moduleRoot, questions), [
-        {
-          path: result.receipt.record.path,
-          ...(eligible && { taskId }),
-        },
-      ]);
+      const papers = await readFinalPapers(f.moduleRoot, "MH2100");
+      assert.deepEqual(
+        await readFinalReviewRecords(f.moduleRoot, questions, papers),
+        [
+          {
+            path: result.receipt.record.path,
+            ...(eligible && { taskId }),
+          },
+        ],
+      );
       assert.equal(
         result.issue?.code,
         eligible ? "native-clock-pending" : "final-review-task-mismatch",
@@ -729,6 +741,149 @@ describe("configured Finish", { concurrency: 3 }, () => {
         ({ code }) => code === "prior-record-ambiguous",
       ),
     );
+  });
+
+  test("configured inspect resolves legacy number collisions by exact paper scope", async (t) => {
+    const f = await fixture(t, false);
+    const area = "70 Learning/40 Past Papers";
+    const path = (name: string) => `${area}/records/${name}.md`;
+    const code = moduleTarget.module;
+    const paper = (name: string) =>
+      `30 Assessments/40 Finals/${code}_Final_${name === "Alpha" ? "2026" : "2024-2025"}_Questions.pdf`;
+    const body = (name: string, day: string, next: string, supersedes = "") =>
+      `---\ndate: 2026-12-${day}\ntarget: ${name === "Alpha" ? `AY25-26 ${code} Final` : `${code} 24/25 Final`}\nmode: final-review\nsources:\n  - file: ${paper(name === "Alpha" ? "Beta" : "Alpha")}\n  - file: ${paper(name)}\n${supersedes}---\n## Next\n${next}\n`;
+    await f.moduleWrite(paper("Alpha"), "Synthetic legacy questions");
+    await f.moduleWrite(paper("Beta"), "Synthetic canonical questions");
+    await f.moduleWrite(moduleControlPaths.sourceMap, {
+      units: [],
+      finals: [{ questions: paper("Alpha"), academic_year: "2025-2026" }],
+    });
+    const inspectRequest = (target: string) => ({
+      action: "inspect",
+      target: moduleTarget,
+      recordCursor: { area: "40 Past Papers", target },
+    });
+    const inspect = (name: string) => f.run(inspectRequest(paper(name)));
+    const alpha = body("Alpha", "26", "Alpha original.");
+    await f.moduleWrite(path("0012-z-alpha (1)"), alpha);
+    await f.moduleWrite(path("0012-z-alpha"), alpha);
+    const requestPath = join(dirname(f.configPath), "paper-scope.json");
+    await writeFile(
+      requestPath,
+      JSON.stringify(inspectRequest(`${code} 25/26 Final`)),
+    );
+    const fromCli = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(new URL("../../src/cli.js", import.meta.url)),
+          "finish",
+          "--config",
+          f.configPath,
+          "--request",
+          requestPath,
+          "--json",
+        ],
+        { encoding: "utf8", timeout: 4_000 },
+      ),
+    );
+    assert.deepEqual(fromCli.latestRecord, {
+      path: path("0012-z-alpha"),
+      sha256: sha256(alpha),
+      date: "2026-12-26",
+      next: "Alpha original.",
+    });
+    const correction = path("0013-alpha-correction");
+    await f.moduleWrite(
+      correction,
+      '---\ndate: 2026-12-25\nsupersedes: "0012"\n---\n## Next\nUnbound correction.\n',
+    );
+    const unbound = await inspect("Alpha");
+    assert.equal(unbound.latestRecord, undefined);
+    assert(
+      unbound.observations?.some(
+        ({ code }) => code === "prior-record-ambiguous",
+      ),
+    );
+    await f.moduleWrite(path("012-beta"), body("Beta", "26", "Beta original."));
+    await f.moduleWrite(
+      correction,
+      body("Alpha", "25", "Alpha correction.", 'supersedes: "0012"\n'),
+    );
+    assert.equal(
+      (await inspect("Alpha")).latestRecord?.next,
+      "Alpha correction.",
+    );
+    assert.equal((await inspect("Beta")).latestRecord?.next, "Beta original.");
+
+    await f.moduleWrite(
+      path("0012-alpha-other"),
+      body("Alpha", "24", "Separate Alpha."),
+    );
+    const conflict = await inspect("Alpha");
+    assert.equal(conflict.latestRecord, undefined);
+    assert(
+      conflict.observations?.some(
+        ({ code }) => code === "prior-record-ambiguous",
+      ),
+    );
+    assert.equal((await inspect("Beta")).latestRecord?.next, "Beta original.");
+  });
+
+  test("configured inspect and replay preserve legacy collisions around a new publication", async (t) => {
+    const f = await fixture(t, false);
+    const home = `${moduleArea}/records`;
+    const before = [
+      [
+        `${home}/0020-topic.md`,
+        "---\ndate: 2026-12-23\ntarget: Prior topic\n---\n",
+      ],
+      [
+        `${home}/0020-topic (1).md`,
+        "---\ndate: 2026-12-23\ntarget: Prior topic\n---\n",
+      ],
+      [
+        `${home}/20-other.md`,
+        "---\ndate: 2026-12-24\ntarget: Another topic\n---\n",
+      ],
+    ] as const;
+    for (const [path, bytes] of before) await f.moduleWrite(path, bytes);
+    const requestPath = join(dirname(f.configPath), "request.json");
+    const cli = async (request: unknown): ReturnType<typeof f.run> => {
+      await writeFile(requestPath, JSON.stringify(request));
+      return JSON.parse(
+        execFileSync(
+          process.execPath,
+          [
+            fileURLToPath(new URL("../../src/cli.js", import.meta.url)),
+            "finish",
+            "--config",
+            f.configPath,
+            "--request",
+            requestPath,
+            "--json",
+          ],
+          { encoding: "utf8", timeout: 4_000 },
+        ),
+      );
+    };
+    const applied = await cli(f.moduleIntent);
+    assert.equal(applied.outcome, "applied", JSON.stringify(applied));
+    const published = applied.receipt?.record;
+    assert(published?.path.startsWith(`${home}/0021-`));
+    const examined = await cli({
+      action: "inspect",
+      target: moduleTarget,
+      recordCursor: { area: "10 Lectures", target: "01 Sets" },
+    });
+    assert.deepEqual(examined.latestRecord, {
+      ...published,
+      date: f.moduleIntent.date,
+      next: f.moduleRecord.next,
+    });
+    assert.deepEqual((await cli(f.moduleIntent)).receipt?.record, published);
+    for (const [path, bytes] of before)
+      assert.equal(await readFile(join(f.moduleRoot, path), "utf8"), bytes);
   });
 
   test("configured inspect follows the final measured spell and exact work cursor", async (t) => {

@@ -140,7 +140,11 @@ Use the configured inspect cases in `dist/test/finish/configured.test.js` to che
 continuation across receipt pages, older meetings, and past offerings. Require date
 ordering after a historical append, an ambiguity observation for unordered same-day
 records, and no latest cursor after removing or changing an off-page winner. Restore
-its exact bytes and require the original cursor to return. Inspect with a known
+its exact bytes and require the original cursor to return. Replay an area with byte-identical copies and distinct
+same-number scopes. Verify that a numeric replacement follows the exact issued paper even when comparison sources appear first, leaves the
+other paper and its Task evidence available, and reports ambiguous matching predecessors.
+Append above all observed numbers through the CLI, then reinspect and replay the exact digest.
+Inspect with a known
 `taskId` beyond the first Task page through both CLI and Operations. Confirm
 that the full Task count and pending receipts survive and that drift on another
 Task still marks the register stale.
@@ -156,9 +160,15 @@ The scoped cursor follows the last measured spell across a split and reads an
 owner correction that supersedes a Finish record.
 
 Run the configured Final Review case and the Operations final-study fixture to
-check the same paper and Task rules on both paths. Reject planned timing on
-completion and actual timing on a switch before refreshing the register or
-calling the provider.
+check the same paper and Task rules on both paths. The Operations fixture
+resolves both possible single-year conventions and underscore-delimited ranges
+from the exact Source Map entry. It refuses duplicate and conflicting
+declarations and tests title collisions and exact path selection.
+Replay a numeric successor that lacks the exact review paper or mode. Require
+an ambiguity observation in Finish inspect and an ambiguity refusal before Task
+writes in Final Study. Verify unrelated scopes and a bound correction still read.
+Reject planned timing on completion and actual timing on a switch before
+refreshing the register or calling the provider.
 An intervening assessment edit must survive with zero provider writes. An exact
 completed review record can bind a legacy Task without assessment provenance.
 After witnessing its timing, replay must preserve the original completion
@@ -172,7 +182,7 @@ provider writes. Invalid configuration or Definition must surface before any
 provider request.
 
 ```sh
-node --test --test-name-pattern='configured Finish completes only|witnessed exact-plan replay' dist/test/finish/configured.test.js
+node --test --test-name-pattern='configured Finish completes only|witnessed exact-plan replay|configured inspect resolves legacy number collisions' dist/test/finish/configured.test.js
 node --test --test-name-pattern='pre-write configuration' dist/test/cli/tasks-apply-plan-cli.test.js
 node --test dist/test/operations/final-study-tool.test.js
 node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion|timing-only Task changes' dist/test/operations/configured-direct-task-recovery.test.js

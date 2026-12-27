@@ -13,6 +13,8 @@ healthy sibling reports available.
 On macOS, run `node --test dist/test/skills/learn-source-map.test.js`. The copied
 reader validates the full map before projecting a unique `--target`. Reject an
 invalid unit outside the selected target and retain full output for ambiguous names.
+The full map retains verified final editions even with empty units. Omit them
+from a matched unit and refuse duplicate declarations.
 Drive `--lesson` through the same copied-reader test. Verify live controls, the
 current stock router, stock-tail projection, full-text fallback for
 customized controls and the malformed or linked control refusal. Exercise the bounded

@@ -2107,7 +2107,7 @@ import { promisify } from "node:util";
 import { readFile as readFile5, realpath as realpath2 } from "node:fs/promises";
 import { dirname as dirname2, isAbsolute as isAbsolute2, join as join2, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
 async function observePortableLatex(input) {
-  const { root, filename } = input;
+  const { root, filename: filename2 } = input;
   const workspace = dirname2(root);
   const env = {
     PATH: input.toolPath,
@@ -2161,17 +2161,17 @@ async function observePortableLatex(input) {
     "-no-shell-escape",
     "-recorder",
     "-auxdir=aux",
-    `./${filename}`
+    `./${filename2}`
   ]);
   const recorder = await (input.readRecorder ?? readFile5)(
-    join2(root, "aux", filename.replace(/\.tex$/u, ".fls"))
+    join2(root, "aux", filename2.replace(/\.tex$/u, ".fls"))
   );
   const recordedPaths = new TextDecoder("utf-8", {
     fatal: true,
     ignoreBOM: true
   }).decode(recorder);
   const buildRoot = await realpath2(root);
-  const source = await realpath2(join2(root, filename));
+  const source = await realpath2(join2(root, filename2));
   const inputs = /* @__PURE__ */ new Set();
   for (const line of recordedPaths.split(/\r?\n/u)) {
     if (!line.startsWith("INPUT ")) continue;
@@ -2252,10 +2252,10 @@ function requireCheatsheetExecutable(executable) {
 
 // src/cheatsheet/portable-build.ts
 var run = promisify(execFile);
-async function compilePortableSource(root, filename) {
+async function compilePortableSource(root, filename2) {
   const evidence = await observePortableLatex({
     root,
-    filename,
+    filename: filename2,
     toolPath: cheatsheetExecutablePath(),
     command: async ({ tool, args, cwd, env }) => (await run(requireCheatsheetExecutable(tool), args, {
       cwd,
@@ -3543,6 +3543,46 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// src/contract/final-paper-identity.ts
+var finalAssessmentDirectory = "30 Assessments/40 Finals";
+var finalPrefix = `${finalAssessmentDirectory}/`;
+var course = "[A-Z]{2,}[0-9]{3,}[A-Z]?";
+var filename = new RegExp(
+  `^((?:${course}_)+)Final_(\\d{4})(?:([-_])(\\d{4}))?(?:_([A-Za-z0-9_-]+))?_Questions\\.pdf$`,
+  "u"
+);
+var title = new RegExp(
+  `^(${course}) (\\d{2}|\\d{4})/(\\d{2}|\\d{4})(?: (.+))?$`,
+  "iu"
+);
+var legacyTitle = new RegExp(
+  `^AY(\\d{2}|\\d{4})[-/](\\d{2}|\\d{4}) (${course})$`,
+  "iu"
+);
+function parseFinalQuestionsPath(path) {
+  if (!path.startsWith(finalPrefix)) return void 0;
+  const match = filename.exec(path.slice(finalPrefix.length));
+  if (!match) return void 0;
+  const [, codes = "", firstYear = "", separator, secondYear, suffix = ""] = match;
+  return {
+    codes: codes.slice(0, -1).split("_"),
+    firstYear,
+    secondYear,
+    canonical: separator === "-",
+    qualifier: suffix.replaceAll("_", " ")
+  };
+}
+function finalAcademicYears(paper, academicYear) {
+  const { firstYear, secondYear, canonical } = paper;
+  const edition = academicYear ?? (canonical ? `${firstYear}-${secondYear}` : void 0);
+  const years = edition && /^(\d{4})-(\d{4})$/u.exec(edition);
+  if (!years) return void 0;
+  const [, startYear = "", endYear = ""] = years;
+  if (Number(endYear) !== Number(startYear) + 1 || (secondYear ? firstYear !== startYear || secondYear !== endYear : firstYear !== startYear && firstYear !== endYear))
+    return void 0;
+  return { startYear, endYear };
+}
+
 // src/conformance/control-finding.ts
 function controlFinding(ruleId, path, status, evidence, explanation) {
   return {
@@ -3600,7 +3640,11 @@ function readSourceMap(source) {
     return invalid(["Source Map requires a units array, empty at seed."]);
   const names = /* @__PURE__ */ new Set();
   const problems = [
-    ...undeclaredFields2(value, ["units", "exercise_sets"], "Source Map"),
+    ...undeclaredFields2(
+      value,
+      ["units", "exercise_sets", "finals"],
+      "Source Map"
+    ),
     ...value.units.flatMap((entry, index) => {
       if (!isRecord(entry) || Object.keys(entry).length !== 2 || typeof entry.unit !== "string" || !Object.hasOwn(entry, "source"))
         return [
@@ -3612,7 +3656,8 @@ function readSourceMap(source) {
       names.add(unit);
       return unitProblems(unit, unitSource);
     }),
-    ...exerciseSetProblems(value.exercise_sets, [...names])
+    ...exerciseSetProblems(value.exercise_sets, [...names]),
+    ...finalEditionProblems(value.finals)
   ];
   if (problems.length > 0) return invalid(problems);
   const document = value;
@@ -3737,6 +3782,39 @@ function exerciseSetProblems(value, units) {
         problems.push(`${name} block must be unique.`);
       names.add(entry.block);
     }
+    return problems;
+  });
+}
+function finalEditionProblems(value) {
+  if (value === void 0) return [];
+  if (!Array.isArray(value)) return ["finals must be a sequence."];
+  const entries = /* @__PURE__ */ new Map();
+  return value.flatMap((entry, index) => {
+    const label = `Final edition ${index + 1}`;
+    if (!isRecord(entry)) return [`${label} must be a mapping.`];
+    const problems = undeclaredFields2(
+      entry,
+      ["questions", "academic_year"],
+      label
+    );
+    const { questions, academic_year: edition } = entry;
+    const paper = typeof questions === "string" ? parseFinalQuestionsPath(questions) : void 0;
+    if (!paper || typeof questions !== "string")
+      return [
+        ...problems,
+        `${label} requires an exact flat final questions path.`
+      ];
+    if (typeof edition !== "string" || !finalAcademicYears(paper, edition))
+      return [
+        ...problems,
+        `${label} academic_year must be consecutive YYYY-YYYY and agree with the file year or years.`
+      ];
+    const prior = entries.get(questions);
+    if (prior !== void 0)
+      problems.push(
+        `${prior === edition ? "Duplicate" : "Conflicting"} final edition for ${JSON.stringify(questions)}.`
+      );
+    entries.set(questions, edition);
     return problems;
   });
 }
@@ -4085,10 +4163,10 @@ function explicitUnknownProblems(source) {
 }
 function validateProfileShape(source) {
   const problems = validateHeadingSubsequence(source, profileSections);
-  const title = source.split(/\r?\n/, 1)[0] ?? "";
-  if (!/^# [A-Z]{2,4}\d{4}[A-Z]? — \S.+$/u.test(title)) {
+  const title2 = source.split(/\r?\n/, 1)[0] ?? "";
+  if (!/^# [A-Z]{2,4}\d{4}[A-Z]? — \S.+$/u.test(title2)) {
     problems.push(
-      `Profile title is ${JSON.stringify(title)}; expected # MODULE_CODE \u2014 Module Title.`
+      `Profile title is ${JSON.stringify(title2)}; expected # MODULE_CODE \u2014 Module Title.`
     );
   }
   for (const [section, columns2] of fixedProfileTables) {

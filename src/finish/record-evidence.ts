@@ -5,6 +5,7 @@ import { writtenControlPaths } from "../conformance/control-paths.js";
 import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import { readSourceMap } from "../conformance/source-map.js";
 import { selectSourceMapTarget } from "../conformance/source-map-target.js";
+import { isNamedFinal } from "../contract/final-paper-identity.js";
 import {
   finalAssessmentDirectory,
   finalPaperWorkFolders,
@@ -208,7 +209,7 @@ export async function requireModuleRecordScope(
     scope.area === "40 Past Papers" &&
     module &&
     (await optionalLstat(join(root, finalAssessmentDirectory)))
-      ? await readFinalPapers(root, module)
+      ? await readFinalPapers(root, module, map.document.finals ?? [])
       : [];
   const named = matchFinalPapers(finals, parseFinalStudyRequest(target).name);
   const issued = finals.filter((paper) =>
@@ -216,7 +217,11 @@ export async function requireModuleRecordScope(
   );
   const candidates =
     issued.length > 0
-      ? issued.filter((paper) => named.length === 0 || named.includes(paper))
+      ? issued.filter(
+          (paper) =>
+            named.includes(paper) ||
+            (named.length === 0 && !isNamedFinal(target)),
+        )
       : named;
   const paper = candidates.length === 1 ? candidates[0] : undefined;
   if (

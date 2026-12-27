@@ -114,6 +114,8 @@ function readModuleSourceMap(root, personal, target, lesson) {
         sha256: sha256(bytes),
         units: map.units,
         exerciseSets: map.exerciseSets,
+        ...(!selected &&
+          map.document.finals && { finals: map.document.finals }),
         ...selected,
       },
     };

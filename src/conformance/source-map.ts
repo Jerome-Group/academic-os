@@ -1,3 +1,7 @@
+import {
+  finalAcademicYears,
+  parseFinalQuestionsPath,
+} from "../contract/final-paper-identity.js";
 import { readModuleRecord } from "../controls/strict-json.js";
 import { controlFinding, failedControl } from "./control-finding.js";
 import { writtenControlPaths } from "./control-paths.js";
@@ -59,6 +63,7 @@ type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
 export type SourceMapDocument = {
   units: Mutable<SourceMapUnitEntry>[];
   exercise_sets?: Mutable<SourceMapExerciseSet>[];
+  finals?: { questions: string; academic_year: string }[];
 };
 
 export type SourceMapRead =
@@ -86,7 +91,11 @@ export function readSourceMap(source: string | undefined): SourceMapRead {
     return invalid(["Source Map requires a units array, empty at seed."]);
   const names = new Set<string>();
   const problems = [
-    ...undeclaredFields(value, ["units", "exercise_sets"], "Source Map"),
+    ...undeclaredFields(
+      value,
+      ["units", "exercise_sets", "finals"],
+      "Source Map",
+    ),
     ...value.units.flatMap((entry, index): string[] => {
       if (
         !isRecord(entry) ||
@@ -104,6 +113,7 @@ export function readSourceMap(source: string | undefined): SourceMapRead {
       return unitProblems(unit, unitSource);
     }),
     ...exerciseSetProblems(value.exercise_sets, [...names]),
+    ...finalEditionProblems(value.finals),
   ];
   if (problems.length > 0) return invalid(problems);
   const document = value as SourceMapDocument;
@@ -261,6 +271,43 @@ function exerciseSetProblems(value: unknown, units: string[]): string[] {
         problems.push(`${name} block must be unique.`);
       names.add(entry.block);
     }
+    return problems;
+  });
+}
+
+function finalEditionProblems(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return ["finals must be a sequence."];
+  const entries = new Map<string, string>();
+  return value.flatMap((entry, index) => {
+    const label = `Final edition ${index + 1}`;
+    if (!isRecord(entry)) return [`${label} must be a mapping.`];
+    const problems = undeclaredFields(
+      entry,
+      ["questions", "academic_year"],
+      label,
+    );
+    const { questions, academic_year: edition } = entry;
+    const paper =
+      typeof questions === "string"
+        ? parseFinalQuestionsPath(questions)
+        : undefined;
+    if (!paper || typeof questions !== "string")
+      return [
+        ...problems,
+        `${label} requires an exact flat final questions path.`,
+      ];
+    if (typeof edition !== "string" || !finalAcademicYears(paper, edition))
+      return [
+        ...problems,
+        `${label} academic_year must be consecutive YYYY-YYYY and agree with the file year or years.`,
+      ];
+    const prior = entries.get(questions);
+    if (prior !== undefined)
+      problems.push(
+        `${prior === edition ? "Duplicate" : "Conflicting"} final edition for ${JSON.stringify(questions)}.`,
+      );
+    entries.set(questions, edition);
     return problems;
   });
 }

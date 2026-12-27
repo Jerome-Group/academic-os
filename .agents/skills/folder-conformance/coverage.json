@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "b6d331431d1a4ac918a9b56d03ff8b615ec60ac7ed4da4ebcbb2ba7bb762aaba",
+    "docs/module-folder-contract.md": "0d4c65eeebce79f838b2e5e5411991a6225abbf9b3df5d3677cc8a0d0a0208c3",
     "docs/research-project-folder-contract.md": "957ce9dcd8416bf801d928af659d721115c4de654a9455d43e7ac9ff2ab75375",
     "src/commands/module-inspect-command.ts": "86543852f0e98f83b4a0737dc040931d06789a8bce188d3f2172162a8faa6d99",
     "src/conformance/audit-contextual-structure.ts": "31eb81908116d7b13c67b8ce2485778cf40d1ddc9431d1dfaa107454025bfa27",
@@ -44,7 +44,8 @@
     "src/conformance/research-rule-enforcement.ts": "b9b2f0c4a305fd97a0b7134589e3e4bd494a01e15903ac7398eaaf221c1d692e",
     "src/conformance/research-types.ts": "86b670261dfe977bb063f2c8082360ba24420f21cc7dbe337f5057a437b4cb2a",
     "src/conformance/rule-enforcement.ts": "92078b1180d5e8df41eb26daeb71cf9759a2542c84af8555131a470d0cd7f965",
-    "src/conformance/source-map.ts": "517d5ff774c60244e8d4e2ea26bf7dfedc057ba0a6dc8be0ee49ce79565bc5e8",
+    "src/contract/final-paper-identity.ts": "ba53d4cadd5f9b8a1c4ae2f88fd185cd2da7c61baecd211d2f06d2f9af72ad0a",
+    "src/conformance/source-map.ts": "278eecb310f6c8309269dff4a5f18376aa7014f27f74bd03674957ceddf47236",
     "src/conformance/types.ts": "3a5e715dddfec4f32872c709f23a4b65ce905b5bd5110ac37989dd827afea0b0",
     "src/conformance/validate-agents.ts": "741ca3173af383751a84353050dbb2e9ebf12bf626ed3d26785949521f0e42d6",
     "src/conformance/validate-curation-register.ts": "fbe9ba0dcea91917e6ef0746fabd4dfb70d06972f2a17b5fd95dea25eba4f5fe",
@@ -79,6 +80,7 @@
     "test/conformance/contract-paths.test.ts": "ab54e4791e33c5a591109e2c20e59cce4d04640a62f17caf2023905d230fb42b",
     "test/conformance/plan-module-conformance.test.ts": "d63c1286f8345514aff5cdd38205a53dffdf315c3419e7e4a52c8f0220ff2146",
     "test/conformance/plan-research-project-conformance.test.ts": "e73efc87552d0ece1b23cc1686a0c421834e6bd46de2242a2065cc7089b428ad",
+    "test/conformance/source-map.test.ts": "1ae8e230d6ec24f66a7fc1f2c70424f0a57929abd7e6bd1b611d564f14b2398f",
     "test/fixtures/universal-structure.ts": "5dc5211236ff959e135acec1646eda3d72307c227084f35fa10b360b858fa50d",
     "test/mounted/inspect-mounted-module.test.ts": "4edfb45c10257929ddc4a1cc5b83645c3fb018b442d550aa8ff6b66fc01e0a32"
   }

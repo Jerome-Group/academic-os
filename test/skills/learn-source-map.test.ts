@@ -202,6 +202,36 @@ test(
 );
 
 test(
+  "copied learn preserves final editions independently of lecture units",
+  onMac,
+  async (t) => {
+    const { run, refuse, sourceMap, reader, module } = await fixture(
+      t,
+      "XX1234",
+    );
+    const finals = [
+      {
+        questions: "30 Assessments/40 Finals/XX1234_Final_2025_Questions.pdf",
+        academic_year: "2024-2025",
+      },
+    ];
+    await writeFile(sourceMap, line({ units: [], finals }));
+    const result = await run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).sourceMap.finals, finals);
+    await writeFile(sourceMap, line({ units, finals }));
+    const targeted = await run(reader, [module, "--target", "2"]);
+    assert.equal(targeted.status, 0, targeted.stderr);
+    assert.equal(JSON.parse(targeted.stdout).sourceMap.finals, undefined);
+    await writeFile(
+      sourceMap,
+      line({ units: [], finals: [...finals, ...finals] }),
+    );
+    await refuse(/Duplicate final edition/u);
+  },
+);
+
+test(
   "copied learn scopes an exact target after validating the whole Source Map",
   onMac,
   async (t) => {

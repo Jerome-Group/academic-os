@@ -90,6 +90,17 @@ and configured runtime proof do not attest live local journal or editor behavior
   The mapped runtime tests cover exact paper and tutorial artifact custody,
   legacy identifiers, split-work continuation, and an interrupted attempt
   publication recovered from fresh discovery of its unchanged original.
+  The numbered-record replay groups exact historical copies, resolves a numeric
+  replacement within its work scope, and preserves unrelated original bytes
+  and Final Review Task evidence. A mixed-source replay binds the issued paper by
+  exact target and source, ignores comparison citations for paper and Task
+  attribution, and exercises catalog-bound legacy editions and mode and unit
+  differences. It checks refusal of intersecting candidates, a successor that
+  omits the exact review paper or mode, and an allocated-number competitor.
+  Configured Finish inspect and Operations replay the unbound case. Operations
+  also checks that it blocks review completion and mode changes with zero Task
+  writes, and that an exact replacement and unrelated papers remain usable.
+  The model abstracts record contents, grouping and numbered allocation.
   The configured runtime explicitly supersedes invalid source evidence before
   record allocation, then exercises the same recovery after a prior settlement.
   It refuses to replace an allocated record and checks preservation of old bytes
@@ -143,10 +154,15 @@ and configured runtime proof do not attest live local journal or editor behavior
   selected review. Replay retains the originally pinned record bytes and actual
   effort both with and without the Task link. Restart
   checks refuse changed paper inventory or conflicting Task provenance before
-  sending and resume once the original evidence is restored. The storage checks
-  refuse unsupported ledger versions on inspect and resume, preserving bytes
-  and provider state. Hot rollback and interrupted initialization have separate
-  fixture checks.
+  sending and resume once the original evidence is restored.
+  The Operations replay requires an exact Source Map declaration for a legacy
+  final. It checks both single-year conventions, explicit underscore ranges
+  and duplicate or conflicting declarations. Distinct papers with a matching
+  title require the exact questions path. Source Map parsing and paper identity
+  are runtime checks outside the model.
+  Storage checks refuse unsupported ledger versions on inspect and resume,
+  preserving bytes and provider state. Hot rollback and interrupted
+  initialization have separate fixture checks.
 - `task-clock.ts`, `clock-interval.ts` and `clock-storage.ts` require a
   current native binding, fresh readback, and all required slots. The model
   allows a manual replacement only after current exact approval. Its split case

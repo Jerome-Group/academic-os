@@ -3,10 +3,12 @@
 The ordinary flow is supervisor meeting -> learning or exercises -> session record. Research
 promotion is an optional gated follow-up. A meeting can contain any number of sessions.
 
-Keep math in LaTeX in chat, including powers, indices and conditions. Use
-\(\ldots\) inline and \[\ldots\] on separate lines for displays. If rendering breaks,
-repost the affected passage with simpler, balanced LaTeX. Split long displays or
-move table math into labelled equations. Retain the reasoning and avoid plain-text or image-only repairs.
+Keep all math in LaTeX, including powers, indices and conditions. Use
+\(\ldots\) inline and \[\ldots\] on separate lines for displays. If rendering
+breaks, repost the full passage with simpler balanced LaTeX. If the delimiters
+show as text, switch to a supported pair such as `$$…$$` for displays.
+Keep each reasoning step. Split long displays or move table math into labelled
+equations. Avoid plain-text or image-only repairs.
 
 For a visual request, show a labelled figure inline and check it at chat size. Use an interactive view
 for changing quantities when available, or embed a rendered plot or diagram.

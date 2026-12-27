@@ -88,7 +88,7 @@ Once the Module folder is resolved, run the copied reader with
 `/usr/bin/osascript -l JavaScript` and `--lesson` to check
 the live controls and select the named lesson's Source Map target in the first call.
 With stock guidance, a named tutorial returns its block across all covered units
-and blocks sharing its files. Use `--target` for the other blocks in those units.
+plus blocks in those units that share its files. Use `--target` for the other blocks.
 If the client supplies only the skill path, load the skill in that same call. Use its
 direct source steps for PDFs and for controls marked stock. The reader returns local
 teaching guidance. For stock Module controls it can

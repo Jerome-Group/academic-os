@@ -16,7 +16,7 @@ const moduleStock = {
   [moduleControlPaths.structureAndNaming]:
     "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
   [moduleControlPaths.teachingProcedure]:
-    "df8ffaf41879e67f27eee1d942388909280aefe99d162a874a340033bff4cb58",
+    "7db90310e7ff1e3bfa4e1c9e4866b6d00d05f7be0e04c2fabec11802cd21796e",
   [moduleControlPaths.teachingPreferences]:
     "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
 };
@@ -27,7 +27,7 @@ const researchStock = {
   [researchProjectControlPaths.structureAndNaming]:
     "8aa61977a139fe9c5579775dcb4822d520d1259a55caf84ba8a3a764a62de1b2",
   [researchProjectControlPaths.researchProcedure]:
-    "f398b83ede91d836740e64dbc9515e458624e82042323202da2f051eaf2f4ba0",
+    "60b1023fb6ad4ec0bafdfee64be0bec8ec1769c98c94b64846a39406a16246b4",
   "60 Templates/preferences.md":
     "8f3001f322ccc1637afacab10feb50b0ea41747655c74c770c6fee21b4cc83c9",
 };

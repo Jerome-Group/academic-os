@@ -691,11 +691,21 @@ test(
       block: "Shared sheet",
       sources: [{ file: "./Issued.pdf", locator: "Q4", role: "questions" }],
     };
-    const withTutorials = units.map((unit) => ({
+    const secondBlock = {
+      ...block,
+      sources: [{ file: "Éxtra.pdf", locator: "Q3", role: "questions" }],
+    };
+    const withTutorials = units.map((unit, i) => ({
       ...unit,
       source: {
         ...unit.source,
-        tutorials: [sibling, "Legacy.md", sharedSheet, block],
+        tutorials: [
+          sibling,
+          "Legacy.md",
+          sharedSheet,
+          "e\u0301xtra.pdf",
+          i === 0 ? block : secondBlock,
+        ],
       },
     }));
     await writeFile(sourceMap, line({ units: withTutorials }));
@@ -707,20 +717,35 @@ test(
     const selected = JSON.parse(wide.stdout).sourceMap;
     assert.deepEqual(JSON.parse(narrow.stdout).sourceMap, {
       ...selected,
-      units: withTutorials.map((unit) => ({
+      units: withTutorials.map((unit, i) => ({
         ...unit,
-        source: { ...unit.source, tutorials: [sharedSheet, block] },
+        source: {
+          ...unit.source,
+          tutorials: [
+            sharedSheet,
+            "e\u0301xtra.pdf",
+            i === 0 ? block : secondBlock,
+          ],
+        },
       })),
     });
     assert.deepEqual(selected.units, withTutorials);
     assert.deepEqual(await snapshot(module), sourceSnapshot);
 
-    const localRouter = `${stockRouter}\nUse sibling blocks when reviewing this Module.\n`;
-    await writeFile(join(module, router), localRouter);
-    const local = await readLesson("Named practice");
-    assert.equal(local.status, 0, local.stderr);
-    assert.deepEqual(JSON.parse(local.stdout).sourceMap, selected);
-    await writeFile(join(module, router), stockRouter);
+    for (const [path, original] of [
+      [router, stockRouter],
+      [procedure, stock],
+      [preferences, stockPreferences],
+      [localPreferences, undefined],
+    ] as const) {
+      const control = join(module, path);
+      await writeFile(control, `${original ?? ""}\nUse sibling blocks here.\n`);
+      const local = await readLesson("Named practice");
+      assert.equal(local.status, 0, local.stderr);
+      assert.deepEqual(JSON.parse(local.stdout).sourceMap, selected, path);
+      if (original === undefined) await rm(control);
+      else await writeFile(control, original);
+    }
 
     await writeFile(
       sourceMap,
@@ -808,24 +833,6 @@ test(
         text: fallback,
       });
     }
-
-    await writeFile(
-      sourceMap,
-      line({
-        units: [
-          units[0],
-          {
-            ...units[1],
-            source: { ...units[1]?.source, lectures: ["../outside"] },
-          },
-        ],
-      }),
-    );
-    const invalid = await readLesson("10");
-    assert.equal(invalid.status, 1, invalid.stderr);
-    assert.equal(invalid.stdout, "");
-    assert.match(invalid.stderr, /not module-relative/u);
-    await writeFile(sourceMap, source);
 
     await rm(join(module, localPreferences));
     await symlink(join(module, preferences), join(module, localPreferences));

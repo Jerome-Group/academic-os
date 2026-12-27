@@ -5,6 +5,7 @@ named, how the work in them is tracked, and what the semester's calendar and the
 fed from. It is public because the system is worth copying and costs nothing to share — but it holds only the
 system. The coursework it organises lives elsewhere and never enters this repository
 (see [the publication boundary](.agents/skills/repository-publication-boundary/SKILL.md)).
+The publication check inspects both worktree candidates and staged Git content.
 
 A [Jerome-Group](https://github.com/Jerome-Group) repository. Start with the
 [operator guide](docs/operator-guide.md) for supported workflows or the

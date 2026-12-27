@@ -331,12 +331,14 @@ describe("configured Finish", { concurrency: 3 }, () => {
   test("configured Finish completes only the explicitly selected Final Review paper and Task", async (t) => {
     const finals = "30 Assessments/40 Finals";
     const stem = "MH2100_Final_2024-2025";
+    const paperTitle = `${moduleTarget.module} 24/25 Final`;
+    const reviewTitle = `${paperTitle} Review`;
     const questions = `${finals}/${stem}_Questions.pdf`;
     const alternate = `${finals}/${stem}_Semester_1_Questions.pdf`;
     await t.test(
       "exact provenance resolves a colliding review title",
       async (t) => {
-        await check(t, "MH2100 24/25 Final Review", questions, true, {
+        await check(t, reviewTitle, questions, true, {
           replay: true,
         });
       },
@@ -344,14 +346,14 @@ describe("configured Finish", { concurrency: 3 }, () => {
     await t.test(
       "an exact question path resolves an unbound colliding title",
       async (t) => {
-        await check(t, "MH2100 24/25 Final Review", undefined, true);
+        await check(t, reviewTitle, undefined, true);
       },
     );
     await t.test(
       "an ambiguous title alone cannot select an unbound Task",
       async (t) => {
-        await check(t, "MH2100 24/25 Final Review", undefined, false, {
-          selectedPaper: "MH2100 24/25 Final",
+        await check(t, reviewTitle, undefined, false, {
+          selectedPaper: paperTitle,
         });
       },
     );
@@ -364,14 +366,14 @@ describe("configured Finish", { concurrency: 3 }, () => {
       },
     );
     await t.test("a Task bound to the other paper stays open", async (t) => {
-      await check(t, "MH2100 24/25 Final Review", alternate, false, {
+      await check(t, reviewTitle, alternate, false, {
         replay: true,
       });
     });
     await t.test(
       "an attempt Task stays open until an explicit switch",
       async (t) => {
-        await check(t, "MH2100 24/25 Final", questions, false, {
+        await check(t, paperTitle, questions, false, {
           collision: false,
         });
       },
@@ -380,7 +382,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
     await t.test(
       "a completed attempt keeps its status and never becomes a review link",
       async (t) => {
-        await check(t, "MH2100 24/25 Final", questions, false, {
+        await check(t, paperTitle, questions, false, {
           collision: false,
           alreadyCompleted: true,
         });
@@ -390,9 +392,9 @@ describe("configured Finish", { concurrency: 3 }, () => {
     await t.test(
       "a prepared review refuses a new same-year paper on restart",
       async (t) => {
-        await check(t, "MH2100 24/25 Final Review", undefined, false, {
+        await check(t, reviewTitle, undefined, false, {
           collision: false,
-          selectedPaper: "MH2100 24/25 Final",
+          selectedPaper: paperTitle,
           drift: "paper",
         });
       },
@@ -400,7 +402,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
     await t.test(
       "a prepared review refuses changed local provenance on restart",
       async (t) => {
-        await check(t, "MH2100 24/25 Final Review", questions, false, {
+        await check(t, reviewTitle, questions, false, {
           drift: "assessment",
         });
       },
@@ -467,7 +469,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
       const intent: FinishIntent = {
         ...f.moduleIntent,
         kind: "final-review",
-        title: "MH2100 24/25 Final Review",
+        title: reviewTitle,
         record: {
           ...f.moduleRecord,
           scope: { area: "40 Past Papers", units: [], target: selectedPaper },

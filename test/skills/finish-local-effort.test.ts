@@ -462,8 +462,8 @@ test("copied Finish checks compressed rollout evidence against decoder availabil
 
 test("installed history separates archive state, unavailable files and background work by project", async (t) => {
   const { database, home, rollout, history } = await fixture(t, "private text");
-  const project = "Modules/Y9S1/ZX1234";
-  const cwd = join(home, project);
+  const moduleScope = "Modules/Y9S1/ZX1234";
+  const cwd = join(home, moduleScope);
   const archive = join(
     home,
     "archived_sessions",
@@ -490,11 +490,11 @@ test("installed history separates archive state, unavailable files and backgroun
   db.close();
 
   const before = await readFile(database);
-  const observed = history([project, project, research]);
+  const observed = history([moduleScope, moduleScope, research]);
   assert.equal(observed.status, 0, observed.stderr);
   assert.deepEqual(JSON.parse(observed.stdout), [
     {
-      scope: project,
+      scope: moduleScope,
       matches: [
         {
           id: threadId,

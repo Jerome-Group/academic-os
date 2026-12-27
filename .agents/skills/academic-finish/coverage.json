@@ -68,7 +68,7 @@
     "src/tasks/task-execution.ts": "2a29c823fae4d76600e481361af102c02f2d33c4a41bf647bcf6945ba4fb9d53",
     "src/tasks/task-observation-privacy.ts": "0c562098628826844fc7dbf7611d065df28ed2d79ebc59314620b2a79cfb64a6",
     "src/tasks/task-operation-journal-file.ts": "78474118ac165c4dece990ea981cdd24ddf72212f50c1041ccdb1a3ffa725b6c",
-    "test/finish/configured.test.ts": "c0d3b3e78025b4b26fe668dc33771775cba248062e19da6467d069fd8b67a56f",
+    "test/finish/configured.test.ts": "2c8e70dfe56f83274e688b1c4db1b032419353fe80b7fc14465da8a4a6f3fc4b",
     "test/finish/effort.test.ts": "8a8172b10ec7898863fdd51dc71fe6d70914256202d75180ae08a0d8d0f74759",
     "test/finish/journal.test.ts": "a02f03edaccd30cedf4d482f86823504afccbb1b42709e757b4b951ccd8bc19a",
     "test/finish/records.test.ts": "bc5a55a8d2337e2753a082fd5812120a05dc5849d4e0d599c20dffcf509530d1",
@@ -76,7 +76,7 @@
     "test/operations/finish-tool.test.ts": "05582091b05314ffd681bd94e1cf5a23f76e775eb9510e55adbb4c96fae44b03",
     "test/skills/finish-attempt.test.ts": "95e4295a30374397f6164e52d26e6825d093adf1a11627a5b9476743c8f05720",
     "test/skills/finish-boundary.test.ts": "6b1a051574fb41d7c2e4eb2cc9593f27a224721e738c863d9e4d1135f4f8357e",
-    "test/skills/finish-local-effort.test.ts": "75519205cc6b51abbcf4594a2e7e1c69c6f39042b67d527526b19a2f16393850",
+    "test/skills/finish-local-effort.test.ts": "201115d75d1d35e66d6ea0046121c2251fb8ba2ed5af4fde3063a539badfc694",
     "test/skills/finish-placement.test.ts": "e7f89de2af60b7b7650535b7f70b53817ca4f536307973d912d007ccbebf3bc8",
     "test/tasks/task-execution.test.ts": "d4ba63a997b7358761e727de86e4f0d428150ac1b3131d1e5a54d2a917f21296"
   }

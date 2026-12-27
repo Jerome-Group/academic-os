@@ -245,7 +245,7 @@ export const cliCapabilities: Capability[] = [
     invocation:
       'node "<learn-skill-directory>/scripts/verify-artifacts.mjs" --help',
     prerequisites: [
-      "Node >=24, TeX Live and Poppler for preparation, and Python >=3.11 for publication",
+      "Node >=24, TeX Live and Poppler for preparation, and Python >=3.9 for publication",
       "copied learn skill and verified private mounted scratch",
     ],
     reads: [

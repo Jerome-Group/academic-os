@@ -16,6 +16,10 @@ import { delimiter, dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { parse } from "yaml";
 import { sha256 } from "../../src/checksum.js";
+import {
+  recordIdentity,
+  resolveRecordReplacement,
+} from "../../src/contract/numbered-record-identity.js";
 import { publishRecord } from "../../src/finish/records.js";
 import {
   type FinishIntent,
@@ -23,6 +27,7 @@ import {
   parseFinishRequest,
   type SessionRecord,
 } from "../../src/finish/request.js";
+import { readFinalPapers } from "../../src/learning-materials/final-papers.js";
 import { readFinalReviewRecords } from "../../src/learning-materials/final-review-records.js";
 
 type Intent = FinishIntent & { record: SessionRecord };
@@ -195,6 +200,14 @@ test("numbers ordinary Module records, replays exact bytes and appends correctio
   const fixture = await moduleFixture(t);
   const original = `${lectureRecords}/7-earlier.md`;
   await fixture.write(original, "Preserve the existing owner record.\n");
+  await fixture.write(
+    `${lectureRecords}/0007-earlier (1).md`,
+    "Preserve the existing owner record.\n",
+  );
+  await fixture.write(
+    `${lectureRecords}/007-unrelated.md`,
+    "Another older record.\n",
+  );
   const first = await publishRecord(fixture);
   assert.equal(first.path, `${lectureRecords}/0008-01-sets-definition-2.md`);
   const firstBytes = await readFile(join(fixture.root, first.path), "utf8");
@@ -220,12 +233,35 @@ test("numbers ordinary Module records, replays exact bytes and appends correctio
       unaided: "Reproduced the definition with every quantifier.",
     },
   });
+  const sibling = `${lectureRecords}/08-distinct.md`;
+  const siblingBytes =
+    "---\ndate: 2026-12-25\ntarget: 02 Maps\n---\nAnother owner record.\n";
+  await fixture.write(sibling, siblingBytes);
+  const intersecting = `${lectureRecords}/8-intersecting.md`;
+  await fixture.write(
+    intersecting,
+    "---\ndate: 2026-12-25\ntarget: 01 Sets, definition 2\n---\nOwner follow-up.\n",
+  );
+  await assert.rejects(
+    publishRecord({ ...fixture, intent: correction, previous: first }),
+    /exact Finish receipt/u,
+  );
+  assert(
+    !(await readdir(join(fixture.root, lectureRecords))).some((name) =>
+      name.startsWith("0009-"),
+    ),
+  );
+  await unlink(join(fixture.root, intersecting));
   const second = await publishRecord({
     ...fixture,
     intent: correction,
     previous: first,
   });
   assert.equal(second.path, `${lectureRecords}/0009-01-sets-definition-2.md`);
+  assert.equal(
+    await readFile(join(fixture.root, sibling), "utf8"),
+    siblingBytes,
+  );
   const secondBytes = await readFile(join(fixture.root, second.path), "utf8");
   assert.match(secondBytes, /kind: understanding/u);
   assert.match(secondBytes, /supersedes: "0008"/u);
@@ -412,15 +448,147 @@ test("publishes a complete Final Review through the existing past-paper reader",
     }),
     /outside its selected work home/u,
   );
-  assert.deepEqual(await readFinalReviewRecords(fixture.root, questions), []);
+  const papers = await readFinalPapers(fixture.root, "AA1234");
+  assert.deepEqual(
+    await readFinalReviewRecords(fixture.root, questions, papers),
+    [],
+  );
   const result = await publishRecord({ ...fixture, intent });
-  assert.deepEqual(await readFinalReviewRecords(fixture.root, questions), [
-    { path: result.path },
-  ]);
+  const otherQuestions = `30 Assessments/40 Finals/${other}_Questions.pdf`;
+  await assert.rejects(
+    publishRecord({
+      ...fixture,
+      previous: result,
+      intent: admitted({
+        ...intent,
+        supersedes: intentDigest(intent),
+        record: {
+          ...intent.record,
+          scope: { area: "40 Past Papers", units: [], target: otherQuestions },
+          sources: [
+            {
+              file: otherQuestions,
+              locator: "Question 1",
+              sha256: sha256(pdf),
+            },
+          ],
+          artifacts: crossPaper,
+        },
+      }),
+    }),
+    /exact Finish receipt/u,
+  );
+  assert.deepEqual(
+    await readFinalReviewRecords(fixture.root, otherQuestions, papers),
+    [],
+  );
+  assert.deepEqual(
+    await readFinalReviewRecords(fixture.root, questions, papers),
+    [{ path: result.path }],
+  );
   const body = await readFile(join(fixture.root, result.path), "utf8");
   assert.match(body, /target: AA1234 24\/25 Final/u);
   assert.match(body, /kind: session/u);
   assert.match(body, /Reproduced the first argument/u);
+});
+
+test("Final Review retains unrelated same-number Task and source evidence", async (t) => {
+  const fixture = await moduleFixture(t);
+  const code = "AA1234";
+  const home = "70 Learning/40 Past Papers/records";
+  const path = (name: string) => `${home}/${name}.md`;
+  const paper = (name: string) =>
+    `30 Assessments/40 Finals/${code}_Final_${name === "Alpha" ? "2025-2026" : "2024-2025"}_Questions.pdf`;
+  const review = (
+    name: string,
+    task: string,
+    supersedes = "",
+    primary = true,
+  ) =>
+    `---\ndate: 2026-12-26\ntarget: ${code} ${name === "Alpha" ? "25/26" : "24/25"} Final\nmode: final-review\nkind: session\nstatus: complete\nsources:\n  - file: ${paper(name === "Alpha" ? "Beta" : "Alpha")}\n${primary ? `  - file: ${paper(name)}\n` : ""}${task ? `task_id: ${task}\n` : ""}${supersedes}---\n`;
+  for (const name of ["Alpha", "Beta"])
+    await fixture.write(paper(name), sourceBytes);
+  const papers = await readFinalPapers(fixture.root, code);
+  const read = (name: string) =>
+    readFinalReviewRecords(fixture.root, paper(name), papers);
+  await fixture.write(path("0012-alpha"), review("Alpha", "old-alpha-task"));
+  await fixture.write(
+    path("0012-alpha (1)"),
+    review("Alpha", "old-alpha-task"),
+  );
+  await fixture.write(path("012-beta"), review("Beta", "beta-task"));
+  await fixture.write(
+    path("0010-context-only"),
+    review("Alpha", "unrelated-task", "", false),
+  );
+  assert.deepEqual(await read("Alpha"), [
+    { path: path("0012-alpha"), taskId: "old-alpha-task" },
+  ]);
+
+  const replacement = path("0013-alpha-correction");
+  await fixture.write(replacement, review("Alpha", "", 'supersedes: "12"\n'));
+  assert.deepEqual(await read("Alpha"), [{ path: replacement }]);
+  const beta = [{ path: path("012-beta"), taskId: "beta-task" }];
+  assert.deepEqual(await read("Beta"), beta);
+
+  await fixture.write(path("0012-alpha-other"), review("Alpha", "other-task"));
+  await assert.rejects(read("Alpha"), /numeric replacement/u);
+  assert.deepEqual(await read("Beta"), beta);
+});
+
+test("record identity binds authorized bare years and separates explicit mode and units", async (t) => {
+  const fixture = await moduleFixture(t);
+  const code = "AA1234";
+  const alias = "BB4321";
+  const questions = `30 Assessments/40 Finals/${code}_${alias}_Final_2024_Questions.pdf`;
+  const contextual = `30 Assessments/40 Finals/${code}_Final_2025-2026_Questions.pdf`;
+  const target = `AY24-25 ${alias} Final`;
+  await fixture.write(questions, sourceBytes);
+  await fixture.write(contextual, sourceBytes);
+  await fixture.write(
+    "00 Module Admin/40 Source Map.json",
+    JSON.stringify({
+      units: [],
+      finals: [{ questions, academic_year: "2024-2025" }],
+    }),
+  );
+  const papers = await readFinalPapers(fixture.root, code);
+  const input = {
+    target,
+    sources: [{ file: contextual }, { file: questions }],
+  };
+  assert.equal(recordIdentity(input, true).questions, undefined);
+  assert.equal(recordIdentity(input, true, papers).questions, questions);
+  assert.equal(
+    recordIdentity({ ...input, sources: [{ file: contextual }] }, true, papers)
+      .questions,
+    undefined,
+  );
+  const identity = (fields: object) =>
+    recordIdentity({ target: "Exercise B", ...fields }, false);
+  const candidate = (path: string, fields: object) => ({
+    path,
+    number: "12",
+    identity: identity(fields),
+  });
+  const selected = candidate("selected", {
+    units: ["Unit B", "Unit A"],
+    mode: "review",
+  });
+  const candidates = [
+    candidate("other unit", { unit: "Unit C", mode: "review" }),
+    candidate("other mode", { units: ["Unit A", "Unit B"], mode: "attempt" }),
+    selected,
+  ];
+  assert.deepEqual(
+    resolveRecordReplacement(
+      identity({ units: ["Unit A", "Unit B"], mode: "review" }),
+      candidates,
+    ),
+    {
+      predecessor: selected,
+    },
+  );
 });
 
 test("binds the exact tutorial and issued assignment independently of a Task title", async (t) => {

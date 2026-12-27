@@ -405,6 +405,23 @@ Finals preparation questions and hints belong flat in `30 Assessments/40 Finals/
 pattern in `70 Learning/20 Tutorials/<block>/`. Their new records carry `units` instead of `unit`;
 existing single-unit records remain valid. A resolved exercise set establishes source scope.
 
+The optional `finals` sequence records verified academic years for individual papers,
+including when `units` is empty. Each entry has exactly two fields.
+
+- `questions` is the exact module-relative path to the flat questions PDF under
+  `30 Assessments/40 Finals/`.
+- `academic_year` is `YYYY-YYYY` with consecutive years, as verified from the
+  issued paper. A single filename year must be one endpoint. A filename with
+  two years must agree with both in order.
+
+For example, an issued paper named `XX1234_Final_2025_Questions.pdf` may correspond
+to either 2024–2025 or 2025–2026. Record one verified entry for its full
+questions path. Duplicate and conflicting entries are invalid. Hyphenated
+ranges in filenames are usable directly. Legacy single-year and
+underscore-separated range filenames require an entry before Final Study
+or Finish can resolve them. A paper's filename must include the selected Module
+code. Use the exact questions path when several papers match a title.
+
 A unit may additionally carry `teaching_weeks`, as unique positive integers, and module-relative
 path sequences named `supplementary_materials`, `past_papers`, `practice_tests`, or
 `historical_reference`. The names distinguish current teaching sources, assessment practice, and

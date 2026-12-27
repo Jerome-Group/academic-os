@@ -4,7 +4,7 @@ import { isMap, isSeq, parseDocument } from "yaml";
 import {
   numberedRecordId,
   recordNumberKey,
-} from "../contract/numbered-record.js";
+} from "../contract/numbered-record-identity.js";
 import { isDoDate } from "../tasks/do-date.js";
 import {
   attributeRequest,

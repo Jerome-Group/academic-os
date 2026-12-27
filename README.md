@@ -51,6 +51,11 @@ For an explicitly selected personal folder, run
 `bin/academic-os module inspect --personal --root "$module_root" --json`.
 Inspect uses the validated Definition code even when the folder has a descriptive name.
 
+Use the course and academic year or the exact questions path to select a final.
+A legacy filename with a single year or an underscore-separated year pair
+requires an exact `questions` and `academic_year` entry in the Source Map
+`finals` list. Confirm the edition on the issued paper before recording it.
+
 Morning checks the active Modules and active Research projects separately.
 It stores reusable observations in private local SQLite. Use `--rebuild` to
 refresh them from the academic records. Open items are evaluated against
@@ -113,6 +118,9 @@ Say “finish”, ask to wrap up, or invoke [`/finish`](skills/finish/) to close
 or Research session, including explicit personal teaching and custom local Research routes. The skill verifies work, resumes interrupted steps, and reconciles exact
 Tasks and accepted next work. Inspect uses session dates to find where to resume
 and flags ambiguous or altered records. Pass `recordCursor` for the exact area and work.
+Byte-identical historical copies count once. A numeric correction must resolve within its
+work scope when several records share the number. New records use the next unused number
+above the existing records.
 For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
 on the configured CLI to read live controls and the prior record in one call.
 The Finish skill shows how to display those controls while retaining the full

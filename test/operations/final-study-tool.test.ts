@@ -10,7 +10,8 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
+import { moduleControlPaths } from "../../src/conformance/control-paths.js";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
 import { GoogleUserRequester } from "../../src/google-user-requester.js";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
@@ -21,14 +22,16 @@ import {
 
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
 
-test("configured final study preserves a legacy attempt and reconciles renamed and recreated reviews", async (t) => {
+async function finalStudyFixture(t: TestContext) {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "aos-final-study-")),
   );
   t.after(() => rm(root, { recursive: true, force: true }));
   const driveMount = join(root, "Drive");
   const stateRoot = join(root, "State");
-  const moduleRoot = join(driveMount, "Semester", "XX1234");
+  const module = "XX1234";
+  const moduleRoot = join(driveMount, "Semester", module);
+  const paperTitle = `${module} 21/22 Final`;
   const finals = "30 Assessments/40 Finals";
   const stem = `${finals}/XX1234_XX4321_Final_2021-2022`;
   const questions = `${stem}_Questions.pdf`;
@@ -51,13 +54,13 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       tasks: [
         {
           task_id: "legacy",
-          title: "XX1234 21/22 Final",
+          title: paperTitle,
           status: "open",
           notes: "Prior grading notes.",
         },
         {
           task_id: "same-id",
-          title: "XX1234 21/22 Final",
+          title: paperTitle,
           status: "open",
           provenance: { source: "Prior session plan" },
         },
@@ -87,7 +90,7 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   const providerTasks = [
     {
       id: "legacy",
-      title: "XX1234 21/22 Final",
+      title: paperTitle,
       status: "needsAction",
       notes: "Prior grading notes.",
     },
@@ -199,10 +202,251 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     await writeFile(provider, JSON.stringify(state));
   };
 
+  return {
+    root,
+    moduleRoot,
+    finals,
+    questions,
+    paperTitle,
+    solutions,
+    later,
+    register,
+    records,
+    grading,
+    provider,
+    switchPaper,
+    call,
+    inspect,
+    finish,
+    writes,
+    status,
+    recordReview,
+    renameOnProvider,
+  };
+}
+
+test("configured final study requires a bound replacement of review evidence", async (t) => {
+  const {
+    records,
+    questions,
+    later,
+    call,
+    inspect,
+    writes,
+    recordReview,
+    paperTitle,
+  } = await finalStudyFixture(t);
+  await mkdir(records, { recursive: true });
+  await recordReview("0002", "same-id", questions);
+  await recordReview("0003", "new-id", later);
+  const request = `review ${questions}`;
+  const replacement = join(records, "0007-replacement.md");
+  const prior = join(records, "0002-final-review.md");
+  const original = await readFile(prior, "utf8");
+  const betaRequest = `review ${later}`;
+  const betaBefore = (await inspect(betaRequest)).entry;
+  assert.deepEqual(await writes(), []);
+  const switchArgs = {
+    action: "switch",
+    request: questions,
+    task_id: "same-id",
+  };
+  const reviewRecord = {
+    path: "70 Learning/40 Past Papers/records/0002-final-review.md",
+    taskId: "same-id",
+  };
+  const append = (fields: string) =>
+    writeFile(replacement, `---\nsupersedes: '0002'\n${fields}---\n`);
+  for (const fields of [
+    "",
+    "mode: final-review\n",
+    `sources:\n  - file: ${questions}\n`,
+    `target: ${paperTitle}\nmode: final-review\n`,
+  ]) {
+    await append(fields);
+    for (const args of [
+      { action: "inspect", request },
+      { action: "complete-review", request, task_id: "same-id" },
+      switchArgs,
+    ]) {
+      const result = await call("tasks_final_study", args, true);
+      assert.equal(result.failure.code, "ambiguous-target");
+      assert.match(result.failure.message, /numeric replacement/u);
+    }
+    assert.deepEqual((await inspect(betaRequest)).entry, betaBefore);
+  }
+  for (const fields of [
+    `mode: tutorial\nsources:\n  - file: ${questions}\n`,
+    `mode: final-review\nsources:\n  - file: ${later}\n`,
+  ]) {
+    await append(fields);
+    const entry = (await inspect(request)).entry;
+    assert.deepEqual(entry.reviewRecords, [reviewRecord]);
+    const denied = await call("tasks_final_study", switchArgs, true);
+    assert.match(
+      denied.failure.message,
+      /Finished work keeps its existing mode/u,
+    );
+  }
+  await writeFile(
+    replacement,
+    original.replace("---\n", "---\nsupersedes: '0002'\n"),
+  );
+  const corrected = (await inspect(request)).entry;
+  assert.deepEqual(corrected.reviewRecords, [
+    {
+      ...reviewRecord,
+      path: "70 Learning/40 Past Papers/records/0007-replacement.md",
+    },
+  ]);
+  assert.equal(await readFile(prior, "utf8"), original);
+  assert.deepEqual(await writes(), []);
+});
+
+test("configured final study preserves a legacy attempt and reconciles renamed and recreated reviews", async (t) => {
+  const {
+    root,
+    moduleRoot,
+    finals,
+    questions,
+    solutions,
+    later,
+    register,
+    records,
+    grading,
+    provider,
+    switchPaper,
+    call,
+    inspect,
+    finish,
+    writes,
+    status,
+    recordReview,
+    renameOnProvider,
+  } = await finalStudyFixture(t);
   const firstReview = await inspect("review XX1234 21/22");
   assert.equal(firstReview.mode, "review");
   assert.deepEqual(firstReview.entry.reviewRecords, []);
   assert.equal(firstReview.entry.reviewed, false);
+
+  await t.test(
+    "discovers legacy final editions only from exact Source Map evidence",
+    async (t) => {
+      const map = join(moduleRoot, moduleControlPaths.sourceMap);
+      const code = "XX1234";
+      const alias = "XX4321";
+      const mixedAlias = "Xx4321";
+      const priorTitle = `${code} 24/25 Final`;
+      const jointTitle = `${code} 19/20 ${mixedAlias} Final`;
+      const plainTitle = `${code} 20/21 Final`;
+      const makeupTitle = `${code} 25/26 Makeup Final`;
+      const old = `${finals}/${code}_${alias}_Final_2025_Questions.pdf`;
+      const newer = `${finals}/${code}_Final_2025_Makeup_Questions.pdf`;
+      const collision = `${finals}/${code}_Final_2024-2025_Questions.pdf`;
+      const foreign = `${finals}/XX9876_Final_2025_Questions.pdf`;
+      const delimited = `${finals}/${code}_Final_2019_2020_${mixedAlias}_Questions.pdf`;
+      const plainRange = `${finals}/${code}_Final_2020_2021_Questions.pdf`;
+      const oldSolutions = old.replace("_Questions.pdf", "_Solutions.pdf");
+      t.after(async () => {
+        for (const path of [
+          old,
+          oldSolutions,
+          newer,
+          collision,
+          foreign,
+          delimited,
+          plainRange,
+        ]) {
+          await rm(join(moduleRoot, path), { force: true });
+        }
+        await rm(map, { force: true });
+      });
+      const source = (questions: string, academic_year: string) => ({
+        questions,
+        academic_year,
+      });
+      const writeMap = (...sources: ReturnType<typeof source>[]) =>
+        writeFile(map, JSON.stringify({ units: [], finals: sources }));
+      const refuse = async (request: string, code: string) => {
+        const result = await call(
+          "tasks_final_study",
+          { action: "inspect", request },
+          true,
+        );
+        assert.equal(result.failure.code, code);
+      };
+      await writeFile(map, "invalid Source Map");
+      await writeFile(join(moduleRoot, foreign), "Other Module questions");
+      assert.equal(
+        (await inspect(`${code} 21/22`)).sources.questions.file,
+        questions,
+      );
+      await rm(map);
+
+      await writeFile(join(moduleRoot, old), "Synthetic older questions");
+      await writeFile(
+        join(moduleRoot, oldSolutions),
+        "Synthetic older solutions",
+      );
+      await writeFile(join(moduleRoot, newer), "Synthetic makeup questions");
+      await refuse(priorTitle, "missing-target");
+      await refuse(old, "missing-target");
+      await writeFile(join(moduleRoot, delimited), "Synthetic joint edition");
+      await writeFile(
+        join(moduleRoot, plainRange),
+        "Synthetic underscore edition",
+      );
+      await refuse(jointTitle, "missing-target");
+      await refuse(plainTitle, "missing-target");
+
+      const olderEdition = source(old, "2024-2025");
+      const newerEdition = source(newer, "2025-2026");
+      await writeMap(
+        olderEdition,
+        newerEdition,
+        source(foreign, "2024-2025"),
+        source(delimited, "2019-2020"),
+        source(plainRange, "2020-2021"),
+      );
+      assert.equal(
+        (await inspect(jointTitle)).sources.questions.file,
+        delimited,
+      );
+      assert.equal(
+        (await inspect(plainTitle)).sources.questions.file,
+        plainRange,
+      );
+      const older = await inspect(`review ${alias} 2024/2025 Final`);
+      assert.equal(older.paper, priorTitle);
+      assert.equal(older.sources.questions.file, old);
+      assert.equal(older.sources.solutions.file, oldSolutions);
+      const makeup = await inspect(makeupTitle);
+      assert.equal(makeup.paper, makeupTitle);
+      assert.equal(makeup.sources.questions.file, newer);
+      assert.equal(makeup.sources.solutions, null);
+      assert.equal((await inspect(old)).sources.questions.file, old);
+      await refuse(`${code} 24/25 Makeup Final`, "missing-target");
+      await refuse(`${alias} 25/26 Final`, "missing-target");
+      await refuse(foreign, "missing-target");
+
+      await writeFile(
+        join(moduleRoot, collision),
+        "Different questions for the same edition",
+      );
+      await refuse(priorTitle, "ambiguous-target");
+      assert.equal(
+        (await inspect(collision)).sources.questions.file,
+        collision,
+      );
+      assert.equal((await inspect(old)).sources.questions.file, old);
+
+      await writeMap(olderEdition, source(old, "2025-2026"));
+      await refuse(old, "invalid-target");
+      await writeMap(olderEdition, olderEdition);
+      await refuse(old, "invalid-target");
+      assert.deepEqual(await writes(), []);
+    },
+  );
 
   await mkdir(dirname(records), { recursive: true });
   await symlink(join(root, "missing-history"), records);

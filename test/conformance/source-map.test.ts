@@ -116,3 +116,67 @@ it("accepts dot-prefixed unit paths and requires canonical exercise source paths
     "invalid",
   );
 });
+
+it("preserves exact final editions and refuses inconsistent or duplicate bindings", () => {
+  const prefix = "30 Assessments/40 Finals/";
+  const bare = {
+    questions: `${prefix}XX1234_XX4321_Final_2025_Questions.pdf`,
+    academic_year: "2024-2025",
+  };
+  const range = {
+    questions: `${prefix}XX1234_Final_2019_2020_Xx4321_Questions.pdf`,
+    academic_year: "2019-2020",
+  };
+  const read = (finals: unknown) =>
+    readSourceMap(JSON.stringify({ units: [], finals }));
+  const valid = read([bare, range]);
+  assert.ok(valid.kind === "valid", valid.finding.evidence);
+  assert.deepEqual(valid.document.finals, [bare, range]);
+  assert.deepEqual(valid.units, []);
+  for (const [invalid, message] of [
+    [{}, /finals must be a sequence/u],
+    [[null], /must be a mapping/u],
+    [[{ ...bare, role: "questions" }], /unknown field "role"/u],
+    [[{ ...bare, academic_year: undefined }], /academic_year must be/u],
+    [[{ ...bare, academic_year: "24-25" }], /academic_year must be/u],
+    [[{ ...bare, academic_year: "2023-2025" }], /academic_year must be/u],
+    [[{ ...bare, academic_year: "2023-2024" }], /academic_year must be/u],
+    [
+      [{ ...bare, questions: `./${bare.questions}` }],
+      /exact flat final questions path/u,
+    ],
+    [
+      [{ ...bare, questions: `${prefix}../${bare.questions}` }],
+      /exact flat final questions path/u,
+    ],
+    [
+      [
+        {
+          ...bare,
+          questions: bare.questions.replace("Questions", "Solutions"),
+        },
+      ],
+      /exact flat final questions path/u,
+    ],
+    [[{ ...range, academic_year: "2020-2021" }], /academic_year must be/u],
+    [
+      [
+        {
+          ...range,
+          questions: range.questions.replace("2019_2020", "2019-2020"),
+          academic_year: "2020-2021",
+        },
+      ],
+      /academic_year must be/u,
+    ],
+    [[bare, bare], /Duplicate final edition/u],
+    [
+      [bare, { ...bare, academic_year: "2025-2026" }],
+      /Conflicting final edition/u,
+    ],
+  ] as const) {
+    const result = read(invalid);
+    assert.equal(result.kind, "invalid");
+    assert.match(result.finding.evidence, message);
+  }
+});

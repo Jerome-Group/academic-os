@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { recordIdentity } from "../contract/numbered-record-identity.js";
 import {
   parseTaskExecutionPlan,
   taskExecutionPlanDigest,
@@ -1044,22 +1045,18 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
     latestPublishedActivity = [sessionId, activityId];
     const measured = actual?.kind === "measured" ? actual.intervals : [];
     const scope = intent.record.scope;
-    const academicName =
-      "meeting" in scope ? scope.unit : (scope.target ?? intent.title);
-    const identity = [academicName];
-    if (
-      "units" in scope &&
-      scope.area === "10 Lectures" &&
-      scope.units.length === 1
-    )
-      identity.push(...scope.units);
-    if (scope.area === "40 Past Papers") {
-      identity.push(
-        ...intent.record.sources
-          .filter(({ file }) => /_Questions\.pdf$/u.test(file))
-          .map(({ file }) => file),
-      );
-    }
+    const identity = recordIdentity(
+      "meeting" in scope
+        ? { unit: scope.unit }
+        : {
+            target: scope.target ?? intent.title,
+            unit: scope.units.length === 1 ? scope.units[0] : undefined,
+            units: scope.units,
+            mode: intent.kind === "final-review" ? "final-review" : undefined,
+            sources: intent.record.sources,
+          },
+      scope.area === "40 Past Papers",
+    );
     let finalSpell: { start: number; end: number } | undefined;
     for (const interval of measured) {
       const end = Date.parse(interval.end);

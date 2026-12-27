@@ -135,7 +135,11 @@ export function finalStudyTool(
           `Choose an exact question file: ${matches.map(({ questions }) => questions).join(", ")}.`,
         );
       const sources = await verifyFinalSources(root, paper);
-      const reviews = await readFinalReviewRecords(root, paper.questions);
+      const reviews = await readFinalReviewRecords(
+        root,
+        paper.questions,
+        papers,
+      );
       const snapshot = await readTaskRegister({ target, reader: port.reader });
       const head = { paper: paper.title, mode: study.mode, sources };
       const observed = finalObservation(snapshot.register, paper.questions);

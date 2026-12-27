@@ -878,7 +878,7 @@ export function capabilityIndex(actionId?: string) {
       "configured Operations server, exact Module and final paper",
     ],
     reads: [
-      "curated Finals inventory",
+      "curated Finals inventory and Source Map editions for legacy names",
       "past-paper Learning records",
       "Google Tasks and Task register",
     ],

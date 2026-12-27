@@ -1,5 +1,5 @@
 import { opendir } from "node:fs/promises";
-import { isMap, isSeq, parseDocument } from "yaml";
+import { join } from "node:path";
 import { sha256 } from "../checksum.js";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import {
@@ -12,13 +12,33 @@ import { researchProjectControlPaths } from "../conformance/research-project-con
 import { validateDefinition } from "../conformance/validate-definition.js";
 import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
 import {
+  parseFinalQuestionsPath,
+  parseFinalStudyRequest,
+} from "../contract/final-paper-identity.js";
+import {
+  bindRecordQuestions,
+  groupNumberedRecords,
+  type NumberedRecord,
   numberedRecordId,
+  type PaperBinding,
+  type RecordIdentity,
+  readRecordHeader,
+  recordIdentity,
   recordNumberKey,
+  replacementNumbers,
+  resolveRecordReplacement,
 } from "../contract/numbered-record.js";
+import {
+  finalAssessmentDirectory,
+  matchFinalPapers,
+  readFinalPapers,
+  selectFinalPaper,
+} from "../learning-materials/final-papers.js";
 import {
   resolveConfiguredResearchProjectRoots,
   resolveTarget,
 } from "../mounted/index.js";
+import { optionalLstat } from "../mounted/seed-file.js";
 import { OperationalError } from "../operational-error.js";
 import { isDoDate } from "../tasks/do-date.js";
 import { FinishProblem } from "./finish-problem.js";
@@ -129,7 +149,7 @@ type DatedRecord = PriorRecord & { date: string };
 type RecordClaim = DatedRecord & {
   digest: string;
   finalSpell?: { start: number; end: number };
-  identity: string[];
+  identity: RecordIdentity;
   sessionId: string;
 };
 export type RecordClaims = Map<string, RecordClaim | undefined>;
@@ -142,55 +162,35 @@ function unavailable() {
   );
 }
 
-function legacyRecord(path: string, body: string, area: string) {
-  const frontmatter = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(
-    body,
-  );
-  if (!frontmatter || /<!-- academic-finish:/u.test(body)) throw unavailable();
-  const document = parseDocument(frontmatter[1] ?? "");
-  if (document.errors.length > 0 || !isMap(document.contents))
-    throw unavailable();
-  const date = document.get("date");
+type IndexedRecord = NumberedRecord & {
+  claim?: RecordClaim | undefined;
+  legacy?: DatedRecord;
+  supersedes: string[];
+};
+
+function legacyRecord(
+  path: string,
+  body: string,
+  area: string,
+  papers?: readonly PaperBinding[],
+) {
+  const header = readRecordHeader(body);
+  if (!header || /<!-- academic-finish:/u.test(body)) throw unavailable();
+  const { fields, content } = header;
+  const date = fields.date;
   if (!isDoDate(date) || date < "0001-01-01") throw unavailable();
-  const replacement = document.get("supersedes");
-  const prior = isSeq(replacement)
-    ? replacement.items.map((_, index) => document.getIn(["supersedes", index]))
-    : replacement === undefined
-      ? []
-      : [replacement];
-  if (
-    !prior.every(
-      (id) =>
-        (typeof id === "string" || typeof id === "number") &&
-        /^\d+$/u.test(String(id)),
-    )
-  )
-    throw unavailable();
-  const supersedes = prior.map((id) => recordNumberKey(String(id)));
-  const target = document.get("target");
-  const unit = document.get("unit");
-  const identity = typeof target === "string" ? [target] : [];
-  if (
-    typeof unit === "string" &&
-    (identity.length === 0 || area.endsWith("/10 Lectures"))
-  )
-    identity.push(unit);
-  const sources = document.get("sources");
-  if (isSeq(sources) && area.endsWith("/40 Past Papers")) {
-    for (const [index] of sources.items.entries()) {
-      const file = document.getIn(["sources", index, "file"]);
-      if (typeof file === "string" && /_Questions\.pdf$/u.test(file))
-        identity.push(file);
-    }
-  }
+  const supersedes = replacementNumbers(fields.supersedes);
+  if (!supersedes) throw unavailable();
   const next = /^## Next[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]*([^#\r\n][^\r\n]*)/imu
-    .exec(body.slice(frontmatter[0].length))?.[1]
+    .exec(content)?.[1]
     ?.trim()
     .slice(0, 512);
+  const sha = sha256(body);
   return {
-    value: { path, sha256: sha256(body), date, ...(next && { next }) },
+    sha256: sha,
+    legacy: { path, sha256: sha, date, ...(next && { next }) },
     supersedes,
-    identity,
+    identity: recordIdentity(fields, area.endsWith("/40 Past Papers"), papers),
   };
 }
 
@@ -200,6 +200,7 @@ export async function latestPriorRecord(
   claims: RecordClaims,
   cursor?: RecordCursor,
   sessionId?: string,
+  papers?: Awaited<ReturnType<typeof readFinalPapers>>,
 ): Promise<PriorRecord | undefined> {
   const foundClaims = new Set<string>();
   let latest: DatedRecord[] = [];
@@ -210,8 +211,20 @@ export async function latestPriorRecord(
   };
   const requestedName =
     cursor && ("target" in cursor ? cursor.target : cursor.unit);
-  const matches = (identity: readonly string[]) =>
-    requestedName === undefined || identity.includes(requestedName);
+  let selectedQuestions =
+    cursor?.area === "40 Past Papers" &&
+    requestedName &&
+    parseFinalQuestionsPath(requestedName)
+      ? requestedName
+      : undefined;
+  const matches = ({ target, unit, questions }: RecordIdentity) =>
+    requestedName === undefined ||
+    (selectedQuestions !== undefined
+      ? questions === selectedQuestions
+      : target === requestedName ||
+        (unit === requestedName &&
+          (!target || cursor?.area === "10 Lectures")) ||
+        questions === requestedName);
   const selectedArea =
     cursor &&
     ("meeting" in cursor
@@ -223,52 +236,125 @@ export async function latestPriorRecord(
       "prior-record-scope",
       "Select a record area belonging to the requested academic target.",
     );
+  let catalog = papers;
+  function publishedIdentity(identity: RecordIdentity) {
+    if (!catalog || !identity.citations?.length) return identity;
+    const { issued, paper } = selectFinalPaper(
+      catalog,
+      identity.target ?? "",
+      identity.citations,
+    );
+    if (!issued.length) return bindRecordQuestions(identity, catalog);
+    return {
+      ...identity,
+      questions: issued.length === 1 ? paper?.questions : undefined,
+    };
+  }
   const inScope = (claim: RecordClaim) =>
     (!selectedArea || claim.path.startsWith(`${selectedArea}/records/`)) &&
     (!cursor || !sessionId || sessionId === claim.sessionId) &&
-    matches(claim.identity);
+    matches(publishedIdentity(claim.identity));
 
   const supersededPaths = new Set<string>();
   for await (const area of selectedArea
     ? [selectedArea]
     : recordAreas(root, target)) {
     const home = `${area}/records`;
-    const paths = new Map<string, string>();
-    const legacy = new Map<string, ReturnType<typeof legacyRecord>>();
-    for await (const entry of (await optionalDirectory(root, home)) ?? []) {
+    const directory = await optionalDirectory(root, home);
+    if (!directory) continue;
+    if (
+      !catalog &&
+      area === "70 Learning/40 Past Papers" &&
+      "module" in target &&
+      (await optionalLstat(join(root, finalAssessmentDirectory)))
+    )
+      catalog = await readFinalPapers(root, target.module);
+    if (catalog && requestedName && cursor?.area === "40 Past Papers") {
+      const named = matchFinalPapers(
+        catalog,
+        parseFinalStudyRequest(requestedName).name,
+      );
+      if (named.length > 1)
+        throw new FinishProblem(
+          "pending",
+          "prior-record-ambiguous",
+          "Select the exact questions file for this final edition.",
+        );
+      selectedQuestions ??= named[0]?.questions;
+    }
+    const entries: IndexedRecord[] = [];
+    for await (const entry of await opendir(directory)) {
       const prefix = numberedRecordId(entry.name);
       if (prefix === undefined) continue;
       const number = recordNumberKey(prefix);
-      if (!entry.isFile() || paths.has(number)) throw unavailable();
+      if (!entry.isFile()) throw unavailable();
       const path = `${home}/${entry.name}`;
-      paths.set(number, path);
-      if (claims.has(path)) foundClaims.add(path);
-      else
-        legacy.set(
-          number,
-          legacyRecord(path, await recordText(root, path), area),
-        );
-    }
-    const belongsToSession = new Set<string>();
-    for (const [number, { supersedes }] of [...legacy].sort(
-      ([a], [b]) => a.length - b.length || a.localeCompare(b),
-    )) {
-      for (const before of supersedes) {
-        const path = paths.get(before);
-        if (BigInt(before) >= BigInt(number) || !path) throw unavailable();
-        supersededPaths.add(path);
+      if (claims.has(path)) {
+        foundClaims.add(path);
         const claim = claims.get(path);
-        if (belongsToSession.has(before) || (claim && inScope(claim)))
-          belongsToSession.add(number);
+        entries.push({
+          path,
+          number,
+          claim,
+          identity: publishedIdentity(claim?.identity ?? {}),
+          supersedes: [],
+        });
+      } else {
+        entries.push({
+          path,
+          number,
+          ...legacyRecord(path, await recordText(root, path), area, catalog),
+        });
       }
     }
-    for (const [number, { value, identity }] of legacy) {
+    const groups = groupNumberedRecords(entries);
+    const belongsToSession = new Set<string>();
+    const ordered = [...groups.entries()]
+      .sort(([a], [b]) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
+      .flatMap(([, group]) => group);
+    for (const entry of ordered) {
+      for (const before of entry.supersedes) {
+        const candidates = groups.get(before) ?? [];
+        const resolution = resolveRecordReplacement(entry.identity, candidates);
+        if ("unrelated" in resolution) continue;
+        if (
+          "unresolved" in resolution ||
+          BigInt(before) >= BigInt(entry.number)
+        ) {
+          const possible =
+            "unresolved" in resolution ? resolution.unresolved : candidates;
+          if (
+            !matches(entry.identity) &&
+            !possible.some(({ identity }) => matches(identity))
+          )
+            continue;
+          if (!groups.has(before) || BigInt(before) >= BigInt(entry.number))
+            throw unavailable();
+          throw new FinishProblem(
+            "pending",
+            "prior-record-ambiguous",
+            "Check which record the numeric replacement refers to within the selected work.",
+          );
+        }
+        const { predecessor } = resolution;
+        supersededPaths.add(predecessor.path);
+        if (predecessor.claim && inScope(predecessor.claim))
+          await requirePriorBytes(root, predecessor.claim, predecessor.claim);
+        if (
+          belongsToSession.has(predecessor.path) ||
+          (predecessor.claim && inScope(predecessor.claim))
+        )
+          belongsToSession.add(entry.path);
+      }
+    }
+    for (const { path, legacy, identity } of ordered) {
       if (
-        !supersededPaths.has(value.path) &&
+        legacy &&
+        !supersededPaths.has(path) &&
         matches(identity) &&
-        (!cursor || !sessionId || belongsToSession.has(number))
+        (!cursor || !sessionId || belongsToSession.has(path))
       )
-        consider(value);
+        consider(legacy);
     }
   }
   for (const claim of claims.values()) {
@@ -302,10 +388,19 @@ export async function latestPriorRecord(
     winner = last.record;
   }
   if (!winner) return undefined;
-  const claim = claims.get(winner.path);
-  const body = await recordText(root, winner.path);
+  await requirePriorBytes(root, winner, claims.get(winner.path));
+  const { path, sha256: hash, date, next } = winner;
+  return { path, sha256: hash, date, ...(next && { next }) };
+}
+
+async function requirePriorBytes(
+  root: string,
+  record: DatedRecord,
+  claim?: RecordClaim,
+) {
+  const body = await recordText(root, record.path);
   if (
-    sha256(body) !== winner.sha256 ||
+    sha256(body) !== record.sha256 ||
     (claim && !body.endsWith(`<!-- academic-finish: ${claim.digest} -->\n`))
   )
     throw new FinishProblem(
@@ -313,13 +408,11 @@ export async function latestPriorRecord(
       "prior-record-drift",
       "Reread the numbered record and reconcile any saved Finish receipt before continuing.",
     );
-  const { path, sha256: hash, date, next } = winner;
-  return { path, sha256: hash, date, ...(next && { next }) };
 }
 
 async function optionalDirectory(root: string, relative: string) {
   try {
-    return await opendir(await recordDirectory(root, relative));
+    return await recordDirectory(root, relative);
   } catch (error) {
     if (
       error instanceof FinishProblem &&
@@ -335,7 +428,9 @@ async function* recordAreas(root: string, target: Target) {
     for (const area of moduleAreas) yield `70 Learning/${area}`;
     return;
   }
-  for await (const entry of (await optionalDirectory(root, meetings)) ?? []) {
+  const directory = await optionalDirectory(root, meetings);
+  if (!directory) return;
+  for await (const entry of await opendir(directory)) {
     if (entry.isDirectory() && /^\d{4}-\d\d-\d\d \S/u.test(entry.name)) {
       for (const area of researchAreas)
         yield `${meetings}/${entry.name}/${area}`;

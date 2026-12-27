@@ -5,8 +5,14 @@ import { stringify } from "yaml";
 import { sha256 } from "../checksum.js";
 import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import {
+  groupNumberedRecords,
+  type NumberedRecord,
   numberedRecordId,
+  type PaperBinding,
+  readRecordHeader,
+  recordIdentity,
   recordNumberKey,
+  resolveRecordReplacement,
 } from "../contract/numbered-record.js";
 import {
   moduleTaskProvenanceKeys,
@@ -164,12 +170,16 @@ export async function publishRecord(input: {
   const { root, intent, previous, existing } = input;
   const { record, research, area, home, directory, sources, moduleScope } =
     await prepareRecordEvidence(root, intent);
-  const priorNumber = await supersededPrefix(
-    root,
-    home,
-    input.previousDigest ?? intent.supersedes,
-    previous,
-  );
+  const previousDigest = input.previousDigest ?? intent.supersedes;
+  const priorNumber =
+    previous && numberedRecordId(posix.basename(previous.path));
+  if (
+    previous &&
+    (!priorNumber || posix.dirname(previous.path) !== home || !previousDigest)
+  )
+    throw new Error(
+      "Finish correction must supersede a record in its own activity area.",
+    );
   const digest = intentDigest(intent);
 
   const state = await openRecordState(root, input.stateRoot);
@@ -212,6 +222,20 @@ export async function publishRecord(input: {
       throw new Error(
         "Finish journal and record publication disagree. Inspect the record before retrying.",
       );
+    const verifyPredecessor = async () => {
+      if (!previous || !priorNumber || !previousDigest) return;
+      await verifySupersededRecord(
+        root,
+        directory,
+        previous,
+        previousDigest,
+        priorNumber,
+        body,
+        area === "70 Learning/40 Past Papers",
+        moduleScope?.finals ?? [],
+      );
+    };
+    await verifyPredecessor();
     const currentMap = research
       ? await recordText(root, researchMapPath)
       : null;
@@ -239,21 +263,14 @@ export async function publishRecord(input: {
         )
         .get(root, area) as { latest: number | null };
       let last = latest ?? 0;
-      const numbers = new Set<string>();
       for await (const entry of await opendir(directory)) {
         const id = numberedRecordId(entry.name);
         if (id === undefined) continue;
-        const number = recordNumberKey(id);
-        if (numbers.has(number))
-          throw new Error(
-            `Finish record number is already in use: ${entry.name}.`,
-          );
-        numbers.add(number);
         if (!entry.isFile())
           throw new Error(
             `Finish found a non-ordinary numbered record: ${entry.name}.`,
           );
-        last = Math.max(last, Number(number));
+        last = Math.max(last, Number(id));
       }
       const sequence = last + 1;
       if (sequence > 9999)
@@ -301,6 +318,7 @@ export async function publishRecord(input: {
       if ((await recordText(root, path).catch(() => undefined)) !== body)
         throw reportDrift();
       await verifyNumber();
+      await verifyPredecessor();
     };
     const destination = join(root, path);
     if (
@@ -316,6 +334,7 @@ export async function publishRecord(input: {
           async (staged) => {
             await requireRecordAuthority(root, intent);
             await verifyNumber();
+            await verifyPredecessor();
             if (
               (await recordText(root, `${home}/${posix.basename(staged)}`)) !==
               body
@@ -404,18 +423,16 @@ export async function publishRecord(input: {
   }
 }
 
-async function supersededPrefix(
+async function verifySupersededRecord(
   root: string,
-  home: string,
-  digest: string | undefined,
-  previous: PublishedRecord | undefined,
+  directory: string,
+  previous: PublishedRecord,
+  digest: string,
+  priorNumber: string,
+  replacement: string,
+  pastPapers: boolean,
+  papers: readonly PaperBinding[],
 ) {
-  if (!previous) return undefined;
-  const number = numberedRecordId(posix.basename(previous.path));
-  if (!number || posix.dirname(previous.path) !== home || !digest)
-    throw new Error(
-      "Finish correction must supersede a record in its own activity area.",
-    );
   const source = await recordText(root, previous.path);
   if (
     sha256(source) !== previous.sha256 ||
@@ -424,7 +441,54 @@ async function supersededPrefix(
     throw new Error(
       "Finish correction could not verify the superseded record. Preserve it and inspect the prior receipt.",
     );
-  return number;
+  const number = recordNumberKey(priorNumber);
+  const peers: NumberedRecord[] = [];
+  for await (const entry of await opendir(directory)) {
+    const sibling = numberedRecordId(entry.name);
+    if (
+      sibling === undefined ||
+      recordNumberKey(sibling) !== number ||
+      entry.name === posix.basename(previous.path)
+    )
+      continue;
+    const path = `${posix.dirname(previous.path)}/${entry.name}`;
+    const body = await recordText(root, path);
+    const fields = readRecordHeader(body)?.fields;
+    const trustedLegacy = fields && !body.includes("<!-- academic-finish:");
+    peers.push({
+      path,
+      number,
+      ...(trustedLegacy && { sha256: sha256(body) }),
+      identity: trustedLegacy ? recordIdentity(fields, pastPapers, papers) : {},
+    });
+  }
+  if (!pastPapers && peers.length === 0) return;
+  peers.push({
+    path: previous.path,
+    number,
+    identity: recordIdentity(
+      readRecordHeader(source)?.fields ?? {},
+      pastPapers,
+      papers,
+    ),
+  });
+  const resolution = resolveRecordReplacement(
+    recordIdentity(
+      readRecordHeader(replacement)?.fields ?? {},
+      pastPapers,
+      papers,
+    ),
+    groupNumberedRecords(peers).get(number) ?? [],
+  );
+  if (
+    !("predecessor" in resolution) ||
+    resolution.predecessor.path !== previous.path
+  )
+    throw new FinishProblem(
+      "conflict",
+      "record-supersession-ambiguous",
+      "Reconcile the numbered predecessors with the exact Finish receipt before retrying the correction.",
+    );
 }
 
 function renderRecord(

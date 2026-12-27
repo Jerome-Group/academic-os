@@ -298,6 +298,10 @@ Resume pending work on the same session, activity, and Task ID. The record and r
 scope, evidence grade, and the next step. Use `recordCursor` in inspect for the exact
 Module area and work, or Research area, meeting and unit.
 
+For Final Review, follow the Module procedure's [Past finals](../seed-templates/docs/20%20Teaching%20Procedure.template.md#past-finals).
+Use `tasks_final_study` with `action: inspect` and `request: review <exact questions path>`.
+Finish as `final-review`, then re-inspect for the same completed Task ID and `entry.reviewed`.
+
 ## Tasks operations
 
 Use the Finish plan action to schedule academic work. Inspect the exact target first, then

@@ -197,7 +197,7 @@ provider request.
 node --test --test-name-pattern='configured Final Attempt binds|configured Finish retires exact|replays an untyped pre-upgrade|configured Finish completes only|witnessed exact-plan replay|configured inspect resolves legacy number collisions' dist/test/finish/configured.test.js
 node --test --test-name-pattern='pre-write configuration' dist/test/cli/tasks-apply-plan-cli.test.js
 node --test dist/test/operations/final-study-tool.test.js
-node --test --test-name-pattern='synced source reservation' dist/test/tasks/task-operation-journal-file.test.js
+node --test dist/test/tasks/task-operation-journal-file.test.js
 node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion|timing-only Task changes' dist/test/operations/configured-direct-task-recovery.test.js
 ```
 

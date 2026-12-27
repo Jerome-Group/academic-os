@@ -26,49 +26,105 @@
       "gitBlob": "9f6742fded2f444e01e6d6523ca1d29bb2040d90",
       "sha256": "664f29882cb1d784c9ef91ebe3516b81a292b6ba6ca560cd8baadc2eed2dc058"
     },
+    ".agents/skills/calendar-promotion/run.mjs": {
+      "gitBlob": "1b73a96bc921195db11a09299fc3d140f5643f5f",
+      "sha256": "e299cb3ddc98148b248e1c88e9c451de22b362501939b05fba7ced371361c415"
+    },
     ".agents/skills/calendar-promotion/view.mjs": {
       "gitBlob": "468e08885f0985be9236ab0495db50eba88cccd8",
       "sha256": "73930a92a9c8ea41059080df5290260562287c9c012c4e9c9b20ad6a3b8d5313"
     },
     "scripts/repository-runtime-controls.test.mjs": {
-      "gitBlob": "67a5bea507f03abf2f27e598ee8e6464c9a5d3e4",
-      "sha256": "54628f4d2a0fdc73e005b8f32593f3f790f06fd0925594bce00acc4d82baad4c"
+      "gitBlob": "ba6f7a3bea36c0bc220a028391c372f469bc05e6",
+      "sha256": "964ee78c83963a10aa903c9102ffde8f0e4e18bb9925f7de34238025e5fdec72"
+    },
+    "src/calendar/calendar-mutation-plan.ts": {
+      "gitBlob": "be669abc370c16415546c5e3186460090a85bfbd",
+      "sha256": "06568e9a51b358d2310ab0ff997d134fee9979d722efab4c54b3709439df068a"
+    },
+    "src/calendar/calendar-mutation-state.ts": {
+      "gitBlob": "52bcb15cf1eedaafb506b4822394976a7e13bc5e",
+      "sha256": "adf3e5da187a30e58cac17e3e55ff7d79f7457629612d3aeb4432f6f082f7d7d"
     },
     "src/calendar/calendar-occupancy.ts": {
-      "gitBlob": "9d38c7e694493b99ccae1e1345515bad2bc9db8d",
-      "sha256": "bda220008d6df4fd47cf362307d9ef80bbaa5dfbbf5a21a34331ef281afbdba1"
+      "gitBlob": "6fb6855083c6f389e9a143521efc717fd54c797b",
+      "sha256": "7e0b2555adaa1421d28000b930afbc83c779e0918be180e59b72ea4f20ecbce2"
     },
     "src/calendar/file-calendar-promotion-journal.ts": {
-      "gitBlob": "4f0c2f9eea069912543c7db457d59582c81f1201",
-      "sha256": "2f3564f3a8748358c3e5368e1650b90e87c4cc5656290a00cef4c923419fd6a1"
+      "gitBlob": "9d22791f88299d093fd172510a72e77b52a4d8df",
+      "sha256": "2d648ee50bd840bedb9f1186b53c1762d12cfaaf1bb7f4ee950266b37d6421a6"
+    },
+    "src/calendar/file-calendar-proposal-store.ts": {
+      "gitBlob": "fff9ab1f4a2b0629aa3834c154ccb6b650859ab0",
+      "sha256": "d52b0330018ff2edc9cbf24815b01da60615d6a5a86ddb628c28352180f2048f"
     },
     "src/calendar/google-calendar-client.ts": {
-      "gitBlob": "1618f4998af9e75e69f47efc4262a7daa4d4e96e",
-      "sha256": "75d02015775f229419b9e1f4aa1feb877521088c9e76c2fd9c553b285ec40d6e"
+      "gitBlob": "9378bda97b1c08b4441575da19e7116fff46f377",
+      "sha256": "4d8df3032919ef1405fc7ed508200d7ce27e3eea7f649443bda2269ad29d52b0"
+    },
+    "src/calendar/parse-stored-calendar-proposal.ts": {
+      "gitBlob": "0792e9db0fd454a936991926c0031323975745af",
+      "sha256": "362d580dc75e36c4261cdf6c67804a8f4f29bd4335c5024b58f67fb0738a3dbc"
+    },
+    "src/calendar/private-calendar-json.ts": {
+      "gitBlob": "70518c9ad8ae047b3cd09ee981ae620358d5bac2",
+      "sha256": "5d633e7805b726da664e2e56530822cc25f93df287fdbbc994e7028007b2d6ad"
     },
     "src/calendar/promote-calendar-proposal.ts": {
-      "gitBlob": "7e15f8fe0932b5dd7151fe931ee5dbe109574465",
-      "sha256": "cb7f81813995c2d48676d7b2b5d83c5b97352370ee36446563626eb8c538961d"
+      "gitBlob": "bdc559ab8948a1d451f48494b07751229d1725a3",
+      "sha256": "a0fe6cbaa78adada32786d51c95b1cfb3ec2f762abbf3faa2898fe6c5e623d51"
+    },
+    "src/calendar/refresh-owned-calendars.ts": {
+      "gitBlob": "e03975d36e7307557901a447378666643710a946",
+      "sha256": "296f640eb542e7376bf6e27df2e89a83a612895d6812922042fc8a61e1d2c874"
+    },
+    "src/calendar/save-assessed-calendar-proposal.ts": {
+      "gitBlob": "f6a8953e4330a174f76c4d9b5027a5536d79a5cc",
+      "sha256": "70b22b018e6f1322b15f897aaf7599c74edd42b85fe0fc4af24365a3ccde177b"
+    },
+    "src/calendar/types.ts": {
+      "gitBlob": "a50360b39d0e4fa2e5e23f294530dfec753c83c2",
+      "sha256": "7bbb73c3820a97650fe6d719fc7f86472e5cc81e282381ddaeae4d99ae5430a5"
     },
     "src/commands/calendar-promote-command.ts": {
-      "gitBlob": "1c43845c1441112f93b9a5898a85374d069f75e3",
-      "sha256": "c159d24771b14036332f60a8ea2342d0d5e32e53f562474acd79f2f99b015e58"
+      "gitBlob": "d2716918b3f680488c3bb87e8bc86a19e28c1a46",
+      "sha256": "329a2b5940a969c3971a63289692b8cf4126f922f37ff609027f3d4527a4e561"
+    },
+    "src/commands/calendar-propose-command.ts": {
+      "gitBlob": "227aa94fd0deccf55438ae5c23886e694c68806d",
+      "sha256": "caeb8908d9d6327bd034049e9efb724fd434eed2f0a88c95bb72530b4f85aceb"
+    },
+    "src/commands/calendar-refresh-command.ts": {
+      "gitBlob": "7c95cae1b5dbbe2430175c8a78a04d046e903494",
+      "sha256": "aae4a5e9ff2ba1289d6be3614ee4fdbd9050858486d8e2cf1c4f0a67fe5c09d1"
+    },
+    "src/commands/calendar-setup-command.ts": {
+      "gitBlob": "1c439df7ccbc11d60d310f56838eb8628f116eb8",
+      "sha256": "5a0a8dafcb39f86e9cba0f48295022b048208113f679da4ef67fe823bfea7cf8"
     },
     "src/google-user-requester.ts": {
       "gitBlob": "f60069e0da11492e28ccd37b2a5c68d2f239a923",
       "sha256": "b08cd9c9b59c3867106ecd72c7dea6d3163b958eaaf0a65c9cfdb538f29114fe"
     },
+    "src/journal-mutation-owner.ts": {
+      "gitBlob": "4eaf124eec347c1d4d52f44cbad72ed07963da8c",
+      "sha256": "58e1fbbbb78e2dadb24f73f9fb11f3a7877e4a248567a9af8472e27daaa168f3"
+    },
     "src/provider-page-token.ts": {
       "gitBlob": "68dec9d42eae37d2df14fa6f3d02767d42122b53",
       "sha256": "bc5ff3e78afefd55c5be66336d2051369813a39e6c4fae2043174082e82eeb49"
     },
+    "test/calendar/google-calendar-client.test.ts": {
+      "gitBlob": "4a406f354775062820cb9c351d2a7d614c10b0d7",
+      "sha256": "0fa900be111f6413219f228b5440cec9ceb61ad9dd5584d8034571cf304f1fdc"
+    },
     "test/cli/calendar-promote-cli.test.ts": {
-      "gitBlob": "0926419ed096a1c23472888a5c5e2336f378085c",
-      "sha256": "73efd76518500f885a910549cf020aa4868bf4a7649c116d461fa7b202fcbcde"
+      "gitBlob": "4520dc1a3eb1c54c0d8d3c83297333e7f7c025c7",
+      "sha256": "58f8035967af2ba3f9f577d9f2ab2b1685d13d747925e825c0ec81709e4d43e2"
     },
     "test/support/fake-calendar-preload.ts": {
-      "gitBlob": "034ca9299cf82d9059dc06afa290b6c9a984d4e4",
-      "sha256": "92d76f6539b8f7b88d52c5a54b3d0c7c31d152669fe810ddf54aff759063f2e9"
+      "gitBlob": "248b88f585efd8c350607da76bfd47a872238f30",
+      "sha256": "60521ac33f62078a2ab8bba47b05687dd865ecf4c938134ec0c08829d946fa32"
     },
     "test/support/run-cli.ts": {
       "gitBlob": "859f8c2bb7c7301ad4eb3aad0494ed1bb96a140a",

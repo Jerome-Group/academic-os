@@ -152,6 +152,11 @@ export interface CalendarTombstone {
 }
 
 export interface CalendarProposalStore {
+  markAdmitted(proposalId: string, planDigest: string): Promise<void>;
+  markFirstWriteRejected(proposalId: string): Promise<void>;
+  readRecentAdmission(
+    idempotencyKey: string,
+  ): Promise<CalendarStoredProposal | undefined>;
   markPromoted(proposalId: string): Promise<void>;
   markStale(
     proposalId: string,
@@ -439,7 +444,13 @@ export type CalendarProposalCandidate = (
   | CalendarChangeProposalCandidate
   | CalendarCancelProposalCandidate
   | CalendarRestoreProposalCandidate
-) & { staleReason?: string };
+) & {
+  staleReason?: string;
+  admittedPlanDigest?: string;
+  firstWriteRejected?: true;
+  supersededBy?: string;
+  supersedes?: string;
+};
 
 export type CalendarProposal = CalendarProposalCandidate & { status: "ready" };
 export type CalendarStoredProposal = CalendarProposalCandidate & {

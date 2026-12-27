@@ -1,10 +1,11 @@
 import {
-  createFileOwnedCalendarMirrorStore,
+  type CalendarRefreshReport,
   createFileCalendarProposalStore,
+  createFileOwnedCalendarMirrorStore,
   createFileOwnedCalendarWorkspaceReader,
   createGoogleCalendarRefreshReader,
   refreshOwnedCalendars,
-  type CalendarRefreshReport,
+  withCalendarStateOwner,
 } from "../calendar/index.js";
 import { loadLocalConfig, resolveCalendarConfig } from "../config/index.js";
 import { OperationalError } from "../operational-error.js";
@@ -20,16 +21,20 @@ export async function runCalendarRefreshCommand(
   const configPath = parseCalendarRefreshArguments(arguments_);
   const config = await loadLocalConfig(configPath);
   const calendar = await resolveCalendarConfig(config);
-  const report = await refreshOwnedCalendars({
-    managementHorizon: calendar.managementHorizon,
-    reader: createGoogleCalendarRefreshReader(
-      calendar.credentials.scheduledRead,
-    ),
-    workspaceReader: createFileOwnedCalendarWorkspaceReader(calendar.stateRoot),
-    mirrorStore: createFileOwnedCalendarMirrorStore(calendar.stateRoot),
-    proposalStore: createFileCalendarProposalStore(calendar.stateRoot),
-    refreshedAt: new Date().toISOString(),
-  });
+  const report = await withCalendarStateOwner(calendar.stateRoot, () =>
+    refreshOwnedCalendars({
+      managementHorizon: calendar.managementHorizon,
+      reader: createGoogleCalendarRefreshReader(
+        calendar.credentials.scheduledRead,
+      ),
+      workspaceReader: createFileOwnedCalendarWorkspaceReader(
+        calendar.stateRoot,
+      ),
+      mirrorStore: createFileOwnedCalendarMirrorStore(calendar.stateRoot),
+      proposalStore: createFileCalendarProposalStore(calendar.stateRoot),
+      refreshedAt: new Date().toISOString(),
+    }),
+  );
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${renderHuman(report)}\n`,
   );

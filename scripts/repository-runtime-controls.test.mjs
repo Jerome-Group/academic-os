@@ -49,7 +49,7 @@ function receipt(path) {
   };
 }
 
-test("replays Calendar completion and rejects missing mirror, journal and tombstone mutants", (t) => {
+test("replays Calendar completion and rejects missing mirror, journal, tombstone and admission mutants", (t) => {
   const output = JSON.parse(run("calendar-promotion"));
   const { report, sha256 } = receipt(`${output.evidence}/receipt.json`);
   assert.equal(report.outcome, "PASS");
@@ -58,6 +58,9 @@ test("replays Calendar completion and rejects missing mirror, journal and tombst
     ["missing-mirror-cli", 1],
     ["missing-journal-cli", 1],
     ["missing-tombstone-cli", 1],
+    ["unbound-tombstone-content-cli", 1],
+    ["unbound-tombstone-access-cli", 1],
+    ["missing-admission-cli", 1],
     ["restored-cli", 0],
   ])
     assert.equal(
@@ -70,6 +73,9 @@ test("replays Calendar completion and rejects missing mirror, journal and tombst
       "missing-mirror-cli",
       "missing-journal-cli",
       "missing-tombstone-cli",
+      "unbound-tombstone-content-cli",
+      "unbound-tombstone-access-cli",
+      "missing-admission-cli",
       "restored-cli",
     ].map((name) => [
       name,

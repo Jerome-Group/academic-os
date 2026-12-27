@@ -21,6 +21,11 @@ interface FakeCalendarState {
   createdEventOverrides?: Record<string, Record<string, unknown>>;
   eventReadFailures?: string[];
   eventCreateFailures?: string[];
+  rejectCreateOnce?: string;
+  appearOnCancellationRefresh?: {
+    event: Record<string, unknown>;
+    mirrored: boolean;
+  };
   eventPageSizes?: Record<string, number>;
   eventPageFailures?: Record<string, string[]>;
   events?: Record<string, unknown[]>;
@@ -33,6 +38,10 @@ interface FakeCalendarState {
   omitDeletedFromIncremental?: boolean;
   patchFailures?: string[];
   deleteFailures?: string[];
+  exitAfterDelete?: string;
+  deleteAlreadyMissing?: string;
+  preserveDetachedOnDelete?: boolean;
+  changeOnFinalRead?: string;
   reverseRecurrenceOnPatch?: string[];
   requests?: Array<{
     body?: unknown;
@@ -139,7 +148,8 @@ prototype.request = async function (options) {
       (event) =>
         isRecord(event) &&
         (event.id === eventId ||
-          (isRecord(master) &&
+          (state.preserveDetachedOnDelete !== true &&
+            isRecord(master) &&
             master.recurrence !== undefined &&
             event.recurringEventId === eventId)),
     );
@@ -154,6 +164,9 @@ prototype.request = async function (options) {
         })),
       );
     await writeFile(statePath, `${JSON.stringify(state)}\n`);
+    if (state.exitAfterDelete === eventId) process.exit(98);
+    if (state.deleteAlreadyMissing === eventId)
+      throw { response: { status: 404 } };
     return { data: {} };
   }
   if (
@@ -236,7 +249,7 @@ prototype.request = async function (options) {
       state.patchFailures = state.patchFailures.filter((id) => id !== eventId);
       state.patchFailures = state.patchFailures.filter((id) => id !== "*");
       await writeFile(statePath, `${JSON.stringify(state)}\n`);
-      throw new Error("Synthetic Calendar patch failed before acceptance.");
+      throw { response: { status: 429 } };
     }
     const events = state.events?.[calendarId] ?? [];
     let index = events.findIndex(
@@ -385,6 +398,14 @@ prototype.request = async function (options) {
         "id" in candidate &&
         candidate.id === eventId,
     );
+    if (
+      state.changeOnFinalRead === eventId &&
+      this.scopes.includes("https://www.googleapis.com/auth/calendar.events") &&
+      isRecord(event)
+    ) {
+      event.description = "Externally edited during final read";
+      publishIncremental(state, calendarId, [event]);
+    }
     await writeFile(statePath, `${JSON.stringify(state)}\n`);
     if (event === undefined) throw { response: { status: 404 } };
     return { data: event };
@@ -408,6 +429,11 @@ prototype.request = async function (options) {
         candidate.id === event.id,
     );
     if (existing === true) throw { response: { status: 409 } };
+    if (state.rejectCreateOnce === event.id && event.id !== undefined) {
+      delete state.rejectCreateOnce;
+      await writeFile(statePath, `${JSON.stringify(state)}\n`);
+      throw { response: { status: 429 } };
+    }
     if (state.eventCreateFailures?.includes(event.id ?? "") === true) {
       state.eventCreateFailures = state.eventCreateFailures.filter(
         (id) => id !== event.id,
@@ -477,6 +503,17 @@ prototype.request = async function (options) {
     const route = `${calendarId}/${optionsParams?.singleEvents === true ? "occurrences" : optionsParams?.syncToken !== undefined || optionsParams?.timeMin !== undefined ? "changes" : "stored"}`;
     const explicitPage = staticPage(state, route, options.params);
     if (explicitPage !== undefined) return { data: explicitPage };
+    if (
+      state.appearOnCancellationRefresh !== undefined &&
+      calendarId === "academic-id" &&
+      params?.syncToken === "academic-sync-1"
+    ) {
+      const { event, mirrored } = state.appearOnCancellationRefresh;
+      (state.events?.[calendarId] ?? []).push(event);
+      if (mirrored) publishIncremental(state, calendarId, [event]);
+      delete state.appearOnCancellationRefresh;
+      await writeFile(statePath, `${JSON.stringify(state)}\n`);
+    }
     let events =
       params?.syncToken === undefined
         ? (state.events?.[calendarId] ?? [])

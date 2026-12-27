@@ -97,14 +97,6 @@ export function sortedRecurrence<Value>(value: Value): Value {
   return Array.isArray(value) ? ([...value].sort() as Value) : value;
 }
 
-export function isRecurringMaster(event: CalendarEvent): boolean {
-  return (
-    event.recurringEventId === undefined &&
-    Array.isArray(event.recurrence) &&
-    event.recurrence.length > 0
-  );
-}
-
 export function isCalendarEvent(value: unknown): value is CalendarEvent {
   return (
     isRecord(value) &&

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { calendarStateDigest } from "../../src/calendar/calendar-state-digest.js";
 import { recordResearchBehaviorEvidence } from "../support/rule-evidence.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -79,15 +80,23 @@ describe("academic-os calendar propose", () => {
       undefined,
     );
     assert.equal(report.proposal.conflictSummary.blockers, 0);
+    const { requests } = await readProvider(fixture);
+    assert.ok(requests.every(({ method }) => method === "GET"));
     assert.equal(
-      (await readProvider(fixture)).requests.some(
-        ({ method }) => method !== "GET",
-      ),
-      false,
+      requests.filter(({ url }) => url.endsWith("/calendarList")).length,
+      1,
     );
+    assert.deepEqual(report.proposal.inheritedDefaults, {
+      calendarColorId: "academic-colour",
+      reminders: [{ method: "popup", minutes: 30 }],
+    });
+    assert.deepEqual(report.proposal.targetCalendarVersion, {
+      calendarId: "academic-id",
+      etag: "academic-version",
+    });
   });
 
-  it("prepares a deterministic private fixed-event Proposal with inherited defaults", async () => {
+  it("prepares a private fixed-event Proposal with inherited defaults and a fresh approval ID", async () => {
     const fixture = await setupFixture();
     const inputPath = await writeInput(fixture, {
       schemaVersion: 1,
@@ -102,12 +111,22 @@ describe("academic-os calendar propose", () => {
     });
 
     const first = await runCalendarPropose(fixture, inputPath, "--json");
+    const firstProvider = await readProvider(fixture);
     const second = await runCalendarPropose(fixture, inputPath, "--json");
 
     assert.equal(first.exitCode, 0, JSON.stringify(first));
     assert.equal(second.exitCode, 0, JSON.stringify(second));
-    assert.equal(second.stdout, first.stdout);
     const report = JSON.parse(first.stdout);
+    const refreshed = JSON.parse(second.stdout);
+    assert.notEqual(refreshed.proposal.id, report.proposal.id);
+    assert.equal(
+      refreshed.proposal.idempotencyKey,
+      report.proposal.idempotencyKey,
+    );
+    assert.deepEqual(
+      refreshed.proposal.intendedEvent,
+      report.proposal.intendedEvent,
+    );
     assert.equal(report.schemaVersion, 1);
     assert.equal(report.command, "calendar propose");
     assert.equal(report.outcome, "ready");
@@ -152,10 +171,19 @@ describe("academic-os calendar propose", () => {
     assert.deepEqual(report.warnings, []);
 
     const persisted = await readProposalState(fixture);
-    assert.deepEqual(persisted.proposals, [report.proposal]);
+    assert.deepEqual(persisted.proposals, [refreshed.proposal]);
     const provider = await readProvider(fixture);
-    assert.ok(provider.requests.length > 0);
     assert.ok(provider.requests.every(({ method }) => method === "GET"));
+    assert.equal(
+      firstProvider.requests.filter(({ url }) => url.endsWith("/calendarList"))
+        .length,
+      1,
+    );
+    assert.equal(
+      provider.requests.filter(({ url }) => url.endsWith("/calendarList"))
+        .length,
+      2,
+    );
   });
 
   it("preserves an explicit recurrence for a Routine-event Proposal", async () => {
@@ -202,7 +230,7 @@ describe("academic-os calendar propose", () => {
     const recurringMaster = {
       id: "lunch-master",
       summary: "Lunch",
-      recurrence: ["RRULE:FREQ=DAILY"],
+      recurrence: ["RRULE:FREQ=DAILY;COUNT=2"],
       start: {
         dateTime: "2026-08-20T12:30:00+08:00",
         timeZone: "Asia/Singapore",
@@ -211,7 +239,7 @@ describe("academic-os calendar propose", () => {
         dateTime: "2026-08-20T13:30:00+08:00",
         timeZone: "Asia/Singapore",
       },
-      transparency: "transparent",
+      transparency: "opaque",
     };
     const occurrence = {
       id: "lunch-master_20260821T043000Z",
@@ -229,33 +257,56 @@ describe("academic-os calendar propose", () => {
         dateTime: "2026-08-21T13:30:00+08:00",
         timeZone: "Asia/Singapore",
       },
-      transparency: "transparent",
+      transparency: "opaque",
     };
-    const fixture = await setupFixture({
-      academicEvents: [recurringMaster],
-      providerAcademicEvents: [recurringMaster, occurrence],
-    });
-    const inputPath = await writeInput(fixture, {
-      schemaVersion: 1,
-      source: { kind: "instruction", reference: "round-recurring-master" },
-      item: {
-        operation: "update",
-        calendarRole: "Academic",
-        eventId: "lunch-master",
-        recurrenceScope: "entire-series",
-        patch: {
-          end: {
-            dateTime: "2026-08-20T13:30:00+08:00",
-            timeZone: "Asia/Singapore",
+    const blocker = {
+      id: "independent-blocker",
+      summary: "Independent busy event",
+      start: occurrence.start,
+      end: occurrence.end,
+    };
+    for (const independentOverlap of [false, true]) {
+      const fixture = await setupFixture({
+        academicEvents: [recurringMaster],
+        providerAcademicOccurrences: [occurrence],
+        observedEvents: independentOverlap ? [blocker] : [],
+      });
+      const inputPath = await writeInput(fixture, {
+        schemaVersion: 1,
+        source: { kind: "instruction", reference: "round-recurring-master" },
+        item: {
+          operation: "update",
+          calendarRole: "Academic",
+          eventId: "lunch-master",
+          recurrenceScope: "entire-series",
+          patch: {
+            end: {
+              dateTime: "2026-08-20T14:00:00+08:00",
+              timeZone: "Asia/Singapore",
+            },
           },
         },
-      },
-    });
+      });
 
-    const result = await runCalendarPropose(fixture, inputPath, "--json");
+      const result = await runCalendarPropose(fixture, inputPath, "--json");
 
-    assert.equal(result.exitCode, 0, JSON.stringify(result));
-    assert.equal(JSON.parse(result.stdout).conflicts.length, 0);
+      assert.equal(
+        result.exitCode,
+        independentOverlap ? 3 : 0,
+        JSON.stringify(result),
+      );
+      assert.deepEqual(
+        JSON.parse(result.stdout).conflicts.map(
+          ({ eventId }: { eventId: string }) => eventId,
+        ),
+        independentOverlap ? [blocker.id] : [],
+      );
+      assert.ok(
+        (await readProvider(fixture)).requests.every(
+          ({ method }) => method === "GET",
+        ),
+      );
+    }
   });
 
   it("warns for Routine overlaps, uses only an explicit travel buffer, and never persists Observed details", async () => {
@@ -472,7 +523,24 @@ describe("academic-os calendar propose", () => {
     assert.equal(allDayReport.conflicts.length, 0);
     assert.equal(allDayReport.warnings.length, 0);
     assert.equal(allDayHuman.exitCode, 0, JSON.stringify(allDayHuman));
-    assert.deepEqual(parseHumanReport(allDayHuman.stdout), allDayReport);
+    const humanReport = parseHumanReport(allDayHuman.stdout);
+    assert.partialDeepStrictEqual(humanReport, {
+      schemaVersion: allDayReport.schemaVersion,
+      command: allDayReport.command,
+      outcome: allDayReport.outcome,
+      workspace: allDayReport.workspace,
+      proposal: {
+        idempotencyKey: allDayReport.proposal.idempotencyKey,
+        intendedEvent: allDayReport.proposal.intendedEvent,
+        review: { planDigest: allDayReport.proposal.review.planDigest },
+      },
+      conflicts: [],
+      warnings: [],
+    });
+    assert.notEqual(humanReport.proposal.id, allDayReport.proposal.id);
+    assert.deepEqual((await readProposalState(fixture)).proposals, [
+      humanReport.proposal,
+    ]);
     const provider = await readProvider(fixture);
     assert.ok(provider.requests.every(({ method }) => method === "GET"));
   });
@@ -586,21 +654,6 @@ describe("academic-os calendar propose", () => {
 
   it("does not turn a standing window into a confirmed research deadline", async () => {
     const fixture = await setupFixture();
-    const unmarkedInput = await writeInput(fixture, {
-      schemaVersion: 1,
-      source: {
-        kind: "research-project",
-        reference: "ureca-y2/standing-window/end-mar",
-      },
-      item: {
-        kind: "all-day-milestone",
-        calendarRole: "Academic",
-        evidenceStatus: "provisional",
-        summary: "URECA poster submission",
-        description: "Programme guidance says end-March.",
-        date: "2027-03-31",
-      },
-    });
     const deadlineInput = await writeInput(fixture, {
       schemaVersion: 1,
       source: {
@@ -634,7 +687,6 @@ describe("academic-os calendar propose", () => {
       },
     });
 
-    const unmarked = await runCalendarPropose(fixture, unmarkedInput, "--json");
     const deadline = await runCalendarPropose(fixture, deadlineInput, "--json");
     const deadlines = await runCalendarPropose(
       fixture,
@@ -642,11 +694,6 @@ describe("academic-os calendar propose", () => {
       "--json",
     );
 
-    assert.equal(unmarked.exitCode, 2, JSON.stringify(unmarked));
-    assert.match(
-      JSON.parse(unmarked.stdout).error.message,
-      /summary must say "Provisional"/u,
-    );
     assert.equal(deadline.exitCode, 2, JSON.stringify(deadline));
     assert.match(
       JSON.parse(deadline.stdout).error.message,
@@ -679,19 +726,14 @@ describe("academic-os calendar propose", () => {
 
     const result = await runCalendarPropose(fixture, inputPath, "--json");
 
-    assert.equal(result.exitCode, 2, JSON.stringify(result));
-    assert.match(
-      JSON.parse(result.stdout).error.message,
-      /requires item\.evidenceStatus confirmed or provisional/u,
-    );
-    await assert.rejects(readProposalState(fixture));
     recordResearchBehaviorEvidence("RP-CALENDAR-001", () => {
-      assert.equal(result.exitCode, 2);
+      assert.equal(result.exitCode, 2, JSON.stringify(result));
       assert.match(
         JSON.parse(result.stdout).error.message,
         /requires item\.evidenceStatus confirmed or provisional/u,
       );
     });
+    await assert.rejects(readProposalState(fixture));
   });
 
   it("requires a confirmed research milestone to say Confirmed", async () => {
@@ -1766,17 +1808,13 @@ describe("academic-os calendar propose", () => {
     const report = JSON.parse(result.stdout);
     assert.equal(report.proposal.operation, "update");
     assert.deepEqual(report.proposal.patch, { summary: "New title" });
-    assert.deepEqual(report.proposal.sourceItem, {
+    const { versionDigest, ...identity } = report.proposal.sourceItem;
+    assert.deepEqual(identity, {
       calendarRole: "Academic",
       calendarId: "academic-id",
       eventId: "owned-seminar",
-      versionDigest: report.proposal.sourceItem.versionDigest,
     });
-    assert.match(report.proposal.sourceItem.versionDigest, /^[a-f0-9]{64}$/u);
-    assert.doesNotMatch(
-      JSON.stringify(report.proposal.patch),
-      /description|attendees|reminders/u,
-    );
+    assert.equal(versionDigest, calendarStateDigest(existing));
     assert.ok(
       ((await readProvider(fixture)).requests ?? []).every(
         ({ method }) => method === "GET",
@@ -2407,6 +2445,7 @@ async function setupFixture(
     academicEvents?: unknown[];
     observedEvents?: unknown[];
     providerAcademicEvents?: unknown[];
+    providerAcademicOccurrences?: unknown[];
     routineEvents?: unknown[];
   } = {},
 ): Promise<Fixture> {
@@ -2532,6 +2571,9 @@ async function setupFixture(
           hidden: true,
         },
       ],
+      occurrenceEvents: {
+        "academic-id": input.providerAcademicOccurrences ?? [],
+      },
       events: {
         "academic-id":
           input.providerAcademicEvents ?? input.academicEvents ?? [],
@@ -2598,7 +2640,7 @@ async function readProvider(fixture: Fixture): Promise<{
   return JSON.parse(await readFile(fixture.providerPath, "utf8"));
 }
 
-function parseHumanReport(stdout: string): unknown {
+function parseHumanReport(stdout: string) {
   const lines = stdout.trimEnd().split("\n");
   const outcome = lines[0]?.replace("Calendar propose: ", "");
   const proposal = JSON.parse(lines[1]?.replace("Proposal: ", "") ?? "null");

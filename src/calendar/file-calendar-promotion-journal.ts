@@ -10,7 +10,7 @@ import type {
 export function createFileCalendarPromotionJournal(
   stateRoot: string,
 ): CalendarPromotionJournal {
-  const target = join(stateRoot, "calendar", "promotions.jsonl");
+  const target = calendarPromotionJournalPath(stateRoot);
   return {
     find: async (proposalId) =>
       (await readRecords(target)).find(
@@ -50,6 +50,16 @@ export function createFileCalendarPromotionJournal(
       return result.value;
     },
   };
+}
+
+function calendarPromotionJournalPath(stateRoot: string): string {
+  return join(stateRoot, "calendar", "promotions.jsonl");
+}
+
+export async function readCalendarPromotionRecords(
+  stateRoot: string,
+): Promise<CalendarPromotionRecord[]> {
+  return await readRecords(calendarPromotionJournalPath(stateRoot));
 }
 
 async function readRecords(target: string): Promise<CalendarPromotionRecord[]> {

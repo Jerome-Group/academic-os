@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, open, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 export async function replacePrivateCalendarJson(
   target: string,
   temporaryName: string,
   value: unknown,
+  options: { durable?: boolean } = {},
 ): Promise<void> {
   const parent = dirname(target);
   await mkdir(parent, { recursive: true, mode: 0o700 });
@@ -14,8 +15,17 @@ export async function replacePrivateCalendarJson(
     await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, {
       flag: "wx",
       mode: 0o600,
+      flush: options.durable ?? false,
     });
     await rename(temporary, target);
+    if (options.durable === true) {
+      const directory = await open(parent, "r");
+      try {
+        await directory.sync();
+      } finally {
+        await directory.close();
+      }
+    }
   } finally {
     await rm(temporary, { force: true });
   }

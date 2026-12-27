@@ -1,9 +1,10 @@
 import {
+  type CalendarSetupReport,
   createFileOwnedCalendarWorkspaceStore,
   createGoogleCalendarSetupReader,
   createGoogleCalendarSetupWriter,
   setupOwnedCalendars,
-  type CalendarSetupReport,
+  withCalendarStateOwner,
 } from "../calendar/index.js";
 import { loadLocalConfig, resolveCalendarConfig } from "../config/index.js";
 import { OperationalError } from "../mounted/index.js";
@@ -19,17 +20,21 @@ export async function runCalendarSetupCommand(
   const parsed = parseCalendarSetupArguments(arguments_);
   const config = await loadLocalConfig(parsed.configPath);
   const calendar = await resolveCalendarConfig(config);
-  const report = await setupOwnedCalendars({
-    managementHorizon: calendar.managementHorizon,
-    reader: createGoogleCalendarSetupReader(
-      calendar.credentials?.scheduledRead,
-    ),
-    writer: createGoogleCalendarSetupWriter(
-      calendar.credentials?.interactiveWrite,
-    ),
-    workspaceStore: createFileOwnedCalendarWorkspaceStore(calendar.stateRoot),
-    apply: parsed.apply,
-  });
+  const setup = () =>
+    setupOwnedCalendars({
+      managementHorizon: calendar.managementHorizon,
+      reader: createGoogleCalendarSetupReader(
+        calendar.credentials?.scheduledRead,
+      ),
+      writer: createGoogleCalendarSetupWriter(
+        calendar.credentials?.interactiveWrite,
+      ),
+      workspaceStore: createFileOwnedCalendarWorkspaceStore(calendar.stateRoot),
+      apply: parsed.apply,
+    });
+  const report = parsed.apply
+    ? await withCalendarStateOwner(calendar.stateRoot, setup)
+    : await setup();
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${renderHuman(report)}\n`,
   );

@@ -23,7 +23,7 @@ export async function refreshOwnedCalendars(input: {
   reader: CalendarRefreshReader;
   workspaceReader: OwnedCalendarWorkspaceReader;
   mirrorStore: OwnedCalendarMirrorStore;
-  proposalStore: CalendarProposalStore;
+  proposalStore: Pick<CalendarProposalStore, "markStaleForDeletedItems">;
   refreshedAt: string;
 }): Promise<CalendarRefreshReport> {
   const workspace = await input.workspaceReader.read();

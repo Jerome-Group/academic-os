@@ -45,6 +45,7 @@ interface CalendarEventsPage {
 export interface CalendarHttpRequest {
   url: string;
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  retry?: false;
   params?: {
     maxResults?: 250;
     pageToken?: string;
@@ -74,6 +75,7 @@ export function createGoogleCalendarPromotionWriter(
       await requester.request({
         url: eventCollectionUrl(calendarId),
         method: "POST",
+        retry: false,
         data: {
           id: eventId,
           ...event,
@@ -83,7 +85,7 @@ export function createGoogleCalendarPromotionWriter(
           ),
         },
         ...("attachments" in event || "conferenceData" in event
-          ? { params: richEventRequestParameters({ ...event }) }
+          ? { params: { supportsAttachments: true, conferenceDataVersion: 1 } }
           : {}),
       });
     },
@@ -94,6 +96,7 @@ export function createGoogleCalendarPromotionWriter(
       await requester.request({
         url: `${eventCollectionUrl(calendarId)}/${encodeURIComponent(eventId)}`,
         method: "PATCH",
+        retry: false,
         data: { ...patch },
         ...(Object.keys(params).length === 0 ? {} : { params }),
       });
@@ -102,6 +105,7 @@ export function createGoogleCalendarPromotionWriter(
       await requester.request({
         url: `${eventCollectionUrl(sourceCalendarId)}/${encodeURIComponent(eventId)}/move`,
         method: "POST",
+        retry: false,
         params: { destination: targetCalendarId },
       });
     },
@@ -110,6 +114,7 @@ export function createGoogleCalendarPromotionWriter(
         await requester.request({
           url: `${eventCollectionUrl(calendarId)}/${encodeURIComponent(eventId)}`,
           method: "DELETE",
+          retry: false,
         });
         return "deleted";
       } catch (error) {
@@ -150,13 +155,6 @@ function patchRequestParameters(patch: CalendarEventPatch | CalendarEvent): {
     ...(patch.attachments === undefined ? {} : { supportsAttachments: true }),
     ...(patch.conferenceData === undefined ? {} : { conferenceDataVersion: 1 }),
   };
-}
-
-function richEventRequestParameters(_event: Record<string, unknown>): {
-  supportsAttachments: true;
-  conferenceDataVersion: 1;
-} {
-  return { supportsAttachments: true, conferenceDataVersion: 1 };
 }
 
 export interface CalendarRequester {

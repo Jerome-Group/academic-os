@@ -7,7 +7,6 @@ import {
   parseCalendarChangeProposalInput,
   parseCalendarProposalInput,
 } from "./calendar-proposal-input.js";
-import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import { calendarStateDigest } from "./calendar-state-digest.js";
 import { createAcademicTimetableProposal } from "./create-academic-timetable-proposal.js";
 import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
@@ -15,6 +14,7 @@ import {
   detectVisibleResearchProjectEvidenceStatus,
   validateResearchProjectMilestonePolicy,
 } from "./research-project-milestone-policy.js";
+import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import type {
   CalendarChangeProposalCandidate,
   CalendarEvent,
@@ -97,6 +97,10 @@ export async function createCalendarProposal(input: {
       calendarId: targetCalendarId,
     },
     intendedEvent: parsed.item.intendedEvent,
+    ...(parsed.item.travelBuffer.beforeMinutes === 0 &&
+    parsed.item.travelBuffer.afterMinutes === 0
+      ? {}
+      : { travelBuffer: parsed.item.travelBuffer }),
   });
   const proposal: CalendarProposalCandidate = {
     id: `proposal-${intentDigest.slice(0, 24)}`,
@@ -136,6 +140,7 @@ export async function createCalendarProposal(input: {
     proposal,
     workspace,
     mirrors,
+    previewCalendars: calendars,
     reader: input.reader,
     proposalStore: input.proposalStore,
   });

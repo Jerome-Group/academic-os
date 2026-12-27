@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
+import { compilePlan } from "../../src/calendar/calendar-mutation-plan.js";
 import { createCalendarProposal } from "../../src/calendar/create-calendar-proposal.js";
 import { refreshOwnedCalendars } from "../../src/calendar/refresh-owned-calendars.js";
 import {
-  OWNED_CALENDAR_ROLES,
   type CalendarEvent,
   type CalendarProposal,
   type CalendarProposalStore,
+  OWNED_CALENDAR_ROLES,
   type OwnedCalendarMirror,
   type OwnedCalendarWorkspace,
 } from "../../src/calendar/types.js";
@@ -22,6 +23,13 @@ const workspace: OwnedCalendarWorkspace = {
     Routine: "routine",
   },
 };
+const calendars = OWNED_CALENDAR_ROLES.map((role) => ({
+  id: workspace.ownedCalendarIds[role],
+  summary: role,
+  accessRole: "owner",
+  timeZone: "Asia/Singapore",
+}));
+
 function fixtures(events: CalendarEvent[]) {
   const mirrors = new Map(
     OWNED_CALENDAR_ROLES.map((role) => [
@@ -56,6 +64,9 @@ function fixtures(events: CalendarEvent[]) {
     writeCurrent: async (value) => {
       proposal = value;
     },
+    markAdmitted: async () => {},
+    markFirstWriteRejected: async () => {},
+    readRecentAdmission: async () => undefined,
     markPromoted: async () => {},
     markStale: async () => {},
     markStaleForDeletedItems: async () => {},
@@ -116,7 +127,7 @@ it("retains invited access on a sparse deletion tombstone and refuses its restor
   );
 });
 
-it("keeps future all-day recurrence exceptions and excludes past exceptions", async () => {
+it("binds all all-day exceptions and replays only the future exception", async () => {
   const fixture = fixtures([
     {
       id: "master",
@@ -149,12 +160,31 @@ it("keeps future all-day recurrence exceptions and excludes past exceptions", as
   assert.equal(result.outcome, "ready");
   const proposal = fixture.proposal();
   assert.ok(proposal?.operation === "update");
+  const review = proposal.review;
+  assert.ok(review);
   assert.deepEqual(
-    proposal.review?.inventories[0]?.events
-      .filter((event) => event.id === "future")
-      .map((event) => event.id),
-    ["future"],
+    review.inventories[0]?.events.map(({ id }) => id),
+    ["future", "master", "past", "split"],
   );
+  const plan = compilePlan(
+    proposal,
+    workspace,
+    calendars,
+    review.originals,
+    review.inventories,
+  );
+  const replay = plan.steps.filter(({ ref }) => "seriesId" in ref);
+  assert.deepEqual(
+    replay.map(({ kind, ref }) => [
+      kind,
+      "originalStart" in ref && ref.originalStart,
+    ]),
+    [["patch", "2026-10-04"]],
+  );
+  const [step] = replay;
+  assert.ok(step?.kind === "patch");
+  assert.deepEqual(step.patch.start, { date: "2026-10-05" });
+  assert.deepEqual(step.patch.end, { date: "2026-10-06" });
 });
 
 it("refuses future exceptions whose original anchors cannot map exactly", async () => {
@@ -212,13 +242,7 @@ async function propose(fixture: ReturnType<typeof fixtures>, eventId: string) {
     mirrorStore: fixture.mirrorStore,
     proposalStore: fixture.proposalStore,
     reader: {
-      listCalendars: async () =>
-        OWNED_CALENDAR_ROLES.map((role) => ({
-          id: workspace.ownedCalendarIds[role],
-          summary: role,
-          accessRole: "owner",
-          timeZone: "Asia/Singapore",
-        })),
+      listCalendars: async () => calendars,
       listStoredEvents: async () =>
         fixture.mirrors.get("Academic")?.items.map(({ event }) => event) ?? [],
       listEventOccurrences: async () => [],

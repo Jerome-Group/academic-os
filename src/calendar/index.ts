@@ -1,9 +1,12 @@
 export { CalendarSyncTokenExpiredError } from "./calendar-refresh-error.js";
 export { calendarStateDigest } from "./calendar-state-digest.js";
-export { createCalendarProposal } from "./create-calendar-proposal.js";
 export { createAcademicTimetableProposal } from "./create-academic-timetable-proposal.js";
+export { createCalendarProposal } from "./create-calendar-proposal.js";
 export { createFileCalendarPromotionJournal } from "./file-calendar-promotion-journal.js";
-export { createFileCalendarProposalStore } from "./file-calendar-proposal-store.js";
+export {
+  createFileCalendarProposalStore,
+  withCalendarStateOwner,
+} from "./file-calendar-proposal-store.js";
 export { createFileOwnedCalendarMirrorStore } from "./file-owned-calendar-mirror-store.js";
 export {
   createFileOwnedCalendarWorkspaceReader,
@@ -24,13 +27,13 @@ export {
   createGoogleCalendarSetupReader,
   createGoogleCalendarSetupWriter,
 } from "./google-calendar-client.js";
-export { promoteCalendarProposal } from "./promote-calendar-proposal.js";
 export {
-  NTU_AY2026_27_SEMESTER_1,
   datesForNtuWeeks,
   localNtuDateTime,
+  NTU_AY2026_27_SEMESTER_1,
   ntuWeeklyClassSchedule,
 } from "./ntu-academic-calendar.js";
+export { promoteCalendarProposal } from "./promote-calendar-proposal.js";
 export { refreshOwnedCalendars } from "./refresh-owned-calendars.js";
 export {
   DEFAULT_CALENDAR_TIMEZONE,

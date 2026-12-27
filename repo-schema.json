@@ -210,10 +210,15 @@
         "test/cli/calendar-promote-cli.test.ts": [
           "Refreshes, creates once, rereads, journals once, and Refreshes again",
           "does not report success when post-Refresh omits the verified event",
-          "keeps cancellation blocked when final Refresh omits its tombstone"
+          "keeps cancellation blocked when final Refresh omits its tombstone",
+          "keeps cancellation blocked with changed tombstone content",
+          "keeps cancellation blocked with an unowned tombstone",
+          "keeps evicted Calendar approval IDs unusable after re-preview",
+          "re-previews an admitted create only after a definitive rejection (true)",
+          "re-previews an admitted create only after a definitive rejection (false)"
         ],
         "scripts/repository-runtime-controls.test.mjs": [
-          "replays Calendar completion and rejects missing mirror, journal and tombstone mutants"
+          "replays Calendar completion and rejects missing mirror, journal, tombstone and admission mutants"
         ]
       }
     },

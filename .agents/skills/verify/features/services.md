@@ -29,6 +29,17 @@ evidence for a recycled PID or legacy lock. After building, run
 `node --test dist/test/routine/morning-routine-launchd-runner.test.js` to verify
 timeout reporting, retention of the last successful timestamp and process cleanup.
 
+In Calendar promotion, interrupt a DELETE after the provider accepts it. Retry the
+same admitted ID and check for one DELETE, one completion receipt, and the exact
+refreshed tombstone. Check that a final external edit blocks publication. Re-preview
+a rejected first write after review context changes and verify the retired and
+replacement IDs. Change review evidence again and confirm the superseded approval
+cannot publish. Confirm an evicted initial ID cannot publish re-previewed intent.
+Retry the receipt-backed ID after a different preview. Confirm that an indeterminate
+first write stays fenced. Retry a
+completed schema-v2 series cancellation with an exact tombstone and no live series
+members. A member arriving during final Refresh must block completion.
+
 Verify provisioning usage matches the parser and advertises the exact target and the
 paired recovery flags under `--apply`. Check provider and local readback. Failed recovery
 capture must leave provider Tasks unchanged. Inspect the refresh receipt and verify recovery after a missing or

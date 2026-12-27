@@ -1,5 +1,5 @@
-import { exactInstant } from "./calendar-occurrences.js";
 import { OperationalError } from "../operational-error.js";
+import { exactInstant } from "./calendar-occurrences.js";
 import {
   localNtuDateTime,
   NTU_AY2026_27_SEMESTER_1,
@@ -36,7 +36,6 @@ export interface ParsedCalendarProposalInput {
     calendarRole: OwnedCalendarRole;
     summary: string;
     intendedEvent: CalendarIntendedEvent;
-    occupiedInterval: CalendarInterval | null;
     travelBuffer: TravelBuffer;
   };
 }
@@ -608,7 +607,6 @@ function parseEvent(input: {
       end,
       ...(recurrence === undefined ? {} : { recurrence }),
     },
-    occupiedInterval: { start: start.dateTime, end: end.dateTime },
     travelBuffer: parseTravelBuffer(input.item.travelBuffer),
   };
 }
@@ -660,7 +658,6 @@ function parseTimedMilestone(input: {
         timeZone: at.timeZone,
       },
     },
-    occupiedInterval: null,
     travelBuffer: { beforeMinutes: 0, afterMinutes: 0 },
   };
 }
@@ -688,7 +685,6 @@ function parseAllDayMilestone(input: {
       start: { date },
       end: { date: nextDate(date) },
     },
-    occupiedInterval: null,
     travelBuffer: { beforeMinutes: 0, afterMinutes: 0 },
   };
 }

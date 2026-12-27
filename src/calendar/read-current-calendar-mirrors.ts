@@ -4,7 +4,6 @@ import type {
   OwnedCalendarMirror,
   OwnedCalendarMirrorStore,
   OwnedCalendarWorkspace,
-  OwnedCalendarRole,
 } from "./types.js";
 import { OWNED_CALENDAR_ROLES } from "./types.js";
 
@@ -33,18 +32,4 @@ export async function readCurrentCalendarMirrors(
     mirrors.push(mirror);
   }
   return mirrors;
-}
-
-export function currentCalendarMirror(
-  mirrors: OwnedCalendarMirror[],
-  role: OwnedCalendarRole,
-): OwnedCalendarMirror {
-  const mirror = mirrors.find((candidate) => candidate.role === role);
-  if (mirror === undefined) {
-    throw new OperationalError(
-      "operational-failure",
-      `The current ${role} calendar mirror is unavailable.`,
-    );
-  }
-  return mirror;
 }

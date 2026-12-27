@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-
-import { parseStoredCalendarProposal } from "./parse-stored-calendar-proposal.js";
+import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { OperationalError } from "../operational-error.js";
+import { readCalendarPromotionRecords } from "./file-calendar-promotion-journal.js";
+import { parseStoredCalendarProposal } from "./parse-stored-calendar-proposal.js";
 import {
   isJsonObject,
   isMissingFile,
@@ -10,32 +11,96 @@ import {
 } from "./private-calendar-json.js";
 import type { CalendarProposalStore, OwnedCalendarRole } from "./types.js";
 
+export async function withCalendarStateOwner<T>(
+  stateRoot: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  const owned = await withJournalMutationOwner(
+    { stateRoot, journalPath: pendingProposalsPath(stateRoot) },
+    run,
+  );
+  if (owned.kind === "refused")
+    throw new OperationalError(
+      "operational-failure",
+      owned.reason === "busy"
+        ? "Another Calendar command owns this workspace; retry after it finishes."
+        : owned.evidence,
+    );
+  return owned.value;
+}
+
 export function createFileCalendarProposalStore(
   stateRoot: string,
 ): CalendarProposalStore {
+  const target = pendingProposalsPath(stateRoot);
   const transition = async (
     proposalId: string,
     fields: Record<string, unknown>,
   ): Promise<void> => {
     const value = await readProposalState(stateRoot);
+    const index = value.proposals.findIndex(
+      (proposal) => isJsonObject(proposal) && proposal.id === proposalId,
+    );
+    const original = value.proposals[index];
+    if (!isJsonObject(original))
+      throw new OperationalError(
+        "invalid-target",
+        "The exact pending Calendar Proposal is no longer present.",
+      );
+    value.proposals[index] = { ...original, ...fields };
     await replacePrivateCalendarJson(
-      join(stateRoot, "calendar", "pending-proposals.json"),
+      target,
       "pending-proposals",
-      {
-        schemaVersion: 1,
-        proposals: value.proposals.map((proposal) =>
-          isJsonObject(proposal) && proposal.id === proposalId
-            ? { ...proposal, ...fields }
-            : proposal,
-        ),
-      },
+      { schemaVersion: 1, proposals: value.proposals },
+      { durable: true },
     );
   };
   return {
+    markAdmitted: async (proposalId, admittedPlanDigest) =>
+      await transition(proposalId, {
+        admittedPlanDigest,
+        firstWriteRejected: undefined,
+      }),
+    markFirstWriteRejected: async (proposalId) =>
+      await transition(proposalId, { firstWriteRejected: true }),
+    readRecentAdmission: async (idempotencyKey) => {
+      const { proposals } = await readProposalState(stateRoot);
+      const receipt = (await readCalendarPromotionRecords(stateRoot)).find(
+        (record) => record.idempotencyKey === idempotencyKey,
+      );
+      if (receipt !== undefined)
+        throw new OperationalError(
+          "invalid-target",
+          proposals.some(
+            (proposal) =>
+              isJsonObject(proposal) && proposal.id === receipt.proposalId,
+          )
+            ? `This Calendar intent already has a promotion receipt. Retry Proposal ${receipt.proposalId} to reconcile its verified effects.`
+            : `Calendar Proposal ${receipt.proposalId} has a promotion receipt but its review is missing. Reconcile the receipt and live Calendar effects.`,
+        );
+      const admission = proposals.find(
+        (candidate) =>
+          isJsonObject(candidate) &&
+          candidate.idempotencyKey === idempotencyKey &&
+          candidate.admittedPlanDigest !== undefined,
+      );
+      return admission === undefined
+        ? undefined
+        : parseStoredCalendarProposal(admission);
+    },
     markPromoted: async (proposalId) =>
-      await transition(proposalId, { status: "promoted" }),
+      await transition(proposalId, {
+        status: "promoted",
+        staleReason: undefined,
+      }),
     markStale: async (proposalId, reason) =>
-      await transition(proposalId, { status: "stale", staleReason: reason }),
+      await transition(proposalId, {
+        status: "stale",
+        staleReason: reason,
+        ...(reason === "live-item-deleted"
+          ? { admittedPlanDigest: undefined, firstWriteRejected: undefined }
+          : {}),
+      }),
     read: async (proposalId) => {
       const value = await readProposalState(stateRoot);
       const proposal = value.proposals.find(
@@ -46,25 +111,52 @@ export function createFileCalendarProposalStore(
         : parseStoredCalendarProposal(proposal);
     },
     writeCurrent: async (proposal) => {
+      const { proposals } = await readProposalState(stateRoot);
+      const records = await readCalendarPromotionRecords(stateRoot);
+      const recordedIds = new Set(records.map(({ proposalId }) => proposalId));
+      const stored = proposals.filter(isJsonObject);
+      if (
+        recordedIds.has(proposal.id) ||
+        stored.some((current) => current.id === proposal.id) ||
+        records.some(
+          ({ idempotencyKey }) => idempotencyKey === proposal.idempotencyKey,
+        )
+      )
+        throw new OperationalError(
+          "invalid-target",
+          "The new Calendar Proposal conflicts with a retained approval or receipt.",
+        );
+      const retained = stored.filter(
+        (current) =>
+          current.admittedPlanDigest !== undefined ||
+          (typeof current.id === "string" && recordedIds.has(current.id)),
+      );
+      const admission = retained.find(
+        (current) =>
+          current.idempotencyKey === proposal.idempotencyKey &&
+          current.admittedPlanDigest !== undefined,
+      );
+      if (admission !== undefined) {
+        if (
+          admission.id !== proposal.supersedes ||
+          admission.firstWriteRejected !== true
+        )
+          throw new OperationalError(
+            "invalid-target",
+            "That Calendar intent already has an unfinished admitted publication; reconcile its retained evidence.",
+          );
+        admission.supersededBy = proposal.id;
+      }
       await replacePrivateCalendarJson(
-        join(stateRoot, "calendar", "pending-proposals.json"),
+        target,
         "pending-proposals",
-        { schemaVersion: 1, proposals: [proposal] },
+        { schemaVersion: 1, proposals: [proposal, ...retained] },
+        { durable: true },
       );
     },
     markStaleForDeletedItems: async (deletedItems) => {
       if (deletedItems.length === 0) return;
-      const target = join(stateRoot, "calendar", "pending-proposals.json");
-      let value: unknown;
-      try {
-        value = JSON.parse(await readFile(target, "utf8"));
-      } catch (error) {
-        if (isMissingFile(error)) return;
-        throw invalidProposalState();
-      }
-      if (!isJsonObject(value) || !Array.isArray(value.proposals)) {
-        throw invalidProposalState();
-      }
+      const value = await readProposalState(stateRoot);
       const deletedKeys = new Set(
         deletedItems.map(
           ({ calendarRole, calendarId, eventId }) =>
@@ -86,6 +178,7 @@ export function createFileCalendarProposalStore(
         if (
           !isJsonObject(proposal) ||
           proposal.status !== "ready" ||
+          proposal.admittedPlanDigest !== undefined ||
           !hasDeletedSource(
             proposal,
             deletedKeys,
@@ -103,10 +196,12 @@ export function createFileCalendarProposalStore(
         };
       });
       if (!changed) return;
-      await replacePrivateCalendarJson(target, "pending-proposals", {
-        ...value,
-        proposals,
-      });
+      await replacePrivateCalendarJson(
+        target,
+        "pending-proposals",
+        { schemaVersion: 1, proposals },
+        { durable: true },
+      );
     },
   };
 }
@@ -148,16 +243,14 @@ async function readProposalState(
 ): Promise<{ proposals: unknown[] }> {
   try {
     const value: unknown = JSON.parse(
-      await readFile(
-        join(stateRoot, "calendar", "pending-proposals.json"),
-        "utf8",
-      ),
+      await readFile(pendingProposalsPath(stateRoot), "utf8"),
     );
     if (!isJsonObject(value) || !Array.isArray(value.proposals)) {
       throw invalidProposalState();
     }
     return { proposals: value.proposals };
   } catch (error) {
+    if (isMissingFile(error)) return { proposals: [] };
     if (error instanceof OperationalError) throw error;
     throw invalidProposalState();
   }
@@ -183,6 +276,10 @@ function isDeletedDependency(
 
 function isOwnedCalendarRole(value: unknown): value is OwnedCalendarRole {
   return value === "Academic" || value === "Commitments" || value === "Routine";
+}
+
+function pendingProposalsPath(stateRoot: string): string {
+  return join(stateRoot, "calendar", "pending-proposals.json");
 }
 
 function invalidProposalState(): OperationalError {

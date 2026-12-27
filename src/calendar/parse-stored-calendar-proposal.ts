@@ -3,8 +3,8 @@ import {
   isCalendarEvent,
   isCalendarEventContent,
 } from "./calendar-event-helpers.js";
-import { parseEventPatch } from "./calendar-proposal-input.js";
 import type { CalendarAssessmentReview } from "./calendar-occupancy.js";
+import { parseEventPatch } from "./calendar-proposal-input.js";
 import type { CalendarStoredProposal, OwnedCalendarRole } from "./types.js";
 
 export function parseStoredCalendarProposal(
@@ -42,6 +42,25 @@ function isStoredCalendarProposal(
   )
     invalid();
   if (value.review !== undefined && !isCalendarAssessmentReview(value.review))
+    invalid();
+  if (
+    value.admittedPlanDigest !== undefined &&
+    (!digest(value.admittedPlanDigest) ||
+      !isRecord(value.review) ||
+      value.admittedPlanDigest !== value.review.planDigest)
+  )
+    invalid();
+  if (
+    (value.firstWriteRejected !== undefined &&
+      (value.firstWriteRejected !== true ||
+        value.admittedPlanDigest === undefined)) ||
+    (value.supersededBy !== undefined &&
+      (!nonempty(value.supersededBy) ||
+        value.supersededBy === value.id ||
+        value.firstWriteRejected !== true)) ||
+    (value.supersedes !== undefined &&
+      (!nonempty(value.supersedes) || value.supersedes === value.id))
+  )
     invalid();
   if (value.operation === "create") {
     if (

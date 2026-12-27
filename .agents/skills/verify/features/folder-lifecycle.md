@@ -32,7 +32,9 @@ reliable private SQLite locking.
 ## Drive inventory and audit comparison
 
 The recovery workflow uses a synthetic Drive client. Verify that an incomplete,
-malformed or cyclic page stops that folder with partial evidence. Compare
+malformed or cyclic page stops that folder with partial evidence. Run
+`node --test dist/test/drive/*.test.js` after building to check folder
+ancestor refusal, shortcut loops and independent mounted/API parity. Compare
 observations only across compatible rule sets and contract versions. Earlier rule sets
 produce `incompatible-history`. See the
 [Drive model](../../drive-inventory/SKILL.md) and

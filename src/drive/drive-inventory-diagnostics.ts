@@ -12,7 +12,7 @@ export function inventoryDiagnostics(
   return [
     ...listingDiagnostics,
     ...duplicatePathDiagnostics(visibleItems),
-    ...shortcutCycleDiagnostics(visibleItems),
+    ...shortcutDiagnostics(visibleItems),
   ].sort(compareDiagnostics);
 }
 
@@ -30,40 +30,69 @@ function duplicatePathDiagnostics(
     }));
 }
 
-function shortcutCycleDiagnostics(
-  items: ListedDriveItem[],
-): InventoryDiagnostic[] {
+function shortcutDiagnostics(items: ListedDriveItem[]): InventoryDiagnostic[] {
   const targetByShortcut = new Map<string, string>();
-  const shortcutById = new Map<string, ListedDriveItem>();
+  const conflicts = new Set<string>();
+  const pathByShortcut = new Map<string, string>();
   const diagnostics: InventoryDiagnostic[] = [];
   for (const item of items) {
     const { file } = item;
     if (file.id === undefined || file.mimeType !== shortcutMimeType) continue;
-    shortcutById.set(file.id, item);
+    const knownPath = pathByShortcut.get(file.id);
+    if (knownPath === undefined || item.path < knownPath) {
+      pathByShortcut.set(file.id, item.path);
+    }
     const targetId = file.shortcutDetails?.targetId;
     if (targetId === undefined) continue;
+    const knownTarget = targetByShortcut.get(file.id);
+    if (knownTarget !== undefined && knownTarget !== targetId)
+      conflicts.add(file.id);
     targetByShortcut.set(file.id, targetId);
     if (item.ancestorIds.includes(targetId)) {
       diagnostics.push(shortcutCycleDiagnostic(item.path));
     }
   }
 
-  const reported = new Set<string>();
-  for (const [shortcutId, item] of shortcutById) {
-    const seen = new Set<string>();
+  for (const id of conflicts) {
+    targetByShortcut.delete(id);
+    diagnostics.push({
+      kind: "unavailable-metadata",
+      severity: "error",
+      evidence: `Drive returned conflicting targets for shortcut ${pathByShortcut.get(id)}.`,
+    });
+  }
+
+  const completed = new Set<string>();
+  for (const shortcutId of targetByShortcut.keys()) {
+    if (completed.has(shortcutId)) continue;
+    const chain = new Set<string>();
     let current: string | undefined = shortcutId;
-    while (current !== undefined && !seen.has(current)) {
-      seen.add(current);
+    while (
+      current !== undefined &&
+      !completed.has(current) &&
+      !chain.has(current)
+    ) {
+      chain.add(current);
       current = targetByShortcut.get(current);
     }
-    if (current !== undefined && seen.has(current)) {
-      const cycle = [...seen].filter((id) => shortcutById.has(id)).sort();
-      const key = cycle.join("\u0000");
-      if (!reported.has(key)) {
-        reported.add(key);
-        diagnostics.push(shortcutCycleDiagnostic(item.path));
+    if (current !== undefined && chain.has(current)) {
+      let path = pathByShortcut.get(current);
+      for (
+        let member = targetByShortcut.get(current);
+        member !== undefined && member !== current;
+        member = targetByShortcut.get(member)
+      ) {
+        const memberPath = pathByShortcut.get(member);
+        if (
+          memberPath !== undefined &&
+          (path === undefined || memberPath < path)
+        ) {
+          path = memberPath;
+        }
       }
+      if (path !== undefined) diagnostics.push(shortcutCycleDiagnostic(path));
     }
+    for (const id of chain) completed.add(id);
   }
   return diagnostics;
 }

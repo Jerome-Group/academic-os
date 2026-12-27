@@ -4,6 +4,7 @@ import { GoogleAuth } from "google-auth-library";
 
 import {
   createGoogleDriveFilesClient,
+  type DriveFile,
   type DriveFilePage,
   type DriveFilesClient,
   type DriveListRequest,
@@ -28,6 +29,13 @@ class SyntheticDriveClient implements DriveFilesClient {
     return result;
   }
 }
+
+const shortcut = (id: string, name: string, targetId: string): DriveFile => ({
+  id,
+  name,
+  mimeType: "application/vnd.google-apps.shortcut",
+  shortcutDetails: { targetId },
+});
 
 describe("Drive API inventory", () => {
   it("exposes a GET-only metadata client", async () => {
@@ -334,6 +342,167 @@ describe("Drive API inventory", () => {
       reason:
         "Each Drive inventory entry records whether a provider checksum was observed.",
     });
+  });
+
+  it("stops a repeated ancestor while retaining both valid paths and trash evidence", async () => {
+    const folder = (id: string, name: string): DriveFile => ({
+      id,
+      name,
+      mimeType: "application/vnd.google-apps.folder",
+    });
+    const pages = new Map<string, DriveFilePage>([
+      [
+        "module-root",
+        { files: [folder("left", "Left"), folder("right", "Right")] },
+      ],
+      ["left", { files: [folder("shared", "Shared")] }],
+      ["right", { files: [folder("shared", "Shared")] }],
+      [
+        "shared",
+        {
+          files: [
+            folder("module-root", "Back"),
+            { id: "notes", name: "Notes.pdf", mimeType: "application/pdf" },
+            {
+              id: "trash",
+              name: "Trash.pdf",
+              mimeType: "application/pdf",
+              trashed: true,
+            },
+          ],
+        },
+      ],
+    ]);
+    const requests: string[] = [];
+    const inventory = await inventoryDriveModule(
+      { moduleCode: "MH2100", moduleFolderId: "module-root" },
+      {
+        async listFiles({ parentId }) {
+          requests.push(parentId);
+          // Bound the deliberate malformed fixture even if the walker regresses.
+          return requests.length <= 5 ? (pages.get(parentId) ?? {}) : {};
+        },
+      },
+    );
+
+    assert.equal(inventory.provenance.completeness, "partial");
+    assert.deepEqual(requests, [
+      "module-root",
+      "left",
+      "right",
+      "shared",
+      "shared",
+    ]);
+    assert.deepEqual(
+      inventory.provenance.diagnostics,
+      ["Left", "Right"].map((side) => ({
+        kind: "folder-cycle",
+        severity: "error",
+        evidence: `Drive folder ${side}/Shared/Back repeats ancestor module-root. Skipped its children.`,
+      })),
+    );
+    assert.deepEqual(
+      inventory.entries.map(({ path }) => path),
+      [
+        "Left",
+        "Left/Shared",
+        "Left/Shared/Back",
+        "Left/Shared/Notes.pdf",
+        "Right",
+        "Right/Shared",
+        "Right/Shared/Back",
+        "Right/Shared/Notes.pdf",
+      ],
+    );
+    assert.deepEqual(
+      inventory.excludedEntries?.map(({ path }) => path),
+      ["Left/Shared/Trash.pdf", "Right/Shared/Trash.pdf"],
+    );
+    assert.equal(inventory.provenance.excludedTrashedItems, 2);
+    assert.equal(
+      isAuditObservation(
+        createAuditObservation({
+          target: {
+            moduleCode: "MH2100",
+            semester: "Y2S1",
+            identity: "module-root",
+          },
+          inventory,
+          findings: [],
+          observedAt: "2026-08-12T00:00:00.000Z",
+          contractVersion: 10,
+        }),
+      ),
+      true,
+    );
+  });
+
+  it("reports each shortcut loop once at a stable member and retains per-path ancestor diagnostics", async () => {
+    const files = [
+      shortcut("entry-1", "A lead-in", "entry-2"),
+      shortcut("entry-2", "B lead-in", "loop-z"),
+      shortcut("entry-3", "C lead-in", "loop-a"),
+      shortcut("loop-z", "Loop Z", "loop-a"),
+      shortcut("loop-a", "Loop A", "loop-z"),
+      shortcut("self", "Self loop", "self"),
+      shortcut("external", "External target", "unlisted-id"),
+      shortcut("ancestor", "Root shortcut", "module-root"),
+      {
+        id: "nested",
+        name: "Nested",
+        mimeType: "application/vnd.google-apps.folder",
+      },
+    ];
+    for (const rootFiles of [files, [...files].reverse()]) {
+      const client = new SyntheticDriveClient(
+        new Map([
+          ["module-root:first", { files: rootFiles }],
+          [
+            "nested:first",
+            { files: [shortcut("ancestor", "Root shortcut", "module-root")] },
+          ],
+        ]),
+      );
+      const inventory = await inventoryDriveModule(
+        { moduleCode: "MH2100", moduleFolderId: "module-root" },
+        client,
+      );
+
+      assert.equal(inventory.provenance.completeness, "partial");
+      assert.deepEqual(
+        inventory.provenance.diagnostics,
+        ["Loop A", "Nested/Root shortcut", "Root shortcut", "Self loop"].map(
+          (path) => ({
+            kind: "shortcut-cycle",
+            severity: "error",
+            evidence: `Drive shortcut relationships form a cycle reachable from ${path}.`,
+          }),
+        ),
+      );
+    }
+  });
+
+  it("rejects conflicting targets for one shortcut in either listing order", async () => {
+    const visible = [
+      shortcut("a", "First", "b"),
+      shortcut("a", "Alias", "external"),
+      shortcut("b", "Second", "a"),
+    ];
+    for (const files of [visible, [...visible].reverse()]) {
+      const result = await inventoryDriveModule(
+        { moduleCode: "MH2100", moduleFolderId: "root" },
+        new SyntheticDriveClient(new Map([["root:first", { files }]])),
+      );
+      assert.equal(result.provenance.completeness, "partial");
+      assert.deepEqual(result.provenance.diagnostics, [
+        {
+          kind: "unavailable-metadata",
+          severity: "error",
+          evidence: "Drive returned conflicting targets for shortcut Alias.",
+        },
+      ]);
+      assert.equal(result.entries.length, 3);
+    }
   });
 
   it("retains trashed evidence without treating it as visible", async () => {

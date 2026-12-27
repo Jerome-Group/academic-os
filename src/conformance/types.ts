@@ -22,6 +22,7 @@ export interface InventoryProviderMetadata {
 
 export type InventoryDiagnosticKind =
   | "duplicate-visible-name"
+  | "folder-cycle"
   | "pagination-failure"
   | "rate-limit"
   | "shortcut-cycle"

@@ -33,6 +33,7 @@ export async function listDriveTree(
       options,
       diagnostics,
     );
+    const ancestorIds = [...folder.ancestorIds, folder.id];
     for (const file of files) {
       if (file.name === undefined || file.id === undefined) {
         diagnostics.push({
@@ -44,11 +45,17 @@ export async function listDriveTree(
       }
       const path =
         folder.path === "" ? file.name : `${folder.path}/${file.name}`;
-      const ancestorIds = [...folder.ancestorIds, folder.id];
       items.push({ file, path, ancestorIds });
-      if (file.mimeType === folderMimeType) {
-        folders.push({ id: file.id, path, ancestorIds });
+      if (file.mimeType !== folderMimeType) continue;
+      if (ancestorIds.includes(file.id)) {
+        diagnostics.push({
+          kind: "folder-cycle",
+          severity: "error",
+          evidence: `Drive folder ${path} repeats ancestor ${file.id}. Skipped its children.`,
+        });
+        continue;
       }
+      folders.push({ id: file.id, path, ancestorIds });
     }
   }
   return { items, diagnostics };

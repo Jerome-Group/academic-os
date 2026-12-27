@@ -16,7 +16,7 @@
     },
     "folder-lifecycle": {
       "entryPoint": "bin/academic-os capabilities verify --workflow recovery --json",
-      "observation": "Read back four Module records, 13 physical week folders and five Research controls. Exercise seed recovery, pinned refresh, inventory and audit comparison.",
+      "observation": "Read back four Module records, 13 physical week folders and five Research controls. Exercise seed recovery, pinned refresh, Drive cycle refusal, independent inventory parity and audit comparison.",
       "workflows": ["recovery"],
       "formalSkills": [
         "audit-observations",

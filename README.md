@@ -255,6 +255,13 @@ version-4 Definition and its folder, includes shared practice boundaries, and
 follows customized controls in full. Use the meeting cycle for agenda or
 meeting-record changes.
 
+## Audit a folder
+
+Module and Research audits with `--inventory drive-api` stop descending when
+a folder repeats an ancestor. They report partial inventory with the affected
+path and keep distinct paths to shared folders. Each shortcut loop produces
+one diagnostic. Conflicting targets for one shortcut make the audit incomplete.
+
 ## Contracts
 
 After an interrupted Module or Research seed, use `--apply --resume` with the same

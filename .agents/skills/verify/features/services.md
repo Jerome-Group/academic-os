@@ -82,8 +82,8 @@ host provides a trusted decoder. A partial local file with inherited history
 must refer the operator to the complete thread. Run the [history lookup](../native-evaluation.md#review-learning-history)
 against the copied fixture. Check scope path components, archived and compressed
 locations, and missing or mismatched paths. For `--compact` require complete scope
-counts and only interactive and unresolved candidate identities across a mixed
-fixture. Include attached and background editor rows, unknown origins and
+counts and separate root and companion candidates. Include a user companion
+with an absent parent, attached and background editor rows, unknown origins and
 an older index without origin fields. Confirm workspace identity separately.
 Compare emitted bytes with positional inventory. Check a closed,
 checkpointed index and refusal for an incomplete pending WAL. Page the

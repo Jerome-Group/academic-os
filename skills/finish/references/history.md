@@ -49,8 +49,10 @@ ordinary teaching and Finish in the selected session.
    archived rows. It separates delegated, attached, exec and background runs.
    Older indexes may lack origin or parent columns. Treat editor and CLI
    matches on those profiles as provisional. Unrecognized origins count as
-   unknown and appear as `other`. Only interactive and unknown IDs appear with source,
-   archive flag and rollout hints. These are name matches. Confirm exact workspace,
+   unknown and appear as `other`. `matches` lists candidate roots with
+   source, archive flag and rollout hints. `companions` separately lists attached
+   user editor or CLI chats. Only a matching interactive root supplies a parent
+   ID. These are name matches. Confirm exact workspace,
    date and provenance before reading bodies. Keep positional output without
    `--compact` private when a raw root-row inventory is needed.
 
@@ -63,7 +65,12 @@ ordinary teaching and Finish in the selected session.
 
 ## Read and resume
 
-4. Take the union by physical host, profile and thread ID. Check index-only
+4. Take the union by physical host, profile and thread ID. Include companions
+   even when absent from the sidebar. Compare selected passages and corrections
+   against the verified parent. Count shared exchanges and work intervals once.
+   An attached conversation alone does not authorize a record or Task change.
+   Investigate a missing parent or count discrepancy through the app and report
+   unresolved coverage. Keep projection recovery limited to independent roots. Check index-only
    or uncertain identities with `read_thread` using the exact `hostId`,
    `threadId` and `includeTurns: false` before body reads. Resolve scope and
    dates independently if app metadata is unavailable. For confirmed threads,

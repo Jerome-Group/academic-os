@@ -51,8 +51,8 @@ UTF-8, interruption, compaction, incomplete clocks and a stale review token.
 A local segment with an inherited prefix needs the full thread. The copied
 history lookup checks scope path components, archived sessions, missing files
 and separate background runs without opening transcripts. Compact inventory
-separates delegated, attached, background and 430 exec rows. Check
-output bytes, checkpointed lookup and refusal with a pending unpaired WAL.
+keeps user companions separate, omits unrelated parent IDs and counts
+background runs, including 430 exec rows. Check output bytes, checkpointed lookup and refusal with a pending unpaired WAL.
 The projected-history replay verifies metadata-only lookup, a bounded ordered text page for an exact
 missing archived root, and refusal for a wrong workspace, delegation, links,
 available rollouts and unknown projection storage. Its fixtures retain equal

@@ -19,9 +19,9 @@ const rootThread = `(agent_path IS NULL OR agent_path = '/root')
 
 function compactKind(row, source) {
   if (row.is_root === 0) return "delegated";
-  if (row.attached_thread_parent_id != null) return "attached";
   if (source === "exec") return "exec";
   if (row.thread_source === "background") return "background";
+  if (row.attached_thread_parent_id != null) return "attached";
   if (
     source === "other" ||
     ("thread_source" in row && row.thread_source !== "user")
@@ -93,6 +93,7 @@ async function inventory(home, scopes, compact) {
     );
     return scopes.map((scope) => {
       const matches = [];
+      const companions = [];
       const counts = {
         total: 0,
         archived: 0,
@@ -113,6 +114,18 @@ async function inventory(home, scopes, compact) {
           counts.total++;
           counts.archived += row.archived;
           counts[kind]++;
+          if (
+            kind === "attached" &&
+            row.thread_source === "user" &&
+            source !== "other" &&
+            uuid.test(row.attached_thread_parent_id)
+          ) {
+            companions.push({
+              id: row.id,
+              archived: row.archived === 1,
+              parentId: row.attached_thread_parent_id,
+            });
+          }
           if (kind !== "interactive" && kind !== "unknown") continue;
           if (kind === "unknown") source = "other";
         }
@@ -125,7 +138,19 @@ async function inventory(home, scopes, compact) {
           rollout,
         });
       }
-      return { scope, ...(compact && { counts }), matches };
+      if (!compact) return { scope, matches };
+      if (!companions.length) return { scope, counts, matches };
+      const roots = new Set(
+        matches.filter(({ source }) => source !== "other").map(({ id }) => id),
+      );
+      return {
+        scope,
+        counts,
+        matches,
+        companions: companions.map(({ parentId, ...entry }) =>
+          roots.has(parentId) ? { ...entry, parentId } : entry,
+        ),
+      };
     });
   };
   const indexed = withRolloutIndex(home, inspect);

@@ -192,7 +192,7 @@ Omit `--action` for the full draft-7 schema with local references. Use
 
 For an authorized workflow audit, [find current and archived study chats](.agents/skills/verify/native-evaluation.md#review-learning-history)
 by exact project, starting on Studio. The installed Finish history command
-offers `--compact` for scope counts and interactive or unresolved candidates.
+offers `--compact` for scope counts, candidate roots and separate user companions.
 An authorized audit can request bounded projection-only text for one exact
 thread and confirmed workspace when its indexed rollout is missing.
 

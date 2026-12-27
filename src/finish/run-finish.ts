@@ -91,6 +91,13 @@ function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
     undefined,
     clockHistoryOnly,
   );
+  const scope = intent.record?.scope;
+  const recordCursor =
+    scope &&
+    ("meeting" in scope
+      ? { area: scope.area, meeting: scope.meeting, unit: scope.unit }
+      : scope.target && { area: scope.area, target: scope.target });
+  const taskId = taskLink?.taskId ?? intent.record?.openTask?.taskId;
   const observedPlan =
     clock?.grade === "planned" && clock.state === "witnessed"
       ? clock.slots.flatMap((slot) => (slot.interval ? [slot.interval] : []))
@@ -137,6 +144,10 @@ function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
       next: intent.record.next,
     }),
     ...(record && { record }),
+    ...(record &&
+      recordCursor && {
+        selection: { recordCursor, ...(taskId && { taskId }) },
+      }),
   };
 }
 

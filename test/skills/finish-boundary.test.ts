@@ -65,6 +65,7 @@ test("the copied Finish skill discovers its references and usable runtime exampl
       "references/operations.md",
       "references/planning.md",
       "references/recovery.md",
+      "references/routine.md",
     ]
       .map((path) => join(installed, path))
       .sort(),
@@ -103,11 +104,11 @@ test("the copied Finish skill discovers its references and usable runtime exampl
   const inspections = examples.filter(
     (example) => example.action === "inspect",
   );
-  const operations = await readFile(
-    join(installed, "references", "operations.md"),
+  const routine = await readFile(
+    join(installed, "references", "routine.md"),
     "utf8",
   );
-  const reviewed = jsonExamples(operations) as {
+  const reviewed = jsonExamples(routine) as {
     record: { sources: { file: string }[]; artifacts: { path: string }[] };
   }[];
   assert.equal(reviewed.length, inspections.length);
@@ -307,61 +308,4 @@ test("the copied Finish skill discovers its references and usable runtime exampl
   assert.equal(activities.length, 1);
   assert.equal(activities[0].activityId, "lesson");
   assert.equal(actualSchema.parse(activities[0].actual).kind, "estimated");
-});
-
-test("Finish commands never display stale receipts after output collisions", async (t) => {
-  const cwd = await mkdtemp(join(tmpdir(), "finish-receipts-"));
-  t.after(() => rm(cwd, { recursive: true, force: true }));
-  const operations = await readFile(
-    "skills/finish/references/operations.md",
-    "utf8",
-  );
-  const scripts = Array.from(
-    operations.matchAll(/```sh\n([\s\S]+?)\n```/gu),
-    (match) => match[1],
-  );
-  await writeFile(join(cwd, "record"), "published");
-  for (const output of ["commit_report", "readback"]) {
-    const command = scripts.find((script) => script?.includes(`"$${output}"`));
-    assert(command);
-    const path = join(cwd, output);
-    await writeFile(path, "stale");
-    const run = (destination: string) =>
-      spawnSync(
-        "/bin/bash",
-        [
-          "-c",
-          `
-      node() { echo request; }
-      academic-os() { echo pending; return 2; }
-      shasum() { echo digest; }
-      jq() {
-        case "$2" in
-          *.path) echo record ;;
-          *.sha256) echo digest ;;
-          *) read -r receipt < "$3" || :; echo "$receipt" ;;
-        esac
-      }
-      ${command}
-    `,
-        ],
-        {
-          cwd,
-          encoding: "utf8",
-          env: {
-            academic_root: cwd,
-            commit_request: `${destination}.request`,
-            [output]: destination,
-          },
-        },
-      );
-    const occupied = run(path);
-    assert.match(occupied.stderr, /cannot overwrite/);
-    assert.notEqual(occupied.status, 0);
-    assert.equal(occupied.stdout, "");
-    assert.equal(await readFile(path, "utf8"), "stale");
-    const fresh = run(`${path}.new`);
-    assert.equal(fresh.status, 2, fresh.stderr);
-    assert.equal(fresh.stdout, "pending\n");
-  }
 });

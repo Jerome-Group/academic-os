@@ -16,11 +16,11 @@ For an authorized workflow audit, go directly to the
    target use [local closeout](references/local.md). Ask only about a material gap.
 2. **Check the work.** Batch the exact Owner turns, issued questions or source
    passages, attempts, artifacts and applicable procedure sections for this
-   activity. Preserve verified hashes. [Snapshot](references/operations.md#commit)
-   other citations as you review them. Use [artifact recovery](references/artifacts.md)
+   activity. Preserve verified hashes. [Snapshot](references/routine.md#review)
+   other citations before review. Use [artifact recovery](references/artifacts.md)
    for a missing attempt or required output. Grading, mastery, adoption,
    submission, meeting settlement and deadlines need their own evidence and authority.
-3. **Commit.** Use the [routine command and reviewed input](references/operations.md#commit)
+3. **Commit.** Use the [routine command and matching reviewed input](references/routine.md#commit)
    for one Module or Research activity. Record partial work with exact gaps and a
    next action. Keep study, delivery and verification separate. Preserve gaps
    and exclude overlapping time. Leave unsupported durations unknown.
@@ -28,7 +28,7 @@ For an authorized workflow audit, go directly to the
    Task whose full work and completion are authorized.
    For a final paper, [record study evidence](references/operations.md#other-commit-shapes)
    separately from [closing an unwanted Task](references/operations.md#retire-a-final-task).
-4. **Read back.** Verify [publication and the exact Task](references/operations.md#verify).
+4. **Read back.** Verify [publication and the exact Task](references/routine.md#verify).
    Preserve receipts privately. Use [planning](references/planning.md) for
    accepted next work. Every Task placement, move, duration change or actual-time
    match, including on already-completed Tasks, requires computer use in the
@@ -43,43 +43,31 @@ For an authorized workflow audit, go directly to the
 
 ## First configured call
 
-Use the selected absolute Module or Research root, the exact work cursor as
-JSON, and the exact Task ID if known. On the configured host, run this as one
-call. Use new private paths for `request` and `report`. Set `finish_skill` to
-this installed skill's directory and set `task_id` only when known. The helper
-binds the selected Definition.
-
-For current Codex work, batch `node "$finish_skill/scripts/effort.mjs" local`
-with the first inspection on the session host unless exact timing and IDs
-are already available. Follow [effort](references/effort.md) once per session
-to review boundaries, interruptions and evidence. Use the first work turn
-for the session ID and stable activity IDs across retries. Reuse matching
-receipt IDs, including planned work. A repeated finish alone adds no study.
+Use the selected absolute academic root and one exact work cursor. Set
+`finish_skill` to this installed skill's directory and `finish_cli` to the
+absolute configured `academic-os` executable. Use fresh paths in a private run
+directory for `request` and `report`. On the configured host run:
 
 ```sh
-(
-  umask 077
-  set -C
-  node "$finish_skill/scripts/inspect.mjs" "$academic_root" "$record_cursor_json" \
-    ${task_id:+"$task_id"} >"$request" || exit "$?"
-  finish_code=0
-  {
-    academic-os finish --config "$config" --request "$request" --start --json >&3 || finish_code=$?
-  } 3>"$report" || exit "$?"
-  jq -c '
-    def receipts: map({sessionId,activityId,digest,phase,kind,taskLink});
-    {outcome,target,definitionSha256,failure,error,issue,observations,latestRecord,
-     page,tasks,pendingTaskOperations,nextTaskOperationOffset,
-     recent:(.recent // [] | receipts),pending:(.pending // [] | receipts),
-     workspace:(.workspace | del(.documents))},
-    .workspace.documents[]?
-  ' "$report" || exit "$?"
-  exit "$finish_code"
-)
+bash "$finish_skill/scripts/configured.sh" "$finish_cli" start "$config" \
+  "$academic_root" "$record_cursor_json" "$request" "$report" ${task_id:+"$task_id"}
 ```
 
-For Operations, use the helper's serialized request as `request_json` and set
-`workspace_context: "start"`. Example requests:
+This binds the selected Definition, saves the full startup report and prints
+the exact controls. Begin here. Review the applicable controls, work, and
+[matching routine input](references/routine.md#commit) before opening any
+specialized branches.
+
+For current Codex work, batch `node "$finish_skill/scripts/effort.mjs" local`
+with startup on the session host when exact timing or IDs still need review.
+Follow [effort](references/effort.md) for boundaries, interruptions and
+evidence. Use the first work turn for the session ID and stable activity IDs
+across retries. Reuse matching receipt IDs, including planned work. A repeated
+finish alone adds no study.
+
+For Operations, run `node "$finish_skill/scripts/inspect.mjs" "$academic_root" "$record_cursor_json" ${task_id:+"$task_id"}`,
+send its emitted JSON as `request_json`, and set `workspace_context: "start"`.
+Example requests:
 
 ```json
 {"action":"inspect","target":{"semester":"Y2S1","module":"EXAMPLE"},"recordCursor":{"area":"20 Tutorials","target":"Example tutorial"},"taskId":"example-task-id"}
@@ -89,8 +77,8 @@ For Operations, use the helper's serialized request as `request_json` and set
 {"action":"inspect","target":{"researchProject":"example-project"},"recordCursor":{"area":"10 Learning","meeting":"2027-01-08 Example","unit":"01 Examples"},"taskId":"example-task-id"}
 ```
 
-Keep the original bound inspect request for readback. Compose uses the successful
-report's canonical `target` for commit. Reconcile a
+Keep the full commit report for readback. Compose uses the startup
+report’s canonical `target` for commit. Reconcile a
 Definition mismatch before continuing. Read `workspace.documents` in order
 and follow live Profile, preference and router pointers. For `stock: true`,
 apply the excerpt and open any additional applicable sections before acting.

@@ -107,20 +107,21 @@ require both surfaces to refuse before returning Task or record observations.
 Repeat the same inspect without startup. Require the same observations and
 digest check without returning the controls. Refuse linked client Definitions,
 selectors without an exact cursor and selectors on write or resume requests.
-On the configured host, run the copied
-skill's first-call CLI snippet with private files. Confirm its first display
-includes both stock excerpts and full customized controls when applicable, and
-the saved report retains effort histories and the exact exit status reaches
-the caller. Compose the copied Module and Research reviewed inputs against their exact
-inspect cursors. Check two measured spells, the Research Source ID and inspected
+Run copied `scripts/configured.sh start`, `commit` and `verify` for
+both scopes from a separate working directory with an explicit executable.
+Require the displayed controls to match the private startup report, including
+the full customized text, and refuse an occupied output. Run both checked
+[reviewed inputs](../../../../skills/finish/references/routine.md#commit) through
+the composer. Check two measured spells, the Research Source ID and inspected
 walkthrough pair, and both open Task links.
 
-The startup case also runs the copied composer on reviewed Module and Research
-inputs. Submit each request through CLI or Operations and replay it on the other
-surface. Reinspect with the original Definition-bound request without startup
-controls. Check the saved digest, split effort and unchanged open Task register.
-Require refusal on a stale Definition, prior record or citation and on missing,
-linked or traversing evidence paths or duplicate input keys.
+Replay the commit across CLI and Operations. Derive the inspect request
+from the receipt and match the initial Definition-bound selection plus its
+session ID. Check the saved digest, split effort and unchanged open Task
+register. Refuse extra request arguments, stale output files, a mismatched
+session or work cursor, and changed publication bytes. Require compose refusal on a
+stale Definition, prior record or citation, missing, linked or traversing
+evidence paths, and duplicate input keys.
 
 The same fixture drives `bin/academic-os finish --config … --request … --json`
 and Operations `tools/call` with `academic_finish`. Inspect the isolated target

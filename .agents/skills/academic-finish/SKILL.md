@@ -82,8 +82,12 @@ and configured runtime proof do not attest live local journal or editor behavior
   The copied routine examples also run through the composer. It checks Definition,
   prior record and cited digests. The controls change an inspected PDF after
   the review snapshot, omit evidence, and exercise missing and linked files,
-  traversal, prior-record drift and duplicate keys. Composition adds no custody
-  transition.
+  traversal, prior-record drift and duplicate keys. The copied CLI runner
+  preserves private reports and exit status. It refuses occupied outputs and
+  changed publication bytes. Verification derives a read-only session query
+  from the published work cursor and exact Task when present. The replay
+  rejects a write request in place of the report, a different cursor and a
+  different session. These operations add no custody transition.
 - `request-schema.ts` derives scoped discovery and safe invalid field paths
   from the checked Finish shape. The CLI and Operations fixture checks
   discovery without configuration, expands the compact full CLI schema to its

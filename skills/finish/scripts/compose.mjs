@@ -128,6 +128,25 @@ async function bindEvidence(root, entries, key, reviewed) {
   return bound;
 }
 
+async function bindSelection(root, { target, definitionSha256 }, cursor) {
+  const research = "researchProject" in target;
+  const identity = await readDefinition(root, research);
+  if (identity.definitionSha256 !== definitionSha256)
+    throw new Error(
+      "Definition: bytes changed. Inspect the selected workspace again.",
+    );
+  const meeting = "meeting" in cursor;
+  if (
+    research !== meeting ||
+    (research
+      ? target.researchProject !== identity.researchProject
+      : target.module !== identity.module || !target.semester) ||
+    "definitionSha256" in target
+  )
+    throw new Error("Report target and cursor must match the selected folder.");
+  return identity;
+}
+
 async function compose([
   selected,
   reportPath,
@@ -165,23 +184,7 @@ async function compose([
     throw new Error(
       "Prior record: resolve the inspection issue and inspect the same cursor again.",
     );
-  const research = "researchProject" in target;
-  const identity = await readDefinition(root, research);
-  if (identity.definitionSha256 !== definitionSha256)
-    throw new Error(
-      "Definition: bytes changed. Inspect the selected workspace again.",
-    );
-  const meeting = "meeting" in cursor;
-  if (
-    research !== meeting ||
-    (research
-      ? target.researchProject !== identity.researchProject
-      : target.module !== identity.module || !target.semester) ||
-    "definitionSha256" in target
-  )
-    throw new Error(
-      "Startup target and cursor must match the selected folder.",
-    );
+  await bindSelection(root, report, cursor);
 
   const input = await readJson(inputPath, "Reviewed inputs");
   if (
@@ -230,15 +233,47 @@ async function compose([
   };
 }
 
+async function verifyRecord([selected, reportPath, ...extra]) {
+  if (!selected || !reportPath || extra.length)
+    throw new Error(
+      "Usage: node compose.mjs --verify-record <absolute academic root> <commit report JSON file>",
+    );
+  const root = await academicRoot(selected);
+  const report = await readJson(reportPath, "Commit report");
+  const { record, selection, sessionId } = report?.receipt ?? {};
+  if (
+    report?.command !== "finish" ||
+    report.schemaVersion !== 1 ||
+    !isObject(report.target) ||
+    !isObject(record) ||
+    !isObject(selection?.recordCursor) ||
+    !sessionId
+  )
+    throw new Error(
+      "Use the exact Finish report with a published record and work cursor.",
+    );
+  const target = await bindSelection(root, report, selection.recordCursor);
+  await bindFile(root, record.path, "Published record", record.sha256);
+  return {
+    action: "inspect",
+    target,
+    sessionId,
+    recordCursor: selection.recordCursor,
+    taskId: selection.taskId,
+  };
+}
+
 try {
   const args = process.argv.slice(2);
   const json = JSON.stringify(
-    args[0] === "--snapshot"
-      ? await snapshot(args.slice(1))
-      : await compose(args),
+    args[0] === "--verify-record"
+      ? await verifyRecord(args.slice(1))
+      : args[0] === "--snapshot"
+        ? await snapshot(args.slice(1))
+        : await compose(args),
   );
   if (Buffer.byteLength(json) + 1 > maxJsonBytes)
-    throw new Error("Commit request exceeds 1 MiB.");
+    throw new Error("Finish request exceeds 1 MiB.");
   process.stdout.write(`${json}\n`);
 } catch (error) {
   const reason =
@@ -247,6 +282,8 @@ try {
       : error.code === undefined
         ? error.message
         : "Check the selected mounted folder.";
-  process.stderr.write(`Finish commit unavailable: ${reason}\n`);
+  process.stderr.write(
+    `Finish ${process.argv[2] === "--verify-record" ? "readback" : "commit"} unavailable: ${reason}\n`,
+  );
   process.exitCode = 2;
 }

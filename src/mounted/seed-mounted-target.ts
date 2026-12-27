@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, join } from "node:path";
 import { withJournalMutationOwner } from "../journal-mutation-owner.js";
 import { OperationalError } from "../operational-error.js";
 import type { SeedMode, SeedOperation, SeedOutcome } from "../seed/index.js";
@@ -23,13 +23,13 @@ import {
   seedJournalPath,
   seedPlanDigest,
   seedTargetLabel,
-  seedTargetParentRoot,
   seedTargetRoot,
   startSeedJournal,
 } from "./seed-operation-journal.js";
 import {
   captureSeedOwnership,
   inspectSeedOwnership,
+  inspectSeedStateRoot,
   removeOwnedSeedStage,
   seedStage,
 } from "./seed-ownership.js";
@@ -67,6 +67,9 @@ export async function seedMountedTarget(
   mode: SeedMode,
   options: SeedExecutionOptions = {},
 ): Promise<MountedSeedResult> {
+  const stateIssue = await inspectSeedStateRoot(adapter.stateRoot);
+  if (stateIssue !== undefined)
+    return blockedResult(emptyProgress(adapter.plan.operations), [stateIssue]);
   const journalPath = seedJournalPath(adapter.stateRoot, adapter.target);
   if (mode === "preview")
     return await inspectAndSeedTarget(adapter, mode, options, journalPath);
@@ -129,6 +132,7 @@ async function inspectAndSeedTarget(
   }
   const stageBlocker = await reconcileStagingArtifacts(
     adapter,
+    journalPath,
     journalRead.journal,
   );
   if (stageBlocker !== undefined) {
@@ -234,6 +238,7 @@ async function inspectAndSeedTarget(
   }
 
   const targetMetadata = await optionalLstat(targetRoot);
+  const stage = privateStage(adapter, journalPath);
   const activeJournal =
     journal ??
     (await startSeedJournal({
@@ -248,13 +253,11 @@ async function inspectAndSeedTarget(
       },
       ownership: await captureSeedOwnership(
         adapter.parentRoot,
+        stage.root,
         targetRoot,
         adapter.plan.operations,
       ),
-      stagingRoot: join(
-        adapter.parentRoot,
-        `${adapter.stagingPrefix}${randomUUID()}`,
-      ),
+      stagingRoot: join(stage.root, `${stage.prefix}${randomUUID()}`),
     }));
 
   await seedCheckpoint(options, "before-staging");
@@ -303,14 +306,14 @@ async function inspectAndSeedTarget(
   if (cleanup !== undefined)
     return await finalizeFailure(activeJournal, adapter, {
       outcome: "blocked",
-      phase: "verification",
+      phase: "finalization",
       evidence: cleanup,
     });
   const ownershipBlocker = await inspectSeedOwnership(activeJournal);
   if (ownershipBlocker !== undefined)
     return await finalizeFailure(activeJournal, adapter, {
       outcome: "blocked",
-      phase: "verification",
+      phase: "finalization",
       evidence: ownershipBlocker,
     });
   await appendSeedJournalEvent(activeJournal, {
@@ -331,7 +334,13 @@ async function finalizeFailure(
   adapter: MountedSeedAdapter,
   failure: SeedExecutionFailure,
 ): Promise<MountedSeedResult> {
-  const cleanup = await removeOwnedSeedStage(journal);
+  const evidence = [failure.evidence];
+  if (failure.phase !== "finalization") {
+    evidence.push(
+      (await removeOwnedSeedStage(journal)) ??
+        "The safely handled failure removed temporary staging; the private journal was retained.",
+    );
+  }
   await appendSeedJournalEvent(journal, {
     type: "failure",
     phase: failure.phase,
@@ -346,11 +355,7 @@ async function finalizeFailure(
     seedTargetRoot(adapter.target),
     adapter.plan.operations,
   );
-  return progressResult(failure.outcome, current, [
-    failure.evidence,
-    cleanup ??
-      "The safely handled failure removed temporary staging; the private journal was retained.",
-  ]);
+  return progressResult(failure.outcome, current, evidence);
 }
 
 function validateJournal(
@@ -364,11 +369,17 @@ function validateJournal(
   ) {
     return ["Seed journal contains a mismatched target identity."];
   }
+  const location =
+    journal.started.ownership.stageParent === undefined
+      ? legacyStage(adapter)
+      : privateStage(adapter, journal.path);
   if (
-    !isExpectedStagingRoot(journal.started, adapter.stagingPrefix) ||
-    !isExpectedStagingRoot(
-      { ...journal.started, stagingRoot: seedStage(journal).root },
-      adapter.stagingPrefix,
+    journal.events.some(
+      (event) =>
+        (event.type === "started" || event.type === "stage-planned") &&
+        (event.stagingRoot !==
+          join(location.root, basename(event.stagingRoot)) ||
+          !isStagingName(basename(event.stagingRoot), location.prefix)),
     )
   ) {
     return ["Seed journal contains an unsafe or ambiguous staging identity."];
@@ -409,35 +420,37 @@ async function reportCompletedTarget(
     : blockedResult(current, findings);
 }
 
-async function reconcileStagingArtifacts(
-  adapter: MountedSeedAdapter,
-  journal: SeedJournal | undefined,
-): Promise<string | undefined> {
-  const stages = (await readdir(adapter.parentRoot)).filter((name) =>
-    isStagingName(name, adapter.stagingPrefix),
-  );
-  if (journal === undefined) {
-    return stages.length === 0
-      ? undefined
-      : `Staging artifact has no matching journal: ${stages.sort().join(", ")}.`;
-  }
-  const expectedStage = basename(seedStage(journal).root);
-  const unrelated = stages.filter((name) => name !== expectedStage);
-  return unrelated.length === 0
-    ? undefined
-    : `Staging artifacts do not belong to the resumable journal: ${unrelated.sort().join(", ")}.`;
+function legacyStage(adapter: MountedSeedAdapter) {
+  return { root: adapter.parentRoot, prefix: adapter.stagingPrefix };
 }
 
-function isExpectedStagingRoot(
-  started: SeedJournal["started"],
-  stagingPrefix: string,
-): boolean {
-  const expectedParent = resolve(seedTargetParentRoot(started.target));
-  const actual = resolve(started.stagingRoot);
-  const name = basename(actual);
-  return (
-    dirname(actual) === expectedParent && isStagingName(name, stagingPrefix)
-  );
+function privateStage(adapter: MountedSeedAdapter, journalPath: string) {
+  return {
+    root: adapter.stateRoot,
+    prefix: `.academic-os-stage-${basename(journalPath, ".jsonl")}-`,
+  };
+}
+
+async function reconcileStagingArtifacts(
+  adapter: MountedSeedAdapter,
+  journalPath: string,
+  journal: SeedJournal | undefined,
+): Promise<string | undefined> {
+  const expected = journal === undefined ? undefined : seedStage(journal).root;
+  for (const { root, prefix } of [
+    legacyStage(adapter),
+    privateStage(adapter, journalPath),
+  ]) {
+    const unrelated = (await readdir(root)).filter(
+      (name) => isStagingName(name, prefix) && join(root, name) !== expected,
+    );
+    if (unrelated.length === 0) continue;
+    const names = unrelated.sort().join(", ");
+    return journal === undefined
+      ? `Staging artifact has no matching journal: ${names}.`
+      : `Staging artifacts do not belong to the resumable journal: ${names}.`;
+  }
+  return undefined;
 }
 
 function isStagingName(name: string, stagingPrefix: string): boolean {

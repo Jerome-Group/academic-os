@@ -20,7 +20,7 @@ import type { SeedExecutionOptions } from "./types.js";
 
 export interface SeedExecutionFailure {
   outcome: "blocked" | "partially-completed";
-  phase: "staging" | "verification" | "publication";
+  phase: "staging" | "verification" | "publication" | "finalization";
   evidence: string;
 }
 

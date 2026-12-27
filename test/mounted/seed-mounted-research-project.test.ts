@@ -95,11 +95,12 @@ describe("seedMountedResearchProject", () => {
             operation?.path !== "70 Research"
           )
             return;
-          const [stage] = await readdir(fixture.researchRoot);
+          const stage = (await onlyResearchJournal(fixture.stateRoot))[0]
+            ?.stagingRoot;
           assert.ok(stage);
           await symlink(
             fixture.stateRoot,
-            join(fixture.researchRoot, stage, operation.path, "link"),
+            join(stage, operation.path, "link"),
             "dir",
           );
         },
@@ -213,8 +214,8 @@ describe("seedMountedResearchProject", () => {
     assert.equal(report.outcome, "completed");
     await access(join(fixture.projectRoot, "AGENTS.md"));
     assert.equal(
-      (await readdir(fixture.researchRoot)).some((name) =>
-        name.startsWith(".academic-os-stage-research-"),
+      (await readdir(fixture.stateRoot)).some((name) =>
+        name.startsWith(".academic-os-stage-"),
       ),
       false,
     );
@@ -699,6 +700,7 @@ async function onlyResearchJournal(stateRoot: string): Promise<JournalEvent[]> {
 }
 
 interface JournalEvent {
+  stagingRoot?: string;
   plan?: unknown;
   target: { kind?: string; projectKey?: string };
   preconditions: { contractVersion: number | "unavailable" };

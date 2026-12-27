@@ -33,11 +33,12 @@ fs.chmod = async (path, ...args) => {
   return await original.chmod(path, ...args);
 };
 fs.mkdir = async (path, ...args) => {
-  if (String(path).startsWith(mount ?? "\0")) {
+  if (String(path).includes("/.academic-os-stage-")) {
+    await record("staging-write");
+    await pause("staging");
+  } else if (mount && String(path).startsWith(`${mount}/`)) {
     await record("mounted-write");
-    await pause(
-      String(path).includes(".academic-os-stage-") ? "staging" : "publication",
-    );
+    await pause("publication");
   }
   return await original.mkdir(path, ...args);
 };

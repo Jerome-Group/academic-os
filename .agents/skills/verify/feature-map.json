@@ -41,7 +41,7 @@
     },
     "services": {
       "entryPoint": "bin/academic-os capabilities verify --workflow services --json",
-      "observation": "Check Finish through CLI and Operations, including scoped request discovery, client Definition binding, live closeout context, reviewed local effort, project history discovery across active and archived sessions, exact Task inspection and pending surplus discovery. Check Calendar refresh, exact-plan recovery, rejected-admission replacement, read-only legacy series reconciliation and final provider and mirror readback. Check Task refresh, exact register reads with full recovery and freshness, and refusal outside scope.",
+      "observation": "Check Finish through CLI and Operations, including scoped request discovery, client Definition binding, live closeout context, copied commit composition, reviewed local effort, project history discovery across active and archived sessions, exact Task inspection and pending surplus discovery. Check Calendar refresh, exact-plan recovery, rejected-admission replacement, read-only legacy series reconciliation and final provider and mirror readback. Check Task refresh, exact register reads with full recovery and freshness, and refusal outside scope.",
       "workflows": ["services"],
       "formalSkills": [
         "academic-finish",

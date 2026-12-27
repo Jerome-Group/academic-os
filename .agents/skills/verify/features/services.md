@@ -103,9 +103,16 @@ On the configured host, run the copied
 skill's first-call CLI snippet with private files. Confirm its first display
 includes both stock excerpts and full customized controls when applicable, and
 the saved report retains effort histories and the exact exit status reaches
-the caller. The copied Research commit example binds the same meeting and
-unit as inspect and preserves two measured spells, a source ID and an inspected
-walkthrough pair without completing its open Task.
+the caller. Compose the copied Module and Research reviewed inputs against their exact
+inspect cursors. Check two measured spells, the Research Source ID and inspected
+walkthrough pair, and both open Task links.
+
+The startup case also runs the copied composer on reviewed Module and Research
+inputs. Submit each request through CLI or Operations and replay it on the other
+surface. Reinspect with the original Definition-bound request without startup
+controls. Check the saved digest, split effort and unchanged open Task register.
+Require refusal on a stale Definition, prior record or citation and on missing,
+linked or traversing evidence paths or duplicate input keys.
 
 The same fixture drives `bin/academic-os finish --config … --request … --json`
 and Operations `tools/call` with `academic_finish`. Inspect the isolated target

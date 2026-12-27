@@ -56,7 +56,7 @@ For `read_thread`, pass a private scope-only projection on stdin to the installe
 
 Set `guided` only on reviewed exchanges with ongoing guided work. A supported pair can establish a guided estimate, and an evidenced transition can close that run. Use `interruptions: [{start,end}]` for explicit inactive time. Use `deliveries: [{activityId,startTurnId,endTurnId}]` for a reviewed request-to-handoff delivery. Attribute the completed delivery turns to that activity and report the resulting interval as delivery elapsed. Use `manual` for supported Owner evidence. Measured entries carry exact intervals with `source:"timer"|"observed"` and a `ref`. A reported entry carries `date`, `minutes`, and the Owner turn `ref`. A contemporaneous retrospective estimate carries exact supported intervals and a `ref`.
 
-Send each matching `activities[].actual` unchanged to Finish. Keep real breaks as gaps and keep the original evidence grade. Use the helper's parked results to identify unresolved fragments. A reported duration without anchors establishes no start or end. Keep unknown work unknown. Retain scoped evidence or opaque references rather than copying transcript items into receipts.
+For new work, keep the returned `sessionId` for the session and each `activityId` for its own work. For a planned or previously recorded activity keep its existing IDs. Send each matching `activities[].actual` unchanged to Finish. Keep real breaks as gaps and keep the original evidence grade. Use the helper's parked results to identify unresolved fragments. A reported duration without anchors establishes no start or end. Keep unknown work unknown. Retain scoped evidence or opaque references rather than copying transcript items into receipts.
 
 ## Plan duration
 

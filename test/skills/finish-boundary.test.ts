@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
+import { sha256 } from "../../src/checksum.js";
 import { parseFinishRequest } from "../../src/finish/request.js";
 import { actualSchema } from "../../src/finish/time.js";
 
@@ -15,7 +24,9 @@ function jsonExamples(markdown: string): unknown[] {
 }
 
 test("the copied Finish skill discovers its references and usable runtime examples", async (t) => {
-  const fixture = await mkdtemp(join(tmpdir(), "finish-skill-copy-"));
+  const fixture = await realpath(
+    await mkdtemp(join(tmpdir(), "finish-skill-copy-")),
+  );
   t.after(() => rm(fixture, { recursive: true, force: true }));
   const installed = join(fixture, "finish");
   await cp("skills/finish", installed, { recursive: true });
@@ -75,10 +86,84 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     );
     return jsonExamples(text).map(parseFinishRequest);
   }
-  const examples = [
-    ...jsonExamples(skill).map(parseFinishRequest),
-    ...(await readRequests("operations.md")),
-  ];
+  const examples = jsonExamples(skill).map(parseFinishRequest);
+  const inspections = examples.filter(
+    (example) => example.action === "inspect",
+  );
+  const operations = await readFile(
+    join(installed, "references", "operations.md"),
+    "utf8",
+  );
+  const reviewed = jsonExamples(operations) as {
+    record: { sources: { file: string }[]; artifacts: { path: string }[] };
+  }[];
+  assert.equal(reviewed.length, inspections.length);
+  for (const [index, input] of reviewed.entries()) {
+    const inspection = inspections[index];
+    assert(inspection?.recordCursor);
+    const { target, recordCursor } = inspection;
+    assert(!("definitionSha256" in target));
+    const research = "researchProject" in target;
+    const root = join(
+      fixture,
+      research ? target.researchProject : target.module,
+    );
+    const definition = research
+      ? "00 Project Admin/10 Project Definition.json"
+      : "00 Module Admin/10 Module Definition.json";
+    const definitionBytes = JSON.stringify(
+      research
+        ? {
+            project: {
+              folder: target.researchProject,
+              key: target.researchProject,
+            },
+          }
+        : { module: { code: target.module } },
+    );
+    const citations = [
+      ...input.record.sources.map(({ file }) => file),
+      ...input.record.artifacts.map(({ path }) => path),
+    ];
+    for (const path of [definition, ...citations]) {
+      const destination = join(root, path);
+      await mkdir(dirname(destination), { recursive: true });
+      await writeFile(
+        destination,
+        path === definition ? definitionBytes : path,
+      );
+    }
+    const report = join(fixture, "startup.json");
+    const inputFile = join(fixture, "reviewed.json");
+    await writeFile(
+      report,
+      JSON.stringify({
+        command: "finish",
+        schemaVersion: 1,
+        outcome: "inspected",
+        target,
+        definitionSha256: sha256(definitionBytes),
+        workspace: { cursor: recordCursor },
+      }),
+    );
+    await writeFile(inputFile, JSON.stringify(input));
+    const helper = join(installed, "scripts", "compose.mjs");
+    const snapshot = join(fixture, "snapshot.json");
+    const captured = spawnSync(
+      process.execPath,
+      [helper, "--snapshot", root, ...citations],
+      { encoding: "utf8" },
+    );
+    assert.equal(captured.status, 0, captured.stderr);
+    await writeFile(snapshot, captured.stdout);
+    const result = spawnSync(
+      process.execPath,
+      [helper, root, report, inputFile, snapshot],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    examples.push(parseFinishRequest(JSON.parse(result.stdout)));
+  }
   const moduleInspect = examples.find(
     (example) => example.action === "inspect" && "module" in example.target,
   );
@@ -209,4 +294,61 @@ test("the copied Finish skill discovers its references and usable runtime exampl
   assert.equal(activities.length, 1);
   assert.equal(activities[0].activityId, "lesson");
   assert.equal(actualSchema.parse(activities[0].actual).kind, "estimated");
+});
+
+test("Finish commands never display stale receipts after output collisions", async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), "finish-receipts-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const operations = await readFile(
+    "skills/finish/references/operations.md",
+    "utf8",
+  );
+  const scripts = Array.from(
+    operations.matchAll(/```sh\n([\s\S]+?)\n```/gu),
+    (match) => match[1],
+  );
+  await writeFile(join(cwd, "record"), "published");
+  for (const output of ["commit_report", "readback"]) {
+    const command = scripts.find((script) => script?.includes(`"$${output}"`));
+    assert(command);
+    const path = join(cwd, output);
+    await writeFile(path, "stale");
+    const run = (destination: string) =>
+      spawnSync(
+        "/bin/bash",
+        [
+          "-c",
+          `
+      node() { echo request; }
+      academic-os() { echo pending; return 2; }
+      shasum() { echo digest; }
+      jq() {
+        case "$2" in
+          *.path) echo record ;;
+          *.sha256) echo digest ;;
+          *) read -r receipt < "$3" || :; echo "$receipt" ;;
+        esac
+      }
+      ${command}
+    `,
+        ],
+        {
+          cwd,
+          encoding: "utf8",
+          env: {
+            academic_root: cwd,
+            commit_request: `${destination}.request`,
+            [output]: destination,
+          },
+        },
+      );
+    const occupied = run(path);
+    assert.match(occupied.stderr, /cannot overwrite/);
+    assert.notEqual(occupied.status, 0);
+    assert.equal(occupied.stdout, "");
+    assert.equal(await readFile(path, "utf8"), "stale");
+    const fresh = run(`${path}.new`);
+    assert.equal(fresh.status, 2, fresh.stderr);
+    assert.equal(fresh.stdout, "pending\n");
+  }
 });

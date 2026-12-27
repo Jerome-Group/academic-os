@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../checksum.js";
+import {
+  isNamedFinal,
+  parseFinalQuestionsPath,
+} from "../contract/final-paper-identity.js";
 import { withResearchProjectRecordOwner } from "../mounted/research-project-record-owner.js";
 import { OperationalError } from "../operational-error.js";
 import { FinishProblem } from "./finish-problem.js";
@@ -20,7 +24,11 @@ import {
 import { recordText } from "./record-evidence.js";
 import { hasRecordAllocation } from "./record-state.js";
 import { publishRecord } from "./records.js";
-import type { BoundFinishRequest, Target } from "./request.js";
+import {
+  type BoundFinishRequest,
+  intentDigest,
+  type Target,
+} from "./request.js";
 import {
   applyClock,
   clockPending,
@@ -95,6 +103,13 @@ function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
     action: intent.action,
     date: intent.date,
     kind: intent.kind,
+    ...(intent.retirement && {
+      retirement: {
+        action: intent.retirement.action,
+        mode: intent.retirement.mode,
+        studyEvidence: intent.retirement.studyEvidence,
+      },
+    }),
     digest,
     revision,
     phase,
@@ -370,6 +385,49 @@ export async function runFinish(
           );
         current = previous;
 
+        if (intent.retirement && request.action === "clock")
+          throw new FinishProblem(
+            "conflict",
+            "retirement-has-no-native-clock",
+            "Use the original work or placement receipt for native clock recovery.",
+          );
+        if (
+          request.action === "commit" &&
+          !intent.retirement &&
+          intent.task?.name === "complete" &&
+          previous?.digest !== intentDigest(intent)
+        ) {
+          if (
+            intent.kind === "final-review" &&
+            intent.record?.studyEvidence !== "reviewed"
+          )
+            throw new FinishProblem(
+              "conflict",
+              "final-review-evidence-required",
+              "Explicitly record a finished review or use owner-authorized administrative retirement.",
+            );
+          if (
+            intent.kind === "past-assessment" &&
+            "module" in intent.target &&
+            intent.record?.scope.area === "40 Past Papers" &&
+            intent.record.studyEvidence !== "attempted"
+          ) {
+            const { module } = intent.target;
+            const target = intent.record.scope.target ?? intent.title;
+            if (
+              [target, ...intent.record.sources.map(({ file }) => file)].some(
+                (file) => parseFinalQuestionsPath(file)?.codes.includes(module),
+              ) ||
+              (target.toUpperCase().startsWith(`${module} `) &&
+                isNamedFinal(target))
+            )
+              throw new FinishProblem(
+                "conflict",
+                "final-attempt-evidence-required",
+                "Explicitly record a finished attempt with its artifact or use owner-authorized administrative retirement.",
+              );
+          }
+        }
         const definition = intent.definitionSha256;
         async function assertAuthority(recheckConfig = false) {
           if (recheckConfig) {
@@ -425,6 +483,8 @@ export async function runFinish(
               previous.taskResult.taskId !== recovery.taskId))
         )
           throw taskProblem("conflict", "create-reconciliation-mismatch");
+        if (intent.retirement && !previous)
+          await tasks.verifyRetirementBeforePublication(intent);
         try {
           if (previous?.digest && intent.supersedes === previous.digest) {
             if (previous.phase === "planned") {
@@ -558,6 +618,8 @@ export async function runFinish(
           return;
         }
 
+        if (previous && current.intent.retirement && !current.record)
+          await tasks.verifyRetirementBeforePublication(current.intent);
         if (current.intent.record)
           current = journal.recorded(current, await published(current));
 

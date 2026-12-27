@@ -144,21 +144,25 @@ artifact under step 5.
 
 Use the Finish skill to publish a numbered session record under step 6. Use the canonical paper title as
 `target` and `mode: final-review`. In `sources`, include the exact question file and any issued
-solutions used, with their actual locators. Include the selected `task_id` when present.
+solutions used, with their actual locators. Finish adds the Task link after checking the selected binding.
 For discussed subparts, record
 the method or condition, what was clear, what needed explanation or remains unresolved, and
 the relevant generated artifact locator. Distinguish an observed error, a prompted explanation,
 and an unaided demonstration. Name any concrete result, condition, worked step or trap that
 would help the cheatsheet, with its source locator and reason. Preparation alone carries no
-review coverage. Use `status: complete` only when the Owner explicitly finishes the review
-and the record supports the completed scope. Keep the same record on closeout retry. Use a
-governing unit only when evidenced by the Source Map. Preserve previous attempts, grades and
-records, and record a later attempt separately.
+review coverage. Set `record.studyEvidence: "preparation"` or `"partial"` as appropriate.
+Set `record.status: "complete"` and `record.studyEvidence: "reviewed"` only when the Owner
+explicitly finishes the review and the record supports the completed scope. Keep the same
+record on closeout retry. Use a governing unit only when evidenced by the Source Map.
+Preserve previous attempts, grades and records, and record a later attempt separately.
 
 Follow step 7 when the Owner finishes. Use `tasks_final_study` review inspection to bind the
 exact paper and Task. Commit the configured Finish activity as `final-review`. Confirm the
-same ID reads completed and the canonical entry reports `reviewed`. A full attempt uses the
-ordinary Tasks protocol and its own attempt Task. Keep the same paper, mode, and Task ID on retry.
+same ID reads completed and the canonical entry reports `reviewed`. For a finished attempt,
+commit `past-assessment` with the exact issued questions, the original attempt artifact and
+`record.studyEvidence: "attempted"`. Complete only the exact registered Attempt Task for
+that paper. Confirm the same ID reads completed and the canonical entry reports `attempted`.
+Keep the same paper, mode, and Task ID on retry.
 
 ## Session path
 

@@ -67,6 +67,9 @@
           "configured inspect follows the final measured spell and exact work cursor",
           "witnessed exact-plan replay requires full Task register freshness",
           "configured Finish completes only the explicitly selected Final Review paper and Task",
+          "configured Finish retires exact final Tasks without claiming academic coverage or time",
+          "configured Final Attempt binds typed completion to its exact registered paper and Task",
+          "replays an untyped pre-upgrade final receipt without altering bytes or granting credit",
           "prepared invalid evidence can be corrected without replacing publication or repeating a Task effect",
           "prepared record with an allocation requires identical replay",
           "the documented plan closes on one stable activity and Task",
@@ -998,6 +1001,7 @@
         ],
         "test/operations/final-study-tool.test.ts": [
           "configured final study preserves a legacy attempt and reconciles renamed and recreated reviews",
+          "configured Final Study projects only the current exact Attempt Task binding",
           "rejects incompatible switch and completion timing before any mutation"
         ],
         "test/cli/tasks-apply-plan-cli.test.ts": [

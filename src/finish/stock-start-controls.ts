@@ -16,7 +16,7 @@ const moduleStock = {
   [moduleControlPaths.structureAndNaming]:
     "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
   [moduleControlPaths.teachingProcedure]:
-    "7e83a1882fe05a4916c7132d705b6ae2afa4ab6e18b0e9e4ed06f0e579332cc1",
+    "7bcde649aba97bac7c55403125a9cb3c1d30866852af3dc69a6fee4c833fda65",
   [moduleControlPaths.teachingPreferences]:
     "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
 };

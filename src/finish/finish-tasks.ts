@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../checksum.js";
 import { resolveTasksConfig } from "../config/index.js";
 import {
+  acceptsFinalAttemptTask,
   acceptsFinalReviewTask,
   classifyFinalTask,
   parseFinalStudyRequest,
@@ -376,7 +377,12 @@ export function configuredFinishTasks(
         "task-effect-drift",
         "Read the current Task and reconcile it with the recorded effect. Resume never resends a settled effect.",
       );
-    await requireFinalReviewBinding(
+    if (
+      receipt.intent.retirement &&
+      (readback.status !== "completed" || !readback.completedAt)
+    )
+      throw retirementConflict();
+    await requireFinalTaskBinding(
       selected.root,
       receipt.intent,
       row,
@@ -610,6 +616,40 @@ export function configuredFinishTasks(
       };
     },
 
+    async verifyRetirementBeforePublication(intent: FinishIntent) {
+      const { retirement, task: link } = intent;
+      if (!retirement || !link || !("taskId" in link))
+        throw retirementConflict();
+      if (retirement.action === "close-open" && !selected.active)
+        throw new FinishProblem(
+          "conflict",
+          "inactive-task-target",
+          "Only the active configured target can retire an outstanding Task.",
+        );
+      const register = await boundList(link.listId);
+      const { live } = await observe(link.listId);
+      if (
+        !mirrorsTaskList(
+          register.tasks.filter(({ taskId }) => taskId !== undefined),
+          new Map(live.map((task) => [task.id, task])),
+        )
+      )
+        throw retirementConflict();
+      const { row, readback, occurrence } = await requireExact(
+        link,
+        register,
+        live,
+      );
+      if (
+        isClockContinuationOccurrence(occurrence?.occurrenceId) ||
+        (retirement.action === "close-open"
+          ? readback.status !== "open"
+          : !readback.completedAt)
+      )
+        throw retirementConflict();
+      await requireFinalTaskBinding(selected.root, intent, row, true);
+    },
+
     async prepare(receipt: Receipt): Promise<TaskExecutionPlan> {
       const effect = receipt.intent.task;
       if (effect?.name !== "create" && effect?.name !== "complete")
@@ -630,12 +670,7 @@ export function configuredFinishTasks(
           live,
           true,
         );
-        await requireFinalReviewBinding(
-          selected.root,
-          receipt.intent,
-          row,
-          true,
-        );
+        await requireFinalTaskBinding(selected.root, receipt.intent, row, true);
       }
       const plan = {
         schemaVersion: 1 as const,
@@ -778,18 +813,21 @@ export function configuredFinishTasks(
           const { operation } = plan;
           if (
             blocked ||
-            intent.kind !== "final-review" ||
+            (!intent.retirement &&
+              intent.kind !== "final-review" &&
+              intent.record?.studyEvidence !== "attempted") ||
             operation.name !== "complete"
           )
             return blocked;
           try {
             const register = await boundList(plan.listId);
-            const row = register.tasks.find(
+            const matches = register.tasks.filter(
               ({ taskId }) => taskId === operation.taskId,
             );
-            if (!row || row.status === "cancelled")
+            const [row] = matches;
+            if (matches.length !== 1 || !row || row.status === "cancelled")
               return "task-identity-conflict";
-            await requireFinalReviewBinding(selected.root, intent, row, true);
+            await requireFinalTaskBinding(selected.root, intent, row, true);
           } catch (error) {
             if (error instanceof FinishProblem) return error.code;
             throw error;
@@ -805,25 +843,50 @@ export function operationId(receipt: Receipt) {
   return `finish:${receipt.digest}`;
 }
 
-async function requireFinalReviewBinding(
+function retirementConflict() {
+  return new FinishProblem(
+    "conflict",
+    "retirement-task-mismatch",
+    "Verify the exact registered paper, Task mode and requested retirement status against a fresh observation.",
+  );
+}
+
+async function requireFinalTaskBinding(
   root: string,
   intent: FinishIntent,
   row: TaskRegisterEntry,
   completes: boolean,
 ) {
-  if (!("module" in intent.target) || !completes) return;
+  const attempt = intent.record?.studyEvidence === "attempted";
   if (
+    !("module" in intent.target) ||
+    (!completes && !intent.retirement && !attempt)
+  )
+    return;
+  if (
+    !intent.retirement &&
+    !attempt &&
     intent.kind !== "final-review" &&
     parseFinalStudyRequest(row.title).mode !== "review"
   )
     return;
   const mismatch = () =>
-    new FinishProblem(
-      "conflict",
-      "final-review-task-mismatch",
-      "Select the exact Final Review Task for the issued questions in this completed record.",
-    );
-  if (intent.kind !== "final-review" || !intent.record) throw mismatch();
+    intent.retirement
+      ? retirementConflict()
+      : new FinishProblem(
+          "conflict",
+          attempt
+            ? "final-attempt-task-mismatch"
+            : "final-review-task-mismatch",
+          attempt
+            ? "Select the exact Final Attempt Task for the issued questions in this completed record."
+            : "Select the exact Final Review Task for the issued questions in this completed record.",
+        );
+  if (
+    (!intent.retirement && !attempt && intent.kind !== "final-review") ||
+    !intent.record
+  )
+    throw mismatch();
   const { sources, scope } = intent.record;
   const papers = await readFinalPapers(root, intent.target.module).catch(() => {
     throw mismatch();
@@ -839,11 +902,25 @@ async function requireFinalReviewBinding(
     row.title,
     row.provenance?.assessment,
   );
-  if (
-    !acceptsFinalReviewTask(
-      selection,
-      "target" in scope && scope.target === paper.questions,
+  if (intent.retirement) {
+    if (
+      selection.match !== "matched" ||
+      selection.mode !== intent.retirement.mode ||
+      (row.provenance?.assessment !== undefined &&
+        row.provenance.assessment !== paper.questions) ||
+      !("target" in scope) ||
+      scope.target !== paper.questions
     )
+      throw mismatch();
+    return;
+  }
+  if (
+    !(attempt
+      ? acceptsFinalAttemptTask(selection)
+      : acceptsFinalReviewTask(
+          selection,
+          "target" in scope && scope.target === paper.questions,
+        ))
   )
     throw mismatch();
 }

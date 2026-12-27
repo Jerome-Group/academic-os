@@ -408,6 +408,7 @@ test("publishes a complete Final Review through the existing past-paper reader",
       scope: { area: "40 Past Papers", units: [], target: questions },
       status: "complete",
       unaided: "Reproduced the first argument.",
+      studyEvidence: "reviewed",
       sources: [
         { file: questions, locator: "Questions 1–3", sha256: sha256(pdf) },
       ],
@@ -505,7 +506,7 @@ test("Final Review retains unrelated same-number Task and source evidence", asyn
     supersedes = "",
     primary = true,
   ) =>
-    `---\ndate: 2026-12-26\ntarget: ${code} ${name === "Alpha" ? "25/26" : "24/25"} Final\nmode: final-review\nkind: session\nstatus: complete\nsources:\n  - file: ${paper(name === "Alpha" ? "Beta" : "Alpha")}\n${primary ? `  - file: ${paper(name)}\n` : ""}${task ? `task_id: ${task}\n` : ""}${supersedes}---\n`;
+    `---\ndate: 2026-12-26\ntarget: ${code} ${name === "Alpha" ? "25/26" : "24/25"} Final\nmode: final-review\nkind: session\nstatus: complete\nstudy_evidence: reviewed\nsources:\n  - file: ${paper(name === "Alpha" ? "Beta" : "Alpha")}\n${primary ? `  - file: ${paper(name)}\n` : ""}${task ? `task_id: ${task}\n` : ""}${supersedes}---\n`;
   for (const name of ["Alpha", "Beta"])
     await fixture.write(paper(name), sourceBytes);
   const papers = await readFinalPapers(fixture.root, code);

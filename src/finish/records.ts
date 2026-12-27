@@ -26,6 +26,7 @@ import {
   withPublisher,
 } from "../curation/publication.js";
 import {
+  acceptsFinalAttemptTask,
   acceptsFinalReviewTask,
   classifyFinalTask,
 } from "../learning-materials/final-papers.js";
@@ -88,15 +89,16 @@ export async function prepareRecordEvidence(
   return { record, research, area, home, directory, sources, moduleScope };
 }
 
-async function includesReviewTask(
+async function registeredFinalTaskMatches(
   root: string,
   stateRoot: string,
   intent: FinishIntent,
   moduleScope: Awaited<ReturnType<typeof requireModuleRecordScope>> | undefined,
 ): Promise<boolean> {
   const { record, task, target } = intent;
+  const attempt = record?.studyEvidence === "attempted";
   if (
-    intent.kind !== "final-review" ||
+    (intent.kind !== "final-review" && !attempt) ||
     !("module" in target) ||
     !task ||
     !("taskId" in task) ||
@@ -122,10 +124,12 @@ async function includesReviewTask(
     row.title,
     row.provenance?.assessment,
   );
-  return acceptsFinalReviewTask(
-    selection,
-    "target" in record.scope && record.scope.target === paper.questions,
-  );
+  return attempt
+    ? acceptsFinalAttemptTask(selection)
+    : acceptsFinalReviewTask(
+        selection,
+        "target" in record.scope && record.scope.target === paper.questions,
+      );
 }
 
 async function requireOpenTask(
@@ -167,15 +171,21 @@ export async function publishRecord(input: {
   previousDigest?: string | undefined;
   existing?: PublishedRecord;
 }): Promise<PublishedRecord> {
-  const { root, intent, previous, existing } = input;
+  const { root, intent, existing } = input;
+  const legacy = intent.retirement?.predecessor;
+  const previous = legacy ?? input.previous;
   const { record, research, area, home, directory, sources, moduleScope } =
     await prepareRecordEvidence(root, intent);
-  const previousDigest = input.previousDigest ?? intent.supersedes;
+  const previousDigest = legacy
+    ? undefined
+    : (input.previousDigest ?? intent.supersedes);
   const priorNumber =
     previous && numberedRecordId(posix.basename(previous.path));
   if (
     previous &&
-    (!priorNumber || posix.dirname(previous.path) !== home || !previousDigest)
+    (!priorNumber ||
+      posix.dirname(previous.path) !== home ||
+      (!previousDigest && !legacy))
   )
     throw new Error(
       "Finish correction must supersede a record in its own activity area.",
@@ -189,7 +199,7 @@ export async function publishRecord(input: {
       "SELECT path, sha256, published, verified, mapBefore FROM publications WHERE root = ? AND digest = ?",
     );
     let allocation = lookup.get(root, digest) as RecordAllocation | undefined;
-    const render = (includeReviewTask: boolean) =>
+    const render = (includeFinalTask: boolean) =>
       renderRecord(
         intent,
         record,
@@ -197,18 +207,24 @@ export async function publishRecord(input: {
         priorNumber,
         digest,
         moduleScope,
-        includeReviewTask,
+        includeFinalTask,
       );
     const pinnedHash = allocation?.sha256 ?? existing?.sha256;
-    const includeReviewTask =
-      intent.kind === "final-review" &&
+    const includeFinalTask =
+      (intent.kind === "final-review" ||
+        record.studyEvidence === "attempted") &&
       (pinnedHash !== undefined ||
-        (await includesReviewTask(root, input.stateRoot, intent, moduleScope)));
-    let body = render(includeReviewTask);
+        (await registeredFinalTaskMatches(
+          root,
+          input.stateRoot,
+          intent,
+          moduleScope,
+        )));
+    let body = render(includeFinalTask);
     let bodyHash = sha256(body);
     if (
       pinnedHash !== undefined &&
-      includeReviewTask &&
+      includeFinalTask &&
       bodyHash !== pinnedHash
     ) {
       body = render(false);
@@ -223,7 +239,38 @@ export async function publishRecord(input: {
         "Finish journal and record publication disagree. Inspect the record before retrying.",
       );
     const verifyPredecessor = async () => {
-      if (!previous || !priorNumber || !previousDigest) return;
+      if (!previous || !priorNumber) return;
+      if (legacy) {
+        const prior = readRecordHeader(await recordText(root, legacy.path));
+        const earlier = recordIdentity(
+          prior?.fields ?? {},
+          true,
+          moduleScope?.finals,
+        );
+        const later = recordIdentity(
+          readRecordHeader(body)?.fields ?? {},
+          true,
+          moduleScope?.finals,
+        );
+        if (
+          !prior ||
+          "task_disposition" in prior.fields ||
+          earlier.questions !== moduleScope?.paper?.questions ||
+          earlier.mode !== later.mode ||
+          (prior.fields.task_list_id !== undefined &&
+            prior.fields.task_list_id !== intent.task?.listId) ||
+          (prior.fields.task_id !== undefined &&
+            prior.fields.task_id !==
+              (intent.task && "taskId" in intent.task
+                ? intent.task.taskId
+                : undefined)) ||
+          prior.fields.study_evidence === "reviewed" ||
+          prior.fields.study_evidence === "attempted"
+        )
+          throw new Error(
+            "Select exact legacy retirement evidence for the same paper, mode and Task.",
+          );
+      }
       await verifySupersededRecord(
         root,
         directory,
@@ -427,7 +474,7 @@ async function verifySupersededRecord(
   root: string,
   directory: string,
   previous: PublishedRecord,
-  digest: string,
+  digest: string | undefined,
   priorNumber: string,
   replacement: string,
   pastPapers: boolean,
@@ -436,7 +483,8 @@ async function verifySupersededRecord(
   const source = await recordText(root, previous.path);
   if (
     sha256(source) !== previous.sha256 ||
-    !source.endsWith(`<!-- academic-finish: ${digest} -->\n`)
+    (digest !== undefined &&
+      !source.endsWith(`<!-- academic-finish: ${digest} -->\n`))
   )
     throw new Error(
       "Finish correction could not verify the superseded record. Preserve it and inspect the prior receipt.",
@@ -498,11 +546,17 @@ function renderRecord(
   supersedes: string | undefined,
   digest: string,
   moduleScope: Awaited<ReturnType<typeof requireModuleRecordScope>> | undefined,
-  includeReviewTask: boolean,
+  includeFinalTask: boolean,
 ) {
   const { scope } = record;
   const research = "meeting" in scope;
   const finalReview = intent.kind === "final-review";
+  const retirement = intent.retirement;
+  const studyEvidence = retirement?.studyEvidence ?? record.studyEvidence;
+  const finalAttempt =
+    studyEvidence !== undefined &&
+    intent.kind === "past-assessment" &&
+    moduleScope?.paper !== undefined;
   const header = {
     date: intent.date,
     ...(research
@@ -516,20 +570,40 @@ function renderRecord(
           ...(!moduleScope?.exerciseSet && scope.units.length === 1
             ? { unit: scope.units[0] }
             : { units: scope.units }),
-          target: finalReview
-            ? moduleScope?.paper?.title
-            : (scope.target ?? intent.title),
-          ...(finalReview
+          target:
+            finalReview || finalAttempt
+              ? moduleScope?.paper?.title
+              : (scope.target ?? intent.title),
+          ...(finalReview || finalAttempt
             ? {
-                mode: "final-review",
-                ...(includeReviewTask && intent.task && "taskId" in intent.task
-                  ? { task_id: intent.task.taskId }
+                mode: finalReview ? "final-review" : "final-attempt",
+                ...((retirement || includeFinalTask) &&
+                intent.task &&
+                "taskId" in intent.task
+                  ? {
+                      task_id: intent.task.taskId,
+                      ...(studyEvidence !== undefined &&
+                        !retirement && {
+                          task_list_id: intent.task.listId,
+                        }),
+                    }
                   : {}),
               }
             : {}),
         }),
+    ...(studyEvidence && { study_evidence: studyEvidence }),
+    ...(retirement &&
+      intent.task && {
+        task_disposition: "administrative-retirement",
+        retirement_action: retirement.action,
+        retirement_authority: retirement.ownerRef,
+        task_list_id: intent.task.listId,
+      }),
     ...(sources.length > 0 || research ? { sources } : {}),
-    kind: record.unaided && !finalReview ? "understanding" : "session",
+    kind:
+      record.unaided && !finalReview && !finalAttempt
+        ? "understanding"
+        : "session",
     status: record.status,
     ...(supersedes ? { supersedes } : {}),
   };

@@ -8,8 +8,8 @@ import {
   verifyFinalSources,
 } from "../learning-materials/final-papers.js";
 import {
-  type FinalReviewRecord,
-  readFinalReviewRecords,
+  type FinalStudyRecord,
+  readFinalStudyRecords,
 } from "../learning-materials/final-review-records.js";
 import { OperationalError } from "../operational-error.js";
 import {
@@ -135,7 +135,7 @@ export function finalStudyTool(
           `Choose an exact question file: ${matches.map(({ questions }) => questions).join(", ")}.`,
         );
       const sources = await verifyFinalSources(root, paper);
-      const reviews = await readFinalReviewRecords(
+      const reviews = await readFinalStudyRecords(
         root,
         paper.questions,
         papers,
@@ -149,7 +149,13 @@ export function finalStudyTool(
           report: { ...head, outcome: "stale", register: snapshot.register },
         };
 
-      const entry = finalRegisterEntry(papers, paper, snapshot.tasks, reviews);
+      const entry = finalRegisterEntry(
+        papers,
+        paper,
+        snapshot.tasks,
+        reviews,
+        observed.listId,
+      );
       if (action === "inspect")
         return { failed: false, report: { ...head, outcome: "read", entry } };
 
@@ -224,6 +230,7 @@ export function finalStudyTool(
         paper,
         register.tasks,
         reviews,
+        observed.listId,
       );
       const row = refreshed.tasks.find((entry) => entry.taskId === task.taskId);
       const expectedStatus =
@@ -366,11 +373,12 @@ function finalRegisterEntry(
   papers: readonly FinalPaper[],
   paper: FinalPaper,
   rows: readonly TaskRegisterEntry[],
-  reviewRecords: readonly FinalReviewRecord[],
+  studyRecords: readonly FinalStudyRecord[],
+  listId: string,
 ) {
   const tasks: FinalTask[] = [];
   const unresolved: UnresolvedFinalTask[] = [];
-  const reviewedTaskIds = new Set(reviewRecords.map(({ taskId }) => taskId));
+  const validAttemptTaskIds = new Set<string>();
   for (const row of rows) {
     if (!row.taskId) continue;
     const task = { ...row, taskId: row.taskId };
@@ -384,14 +392,14 @@ function finalRegisterEntry(
       row.title,
       binding,
     );
-    if (
-      row.status === "completed" &&
-      reviewedTaskIds.has(task.taskId) &&
-      (assessment === undefined || assessment === paper.questions)
-    ) {
-      tasks.push({ ...task, mode: "review" });
-    } else if (match === "matched") {
+    if (match === "matched") {
       tasks.push({ ...task, mode });
+      if (
+        mode === "attempt" &&
+        row.status !== "cancelled" &&
+        (assessment === undefined || assessment === paper.questions)
+      )
+        validAttemptTaskIds.add(task.taskId);
     } else if (match === "ambiguous") {
       unresolved.push({ ...task, mode });
     } else if (match === "conflict") {
@@ -400,16 +408,58 @@ function finalRegisterEntry(
       unresolved.push(task);
     }
   }
+  const validReviewTaskIds = new Set(
+    [
+      ...tasks.filter(({ mode }) => mode === "review"),
+      ...unresolved.filter(({ mode }) => mode === "review"),
+    ].map(({ taskId }) => taskId),
+  );
+  const scopedStudyRecords = studyRecords.map<FinalStudyRecord>((record) => {
+    const { taskId, taskListId, ...work } = record;
+    if (record.studyEvidence === "reviewed") {
+      return taskId &&
+        validReviewTaskIds.has(taskId) &&
+        (taskListId === undefined || taskListId === listId)
+        ? record
+        : work;
+    }
+    if (record.studyEvidence === "attempted") {
+      return taskId && taskListId === listId && validAttemptTaskIds.has(taskId)
+        ? record
+        : work;
+    }
+    return record;
+  });
+  const reviewRecords = scopedStudyRecords.flatMap(
+    ({ path, taskId, studyEvidence }) =>
+      studyEvidence === "reviewed" ? [{ path, ...(taskId && { taskId }) }] : [],
+  );
   const reviewed = reviewRecords.length > 0;
+  const attempted = studyRecords.some(
+    ({ studyEvidence }) => studyEvidence === "attempted",
+  );
   const attemptTaskCompleted = tasks.some(
     (row) => row.status === "completed" && row.mode === "attempt",
   );
   return {
     title: paper.title,
     assessment: paper.questions,
-    covered: reviewed || attemptTaskCompleted,
+    covered: reviewed || attempted,
     reviewed,
+    attempted,
+    studyRecords: scopedStudyRecords,
     reviewRecords,
+    retirements: tasks.flatMap(({ taskId, mode, status }) =>
+      studyRecords
+        .filter(
+          (record) =>
+            record.retirement &&
+            record.taskId === taskId &&
+            record.taskListId === listId &&
+            record.mode === mode,
+        )
+        .map((record) => ({ ...record, taskStatus: status })),
+    ),
     attemptTaskCompleted,
     tasks,
     unresolved,

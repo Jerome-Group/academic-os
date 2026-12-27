@@ -20,6 +20,64 @@ export interface FinalReviewRecord {
   taskId?: string;
 }
 
+type StudyEvidence =
+  "reviewed" | "attempted" | "preparation" | "partial" | "unknown";
+
+export interface FinalStudyRecord extends FinalReviewRecord {
+  mode?: "review" | "attempt";
+  studyEvidence: StudyEvidence;
+  taskListId?: string;
+  retirement?: "close-open" | "record-completed";
+}
+
+function recordEvidence(
+  path: string,
+  fields: Record<string, unknown>,
+  identity: NumberedRecord["identity"],
+): FinalStudyRecord {
+  const nonempty = (value: unknown) =>
+    typeof value === "string" && value.trim() !== "" ? value : undefined;
+  const taskId = nonempty(fields.task_id);
+  const taskListId = nonempty(fields.task_list_id);
+  const mode =
+    identity.mode === "final-review"
+      ? "review"
+      : identity.mode === "final-attempt"
+        ? "attempt"
+        : undefined;
+  const evidence = fields.study_evidence;
+  const disposition = fields.task_disposition;
+  const action = fields.retirement_action;
+  const retirement =
+    disposition === "administrative-retirement" &&
+    mode &&
+    taskId &&
+    taskListId &&
+    nonempty(fields.retirement_authority) &&
+    (action === "close-open" || action === "record-completed")
+      ? action
+      : undefined;
+  let studyEvidence: StudyEvidence = "unknown";
+  if (fields.kind === "session") {
+    if (evidence === "partial" || evidence === "preparation")
+      studyEvidence = evidence;
+    if (fields.status === "complete" && disposition === undefined) {
+      if (mode === "review" && evidence === "reviewed")
+        studyEvidence = evidence;
+      if (mode === "attempt" && evidence === "attempted")
+        studyEvidence = evidence;
+    }
+  }
+  return {
+    path,
+    studyEvidence,
+    ...(mode && { mode }),
+    ...(taskId && { taskId }),
+    ...(taskListId && { taskListId }),
+    ...(retirement && { retirement }),
+  };
+}
+
 const records = ["70 Learning", "40 Past Papers", "records"];
 
 export async function readFinalReviewRecords(
@@ -27,6 +85,17 @@ export async function readFinalReviewRecords(
   questions: string,
   papers: readonly PaperBinding[],
 ): Promise<FinalReviewRecord[]> {
+  return (await readFinalStudyRecords(root, questions, papers)).flatMap(
+    ({ path, taskId, studyEvidence }) =>
+      studyEvidence === "reviewed" ? [{ path, ...(taskId && { taskId }) }] : [],
+  );
+}
+
+export async function readFinalStudyRecords(
+  root: string,
+  questions: string,
+  papers: readonly PaperBinding[],
+): Promise<FinalStudyRecord[]> {
   let directory = root;
   for (const component of records) {
     directory = join(directory, component);
@@ -48,7 +117,7 @@ export async function readFinalReviewRecords(
       "Past-paper records must be inside the Module.",
     );
   const entries: (NumberedRecord & {
-    review?: FinalReviewRecord;
+    study?: FinalStudyRecord;
     supersedes: string[] | undefined;
   })[] = [];
   for (const name of await readdir(directory)) {
@@ -59,22 +128,15 @@ export async function readFinalReviewRecords(
     const text = await readSafeFile(root, components, "Past-paper record");
     const fields = readRecordHeader(text)?.fields ?? {};
     const identity = recordIdentity(fields, true, papers);
-    const taskId = fields.task_id;
     entries.push({
       number: recordNumberKey(prefix),
       path,
       sha256: sha256(text),
       identity,
       supersedes: replacementNumbers(fields.supersedes),
-      ...(identity.mode === "final-review" &&
-        fields.kind === "session" &&
-        fields.status === "complete" &&
-        identity.questions === questions && {
-          review: {
-            path,
-            ...(typeof taskId === "string" && taskId !== "" && { taskId }),
-          },
-        }),
+      ...(identity.questions === questions && {
+        study: recordEvidence(path, fields, identity),
+      }),
     });
   }
   const groups = groupNumberedRecords(entries);
@@ -102,10 +164,22 @@ export async function readFinalReviewRecords(
         if (relevant(entry) || possible.some(relevant)) throw refuse();
         continue;
       }
+      const predecessor = resolution.predecessor.study;
+      if (
+        entry.study?.retirement &&
+        predecessor &&
+        ((predecessor.taskListId !== undefined &&
+          predecessor.taskListId !== entry.study.taskListId) ||
+          (predecessor.taskId !== undefined &&
+            predecessor.taskId !== entry.study.taskId) ||
+          predecessor.studyEvidence === "attempted" ||
+          predecessor.studyEvidence === "reviewed")
+      )
+        throw refuse();
       superseded.add(resolution.predecessor.path);
     }
   }
-  return recordsByIdentity.flatMap(({ path, review }) =>
-    review && !superseded.has(path) ? [review] : [],
+  return recordsByIdentity.flatMap(({ path, study }) =>
+    study && !superseded.has(path) ? [study] : [],
   );
 }

@@ -215,7 +215,14 @@ An assignment needs its exact `assignmentBrief` bound in sources. For a complete
 tutorial or exercise set, cite the mapped questions and declared units'
 supporting sources. For Final Review, use the canonical title, exact issued
 questions file, inspected Solutions and Concepts pairs, and the paper-specific
-Task binding from `tasks_final_study`. Keep artifacts in the named work folder,
+Task binding from `tasks_final_study`. Set `record.studyEvidence: "reviewed"`
+only for a finished review of the selected paper. For a finished practice
+attempt, set `record.studyEvidence: "attempted"` and cite the exact issued
+questions and original attempt artifact. Complete only the matched Attempt
+Task in the configured list. A title shared by multiple papers needs exact
+assessment provenance. Check the same Task and paper in Final Study after
+closeout. Preparation and partial work use their own evidence values.
+Keep artifacts in the named work folder,
 removing the `_Questions` suffix from its filename stem when creating it. Use
 `unaided` only for exact unaided evidence. Omit a retained plan and use its
 settled digest as `supersedes` for that activity.
@@ -223,6 +230,47 @@ settled digest as `supersedes` for that activity.
 For exact Owner-reported minutes without supported endpoints, use the effort
 helper's `{"kind":"reported","date":"2027-01-08","timezone":"Asia/Singapore","minutes":25,"ownerTurn":"owner:example-turn"}`
 as `actual`. The minutes stay unplaced.
+
+## Retire a final Task
+
+Use this after the owner explicitly directs administrative retirement of an
+exact outstanding practice or Final Review Task, or explicitly confirms the
+retirement of an already-completed one. Keep the precise owner evidence
+reference private and include only its opaque reference in the request.
+Use the exact scoped commit shape with a fresh activity ID and one evidence
+reference per Task. The compose helper accepts the same reviewed inputs,
+including `record.studyEvidence` for study and `retirement` for retirement.
+When composing, take the exact issued questions target and record area from
+the startup cursor and put only `units: []` in the input's `record.scope`. Supply
+the reviewed SHA-256 yourself for a legacy retirement predecessor.
+
+- Use `record.scope.area: "40 Past Papers"`, the exact issued questions path as
+  `target`, `units: []`, and an exact citation of that file with SHA-256.
+- Use `kind: "past-assessment"` and `retirement.mode: "attempt"` for practice.
+  Use `kind: "final-review"` and `retirement.mode: "review"` for Final Review.
+- Provide `retirement.ownerRef` and `retirement.studyEvidence` of `unknown`,
+  `preparation`, or `partial`. Use `record.status: "partial"` or `"parked"`,
+  and give precise supported coverage and any still-open academic gaps.
+- Set `retirement.action: "close-open"` and `task.name: "complete"` for an
+  exact outstanding Task in the active Module. Set
+  `retirement.action: "record-completed"` and `task.name: "track"` for an
+  already-completed Task. Both require the exact `task.listId` and `task.taskId`.
+- A historical correction can include `retirement.predecessor: {path, sha256}`
+  for a same-paper, same-mode record. Existing Task and list IDs must agree.
+  Ambiguous predecessors and typed completed study evidence require separate
+  reconciliation. Finish appends a new numbered record and preserves old bytes.
+- Omit plan, actual effort, clock corrections and duration. The retirement
+  receipt describes the status and record. Existing clock evidence stays with
+  its original receipt. Resume the same activity and verify its record digest
+  and Task status or existing completion timestamp before reporting settlement.
+- For a bad predecessor digest before allocation, correct it on the same activity
+  with the exact prepared digest as `supersedes`. For a provably unsent stale
+  plan, keep the request identical and set `supersedes` to that plan's receipt
+  digest. Never revise settled retirement or change authority on retry.
+
+`tasks_final_study` exposes matching records separately from Task registration.
+A legacy `status: complete` supplies no academic credit on its own. The resolver
+requires structured study evidence and preserves the observed Task mode.
 
 ## Plan and commit
 

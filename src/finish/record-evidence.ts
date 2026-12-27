@@ -231,6 +231,15 @@ export async function requireModuleRecordScope(
       if (other.solutions) sourcePaths.delete(other.solutions);
     }
   }
+  if (
+    (intent.retirement || record.studyEvidence) &&
+    (!paper ||
+      !issued.includes(paper) ||
+      (intent.retirement && scope.target !== paper.questions))
+  )
+    throw new Error(
+      "Study disposition requires the exact cited issued questions file.",
+    );
   if (intent.kind === "final-review") {
     if (!paper || !issued.includes(paper))
       throw new Error(

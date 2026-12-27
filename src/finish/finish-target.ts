@@ -1,5 +1,5 @@
 import { opendir } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { sha256 } from "../checksum.js";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import {
@@ -147,6 +147,7 @@ export type PriorRecord = {
 
 type DatedRecord = PriorRecord & { date: string };
 type RecordClaim = DatedRecord & {
+  predecessor?: { path: string; sha256: string };
   digest: string;
   finalSpell?: { start: number; end: number };
   identity: RecordIdentity;
@@ -292,12 +293,15 @@ export async function latestPriorRecord(
       if (claims.has(path)) {
         foundClaims.add(path);
         const claim = claims.get(path);
+        const prior = claim?.predecessor;
+        const id = prior && numberedRecordId(basename(prior.path));
+        if (prior && !id) throw unavailable();
         entries.push({
           path,
           number,
           claim,
           identity: publishedIdentity(claim?.identity ?? {}),
-          supersedes: [],
+          supersedes: id ? [recordNumberKey(id)] : [],
         });
       } else {
         entries.push({
@@ -316,6 +320,22 @@ export async function latestPriorRecord(
       for (const before of entry.supersedes) {
         const candidates = groups.get(before) ?? [];
         const resolution = resolveRecordReplacement(entry.identity, candidates);
+        const expected =
+          entry.claim && inScope(entry.claim)
+            ? entry.claim.predecessor
+            : undefined;
+        if (
+          expected &&
+          (!("predecessor" in resolution) ||
+            resolution.predecessor.path !== expected.path ||
+            (resolution.predecessor.legacy ?? resolution.predecessor.claim)
+              ?.sha256 !== expected.sha256)
+        )
+          throw new FinishProblem(
+            "conflict",
+            "prior-record-drift",
+            "Reconcile the exact earlier record before using this administrative correction.",
+          );
         if ("unrelated" in resolution) continue;
         if (
           "unresolved" in resolution ||
@@ -338,7 +358,7 @@ export async function latestPriorRecord(
         }
         const { predecessor } = resolution;
         supersededPaths.add(predecessor.path);
-        if (predecessor.claim && inScope(predecessor.claim))
+        if (predecessor.claim && (expected || inScope(predecessor.claim)))
           await requirePriorBytes(root, predecessor.claim, predecessor.claim);
         if (
           belongsToSession.has(predecessor.path) ||

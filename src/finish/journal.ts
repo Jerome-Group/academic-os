@@ -313,6 +313,30 @@ function requireCurrent(database: DatabaseSync, receipt: Receipt): Receipt {
   return current;
 }
 
+function canReplaceDisposition(
+  intent: FinishIntent,
+  current: Receipt,
+  replacement?: "unsent" | "unpublished",
+) {
+  const prior = current.intent.retirement;
+  if (!prior) return !intent.retirement;
+  if (!intent.retirement || !replacement) return false;
+  if (replacement === "unsent")
+    return (
+      intentDigest(intent) ===
+      intentDigest({
+        ...current.intent,
+        supersedes: current.digest,
+      })
+    );
+  return (
+    intent.retirement.action === prior.action &&
+    intent.retirement.mode === prior.mode &&
+    intent.retirement.ownerRef === prior.ownerRef &&
+    intent.evidenceRef === current.intent.evidenceRef
+  );
+}
+
 function assertCorrection(
   intent: FinishIntent,
   current?: Receipt,
@@ -335,6 +359,7 @@ function assertCorrection(
           isDeepStrictEqual(intent.task, current.intent.task))
       )) ||
     intent.supersedes !== current.digest ||
+    !canReplaceDisposition(intent, current, replacement) ||
     intent.definitionSha256 !== current.intent.definitionSha256 ||
     (current.intent.action === "commit" && intent.action === "plan") ||
     (current.record && !intent.record) ||
@@ -383,6 +408,7 @@ function effectivePlan(
   current: Stored | undefined,
   link: TaskLink | undefined,
 ) {
+  if (intent.retirement) return { plan: null, origin: null };
   if (intent.plan && intent.plan.kind !== "historical-unknown")
     return { plan: intent.plan, origin: null };
   const effect = intent.task;
@@ -512,6 +538,20 @@ function prepareRevision(
   const task = unsent
     ? { link: current?.taskLink }
     : correctionTask(intent, current);
+  if (
+    !current &&
+    intent.retirement &&
+    task.link &&
+    database
+      .prepare(
+        `SELECT 1 FROM revisions WHERE current = 1 AND task_list = ? AND task_id = ?
+      AND json_type(intent, '$.retirement') IS NOT NULL LIMIT 1`,
+      )
+      .get(task.link.listId, task.link.taskId)
+  )
+    throw new Error(
+      "This Task already has a retirement. Reuse the original activity.",
+    );
   const { plan, origin } = effectivePlan(database, intent, stored, task.link);
   return {
     unsent,
@@ -1052,7 +1092,13 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
             target: scope.target ?? intent.title,
             unit: scope.units.length === 1 ? scope.units[0] : undefined,
             units: scope.units,
-            mode: intent.kind === "final-review" ? "final-review" : undefined,
+            mode:
+              intent.kind === "final-review"
+                ? "final-review"
+                : intent.kind === "past-assessment" &&
+                    (intent.retirement || intent.record.studyEvidence)
+                  ? "final-attempt"
+                  : undefined,
             sources: intent.record.sources,
           },
       scope.area === "40 Past Papers",
@@ -1070,6 +1116,9 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
       digest,
       identity,
       sessionId,
+      ...(intent.retirement?.predecessor && {
+        predecessor: intent.retirement.predecessor,
+      }),
       ...(finalSpell && { finalSpell }),
     });
   }

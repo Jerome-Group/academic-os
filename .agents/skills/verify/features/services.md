@@ -159,6 +159,13 @@ then checks exact supersession and allocated replay.
 The scoped cursor follows the last measured spell across a split and reads an
 owner correction that supersedes a Finish record.
 
+Replay an authorized administrative retirement and already-completed
+correction through configured Finish. Require exact status-only provider
+payload, one append per intent, unchanged original bytes and completion
+timestamp, no duration, and zero academic credit from ambiguous legacy
+records or Task status. Refuse a missing owner reference, wrong mode and
+wrong predecessor digest.
+
 Run the configured Final Review case and the Operations final-study fixture to
 check the same paper and Task rules on both paths. The Operations fixture
 resolves both possible single-year conventions and underscore-delimited ranges
@@ -182,7 +189,7 @@ provider writes. Invalid configuration or Definition must surface before any
 provider request.
 
 ```sh
-node --test --test-name-pattern='configured Finish completes only|witnessed exact-plan replay|configured inspect resolves legacy number collisions' dist/test/finish/configured.test.js
+node --test --test-name-pattern='configured Final Attempt binds|configured Finish retires exact|replays an untyped pre-upgrade|configured Finish completes only|witnessed exact-plan replay|configured inspect resolves legacy number collisions' dist/test/finish/configured.test.js
 node --test --test-name-pattern='pre-write configuration' dist/test/cli/tasks-apply-plan-cli.test.js
 node --test dist/test/operations/final-study-tool.test.js
 node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion|timing-only Task changes' dist/test/operations/configured-direct-task-recovery.test.js

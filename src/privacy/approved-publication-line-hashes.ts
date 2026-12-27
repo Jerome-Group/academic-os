@@ -2,11 +2,15 @@ export const approvedPublicationLineHashes: Readonly<
   Partial<Record<string, readonly string[]>>
 > = {
   "docs/module-folder-contract.md": [
+    "c0bd26ed405a981bf59eb1f3942261cbcc9daef48e5dd2c5f4389da168a5ce20",
     "891b942e4acde2f2116fc0659cced6094f958fa76e730a80af6efe476db642e4",
     "398882846748a9e7c5798bc1b1a4d5845fe3d9c164f0debb8efb0671a6c8bf03",
     "78762c51de5bbec8270bd23868402988b7cc48689cc38eb22450991bc9d21630",
     "09c6dad3d2cad410973da808aad1928a59aed66f6ac17c4c13d9ea7a17e8563e",
     "73a6779d5f77553286b590e1642ab551455d2cf05581de26228ab9a04f012cbb",
+  ],
+  "skills/learn/routes.md": [
+    "af6f4a12ada40787fe66a921cd069bef0d66c38178e623d98451a66aad09333f",
   ],
   "test/cheatsheet/canonical-template.test.ts": [
     "1164cf718e15977b77a10e71a9584a2aaca0dde55ad5ec0a307ed141aeabdc64",
@@ -75,6 +79,13 @@ export const approvedPublicationLineHashes: Readonly<
     "783f3acd3ce3a623ace8f510a7eb53d4f7979a9d978ca742920204abe8d1d4e1",
     "a7eae3d5583d9dafd8957ba54d82681d4a68e2ff57c3fef5d8054c3e1ee03da6",
   ],
+  "test/conformance/source-map.test.ts": [
+    "23765064c212610433ae2b546377f4d48add08c911ab79ed8b311c4bbf58e2cc",
+    "0f9c14c859d349e8032e5274523134104a4826fd0f15daf92d26015b3ceb3546",
+  ],
+  "test/conformance/validate-curation-register.test.ts": [
+    "c9826dc7019ef499016ef156bb1cc239f0da99c9264a9db45cdb4dbb6bd00cb5",
+  ],
   "test/conformance/validate-source-map.test.ts": [
     "4916959bd01b19c206b2b77fae57d5456f2d3d2fcab009f69cea0fb1f82ebc9c",
   ],
@@ -132,10 +143,13 @@ export const approvedPublicationLineHashes: Readonly<
     "57114d23233117fd7f03f096d40197c9ee9d234ee94bc819f04e631fb72a767d",
   ],
   "test/operations/final-study-tool.test.ts": [
-    "af6f201b2020673f2f966d7813ee25d2f1db600ecdce7b94227bf70e24a4c256",
-    "af6f201b2020673f2f966d7813ee25d2f1db600ecdce7b94227bf70e24a4c256",
+    "d4d2209f010d00fe80a312fbd97d16682a558ba54cd6052b5cd641d15c6f5a94",
+    "a3f6b608137b353d1ac6fc79fd6f2f3e88449ece2d4453518006c358a4ba83d3",
+    "de2be063bdc44c17793a6b67d0de2cb9c3e2ad0f351f702aca47eb89b108b2b4",
+    "d5e9dbb7fed1884d91d6a6d0efd54b9b50dd4cd94994d4c5b06a6e4f7bd0e931",
+    "44f20dea202d8fc23578a659e521fc7ee2fd6e62bd79797ac06b2546e5224b74",
+    "b19c69a7d1c849f1774671a073a72988d86e6524313435076967b7eff76e5e4d",
     "adbb6443998cc1bdc08a37d6c15e0a325d01e35838a11a47f54301b8a4a5c582",
-    "1b77f70a35f4bccf12e915cf0f137678082ff4a2a8c19f307786ee9b10894a92",
     "658b55f45adbd44c8ccc63fbbfb7bdd48038838ea3f766d68b055e4ba130e386",
     "9bbdd93fbb216f1ebe9af67bf8afd616e646423047ee9aef18c0cf41447b7190",
     "eaffc9eb50a028c58db16c4879c6b396b615aa3505c7758cec91f485ea471662",
@@ -178,6 +192,8 @@ export const approvedPublicationLineHashes: Readonly<
     "ea322e073e168fb81b60490d215e523e2511888520df57650dab3819c145b3ec",
   ],
   "test/skills/learn-source-map.test.ts": [
+    "369f93f768d2bf60ef6e92d331503965fa23843202159240281df48394c3cf40",
+    "218506ce8f85ed2030487567928fb7f162c744e81e152139e62c4eeedd3a52ca",
     "ecb4b0105f4cf958b2d6a7aa693b046e2af03e34e55a62b3ffb3ed04fbb4ffdb",
     "d9942437b20a6610080ef364e2494db10093137b46563285e05fdffd9f6368f9",
     "749a15dfc25ca102fad151b8cc69cde9286911301e21613ea88cfc77750ed9b8",

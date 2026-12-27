@@ -205,13 +205,14 @@ it("name every activity by the printed year or the paper's own semester", () => 
   }
   assert.equal(sittingYear(offering, "2025"), "2025");
   assert.equal(sittingYear(offering, "AY2026", 1), "2026");
-  assert.equal(sittingYear(offering, "99/00"), "2000");
+  assert.equal(sittingYear(offering, "99/00", 2), "2000");
+  assert.throws(() => sittingYear(offering, "25/26"), /S1 or S2/u);
   for (const invalid of [
     "25/27",
     "2025/2024",
     "2025-2026-2027",
     "2025-01-10",
   ]) {
-    assert.throws(() => sittingYear(offering, invalid), /consecutive/u);
+    assert.throws(() => sittingYear(offering, invalid, 1), /consecutive/u);
   }
 });

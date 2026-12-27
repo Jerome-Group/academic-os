@@ -132,7 +132,13 @@ export function parseFinalStudyRequest(request: string): {
 export function isNamedFinal(target: string): boolean {
   if (target.startsWith(finalPrefix) || hasFinalLabel(target)) return true;
   const parsed = parseFinalTitle(parseFinalStudyRequest(target).name);
-  return parsed !== undefined && !parsed.qualifier;
+  return (
+    parsed !== undefined &&
+    (parsed.end !== undefined ||
+      !/^(?:Test|Quiz|Midterm|Tutorial|Assignment)\b/iu.test(
+        parsed.qualifier ?? "",
+      ))
+  );
 }
 
 export function matchesFinalTitle(

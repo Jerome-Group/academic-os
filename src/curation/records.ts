@@ -40,11 +40,16 @@ export function checkDestination(
   path: string,
   code: string,
   definition: string,
+  approved?: Placement,
 ) {
   components(path);
   const home = dirname(path);
   if (
-    !isCuratedFileName(basename(path), code) ||
+    !isCuratedFileName(
+      basename(path),
+      code,
+      approved?.destination === path ? "recorded" : "new",
+    ) ||
     !allowedHomes(definition).some(
       (d) =>
         home === d ||

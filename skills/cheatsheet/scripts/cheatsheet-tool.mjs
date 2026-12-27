@@ -3595,8 +3595,8 @@ var fullYear = /^[1-9][0-9]{3}$/u;
 function isAcademicYear(value) {
   return /^[1-9][0-9]{3}-[1-9][0-9]{3}$/u.test(value) && Number(value.slice(5)) === Number(value.slice(0, 4)) + 1;
 }
-function sittingYear(offering, value = offering.academicYear, semester = offering.semester) {
-  const printed = value.trim().replace(/^AY\s*/iu, "");
+function sittingYear(offering, value, semester = value === void 0 ? offering.semester : void 0) {
+  const printed = (value ?? offering.academicYear).trim().replace(/^AY\s*/iu, "");
   if (fullYear.test(printed)) return printed;
   const pair = /^(\d{2}|\d{4})\s*[-/–—−_]\s*(\d{2}|\d{4})$/u.exec(printed);
   if (!pair || semester !== 1 && semester !== 2)
@@ -4980,7 +4980,7 @@ async function prepareCheatsheet(input) {
       ...observed.advisories
     ],
     module: identity,
-    offeringYear: sittingYear(identity),
+    ...definitionValidation.findings.every(({ status }) => status === "pass") ? { offeringYear: sittingYear(identity) } : {},
     assessmentRequest: input.assessment,
     assessments,
     controlFindings,

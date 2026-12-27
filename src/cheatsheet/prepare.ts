@@ -226,7 +226,9 @@ export async function prepareCheatsheet(input: {
       ...observed.advisories,
     ],
     module: identity,
-    offeringYear: sittingYear(identity),
+    ...(definitionValidation.findings.every(({ status }) => status === "pass")
+      ? { offeringYear: sittingYear(identity) }
+      : {}),
     assessmentRequest: input.assessment,
     assessments,
     controlFindings,

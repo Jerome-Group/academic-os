@@ -9,10 +9,12 @@ export function isAcademicYear(value: string) {
 
 export function sittingYear(
   offering: { academicYear: string; semester: number | "unknown" },
-  value = offering.academicYear,
-  semester = offering.semester,
+  value?: string,
+  semester = value === undefined ? offering.semester : undefined,
 ): string {
-  const printed = value.trim().replace(/^AY\s*/iu, "");
+  const printed = (value ?? offering.academicYear)
+    .trim()
+    .replace(/^AY\s*/iu, "");
   if (fullYear.test(printed)) return printed;
   const pair = /^(\d{2}|\d{4})\s*[-/–—−_]\s*(\d{2}|\d{4})$/u.exec(printed);
   if (!pair || (semester !== 1 && semester !== 2))

@@ -339,6 +339,7 @@ describe("auditModule governed content", () => {
     const invalid = [
       "30 Assessments/30 Midterms/MH2100_Test_2025-2026_Practice_1.pdf",
       "30 Assessments/40 Finals/MH2100_XX1234_Final_2025_Questions.pdf",
+      "30 Assessments/40 Finals/MH2100_Final_XX1234_2025_Questions.pdf",
       "90 Resources/MH2100_Syllabus_2025_2026_Semester_1.pdf",
       "20 Tutorials/MH2100_Test_2025-2027.pdf",
       "20 Tutorials/MH2100_Test_123.pdf",

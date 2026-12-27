@@ -48,17 +48,14 @@ export async function readFinalPapers(
     const parsed = parseFinalQuestionsPath(questions);
     return parsed?.codes[0] === module ? [{ name, questions, parsed }] : [];
   });
-  const editions =
-    knownEditions || files.some(({ parsed }) => !parsed.selfDescribing)
-      ? new Map(
-          (knownEditions ?? (await readFinalEditions(root)))?.map((entry) => [
-            entry.questions,
-            entry,
-          ]),
-        )
-      : undefined;
+  const editions = new Map(
+    (knownEditions ?? (await readFinalEditions(root)))?.map((entry) => [
+      entry.questions,
+      entry,
+    ]),
+  );
   return files.flatMap(({ name, questions, parsed }) => {
-    const source = editions?.get(questions);
+    const source = editions.get(questions);
     const years = finalAcademicYears(
       parsed,
       source?.academic_year,
@@ -101,13 +98,17 @@ async function readFinalEditions(root: string) {
   return map.document.finals;
 }
 
-export function matchFinalPapers(
+function finalCandidates(
   papers: readonly FinalPaper[],
   name: string,
 ): FinalPaper[] {
   const path = papers.filter((paper) => paper.questions === name);
   if (path.length) return path;
-  const matches = papers.filter((paper) => matchesFinalTitle(name, paper));
+  return papers.filter((paper) => matchesFinalTitle(name, paper));
+}
+
+export function matchFinalPapers(papers: readonly FinalPaper[], name: string) {
+  const matches = finalCandidates(papers, name);
   const exact = matches.filter(
     (paper) =>
       paper.year &&
@@ -125,8 +126,9 @@ export function selectFinalPaper(
   target: string,
   citations: readonly string[],
 ) {
-  const named = matchFinalPapers(finals, parseFinalStudyRequest(target).name);
   const issued = finals.filter((paper) => citations.includes(paper.questions));
+  const resolve = issued.length ? finalCandidates : matchFinalPapers;
+  const named = resolve(finals, parseFinalStudyRequest(target).name);
   const candidates =
     issued.length > 0
       ? issued.filter(
@@ -149,7 +151,7 @@ export function classifyFinalTask(
   match: "matched" | "ambiguous" | "unlabeled" | "conflict" | "unrelated";
 } {
   const { name, mode } = parseFinalStudyRequest(title);
-  const matches = hasFinalLabel(title) ? matchFinalPapers(papers, name) : [];
+  const matches = hasFinalLabel(title) ? finalCandidates(papers, name) : [];
   if (matches.includes(paper)) {
     if (assessment === paper.questions) return { mode, match: "matched" };
     if (assessment !== undefined) return { mode, match: "conflict" };

@@ -131,6 +131,14 @@ it("prepares a copied helper from the direct JSON files in unit order", async (t
     /evidence\.assessment-profile requires source and checked_at/u,
   );
   assert.deepEqual(unresolved.candidates, expected.candidates);
+  await writeFile(
+    definition,
+    editModuleDefinition().replace("2026-2027", "2026-2028"),
+  );
+  const invalidTerm = await prepareCheatsheet(input);
+  assert.equal(invalidTerm.status, "needs-choice");
+  assert.equal(invalidTerm.offeringYear, undefined);
+  assert.deepEqual(invalidTerm.candidates, expected.candidates);
   await writeFile(definition, editModuleDefinition());
 
   for (const source of collidingSourceMaps) {

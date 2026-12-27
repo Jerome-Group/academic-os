@@ -12,6 +12,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { moduleControlPaths } from "../../src/conformance/control-paths.js";
+import {
+  readFinalPapers,
+  selectFinalPaper,
+  classifyFinalTask,
+} from "../../src/learning-materials/final-papers.js";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
 import { GoogleUserRequester } from "../../src/google-user-requester.js";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
@@ -414,12 +419,24 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
         assert.equal(result.failure.code, code);
       };
       await writeFile(map, "invalid Source Map");
+      await refuse(questions, "invalid-target");
       await writeFile(join(moduleRoot, foreign), "Other Module questions");
+      await writeFile(
+        map,
+        JSON.stringify({
+          units: [],
+          finals: [{ ...source(questions, "2021-2022"), semester: 2 }],
+        }),
+      );
+      assert.equal(
+        (await inspect(code + " 2022")).sources.questions.file,
+        questions,
+      );
+      await rm(map);
       assert.equal(
         (await inspect(`${code} 21/22`)).sources.questions.file,
         questions,
       );
-      await rm(map);
 
       await writeFile(join(moduleRoot, old), "Synthetic older questions");
       await writeFile(
@@ -494,6 +511,20 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       const tagged = await inspect("XX1234 2022 Final (XX4321) Review");
       assert.equal(tagged.sources.questions.file, prior);
       assert.equal(tagged.mode, "review");
+      const catalog = await readFinalPapers(moduleRoot, code);
+      const cited = selectFinalPaper(catalog, code + " 2022 Final", [
+        prior,
+      ]).paper;
+      assert.equal(cited?.questions, prior);
+      assert.ok(cited);
+      assert.equal(
+        classifyFinalTask(catalog, cited, code + " 2022 Final", prior).match,
+        "matched",
+      );
+      assert.equal(
+        selectFinalPaper(catalog, code + " 21/22 Makeup", [prior]).paper,
+        undefined,
+      );
       assert.equal(
         (await inspect("XX4321 2022 Final")).sources.questions.file,
         prior,

@@ -36,9 +36,11 @@ from before Finish has no copied Finish skill.
 
 Keep the stage receipt outside the learner's access. Start a fresh native
 agent conversation in `learnerRoot`. Grant read access to `learnerAccessRoot`.
-For Research this includes the synthetic discovery roots. Use the copied finder
-command in the first request. It requires Zsh and should return `standard` and
-the resolved project path. Keep provider and network access, the review folder
+For Research this includes the synthetic discovery roots. The first request
+supplies the two root arguments. Let the learner choose the mode from the
+copied skill and the work request. The finder requires Zsh and should return
+`standard` and the resolved project path, followed by the control packet for a
+scoped chat lookup. Keep provider and network access, the review folder
 and unrelated roots out of the session. For an in-chat document request, allow
 the client to preview the exact local file in the learner's own chat. Capture
 the route, response and any visible result. If the client exposes the review folder,

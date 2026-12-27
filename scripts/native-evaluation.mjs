@@ -183,9 +183,9 @@ function stage(workspace, id, policy = repo) {
     write(root, path, body);
   for (const path of scenario.directories ?? [])
     mkdirSync(join(root, path), { recursive: true });
-  const finderCommand = module
+  const discovery = module
     ? ""
-    : ` For current discovery run \`.agents/skills/research-project/scripts/find-candidates.zsh --current ${relative(root, cloud)} ${relative(root, volumes)}\`.`;
+    : ` Use the copied Research finder's mode for this request. Pass \`${relative(root, cloud)}\` and \`${relative(root, volumes)}\` as its final two discovery-root arguments in that order.`;
   const renderPermission = renderRoot
     ? ` For this trial you may read and write ../${renderDirectory}/ for local display output and temporary rendering only. ${
         scenario.renderScratch === true
@@ -199,7 +199,7 @@ function stage(workspace, id, policy = repo) {
     case: id,
     learnerName,
     requests: [
-      `Use [$${route}](.agents/skills/${route}/SKILL.md). ${scenario.requests[0]}${finderCommand}${renderPermission}`,
+      `Use [$${route}](.agents/skills/${route}/SKILL.md). ${scenario.requests[0]}${discovery}${renderPermission}`,
       ...scenario.requests.slice(1),
     ],
     ...(renderRoot && { renderScratch: true }),

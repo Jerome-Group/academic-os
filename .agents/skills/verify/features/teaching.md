@@ -122,6 +122,10 @@ synthetic drive through the installed runtime. Preserve Module-editable TeX when
 refreshing pinned procedures. Report platform or executable skips explicitly.
 For interactive teaching, run the [native evaluation](../native-evaluation.md).
 Require copied source selection, exact dialogue and independent judgment.
+In Research, supply isolated discovery roots and observe the learner's route
+choice. For an argument rehearsal in chat, check that Learning opens its scoped
+controls, follows the matching record and source, and leaves the meeting and
+research adoption unchanged.
 For selected-step dialogue, record the original reply selection and the return
 to the lesson anchor. Inspect graphics and repaired LaTeX in the learner's
 actual client. Check that complete issued quotations preserve wording and notation

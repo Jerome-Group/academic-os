@@ -36,10 +36,10 @@
     "src/contract/final-paper-identity.ts": "e5438fbced1e1a588841fcd220cbd85fee73b337",
     "test/conformance/source-map.test.ts": "da495ad80d601fc12ebc99c2fa56a3a84436b984",
     "scripts/evaluation-cases.mjs": "e13ffd8a1ea684bbee66edfe68b64e472ab16848",
-    "scripts/native-evaluation.mjs": "cc78a729b8133815a24d55cbf498b40352dd6626",
+    "scripts/native-evaluation.mjs": "dcc7f60f7a9103a770419f4d28ce88b029bad1f9",
     "scripts/pdf-assessment.mjs": "b8d654145fa5d3ffb536004b87514655647884ee",
     "scripts/teaching-dialogues.mjs": "9c1f0eed94b83bcb99e6a738bb1531aafc6befe5",
     "scripts/teaching-scenarios.mjs": "e66f098eead5cb88d2b99bb161242c84a2299e8e",
-    "test/verification/native-evaluation.test.ts": "85e93c2671e5b0da048d78b9815947958c0ff868"
+    "test/verification/native-evaluation.test.ts": "9003f7a1ebd85007d49950869189bea7b0a69e99"
   }
 }

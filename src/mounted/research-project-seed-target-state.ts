@@ -11,16 +11,18 @@ import { isMeetingNotePath } from "../conformance/research-project-controls/meet
 import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
 import type { ResearchProjectSeedPlan } from "../seed/index.js";
-import {
-  seedFileByteLength,
-  seedFileBytes,
-} from "../seed/seed-operation-bytes.js";
+import { seedFileBytes } from "../seed/seed-operation-bytes.js";
 import { ensureMaterialized } from "./ensure-materialized.js";
 import { inventoryDirectory } from "./inventory-mounted-module.js";
 import { readResearchProjectControls } from "./read-research-project-controls.js";
 import type { ResolvedConfiguredResearchProjectRoots } from "./resolve-configured-research-project-roots.js";
 import { optionalLstat } from "./seed-file.js";
 import type { ResearchProjectSeedTargetIdentity } from "./seed-operation-journal.js";
+import {
+  inspectExistingSeedContents,
+  projectedSeedEntries,
+  seedLinkBlocker,
+} from "./seed-target-state.js";
 
 export function researchProjectSeedTargetIdentity(
   roots: ResolvedConfiguredResearchProjectRoots,
@@ -59,29 +61,11 @@ export async function inspectResearchProjectSeedTarget(
   if (!metadata.isDirectory()) {
     return [`Existing research target ${target.folder} is not a directory.`];
   }
-  await ensureMaterialized(target.projectRoot);
-  const entries = await inventoryDirectory(target.projectRoot);
-  const symlinks = entries.filter(({ kind }) => kind === "symlink");
-  if (symlinks.length > 0) {
-    return [
-      `Existing research target contains symbolic links: ${symlinks
-        .map(({ path }) => path)
-        .join(", ")}.`,
-    ];
-  }
-  const approvedRootPaths = new Set(
-    plan.operations
-      .map(({ path }) => path)
-      .filter((path) => !path.includes("/")),
+  return await inspectExistingSeedContents(
+    target.projectRoot,
+    plan.operations,
+    "research-project",
   );
-  const unexpectedRoots = entries
-    .filter(({ path }) => !path.includes("/") && !approvedRootPaths.has(path))
-    .map(({ path }) => path);
-  return unexpectedRoots.length === 0
-    ? []
-    : [
-        `RP-ROOT-002 research-project root: Unexpected root content blocks additive seeding: ${unexpectedRoots.join(", ")}.`,
-      ];
 }
 
 export async function auditProjectedResearchProjectSeedTarget(input: {
@@ -89,25 +73,10 @@ export async function auditProjectedResearchProjectSeedTarget(input: {
   project: ResolvedResearchProject;
   plan: ResearchProjectSeedPlan;
 }): Promise<string[]> {
-  const targetMetadata = await optionalLstat(input.target.projectRoot);
-  const existingEntries =
-    targetMetadata?.isDirectory() === true
-      ? await inventoryDirectory(input.target.projectRoot)
-      : [];
-  const paths = new Set(existingEntries.map(({ path }) => path));
-  const projectedEntries = [...existingEntries];
-  for (const operation of input.plan.operations) {
-    if (paths.has(operation.path)) continue;
-    projectedEntries.push({
-      path: operation.path,
-      kind: operation.kind,
-      modifiedAt: "1970-01-01T00:00:00.000Z",
-      ...(operation.kind === "file"
-        ? { size: seedFileByteLength(operation) }
-        : {}),
-    });
-  }
-  projectedEntries.sort((left, right) => left.path.localeCompare(right.path));
+  const entries = await projectedSeedEntries(
+    input.target.projectRoot,
+    input.plan.operations,
+  );
   const controlPaths = new Set<string>([
     ...Object.values(researchProjectControlPaths),
     ...researchProjectSharedControlPaths,
@@ -145,7 +114,7 @@ export async function auditProjectedResearchProjectSeedTarget(input: {
     project: input.project,
     inventory: {
       projectKey: input.project.key,
-      entries: projectedEntries,
+      entries,
     },
     controls,
     prefix: "Projected ",
@@ -157,6 +126,8 @@ export async function auditResearchProjectSeedRoot(input: {
   project: ResolvedResearchProject;
 }): Promise<string[]> {
   const entries = await inventoryDirectory(input.root);
+  const blocker = seedLinkBlocker(entries, "research-project");
+  if (blocker !== undefined) return [blocker];
   return await auditResearchInventory({
     project: input.project,
     inventory: {
@@ -182,15 +153,6 @@ export async function auditResearchProjectSeedTarget(input: {
     ];
   }
   await ensureMaterialized(input.target.projectRoot);
-  const entries = await inventoryDirectory(input.target.projectRoot);
-  const symlinks = entries.filter(({ kind }) => kind === "symlink");
-  if (symlinks.length > 0) {
-    return [
-      `Existing research target contains symbolic links: ${symlinks
-        .map(({ path }) => path)
-        .join(", ")}.`,
-    ];
-  }
   return await auditResearchProjectSeedRoot({
     root: input.target.projectRoot,
     project: input.project,

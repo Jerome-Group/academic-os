@@ -8,6 +8,7 @@ import {
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -79,6 +80,36 @@ describe("seedMountedResearchProject", () => {
           options,
         ),
     };
+  });
+
+  it("refuses a nested link before publishing a staged project", async () => {
+    const fixture = await researchSeedFixture({ existing: false });
+    const report = await seedMountedResearchProject(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      {
+        checkpoint: async ({ checkpoint, operation }) => {
+          if (
+            checkpoint !== "during-staging" ||
+            operation?.path !== "70 Research"
+          )
+            return;
+          const [stage] = await readdir(fixture.researchRoot);
+          assert.ok(stage);
+          await symlink(
+            fixture.stateRoot,
+            join(fixture.researchRoot, stage, operation.path, "link"),
+            "dir",
+          );
+        },
+      },
+    );
+    assert.match(
+      report.evidence.join(" "),
+      /symbolic links: 70 Research\/link/u,
+    );
+    await assert.rejects(lstat(fixture.projectRoot), { code: "ENOENT" });
   });
 
   it("previews, applies, preserves Finder metadata, and repeats as a no-op", async () => {

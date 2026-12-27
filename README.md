@@ -283,9 +283,10 @@ compares complete observations for the same inventory source and target.
 
 ## Contracts
 
-After an interrupted Module or Research seed, use `--apply --resume` with the same
-approved inputs. Continuation rechecks the target, preserves the failure receipt and
-keeps existing content.
+Module and Research seeds check for symbolic links before publication and again
+when reading back the destination. After an interruption, use `--apply --resume`
+with the same approved inputs. Continuation rechecks the target, preserves the
+failure receipt and keeps existing content.
 
 [`docs/module-folder-contract.md`](docs/module-folder-contract.md) — the folder and naming
 contract every module folder follows: the universal structure, the parts that appear only when the

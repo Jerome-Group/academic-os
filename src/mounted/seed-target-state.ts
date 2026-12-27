@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   auditModule,
   readDefinitionContractVersion,
+  type InventoryEntry,
   type ModuleAuditInput,
   type ModuleControls,
 } from "../conformance/index.js";
@@ -88,27 +89,11 @@ export async function inspectSeedTarget(
   if (!metadata.isDirectory()) {
     return [`Existing target ${target.module} is not a directory.`];
   }
-  await ensureMaterialized(target.moduleRoot);
-  const entries = await inventoryDirectory(target.moduleRoot);
-  const symlinks = entries.filter(({ kind }) => kind === "symlink");
-  if (symlinks.length > 0) {
-    return [
-      `Existing target contains symbolic links: ${symlinks.map(({ path }) => path).join(", ")}.`,
-    ];
-  }
-  const approvedRootPaths = new Set(
-    plan.operations
-      .map(({ path }) => path)
-      .filter((path) => !path.includes("/")),
+  return await inspectExistingSeedContents(
+    target.moduleRoot,
+    plan.operations,
+    "module",
   );
-  const unexpectedRoots = entries
-    .filter(({ path }) => !path.includes("/") && !approvedRootPaths.has(path))
-    .map(({ path }) => path);
-  return unexpectedRoots.length === 0
-    ? []
-    : [
-        `MF-UNIVERSAL-001 module root: Unexpected root content blocks additive seeding: ${unexpectedRoots.join(", ")}.`,
-      ];
 }
 
 export async function auditSeedTarget(
@@ -120,13 +105,6 @@ export async function auditSeedTarget(
     return [`Expected module target is absent: ${target.module}.`];
   }
   await ensureMaterialized(target.moduleRoot);
-  const entries = await inventoryDirectory(target.moduleRoot);
-  const symlinks = entries.filter(({ kind }) => kind === "symlink");
-  if (symlinks.length > 0) {
-    return [
-      `Existing target contains symbolic links: ${symlinks.map(({ path }) => path).join(", ")}.`,
-    ];
-  }
   return await auditSeedRoot(target.moduleRoot, plan);
 }
 
@@ -134,30 +112,15 @@ export async function auditProjectedSeedTarget(
   target: ModuleSeedTargetIdentity,
   plan: SeedPlan,
 ): Promise<string[]> {
-  const targetMetadata = await optionalLstat(target.moduleRoot);
-  const existingEntries =
-    targetMetadata?.isDirectory() === true
-      ? await inventoryDirectory(target.moduleRoot)
-      : [];
-  const paths = new Set(existingEntries.map(({ path }) => path));
-  const projectedEntries = [...existingEntries];
-  for (const operation of plan.operations) {
-    if (paths.has(operation.path)) continue;
-    projectedEntries.push({
-      path: operation.path,
-      kind: operation.kind,
-      modifiedAt: "1970-01-01T00:00:00.000Z",
-      ...(operation.kind === "file"
-        ? { size: seedFileByteLength(operation) }
-        : {}),
-    });
-  }
-  projectedEntries.sort((left, right) => left.path.localeCompare(right.path));
+  const entries = await projectedSeedEntries(
+    target.moduleRoot,
+    plan.operations,
+  );
   const audit = auditModule(
     {
       moduleCode: plan.module,
       semester: plan.semester,
-      inventory: { moduleCode: plan.module, entries: projectedEntries },
+      inventory: { moduleCode: plan.module, entries },
       ...projectedSeedControls(plan),
     },
     await loadModuleContract(),
@@ -176,15 +139,14 @@ export async function auditSeedRoot(
   root: string,
   plan: SeedPlan,
 ): Promise<string[]> {
-  const inventory = {
-    moduleCode: plan.module,
-    entries: await inventoryDirectory(root),
-  };
+  const entries = await inventoryDirectory(root);
+  const blocker = seedLinkBlocker(entries, "module");
+  if (blocker !== undefined) return [blocker];
   const audit = auditModule(
     {
       moduleCode: plan.module,
       semester: plan.semester,
-      inventory,
+      inventory: { moduleCode: plan.module, entries },
       controls: await readModuleControls(root),
     },
     await loadModuleContract(),
@@ -211,4 +173,62 @@ function projectedSeedControls(
     }),
   ) as ModuleControls;
   return { controls };
+}
+
+export function seedLinkBlocker(
+  entries: InventoryEntry[],
+  kind: "module" | "research-project",
+): string | undefined {
+  const links = entries.filter(({ kind }) => kind === "symlink");
+  if (links.length === 0) return undefined;
+  const label = kind === "module" ? "target" : "research target";
+  return `Existing ${label} contains symbolic links: ${links.map(({ path }) => path).join(", ")}.`;
+}
+
+export async function inspectExistingSeedContents(
+  root: string,
+  operations: SeedOperation[],
+  kind: "module" | "research-project",
+): Promise<string[]> {
+  await ensureMaterialized(root);
+  const entries = await inventoryDirectory(root);
+  const blocker = seedLinkBlocker(entries, kind);
+  if (blocker !== undefined) return [blocker];
+  const approved = new Set(operations.map(({ path }) => path));
+  const unexpected = entries
+    .filter(({ path }) => !path.includes("/") && !approved.has(path))
+    .map(({ path }) => path);
+  if (unexpected.length === 0) return [];
+  const rule =
+    kind === "module"
+      ? "MF-UNIVERSAL-001 module root"
+      : "RP-ROOT-002 research-project root";
+  return [
+    `${rule}: Unexpected root content blocks additive seeding: ${unexpected.join(", ")}.`,
+  ];
+}
+
+export async function projectedSeedEntries(
+  root: string,
+  operations: SeedOperation[],
+): Promise<InventoryEntry[]> {
+  const targetMetadata = await optionalLstat(root);
+  const projectedEntries =
+    targetMetadata?.isDirectory() === true
+      ? await inventoryDirectory(root)
+      : [];
+  const paths = new Set(projectedEntries.map(({ path }) => path));
+  for (const operation of operations) {
+    if (paths.has(operation.path)) continue;
+    projectedEntries.push({
+      path: operation.path,
+      kind: operation.kind,
+      modifiedAt: "1970-01-01T00:00:00.000Z",
+      ...(operation.kind === "file"
+        ? { size: seedFileByteLength(operation) }
+        : {}),
+    });
+  }
+  projectedEntries.sort((left, right) => left.path.localeCompare(right.path));
+  return projectedEntries;
 }

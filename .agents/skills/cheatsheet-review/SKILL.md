@@ -79,8 +79,8 @@ exercise `--template historical` with the same JSON reader.
 
 ## Published-sheet lookup
 
-Run `node --test dist/test/cheatsheet/locate.test.js`. The copied helper reads a two-page
-release with distinct columns. Require a rounded origin to resolve to column
+Run `node --test dist/test/cheatsheet/locate.test.js`. Exercise the copied helper on
+the supplied multi-column release. Require a rounded origin to resolve to column
 one and a phrase crossing two columns to miss. Check that the rendered passage
 retains the heading, conditions and formula in its column, including with a
 digest-only PDF. Check that repeated gutter evidence isolates a dense historical

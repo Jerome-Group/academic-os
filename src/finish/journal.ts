@@ -335,6 +335,7 @@ function assertCorrection(
           isDeepStrictEqual(intent.task, current.intent.task))
       )) ||
     intent.supersedes !== current.digest ||
+    current.intent.retirement !== undefined ||
     intent.definitionSha256 !== current.intent.definitionSha256 ||
     (current.intent.action === "commit" && intent.action === "plan") ||
     (current.record && !intent.record) ||
@@ -383,6 +384,7 @@ function effectivePlan(
   current: Stored | undefined,
   link: TaskLink | undefined,
 ) {
+  if (intent.retirement) return { plan: null, origin: null };
   if (intent.plan && intent.plan.kind !== "historical-unknown")
     return { plan: intent.plan, origin: null };
   const effect = intent.task;

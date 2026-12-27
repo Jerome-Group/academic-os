@@ -252,7 +252,8 @@ export function summarizeClock(
   historicalOnly = false,
 ) {
   const original = receipt.taskLink;
-  if (!original || receipt.phase !== "done") return undefined;
+  if (!original || receipt.phase !== "done" || receipt.intent.retirement)
+    return undefined;
   const { grade, slots, limitation } = required(receipt);
   const displaced =
     grade === "planned" &&

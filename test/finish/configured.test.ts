@@ -23,7 +23,9 @@ import {
   isConfiguredFinishContinuation,
   runConfiguredFinish,
 } from "../../src/finish/configured.js";
+import { withFinishJournal } from "../../src/finish/journal.js";
 import { openRecordState } from "../../src/finish/record-state.js";
+import { publishRecord } from "../../src/finish/records.js";
 import {
   type ClockRequest,
   type FinishIntent,
@@ -31,7 +33,10 @@ import {
   type SessionRecord,
 } from "../../src/finish/request.js";
 import { readFinalPapers } from "../../src/learning-materials/final-papers.js";
-import { readFinalReviewRecords } from "../../src/learning-materials/final-review-records.js";
+import {
+  readFinalReviewRecords,
+  readFinalStudyRecords,
+} from "../../src/learning-materials/final-review-records.js";
 import { configuredTaskTarget } from "../../src/tasks/configured-task-targets.js";
 import { applyConfiguredTaskMutation } from "../../src/tasks/configured-task-timing.js";
 import { createFileTaskLifecycleStore } from "../../src/tasks/file-task-lifecycle-store.js";
@@ -331,6 +336,242 @@ describe("configured Finish", { concurrency: 3 }, () => {
     assert.equal(f.provider.writes().length, 1);
   });
 
+  const issuedFinal = {
+    title: `${moduleTarget.module} 24/25 Final`,
+    questions: `30 Assessments/40 Finals/${moduleTarget.module}_Final_2024-2025_Questions.pdf`,
+  };
+
+  test("replays an untyped pre-upgrade final receipt without altering bytes or granting credit", async (t) => {
+    const f = await fixture(t, false);
+    const { questions, title } = issuedFinal;
+    const pdf = "%PDF-1.4\nLegacy receipt fixture.\n";
+    await f.moduleWrite(questions, pdf);
+    await mkdir(join(f.moduleRoot, "70 Learning/40 Past Papers/records"), {
+      recursive: true,
+    });
+    const { actual: _actual, ...previous } = f.moduleIntent;
+    const legacy: FinishIntent = {
+      ...previous,
+      title,
+      kind: "past-assessment",
+      record: {
+        ...f.moduleRecord,
+        scope: { area: "40 Past Papers", target: questions, units: [] },
+        sources: [
+          { file: questions, locator: "Issued questions", sha256: sha256(pdf) },
+        ],
+      },
+    };
+    const publication = await publishRecord({
+      root: f.moduleRoot,
+      stateRoot: f.stateRoot,
+      intent: legacy,
+    });
+    const original = await readFile(
+      join(f.moduleRoot, publication.path),
+      "utf8",
+    );
+    assert.match(original, new RegExp(`target: ${questions}`, "u"));
+    assert.doesNotMatch(original, /study_evidence:|mode:/u);
+    await withFinishJournal(f.stateRoot, async (journal) => {
+      const prepared = journal.prepare(legacy);
+      journal.done(journal.recorded(prepared, publication), undefined);
+    });
+    const resumed = await f.resume(legacy);
+    assert.equal(resumed.outcome, "applied", JSON.stringify(resumed));
+    assert.deepEqual(resumed.receipt?.record, publication);
+    assert.equal(
+      await readFile(join(f.moduleRoot, publication.path), "utf8"),
+      original,
+    );
+    assert.deepEqual(
+      (
+        await readFinalStudyRecords(
+          f.moduleRoot,
+          questions,
+          await readFinalPapers(f.moduleRoot, moduleTarget.module),
+        )
+      ).map(({ studyEvidence }) => studyEvidence),
+      ["unknown"],
+    );
+  });
+
+  test("configured Finish retires exact final Tasks without claiming academic coverage or time", async (t) => {
+    const f = await fixture(t);
+    const { questions, title } = issuedFinal;
+    const review = `${title} Review`;
+    const path = "70 Learning/40 Past Papers/records/0001-historical.md";
+    const pdf = "%PDF-1.4\nSynthetic retirement paper.\n";
+    const historical = [
+      "---",
+      `target: ${title}`,
+      "kind: session",
+      "status: complete",
+      "mode: final-review",
+      "task_id: original-review",
+      "sources:",
+      `  - file: ${questions}`,
+      "---",
+      "Retained original, independent of Task status.",
+      "",
+    ].join("\n");
+    await f.moduleWrite(questions, pdf);
+    await f.moduleWrite(path, historical);
+    f.provider.tasks = [
+      { ...originalTask, title },
+      {
+        id: "original-review",
+        title: review,
+        status: "completed",
+        completed: completedAt,
+      },
+    ];
+    await f.moduleWrite(moduleRegister, {
+      list_id: listId,
+      tasks: [
+        {
+          task_id: taskId,
+          title,
+          status: "open",
+          notes,
+          do_date: "2026-12-26",
+          provenance: { assessment: questions },
+        },
+        {
+          task_id: "original-review",
+          title: review,
+          status: "completed",
+          provenance: { assessment: questions },
+        },
+      ],
+    });
+    const forward = {
+      ...f.moduleIntent,
+      actual: undefined,
+      activityId: "administrative-attempt",
+      evidenceRef: "synthetic-retirement",
+      title,
+      kind: "past-assessment",
+      retirement: {
+        action: "close-open",
+        mode: "attempt",
+        ownerRef: "explicit synthetic owner instruction",
+        studyEvidence: "unknown",
+      },
+      record: {
+        ...f.moduleRecord,
+        scope: { area: "40 Past Papers", units: [], target: questions },
+        status: "parked",
+        covered: "No verified attempt.",
+        next: "Owner retired the outstanding practice.",
+        sources: [
+          { file: questions, locator: "Issued paper", sha256: sha256(pdf) },
+        ],
+      },
+    } as const;
+    const correction = {
+      ...forward,
+      activityId: "administrative-review",
+      evidenceRef: "synthetic-historical-correction",
+      title: review,
+      kind: "final-review",
+      retirement: {
+        ...forward.retirement,
+        action: "record-completed",
+        mode: "review",
+        studyEvidence: "preparation",
+        predecessor: { path, sha256: sha256(historical) },
+      },
+      task: { name: "track", listId, taskId: "original-review" },
+      record: { ...forward.record, covered: "Preparation only." },
+    } as const;
+    await assert.rejects(
+      f.run({
+        ...forward,
+        retirement: { ...forward.retirement, ownerRef: "" },
+      }),
+      { code: "invalid-arguments" },
+    );
+    await assert.rejects(f.run({ ...forward, actual: f.moduleIntent.actual }), {
+      code: "invalid-arguments",
+    });
+    const wrongMode = await f.run({
+      ...forward,
+      activityId: "wrong-mode",
+      evidenceRef: "wrong-mode",
+      kind: "final-review",
+      retirement: { ...forward.retirement, mode: "review" },
+    });
+    assert.equal(wrongMode.issue?.code, "retirement-task-mismatch");
+    const wrongPredecessor = await f.run({
+      ...correction,
+      activityId: "wrong-predecessor",
+      evidenceRef: "wrong-predecessor",
+      retirement: {
+        ...correction.retirement,
+        predecessor: { path, sha256: sha256("wrong bytes") },
+      },
+    });
+    assert.equal(wrongPredecessor.issue?.code, "record-unverified");
+    assert.deepEqual(
+      await readFinalReviewRecords(
+        f.moduleRoot,
+        questions,
+        await readFinalPapers(f.moduleRoot, moduleTarget.module),
+      ),
+      [],
+    );
+    assert.equal(f.provider.writes().length, 0);
+    const result = await f.run(JSON.parse(JSON.stringify(forward)));
+    assert.equal(result.outcome, "applied", JSON.stringify(result));
+    assert.equal(result.task?.taskId, taskId);
+    assert.equal(result.clock, undefined);
+    assert.equal(
+      (await f.run(JSON.parse(JSON.stringify(forward)))).receipt?.record?.path,
+      result.receipt?.record?.path,
+    );
+    const recorded = await f.run(JSON.parse(JSON.stringify(correction)));
+    assert.equal(recorded.outcome, "applied", JSON.stringify(recorded));
+    assert.equal(recorded.task?.completedAt, completedAt);
+    assert.equal(recorded.clock, undefined);
+    assert.equal(await readFile(join(f.moduleRoot, path), "utf8"), historical);
+    assert.deepEqual(
+      f.provider.writes().map(({ data }) => data),
+      [{ status: "completed" }],
+    );
+    assert.equal(f.provider.tasks[0]?.notes, notes);
+    assert.equal(f.provider.tasks[0]?.due, originalTask.due);
+    assert.deepEqual(
+      await readFinalReviewRecords(
+        f.moduleRoot,
+        questions,
+        await readFinalPapers(f.moduleRoot, moduleTarget.module),
+      ),
+      [],
+    );
+    const records = await readFinalStudyRecords(
+      f.moduleRoot,
+      questions,
+      await readFinalPapers(f.moduleRoot, moduleTarget.module),
+    );
+    assert.deepEqual(
+      records.map(({ mode, studyEvidence, retirement, taskId }) => [
+        mode,
+        studyEvidence,
+        retirement,
+        taskId,
+      ]),
+      [
+        ["attempt", "unknown", "close-open", taskId],
+        ["review", "preparation", "record-completed", "original-review"],
+      ],
+    );
+    assert.equal(
+      records.some((record) => record.path === path),
+      false,
+    );
+  });
+
   test("configured Finish completes only the explicitly selected Final Review paper and Task", async (t) => {
     const finals = "30 Assessments/40 Finals";
     const stem = `${moduleTarget.module}_Final_2024_Makeup`;
@@ -482,6 +723,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
         record: {
           ...f.moduleRecord,
           scope: { area: "40 Past Papers", units: [], target: selectedPaper },
+          studyEvidence: "reviewed",
           sources: [
             { file: questions, locator: "Question 1", sha256: sha256(pdf) },
           ],

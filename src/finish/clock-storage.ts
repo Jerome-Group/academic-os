@@ -59,6 +59,7 @@ const newerPlacement = (alias: string) => `EXISTS (
   SELECT 1 FROM revisions newer
   WHERE newer.task_list = ${alias}.task_list AND newer.task_id = ${alias}.task_id
     AND newer.current = 1 AND newer.phase = 'done' AND newer.rowid > ${alias}.rowid
+    AND json_type(newer.intent, '$.retirement') IS NULL
 )`;
 
 const occupiedPlacement = (alias: string) => `EXISTS (
@@ -305,7 +306,7 @@ export function clockStore(database: DatabaseSync) {
 export type ClockStore = ReturnType<typeof clockStore>;
 
 export function pendingClockSql() {
-  const open = `task_id IS NOT NULL AND NOT ${displacedPlacement("revisions")}`;
+  const open = `task_id IS NOT NULL AND json_type(intent, '$.retirement') IS NULL AND NOT ${displacedPlacement("revisions")}`;
   return `${open} AND (
     NOT EXISTS (
       SELECT count(*) FROM native_clock c

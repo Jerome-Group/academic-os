@@ -159,6 +159,13 @@ then checks exact supersession and allocated replay.
 The scoped cursor follows the last measured spell across a split and reads an
 owner correction that supersedes a Finish record.
 
+Replay an authorized administrative retirement and already-completed
+correction through configured Finish. Require exact status-only provider
+payload, one append per intent, unchanged original bytes and completion
+timestamp, no duration, and zero academic credit from ambiguous legacy
+records or Task status. Refuse a missing owner reference, wrong mode and
+wrong predecessor digest.
+
 Run the configured Final Review case and the Operations final-study fixture to
 check the same paper and Task rules on both paths. The Operations fixture
 resolves both possible single-year conventions and underscore-delimited ranges

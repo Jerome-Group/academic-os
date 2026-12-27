@@ -167,7 +167,9 @@ export async function publishRecord(input: {
   previousDigest?: string | undefined;
   existing?: PublishedRecord;
 }): Promise<PublishedRecord> {
-  const { root, intent, previous, existing } = input;
+  const { root, intent, existing } = input;
+  const legacy = intent.retirement?.predecessor;
+  const previous = legacy ?? input.previous;
   const { record, research, area, home, directory, sources, moduleScope } =
     await prepareRecordEvidence(root, intent);
   const previousDigest = input.previousDigest ?? intent.supersedes;
@@ -175,7 +177,9 @@ export async function publishRecord(input: {
     previous && numberedRecordId(posix.basename(previous.path));
   if (
     previous &&
-    (!priorNumber || posix.dirname(previous.path) !== home || !previousDigest)
+    (!priorNumber ||
+      posix.dirname(previous.path) !== home ||
+      (!previousDigest && !legacy))
   )
     throw new Error(
       "Finish correction must supersede a record in its own activity area.",
@@ -223,7 +227,35 @@ export async function publishRecord(input: {
         "Finish journal and record publication disagree. Inspect the record before retrying.",
       );
     const verifyPredecessor = async () => {
-      if (!previous || !priorNumber || !previousDigest) return;
+      if (!previous || !priorNumber) return;
+      if (legacy) {
+        const prior = readRecordHeader(await recordText(root, legacy.path));
+        const earlier = recordIdentity(
+          prior?.fields ?? {},
+          true,
+          moduleScope?.finals,
+        );
+        const later = recordIdentity(
+          readRecordHeader(body)?.fields ?? {},
+          true,
+          moduleScope?.finals,
+        );
+        if (
+          !prior ||
+          earlier.questions !== moduleScope?.paper?.questions ||
+          earlier.mode !== later.mode ||
+          (prior.fields.task_id !== undefined &&
+            prior.fields.task_id !==
+              (intent.task && "taskId" in intent.task
+                ? intent.task.taskId
+                : undefined)) ||
+          prior.fields.study_evidence === "reviewed" ||
+          prior.fields.study_evidence === "attempted"
+        )
+          throw new Error(
+            "Select exact legacy retirement evidence for the same paper, mode and Task.",
+          );
+      }
       await verifySupersededRecord(
         root,
         directory,
@@ -427,7 +459,7 @@ async function verifySupersededRecord(
   root: string,
   directory: string,
   previous: PublishedRecord,
-  digest: string,
+  digest: string | undefined,
   priorNumber: string,
   replacement: string,
   pastPapers: boolean,
@@ -436,7 +468,8 @@ async function verifySupersededRecord(
   const source = await recordText(root, previous.path);
   if (
     sha256(source) !== previous.sha256 ||
-    !source.endsWith(`<!-- academic-finish: ${digest} -->\n`)
+    (digest !== undefined &&
+      !source.endsWith(`<!-- academic-finish: ${digest} -->\n`))
   )
     throw new Error(
       "Finish correction could not verify the superseded record. Preserve it and inspect the prior receipt.",
@@ -503,6 +536,12 @@ function renderRecord(
   const { scope } = record;
   const research = "meeting" in scope;
   const finalReview = intent.kind === "final-review";
+  const retirement = intent.retirement;
+  const studyEvidence = retirement?.studyEvidence ?? record.studyEvidence;
+  const finalAttempt =
+    studyEvidence !== undefined &&
+    intent.kind === "past-assessment" &&
+    moduleScope?.paper !== undefined;
   const header = {
     date: intent.date,
     ...(research
@@ -516,20 +555,34 @@ function renderRecord(
           ...(!moduleScope?.exerciseSet && scope.units.length === 1
             ? { unit: scope.units[0] }
             : { units: scope.units }),
-          target: finalReview
-            ? moduleScope?.paper?.title
-            : (scope.target ?? intent.title),
-          ...(finalReview
+          target:
+            finalReview || finalAttempt
+              ? moduleScope?.paper?.title
+              : (scope.target ?? intent.title),
+          ...(finalReview || finalAttempt
             ? {
-                mode: "final-review",
-                ...(includeReviewTask && intent.task && "taskId" in intent.task
+                mode: finalReview ? "final-review" : "final-attempt",
+                ...((retirement || includeReviewTask) &&
+                intent.task &&
+                "taskId" in intent.task
                   ? { task_id: intent.task.taskId }
                   : {}),
               }
             : {}),
         }),
+    ...(studyEvidence && { study_evidence: studyEvidence }),
+    ...(retirement &&
+      intent.task && {
+        task_disposition: "administrative-retirement",
+        retirement_action: retirement.action,
+        retirement_authority: retirement.ownerRef,
+        task_list_id: intent.task.listId,
+      }),
     ...(sources.length > 0 || research ? { sources } : {}),
-    kind: record.unaided && !finalReview ? "understanding" : "session",
+    kind:
+      record.unaided && !finalReview && !finalAttempt
+        ? "understanding"
+        : "session",
     status: record.status,
     ...(supersedes ? { supersedes } : {}),
   };

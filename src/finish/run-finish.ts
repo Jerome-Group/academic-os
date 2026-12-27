@@ -20,7 +20,11 @@ import {
 import { recordText } from "./record-evidence.js";
 import { hasRecordAllocation } from "./record-state.js";
 import { publishRecord } from "./records.js";
-import type { BoundFinishRequest, Target } from "./request.js";
+import {
+  type BoundFinishRequest,
+  intentDigest,
+  type Target,
+} from "./request.js";
 import {
   applyClock,
   clockPending,
@@ -95,6 +99,13 @@ function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
     action: intent.action,
     date: intent.date,
     kind: intent.kind,
+    ...(intent.retirement && {
+      retirement: {
+        action: intent.retirement.action,
+        mode: intent.retirement.mode,
+        studyEvidence: intent.retirement.studyEvidence,
+      },
+    }),
     digest,
     revision,
     phase,
@@ -370,6 +381,25 @@ export async function runFinish(
           );
         current = previous;
 
+        if (intent.retirement && request.action === "clock")
+          throw new FinishProblem(
+            "conflict",
+            "retirement-has-no-native-clock",
+            "Use the original work or placement receipt for native clock recovery.",
+          );
+        if (
+          request.action === "commit" &&
+          !intent.retirement &&
+          intent.kind === "final-review" &&
+          intent.task?.name === "complete" &&
+          intent.record?.studyEvidence !== "reviewed" &&
+          previous?.digest !== intentDigest(intent)
+        )
+          throw new FinishProblem(
+            "conflict",
+            "final-review-evidence-required",
+            "Explicitly record a finished review or use owner-authorized administrative retirement.",
+          );
         const definition = intent.definitionSha256;
         async function assertAuthority(recheckConfig = false) {
           if (recheckConfig) {
@@ -558,6 +588,8 @@ export async function runFinish(
           return;
         }
 
+        if (current.intent.retirement && !current.record)
+          await tasks.verifyRetirementBeforePublication(current);
         if (current.intent.record)
           current = journal.recorded(current, await published(current));
 

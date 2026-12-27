@@ -157,6 +157,10 @@ provider outages. Inspect in Finish to resume interrupted direct Task timing,
 including date-only reschedules
 and timing for already-completed Tasks. Recover a create with unknown identity
 only after confirming the exact Task ID.
+With explicit owner authorization, Finish can
+[retire an exact practice or Final Review Task](skills/finish/references/operations.md#retire-a-final-task)
+or append a correction for an already-completed Task. The record preserves the
+supported study scope. The Task status alone grants no practice or review credit.
 For exercise sets, include the mapped issued questions and any lecture or textbook
 sources used from the set’s declared units.
 For a selected Module or Research folder, the copied Finish skill builds the

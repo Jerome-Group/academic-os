@@ -169,11 +169,22 @@ const artifactSchema = z.strictObject({
   inspected: z.boolean().optional(),
 });
 
+const retirementSchema = z.strictObject({
+  action: z.enum(["close-open", "record-completed"]),
+  mode: z.enum(["review", "attempt"]),
+  ownerRef: id,
+  studyEvidence: z.enum(["unknown", "preparation", "partial"]),
+  predecessor: z.strictObject({ path: relativePath, sha256 }).optional(),
+});
+
 const sessionRecordSchema = z
   .strictObject({
     scope: scopeSchema,
     openTask: z.strictObject({ listId: id, taskId: id }).optional(),
     status: z.enum(["complete", "partial", "parked"]),
+    studyEvidence: z
+      .enum(["reviewed", "attempted", "preparation", "partial"])
+      .optional(),
     covered: summary,
     next: summary,
     unaided: summary.optional(),
@@ -269,10 +280,64 @@ const finishIntentSchema = z
     actual: actualSchema.optional(),
     task: taskEffectSchema.optional(),
     record: sessionRecordSchema.optional(),
+    retirement: retirementSchema.optional(),
   })
   .superRefine((intent, ctx) => {
     const { action, target, date, plan, actual, task, record, workload } =
       intent;
+    const { retirement } = intent;
+    if (record?.studyEvidence) {
+      const { studyEvidence } = record;
+      if (
+        retirement ||
+        record.scope.area !== "40 Past Papers" ||
+        (intent.kind !== "final-review" && intent.kind !== "past-assessment") ||
+        (studyEvidence === "reviewed" &&
+          (intent.kind !== "final-review" || record.status !== "complete")) ||
+        (studyEvidence === "attempted" &&
+          (intent.kind !== "past-assessment" ||
+            record.status !== "complete" ||
+            !record.artifacts.some(({ role }) => role === "attempt"))) ||
+        ((studyEvidence === "preparation" || studyEvidence === "partial") &&
+          record.status === "complete")
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["record", "studyEvidence"],
+          message:
+            "Study evidence must match the exact paper, work mode and documented coverage.",
+        });
+    }
+    if (retirement) {
+      if (
+        action !== "commit" ||
+        !("module" in target) ||
+        !record ||
+        record.scope.area !== "40 Past Papers" ||
+        !record.scope.target ||
+        record.scope.units.length !== 0 ||
+        record.scope.assignmentBrief ||
+        record.status === "complete" ||
+        record.openTask ||
+        record.unaided ||
+        plan ||
+        actual ||
+        workload !== undefined ||
+        intent.clockCorrections ||
+        intent.supersedes ||
+        intent.kind !==
+          (retirement.mode === "review" ? "final-review" : "past-assessment") ||
+        task?.name !==
+          (retirement.action === "close-open" ? "complete" : "track") ||
+        (retirement.predecessor && retirement.action !== "record-completed")
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["retirement"],
+          message:
+            "Retirement requires one exact Module past-paper Task, partial or parked coverage, and no effort, scheduling or activity revision.",
+        });
+    }
     if (
       intent.clockCorrections &&
       (action !== "commit" ||
@@ -362,7 +427,11 @@ const finishIntentSchema = z
           "Read-only open Task evidence requires a partial or parked record without a Task effect",
       });
     }
-    if (task?.name === "complete" && record?.status !== "complete") {
+    if (
+      task?.name === "complete" &&
+      record?.status !== "complete" &&
+      !retirement
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["task", "name"],

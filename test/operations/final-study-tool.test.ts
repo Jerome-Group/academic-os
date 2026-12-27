@@ -256,36 +256,39 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
   assert.deepEqual(await writes(), [["legacy", { status: "completed" }]]);
   await recordReview("0002", "same-id", questions);
   await t.test(
-    "rejects planned completion timing before any mutation",
+    "rejects incompatible switch and completion timing before any mutation",
     async () => {
       const priorRegister = await readFile(register, "utf8");
       const priorProvider = await readFile(provider, "utf8");
-      const priorWrites = await writes();
-      for (const invalid of [
-        {
-          plan: {
-            kind: "minutes",
-            date: "2026-08-21",
-            minutes: 25,
-            basis: "override",
+      for (const [action, invalid] of [
+        [
+          "complete-review",
+          {
+            plan: {
+              kind: "minutes",
+              date: "2026-08-21",
+              minutes: 25,
+              basis: "override",
+            },
           },
-        },
-        { workload: 1 },
-      ]) {
+        ],
+        ["complete-review", { workload: 1 }],
+        ["switch", { actual: { kind: "unknown" } }],
+        ["switch", { workload: 1 }],
+      ] as const) {
         const refused = await call(
           "tasks_final_study",
           {
-            action: "complete-review",
+            action,
             request: "review XX1234 21/22",
             task_id: "same-id",
             timing_json: JSON.stringify(invalid),
           },
           true,
         );
-        assert.equal(refused.failure.code, "invalid-arguments");
-        assert.equal(await readFile(register, "utf8"), priorRegister);
-        assert.deepEqual(await writes(), priorWrites);
         assert.equal(await readFile(provider, "utf8"), priorProvider);
+        assert.equal(await readFile(register, "utf8"), priorRegister);
+        assert.equal(refused.failure.code, "invalid-arguments");
       }
     },
   );

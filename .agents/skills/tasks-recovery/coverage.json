@@ -8,7 +8,7 @@
     "src/native-rename-source.ts": "a46911ef7484bcf3d61f6180202bd22223c519c11e9252adef2ac724341bc946",
     "src/native-rename.ts": "404ee6396ed9245c5c76107ffe52b92495292123bdb3f9ec2493e3b3ec971901",
     "src/operations/configured-task-tools.ts": "80783f8ee6a2da7a49877351eca9436b1a87bd4c8fda0c1f944fd4456ba8acab",
-    "src/operations/final-study-tool.ts": "f41af3388e7face4c45b6b589bbaec072b2c52aea188860b708e42e91b86f7ac",
+    "src/operations/final-study-tool.ts": "da8b3b42a95c2e747e0bab630447bbde97f56aed388d2035683b6ab11a69723e",
     "src/operations/run-operations-server.ts": "08b3aff1db70787345876829727a629016465595b879ba5b0dd3a681a780ef6d",
     "src/operations/task-plan-tools.ts": "ac321901c98296661747afe991064d05bfb5477b65b0f7e825e00d0fd69c2a2c",
     "src/operations/task-tools.ts": "66645ee3b94c8aff8a3af4629dc4fe21fecd4cb309f908e19add85dc5d8c840b",

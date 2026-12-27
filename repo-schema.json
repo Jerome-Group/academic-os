@@ -979,7 +979,7 @@
         ],
         "test/operations/final-study-tool.test.ts": [
           "configured final study preserves a legacy attempt and reconciles renamed and recreated reviews",
-          "rejects planned completion timing before any mutation"
+          "rejects incompatible switch and completion timing before any mutation"
         ],
         "test/cli/tasks-apply-plan-cli.test.ts": [
           "Module plans refuse first completion sends and reconcile a matching historic send"

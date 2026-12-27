@@ -109,8 +109,9 @@ The scoped cursor follows the last measured spell across a split and reads an
 owner correction that supersedes a Finish record.
 
 Run the configured Final Review case and the Operations final-study fixture to
-check the same paper and Task rules on both paths. A completion with planned
-timing must refuse before refreshing the register or calling the provider.
+check the same paper and Task rules on both paths. Reject planned timing on
+completion and actual timing on a switch before refreshing the register or
+calling the provider.
 An intervening assessment edit must survive with zero provider writes. An exact
 completed review record can bind a legacy Task without assessment provenance.
 After witnessing its timing, replay must preserve the original completion

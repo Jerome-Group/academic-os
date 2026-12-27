@@ -36,14 +36,13 @@ export async function runConfiguredFinish(input: {
     "definitionSha256" in parsed.target
       ? parsed.target.definitionSha256
       : undefined;
-  const cursor =
-    input.start && parsed.action === "inspect" && parsed.recordCursor;
+  const cursor = parsed.action === "inspect" && parsed.recordCursor;
   if (
     (input.start || expectedDefinition) &&
     (!cursor || "meeting" in cursor !== "researchProject" in parsed.target)
   )
     throw new FinishRequestError(
-      "Finish startup requires an inspect request with an exact work cursor for its target.",
+      "Supply an inspect request with an exact work cursor for the selected target.",
     );
   const target = await resolveFinishTarget(input.configPath, parsed.target);
   const request: BoundFinishRequest = { ...parsed, target: target.identity };
@@ -68,7 +67,7 @@ export async function runConfiguredFinish(input: {
     ),
     expectedDefinition,
   );
-  return cursor
+  return input.start && cursor
     ? { ...report, workspace: await startContext(target.root, cursor, report) }
     : report;
 }

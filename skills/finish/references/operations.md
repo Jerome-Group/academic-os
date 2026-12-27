@@ -17,7 +17,7 @@ Read MCP JSON text even on `isError` and CLI JSON even on exit 2. Check `outcome
 
 When the live controls are already reviewed or startup is unavailable, inspect
 with an exact configured `target` as in the [inspect examples](../SKILL.md#first-configured-call).
-Use the returned canonical target after startup. Omit unknown IDs.
+For readback, repeat the original inspect without requesting the startup controls. Omit unknown IDs.
 
 Batch the selected procedure, Definition, mapped sources and artifact checks. Match `definitionSha256` to the reviewed Definition. Check `latestRecord.path` and its bytes against `latestRecord.sha256`. Verify scope and sources for `prior-record-legacy`. Use matching mounted records and sources for independent academic work if the cursor cannot be verified.
 

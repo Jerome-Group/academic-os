@@ -78,7 +78,9 @@ linked control content stays excluded. Run the copied startup helper from a
 separate client mount. Require the canonical inspection on both surfaces with
 no client path in the request. Change only the client Definition bytes and
 require both surfaces to refuse before returning Task or record observations.
-Require linked client Definitions and selectors used outside startup to refuse.
+Repeat the same inspect without startup. Require the same observations and
+digest check without returning the controls. Refuse linked client Definitions,
+selectors without an exact cursor and selectors on write or resume requests.
 On the configured host, run the copied
 skill's first-call CLI snippet with private files. Confirm its first display
 includes both stock excerpts and full customized controls when applicable, and

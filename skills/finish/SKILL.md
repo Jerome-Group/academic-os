@@ -35,8 +35,9 @@ node "$finish_skill/scripts/inspect.mjs" "$academic_root" "$record_cursor_json"
 ```
 
 The helper reads the selected Definition once. It sends its identity and digest
-through the request. Use the canonical `target` from the successful report for
-later actions. If the Definition differs from the configured copy, reconcile
+through the request. Reuse the same inspect request without `--start` or
+`workspace_context` for readback. Use the returned canonical `target` for writes
+and resume. If the Definition differs from the configured copy, reconcile
 the workspace before continuing.
 
 Use Operations `academic_finish` with `workspace_context: "start"` and

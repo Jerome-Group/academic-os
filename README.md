@@ -142,7 +142,8 @@ sources used from the set’s declared units.
 For a selected Module or Research folder, the copied Finish skill builds the
 startup inspect request from its local Definition and exact work cursor.
 CLI and Operations match its digest to the configured copy and return the
-canonical target. Client mount paths stay local.
+canonical target. Reuse that inspect request for readback without reloading
+the controls. Client mount paths stay local.
 For a single request shape, send `{"action":"schema","for":"commit"}` as the
 Operations tool's `request_json`, or run `academic-os finish --schema --action commit`.
 Omit `--action` for the full draft-7 schema with local references. Use

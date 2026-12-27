@@ -61,7 +61,8 @@ and configured runtime proof do not attest live local journal or editor behavior
   inspect/recovery coordinates, two spells and the open Task association. The
   normal commit and native witness guards still apply. The startup helper reads
   a selected client Definition and supplies its identity and digest. Replay
-  the same Module and Research inspection from another mount and refuse a
+  the same Module and Research inspection from another mount with and
+  without startup controls. In both cases refuse a
   changed client digest before loading the scoped journal or Tasks. The model
   does not include this read-only startup selection.
 - `request-schema.ts` derives scoped discovery and safe invalid field paths

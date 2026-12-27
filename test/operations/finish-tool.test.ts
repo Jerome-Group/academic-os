@@ -1074,7 +1074,7 @@ test("Finish startup batches exact Module and Research context through CLI and O
     target: { researchProject: "example" },
     recordCursor: { area: "10 Learning", meeting, unit: "01 Example" },
   };
-  const start = async (request: unknown, exact = request) => {
+  const start = async (request: unknown) => {
     await writeFile(f.requestPath, JSON.stringify(request));
     const result = f.cli(
       "--config",
@@ -1092,7 +1092,7 @@ test("Finish startup batches exact Module and Research context through CLI and O
     const packet = JSON.parse(result.stdout);
     assert.deepEqual(packet, JSON.parse(mcp.content[0].text));
     const { workspace, ...inspection } = packet;
-    assert.deepEqual(inspection, (await f.mcpRequest(exact)).report);
+    assert.deepEqual(inspection, (await f.mcpRequest(request)).report);
     assertNoStoragePaths(packet, f.root);
     return packet;
   };
@@ -1167,9 +1167,15 @@ test("Finish startup batches exact Module and Research context through CLI and O
       definitionSha256: expected.definitionSha256,
     });
     assert(!result.stdout.includes(clientRoot));
-    assert.deepEqual(await start(request, exact), expected);
+    assert.deepEqual(await start(request), expected);
+    const { workspace: _controls, ...inspected } = expected;
+    assert.deepEqual(await f.cliRequest(request), {
+      status: 0,
+      report: inspected,
+    });
     assert.equal(
-      (await f.mcpRequest(request)).report.failure.code,
+      (await f.mcpRequest({ ...request, recordCursor: undefined })).report
+        .failure.code,
       "invalid-arguments",
     );
     assert.equal(
@@ -1184,7 +1190,6 @@ test("Finish startup batches exact Module and Research context through CLI and O
       "invalid-arguments",
     );
 
-    // Same configured identity, different client Definition bytes.
     await writeFile(
       clientDefinition,
       Buffer.concat([await readFile(clientDefinition), Buffer.from("\n")]),
@@ -1213,6 +1218,11 @@ test("Finish startup batches exact Module and Research context through CLI and O
     });
     assert.equal(operations.isError, true);
     assert.deepEqual(JSON.parse(operations.content[0].text), conflict);
+
+    const { workspace: _empty, ...refused } = conflict;
+    const readback = await f.mcpRequest(JSON.parse(stale.stdout));
+    assert.equal(readback.failed, true);
+    assert.deepEqual(readback.report, refused);
 
     await writeFile(clientDefinition, "private-definition-content");
     const malformed = fromWorkspace(selection, exact.recordCursor, taskId);

@@ -2,8 +2,8 @@ import { isAbsolute } from "node:path";
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
 import { readStrictJson } from "../controls/strict-json.js";
 import {
-  ConfigurationError,
   type ConfigurationDiagnostic,
+  ConfigurationError,
 } from "./configuration-error.js";
 import { configurationSchema } from "./generated/schema.js";
 import type {
@@ -16,10 +16,7 @@ import type {
 const ajv = new Ajv({ allErrors: true, strict: true });
 ajv.addFormat("absolute-path", isAbsolute);
 ajv.addFormat("trimmed-string", (value: string) => value.trim() === value);
-ajv.addFormat(
-  "iso-instant",
-  (value: string) => !Number.isNaN(new Date(value).valueOf()),
-);
+ajv.addFormat("iso-instant", isIsoInstant);
 ajv.addSchema(configurationSchema);
 const schemaId = configurationSchema.$id;
 const validateLocal = validator<LocalConfig>("LocalConfig");
@@ -36,6 +33,21 @@ const safeFields = new Set(
     Object.keys(properties),
   ),
 );
+
+function isIsoInstant(value: string): boolean {
+  const match =
+    /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)$/iu.exec(
+      value,
+    );
+  const day = match?.[1];
+  if (
+    day === undefined ||
+    match?.[0] !== value ||
+    !Number.isFinite(Date.parse(value))
+  )
+    return false;
+  return new Date(day).toISOString().slice(0, 10) === day;
+}
 
 export function parseConfig(bytes: Uint8Array): LoadedConfig {
   const read = readStrictJson(bytes, "configuration");

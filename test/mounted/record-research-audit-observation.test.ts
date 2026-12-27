@@ -3,8 +3,8 @@ import {
   link,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -17,10 +17,10 @@ import type {
   ResearchProjectInventory,
 } from "../../src/conformance/index.js";
 import {
-  readResearchProjectAuditHistory,
-  recordResearchProjectAuditObservation,
   type ObservationPublisher,
   type ResolvedConfiguredResearchProjectRoots,
+  readResearchProjectAuditHistory,
+  recordResearchProjectAuditObservation,
 } from "../../src/mounted/index.js";
 
 const temporaryRoots: string[] = [];
@@ -106,7 +106,10 @@ describe("Research-project audit observations", () => {
 
   it("keeps missing history read-only and stores a distinct Research schema", async () => {
     const target = await researchTarget();
-    const missing = await readResearchProjectAuditHistory(target);
+    const missing = await readResearchProjectAuditHistory(
+      target,
+      mountedInventory.provenance,
+    );
 
     assert.deepEqual(
       missing.diagnostics.map(({ kind }) => kind),
@@ -163,8 +166,15 @@ describe("Research-project audit observations", () => {
     );
   });
 
-  it("preserves Drive API provenance in the observation", async () => {
+  it("preserves Drive API provenance without comparing it to mounted history", async () => {
     const target = await researchTarget();
+    const mounted = await record(
+      target,
+      mountedInventory,
+      deviation,
+      "2026-08-31T00:00:00.000Z",
+    );
+    const mountedBytes = await readFile(mounted.observationPath, "utf8");
     const driveInventory: ResearchProjectInventory = {
       ...mountedInventory,
       provenance: {
@@ -195,6 +205,21 @@ describe("Research-project audit observations", () => {
       reason:
         "Each Drive inventory entry records whether a provider checksum was observed.",
     });
+
+    assert.equal(recorded.comparison.basis, "no-prior-observation");
+    assert.deepEqual(recorded.comparison.resolved, []);
+    assert.deepEqual(
+      recorded.historyDiagnostics.map(({ kind }) => kind),
+      ["incompatible-history"],
+    );
+    const resumed = await record(
+      target,
+      mountedInventory,
+      { outcome: "conformant", findings: [] },
+      "2026-08-31T02:00:00.000Z",
+    );
+    assert.deepEqual(resumed.comparison.resolved, deviation.findings);
+    assert.equal(await readFile(mounted.observationPath, "utf8"), mountedBytes);
   });
 
   it("uses compatible history while diagnosing corruption and incompatible schemas", async () => {
@@ -267,13 +292,14 @@ describe("Research-project audit observations", () => {
     );
     const directory = dirname(first.observationPath);
     const firstContents = await readFile(first.observationPath, "utf8");
+    let completeTemporary: unknown;
+    let destinationError: unknown;
     const publisher: ObservationPublisher = {
       publish: async (temporary, destination) => {
-        const complete = JSON.parse(await readFile(temporary, "utf8")) as {
-          observationType: string;
-        };
-        assert.equal(complete.observationType, "research-project-audit");
-        await assert.rejects(readFile(destination, "utf8"));
+        completeTemporary = JSON.parse(await readFile(temporary, "utf8"));
+        destinationError = await readFile(destination, "utf8").catch(
+          (error: unknown) => error,
+        );
         throw new Error("synthetic interruption before publication");
       },
     };
@@ -288,6 +314,13 @@ describe("Research-project audit observations", () => {
       ),
       /Research-project observation could not be appended atomically/u,
     );
+    assert.equal(
+      (completeTemporary as { observationType?: string } | undefined)
+        ?.observationType,
+      "research-project-audit",
+    );
+    assert.ok(destinationError instanceof Error && "code" in destinationError);
+    assert.equal(destinationError.code, "ENOENT");
     assert.equal(await readFile(first.observationPath, "utf8"), firstContents);
     assert.deepEqual(await observationFiles(directory), [
       basename(first.observationPath),

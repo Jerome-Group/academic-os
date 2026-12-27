@@ -397,6 +397,7 @@ export const cliCapabilities: Capability[] = [
     ["private calendar state", "Google Calendar with --apply"],
     ["Google Calendar write credentials"],
     "omit --apply",
+    ["test/cli/calendar-state-root-cli.test.ts"],
   ),
   cli(
     "calendar refresh",

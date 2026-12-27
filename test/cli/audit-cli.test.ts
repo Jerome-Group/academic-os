@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
+  rename,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -15,16 +16,16 @@ import type {
   Finding,
   InventoryProvenance,
 } from "../../src/conformance/index.js";
-import type { ObservationComparison } from "../../src/observation/index.js";
 import type { HistoryDiagnostic } from "../../src/mounted/types.js";
+import type { ObservationComparison } from "../../src/observation/index.js";
+import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import {
   moduleControlContents,
   validModuleControls,
 } from "../fixtures/module-controls.js";
-import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
-import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 afterEach(async () => {
@@ -58,17 +59,23 @@ function assertHumanEvidenceMatchesJson(
   human: string,
   report: JsonReport,
 ): void {
-  for (const finding of report.findings) {
-    assert.match(
-      human,
-      new RegExp(`\\[${finding.status}\\] ${finding.ruleId} `, "u"),
-    );
-    assert.equal(human.includes(`Evidence: ${finding.evidence}`), true);
-    assert.equal(
-      human.includes(`Applicability: ${finding.applicability}`),
-      true,
-    );
-  }
+  const blocks = human
+    .trimEnd()
+    .split(/\n(?=\[[^\]\n]+\] MF-)/u)
+    .slice(1);
+  assert.deepEqual(
+    blocks,
+    report.findings.map((finding) =>
+      [
+        `[${finding.status}] ${finding.ruleId} ${finding.path}`,
+        `  Enforcement: ${finding.enforcement}`,
+        `  Severity: ${finding.severity}`,
+        `  Evidence: ${finding.evidence}`,
+        `  Explanation: ${finding.explanation}`,
+        `  Applicability: ${finding.applicability}`,
+      ].join("\n"),
+    ),
+  );
 }
 
 async function conformantModule(): Promise<{
@@ -120,6 +127,123 @@ async function conformantModule(): Promise<{
 }
 
 describe("academic-os audit", () => {
+  it("refuses selectors that contradict a local config before touching history", async () => {
+    const { configPath, moduleRoot, stateRoot } = await conformantModule();
+    const unavailableTarget = join(dirname(moduleRoot), "Unavailable Target");
+    await rename(moduleRoot, unavailableTarget);
+    const audit = ["audit", "--config", configPath, "--json"];
+    for (const target of [
+      ["--semester", "Y2S1", "--module", "MH2101"],
+      ["--semester", "Y2S2", "--module", "MH2100"],
+    ]) {
+      const refused = await runCli(...audit, ...target);
+      assert.equal(refused.exitCode, 2, refused.stdout + refused.stderr);
+      assert.equal(JSON.parse(refused.stdout).error.code, "invalid-arguments");
+      assert.deepEqual(await readdir(stateRoot), []);
+    }
+    await rename(unavailableTarget, moduleRoot);
+    const matched = await runCli(
+      ...audit,
+      "--semester",
+      "Y2S1",
+      "--module",
+      "MH2100",
+    );
+    assert.equal(matched.exitCode, 0);
+    assert.deepEqual(JSON.parse(matched.stdout).module, {
+      code: "MH2100",
+      semester: "Y2S1",
+    });
+  });
+
+  it("uses scoped Drive inventory and resumes only same-source history", async () => {
+    const { configPath, moduleRoot } = await conformantModule();
+    const config = JSON.parse(await readFile(configPath, "utf8"));
+    config.driveApi = { moduleFolderId: "drive-module" };
+    await writeFile(configPath, JSON.stringify(config));
+    const extra = join(moduleRoot, "Unclassified");
+    await mkdir(extra);
+    const audit = ["audit", "--config", configPath, "--json"];
+    const mounted = await runCli(...audit);
+    const mountedReport = JSON.parse(mounted.stdout) as JsonReport;
+    assert.equal(mounted.exitCode, 3);
+    assert.ok(
+      mountedReport.findings.some(
+        ({ path, status }) =>
+          path === "Unclassified" && status === "requires-decision",
+      ),
+    );
+
+    const preload = new URL(
+      "../support/fake-audit-drive-preload.js",
+      import.meta.url,
+    );
+    const environment = {
+      NODE_OPTIONS: `--import=${preload.href}`,
+      ACADEMIC_OS_FAKE_AUDIT_DRIVE_FOLDERS: JSON.stringify({
+        "drive-module": [],
+      }),
+      ACADEMIC_OS_FAKE_AUDIT_PLACEHOLDER: extra,
+    };
+    if (process.platform === "darwin") {
+      const refused = await runCliWithEnvironment(environment, ...audit);
+      assert.equal(refused.exitCode, 2, refused.stdout + refused.stderr);
+      assert.equal(
+        JSON.parse(refused.stdout).error.code,
+        "unresolved-placeholder",
+      );
+      const admin = join(moduleRoot, "00 Module Admin");
+      for (const path of [admin, join(admin, "10 Module Definition.json")]) {
+        const controlPlaceholder = await runCliWithEnvironment(
+          {
+            ...environment,
+            ACADEMIC_OS_FAKE_AUDIT_PLACEHOLDER: path,
+          },
+          ...audit,
+          "--inventory",
+          "drive-api",
+        );
+        assert.equal(
+          controlPlaceholder.exitCode,
+          2,
+          controlPlaceholder.stdout + controlPlaceholder.stderr,
+        );
+        assert.equal(
+          JSON.parse(controlPlaceholder.stdout).error.code,
+          "unresolved-placeholder",
+        );
+      }
+    }
+
+    const drive = await runCliWithEnvironment(
+      environment,
+      ...audit,
+      "--inventory",
+      "drive-api",
+    );
+    assert.equal(drive.exitCode, 1, drive.stdout + drive.stderr);
+    const driveReport = JSON.parse(drive.stdout) as JsonReport;
+    assert.equal(driveReport.inventoryProvenance.target, "drive-module");
+    assert.equal(driveReport.comparison.basis, "no-prior-observation");
+    assert.deepEqual(driveReport.comparison.resolved, []);
+    assert.ok(
+      driveReport.historyDiagnostics.some(
+        ({ kind }) => kind === "incompatible-history",
+      ),
+    );
+
+    await rm(extra, { recursive: true });
+    const repeated = await runCli(...audit);
+    assert.equal(repeated.exitCode, 0);
+    const repeatedReport = JSON.parse(repeated.stdout) as JsonReport;
+    assert.equal(repeatedReport.comparison.basis, "compatible-observation");
+    assert.ok(
+      repeatedReport.comparison.resolved.some(
+        ({ path }) => path === "Unclassified",
+      ),
+    );
+  });
+
   it("accepts a local skills directory but classifies other hidden roots", async () => {
     const { configPath, moduleRoot } = await conformantModule();
     await mkdir(join(moduleRoot, ".agents/skills/verify"), { recursive: true });

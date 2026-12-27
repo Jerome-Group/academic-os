@@ -8,7 +8,7 @@
     "src/contract/pinned-documents.ts": "d3971b31cc8be083f16a941020e4cccd0443be94",
     "src/contract/research-project-structure.ts": "cb8631bb20dfc69111e6534fe23a3b38592630ca",
     "src/mounted/ensure-materialized.ts": "a0d00c37768b69398157f34b4f7bf4dcd56e23b4",
-    "src/mounted/inspect-mounted-research-project.ts": "2e2ac456d44878be6388a1d010e437a90c756f6e",
+    "src/mounted/inspect-mounted-research-project.ts": "12317cb22ebb1c182ee9dce7453cf4d61a7c9977",
     "src/mounted/read-safe-file.ts": "e9eb77478d2cbb114aedd0e5c3da5e0a69ca3cc2",
     "src/mounted/replace-mounted-file.ts": "d1a9eacbe487e4d752d0f3762c624d7029b0f802",
     "src/native-rename-source.ts": "e43aadd6fd1edccc770a346c5b5014dbdad99eb5",

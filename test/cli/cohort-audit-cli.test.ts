@@ -24,7 +24,7 @@ import {
   recordBehaviorEvidence,
   recordResearchBehaviorEvidence,
 } from "../support/rule-evidence.js";
-import { runCli } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const temporaryRoots: string[] = [];
 
@@ -626,6 +626,105 @@ it("preserves each module's findings in mixed-result human and JSON reports", as
       ["MH2101", "conformant"],
     ],
   );
-  assert.match(human.stdout, /Audit MH2100 \(Y2S1\)[\s\S]*MF-UNIVERSAL-001/u);
-  assert.match(human.stdout, /Audit MH2101 \(Y2S1\)[\s\S]*MF-UNIVERSAL-001/u);
+  const [, first, second] = human.stdout.split(/\n(?=Audit [^\n]*\))/u);
+  assert.match(first ?? "", /^Audit MH2100 \(Y2S1\)$/mu);
+  assert.match(
+    first ?? "",
+    /^\[fail\] MF-UNIVERSAL-001 30 Assessments\/40 Finals$/mu,
+  );
+  assert.match(second ?? "", /^Audit MH2101 \(Y2S1\)$/mu);
+  assert.match(
+    second ?? "",
+    /^\[pass\] MF-UNIVERSAL-001 30 Assessments\/40 Finals$/mu,
+  );
+});
+
+it("audits Drive Research meeting metadata using the corresponding mounted note", async () => {
+  const { configPath, driveMount } = await cohortFixture();
+  await configureResearchProjects(configPath, {
+    "example-project": {
+      folder: "Example Project",
+      status: "active",
+      profile: "ureca",
+    },
+  });
+  const config = JSON.parse(await readFile(configPath, "utf8"));
+  config.driveApi = {
+    moduleFolderIds: {},
+    researchProjectFolderIds: { "example-project": "drive-research" },
+  };
+  await writeFile(configPath, JSON.stringify(config));
+  const project = await writeConformantResearchProject(driveMount);
+  const meeting = "2026-08-31 Synthetic discussion";
+  const notePath = `20 Supervisor Meetings/${meeting}/Meeting.md`;
+  await mkdir(dirname(join(project, notePath)), { recursive: true });
+  await writeFile(
+    join(project, notePath),
+    "# Intentionally missing front matter\n",
+  );
+  const unrelated = join(
+    project,
+    "90 Resources/00 Unclassified/placeholder.txt",
+  );
+  await writeFile(unrelated, "synthetic placeholder");
+
+  const preload = new URL(
+    "../support/fake-audit-drive-preload.js",
+    import.meta.url,
+  );
+  const folder = "application/vnd.google-apps.folder";
+  const audit = (placeholder: string) =>
+    runCliWithEnvironment(
+      {
+        NODE_OPTIONS: `--import=${preload.href}`,
+        ACADEMIC_OS_FAKE_AUDIT_PLACEHOLDER: placeholder,
+        ACADEMIC_OS_FAKE_AUDIT_DRIVE_FOLDERS: JSON.stringify({
+          "drive-research": [
+            {
+              id: "meetings",
+              name: "20 Supervisor Meetings",
+              mimeType: folder,
+            },
+          ],
+          meetings: [{ id: "meeting", name: meeting, mimeType: folder }],
+          meeting: [
+            { id: "note", name: "Meeting.md", mimeType: "text/markdown" },
+          ],
+        }),
+      },
+      "audit",
+      "--config",
+      configPath,
+      "--research-project",
+      "example-project",
+      "--inventory",
+      "drive-api",
+      "--json",
+    );
+  if (process.platform === "darwin") {
+    const parent = join(project, "70 Research");
+    await rm(join(parent, "CLAIMS.md"));
+    await rm(join(parent, "QUESTIONS.md"));
+    const blocked = await audit(parent);
+    assert.equal(blocked.exitCode, 2, blocked.stdout + blocked.stderr);
+    assert.equal(
+      JSON.parse(blocked.stdout).error.code,
+      "unresolved-placeholder",
+    );
+    assert.deepEqual(await readdir(config.stateRoot), []);
+  }
+  const result = await audit(unrelated);
+  assert.equal(result.exitCode, 1, result.stdout + result.stderr);
+  assert.notEqual(result.stdout, "", result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.inventoryProvenance.target, "drive-research");
+  const finding = report.findings.find(
+    ({ ruleId }: { ruleId: string }) => ruleId === "RP-MEETINGS-001",
+  );
+  assert.ok(
+    finding.evidence.includes(
+      `Meeting note ${notePath} requires YAML front matter.`,
+    ),
+  );
+  assert.doesNotMatch(finding.evidence, /No readable meeting note/u);
 });

@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import {
   type ResearchProjectControls,
   researchProjectControlPaths,
@@ -8,23 +5,41 @@ import {
 import { isMeetingNotePath } from "../conformance/research-project-controls/meeting-paths.js";
 import { researchProjectSharedControlPaths } from "../contract/research-project-structure.js";
 import { OperationalError } from "../operational-error.js";
+import { readOptionalControl } from "./read-optional-control.js";
 import {
   readResearchProjectAuthority,
   readResearchProjectControl,
 } from "./research-project-authority.js";
 
+const sharedControlPaths = new Set<string>(researchProjectSharedControlPaths);
+
 export async function readResearchProjectControls(
   projectRoot: string,
   inventoryPaths: readonly string[] = [],
+  checkMaterialized = true,
 ): Promise<ResearchProjectControls> {
-  const authority = await readResearchProjectAuthority(projectRoot);
+  const authority = await readResearchProjectAuthority(
+    projectRoot,
+    checkMaterialized,
+  );
+  const sharedControls = await readControls(
+    projectRoot,
+    researchProjectSharedControlPaths,
+    checkMaterialized,
+  );
   const entries = await Promise.all(
     Object.entries(researchProjectControlPaths).map(
       async ([name, relativePath]) => {
         const contents =
           name === "definition"
             ? authority.definitionSource
-            : await readResearchProjectControl(projectRoot, relativePath);
+            : sharedControlPaths.has(relativePath)
+              ? sharedControls[relativePath]
+              : await readResearchProjectControl(
+                  projectRoot,
+                  relativePath,
+                  checkMaterialized,
+                );
         return contents === undefined ? undefined : [name, contents];
       },
     ),
@@ -32,63 +47,37 @@ export async function readResearchProjectControls(
   const controls = Object.fromEntries(
     entries.filter((entry) => entry !== undefined),
   ) as ResearchProjectControls;
-  const meetingNotes = Object.fromEntries(
-    await Promise.all(
-      inventoryPaths
-        .filter((path) => isMeetingNotePath(path))
-        .sort()
-        .map(async (path) => [
-          path,
-          await readOptionalControl(join(projectRoot, path), path),
-        ]),
-    ),
+  const meetingNotes = await readControls(
+    projectRoot,
+    inventoryPaths.filter(isMeetingNotePath).sort(),
+    checkMaterialized,
   );
-  const sharedControls = Object.fromEntries(
-    await Promise.all(
-      researchProjectSharedControlPaths.map(async (path) => [
-        path,
-        await readOptionalControl(join(projectRoot, path), path),
-      ]),
-    ),
+  const closing = await readResearchProjectAuthority(
+    projectRoot,
+    checkMaterialized,
   );
-  const closing = await readResearchProjectAuthority(projectRoot);
   if (closing.definitionSha256 !== authority.definitionSha256) {
     throw new OperationalError(
       "operational-failure",
       "Research Definition authority changed while controls were read.",
     );
   }
-  return {
-    ...controls,
-    meetingNotes: Object.fromEntries(
-      Object.entries(meetingNotes).filter(([, body]) => body !== undefined),
-    ) as Record<string, string>,
-    sharedControls: Object.fromEntries(
-      Object.entries(sharedControls).filter(([, body]) => body !== undefined),
-    ) as Record<string, string>,
-  };
+  return { ...controls, meetingNotes, sharedControls };
 }
 
-async function readOptionalControl(
-  path: string,
-  relativePath: string,
-): Promise<string | undefined> {
-  try {
-    return await readFile(path, "utf8");
-  } catch (error) {
-    if (
-      isNodeError(error) &&
-      ["ENOENT", "EISDIR", "ELOOP"].includes(error.code ?? "")
-    ) {
-      return undefined;
-    }
-    throw new OperationalError(
-      "operational-failure",
-      `Research control cannot be read: ${relativePath}.`,
+async function readControls(
+  projectRoot: string,
+  paths: readonly string[],
+  checkMaterialized: boolean,
+): Promise<Record<string, string>> {
+  const controls: Record<string, string> = {};
+  for (const path of paths) {
+    const contents = await readOptionalControl(
+      projectRoot,
+      path,
+      checkMaterialized,
     );
+    if (contents !== undefined) controls[path] = contents;
   }
-}
-
-function isNodeError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error;
+  return controls;
 }

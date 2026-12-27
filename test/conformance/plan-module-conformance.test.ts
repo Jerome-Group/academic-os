@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 
 import {
-  planModuleConformance,
   type Inventory,
   type ModuleContract,
+  planModuleConformance,
 } from "../../src/conformance/index.js";
+import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { testModuleContract } from "../fixtures/module-contract.js";
 import { validModuleControls } from "../fixtures/module-controls.js";
-import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
 
 it("plans findings, operations, and observations through one pure seam", () => {
@@ -114,6 +114,13 @@ it("uses contract version and applicability as authoritative inputs", () => {
 function conformantInventory(): Inventory {
   return {
     moduleCode: "MH2100",
+    provenance: {
+      source: "synthetic",
+      target: "/synthetic/Y2S1/MH2100",
+      completeness: "complete",
+      diagnostics: [],
+      excludedTrashedItems: 0,
+    },
     entries: [...universalPaths, ...learningWorkspacePaths].map(
       ([path, kind]) => ({ path, kind }),
     ),

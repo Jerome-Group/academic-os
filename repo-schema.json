@@ -160,6 +160,7 @@
         "properties": {
           "sources": [
             "src/observation/compare-audit-observations.ts",
+            "src/observation/compare-observation-findings.ts",
             "src/observation/compare-research-audit-observations.ts",
             "src/observation/create-audit-observation.ts",
             "src/observation/create-research-audit-observation.ts",
@@ -176,7 +177,14 @@
         }
       },
       "protected_runtime": {
+        "test/cli/audit-cli.test.ts": [
+          "uses scoped Drive inventory and resumes only same-source history"
+        ],
+        "test/cli/cohort-audit-cli.test.ts": [
+          "audits Drive Research meeting metadata using the corresponding mounted note"
+        ],
         "test/observation/compare-audit-observations.test.ts": [
+          "rejects missing, partial and mismatched inventory provenance before comparison",
           "partitions every pair of finding subsets without promoting non-actionable rows",
           "identifies a contract change instead of ordinary drift"
         ],
@@ -347,6 +355,7 @@
         "test/config/configuration-boundary.test.ts": [
           "preserves supported local, cohort and service objects, order and optional defaults",
           "rejects partial local/cohort declarations instead of interpreting them as service config",
+          "requires an explicit offset and a real calendar date for the Calendar horizon",
           "refuses malformed, duplicate, unsafe numeric and non-scalar UTF-8 JSON bytes with no payload in diagnostics"
         ]
       }
@@ -845,10 +854,12 @@
         "test/cli/research-project-cli.test.ts": [
           "seeds v4 ureca without creating a duplicate course directory",
           "preserves v2 deliverable evidence while comparing only v3 audits",
-          "flags a present mirror without a binding and preserves imported bytes"
+          "flags a present mirror without a binding and preserves imported bytes",
+          "refuses malformed UTF-8 in mounted meeting notes and shared controls"
         ],
         "test/mounted/research-project-authority.test.ts": [
-          "refuses a missing, redirected or changed Research Definition after reading controls"
+          "refuses a missing, redirected or changed Research Definition after reading controls",
+          "reads ordinary optional Research controls and omits absent or linked paths"
         ]
       }
     },

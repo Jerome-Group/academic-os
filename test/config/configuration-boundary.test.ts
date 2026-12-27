@@ -234,6 +234,42 @@ describe("schema-derived configuration boundary", () => {
     });
   });
 
+  it("requires an explicit offset and a real calendar date for the Calendar horizon", () => {
+    const credentials = { scheduledRead: "/read", interactiveWrite: "/write" };
+    const configWithHorizon = (managementHorizon: string) => ({
+      ...base,
+      calendar: { credentials, managementHorizon },
+    });
+    for (const valid of [
+      "2028-02-29T00:00:00.125Z",
+      "2026-08-01T08:00:00+08:00",
+      "2026-07-31T19:00-0500",
+    ]) {
+      const expected = configWithHorizon(valid);
+      assert.deepEqual(parseConfig(bytes(expected)), expected);
+    }
+    for (const invalid of [
+      "2026",
+      "2026-01-01",
+      "2026-01-01T08:00:00",
+      "2026-02-29T08:00:00+08:00",
+      "2026-04-31T08:00:00Z",
+      "2026-01-01T24:30:00Z",
+      "2026-01-01T08:00:00+24:00",
+      "2026-01-01T08:00:00-05:60",
+      "2026-01-01T08:00:00Z\n",
+    ]) {
+      assert.throws(
+        () => parseConfig(bytes(configWithHorizon(invalid))),
+        (error: unknown) =>
+          error instanceof ConfigurationError &&
+          error.diagnostics.some(
+            ({ pointer }) => pointer === "/calendar/managementHorizon",
+          ),
+      );
+    }
+  });
+
   it("refuses malformed, duplicate, unsafe numeric and non-scalar UTF-8 JSON bytes with no payload in diagnostics", () => {
     const sentinel = "synthetic-sensitive-value";
     const redacted = (error: unknown) => {
@@ -244,9 +280,9 @@ describe("schema-derived configuration boundary", () => {
       return true;
     };
     for (const source of [
-      `{"driveMount":"/${sentinel}"`,
+      `{"${sentinel}":`,
       "[]",
-      `{"driveMount":"/a","driveMount":"/${sentinel}"}`,
+      `{"${sentinel}":"/a","${sentinel}":"/b"}`,
       '{"a":1,"\\u0061":2}',
       '{"secret":"\\ud800"}',
       '{"schemaVersion":9007199254740993}',

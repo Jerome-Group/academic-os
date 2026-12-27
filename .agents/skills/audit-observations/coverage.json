@@ -1,11 +1,20 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "src/cohort/run-cohort-audit.ts": "27a1739176ce70ed53a622dbe4ec3aa5bf7062bdeeaf9ccfb3ef213e251a5b48",
+    "src/cohort/run-cohort-audit.ts": "f72728994654274ad285c43dd0f45e98b77e39415d0235992750ca3adb9b773d",
     "src/cohort/types.ts": "5483ee39d4a9c2defa4974d8b855f28be380b33e621c57f1d787c9f9b391f8f4",
-    "src/commands/audit-command.ts": "7b512dc762f3daa356b1b9bca470302139eb1f38ba744fbc7cf3679ad38b23c4",
-    "src/observation/compare-audit-observations.ts": "b88f6327c79c55eacdbdd0dbe047f37b47dc184a64da01dc1209292a8cc338b2",
-    "src/observation/compare-research-audit-observations.ts": "69ca37a9103401925e519b005b3698ee9cf946f97c6d7bb439fe5176f35473d8",
+    "src/commands/audit-command.ts": "88144f6999b34072c52b5922800e234f96e1a79c4a806d6952f8c7d7990ad1e3",
+    "src/mounted/audit-observation-files.ts": "3441014fcdb70603b38ed80b53ca028c379dfcc3369ea98500e486c20ea3f6bb",
+    "src/mounted/inspect-mounted-research-project.ts": "7aed52327b5f2471572da93d2400e76965dc297b7dbb2feae414a0b0a71550ed",
+    "src/mounted/read-module-controls.ts": "b9d91fd447e22cdf831f816ee027c762b085596c1620b1e7bb20ea8d168a9e43",
+    "src/mounted/read-optional-control.ts": "bced0c1de4e9b807a66d736ff2f1df430f86f2899b4383f46b316f36871d38b0",
+    "src/mounted/read-research-project-controls.ts": "946da5c09defdf464c7247956e5094ab5732f6fae239e60d805d1c331437db41",
+    "src/mounted/record-mounted-audit-observation.ts": "32ad06210d50e7b918a7b86daf110a21de4a8d979a518b4548797e3a3b50ba85",
+    "src/mounted/record-research-project-audit-observation.ts": "9018e09435c010401fff98de575adfdd1f691f45205c73865a02a305d900ed2f",
+    "src/mounted/research-project-authority.ts": "c451b8e068b6f3111a560876b4cbc0276c5376ec6a1b478c9e7063bb920eaaee",
+    "src/observation/compare-audit-observations.ts": "2d6cc0fa64f7360e036257574eda06fa62148e38a78f6419a4057cec85e2e366",
+    "src/observation/compare-observation-findings.ts": "66dbf7a99f24f9792aa451022198aad828a7343e4d8c8d4f80ed00b0860b1efe",
+    "src/observation/compare-research-audit-observations.ts": "e6178f2c219be1b9ef9892ea9d58c45cdb082192e93fc3e7cf73d74f0d337615",
     "src/observation/create-audit-observation.ts": "8a58bf2d7c16037843322fe2fe6ce299533a95d2ad4918a30f5dc9182a65a7a6",
     "src/observation/create-research-audit-observation.ts": "b1628c020a360b684b395254c3486a7af4a9ba61768ad95d42a2409591b3f667",
     "src/observation/index.ts": "335f1f5a9d4f0e53a4e972e559c4b5515cf8e2ea653f596c17ebec3b7cc72d79",
@@ -18,9 +27,12 @@
     "src/report/audit-report.ts": "39a5ae0f190c64f57aebc8cd97560804a76d503a1db7e4bf49404cc6bb88b110",
     "src/report/cohort-audit-report.ts": "c30132483c51a10a8272cb44b25343b08f40f433feaaea7be3834b52edc0884f",
     "src/report/research-project-audit-report.ts": "bab034792aa8f988aa753bd33cce77479e12acc6b91ab3de95d9f84a2faae59a",
-    "test/mounted/record-audit-observation.test.ts": "0c609f55d43e5e12187272ae6ef4d8141a7d10cc8a157c77a45f5c8ac7b9ee83",
-    "test/mounted/record-research-audit-observation.test.ts": "1820152082a4851c8fc227640e48a5e3c26bd6c1175a36c038c4ffb075e92687",
-    "test/observation/compare-audit-observations.test.ts": "7ccb0a84fcdf86272362f569410a7d4cf4acc4e18e2123af8025421c031d3846",
-    "test/observation/validate-observations.test.ts": "740b3bbcf15bbb8e2af02bb5431bd93c47dac0a7b1e59613594c2198120a2e4c"
+    "test/cli/audit-cli.test.ts": "059d0fc8a15da2886008bfd23089e69602e7deaaf2a4021713320c435a0a5223",
+    "test/cli/cohort-audit-cli.test.ts": "6482a41bcb3b3f1be5bf43aa0c017f805f503483e9023a7091e0c6b19e37f58e",
+    "test/mounted/record-audit-observation.test.ts": "0a11412e6a32865284aeb0ccd4ed11e7678b1e5c0ebd0833ec4335f69a33a8f7",
+    "test/mounted/record-research-audit-observation.test.ts": "2c700173a3295dd20ca4955a13c379eb18f1fba84f734bd23f151ce76635cd4a",
+    "test/observation/compare-audit-observations.test.ts": "793a8f853db846764f84aeb79e4526c4bcbbf8a1b0467ea4ba5af9d53b2300b0",
+    "test/observation/validate-observations.test.ts": "740b3bbcf15bbb8e2af02bb5431bd93c47dac0a7b1e59613594c2198120a2e4c",
+    "test/support/fake-audit-drive-preload.ts": "b1bbc37b266395400f857f3124d3b30fee05bc9cdf9ea953a6e26decb8a56a5b"
   }
 }

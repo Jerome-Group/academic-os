@@ -1,9 +1,8 @@
-import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-
-import { OperationalError } from "../mounted/index.js";
-import type { ServiceConfig } from "./types.js";
+import { existingDirectory } from "../mounted/existing-directory.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
+import { OperationalError } from "../operational-error.js";
+import type { ServiceConfig } from "./types.js";
 export async function resolveShelfRoot(
   config: Pick<ServiceConfig, "driveMount" | "textbooks">,
 ): Promise<string> {
@@ -34,23 +33,4 @@ export async function resolveShelfRoot(
     );
   }
   return resolved;
-}
-
-async function existingDirectory(path: string, role: string): Promise<string> {
-  try {
-    const resolved = await realpath(path);
-    if (!(await lstat(resolved)).isDirectory()) {
-      throw new OperationalError(
-        "invalid-config",
-        `Configured ${role} is not a directory: ${path}.`,
-      );
-    }
-    return resolved;
-  } catch (error) {
-    if (error instanceof OperationalError) throw error;
-    throw new OperationalError(
-      "invalid-config",
-      `Configured ${role} cannot be resolved: ${path}.`,
-    );
-  }
 }

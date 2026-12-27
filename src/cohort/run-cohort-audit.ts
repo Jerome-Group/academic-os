@@ -1,14 +1,14 @@
-import { planModuleConformance } from "../conformance/index.js";
-import { loadModuleContract } from "../contract/load-module-contract.js";
 import {
   type AcademicConfig,
   resolveConfiguredResearchProjects,
 } from "../config/index.js";
+import { planModuleConformance } from "../conformance/index.js";
+import { loadModuleContract } from "../contract/load-module-contract.js";
 import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import {
+  appendMountedAuditObservation,
   inspectMountedModule,
   inspectMountedResearchProject,
-  appendMountedAuditObservation,
   OperationalError,
   readMountedAuditHistory,
   resolveConfiguredSemesterRoots,
@@ -45,7 +45,10 @@ export async function runCohortAudit(
     try {
       const mounted = await inspectMountedModule(targetConfig);
       const { target, inventory, controls } = mounted;
-      const history = await readMountedAuditHistory(target);
+      const history = await readMountedAuditHistory(
+        target,
+        inventory.provenance,
+      );
       const result = planModuleConformance({
         contract,
         target: {

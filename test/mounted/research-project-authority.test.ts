@@ -9,7 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { it } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import { researchProjectControlPaths } from "../../src/conformance/research-project-control-paths.js";
@@ -110,6 +110,56 @@ it("rejects nonordinary selected controls and strict JSON violations", async () 
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+it("reads ordinary optional Research controls and omits absent or linked paths", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "research-optional-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const projectRoot = join(root, "Project");
+  await mkdir(join(projectRoot, "00 Project Admin"), { recursive: true });
+  await writeFile(
+    join(projectRoot, researchProjectControlPaths.definition),
+    JSON.stringify(definition),
+  );
+  const meetingPath = "20 Supervisor Meetings/2026-01-01 Synthetic/Meeting.md";
+  const meetingDirectory = dirname(join(projectRoot, meetingPath));
+  const sharedPath = join(projectRoot, "AGENTS.md");
+  const missing = await readResearchProjectControls(projectRoot, [meetingPath]);
+  assert.deepEqual(missing.meetingNotes, {});
+  assert.deepEqual(missing.sharedControls, {});
+
+  await mkdir(meetingDirectory, { recursive: true });
+  await writeFile(join(projectRoot, meetingPath), "Meeting ✓\n");
+  await writeFile(sharedPath, "Shared ✓\n");
+  const ordinary = await readResearchProjectControls(projectRoot, [
+    meetingPath,
+  ]);
+  assert.deepEqual(ordinary.meetingNotes, { [meetingPath]: "Meeting ✓\n" });
+  assert.deepEqual(ordinary.sharedControls, { "AGENTS.md": "Shared ✓\n" });
+  assert.equal(ordinary.agents, "Shared ✓\n");
+
+  const foreign = join(root, "Foreign");
+  await mkdir(foreign);
+  await writeFile(join(foreign, "Meeting.md"), "Foreign meeting\n");
+  await writeFile(join(foreign, "AGENTS.md"), "Foreign instructions\n");
+  await rm(meetingDirectory, { recursive: true });
+  await rm(sharedPath);
+  await symlink(foreign, join(projectRoot, "70 Research"));
+  await assert.rejects(
+    readResearchProjectControl(
+      projectRoot,
+      researchProjectControlPaths.claims,
+      true,
+    ),
+    /ordinary directory/u,
+  );
+  await rm(join(projectRoot, "70 Research"));
+  await symlink(foreign, meetingDirectory);
+  await symlink(join(foreign, "AGENTS.md"), sharedPath);
+  const linked = await readResearchProjectControls(projectRoot, [meetingPath]);
+  assert.deepEqual(linked.meetingNotes, {});
+  assert.deepEqual(linked.sharedControls, {});
+  assert.equal(linked.agents, undefined);
 });
 
 it("refuses a missing, redirected or changed Research Definition after reading controls", async (t) => {

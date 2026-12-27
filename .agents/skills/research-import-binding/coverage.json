@@ -30,19 +30,22 @@
     "src/curation/research.ts": "b23293552d603e8d6191b371854d4a09a2b70499",
     "src/imports/targets.ts": "2acdc2c7f6f08113d3b2b9f7faebe660d1593a20",
     "src/learn/macos.mjs": "48c143bc4933f12af6fc74575a5e3a27a4f7232a",
-    "src/mounted/read-research-project-controls.ts": "bb85eeced75870b24f5f4f6f78a96ac7f079cc13",
-    "src/mounted/research-project-authority.ts": "d863677a0668e33f36d68d91084c11ebc83991a2",
+    "src/mounted/read-research-project-controls.ts": "40c337e344d659ef3687f0eda4e6a7a43c087914",
+    "src/mounted/research-project-authority.ts": "22dbf14ca357091937d7e8facf8aea0fa9b4c6ef",
     "src/mounted/research-project-seed-target-state.ts": "ba8a356a2c9cb2894a5781cd3890c31755cf0b6a",
     "src/pinned/research-project-shared-control-refresh.ts": "190aa2f221cd099c61fdb6d79d2f8bf179e63333",
     "src/research/lesson.mjs": "fbe33b309f9cbb22a14f865d29f00bd366edf65c",
     "src/seed/create-research-project-seed-plan.ts": "4963d2f18abc248a5a4ef8cfa92c5bca83b81cd7",
     "test/cli/imports-file-cli.test.ts": "8e754331d5a2c4b3a03036b02c18e6c7bb0798e3",
     "test/cli/imports-preflight-cli.test.ts": "f08ad00207482d1c9fbb081ef7155ee8de1176ff",
-    "test/cli/research-project-cli.test.ts": "4e90a9e5aa064584f83ca4cef4754e58ed930169",
+    "test/cli/research-project-cli.test.ts": "39407fd6463896a1d315c1d43c6ee16b06df0623",
     "test/conformance/plan-research-project-conformance.test.ts": "203b76e6e520ae735247b884802c94d4c872a4d7",
     "test/conformance/validate-research-project-definition.test.ts": "bab53087f7fab5b04cbcff15fb9f0e94f2ccd8f1",
-    "test/mounted/research-project-authority.test.ts": "ab156348f28b881eb03ab25a88736ff9e98c6678",
-    "test/skills/research-project-boundary.test.ts": "fa9a0afd12734b15a0fccf54d30d4c1a2a838366"
+    "test/mounted/research-project-authority.test.ts": "922bb5f14b40ad64fd48359b652d7a9713a4ae93",
+    "test/skills/research-project-boundary.test.ts": "fa9a0afd12734b15a0fccf54d30d4c1a2a838366",
+    "src/mounted/ensure-materialized.ts": "a0d00c37768b69398157f34b4f7bf4dcd56e23b4",
+    "src/mounted/read-optional-control.ts": "45b08427c8732c0c9133ce5b55e693710ce91d7f",
+    "src/mounted/read-safe-file.ts": "e9eb77478d2cbb114aedd0e5c3da5e0a69ca3cc2"
   },
   "verification": {
     "models": {

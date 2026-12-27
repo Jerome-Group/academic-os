@@ -78,7 +78,7 @@
     "test/conformance/audit-module-controls.test.ts": "bd5b9ba2e681c31b83749908e40a2368b879896e92448cfeee8e8e0e6f22628d",
     "test/conformance/audit-universal-structure.test.ts": "238576d17366b2fd9d0fe3818cd60901c47300d9389d5e701961ed4e6563dcf6",
     "test/conformance/contract-paths.test.ts": "ab54e4791e33c5a591109e2c20e59cce4d04640a62f17caf2023905d230fb42b",
-    "test/conformance/plan-module-conformance.test.ts": "d63c1286f8345514aff5cdd38205a53dffdf315c3419e7e4a52c8f0220ff2146",
+    "test/conformance/plan-module-conformance.test.ts": "82aadda44d33c818eb480458c32d97cebb828ce422045178feb3720c4b534c3b",
     "test/conformance/plan-research-project-conformance.test.ts": "e73efc87552d0ece1b23cc1686a0c421834e6bd46de2242a2065cc7089b428ad",
     "test/conformance/source-map.test.ts": "1ae8e230d6ec24f66a7fc1f2c70424f0a57929abd7e6bd1b611d564f14b2398f",
     "test/fixtures/universal-structure.ts": "5dc5211236ff959e135acec1646eda3d72307c227084f35fa10b360b858fa50d",

@@ -1,9 +1,9 @@
-import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { OperationalError } from "../operational-error.js";
+import { existingDirectory } from "./existing-directory.js";
 import { isContainedBy } from "./is-contained-by.js";
+import { resolvePrivateRoots } from "./resolve-private-roots.js";
 import type { LocalConfig } from "./types.js";
 
 export interface ResolvedConfiguredRoots {
@@ -42,20 +42,7 @@ export async function resolveConfiguredSemesterRoots(
   config: ConfiguredSemesterRoots,
 ): Promise<ResolvedConfiguredRoots> {
   validateRootValues(config);
-  const driveMount = await existingDirectory(config.driveMount, "drive-mount");
-  const stateRoot = await existingDirectory(config.stateRoot, "state-root");
-  const repositoryRoot = await realpath(
-    fileURLToPath(new URL("../../../", import.meta.url)),
-  );
-  if (
-    isContainedBy(driveMount, stateRoot) ||
-    isContainedBy(repositoryRoot, stateRoot)
-  ) {
-    throw new OperationalError(
-      "unsafe-state-root",
-      "Private state must be outside the Drive mount and tracked repository.",
-    );
-  }
+  const { driveMount, stateRoot } = await resolvePrivateRoots(config);
   if (
     typeof config.semesterRoot !== "string" ||
     config.semesterRoot.length === 0
@@ -129,26 +116,6 @@ function validateRootValues(config: ConfiguredSemesterRoots): void {
     throw new OperationalError(
       "invalid-config",
       "driveMount and stateRoot must be absolute paths.",
-    );
-  }
-}
-
-async function existingDirectory(path: string, role: string): Promise<string> {
-  try {
-    const resolved = await realpath(path);
-    const metadata = await lstat(resolved);
-    if (!metadata.isDirectory()) {
-      throw new OperationalError(
-        "invalid-config",
-        `Configured ${role} is not a directory: ${path}.`,
-      );
-    }
-    return resolved;
-  } catch (error) {
-    if (error instanceof OperationalError) throw error;
-    throw new OperationalError(
-      "invalid-config",
-      `Configured ${role} cannot be resolved: ${path}.`,
     );
   }
 }

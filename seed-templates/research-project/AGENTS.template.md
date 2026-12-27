@@ -9,7 +9,7 @@ or an unresolved choice that changes the result.
 
 Read `00 Project Admin/00 Project Profile.md` and `00 Project Admin/10 Project Definition.json`.
 Check identity and scope. Read `docs/00 Structure and Naming.md` before file operations.
-Start mathematical work in its supervisor meeting. Check `Meeting.md` for status.
+Place durable mathematical work in its supervisor meeting. Check `Meeting.md` for status.
 The folder date identifies the cycle. A folder alone cannot confirm a meeting.
 
 ## Routes
@@ -20,7 +20,7 @@ The folder date identifies the cycle. A folder alone cannot confirm a meeting.
   `00 Project Admin/20 Source Register.json`. Use the same Source ID for verified copies.
 - **Learning** — Use the meeting's `10 Learning/`, `docs/20 Research Procedure.md`,
   `60 Templates/preferences.md` and `60 Templates/learning-walkthrough.tex`.
-  Owner questions and discussion can start without an external source.
+  Follow the latest request. Use the installed Finish skill and Research Procedure for closeout.
 - **Exercises** — Work in the meeting's `20 Exercises/`. Follow the attempt, feedback,
   solution and concepts stages in `docs/20 Research Procedure.md`.
 - **Research** — For Owner-adopted work only, follow `docs/20 Research Procedure.md`
@@ -34,14 +34,13 @@ The folder date identifies the cycle. A folder alone cannot confirm a meeting.
 
 Read the live register with `research_project`. Use `research_tasks_create`,
 `research_tasks_change` or `research_tasks_complete` for accepted work. Select existing
-tasks by `taskId`. Preserve unrelated fields. Complete only on an explicit request or
-confirmed completion. `do_date` is date-only. Verify clock times in the authorized UI.
-Calendar owns deadlines.
+tasks by `taskId`. Preserve unrelated fields. Complete the exact Task when verified work supports the Owner's direct request or standing closeout instruction. `do_date` is date-only. Follow the installed Finish skill's native Task timing procedure
+for initial scheduling, rescheduling, duration changes, and actual work matching. Calendar
+owns deadlines.
 
-Require `isError: false`, `outcome: applied`, the correct `taskId` and a fresh
-`00 Project Admin/30 Task Register.json`. Refresh a stale register after an accepted
-write. Reconcile an uncertain result against the live list before retrying.
-Never repeat an unconfirmed create.
+Check the exact Task ID, provider result, and fresh register. A pending clock can accompany a
+settled Task write. Reconcile an uncertain result against the live list before retrying the same
+operation. Never repeat an unconfirmed create.
 
 ## Safety
 

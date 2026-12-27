@@ -1,55 +1,47 @@
 ---
 name: learn
-description: Teach the Owner one activity target — explain, then check by asking for something back — in a module or explicitly supplied personal Teaching workspace.
+description: Teach one Module or explicit personal-workspace target directly, or guide the practice the Owner requests.
 disable-model-invocation: true
-argument-hint: '<module code | "absolute teaching-folder path"> [what to work on]'
+argument-hint: '[module code | "absolute teaching-folder path"] [what to work on]'
 ---
 
 # Learn
 
-Resolve one target and run it under the folder's live Teaching Procedure.
-
-## 1. Find the teaching folder
-
-For an absolute path, resolve that exact directory. It can be a personal course outside the
-semester tree. Confirm its scope and permissions from the Profile and live instructions.
-For a module code or `review <module code>`,
-search both standard Drive mounts:
+For a named chat lesson, practice question or grade, use the exact current Module
+root when established. Make the reader the first source call and pass the exact unit
+or block (`Practice A` for `Practice A Q4`). For an explicit code or path, folder
+discovery, personal workspaces, recordings, continuation, finals, files, Tasks or
+Finish, see [routes.md](routes.md).
 
 ```sh
-"$HOME"/Library/CloudStorage/GoogleDrive-*/My\ Drive/Modules/*/<module code>
-/Volumes/*/My\ Drive/Modules/*/<module code>
+/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" --lesson "<unit or block>"
 ```
 
-Deduplicate resolved paths. Ask when a path is relative, no Module matches, or distinct Modules
-match. State the resolved folder. Require `70 Learning/` and the files below to be materialized
-and readable. Stop on absence or an unresolved placeholder.
+Use the checked selection. If the match is absent or ambiguous, use scoped paths from the full map.
+Apply the returned router, Profile, procedure, shared preferences and local preferences
+in order. `stock: true` means these chat rules cover the exact stock control. Follow
+applicable local pointers. Reuse checked controls while current. See [routes.md](routes.md)
+for an older reader without `--lesson`. Stop on a refused control or an unresolved
+placeholder that prevents the requested work. Name the resolved folder.
 
-## 2. Read the folder's instructions
-
-- `AGENTS.md` and the local instructions it points to, including the Module Profile.
-- `docs/20 Teaching Procedure.md`.
-- `70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
-- `00 Module Admin/40 Source Map.json`, using the installed reader and the resolved folder:
-
-  ```sh
-  /usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>"
-  ```
-
-  Use the returned ordered `units` and any `exerciseSets`. Report a refusal and stop.
-
-For recordings, append `--week N` to the reader command, with N from 1 to 13. Open the returned Markdown or TXT path for the private video link. A teaching-week Monday is an estimate when the recording date is unknown. Use the requested stretch of speech, check formulas against the lecturer’s materials and preserve uncertainty. Keep worked answers private during an attempt.
-
-## 3. Resolve the activity target
-
-Resolve an activity target named in the invocation first. For continuation, follow
-**Session path → 1. Resolve the activity and target**. That step owns target order,
-record interpretation and ambiguity handling.
-
-For a named final or Final Review, follow the live procedure's **Past finals** route.
-State the area, target, governing unit or units and sources.
-
-## 4. Run the session
-
-Follow the live procedure and preferences with the Owner present. Finish its verification,
-truthful record and closeout.
+- The latest request sets help for its scope. Explain directly and fully by default.
+  For hints or definitions only, avoid worked answers, including in recordings.
+  A later request for an answer or grade changes help for that target. Keep other
+  practice boundaries and issued rules. Ask only for requested tutoring or a material gap.
+- Batch the relevant issued passage, allowed solution or scheme, attempt and matching
+  prior records. Open only needed passages, including any shared instructions and
+  figures. Search only the relevant activity if a path is missing. Reuse verified
+  sources and results while current. Work at the course's depth and notation.
+  Identify reconstructed steps and the evidence for them.
+- For a worked solution, quote the complete numbered issued question verbatim,
+  including every requested subpart and shared instructions, figures or data it needs.
+  State the course result before intuition. Cite the learner's established work and
+  check its hypotheses. Repeat its proof only on request or to fix a gap. Give the
+  full new derivation, the difficult step's intuition and the likely trap. Use any
+  permitted official solution as the baseline for form and rigor.
+- For grading, lead with total and per-part credit. Use issued questions with the
+  available scheme or verified solution. Explain the exact error and lost credit.
+  Label estimates and give the basis for qualitative feedback.
+- Cite source locators, distinguish issued evidence from derivation and name gaps.
+  Keep attempts separate from keys and unchanged. For chat, stop at the target
+  without writing an artifact, record or Task. A grade alone proves no understanding.

@@ -371,9 +371,9 @@ sheet remains the formulas-and-conditions type. The filled cheatsheet specimen c
 generic demonstration mathematics. Coursework, source quotations and personal source paths belong
 in module folders.
 
-Enforcement stops at the activity area. What a folder inside one holds — a Lecture-unit, a
-tutorial, a revision topic, a past paper — is the seeded Teaching procedure's business, and this
-contract reads none of it.
+Enforcement stops at the activity area. The [Teaching Procedure](../seed-templates/docs/20%20Teaching%20Procedure.template.md)
+owns the session, worked solutions, and activity artifacts. Use [`/finish`](../skills/finish/)
+with that procedure to close the exact target.
 
 **MF-LEARNING-002 (deterministic).** `00 Module Admin/40 Source Map.json` declares the
 workspace's sources. Each entry in the ordered `units` array has a unique `unit` name and
@@ -646,7 +646,7 @@ is enforced as deep as MF-LEARNING-001 reaches and open below it.
 **MF-CURATION-002 (judgment).** Use the issued title, printed content and
 matching teaching material. A tutorial number can differ from its week.
 Link every applicable unit. Keep questions, hints and solutions distinct.
-Filing an issued solution gives no permission to show it during teaching.
+The Teaching Procedure applies the current request, any scoped practice restriction and issued rules.
 Handle an obligation only with appropriate evidence and authority.
 
 **MF-CURATION-003 (judgment).** Keep meaningful clean, annotated, worked,
@@ -687,10 +687,6 @@ MH2100_Midterm_2025_Graded.pdf
 MH2100_Assignment_01_Draft_02.docx
 MH2100_Quiz_02_2026-09-14_Graded.pdf
 ```
-
-The shared naming owner also exposes read-only `module-artifact-naming/1` proposals.
-A resolved proposal does not admit those names for a contract-7 Module or
-change the category paths above.
 
 ## LaTeX builds
 

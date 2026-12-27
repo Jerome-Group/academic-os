@@ -19,7 +19,7 @@ export function createFakeTaskList(input: {
   listId: string;
   tasks?: LiveTask[];
 }): FakeTaskList {
-  const tasks = [...(input.tasks ?? [])];
+  const tasks = structuredClone(input.tasks ?? []);
   let nextId = 1;
   let writesRefused = false;
   let readsRefused = false;
@@ -38,7 +38,7 @@ export function createFakeTaskList(input: {
   };
 
   return {
-    tasks: () => tasks.map((task) => ({ ...task })),
+    tasks: () => structuredClone(tasks),
     refuseWrites: () => {
       writesRefused = true;
     },
@@ -71,7 +71,7 @@ export function createFakeTaskList(input: {
       readTask: async ({ listId, taskId }) => {
         assertList(listId);
         const task = find(taskId);
-        return task === undefined ? undefined : { ...task };
+        return structuredClone(task);
       },
       deleteTask: async ({ listId, taskId }) => {
         assertList(listId);
@@ -85,7 +85,7 @@ export function createFakeTaskList(input: {
       listTasks: async ({ listId }) => {
         assertList(listId);
         if (readsRefused) throw new Error("Synthetic task read failed.");
-        return tasks.map((task) => ({ ...task }));
+        return structuredClone(tasks);
       },
     },
   };
@@ -98,7 +98,7 @@ export interface InMemoryTaskRegisterStore extends TaskRegisterStore {
 export function createInMemoryTaskRegisterStore(
   register?: TaskRegister,
 ): InMemoryTaskRegisterStore {
-  let held = register;
+  let held = structuredClone(register);
   return {
     read: async () => (held === undefined ? undefined : structuredClone(held)),
     write: async (next) => {

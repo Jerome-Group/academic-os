@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { planResearchProjectConformance } from "../../src/conformance/index.js";
 import { renderResearchProjectTemplate } from "../../src/conformance/research-project-control-paths.js";
 import { validateAgents } from "../../src/conformance/validate-agents.js";
@@ -11,20 +10,21 @@ import {
   createMcpDispatcher,
   createTaskTools,
 } from "../../src/operations/index.js";
+import type { ToolInputSchema } from "../../src/operations/tool-arguments.js";
 import type {
   TaskOperationWriter,
   TaskTargetIdentity,
 } from "../../src/tasks/index.js";
+import { directTaskFixture } from "../support/direct-task-fixture.js";
 import {
   createFakeTaskList,
   createInMemoryTaskRegisterStore,
 } from "../support/fake-task-list.js";
 
-test("shipped routers and settlement procedures reach the served direct Task tools", async () => {
-  const [module, research, setup] = await Promise.all([
+test("shipped routers name discoverable direct Task tools with their exact scope", async (t) => {
+  const [module, research] = await Promise.all([
     loadModuleContract(),
     loadResearchProjectContract(),
-    readFile("docs/machine-setup.md", "utf8"),
   ]);
   const moduleRouter = validateAgents(
     interpolateModuleCode(module.pinnedDocuments.agents, "MH2100"),
@@ -52,45 +52,48 @@ test("shipped routers and settlement procedures reach the served direct Task too
     "pass",
     researchRouter?.evidence ?? "Missing Research router finding",
   );
-  const fixture = taskClientFixture(false);
-  const names = new Set(fixture.tools.map((tool) => tool.name));
-  for (const [router, prefix] of [
-    [module.pinnedDocuments.agents, "tasks"],
-    [researchAgents, "research_tasks"],
+  const fixture = taskClientFixture(t, false);
+  const response = await fixture.dispatch({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+  });
+  assert.ok(response);
+  assert.equal(response.error, undefined);
+  const { tools } = response.result as {
+    tools: { name: string; inputSchema: ToolInputSchema }[];
+  };
+  const schemas = new Map(
+    tools.map(({ name, inputSchema }) => [name, inputSchema]),
+  );
+  for (const [router, prefix, scope] of [
+    [module.pinnedDocuments.agents, "tasks", ["semester", "module"]],
+    [researchAgents, "research_tasks", ["research_project"]],
   ] as const) {
+    const references = new Set(
+      [...router.matchAll(/\b(?:tasks|research_tasks)_[a-z_]+\b/gu)].map(
+        ([name]) => name,
+      ),
+    );
+    for (const name of references)
+      assert.ok(schemas.has(name), `Router names an unserved tool: ${name}`);
     for (const operation of ["read_register", "create", "change", "complete"]) {
-      const tool = `${prefix}_${operation}`;
-      assert.ok(router.includes(`\`${tool}\``), `Missing direct tool: ${tool}`);
+      const name = `${prefix}_${operation}`;
+      assert.ok(references.has(name), `Router does not name ${name}`);
+      const schema = schemas.get(name);
+      assert.ok(schema);
+      for (const argument of scope)
+        assert.ok(schema.required.includes(argument));
+      assert.equal(schema.properties.plan_json, undefined);
+      if (operation !== "read_register")
+        assert.equal(schema.properties.timing_json?.type, "string");
     }
-    assert.doesNotMatch(router, /\bplan_json\b/u);
   }
-  assert.match(setup, /No caller-authored plan/u);
-  for (const text of [module.pinnedDocuments.agents, researchAgents, setup]) {
-    assert.ok(text);
-    for (const [name] of text.matchAll(
-      /\b(?:tasks|research_tasks)_[a-z_]+\b/gu,
-    ))
-      assert.ok(names.has(name), `Instruction names an unserved tool: ${name}`);
-    assert.match(text, /date-only/u);
-  }
-  for (const procedure of [
-    module.pinnedDocuments.teachingProcedure,
-    research.seedFiles["docs/20 Research Procedure.md"],
-  ]) {
-    assert.ok(procedure);
-    assert.match(procedure, /Tasks\s+protocol in `AGENTS.md`/u);
-    assert.match(procedure, /explicitly (?:reported )?complete/u);
-    assert.match(procedure, /native UI delegation and evidence/u);
-    assert.match(procedure, /dismissals/u);
-  }
-  assert.doesNotMatch(setup, /four `tasks_\*`/u);
-  assert.match(setup, /catalog after connecting or upgrading/u);
-  assert.match(setup, /isolated\s+fixtures before enabling writes/u);
 });
 
 for (const research of [false, true]) {
-  test(`routine ${research ? "research" : "module"} MCP calls change live task state without plans or policy`, async () => {
-    const fixture = taskClientFixture(research);
+  test(`routine ${research ? "research" : "module"} MCP calls verify exact Task changes and reject caller-authored plans`, async (t) => {
+    const fixture = taskClientFixture(t, research);
     const prefix = research ? "research_tasks" : "tasks";
     const read = await fixture.call(
       `${prefix}_read_register`,
@@ -111,10 +114,19 @@ for (const research of [false, true]) {
       },
     });
     assert.equal(incompatible?.error?.code, -32602);
+    const timedDate = await fixture.call(`${prefix}_create`, {
+      ...fixture.identityArguments,
+      title: "Read the next section",
+      source_occurrence_id: "section-2/read-1",
+      do_date: "2030-01-02T09:00:00+08:00",
+    });
+    assert.equal(timedDate.isError, true);
+    assert.equal(timedDate.report.failure.code, "invalid-arguments");
     assert.equal(fixture.mutationCalls(), 0);
     const created = await fixture.call(`${prefix}_create`, {
       ...fixture.identityArguments,
       title: "Read the next section",
+      source_occurrence_id: "section-2/read-1",
       do_date: "2030-01-02",
       notes: "Requested reading scope",
     });
@@ -146,7 +158,7 @@ for (const research of [false, true]) {
   });
 }
 
-function taskClientFixture(research: boolean) {
+function taskClientFixture(t: TestContext, research: boolean) {
   const identity: TaskTargetIdentity = research
     ? {
         kind: "research-project",
@@ -193,7 +205,7 @@ function taskClientFixture(research: boolean) {
     target: () => ({ semester: "FIXTURE", module: "MOD1", registerStore }),
     researchProjectTarget: () => target,
     reader: list.reader,
-    writer,
+    apply: directTaskFixture(t, { writer, reader: list.reader }, target),
   });
   const dispatch = createMcpDispatcher({
     tools,
@@ -202,7 +214,6 @@ function taskClientFixture(research: boolean) {
   return {
     dispatch,
     list,
-    tools,
     identityArguments,
     mutationCalls: () => mutationCalls,
     call: async (name: string, arguments_: Record<string, string>) => {

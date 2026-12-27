@@ -1,7 +1,7 @@
 # MODULE_CODE
 
-Use `pstack:poteto-mode`. Define the academic result and its check. Ask the Owner about
-academic judgment, original work and material risk.
+Use `pstack:poteto-mode` for engineering. Define the academic result and its check.
+Ask the Owner about academic judgment, original work and material risk.
 
 ## Start here
 
@@ -13,7 +13,8 @@ For teaching, use the installed `/learn` reader for `00 Module Admin/40 Source M
 ## Routes
 
 - **Curation** — Use `docs/10 Curation Procedure.md` for manual filing and recovery.
-- **Teaching** — Resolve the target in the Source Map and follow `docs/20 Teaching Procedure.md`.
+- **Teaching** — Use the exact target and latest request. Follow `docs/20 Teaching Procedure.md`
+  for teaching. Use the installed Finish skill with that procedure for session closeout.
 - **Cheatsheets** — Use `/cheatsheet` and `docs/40 Cheatsheet Procedure.md` for creation,
   revision and package review. Start from the installed template and inspect the render.
 - **Tutorials** — Keep issued sheets in `20 Tutorials/`. Work in `70 Learning/20 Tutorials/`
@@ -29,12 +30,14 @@ For teaching, use the installed `/learn` reader for `00 Module Admin/40 Source M
 
 Read the live register with `semester` and `module`. Use `tasks_create`, `tasks_change`
 or `tasks_complete` for accepted work. Select existing tasks by `taskId`. Preserve omitted
-fields and provenance keys. Complete only on an explicit request or confirmed completion.
-`do_date` is date-only. Verify clock times in the authorized UI. Calendar owns deadlines.
+fields and provenance keys. Complete the exact Task when verified work supports the Owner's direct request or standing closeout instruction.
+`do_date` is date-only. Follow the installed Finish skill's native Task timing procedure
+for initial scheduling, rescheduling, duration changes, and actual work matching. Calendar
+owns deadlines.
 
-Require `isError: false`, `outcome: applied`, the correct `taskId` and a fresh register.
-Refresh a stale register after an accepted write. Reconcile an uncertain result against
-the live list before retrying. Never repeat an unconfirmed create.
+Check the exact Task ID, provider result, and fresh register. A pending clock can accompany a
+settled Task write. Reconcile an uncertain result against the live list before retrying the same
+operation. Never repeat an unconfirmed create.
 
 ## Safety
 

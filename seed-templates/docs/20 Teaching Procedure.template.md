@@ -2,14 +2,42 @@
 
 Work one MODULE_CODE target in `70 Learning/` from its exact sources.
 
+## Direct teaching
+
+Use this section for a named lecture, practice question or attempt in chat. Use the full
+procedure for continuation, Final Review, artifacts, records, Tasks or Finish.
+
 For the Source Map in a `/learn` session, use the copied skill's reader. It reads
 `00 Module Admin/40 Source Map.json`. Follow its unit order. Read
 `70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
 Use `docs/00 Structure and Naming.md` for work outside Teaching.
 
-For a recording, use the reader's `--week N` option. Choose the requested session by date and purpose. Cite its transcript and time when available. Check technical wording against the recording and issued material. A transcript can contain worked answers.
+1. **Set the scope.** The latest request decides whether to explain, hint, guide or grade.
+   Explain directly and completely by default. Ask only for requested tutoring or checks,
+   or when a missing fact changes the result. Apply a later request for an answer or grade
+   to its stated target. Keep other practice boundaries and issued assessment rules in
+   force, including when selecting worked portions of recordings.
+2. **Read the evidence together.** Once the exact target and source roles are known, batch
+   independent reads of the relevant issued pages, permitted scheme or solution, selected
+   attempt and latest matching records or artifacts that establish useful results. Limit
+   each read to the requested scope. For recordings, locate the transcript with `--week N`,
+   match its date and purpose, and check technical wording against the recording and
+   issued material. Cite the transcript and time when available.
+3. **Answer in chat.** For grading, lead with the total and per-part credit from the issued
+   question and available scheme or verified solution. Explain the exact error and lost
+   credit. Label estimates or give qualitative feedback with its basis. For a worked
+   solution, quote the complete issued question verbatim, including its number, every
+   requested subpart and any shared instructions, figures or data it depends on.
+   Start from the relevant result the learner already proved. Cite it and check its
+   hypotheses in course notation. Repeat that proof only if requested or needed to
+   fix a gap. Give a full course-rigorous derivation or proof of the new result. Make the
+   hardest step or trap intuitive. Use any permitted official solution as the baseline for
+   form and rigor.
 
-Start practice with the issued questions. Withhold hints, solutions and worked portions of transcripts until requested or reviewing an attempt. Keep the Owner's answer separate from issued keys and generated walkthroughs.
+Cite source locators, distinguish issued evidence from independent derivations and name
+any unresolved source, target or grading gap. Keep the attempt unchanged and separate
+from keys and walkthroughs. Chat-only teaching needs no artifact, record or Task write.
+A grade alone proves no understanding.
 
 ## Activity targets
 
@@ -36,71 +64,55 @@ assignment. Keep the issued brief and any submitted work in their existing asses
 
 The lecture pattern produces walkthroughs from the target's sources. Revision applies it to one
 topic, following tutorial and paper pointers without copying them. The tutorial pattern preserves
-the Owner's attempt and produces grading, a solution writeup, and a concepts consolidation.
+any attempt and supports feedback, a solution writeup and a concepts consolidation.
 
 ## Past finals
 
-A named final defaults to a full attempt under the tutorial pattern. An explicit review request
-or a task titled `<module> <year> Final Review` selects a 30-minute Final Review. Both use the
-same paper target. Call `tasks_final_study` with `action=inspect`, the configured semester and
-current Module, and the paper title or exact question-file path as `request`. Prefix that value
-with `review ` for review mode. For an ambiguous paper, ask the Owner to select an exact question
-file and keep the requested mode.
-Historical codes resolve only when the curated questions identify them for this Module. Use the
-returned question file and paired solutions, or report an unavailable source. Exact papers and
-paper folders remain valid attempt targets. When the tool is unavailable, identify the exact
-questions and paired solutions from the curated Finals inventory before teaching, and leave
-Task closeout pending.
+Use the latest request to select the paper, question scope and activity. Answer a direct
+question on its own. An explicit review request or a selected task titled
+`<module> <year> Final Review` sets a 30-minute Final Review plan.
 
-For Final Review, follow preparation and discussion below in order. Use the shared steps where
-referenced.
-
-Use the fresh register entry to select the exact task. Prefer an existing open task in the
-requested mode, including one the Owner renamed or recreated. Ask which task to use when
-several have an equal claim. If the task's title could mean several papers, get the Owner's
-exact question-file choice and use that path as the request, prefixed with `review` for a
-review. If the Owner accepts changing the mode of an open task for this
-paper, call `tasks_final_study` with `action=switch` and that `task_id`. If a separate task
-is needed and the Owner accepts creating it, use the Tasks protocol with the canonical title
-and question file as `assessment` provenance. Refresh after an uncertain create before retrying.
+Identify the exact questions and paired solutions from the curated Finals inventory. Historical
+codes resolve only when the curated questions identify them for this Module. If the paper remains
+ambiguous, ask for the exact question file. For Task binding, use `tasks_final_study` inspection
+with the configured semester, current Module and exact paper request. Prefix the request with
+`review ` in review mode. Reuse the same exact Task and paper binding while it remains current.
+Prefer the matching open Task in the requested mode and preserve renamed Tasks. Ask only when
+several Tasks have an equal claim or there is an unresolved Task creation or mode choice.
+For an authorized new Task, retain the canonical title and exact question file as assessment
+provenance. If MCP or the register is unavailable or stale, use the verified local sources for teaching
+and defer the affected Task operation.
 
 ### Prepare and open the Final Review
 
-The request to start authorizes preparation immediately. Declare the write set from step 2.
-Reuse the paper's exact folder in `70 Learning/40 Past Papers/` or create it using the
-question filename stem with `_Questions` removed. Settle any conflicting folder identity
-before writing. Keep the review pairs separate from previous attempts, feedback and writeups.
+Starting a Final Review authorizes preparation. Declare the write set from step 2. Reuse the
+paper's exact folder in `70 Learning/40 Past Papers/` or use the question filename stem with
+`_Questions` removed. Keep review pairs separate from attempts, feedback and writeups.
 
-Read the entire paper and every available issued solution or marking scheme. Apply the
-**Worked-solution standard** from step 3 to every question. Prepare both pairs from the
-Module's own templates. Use the names below as file stems and keep each `.tex` beside its
-`.pdf` in the paper folder.
+Read the entire paper and available issued solutions or marking schemes for a full review.
+Apply the **Worked-solution standard** from step 3 to every question. Compare any existing pairs
+with the exact paper, source digests, scope and verification evidence. Reuse valid pairs and
+repair only affected parts. Keep each `.tex` beside its `.pdf`.
 
 - **Final Review Solutions** uses `tutorial-solution-writeup.tex`. Work every question and
-  subpart in paper order. Label it **Generated walkthrough**, cite the issued solution where one
-  exists, and identify independent derivations, added steps and unresolved gaps.
-- **Final Review Concepts** uses `tutorial-concepts-consolidation.tex`. Map the paper to methods,
-  hypotheses, decision points and common traps, with exact question locators. Ground this first
-  version in the paper and its sources. Add observed difficulties only after discussion.
+  subpart in paper order. Label it **Generated walkthrough**, cite issued solutions and identify
+  independent derivations, added steps and unresolved gaps.
+- **Final Review Concepts** uses `tutorial-concepts-consolidation.tex`. Map methods, hypotheses,
+  choices and common traps to exact question locators. Add observed difficulties when evidenced.
 
-Verify both pairs under step 5. Open the final questions PDF, available official solutions PDFs
-and generated Solutions and Concepts PDFs together in the current chat. In Codex, use
-`open_in_codex` with a file target for each PDF and check that each opened. Keep the tabs open.
-A queued open is pending until the tab is visible. Reading files internally or supplying links
-does not open them. Report any unavailable official solutions and proceed with the checked
-derivations. If a required artifact cannot be prepared or opened, report the blocker before
-starting question-by-question discussion.
+Verify changed pairs under step 5. When opening the paper, available official solutions and
+generated PDFs, open them in the current chat and check that they are visible. Treat queued tabs
+as pending. Continue from checked sources when a file, rendering tool or chat tab is unavailable.
+Give the requested explanation as soon as its sources are checked.
 
 ### Discuss and record the Final Review
 
-Start the approximately 30-minute discussion once preparation and opening are complete.
-Use the open paper and solutions to walk through the questions in order. Ask whether each
-reviewed solution's reasoning is clear and identify the exact step needing more explanation.
-Compare methods or expand compressed steps as needed. Check understanding with a focused
-question about the reasoning. A review needs no submitted script, mark, or graded feedback.
-If discussion reveals a gap in a generated artifact, update that pair and verify it again.
+Walk through the paper in order for a full review. Explain the reasoning directly, compare
+methods where useful and expand compressed steps. Use the Owner's requested scope for a partial
+review. A review needs no submitted script, mark, or graded feedback. Fix and verify any changed
+artifact under step 5.
 
-Append a separate numbered session record under step 6. Use the canonical paper title as
+Use the Finish skill to publish a numbered session record under step 6. Use the canonical paper title as
 `target` and `mode: final-review`. In `sources`, include the exact question file and any issued
 solutions used, with their actual locators. Include the selected `task_id` when present.
 For discussed subparts, record
@@ -108,16 +120,15 @@ the method or condition, what was clear, what needed explanation or remains unre
 the relevant generated artifact locator. Distinguish an observed error, a prompted explanation,
 and an unaided demonstration. Name any concrete result, condition, worked step or trap that
 would help the cheatsheet, with its source locator and reason. Preparation alone carries no
-review coverage. Use `status: complete` only when the Owner explicitly finishes the review.
-Keep the same record on closeout retry. Use a governing unit only when evidenced by the Source
-Map. Preserve previous attempts, grades and records, and record a later attempt separately.
+review coverage. Use `status: complete` only when the Owner explicitly finishes the review
+and the record supports the completed scope. Keep the same record on closeout retry. Use a
+governing unit only when evidenced by the Source Map. Preserve previous attempts, grades and
+records, and record a later attempt separately.
 
-When the Owner explicitly finishes the review, call `tasks_final_study` with
-`action=complete-review`, the review request and the selected `task_id`. Confirm the same
-ID reads completed and the canonical entry reports `reviewed`. A full attempt uses the
-ordinary Tasks protocol and its own attempt task. If retrying a review, keep the same paper
-and task ID. A completed attempt task and a completed review can both contribute coverage to
-one entry. Grading and understanding come from their own evidence.
+Follow step 7 when the Owner finishes. Use `tasks_final_study` review inspection to bind the
+exact paper and Task. Commit the configured Finish activity as `final-review`. Confirm the
+same ID reads completed and the canonical entry reports `reviewed`. A full attempt uses the
+ordinary Tasks protocol and its own attempt Task. Keep the same paper, mode, and Task ID on retry.
 
 ## Session path
 
@@ -132,7 +143,10 @@ Legacy records without `target` are evidence, not automatic completion. Resolve 
 their sources and folder only when that evidence identifies one target exactly; ask when it does
 not. A record for one tutorial or paper never covers another under the same unit.
 
-State the resolved area, target, governing unit or declared units scope, and sources before work begins.
+For an explicit target or a continuation, read the latest matching records and current
+artifacts before redoing work. Check exact targets, locators, source digests when recorded,
+and existing artifact proof. Recover matching Finish receipts before dependent writes. Continue independent teaching while native timing is pending. Preserve distinct attempts and reuse established results.
+Identify the resolved area, target, unit scope and sources alongside the answer or before writing.
 
 ### 2. Declare the write set
 
@@ -150,12 +164,13 @@ when an unresolved choice changes the academic result or durable placement.
 
 ### 3. Work from the exact sources
 
-Read every selected file and locator. Follow the Source Map's order. Preserve module notation and
+Read the files and locators relevant to the requested scope. Follow the Source Map's order for
+source-led study. Preserve module notation and
 vocabulary. A structured tutorial block's `missing` entries are evidence that solutions are absent,
 not permission to claim an official answer.
 
-Teach under the shared preferences and any local overlay: explain, ask for something back, and
-follow the demonstrated doubt. The Owner's current instruction remains authoritative.
+Apply the interaction at the start of this procedure. Use the exact relevant course result
+first, then explain it and justify the steps at the depth the work requires.
 
 #### Worked-solution standard
 
@@ -183,21 +198,24 @@ expected working.
 
 ### 4. Produce only the activity's artifacts
 
+Follow the requested output scope. A chat-only question can be answered in chat.
 A Final Review follows the artifact instructions in **Past finals**. A lecture target produces
 walkthroughs, usually about three for a unit unless the source's own
-structure justifies another split. A tutorial, exercise set, assignment or full past-paper attempt
-preserves any attempt and produces a full solution writeup and concepts consolidation. Use
-`tutorial-solution-writeup.tex` for these writeups. Apply the Worked-solution standard even when
-the local template has older prompts. Revision produces topic notes or a reference sheet as
-the actual work requires. Keep each `.tex` beside its PDF in the target folder.
+structure justifies another split. For a requested solution writeup use
+`tutorial-solution-writeup.tex` and the Worked-solution standard, including when a local copy
+of the template has older prompts. Use a distinct concepts consolidation for the methods and
+traps the activity revealed. Revision uses topic notes or a reference sheet as needed.
+Keep each `.tex` beside its PDF in the target folder.
 
 The Owner's annotated attempt is immutable source evidence. Copy it into the target folder when
 needed and append `_Attempt` to its name; add a date only for a later attempt at the same target.
 Never rewrite an attempt while grading it.
 
-For grading, read the question first, then compare against issued solutions or verified reputable
-solutions where available. When none exists, label the grade as the agent's checked reading. Record
-the real mark and exact error in a graded-feedback PDF. Grading alone proves no understanding.
+When asked to grade a supplied attempt, read the question, compare the attempt with the available
+issued marking scheme or verified solution, and give feedback immediately. Show the earned mark,
+the specific error and where credit was lost. If exact marks are unavailable, label estimates or
+give qualitative feedback with its basis. Retain durable feedback in the graded-feedback PDF when
+part of the session. Grading alone proves no understanding.
 
 ### 5. Verify the result
 
@@ -235,17 +253,22 @@ target: <exact activity target>
 sources:
   - file: <module-relative source path>
     locator: <slides, sections, exercises, or pages actually used>
+    sha256: <SHA-256 of the source bytes>
 kind: session | understanding
 status: complete | partial | parked
 supersedes: NNNN
 ---
 ```
 
-Omit `sources` only when the whole declared target was used, and omit `supersedes` for a new record.
+For a complete lecture or exercise-set record, cite a mapped source with its locator and digest even when the whole target was used. Use the whole target as the locator when appropriate. Omit `supersedes` for a new record.
 For a module-level exercise set, replace `unit` with `units: [<exact declared keys>]`; `target` is
 the exact block. Record a question subset in `sources[].locator` and the body; completing a subset
 does not complete the whole set. Existing single-unit records stay unchanged.
 The body says what was covered, produced, demonstrated, unresolved, and worth revisiting.
+Keep the original plan and identify actual study time as measured, reported, estimated, or
+unknown. Record preparation, rendering, and verification elapsed separately when evidenced.
+Keep the exact bound Task ID and observed state with the record or Finish receipt. Keep the
+frontmatter and prior records compatible.
 
 `kind: session` records coverage. `kind: understanding` requires the body to name what the Owner
 demonstrated unaided and the exact scope of that evidence. `status` reports whether the requested
@@ -254,19 +277,14 @@ nor understanding. Replacements append and leave the superseded record intact.
 
 ### 7. Close out
 
-Surface unresolved sources, mathematical uncertainty, uncompiled output, and parked choices. Add a
-`REVISIT.md` entry only for confusion, a question the Owner was completely stuck on, or an
-exam-important question the Owner accepts; keep the existing no-date, no-order form.
+Use the installed Finish skill for an Owner request to close the session. Pass the exact target,
+any pending receipt, and the Owner's scope. Verify durable artifacts and name unresolved sources
+or mathematics. Add a `REVISIT.md` entry only for an observed confusion, a question the Owner
+could not start, or an exam-important question the Owner accepts. Keep its no-date, no-order form.
 
-Reconcile only work explicitly completed and next actions the Owner accepted through the Tasks
-protocol in `AGENTS.md`. Verify API/register success there; a conflict or uncertain result remains
-unresolved. Date-only Task updates use ordinary API calls. Clock-time placement requires authorized
-native UI delegation and evidence of the resulting time. Resolve authoritative assessment dates through
-Calendar preview and promotion. Preserve task IDs, manual changes, dismissals and unrelated fields.
-Never infer mastery, silently reschedule overdue work, or turn an unaccepted suggestion into a task.
-
-The session is complete when the record exists, durable artifacts and authoritative state are
-verified, and every unresolved item is named.
+Reconcile evidenced completion and accepted next work with the exact Task binding in the Tasks
+protocol. Preserve Task IDs, manual changes, dismissals, and unrelated fields. Resolve assessment
+dates through Calendar preview and promotion.
 
 ## Workspace references
 

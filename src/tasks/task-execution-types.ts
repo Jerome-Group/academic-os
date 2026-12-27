@@ -6,6 +6,7 @@ import type {
   TaskRefreshReader,
   TaskRegister,
   TaskTargetIdentity,
+  TaskTargetRefreshReport,
 } from "./types.js";
 
 export interface TaskExecutionPlan {
@@ -16,6 +17,7 @@ export interface TaskExecutionPlan {
   expectedSnapshot: string;
   operation: TaskOperation;
   sourceOccurrenceId?: string;
+  createTimingDigest?: string;
   policyVersion: string;
 }
 
@@ -25,6 +27,8 @@ export interface TaskExecutionResult {
   outcome: "applied" | "conflict" | "uncertain" | "failed";
   taskId: string | null;
   registerFresh: boolean;
+  register?: TaskTargetRefreshReport;
+  completedAt?: string;
   code?: string;
 }
 
@@ -34,6 +38,9 @@ export interface TaskExecutionChecks {
     live: LiveTask[];
     register: TaskRegister;
   }): Promise<undefined | string>;
+  beforeReadback?(): Promise<undefined | string>;
+  beforeSend?(): Promise<undefined | string>;
+  beforeFinalize?(taskId: string): Promise<undefined | string>;
   afterApplied?(input: {
     plan: TaskExecutionPlan;
     taskId: string;
@@ -41,11 +48,30 @@ export interface TaskExecutionChecks {
   }): Promise<void>;
 }
 
+export interface TaskExpectedEffect {
+  task: string;
+  unchangedCompletion?: string;
+  alreadyCompleted?: true;
+  localOnly?: true;
+  nativeDate?: true;
+  previousProvenance?: string;
+}
+
 export interface TaskOperationJournalRecord {
   schemaVersion: 1;
   plan: TaskExecutionPlan;
   planDigest: string;
-  phase: "prepared" | "uncertain" | "verified" | "applied" | "rejected";
+  phase:
+    | "prepared"
+    | "uncertain"
+    | "verified"
+    | "applied"
+    | "rejected"
+    | "superseded";
+  successor?: string;
+  reconciliationRef?: string;
+  effect?: TaskExpectedEffect;
+  verifiedTaskSnapshot?: string;
   taskId: string | null;
 }
 
@@ -68,6 +94,8 @@ export interface TaskOperationJournal {
   ): Promise<T>;
 }
 
+export type TaskCreateReconciliation = { taskId: string; ownerRef: string };
+
 export interface TaskExecutionInput {
   plan: TaskExecutionPlan;
   target: TaskRegisterTarget;
@@ -75,6 +103,10 @@ export interface TaskExecutionInput {
   writer: TaskOperationWriter;
   journal: TaskOperationJournal;
   checks?: TaskExecutionChecks;
+  executionMode?: "evidenced";
+  nativeDateChanges?: true;
+  reconcileOnly?: true;
+  reconcileCreate?: TaskCreateReconciliation;
 }
 
 export type TaskExecutionReport = TaskExecutionResult;

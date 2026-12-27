@@ -23,6 +23,8 @@ bin/academic-os capabilities health --json
 bin/academic-os capabilities verify --workflow discovery --json
 ```
 
+Run the compiled test suite and contract-rule coverage with `npm test`.
+
 See [local CLI installation](docs/machine-setup.md#local-cli-installation) for linking a selected
 release. `bin/academic-os schema` uses Python 3.11 or newer. See the
 [verify skill](.agents/skills/verify/SKILL.md) for evidence and fixture limits.
@@ -51,9 +53,26 @@ the current Singapore date even when their registers have not changed.
 Local due work remains visible if a study record is unreadable. Morning
 checks each Task register against a verified pull from the last hour. An
 unchanged pull reads back the register and the selected recovery snapshot.
-Repeated history listings reuse small in-memory summaries after rechecking
-each private file and its contents. Captures and pruning revalidate the snapshots.
+Recovery listings and captures reuse small in-memory summaries after checking
+each private file and its bytes. A snapshot selected for reuse or pruning is
+read and validated again.
+
+Recover an unresolved list create with its recorded ID or an exact ID verified
+by the owner. Discover the recovery flags with
+`bin/academic-os capabilities index --action "tasks provision" --json`.
 See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
+
+Use the installed [`/learn`](skills/learn/) skill with the activity to explain or practise.
+It uses the current Module when the folder is clear. Give a Module code or absolute path
+to select a different folder. For a continuation, its Teaching Procedure resolves the next
+target. For learning or Research continuation, follow the relevant mounted record and
+sources. Use a scoped Finish cursor when it saves a wider search or recovers a needed
+receipt. A direct explanation is the default. Once the Module folder is resolved,
+the copied reader's `--lesson` option checks the live controls and selects the named
+chat lesson's Source Map target in one call.
+It marks exact stock controls as checked and returns local teaching guidance. Read the
+relevant material, attempt and permitted grading sources together. Worked
+solutions in chat quote the complete numbered issued question before the derivation.
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
 directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and
@@ -63,6 +82,51 @@ rendered page. Use `--template historical` for earlier layouts. The audit
 identifies the lock matched by the released TeX. Fit and portable verification
 check the 2 mm margins on both edges of locked finals columns. Keep exact
 review packages private.
+
+## Finish academic work
+
+Say “finish”, ask to wrap up, or invoke [`/finish`](skills/finish/) to close the selected Module
+or Research session, including explicit personal teaching and custom local Research routes. The skill verifies work, resumes interrupted steps, and reconciles exact
+Tasks and accepted next work. Inspect uses session dates to find where to resume
+and flags ambiguous or altered records. Pass `recordCursor` for the exact area and work.
+For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
+on the configured CLI to read the live procedures and prior record in the same call.
+Mounted records preserve actual work intervals and their evidence basis. A partial closeout
+can retain the exact open Task from the mounted register for the next session.
+Pass a known `taskId` to return only its
+Task entry while checking freshness across the full register. Check estimated duration and existing
+reservations before placing new work or moving a witnessed Task. Adjacent slots
+stay separate when each fits the editor and the combined span exceeds the editor's limit. A move forecast
+can exclude the exact prior placement while retaining other busy time. A standing
+closeout request and verified work
+can authorize completion of the exact Task. Set and verify Task start and end times
+through computer use in signed-in Chrome on the authorized Mac mini, including
+actual intervals on completed Tasks. If the provider version changes, reopen
+the exact Task and verify both boundaries again. Preserve a manually changed
+placement until the owner approves its exact replacement. A verified split
+keeps its Task identities and timing under the parent Finish receipt, including
+when an exact actual-time correction makes adjacent spells fit in one slot. If the
+actual work uses fewer Tasks, reconcile every unused planned Task by its exact
+identity before closing out the actual clock. Finish inspection surfaces reopened
+surplus placements in the pending list and keeps local receipts available during
+provider outages. Inspect in Finish to resume interrupted direct Task timing,
+including date-only reschedules
+and timing for already-completed Tasks. Recover a create with unknown identity
+only after confirming the exact Task ID.
+For exercise sets, include the mapped issued questions and any lecture or textbook
+sources used from the set’s declared units.
+For a single request shape, send `{"action":"schema","for":"commit"}` as the
+Operations tool's `request_json`, or run `academic-os finish --schema --action commit`.
+Omit `--action` for the full draft-7 schema with local references. Use
+`--schema --inline` for the expanded document.
+[Finish and Tasks operations](docs/operator-guide.md#finish-a-study-session)
+
+## Evaluate academic workflows
+
+Stage a synthetic, blinded Module or Research trial with
+`node scripts/native-evaluation.mjs stage known-result <empty-external-workspace>`.
+The [evaluation guide](.agents/skills/verify/native-evaluation.md)
+covers isolated Research discovery, independent grading, captured evidence, and the Finish replay.
 
 ## File saved material
 
@@ -92,6 +156,14 @@ Source Register.
 Leave `ntulearn.schedulePath` absent for local morning maintenance only.
 A deliberate future opt-in requires a producer schedule, an enabled site
 and an active academic target. Filing never creates or completes Tasks.
+
+## Study and close out
+
+Use [`/learn`](skills/learn/) with an absolute path to select a personal teaching folder,
+including an evidenced standalone workspace without an academic term. Use
+[`/research-project`](skills/research-project/) with your request from a Research project root,
+or supply `project identity -- request` to select a project explicitly. Ask for a direct
+explanation, a hint, independent practice or feedback on your attempt.
 
 ## Contracts
 
@@ -128,7 +200,7 @@ Earlier observations remain in history and are compared only within their own ru
 | Module folder contract | The layout and naming every Module folder follows |
 | Research-project folder contract | A reusable pure-mathematics-oriented research core with programme profiles |
 | Teaching workspace | The `70 Learning` half of the contract: teaching a subject as a way of learning it |
-| Tasks | Module and Research-project work in Google Tasks, mirrored into each target's Task register; repository changes remain Issues |
+| Tasks | Module and Research-project work in Google Tasks with verified register readback. Repository changes remain Issues. [List provisioning and refresh](docs/operator-guide.md#tasks-provision-and-refresh). [Exact retry plans](docs/operator-guide.md#tasks-operations) |
 | Calendar | Classes, assessments, meetings, appointments and recurring life events in Google Calendar; tasks and self-directed work stay elsewhere |
 | Site data | What [`homepage`](https://github.com/Jerome-Group/homepage) reads to publish the parts of this that are meant to be seen |
 

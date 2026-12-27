@@ -88,3 +88,66 @@ it("a killed receipt publisher releases ownership without lock cleanup and its s
     next.generation,
   );
 });
+
+it("retains the newest published observation across delayed successes and failures", async (t) => {
+  const root = await journalFixture(t, "task-refresh-order");
+  const stateRoot = join(root, "private");
+  const driveMount = join(root, "drive");
+  await mkdir(stateRoot, { mode: 0o700 });
+  await mkdir(driveMount);
+  const target = {
+    kind: "module" as const,
+    key: "semester/module",
+    title: "Module",
+  };
+  const store = createFileTaskRefreshReceiptStore({
+    stateRoot,
+    driveMount,
+    target,
+  });
+  const latest = await store.record({
+    schemaVersion: 1,
+    target,
+    observedAt: "2026-10-28T00:02:00.000Z",
+    freshness: "fresh",
+    listId: "current-list",
+    configBinding: "current-binding",
+    generation: "a".repeat(64),
+    providerSnapshot: "b".repeat(64),
+  });
+  const older = {
+    schemaVersion: 1 as const,
+    target: { ...target, title: "Old title" },
+    observedAt: "2026-10-28T00:01:00.000Z",
+    listId: "prior-list",
+    configBinding: "prior-binding",
+  };
+  await assert.rejects(
+    store.record({
+      ...older,
+      freshness: "fresh",
+      generation: "c".repeat(64),
+      providerSnapshot: "d".repeat(64),
+    }),
+    /newer Task observation/u,
+  );
+  await assert.rejects(
+    store.record({
+      ...older,
+      freshness: "stale",
+      failure: { code: "failure", message: "Old provider failure" },
+    }),
+    /newer Task observation/u,
+  );
+  assert.deepEqual(await store.read(), latest);
+  const failure = await store.record({
+    ...older,
+    target,
+    listId: latest.listId,
+    configBinding: "current-binding",
+    observedAt: "2026-10-28T00:03:00.000Z",
+    freshness: "stale",
+    failure: { code: "failure", message: "Current provider failure" },
+  });
+  assert.deepEqual(failure.lastSuccess, latest.lastSuccess);
+});

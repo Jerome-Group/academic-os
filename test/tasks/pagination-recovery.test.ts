@@ -15,6 +15,7 @@ it("preserves the Task register after cycling pagination and recovers on a compl
   let current = original;
   let cycling = true;
   let calls = 0;
+  let writes = 0;
   const reader = createGoogleTaskRefreshReader("/private/synthetic", {
     request: async <T>() => {
       calls += 1;
@@ -22,7 +23,13 @@ it("preserves the Task register after cycling pagination and recovers on a compl
       return {
         data: {
           items: [
-            { id: "existing", title: "Synthetic task", status: "needsAction" },
+            {
+              id: cycling && calls === 2 ? "second" : "existing",
+              title: cycling
+                ? "Unconfirmed provider title"
+                : "Verified retry title",
+              status: "needsAction",
+            },
           ],
           ...(cycling ? { nextPageToken: "repeat" } : {}),
         } as T,
@@ -34,6 +41,7 @@ it("preserves the Task register after cycling pagination and recovers on a compl
     registerStore: {
       read: async () => current,
       write: async (value: TaskRegister) => {
+        writes += 1;
         current = value;
       },
     },
@@ -41,10 +49,15 @@ it("preserves the Task register after cycling pagination and recovers on a compl
   const failed = await refreshTaskTarget(target, reader);
   assert.equal(failed.freshness, "stale");
   assert.equal(current, original);
+  assert.equal(writes, 0);
   assert.equal(calls, 2);
   cycling = false;
   assert.equal((await refreshTaskTarget(target, reader)).freshness, "fresh");
-  assert.deepEqual(current, original);
+  assert.equal(writes, 1);
+  assert.deepEqual(current, {
+    listId: original.listId,
+    tasks: [{ ...original.tasks[0], title: "Verified retry title" }],
+  });
 });
 
 it("retains an existing assigned task when the complete visibility query includes it", async () => {

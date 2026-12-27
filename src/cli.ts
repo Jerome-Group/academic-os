@@ -27,6 +27,9 @@ try {
       "./commands/config-validate-command.js"
     );
     await runConfigValidateCommand(arguments_.slice(1), json);
+  } else if (arguments_[0] === "finish") {
+    const { runFinishCommand } = await import("./commands/finish-command.js");
+    await runFinishCommand(arguments_, json);
   } else if (arguments_[0] === "seed") {
     const { runSeedCommand } = await import("./commands/seed-command.js");
     await runSeedCommand(arguments_, json);

@@ -69,6 +69,8 @@ manifest and construction inputs with their exact source bytes and verify the pu
 checksum ledger. Rebuild the package using its documented command and compare the PDF
 text and render with the original.
 
+Run `node --test dist/test/cheatsheet/prepare.test.js` to exercise the copied helper,
+including refusal of invalid Definition evidence dates.
 Run `node scripts/synthetic-cheatsheet-journey.mjs` to check preparation from a seeded Module,
 the Source Map path and digest, the issued source and the exact manifest hash. The older layouts
 exercise `--template historical` with the same JSON reader.

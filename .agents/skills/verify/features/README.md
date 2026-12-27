@@ -9,6 +9,7 @@ Choose the matching journey for its commands and evidence.
 - [Module and Research-project lifecycle](folder-lifecycle.md)
 - [Tasks, Calendar and Operations](services.md)
 - [Teaching and cheatsheet releases](teaching.md)
+- [Native evaluation](../native-evaluation.md)
 - [Morning and Shelf](maintenance.md)
 - [Repository pull-request verification](local-verification.md)
 

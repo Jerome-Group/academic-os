@@ -3,8 +3,8 @@ import {
   lstat,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -13,11 +13,11 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 
 import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import {
   seededTaskRegister,
   writeTaskModuleDefinition,
 } from "../fixtures/task-register.js";
-import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -154,25 +154,34 @@ describe("academic-os tasks refresh", () => {
     assert.ok(id);
     const file = join(recovery, id);
     const before = await readFile(file, "utf8");
-    await writeFile(file, before.replace("Plan the week", "Unverified edit"));
+    const originalRegister = await readFile(register, "utf8");
+    const corruptSnapshot = before.replace("Plan the week", "Unverified edit");
+    assert.notEqual(corruptSnapshot, before);
+    await writeFile(file, corruptSnapshot);
     await refresh(2);
+    assert.equal(await readFile(register, "utf8"), originalRegister);
     const provider = await readProvider(fixture);
     provider.tasks["second-list"] = [
       { id: "second-task", title: "Replan", status: "needsAction" },
     ];
     await writeProvider(fixture, provider);
     await refresh(2);
-    assert.match(await readFile(file, "utf8"), /Unverified edit/u);
+    assert.equal(await readFile(file, "utf8"), corruptSnapshot);
+    assert.equal(await readFile(register, "utf8"), originalRegister);
     await writeFile(file, before);
     const history = join(state, "task-operations");
     await mkdir(history, { recursive: true, mode: 0o700 });
     const journal = join(history, `${"a".repeat(64)}.json`);
     await writeFile(journal, "{}", { mode: 0o600 });
     await refresh(2);
-    assert.match(await readFile(register, "utf8"), /Plan the week/u);
+    assert.equal(await readFile(register, "utf8"), originalRegister);
+    assert.equal(await readFile(file, "utf8"), before);
     await rm(journal);
     await refresh();
-    assert.match(await readFile(register, "utf8"), /Replan/u);
+    const { tasks } = JSON.parse(await readFile(register, "utf8"));
+    assert.equal(tasks.length, 1);
+    assert.equal(tasks[0].task_id, "second-task");
+    assert.equal(tasks[0].title, "Replan");
   });
 
   it("refreshes the direct JSON register and leaves an unchanged replay byte-identical", async () => {
@@ -407,6 +416,13 @@ describe("academic-os tasks refresh", () => {
 
     assert.equal(result.exitCode, 0, JSON.stringify(result));
     assert.equal(JSON.parse(result.stdout).modules[0].counts.tasks, 2);
+    const register = JSON.parse(
+      await readFile(fixture.registers.MH2100, "utf8"),
+    );
+    assert.deepEqual(
+      register.tasks.map(({ task_id }: { task_id: string }) => task_id).sort(),
+      ["added-on-the-phone", "ticked"],
+    );
     assert.deepEqual(
       (await readProvider(fixture)).requests
         .filter(({ url }) => url.includes("first-list"))
@@ -542,24 +558,32 @@ describe("academic-os tasks refresh", () => {
 
   it("refuses a register carrying a time on a do-date", async () => {
     const fixture = await setupFixture();
+    const original = { ...seededRows[0], do_date: "2026-08-21" };
     await writeFile(
       fixture.registers.MH2100,
-      JSON.stringify({
-        list_id: "first-list",
-        tasks: [{ ...seededRows[0], do_date: "2026-08-21T09:00:00+08:00" }],
-      }),
+      JSON.stringify({ list_id: "first-list", tasks: [original] }),
     );
     await writeFile(
       fixture.registers.MH2101,
-      '{"list_id":"second-list","tasks":[]}\n',
+      JSON.stringify({ list_id: "second-list", tasks: [] }),
     );
+    const healthy = await runTasksRefresh(fixture, "--json");
+    assert.equal(healthy.exitCode, 0, JSON.stringify(healthy));
+    const invalid = JSON.stringify({
+      list_id: "first-list",
+      tasks: [{ ...original, do_date: "2026-08-21T09:00:00+08:00" }],
+    });
+    await writeFile(fixture.registers.MH2100, invalid);
 
     const result = await runTasksRefresh(fixture, "--json");
-
     assert.equal(result.exitCode, 2, JSON.stringify(result));
     const report = JSON.parse(result.stdout);
     assert.equal(report.modules[0].freshness, "stale");
-    assert.match(report.modules[0].failure.message, /Task register/u);
+    assert.match(
+      report.modules[0].failure.message,
+      /do_date .* carries a time of day/u,
+    );
+    assert.equal(await readFile(fixture.registers.MH2100, "utf8"), invalid);
   });
 });
 
@@ -670,7 +694,8 @@ async function readRegisterOrUndefined(
 ): Promise<string | undefined> {
   try {
     return await readFile(path, "utf8");
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return undefined;
   }
 }

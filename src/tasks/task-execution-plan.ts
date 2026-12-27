@@ -1,11 +1,32 @@
 import { sha256 } from "../checksum.js";
-import { isDoDate } from "./do-date.js";
-import type { TaskExecutionPlan } from "./task-execution-types.js";
+import { isDoDate, liveDoDate } from "./do-date.js";
+import type {
+  TaskCreateReconciliation,
+  TaskExecutionPlan,
+  TaskOperationJournalRecord,
+} from "./task-execution-types.js";
+import { safeTaskAssignmentLink } from "./task-observation-privacy.js";
 import type {
   LiveTask,
   TaskOperation,
   TaskRegisterProvenance,
 } from "./types.js";
+
+export function parseTaskCreateReconciliation(
+  value: unknown,
+): TaskCreateReconciliation {
+  const evidence = record(value);
+  keys(evidence, ["taskId", "ownerRef"]);
+  const taskId = text(evidence.taskId, 512);
+  const ownerRef = text(evidence.ownerRef, 512);
+  if (
+    [taskId, ownerRef].some(
+      (field) => field !== field.trim() || /\p{Cc}/u.test(field),
+    )
+  )
+    throw new Error("Invalid exact Task creation evidence.");
+  return { taskId, ownerRef };
+}
 
 export function parseTaskExecutionPlan(value: unknown): TaskExecutionPlan {
   const plan = record(value);
@@ -17,6 +38,7 @@ export function parseTaskExecutionPlan(value: unknown): TaskExecutionPlan {
     "expectedSnapshot",
     "operation",
     "sourceOccurrenceId",
+    "createTimingDigest",
     "policyVersion",
   ]);
   if (plan.schemaVersion !== 1)
@@ -29,6 +51,12 @@ export function parseTaskExecutionPlan(value: unknown): TaskExecutionPlan {
   const sourceOccurrenceId = optionalText(plan.sourceOccurrenceId);
   if (operation.name === "create" && sourceOccurrenceId === undefined)
     throw new Error("A create requires an exact source occurrence.");
+  const createTimingDigest = optionalText(plan.createTimingDigest);
+  if (
+    createTimingDigest !== undefined &&
+    (operation.name !== "create" || !/^[a-f0-9]{64}$/u.test(createTimingDigest))
+  )
+    throw new Error("Invalid Task creation timing digest.");
   const expectedSnapshot = text(plan.expectedSnapshot);
   if (!/^[a-f0-9]{64}$/u.test(expectedSnapshot))
     throw new Error("Invalid expected task snapshot.");
@@ -44,16 +72,15 @@ export function parseTaskExecutionPlan(value: unknown): TaskExecutionPlan {
     expectedSnapshot,
     operation,
     ...(sourceOccurrenceId === undefined ? {} : { sourceOccurrenceId }),
+    ...(createTimingDigest === undefined ? {} : { createTimingDigest }),
     policyVersion: text(plan.policyVersion, 200),
   };
 }
 
-export function taskExecutionSnapshot(
-  tasks: readonly (LiveTask & { etag?: string; updated?: string })[],
-): string {
+export function taskExecutionSnapshot(tasks: readonly LiveTask[]): string {
   if (!Array.isArray(tasks)) throw new Error("Invalid provider task snapshot.");
   const ids = new Set<string>();
-  const entries = tasks.map((task) => {
+  const entries = Array.from(tasks, (task) => {
     const value = record(task);
     const id = text(value.id);
     if (ids.has(id)) throw new Error("Duplicate provider task identity.");
@@ -68,15 +95,23 @@ export function taskExecutionSnapshot(
       id,
       title: providerText(value.title) ?? "",
       notes: providerText(value.notes) ?? "",
-      due: providerText(value.due),
+      due: providerDate(value.due),
       status: value.status ?? "needsAction",
       deleted: providerBoolean(value.deleted),
       hidden: providerBoolean(value.hidden),
       etag: providerText(value.etag),
       updated: providerText(value.updated),
-      completed: providerText(value.completed),
+      completed: providerDate(value.completed),
       parent: providerText(value.parent),
       position: providerText(value.position),
+      ...(value.deadline === undefined
+        ? {}
+        : { deadline: providerDate(value.deadline) }),
+      ...(value.assignmentInfo === undefined
+        ? {}
+        : {
+            assignmentInfo: canonicalProviderAssignment(value.assignmentInfo),
+          }),
     };
   });
   entries.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -87,33 +122,67 @@ export function taskExecutionPlanDigest(plan: TaskExecutionPlan): string {
   return sha256(JSON.stringify(canonical(parseTaskExecutionPlan(plan))));
 }
 
+export function isPreparedTaskTimingReadback(
+  record: TaskOperationJournalRecord,
+) {
+  const {
+    phase,
+    effect,
+    taskId,
+    plan: { operation },
+  } = record;
+  if (phase !== "prepared" || !effect || taskId === null) return false;
+  return (
+    (operation.name === "complete" && effect.alreadyCompleted === true) ||
+    (operation.name === "change" && effect.localOnly === true)
+  );
+}
+
 function parseOperation(
   value: unknown,
   kind: "module" | "research-project",
 ): TaskOperation {
   const operation = record(value);
   if (operation.name === "create") {
-    keys(operation, ["name", "title", "doDate", "provenance"]);
+    keys(operation, ["name", "title", "doDate", "notes", "provenance"]);
     const doDate = date(operation.doDate);
+    const notes = parseNotes(operation.notes);
     const provenance = parseProvenance(operation.provenance, kind);
     return {
       name: "create",
       title: text(operation.title),
       ...(doDate === undefined ? {} : { doDate }),
+      ...(notes === undefined ? {} : { notes }),
       ...(provenance === undefined ? {} : { provenance }),
     };
   }
   if (operation.name === "change") {
-    keys(operation, ["name", "taskId", "title", "doDate"]);
+    keys(operation, [
+      "name",
+      "taskId",
+      "title",
+      "doDate",
+      "notes",
+      "provenance",
+    ]);
     const title = optionalText(operation.title);
     const doDate = date(operation.doDate);
-    if (title === undefined && doDate === undefined)
+    const notes = parseNotes(operation.notes);
+    const provenance = parseProvenance(operation.provenance, kind);
+    if (
+      title === undefined &&
+      doDate === undefined &&
+      notes === undefined &&
+      (provenance === undefined || Object.keys(provenance).length === 0)
+    )
       throw new Error("A change requires exact fields.");
     return {
       name: "change",
       taskId: text(operation.taskId),
       ...(title === undefined ? {} : { title }),
       ...(doDate === undefined ? {} : { doDate }),
+      ...(notes === undefined ? {} : { notes }),
+      ...(provenance === undefined ? {} : { provenance }),
     };
   }
   if (operation.name === "complete" || operation.name === "cancel") {
@@ -176,6 +245,13 @@ function optionalText(value: unknown): string | undefined {
   return value === undefined ? undefined : text(value);
 }
 
+function parseNotes(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value.length > 8192)
+    throw new Error("Invalid task notes.");
+  return value;
+}
+
 function date(value: unknown): string | undefined {
   if (value === undefined) return undefined;
   if (!isDoDate(value))
@@ -190,11 +266,39 @@ function providerText(value: unknown): string | null {
   return value;
 }
 
+function providerDate(value: unknown): string | null {
+  const date = providerText(value);
+  if (
+    date !== null &&
+    date !== "" &&
+    (liveDoDate(date) === undefined || !Number.isFinite(Date.parse(date)))
+  )
+    throw new Error("Invalid provider Task date.");
+  return date;
+}
+
 function providerBoolean(value: unknown): boolean {
   if (value === undefined) return false;
   if (typeof value !== "boolean")
     throw new Error("Invalid provider task flag.");
   return value;
+}
+
+function canonicalProviderAssignment(value: unknown): unknown {
+  const assignment = record(value);
+  const link = providerText(assignment.linkToTask);
+  return {
+    surfaceType: providerText(assignment.surfaceType),
+    linkToTask: link === null ? null : (safeTaskAssignmentLink(link) ?? null),
+    driveFileId:
+      assignment.driveResourceInfo === undefined
+        ? null
+        : providerText(record(assignment.driveResourceInfo).driveFileId),
+    space:
+      assignment.spaceInfo === undefined
+        ? null
+        : providerText(record(assignment.spaceInfo).space),
+  };
 }
 
 function canonical(value: unknown): unknown {

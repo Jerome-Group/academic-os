@@ -1,9 +1,31 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { build } from "esbuild";
 
 const target = "skills/learn/scripts/read-source-map.js";
 const macos = resolve("src/learn/macos.mjs");
+const procedure = await readFile(
+  "seed-templates/docs/20 Teaching Procedure.template.md",
+  "utf8",
+);
+const boundary = procedure.indexOf("\n## Activity targets\n");
+if (boundary < 0)
+  throw new Error("Teaching procedure is missing Activity targets.");
+const tail = procedure.slice(boundary + 1);
+const stockControlsCoveredByChatRules = {
+  router: {
+    codeAt: 2,
+    sha256: "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
+  },
+  procedure: {
+    codeAt: 31,
+    sha256: "0b4bca824095f1d3a209e00801df02e08497440d12dcf2a90616dfbcc0a717cb",
+  },
+  preferences: {
+    sha256: "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
+  },
+};
 const { metafile, outputFiles } = await build({
   entryPoints: ["src/learn/source-map.mjs"],
   bundle: true,
@@ -12,6 +34,15 @@ const { metafile, outputFiles } = await build({
   platform: "browser",
   target: "safari16",
   inject: [macos],
+  define: {
+    ACADEMIC_OS_STOCK_LESSON_CONTROLS: JSON.stringify(
+      stockControlsCoveredByChatRules,
+    ),
+    ACADEMIC_OS_TEACHING_TAIL: JSON.stringify({
+      length: tail.length,
+      sha256: createHash("sha256").update(tail).digest("hex"),
+    }),
+  },
   alias: { "node:path": macos },
   minify: true,
   legalComments: "eof",

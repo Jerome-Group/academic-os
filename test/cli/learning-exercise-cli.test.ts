@@ -38,12 +38,12 @@ it("selects a multi-unit review exercise without creating coverage; refuses inva
     });
     await writeFile(mapPath, map);
     await writeFile(path, "synthetic issued bytes");
-    const select = () =>
+    const select = (selectedRoot = root) =>
       runCli(
         "learning",
         "exercise",
         "--root",
-        root,
+        selectedRoot,
         "--target",
         "Review Part I",
         "--json",
@@ -64,19 +64,30 @@ it("selects a multi-unit review exercise without creating coverage; refuses inva
       report.sources[0].sha256,
       createHash("sha256").update("synthetic issued bytes").digest("hex"),
     );
-    assert.match(report.sources[0].sha256, /^[a-f0-9]{64}$/u);
+    assert.equal(await readFile(path, "utf8"), "synthetic issued bytes");
     assert.equal(await readFile(mapPath, "utf8"), map);
     await assert.rejects(readdir(join(root, "70 Learning")), {
       code: "ENOENT",
     });
-    const assertRefused = async (code: string, message: string) => {
-      const result = await select();
+    const assertRefused = async (
+      code: string,
+      message: string,
+      selectedRoot = root,
+    ) => {
+      const result = await select(selectedRoot);
       assert.equal(result.exitCode, 2, result.stdout + result.stderr);
       assert.deepEqual(JSON.parse(result.stdout).error, { code, message });
       await assert.rejects(readdir(join(root, "70 Learning")), {
         code: "ENOENT",
       });
     };
+    const linkedRoot = join(root, "linked-root");
+    await symlink(root, linkedRoot);
+    await assertRefused(
+      "invalid-target",
+      "Exercise selection requires an ordinary module root.",
+      linkedRoot,
+    );
     await writeFile(
       mapPath,
       map.replace('["Handout 1","Handout 2"]', '["Invented"]'),

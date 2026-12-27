@@ -16,10 +16,11 @@ import type {
 export async function readTaskRegister(input: {
   target: TaskRefreshTarget;
   reader: TaskRefreshReader;
+  taskId?: string | undefined;
 }): Promise<TaskRegisterReadReport> {
   const report = await readTaskTargetRegister({
+    ...input,
     target: moduleTaskRegisterTarget(input.target),
-    reader: input.reader,
   });
   const { target: _identity, failure, ...register } = report.register;
   return {
@@ -40,6 +41,7 @@ export async function readTaskRegister(input: {
 export async function readTaskTargetRegister(input: {
   target: TaskRegisterTarget;
   reader: TaskRefreshReader;
+  taskId?: string | undefined;
 }): Promise<TaskTargetRegisterReadReport> {
   const { report: register, tasks } = await refreshTaskTargetSnapshot(
     input.target,
@@ -51,6 +53,9 @@ export async function readTaskTargetRegister(input: {
     outcome: register.freshness === "fresh" ? "read" : "stale",
     target: input.target.identity,
     register,
-    tasks,
+    tasks:
+      input.taskId === undefined
+        ? tasks
+        : tasks.filter((row) => row.taskId === input.taskId),
   };
 }

@@ -22,9 +22,13 @@ demonstrated unaided.
 
 - `<relative artifact path>` - <draft, inspected, adopted or incomplete>
 
-## What landed
+## Evidence and closeout
 
-- <What the Owner can now reproduce>
+- <Scope discussed or demonstrated unaided, with the basis for the observation>
+- <Original plan, actual effort with evidence grade and any split intervals the evidence supports>
+- <Separate preparation, rendering and verification elapsed when evidenced>
+- <Finish session and activity IDs when available>
+- <Exact bound Task ID, scope, verified readback, and any pending native clock result>
 
 ## Unresolved
 
@@ -32,5 +36,4 @@ demonstrated unaided.
 
 ## Promotion candidates
 
-- <Promoted now with explicit Owner adoption, candidate to revisit, or `none`. The session closes
-  without a Research artifact.>
+- <Promoted with explicit Owner adoption or evidenced candidate to revisit. For Finish, record the candidate in coverage or next. Omit absent candidates.>

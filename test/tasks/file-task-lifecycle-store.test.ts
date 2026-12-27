@@ -4,8 +4,8 @@ import {
   link,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   stat,
   symlink,
@@ -19,8 +19,8 @@ import {
   type TaskLifecycleMutationSession,
 } from "../../src/tasks/file-task-lifecycle-store.js";
 import {
-  taskLifecycleDecision,
   type TaskLifecycleEntry,
+  taskLifecycleDecision,
 } from "../../src/tasks/task-lifecycle.js";
 
 const roots: string[] = [];
@@ -92,17 +92,20 @@ it("holds one mutation owner across the caller's provider effect and expires esc
     admitted();
     await gate;
   });
-  await ready;
-  let competingEffects = 0;
-  await assert.rejects(
-    createFileTaskLifecycleStore(test.input).withMutation(async () => {
-      competingEffects++;
-    }),
-    /Another invocation owns/u,
-  );
-  assert.equal(competingEffects, 0);
-  release();
-  await first;
+  try {
+    await Promise.race([ready, first]);
+    let competingEffects = 0;
+    await assert.rejects(
+      createFileTaskLifecycleStore(test.input).withMutation(async () => {
+        competingEffects++;
+      }),
+      /Another invocation owns/u,
+    );
+    assert.equal(competingEffects, 0);
+  } finally {
+    release();
+    await first;
+  }
   assert.ok(escaped);
   await assert.rejects(escaped.record(entry()), /expired/u);
   await test.store.withMutation(async (session) => {

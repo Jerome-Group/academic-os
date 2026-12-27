@@ -2,11 +2,12 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { loadCohortTasksConfig } from "../commands/load-cohort-tasks-config.js";
 import { resolveStateRoot } from "../config/index.js";
+import { configuredTaskRecoveryStore } from "./configured-task-recovery.js";
 import {
   configuredResearchProjectTaskTarget,
   configuredTaskTarget,
 } from "./configured-task-targets.js";
-import { configuredTaskRecoveryStore } from "./configured-task-recovery.js";
+import { reconcileRestoredTaskTiming } from "./configured-task-timing.js";
 import { createFileTaskLifecycleStore } from "./file-task-lifecycle-store.js";
 import { createFileTaskRestoreJournal } from "./file-task-restore-journal.js";
 import {
@@ -15,8 +16,11 @@ import {
 } from "./google-tasks-client.js";
 import { readTaskCreationHistory } from "./task-operation-journal-file.js";
 import { executeTaskRestore } from "./task-restore.js";
+import {
+  parseTaskRestorePlan,
+  taskRestorePlanDigest,
+} from "./task-restore-plan.js";
 import type { TaskRestoreResult } from "./task-restore-types.js";
-import { parseTaskRestorePlan } from "./task-restore-plan.js";
 
 export async function restoreConfiguredTask(input: {
   configPath: string;
@@ -42,7 +46,7 @@ export async function restoreConfiguredTask(input: {
     );
   let executed: TaskRestoreResult | undefined;
   try {
-    return await createFileTaskLifecycleStore({
+    const result = await createFileTaskLifecycleStore({
       stateRoot,
       excludedRoots,
     }).withMutation(async (lifecycle) => {
@@ -74,6 +78,7 @@ export async function restoreConfiguredTask(input: {
       executed = await executeTaskRestore({
         plan,
         apply: input.apply === true,
+        deferNativeTiming: true,
         target,
         lifecycle,
         recovery: configuredTaskRecoveryStore(config),
@@ -85,6 +90,51 @@ export async function restoreConfiguredTask(input: {
       });
       return executed;
     });
+    if (
+      result.outcome !== "applied" ||
+      result.taskId === null ||
+      result.originalDoDate === undefined
+    )
+      return result;
+    try {
+      const register = await target.registerStore.read();
+      const row = register?.tasks.find(
+        ({ taskId }) => taskId === result.taskId,
+      );
+      if (register?.listId !== plan.listId || !row)
+        throw new Error("The restored Task register changed.");
+      const timing = await reconcileRestoredTaskTiming({
+        configPath: input.configPath,
+        target: plan.target,
+        operationId: plan.operationId,
+        planDigest: taskRestorePlanDigest(plan),
+        task: { taskId: result.taskId, listId: plan.listId },
+        title: row.title,
+        date: result.originalDoDate,
+        completed: row.status === "completed",
+      });
+      const witnessed =
+        timing.outcome === "applied" && timing.clock?.state === "witnessed";
+      return {
+        ...result,
+        outcome:
+          timing.outcome === "conflict"
+            ? ("conflict" as const)
+            : witnessed
+              ? ("applied" as const)
+              : ("pending" as const),
+        code:
+          timing.issue?.code ??
+          (witnessed ? undefined : "native-clock-pending"),
+        timing,
+      };
+    } catch {
+      return {
+        ...result,
+        outcome: "pending" as const,
+        code: "native-clock-reconciliation-unavailable",
+      };
+    }
   } catch {
     return {
       schemaVersion: 1 as const,

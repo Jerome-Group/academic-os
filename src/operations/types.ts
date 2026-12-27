@@ -2,6 +2,7 @@ export interface OperationToolField {
   name: string;
   description: string;
   required?: true;
+  maxLength?: number;
 }
 
 // What a tool did, in the shape its report already takes, plus the one thing the protocol needs
@@ -19,22 +20,6 @@ export interface OperationTool {
   fields: readonly OperationToolField[];
   call(input: ReadonlyMap<string, string>): Promise<OperationToolResult>;
 }
-
-export interface SchemaOperationTool {
-  kind: "schema";
-  name: string;
-  title: string;
-  description: string;
-  inputSchema: { type: "object"; [key: string]: unknown };
-  maximumResponseBytes?: number;
-  outputSchema?: { type: "object"; [key: string]: unknown };
-  call(
-    input: unknown,
-    envelope?: { jsonRpcId: string | number | null },
-  ): Promise<OperationToolResult>;
-}
-
-export type ServedOperationTool = OperationTool | SchemaOperationTool;
 
 export interface McpServerInfo {
   name: string;

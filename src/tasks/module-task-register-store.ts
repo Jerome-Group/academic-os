@@ -49,11 +49,11 @@ export function createModuleTaskRegisterStore(
       stateRoot: location.stateRoot,
       provenanceKeys: moduleTaskProvenanceKeys,
       parse: (source) => {
-        const { valid } = inspectTaskRegister(source);
+        const { valid, finding } = inspectTaskRegister(source);
         if (!valid)
           throw new OperationalError(
             "operational-failure",
-            "The Task register fails Module conformance.",
+            `The Task register fails Module conformance. ${finding.evidence.slice(0, 240)}`,
           );
         return valid;
       },

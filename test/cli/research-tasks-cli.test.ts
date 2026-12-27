@@ -229,7 +229,7 @@ describe("academic-os Tasks for research projects", () => {
     assert.equal(report.researchProjects[0].researchProject, "ureca-y2");
   });
 
-  it("creates a task against an explicit research project and retains research provenance", async () => {
+  it("creates a Research Task with provenance and hands its exact ID to native timing", async () => {
     const fixture = await setupFixture();
     await writeFile(
       fixture.researchRegister,
@@ -252,12 +252,17 @@ describe("academic-os Tasks for research projects", () => {
       "--json",
     );
 
-    assert.equal(result.exitCode, 0, JSON.stringify(result));
+    assert.equal(result.exitCode, 2, JSON.stringify(result));
     const report = JSON.parse(result.stdout);
     assert.equal(report.operationId, "research-source-1");
-    assert.equal(report.outcome, "applied");
+    assert.equal(report.outcome, "pending");
+    assert.equal(report.code, "native-clock-pending");
     assert.equal(report.registerFresh, true);
     assert.equal(report.taskId, "created-1");
+    assert.equal(report.timing.receipt.taskLink.taskId, report.taskId);
+    assert.equal(report.timing.receipt.taskLink.listId, "ureca-list");
+    assert.equal(report.timing.receipt.clock.state, "pending");
+    assert.equal(report.timing.receipt.clock.source, "computer-use");
     const register = JSON.parse(
       await readFile(fixture.researchRegister, "utf8"),
     );
@@ -271,7 +276,8 @@ describe("academic-os Tasks for research projects", () => {
     );
     assert.equal(writes.length, 1);
     assert.deepEqual(writes[0].body, { title: "Verify the first source" });
-    assert.equal(provider.tasks["ureca-list"][0].id, "created-1");
+    assert.equal(provider.tasks["ureca-list"][0].id, report.taskId);
+    assert.equal(provider.tasks["ureca-list"][0].due, undefined);
   });
 
   it("keeps inactive research projects read-only", async () => {

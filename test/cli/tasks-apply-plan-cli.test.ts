@@ -23,7 +23,7 @@ import {
   findTaskCreationSource,
 } from "../../src/tasks/task-operation-journal-file.js";
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
-import { runCliWithEnvironment } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -111,13 +111,116 @@ async function fixture() {
   };
 }
 
+test("exact-plan CLI discovery advertises its timing and reconciliation inputs", async () => {
+  const index = await runCli(
+    "capabilities",
+    "index",
+    "--action",
+    "tasks apply-plan",
+    "--json",
+  );
+  assert.equal(index.exitCode, 0, index.stdout + index.stderr);
+  const [action] = JSON.parse(index.stdout).actions;
+  const missing = await runCli("tasks", "apply-plan", "--json");
+  assert.equal(missing.exitCode, 2, missing.stdout + missing.stderr);
+  assert.deepEqual(action.usage, [JSON.parse(missing.stdout).error.message]);
+  for (const flag of ["--plan", "--timing", "--reconcile-create"]) {
+    assert.ok(action.invocation.includes(flag), flag);
+    assert.ok(action.options?.[flag], flag);
+  }
+});
+
+test("exact-plan CLI rejects ambiguous or malformed JSON before any Task observation", async (t) => {
+  const timing =
+    '{"actual":{"kind":"reported","date":"2026-10-29","timezone":"Asia/Singapore","minutes":30,"ownerTurn":"reference"}}';
+  for (const [flag, document, message] of [
+    [
+      "--plan",
+      '"operationId":"other","operationId":"fixture-operation"',
+      "The task plan must be a readable JSON document.",
+    ],
+    [
+      "--plan",
+      '"operationId":"\uFFFD"',
+      "The task plan must be a readable JSON document.",
+    ],
+    [
+      "--timing",
+      timing.replace("reference", "\uFFFD"),
+      "Supply the --timing file with valid Finish kind, workload, plan or actual fields.",
+    ],
+    [
+      "--timing",
+      '{"workload":1,"workload":2}',
+      "Supply the --timing file with valid Finish kind, workload, plan or actual fields.",
+    ],
+    [
+      "--reconcile-create",
+      '{"taskId":"other","taskId":"created-1","ownerRef":"reference"}',
+      "The create reconciliation file needs the exact taskId and ownerRef.",
+    ],
+    [
+      "--reconcile-create",
+      '{"taskId":"created-1","ownerRef":"other","ownerRef":"reference"}',
+      "The create reconciliation file needs the exact taskId and ownerRef.",
+    ],
+    [
+      "--reconcile-create",
+      '{"taskId":"created-1","ownerRef":"\uFFFD"}',
+      "The create reconciliation file needs the exact taskId and ownerRef.",
+    ],
+  ] as const) {
+    const invalidUtf8 = document.includes("\uFFFD");
+    await t.test(
+      flag + (invalidUtf8 ? " invalid UTF-8" : " duplicate key"),
+      async () => {
+        const f = await fixture();
+        const path =
+          flag === "--plan" ? f.planPath : join(f.root, "optional.json");
+        const source =
+          flag === "--plan"
+            ? JSON.stringify(f.plan).replace(
+                '"operationId":"fixture-operation"',
+                document,
+              )
+            : document;
+        const bytes = Buffer.from(source, "utf8");
+        if (invalidUtf8) bytes[bytes.indexOf("\uFFFD")] = 0xff;
+        await writeFile(path, bytes);
+        const providerBefore = await readFile(f.providerPath);
+        const result = await f.run(
+          "apply-plan",
+          "--plan",
+          f.planPath,
+          ...(flag === "--plan" ? [] : [flag, path]),
+        );
+        assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+        const { error } = JSON.parse(result.stdout);
+        assert.equal(error?.code, "invalid-arguments", result.stdout);
+        assert.equal(error.message, message);
+        assert.deepEqual(await readFile(f.providerPath), providerBefore);
+        assert.deepEqual(await readdir(f.stateRoot), []);
+      },
+    );
+  }
+});
+
 test("compiled exact-plan CLI persists identity/provenance, refreshes its receipt and replays without duplicate effects", async () => {
   const f = await fixture();
   const first = await f.run("apply-plan", "--plan", f.planPath);
-  assert.equal(first.exitCode, 0, first.stdout + first.stderr);
-  assert.equal(JSON.parse(first.stdout).outcome, "applied");
+  assert.equal(first.exitCode, 2, first.stdout + first.stderr);
+  const firstReport = JSON.parse(first.stdout);
+  assert.equal(firstReport.code, "native-clock-pending");
+  assert.equal(firstReport.registerFresh, true);
   const repeat = await f.run("apply-plan", "--plan", f.planPath);
-  assert.equal(repeat.exitCode, 0, repeat.stdout + repeat.stderr);
+  assert.equal(repeat.exitCode, 2, repeat.stdout + repeat.stderr);
+  const repeatReport = JSON.parse(repeat.stdout);
+  assert.equal(repeatReport.code, "native-clock-pending");
+  assert.equal(repeatReport.taskId, firstReport.taskId);
+  assert.equal(
+    repeatReport.timing.receipt.digest,
+    firstReport.timing.receipt.digest,
+  );
   const provider = JSON.parse(await readFile(f.providerPath, "utf8"));
   assert.equal(provider.tasks["fixture-list"].length, 1);
   assert.equal(
@@ -140,7 +243,7 @@ test("compiled exact-plan CLI persists identity/provenance, refreshes its receip
   assert.deepEqual(providerAfterStatus.requests, provider.requests);
 });
 
-test("compiled plan refuses changed owner state and descriptions with zero provider writes", async () => {
+test("compiled plan refuses changed owner state and unknown fields with zero provider writes", async () => {
   const f = await fixture();
   await writeFile(
     f.providerPath,
@@ -166,7 +269,7 @@ test("compiled plan refuses changed owner state and descriptions with zero provi
     f.planPath,
     JSON.stringify({
       ...f.plan,
-      operation: { ...f.plan.operation, notes: "Forbidden description" },
+      operation: { ...f.plan.operation, description: "Unsupported field" },
     }),
   );
   const described = await f.run("apply-plan", "--plan", f.planPath);
@@ -175,24 +278,97 @@ test("compiled plan refuses changed owner state and descriptions with zero provi
   assert.deepEqual(after.requests, provider.requests);
 });
 
-test("refuses date placement through the exact plan route", async () => {
+test("exact create preserves date and notes as scaffolding while native placement stays pending", async () => {
   const f = await fixture();
   await writeFile(
     f.planPath,
     JSON.stringify({
       ...f.plan,
-      operation: { ...f.plan.operation, doDate: "2026-10-29" },
+      operation: {
+        ...f.plan.operation,
+        doDate: "2026-10-29",
+        notes: "Verified notes",
+      },
     }),
   );
   const result = await f.run("apply-plan", "--plan", f.planPath);
   assert.equal(result.exitCode, 2, result.stdout + result.stderr);
-  assert.equal(JSON.parse(result.stdout).code, "native-timing-unavailable");
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.code, "native-clock-pending");
   const provider = JSON.parse(await readFile(f.providerPath, "utf8"));
+  const [task] = provider.tasks[f.plan.listId];
+  assert.equal(task.due, "2026-10-29T00:00:00.000Z");
+  assert.equal(task.notes, "Verified notes");
+  assert.equal(report.register.providerSnapshot, taskExecutionSnapshot([task]));
+  const register = JSON.parse(await readFile(f.registerPath, "utf8"));
+  assert.equal(register.tasks[0].do_date, "2026-10-29");
+  assert.equal(register.tasks[0].notes, "Verified notes");
   assert.equal(
-    (provider.requests ?? []).filter(
-      (r: { method: string }) => r.method !== "GET",
+    provider.requests.filter(
+      (request: { method: string }) => request.method === "POST",
     ).length,
-    0,
+    1,
+  );
+
+  const timing = report.timing;
+  const requestPath = join(f.root, "clock-request.json");
+  const invokeClock = async (request: unknown) => {
+    await writeFile(requestPath, JSON.stringify(request));
+    return runCliWithEnvironment(
+      {
+        ACADEMIC_OS_FAKE_TASKS_STATE: f.providerPath,
+        NODE_OPTIONS: `--import=${preload}`,
+      },
+      "finish",
+      "--config",
+      f.configPath,
+      "--request",
+      requestPath,
+      "--json",
+    );
+  };
+  const request = {
+    action: "clock",
+    target: timing.target,
+    sessionId: timing.receipt.sessionId,
+    activityId: timing.receipt.activityId,
+    digest: timing.receipt.digest,
+    slot: 0,
+    taskId: report.taskId,
+    source: "computer-use",
+    observedAt: new Date().toISOString(),
+    nonrecurring: true,
+    interval: {
+      start: "2026-10-29T09:00+08:00",
+      end: "2026-10-29T09:30+08:00",
+      timezone: "Asia/Singapore",
+    },
+  };
+  const prepared = await invokeClock({
+    ...request,
+    stage: "prepare",
+    before: null,
+  });
+  const binding = JSON.parse(prepared.stdout).clock?.slots[0]?.binding;
+  assert.ok(binding, prepared.stdout + prepared.stderr);
+  const witnessed = await invokeClock({
+    ...request,
+    stage: "witness",
+    binding,
+    observedAt: new Date().toISOString(),
+  });
+  assert.equal(witnessed.exitCode, 0, witnessed.stdout + witnessed.stderr);
+  const replay = await f.run("apply-plan", "--plan", f.planPath);
+  assert.equal(replay.exitCode, 0, replay.stdout + replay.stderr);
+  const witnessedReport = JSON.parse(replay.stdout);
+  assert.equal(witnessedReport.timing.clock.state, "witnessed");
+  assert.equal(witnessedReport.timing.clock.slots[0].current, false);
+  assert.equal(witnessedReport.taskId, report.taskId);
+  assert.equal(
+    JSON.parse(await readFile(f.providerPath, "utf8")).requests.filter(
+      ({ method }: { method: string }) => method !== "GET",
+    ).length,
+    1,
   );
 });
 
@@ -349,12 +525,12 @@ test("configured lifecycle recording failure preserves known remote identity and
     ).length,
     1,
   );
-  // This exact synthetic corrupt file is owned by the fixture; repair represents explicit reconciliation.
   await rm(lifecyclePath);
   delete accepted.taskAfterCreateCorruptFile;
   await writeFile(f.providerPath, JSON.stringify(accepted));
   const recovered = await f.run("apply-plan", "--plan", f.planPath);
-  assert.equal(recovered.exitCode, 0, recovered.stdout + recovered.stderr);
+  assert.equal(recovered.exitCode, 2, recovered.stdout + recovered.stderr);
+  assert.equal(JSON.parse(recovered.stdout).code, "native-clock-pending");
   assert.equal(JSON.parse(recovered.stdout).taskId, "created-1");
   const final = JSON.parse(await readFile(f.providerPath, "utf8"));
   assert.equal(
@@ -369,7 +545,7 @@ test("configured lifecycle recording failure preserves known remote identity and
   );
 });
 
-test("known-ID create recovery retains its source when another client completes the task first", async () => {
+test("known-ID create retains its identity and refuses conflicting status after another client completes it", async () => {
   const f = await fixture();
   const provider = JSON.parse(await readFile(f.providerPath, "utf8"));
   provider.taskReadbackFailures = ["fixture-list"];
@@ -432,17 +608,25 @@ test("known-ID create recovery retains its source when another client completes 
   const completed = await f.run("record-lifecycle", "--decision", decisionPath);
   assert.equal(completed.exitCode, 0, completed.stdout + completed.stderr);
   const recovered = await f.run("apply-plan", "--plan", f.planPath);
-  assert.equal(recovered.exitCode, 0, recovered.stdout + recovered.stderr);
+  assert.equal(recovered.exitCode, 2, recovered.stdout + recovered.stderr);
+  assert.equal(JSON.parse(recovered.stdout).code, "readback-conflict");
+  assert.equal(JSON.parse(recovered.stdout).taskId, "created-1");
+  assert.equal(
+    (
+      await findTaskCreationSource(f.stateRoot, {
+        target: { kind: "module", key: f.plan.target.key },
+        listId: f.plan.listId,
+        taskId: "created-1",
+      })
+    )?.sourceOccurrenceId,
+    "fixture-occurrence",
+  );
   const state = JSON.parse(
     await readFile(join(f.stateRoot, "task-lifecycle.json"), "utf8"),
   );
   assert.equal(state.entries.length, 1);
   assert.equal(state.entries[0].occurrenceId, "fixture-occurrence");
   assert.equal(state.entries[0].disposition, "completed");
-  assert.match(
-    await readFile(f.registerPath, "utf8"),
-    /"source": "fixture-source"/u,
-  );
   const final = JSON.parse(await readFile(f.providerPath, "utf8"));
   assert.equal(
     final.requests.filter(

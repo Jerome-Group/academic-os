@@ -2,23 +2,16 @@ import assert from "node:assert/strict";
 import {
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
-import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { sha256 } from "../../src/checksum.js";
-import {
-  createFileTaskOperationJournal,
-  findTaskCreationSource,
-  creationHistoryRevision,
-  readTaskCreationHistory,
-  TaskOperationOwnershipError,
-} from "../../src/tasks/task-operation-journal-file.js";
+import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import {
   taskExecutionPlanDigest,
   taskExecutionSnapshot,
@@ -27,6 +20,14 @@ import type {
   TaskOperationJournalRecord,
   TaskOperationJournalSession,
 } from "../../src/tasks/task-execution-types.js";
+import {
+  createFileTaskOperationJournal,
+  creationHistoryRevision,
+  findTaskCreationSource,
+  readTaskCreationHistory,
+  readTaskOperationPlan,
+  TaskOperationOwnershipError,
+} from "../../src/tasks/task-operation-journal-file.js";
 
 it("refuses a racing history scan and preserves an unchanged snapshot after an unrelated journal change", async (t) => {
   const f = await fixture(t);
@@ -208,4 +209,50 @@ it("resolves a known created ID to its original exact source before lifecycle fi
     }),
     undefined,
   );
+});
+
+it("reads an exact persisted plan and refuses evidence stored under a different operation ID", async (t) => {
+  const f = await fixture(t);
+  await f.journal.withOwner(f.scope, (session) => session.write(f.record));
+  assert.deepEqual(
+    await readTaskOperationPlan(f.root, f.scope.operationId),
+    f.record.plan,
+  );
+  const journal = join(f.root, "task-operations");
+  const original = join(journal, `${sha256(f.scope.operationId)}.json`);
+  const other = join(journal, `${sha256("other-operation")}.json`);
+  await writeFile(other, await readFile(original), { mode: 0o600 });
+  await assert.rejects(
+    readTaskOperationPlan(f.root, "other-operation"),
+    /scope mismatch/u,
+  );
+});
+
+it("preserves the expected effect and exact provider readback across journal restarts", async (t) => {
+  const f = await fixture(t);
+  const prepared = { ...f.record, effect: { task: "a".repeat(64) } };
+  const verified = {
+    ...prepared,
+    phase: "verified" as const,
+    taskId: "known",
+    verifiedTaskSnapshot: "b".repeat(64),
+  };
+  await f.journal.withOwner(f.scope, async (session) => {
+    await session.write(prepared);
+    await session.write(verified);
+  });
+  for (const changed of [
+    { ...verified, effect: { task: "c".repeat(64) } },
+    { ...verified, verifiedTaskSnapshot: "d".repeat(64) },
+  ]) {
+    const restart = createFileTaskOperationJournal(f.root);
+    await assert.rejects(
+      restart.withOwner(f.scope, (session) => session.write(changed)),
+      /identity changed/u,
+    );
+    assert.deepEqual(
+      await restart.withOwner(f.scope, (session) => session.read()),
+      verified,
+    );
+  }
 });

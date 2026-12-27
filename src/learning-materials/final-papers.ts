@@ -1,5 +1,5 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { hashMaterializedSource } from "../mounted/hash-materialized-source.js";
 import { OperationalError } from "../operational-error.js";
 
@@ -94,6 +94,47 @@ export function parseFinalStudyRequest(request: string): {
       .replace(/\s+Final(?:\s+Review)?$/iu, ""),
     mode: /^review\s|\sFinal\s+Review$/iu.test(input) ? "review" : "attempt",
   };
+}
+
+export function classifyFinalTask(
+  papers: readonly FinalPaper[],
+  paper: FinalPaper,
+  title: string,
+  assessment: string | undefined,
+): {
+  mode: ReturnType<typeof parseFinalStudyRequest>["mode"];
+  match: "matched" | "ambiguous" | "unlabeled" | "conflict" | "unrelated";
+} {
+  const { name, mode } = parseFinalStudyRequest(title);
+  const matches = /\sFinal(?:\s+Review)?$/iu.test(title.trim())
+    ? matchFinalPapers(papers, name)
+    : [];
+  if (matches.includes(paper)) {
+    if (assessment === paper.questions) return { mode, match: "matched" };
+    if (assessment !== undefined) return { mode, match: "conflict" };
+    return { mode, match: matches.length === 1 ? "matched" : "ambiguous" };
+  }
+  if (assessment === paper.questions)
+    return { mode, match: matches.length > 0 ? "conflict" : "unlabeled" };
+  return { mode, match: "unrelated" };
+}
+
+export function acceptsFinalReviewTask(
+  selection: ReturnType<typeof classifyFinalTask>,
+  exactPaper: boolean,
+): boolean {
+  return (
+    selection.mode === "review" &&
+    (selection.match === "matched" ||
+      (selection.match === "ambiguous" && exactPaper))
+  );
+}
+
+export function finalPaperWorkFolders(paper: FinalPaper): string[] {
+  return [
+    posix.basename(paper.questions, "_Questions.pdf"),
+    paper.title.replace("/", "-"),
+  ];
 }
 
 export async function verifyFinalSources(root: string, paper: FinalPaper) {

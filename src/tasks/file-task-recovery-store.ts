@@ -9,6 +9,13 @@ import {
   unlink,
 } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { sha256, sha256Bytes } from "../checksum.js";
+import { withJournalMutationOwner } from "../journal-mutation-owner.js";
+import { parseTaskLifecycleState } from "./task-lifecycle.js";
+import {
+  hasCredentialShapedTaskText,
+  safeTaskAssignmentLink,
+} from "./task-observation-privacy.js";
 import {
   decodePrivateFile,
   hasCode,
@@ -19,10 +26,6 @@ import {
   requireDirectory,
   syncDirectory,
 } from "./task-recovery-files.js";
-import { sha256, sha256Bytes } from "../checksum.js";
-import { withJournalMutationOwner } from "../journal-mutation-owner.js";
-import { parseTaskLifecycleState } from "./task-lifecycle.js";
-import { ExpiredTaskSnapshot } from "./task-recovery-types.js";
 import type {
   TaskRecoveryCapture,
   TaskRecoveryOperation,
@@ -32,6 +35,7 @@ import type {
   TaskRecoveryStore,
   TaskRecoverySummary,
 } from "./task-recovery-types.js";
+import { ExpiredTaskSnapshot } from "./task-recovery-types.js";
 import type {
   LiveTask,
   TaskRegister,
@@ -439,10 +443,14 @@ async function readInventorySnapshot(
   const bytes = await readPrivateFileBytes(
     join(directory, `${snapshotId}.json`),
   );
-  const fileDigest = forCapture ? undefined : sha256Bytes(bytes);
+  const fileDigest = sha256Bytes(bytes);
   const cached = summaryCache.get(snapshotId);
-  if (fileDigest !== undefined && cached?.fileDigest === fileDigest)
-    return JSON.parse(cached.encoded.toString("utf8")) as InventorySnapshot;
+  if (cached?.fileDigest === fileDigest) {
+    const entry = JSON.parse(
+      cached.encoded.toString("utf8"),
+    ) as InventorySnapshot;
+    if (!forCapture || entry.contentDigest !== undefined) return entry;
+  }
 
   const { snapshot, checksum } = parseSnapshot(snapshotId, bytes);
   const entry: InventorySnapshot = {
@@ -451,18 +459,16 @@ async function readInventorySnapshot(
     bytes: bytes.length,
   };
   if (forCapture) entry.contentDigest = contentDigest(snapshot);
-  if (fileDigest !== undefined) {
-    const encoded = JSON.stringify(entry);
-    if (Buffer.byteLength(encoded) <= maxCachedSummaryBytes) {
-      if (!cached && summaryCache.size >= maxCachedSummaries) {
-        const oldest = summaryCache.keys().next();
-        if (!oldest.done) summaryCache.delete(oldest.value);
-      }
-      summaryCache.set(snapshotId, {
-        fileDigest,
-        encoded: Buffer.from(encoded),
-      });
+  const encoded = JSON.stringify(entry);
+  if (Buffer.byteLength(encoded) <= maxCachedSummaryBytes) {
+    if (!cached && summaryCache.size >= maxCachedSummaries) {
+      const oldest = summaryCache.keys().next();
+      if (!oldest.done) summaryCache.delete(oldest.value);
     }
+    summaryCache.set(snapshotId, {
+      fileDigest,
+      encoded: Buffer.from(encoded),
+    });
   }
   return entry;
 }
@@ -788,6 +794,7 @@ function projectLive(value: unknown): LiveTask {
     "title",
     "notes",
     "due",
+    "deadline",
   ] as const)
     if (item[key] !== undefined) result[key] = text(item[key], true);
   for (const key of ["hidden", "deleted"] as const) {
@@ -805,6 +812,10 @@ function projectLive(value: unknown): LiveTask {
   if (item.assignmentInfo !== undefined) {
     const assignment = record(item.assignmentInfo);
     result.assignmentInfo = {};
+    if (assignment.linkToTask !== undefined) {
+      const link = safeTaskAssignmentLink(text(assignment.linkToTask, true));
+      if (link !== undefined) result.assignmentInfo.linkToTask = link;
+    }
     if (assignment.surfaceType !== undefined)
       result.assignmentInfo.surfaceType = text(assignment.surfaceType, true);
     if (assignment.driveResourceInfo !== undefined) {
@@ -940,12 +951,7 @@ function instant(value: unknown): string {
   return result;
 }
 function requireNoCredentials(value: unknown): void {
-  if (
-    typeof value === "string" &&
-    /(?:-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\bBearer [A-Za-z0-9._~-]{12,}|\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}|\bya29\.[A-Za-z0-9._~-]{12,}|\bsk-(?:proj-)?[A-Za-z0-9_-]{20,})/u.test(
-      value,
-    )
-  )
+  if (typeof value === "string" && hasCredentialShapedTaskText(value))
     throw new Error("Task recovery refuses credential-shaped content.");
   if (Array.isArray(value))
     for (const item of value) requireNoCredentials(item);

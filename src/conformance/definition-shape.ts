@@ -1,5 +1,7 @@
 import { isAbsolute, win32 } from "node:path";
 
+import { isDoDate } from "../tasks/do-date.js";
+import { contractRuleEnforcement } from "./rule-enforcement.js";
 import { isDirectoryName, isRecord, nonEmptyString } from "./value-shape.js";
 
 export const contextualAssessments = [
@@ -8,16 +10,36 @@ export const contextualAssessments = [
   "assignments",
 ] as const;
 export const contextualWorkspaces = ["projects", "labs"] as const;
-export interface ValidatedDefinition {
+interface DefinitionIdentity<Semester> {
   code: string;
   title: string;
   academicYear: string;
-  semester: number;
+  semester: Semester;
 }
+
+export type ValidatedDefinition = DefinitionIdentity<number>;
+export type PersonalDefinition =
+  ValidatedDefinition | DefinitionIdentity<"unknown">;
 
 export function readDefinitionIdentity(
   value: Record<string, unknown>,
 ): ValidatedDefinition | undefined {
+  return readIdentity(value, (term) => typeof term === "number");
+}
+
+export function readPersonalIdentity(
+  value: Record<string, unknown>,
+): PersonalDefinition | undefined {
+  return readIdentity(
+    value,
+    (term) => typeof term === "number" || term === "unknown",
+  );
+}
+
+function readIdentity<Semester>(
+  value: Record<string, unknown>,
+  isSemester: (term: unknown) => term is Semester,
+): DefinitionIdentity<Semester> | undefined {
   const module = value.module;
   const offering = value.offering;
   if (
@@ -26,7 +48,7 @@ export function readDefinitionIdentity(
     !nonEmptyString(module.code) ||
     !nonEmptyString(module.title) ||
     !nonEmptyString(offering.academic_year) ||
-    typeof offering.semester !== "number"
+    !isSemester(offering.semester)
   ) {
     return undefined;
   }
@@ -40,7 +62,7 @@ export function readDefinitionIdentity(
 
 export function validateDefinitionShape(
   value: Record<string, unknown>,
-  identity: ValidatedDefinition | undefined,
+  identity: PersonalDefinition | undefined,
 ): string[] {
   return [
     ...validateDeclaredFields(value),
@@ -210,13 +232,29 @@ function validatePortableValues(
 
 function validateIdentityAndOffering(
   value: Record<string, unknown>,
-  identity: ValidatedDefinition | undefined,
+  identity: PersonalDefinition | undefined,
 ): string[] {
   if (identity === undefined) {
     return [
       "module.code, module.title, offering.academic_year, and numeric offering.semester are required.",
     ];
   }
+  const problems =
+    identity.semester === "unknown"
+      ? validateNonSemesterIdentity(identity, value.exceptions)
+      : validateCourseIdentity(identity);
+  const offering = value.offering;
+  if (
+    !isRecord(offering) ||
+    typeof offering.status !== "string" ||
+    !["active", "past", "future"].includes(offering.status)
+  ) {
+    problems.push("offering.status must be active, past, or future.");
+  }
+  return problems;
+}
+
+function validateCourseIdentity(identity: ValidatedDefinition): string[] {
   const problems: string[] = [];
   if (!/^[A-Z]{2,4}\d{4}[A-Z]?$/.test(identity.code)) {
     problems.push(
@@ -228,16 +266,44 @@ function validateIdentityAndOffering(
       `offering.academic_year ${identity.academicYear} is not YYYY-YYYY.`,
     );
   }
-  if (![1, 2].includes(identity.semester)) {
+  if (identity.semester !== 1 && identity.semester !== 2) {
     problems.push(`offering.semester ${identity.semester} is not 1 or 2.`);
   }
-  const offering = value.offering;
-  if (
-    !isRecord(offering) ||
-    typeof offering.status !== "string" ||
-    !["active", "past", "future"].includes(offering.status)
-  ) {
-    problems.push("offering.status must be active, past, or future.");
+  return problems;
+}
+
+function validateNonSemesterIdentity(
+  identity: DefinitionIdentity<"unknown">,
+  exceptions: unknown,
+): string[] {
+  const problems: string[] = [];
+  if (!/^[A-Z]+$/u.test(identity.code)) {
+    problems.push(
+      "A non-semester module.code must contain uppercase letters only.",
+    );
+  }
+  if (identity.academicYear !== "unknown") {
+    problems.push('A non-semester offering.academic_year must be "unknown".');
+  }
+  const rules = new Set<string>();
+  if (Array.isArray(exceptions)) {
+    for (const exception of exceptions) {
+      if (!isRecord(exception) || !nonEmptyString(exception.rule)) continue;
+      if (Object.hasOwn(contractRuleEnforcement, exception.rule)) {
+        rules.add(exception.rule);
+      } else {
+        problems.push(
+          `Exception cites unknown Module rule ${JSON.stringify(exception.rule)}.`,
+        );
+      }
+    }
+  }
+  for (const rule of ["MF-ROOT-001", "MF-DEFINITION-001"]) {
+    if (!rules.has(rule)) {
+      problems.push(
+        `A non-semester workspace requires an evidenced ${rule} exception.`,
+      );
+    }
   }
   return problems;
 }
@@ -337,13 +403,11 @@ function validateEvidence(value: unknown): string[] {
     if (
       !isRecord(item) ||
       !nonEmptyString(item.source) ||
-      !nonEmptyString(item.checked_at) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(item.checked_at)
+      !isDoDate(item.checked_at)
     ) {
       problems.push(
         `evidence.${name} requires source and checked_at in YYYY-MM-DD form.`,
       );
-      continue;
     }
   }
   return problems;

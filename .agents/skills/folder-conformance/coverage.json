@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "f9708b7bdd6afc244e4d085411448e4852c2d9719d314a76c6e6f1bcfccd7a4d",
-    "docs/research-project-folder-contract.md": "38750c26424b26a58095ba315111632ba32516e39b75880ec50c7307326f5ce7",
+    "docs/module-folder-contract.md": "31eefb282d813c484ddaf627820d55a9a0693b6f94a519443065462229bc5397",
+    "docs/research-project-folder-contract.md": "957ce9dcd8416bf801d928af659d721115c4de654a9455d43e7ac9ff2ab75375",
     "src/commands/module-inspect-command.ts": "8a6b5a36024fa5577de2c8a878a34de168d3034402134585b8d229d790d4f050",
     "src/conformance/audit-contextual-structure.ts": "31eb81908116d7b13c67b8ce2485778cf40d1ddc9431d1dfaa107454025bfa27",
     "src/conformance/audit-curated-naming.ts": "8357668651807530fb4cfcd89121113e411d06b91813a9fb77ba9327d26f52aa",
@@ -20,7 +20,7 @@
     "src/conformance/control-finding.ts": "1f782d2344d7331615aca1f1f9d13c866b47f29775932b311b5b291c5ba83592",
     "src/conformance/control-paths.ts": "902143ace01bc2ec9ecad0be66346f8b5eb8e3dd6bd3cb0669b7a86d09241af3",
     "src/conformance/curated-filename.ts": "aa8fab4e3cc22530634a54e0dc55fdfcee01bccfad38c563b5f0e0ae65e68bb7",
-    "src/conformance/definition-shape.ts": "1571cff0cf26eb20134d1611f7509755468abcea925806a64edb5e1d94c6676d",
+    "src/conformance/definition-shape.ts": "bc5a02da2469481ec4cfa82403ccad4e57dab9b31756f185572345d2fc9a7976",
     "src/conformance/finding.ts": "5c6fc355bbf07e52bbd81f1c35c1902895a6b2afa403e434b6c81d93a1604eec",
     "src/conformance/first-difference.ts": "3b5c05852c0a7b55971ef0d69db82b1a435d142379e0424781132f04a794f7e8",
     "src/conformance/index.ts": "2593e0caf94985d341c76702c0d9579b5e6ffd208da2d7c1fb989a9dad796213",
@@ -48,7 +48,7 @@
     "src/conformance/types.ts": "3a5e715dddfec4f32872c709f23a4b65ce905b5bd5110ac37989dd827afea0b0",
     "src/conformance/validate-agents.ts": "741ca3173af383751a84353050dbb2e9ebf12bf626ed3d26785949521f0e42d6",
     "src/conformance/validate-curation-register.ts": "fbe9ba0dcea91917e6ef0746fabd4dfb70d06972f2a17b5fd95dea25eba4f5fe",
-    "src/conformance/validate-definition.ts": "cb4a38aaff630a7fbb283ec1f1136253164024dca2cfec6a8a3a03099382b6b6",
+    "src/conformance/validate-definition.ts": "a6d4c3ace4b8c8fea9c7abdb9a481d6b4787905b849c08edf0e12eb7c4ba5a28",
     "src/conformance/validate-pinned-documents.ts": "e7ce56ffb6d7cbaef896224895fa75c005a8149edaa1504ba606fcb2dc0e5a8d",
     "src/conformance/validate-profile.ts": "a5e3b30594a56f5e692ee4bd00540c5766271e9bd2f1d9ba2a0cfe42c5f1c66a",
     "src/conformance/validate-research-project-controls.ts": "ac35b67c695aa3dc6e05444089b4152c84aec27779d666b92316699a3a6e5f8d",

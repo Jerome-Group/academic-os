@@ -18,7 +18,10 @@ import {
 import { prepareCheatsheet } from "../../src/cheatsheet/index.js";
 import type { CheatsheetManifest } from "../../src/cheatsheet/types.js";
 import { sha256Bytes } from "../../src/checksum.js";
-import { validModuleControls } from "../fixtures/module-controls.js";
+import {
+  editModuleDefinition,
+  validModuleControls,
+} from "../fixtures/module-controls.js";
 import {
   collidingSourceMaps,
   orderedSourceMap,
@@ -71,7 +74,7 @@ async function fixture(t: TestContext) {
 }
 
 it("prepares a copied helper from the direct JSON files in unit order", async (t) => {
-  const { input, sourceMap, copyHelper, invoke } = await fixture(t);
+  const { input, definition, sourceMap, copyHelper, invoke } = await fixture(t);
   await copyHelper();
   const expected = await prepareCheatsheet(input);
   assert.equal(expected.status, "context-discovered");
@@ -109,6 +112,24 @@ it("prepares a copied helper from the direct JSON files in unit order", async (t
   const child = invoke();
   assert.equal(child.status, 0, child.stdout + child.stderr);
   assert.deepEqual(JSON.parse(child.stdout), expected);
+
+  await writeFile(
+    definition,
+    editModuleDefinition((record) => {
+      record.evidence["assessment-profile"].checked_at = "2026-02-29";
+      return record;
+    }),
+  );
+  const invalidDate = invoke();
+  assert.equal(invalidDate.status, 2, invalidDate.stdout + invalidDate.stderr);
+  const unresolved = JSON.parse(invalidDate.stdout);
+  assert.equal(unresolved.status, "needs-choice");
+  assert.match(
+    unresolved.unresolved.join(" "),
+    /evidence\.assessment-profile requires source and checked_at/u,
+  );
+  assert.deepEqual(unresolved.candidates, expected.candidates);
+  await writeFile(definition, editModuleDefinition());
 
   for (const source of collidingSourceMaps) {
     await writeFile(sourceMap, source);

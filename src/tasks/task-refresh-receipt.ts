@@ -24,6 +24,29 @@ function canonicalValue(value: unknown): unknown {
   );
 }
 
+export class SupersededTaskRefresh extends OperationalError {
+  constructor() {
+    super(
+      "operational-failure",
+      "A newer Task observation is already recorded; refresh again.",
+    );
+  }
+}
+
+export function assertTaskObservationCurrent(
+  observedAt: string,
+  previous: TaskRefreshReceipt | undefined,
+): void {
+  if (previous === undefined) return;
+  const timestamp = Date.parse(observedAt);
+  if (
+    timestamp < Date.parse(previous.observedAt) ||
+    (previous.lastSuccess !== null &&
+      timestamp < Date.parse(previous.lastSuccess.observedAt))
+  )
+    throw new SupersededTaskRefresh();
+}
+
 export function taskRefreshReceipt(
   attempt: TaskRefreshAttempt,
   previous?: TaskRefreshReceipt,
@@ -61,6 +84,7 @@ export function taskRefreshReceipt(
       attempt.providerSnapshot !== undefined)
   )
     throw invalidReceipt();
+  assertTaskObservationCurrent(attempt.observedAt, previous);
   return {
     ...attempt,
     lastSuccess: generation ?? previous?.lastSuccess ?? null,

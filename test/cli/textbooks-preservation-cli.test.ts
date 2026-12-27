@@ -8,9 +8,9 @@ import {
   compileShelfInterposer,
   latestShelfRun,
   releaseShelfBarrier,
+  type ShelfProcessFixture,
   shelfProcessFixture,
   waitShelfBarrier,
-  type ShelfProcessFixture,
 } from "../support/shelf-process-fixture.js";
 
 const fixtures: ShelfProcessFixture[] = [];
@@ -59,21 +59,27 @@ describe("Shelf CLI preservation and recovery", () => {
       await releaseShelfBarrier(f);
       const result = await running;
       assert.equal(result.exitCode, 2, result.stderr);
+      const run = await latestShelfRun(f);
+      const capture = join(f.shelfRoot, run.proposal);
       if (json) {
         const report = JSON.parse(result.stdout);
         assert.equal(report.outcome, "partial");
         assert.equal(report.index, "published-unconfirmed");
-        assert.match(
-          await readFile(report.mutation.captures[0], "utf8"),
-          /late: cli-preserved/u,
-        );
+        assert.deepEqual(report.mutation.captures, [capture]);
       } else {
         assert.match(result.stdout, /: partial\n/u);
         assert.match(result.stdout, /Index: published-unconfirmed/u);
-        assert.match(result.stdout, /Retained index capture\/proposal:/u);
+        assert.ok(
+          result.stdout
+            .split("\n")
+            .includes(`Retained index capture/proposal: ${capture}`),
+        );
         assert.match(result.stdout, /Recovery:/u);
       }
-      const run = await latestShelfRun(f);
+      assert.equal(
+        await readFile(capture, "utf8"),
+        "late: cli-preserved\nbooks: {}\n",
+      );
       const reconciled = await runCli(
         "textbooks",
         "reconcile",
@@ -84,12 +90,10 @@ describe("Shelf CLI preservation and recovery", () => {
         "--json",
       );
       assert.equal(reconciled.exitCode, 2, reconciled.stderr);
-      assert.equal(JSON.parse(reconciled.stdout).state, "partial");
-      assert.equal(JSON.parse(reconciled.stdout).runId, run.runId);
-      assert.match(
-        JSON.stringify(JSON.parse(reconciled.stdout).paths),
-        /academic-os-shelf-index/u,
-      );
+      const report = JSON.parse(reconciled.stdout);
+      assert.equal(report.state, "partial");
+      assert.equal(report.runId, run.runId);
+      assert.ok(report.paths.includes(capture));
     });
   }
 });

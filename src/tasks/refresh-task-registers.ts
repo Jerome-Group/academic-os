@@ -10,12 +10,17 @@ import {
   ExpiredTaskSnapshot,
   type TaskRecoveryStore,
 } from "./task-recovery-types.js";
-import { taskRegisterGeneration } from "./task-refresh-receipt.js";
+import {
+  assertTaskObservationCurrent,
+  SupersededTaskRefresh,
+  taskRegisterGeneration,
+} from "./task-refresh-receipt.js";
 import type {
   ConfiguredModuleIdentity,
   LiveTask,
   TaskRefreshModuleReport,
   TaskRefreshReader,
+  TaskRefreshReceipt,
   TaskRefreshReceiptStore,
   TaskRefreshReport,
   TaskRegister,
@@ -35,6 +40,12 @@ export interface TaskRegisterTarget {
   receiptStore?: TaskRefreshReceiptStore;
   recoveryStore?: TaskRecoveryStore;
   configBinding?: string;
+}
+
+interface TimedTaskListObservation {
+  listId: string;
+  live: LiveTask[];
+  observedAt: string;
 }
 
 export interface TaskRefreshSnapshot {
@@ -119,9 +130,8 @@ async function ensureRecovery(
   listId: string,
   live: LiveTask[],
   providerSnapshot: string,
-  changed: boolean,
+  previous: TaskRefreshReceipt | undefined,
 ) {
-  const previous = changed ? undefined : await target.receiptStore?.read();
   if (
     previous?.freshness === "fresh" &&
     previous.recoveryId &&
@@ -158,17 +168,36 @@ async function ensureRecovery(
 
 export async function refreshTaskTargetSnapshot(
   target: TaskRegisterTarget,
-  reader: TaskRefreshReader,
+  source: TaskRefreshReader | TimedTaskListObservation,
+  prepare?: (register: TaskRegister, live: LiveTask[]) => TaskRegister,
 ): Promise<TaskRefreshSnapshot> {
   let register: TaskRegister | undefined;
-  let observedAt = new Date().toISOString();
+  const previousObservation = "observedAt" in source ? source : undefined;
+  let observedAt = previousObservation?.observedAt ?? new Date().toISOString();
   try {
     register = structuredClone(await target.registerStore.read());
     const bound = provisionedList(register, target.identity.title);
-    const live = await observeLiveTaskList(reader, bound.listId);
-    observedAt = new Date().toISOString();
+    if (
+      previousObservation !== undefined &&
+      previousObservation.listId !== bound.listId
+    )
+      throw new OperationalError(
+        "operational-failure",
+        "The observed Task list no longer matches the register binding.",
+      );
+    const live =
+      "listTasks" in source
+        ? await observeLiveTaskList(source, bound.listId)
+        : source.live;
+    if (previousObservation === undefined)
+      observedAt = new Date().toISOString();
+    const previousReceipt = await target.receiptStore?.read();
+    assertTaskObservationCurrent(observedAt, previousReceipt);
     const providerSnapshot = taskExecutionSnapshot(live);
-    const merged = mergeLiveTasks(bound.register, live);
+    const merged = mergeLiveTasks(
+      prepare?.(bound.register, live) ?? bound.register,
+      live,
+    );
     const changed = !isDeepStrictEqual(merged.register, bound.register);
     const recoveryId = target.recoveryStore
       ? await ensureRecovery(
@@ -178,10 +207,19 @@ export async function refreshTaskTargetSnapshot(
           bound.listId,
           live,
           providerSnapshot,
-          changed,
+          changed ? undefined : previousReceipt,
         )
       : undefined;
-    if (changed) await target.registerStore.write(merged.register);
+    if (changed) {
+      if (
+        prepare !== undefined &&
+        !isDeepStrictEqual(await target.registerStore.read(), bound.register)
+      )
+        throw new Error(
+          "The Task register changed during verified publication.",
+        );
+      await target.registerStore.write(merged.register);
+    }
     const readback = structuredClone(await target.registerStore.read());
     if (readback !== undefined) register = readback;
     if (readback === undefined || !isDeepStrictEqual(readback, merged.register))
@@ -228,7 +266,10 @@ export async function refreshTaskTargetSnapshot(
         "The Tasks pull or its verified receipt failed.",
       ),
     };
-    if (target.receiptStore !== undefined) {
+    if (
+      target.receiptStore !== undefined &&
+      !(error instanceof SupersededTaskRefresh)
+    ) {
       try {
         report.receipt = await target.receiptStore.record({
           schemaVersion: 1,

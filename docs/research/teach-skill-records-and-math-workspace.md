@@ -1,6 +1,8 @@
 # The teach skill's session records, and a math-first `70 Learning`
 
-Research date: 2026-08-14. Answers issue #67.
+Historical design study from 2026-08-14 for issue #67. Follow the
+[current Teaching Procedure](../../seed-templates/docs/20%20Teaching%20Procedure.template.md)
+for the deployed workflow.
 
 ## Sources
 

@@ -5,21 +5,20 @@ import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { createFileTaskLifecycleStore } from "../../src/tasks/file-task-lifecycle-store.js";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
+import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
 import { createFileTaskRestoreJournal } from "../../src/tasks/file-task-restore-journal.js";
+import { refreshTaskTarget } from "../../src/tasks/refresh-task-registers.js";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import type { TaskLifecycleEntry } from "../../src/tasks/task-lifecycle.js";
 import { createFileTaskOperationJournal } from "../../src/tasks/task-operation-journal-file.js";
+import type { TaskRecoveryCapture } from "../../src/tasks/task-recovery-types.js";
 import { executeTaskRestore } from "../../src/tasks/task-restore.js";
-import {
-  parseTaskRestorePlan,
-  taskRestorePlanDigest,
-} from "../../src/tasks/task-restore-plan.js";
+import { parseTaskRestorePlan } from "../../src/tasks/task-restore-plan.js";
 import type {
   TaskRestoreInput,
   TaskRestoreJournal,
   TaskRestorePlan,
 } from "../../src/tasks/task-restore-types.js";
-import type { TaskRecoveryCapture } from "../../src/tasks/task-recovery-types.js";
 import type {
   LiveTask,
   TaskOperationWriter,
@@ -434,6 +433,46 @@ it("retains backups but refuses due dates, descriptions and hierarchy", async (t
   }
 });
 
+it("hands off the historical day and verifies register refresh and replay against the provider due date", async (t) => {
+  const date = "2026-10-28";
+  const f = await fixture(t, { task: { due: `${date}T00:00:00Z` } });
+  const preview = await f.run({ apply: false, deferNativeTiming: true });
+  assert.equal(preview.outcome, "preview");
+  assert.equal(preview.originalDoDate, date);
+  assert.equal(f.counts().creates, 0);
+  const restored = await f.run({ deferNativeTiming: true });
+  assert.equal(restored.outcome, "applied");
+  assert.equal(restored.originalDoDate, date);
+  assert.equal(restored.nativeTimingRestored, false);
+  const task = f.live.find(({ id }) => id === restored.taskId);
+  assert.ok(task);
+  assert.equal(task.due, undefined);
+  task.due = `${date}T00:00:00Z`;
+  assert.equal(
+    (await refreshTaskTarget(f.target, f.reader)).freshness,
+    "fresh",
+  );
+  const refreshed = structuredClone(f.register());
+  assert.equal(
+    refreshed.tasks.find(({ taskId }) => taskId === task.id)?.doDate,
+    date,
+  );
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const replay = await f.run({ deferNativeTiming: true });
+    assert.equal(replay.outcome, "applied");
+    assert.equal(replay.taskId, restored.taskId);
+    assert.equal(replay.originalDoDate, date);
+    assert.deepEqual(f.register(), refreshed);
+  }
+  task.due = "2026-10-29T00:00:00Z";
+  assert.equal(
+    (await f.run({ deferNativeTiming: true })).code,
+    "readback-conflict",
+  );
+  assert.deepEqual(f.register(), refreshed);
+  assert.equal(f.counts().creates, 1);
+});
+
 it("keeps unknown create outcomes uncertain and prevents retries under a new operation ID", async (t) => {
   const f = await fixture(t);
   f.loseResponse();
@@ -471,8 +510,13 @@ it("resumes a durably known new ID after interrupted readback without resending"
 
 it("reconciles interrupted local writes with the known provider ID", async (t) => {
   const f = await fixture(t);
+  const original = structuredClone(f.register());
   f.failLocal(true);
-  assert.equal((await f.run()).code, "local-reconciliation-failed");
+  const interrupted = await f.run();
+  assert.equal(interrupted.outcome, "uncertain");
+  assert.equal(interrupted.code, "local-recording-unverified");
+  assert.equal(interrupted.taskId, "new-1");
+  assert.deepEqual(f.register(), original);
   f.failLocal(false);
   assert.equal((await f.run()).outcome, "applied");
   assert.equal(f.counts().creates, 1);
@@ -557,7 +601,6 @@ it("requires explicit owner approval and scheduling acknowledgement in a strict 
     scheduling: { mode: "api-fields-only", acknowledgeTimingLoss: true },
   };
   assert.deepEqual(parseTaskRestorePlan(plan), plan);
-  assert.equal(taskRestorePlanDigest(plan), taskRestorePlanDigest({ ...plan }));
   for (const invalid of [
     { ...plan, ownerApprovalRef: "" },
     { ...plan, scheduling: undefined },
@@ -573,11 +616,27 @@ it("requires explicit owner approval and scheduling acknowledgement in a strict 
 
 it("previews interrupted and applied known IDs without reconciling local data or advancing receipts", async (t) => {
   const f = await fixture(t);
+  const store = createFileTaskRefreshReceiptStore({
+    stateRoot: f.stateRoot,
+    driveMount: join(f.root, "excluded"),
+    target: f.target.identity,
+  });
+  const target = { ...f.target, receiptStore: store };
+  await store.record({
+    schemaVersion: 1,
+    target: target.identity,
+    listId: f.plan.listId,
+    observedAt: "2026-10-27T00:00:00.000Z",
+    freshness: "stale",
+    failure: { code: "fixture", message: "Previous refresh failed." },
+  });
   f.failRead(true);
-  assert.equal((await f.run()).outcome, "uncertain");
+  assert.equal((await f.run({ target })).outcome, "uncertain");
   f.failRead(false);
-  const readJournal = () =>
-    f.journal.withOwner(
+  const readState = async () => ({
+    register: structuredClone(f.register()),
+    lifecycle: await f.lifecycle.read(),
+    journal: await f.journal.withOwner(
       {
         operationId: f.plan.operationId,
         listId: f.plan.listId,
@@ -586,26 +645,18 @@ it("previews interrupted and applied known IDs without reconciling local data or
         sourceOccurrenceId: f.plan.sourceOccurrenceId,
       },
       (session) => session.read(),
-    );
-  const before = {
-    register: structuredClone(f.register()),
-    lifecycle: await f.lifecycle.read(),
-    journal: await readJournal(),
-  };
-  assert.equal((await f.run({ apply: false })).outcome, "preview");
-  assert.deepEqual(f.register(), before.register);
-  assert.deepEqual(await f.lifecycle.read(), before.lifecycle);
-  assert.deepEqual(await readJournal(), before.journal);
-  assert.equal((await f.run()).outcome, "applied");
-  const applied = {
-    register: structuredClone(f.register()),
-    lifecycle: await f.lifecycle.read(),
-    journal: await readJournal(),
-  };
-  assert.equal((await f.run({ apply: false })).outcome, "preview");
-  assert.deepEqual(f.register(), applied.register);
-  assert.deepEqual(await f.lifecycle.read(), applied.lifecycle);
-  assert.deepEqual(await readJournal(), applied.journal);
+    ),
+    receipt: await store.read(),
+  });
+  const before = await readState();
+  assert.equal(before.receipt?.freshness, "stale");
+  assert.equal((await f.run({ apply: false, target })).outcome, "preview");
+  assert.deepEqual(await readState(), before);
+  assert.equal((await f.run({ target })).outcome, "applied");
+  const applied = await readState();
+  assert.equal(applied.receipt?.freshness, "fresh");
+  assert.equal((await f.run({ apply: false, target })).outcome, "preview");
+  assert.deepEqual(await readState(), applied);
   assert.equal(f.counts().creates, 1);
 });
 
@@ -688,16 +739,52 @@ it("shares source serialization with ordinary operations on another list", async
 });
 
 it("retains external assignment source identity but refuses ordinary Task recreation", async (t) => {
-  const f = await fixture(t, {
-    task: {
-      assignmentInfo: {
-        surfaceType: "DOCUMENT",
-        driveResourceInfo: { driveFileId: "fixture-document" },
-      },
-    },
-  });
+  const assignmentInfo = {
+    surfaceType: "DOCUMENT",
+    linkToTask: "https://docs.google.com/document/d/fixture-document/edit#task",
+    driveResourceInfo: { driveFileId: "fixture-document" },
+  };
+  const f = await fixture(t, { task: { assignmentInfo } });
+  const historical = await f.recovery.read(f.snapshot.snapshotId);
+  assert.deepEqual(historical.live[0]?.assignmentInfo, assignmentInfo);
   const report = await f.run();
   assert.equal(report.code, "unsupported-fields");
   assert.ok(report.unsupportedFields?.includes("assignmentInfo"));
   assert.equal(f.counts().creates, 0);
+});
+
+it("publishes the actual post-create observation time across a delayed journal write", async (t) => {
+  const f = await fixture(t);
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const store = createFileTaskRefreshReceiptStore({
+    stateRoot: f.stateRoot,
+    driveMount: join(f.root, "excluded"),
+    target: f.target.identity,
+  });
+  const journal: TaskRestoreJournal = {
+    withOwner: (scope, run) =>
+      f.journal.withOwner(scope, (session) =>
+        run({
+          read: session.read,
+          write: async (record) => {
+            if (record.phase === "verified")
+              t.mock.timers.setTime(now + 60_000);
+            await session.write(record);
+          },
+        }),
+      ),
+  };
+  const result = await f.run({
+    journal,
+    target: { ...f.target, receiptStore: store },
+  });
+  assert.equal(result.outcome, "applied");
+  const receipt = await store.read();
+  assert.equal(receipt?.observedAt, new Date(now).toISOString());
+  assert.equal(receipt?.providerSnapshot, taskExecutionSnapshot(f.live));
+  assert.equal(
+    f.register().tasks.find(({ taskId }) => taskId === result.taskId)?.status,
+    "open",
+  );
 });

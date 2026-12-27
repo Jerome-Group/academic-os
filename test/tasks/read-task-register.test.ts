@@ -43,7 +43,11 @@ const live: LiveTask[] = [
   { id: "task-1", title: "Provider task", status: "completed" },
 ];
 
-async function fixture() {
+async function fixture(
+  targetIdentity = identity,
+  listId = "list-1",
+  taskId = "task-1",
+) {
   const root = await mkdtemp(join(tmpdir(), "academic-os-refresh-receipt-"));
   roots.push(root);
   const driveMount = join(root, "drive");
@@ -56,11 +60,11 @@ async function fixture() {
     path,
     JSON.stringify({
       owner_annotation: "keep",
-      list_id: "list-1",
+      list_id: listId,
       local_policy: "keep",
       tasks: [
         {
-          task_id: "task-1",
+          task_id: taskId,
           title: "Old task",
           status: "open",
           dismissed: true,
@@ -78,10 +82,10 @@ async function fixture() {
   const receiptStore = createFileTaskRefreshReceiptStore({
     stateRoot,
     driveMount,
-    target: identity,
+    target: targetIdentity,
   });
   const target = {
-    identity,
+    identity: targetIdentity,
     registerStore,
     receiptStore,
     configBinding: "fixture-config",
@@ -248,19 +252,31 @@ describe("verified Task-register reads and private receipts", () => {
       target: f.target,
       reader: { listTasks: async () => live },
     });
-    const second = await fixture();
+    const secondIdentity = {
+      ...identity,
+      key: "semester/other",
+      title: "Other",
+    };
+    const second = await fixture(secondIdentity, "list-2", "task-2");
     const reports = await refreshTaskTargets({
       targets: [f.target, second.target],
       reader: {
-        listTasks: async () => {
-          if ((await f.receiptStore.read())?.freshness === "fresh")
-            throw new Error("provider unavailable");
-          return live;
+        listTasks: async ({ listId }) => {
+          if (listId === "list-1") throw new Error("provider unavailable");
+          assert.equal(listId, "list-2");
+          return [
+            { id: "task-2", title: "Other provider task", status: "completed" },
+          ];
         },
       },
     });
     assert.equal(reports[0]?.freshness, "stale");
     assert.equal(reports[1]?.freshness, "fresh");
+    assert.deepEqual(
+      (await second.receiptStore.read())?.target,
+      secondIdentity,
+    );
+    assert.equal((await second.receiptStore.read())?.listId, "list-2");
     assert.deepEqual(
       (await f.receiptStore.read())?.lastSuccess,
       first.register.receipt?.lastSuccess,
@@ -270,9 +286,21 @@ describe("verified Task-register reads and private receipts", () => {
 
   it("marks successful register IO stale when receipt publication cannot persist", async () => {
     const f = await fixture();
-    await writeFile(join(f.stateRoot, "task-refresh-receipts"), "occupied");
     const result = await readTaskTargetRegister({
-      target: f.target,
+      target: {
+        ...f.target,
+        registerStore: {
+          read: () => f.registerStore.read(),
+          async write(register) {
+            await f.registerStore.write(register);
+            await writeFile(
+              join(f.stateRoot, "task-refresh-receipts"),
+              "occupied",
+              { flag: "wx" },
+            );
+          },
+        },
+      },
       reader: { listTasks: async () => live },
     });
     assert.equal(result.outcome, "stale");
@@ -299,11 +327,13 @@ describe("verified Task-register reads and private receipts", () => {
     const receiptPath = join(directory, filename);
     await writeFile(receiptPath, "{broken");
     await assert.rejects(f.receiptStore.read(), /receipt is invalid/u);
+    const beforeRegister = await readFile(f.path);
     const result = await readTaskTargetRegister({
       target: f.target,
-      reader: { listTasks: async () => live },
+      reader: { listTasks: async () => [] },
     });
     assert.equal(result.outcome, "stale");
+    assert.deepEqual(await readFile(f.path), beforeRegister);
     assert.equal(await readFile(receiptPath, "utf8"), "{broken");
   });
 

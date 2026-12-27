@@ -39,8 +39,8 @@ The Owner writes the mathematical exposition and chooses every adopted Claim. An
 - compare the artifact with the registered requirement and programme template;
 - verify that citations resolve and Claims match the Research artifacts they cite;
 - compile, lint, measure, test links and inspect rendering;
-- identify unclear exposition, unsupported statements and proof gaps;
-- organise feedback as questions for the Owner.
+- identify unclear exposition, unsupported statements and proof gaps directly;
+- ask a targeted question when the Owner must decide.
 
 Candidate wording or mathematics from an agent stays in `.scratch/` until the Owner rewrites or
 reconstructs it, verifies it and chooses to adopt it. Record material adopted assistance in

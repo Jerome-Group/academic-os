@@ -20,6 +20,118 @@
   },
   "supplemental_model_cases": "repo-model-cases.json",
   "subsystems": {
+    "academic-finish": {
+      "journey": ".agents/skills/verify/features/services.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/operations/finish-tool.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/academic-finish/SKILL.md",
+        "bindings": ".agents/skills/academic-finish/coverage.json",
+        "model": ".agents/skills/academic-finish/Finish.tla",
+        "config": ".agents/skills/academic-finish/normal.cfg",
+        "chart": ".agents/skills/academic-finish/chart.mmd",
+        "controls": [
+          ".agents/skills/academic-finish/replace-intent.cfg",
+          ".agents/skills/academic-finish/replace-snapshot.cfg",
+          ".agents/skills/academic-finish/resend.cfg",
+          ".agents/skills/academic-finish/accept-unconfirmed-create.cfg",
+          ".agents/skills/academic-finish/wrong-readback.cfg",
+          ".agents/skills/academic-finish/overwrite-manual.cfg",
+          ".agents/skills/academic-finish/date-only.cfg",
+          ".agents/skills/academic-finish/stale-witness.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/academic-finish/replace-intent.cfg": "BoundIntentPreserved",
+          ".agents/skills/academic-finish/replace-snapshot.cfg": "BoundSnapshotPreserved",
+          ".agents/skills/academic-finish/resend.cfg": "AtMostOneProviderSend",
+          ".agents/skills/academic-finish/accept-unconfirmed-create.cfg": "SettledTaskHasExactReadback",
+          ".agents/skills/academic-finish/wrong-readback.cfg": "SettledTaskHasExactReadback",
+          ".agents/skills/academic-finish/overwrite-manual.cfg": "ManualPlacementProtected",
+          ".agents/skills/academic-finish/date-only.cfg": "AppliedRequiresNativeClock",
+          ".agents/skills/academic-finish/stale-witness.cfg": "AppliedRequiresNativeClock"
+        }
+      },
+      "protected_runtime": {
+        "test/operations/finish-tool.test.ts": [
+          "closeout eval: public Finish CLI and Operations resume the same record and split effort",
+          "Finish rejects ambiguous or oversized input and keeps storage paths private",
+          "Finish discovers action schemas without a target and reports only known invalid fields",
+          "Finish startup batches exact Module and Research context through CLI and Operations",
+          "Finish exercise sets accept unit background and require exact questions to complete"
+        ],
+        "test/finish/configured.test.ts": [
+          "configured Module resumes an interrupted completion and preserves fresh effort and bytes",
+          "configured inspect follows the final measured spell and exact work cursor",
+          "configured Finish completes only the explicitly selected Final Review paper and Task",
+          "prepared invalid evidence can be corrected without replacing publication or repeating a Task effect",
+          "prepared record with an allocation requires identical replay",
+          "the documented plan closes on one stable activity and Task",
+          "unavailable source and stale Definition preserve independent progress without preparing a Task",
+          "configured Tasks refuse stale notes, mismatched list ID and changed prepared snapshot",
+          "configured Finish keeps the bound Task and native timing after the owner renames its list",
+          "witnessed native time requires fresh approval after a manual return to all-day",
+          "a newer same-Task plan displaces an older witnessed plan",
+          "configured authority changes after the Task preimage are rejected before send",
+          "an unacknowledged create retains the immutable plan and never sends a second POST",
+          "Task creation needs native boundaries and survives a provider outage during witness",
+          "configured planning learns from prior explicit interval plans",
+          "native reschedule keeps duration, refuses manual drift and checks refreshed provider day",
+          "moving an already witnessed plan carries its duration or an explicit replacement to the new day",
+          "an approved adjacent split plan reaches both native clock prepares",
+          "adjacent measured intervals around midnight use one editable native slot",
+          "an adjacent actual correction keeps both witnessed native identities",
+          "split actual intervals bind separate occurrences while preserving completion",
+          "split continuation rechecks published parent bytes before the first send",
+          "short actual work requires reconciliation of an allocated planned continuation",
+          "short actual work recovers an unknown surplus create without a second send",
+          "short actual work preserves an owner-retained manual placement",
+          "short actual work accepts an independently verified surplus cancellation",
+          "short actual work ignores an unallocated planned continuation",
+          "short actual work checks the original surplus identity after a restore",
+          "parked timed work in another session blocks native edits and continuations until corrected"
+        ],
+        "test/finish/journal.test.ts": [
+          "record and exact planned Task survive lost replies across new connections",
+          "elapsed local history qualifies before UTC midnight and future intervals stay excluded"
+        ],
+        "test/finish/effort.test.ts": [
+          "stale in-progress observations do not erase bounded terminal effort",
+          "split actuals beyond the native slot budget retain all evidenced effort"
+        ],
+        "test/skills/finish-placement.test.ts": [
+          "an earlier approved split keeps its dependent work feasible",
+          "an approved split uses the editable suffix after a repeated hour",
+          "move availability stays scoped to the exact Task and keeps coincident events busy"
+        ],
+        "test/operations/configured-direct-task-recovery.test.ts": [
+          "configured split continuation completion uses the parent effort only",
+          "fresh Finish discovery recovers interrupted direct completion with exact split timing",
+          "fresh Finish recovers prepared readback-only Task timing",
+          "fresh Finish recovers exact-plan timing when the provider change is a no-op",
+          "fresh Finish refuses prepared Task timing that requires a first send",
+          "Finish discovery reconciles lost direct creates only with exact owner evidence"
+        ],
+        "test/tasks/task-execution.test.ts": [
+          "does not finalize complete when the final list contradicts verified provider state"
+        ],
+        "test/finish/records.test.ts": [
+          "numbers ordinary Module records, replays exact bytes and appends corrections",
+          "publishes a complete Final Review through the existing past-paper reader",
+          "Research closeout preserves actual work and exact Task identity on replay",
+          "binds the exact tutorial and issued assignment independently of a Task title"
+        ],
+        "test/skills/finish-attempt.test.ts": [
+          "installed attempts replay an interrupted exclusive publication and keep any partial stage hidden",
+          "installed attempt helper selects an exact name in a crowded Downloads folder"
+        ],
+        "test/skills/finish-boundary.test.ts": [
+          "the copied Finish skill discovers its references and usable runtime examples"
+        ]
+      }
+    },
     "audit-observations": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
       "behavior": [
@@ -176,6 +288,9 @@
         "test/cheatsheet/manifest-json.test.ts": [
           "reads one exact JSON manifest and rejects ambiguous releases without rewriting evidence",
           "rejects YAML, ambiguous keys, unsafe values and non-scalar manifest text"
+        ],
+        "test/cheatsheet/prepare.test.ts": [
+          "prepares a copied helper from the direct JSON files in unit order"
         ]
       },
       "host_runtime": {
@@ -570,7 +685,7 @@
           "refuses another method and another path"
         ],
         "test/operations/task-client-instructions.test.ts": [
-          "shipped routers and settlement procedures reach the served direct Task tools"
+          "shipped routers name discoverable direct Task tools with their exact scope"
         ]
       }
     },
@@ -849,11 +964,37 @@
         ],
         "test/operations/configured-direct-task-recovery.test.ts": [
           "configured direct Task writes retain the preimage before sending",
+          "configured direct Task writes wait for delayed preimage publication",
           "configured direct Task writes fail closed when preimage capture fails",
-          "configured direct completion patches the exact task and publishes it fresh"
+          "configured direct Task writes refuse provider drift during capture",
+          "configured direct completion patches the exact task and publishes it fresh",
+          "configured direct completion rejects wrong readback identity then reconciles without another PATCH",
+          "direct create recovers only the retained intent and exact owner-confirmed ID",
+          "configured direct change checks registration and refuses assigned Tasks",
+          "configured Task reschedule preserves provider date until the exact native clock is witnessed",
+          "already-completed Task accepts exact split effort after an unknown receipt without another status write",
+          "configured split continuation completion uses the parent effort only",
+          "configured open split continuation refuses invalid occurrence and serializes competing effort before send",
+          "configured split continuation never retries a create with an unknown identity"
+        ],
+        "test/operations/final-study-tool.test.ts": [
+          "configured final study preserves a legacy attempt and reconciles renamed and recreated reviews",
+          "rejects planned completion timing before any mutation"
         ],
         "test/cli/tasks-apply-plan-cli.test.ts": [
           "Module plans refuse first completion sends and reconcile a matching historic send"
+        ],
+        "test/cli/research-tasks-cli.test.ts": [
+          "creates a Research Task with provenance and hands its exact ID to native timing",
+          "keeps inactive research projects read-only"
+        ],
+        "test/tasks/read-task-register.test.ts": [
+          "marks successful register IO stale when receipt publication cannot persist",
+          "reads absent receipts without creating directories and refuses corrupt prior receipts"
+        ],
+        "test/cli/tasks-provision-cli.test.ts": [
+          "requires owner-selected exact identity after a lost list POST response",
+          "replays a bound legacy create after an interruption during intent cleanup"
         ],
         "test/cli/tasks-recovery-cli.test.ts": [
           "compiled recovery captures pre-edit history, survives source deletion and recreates exactly once with new IDs and completion state",
@@ -877,6 +1018,18 @@
           "validates checksums and rejects unsafe files without pruning or repairing them",
           "revalidates warm recovery listings and isolates returned summaries",
           "rechecks snapshots before deduplicating and before unlinking obsolete files"
+        ],
+        "test/tasks/task-execution.test.ts": [
+          "reconciles an exact direct cancel after lost reply and scheduled refresh"
+        ],
+        "test/tasks/task-restore.test.ts": [
+          "hands off the historical day and verifies register refresh and replay against the provider due date"
+        ],
+        "test/tasks/refresh-task-target.test.ts": [
+          "keeps the mirror unchanged when an existing freshness receipt is unreadable"
+        ],
+        "test/tasks/provision-task-list.test.ts": [
+          "re-observes an uncertain create and refuses a second send while it is invisible"
         ]
       }
     },

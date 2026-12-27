@@ -35,6 +35,7 @@ export interface TaskRestoreResult {
   identityHistoryRestored: false;
   code?: string;
   unsupportedFields?: string[];
+  originalDoDate?: string;
 }
 
 export interface TaskRestoreJournalRecord {
@@ -65,6 +66,7 @@ export interface TaskRestoreJournal {
 
 export interface TaskRestoreInput {
   apply?: boolean;
+  deferNativeTiming?: true;
   plan: TaskRestorePlan;
   target: TaskRegisterTarget;
   reader: TaskRefreshReader;

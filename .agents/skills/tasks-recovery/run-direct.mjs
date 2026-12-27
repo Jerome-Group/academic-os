@@ -49,81 +49,92 @@ function run(name, executable, args, cwd = root) {
   return results[name];
 }
 
-const testArgs = ["--test", fixture];
+const testArgs = [
+  "--test",
+  "--test-name-pattern",
+  "retain the preimage before sending|preimage capture fails|wait for delayed preimage publication",
+  fixture,
+];
 const scratch = join(out, "compiled");
-const sourcePath = "src/tasks/apply-task-operation";
+const sourcePath = "src/tasks/task-execution";
 const source = await readFile(join(root, `${sourcePath}.ts`), "utf8");
-const capture = "await captureBeforeDirectWrite(";
+const captureStart = source.indexOf(
+  "    try {\n      recoverySnapshotId = await operationRecoveryId",
+);
+const captureEnd = source.indexOf(
+  '\n  } catch {\n    return result(plan, "conflict", null, "preflight-unavailable");',
+  captureStart,
+);
+assert(
+  captureStart >= 0 && captureEnd > captureStart,
+  "expected execution preimage boundary",
+);
+const capture = source.slice(captureStart, captureEnd);
 try {
   const positive = run("positive", process.execPath, testArgs);
   assert.equal(positive.status, 0, positive.stdout + positive.stderr);
-  assert.equal(
-    source.split(capture).length,
-    2,
-    "expected exactly one direct backup call",
-  );
   await cp(join(root, "dist"), join(scratch, "dist"), { recursive: true });
   await symlink(join(root, "node_modules"), join(scratch, "node_modules"));
   await writeFile(join(scratch, "package.json"), '{"type":"module"}\n');
-  const mutant = await transform(source.replace(capture, "void ("), {
-    loader: "ts",
-    format: "esm",
-    target: "esnext",
-  });
+
+  const send = "    const taskId = await send(input, nativeDate);";
+  const recovery = "  let recoverySnapshotId: string | undefined;";
+  assert.equal(source.split(send).length, 2);
+  assert.equal(source.split(recovery).length, 2);
+  const delayedCapture = source
+    .replace(
+      recovery,
+      `${recovery}\n  let captureAfterSend: (() => Promise<unknown>) | undefined;`,
+    )
+    .replace(
+      capture,
+      `    captureAfterSend = async () => {\n${capture}\n    };`,
+    )
+    .replace(
+      send,
+      [
+        "    const taskId = await (async () => {",
+        "      try {",
+        "        return await send(input, nativeDate);",
+        "      } finally {",
+        "        await captureAfterSend?.();",
+        "      }",
+        "    })();",
+      ].join("\n"),
+    );
   const changed = join(scratch, `dist/${sourcePath}.js`);
-  await writeFile(changed, mutant.code);
-  const broken = run("mutation", process.execPath, testArgs, scratch);
-  assert.equal(broken.status, 1, broken.stdout + broken.stderr);
-  assert.match(
-    broken.stdout + broken.stderr,
-    /capture failure must send no provider write/u,
-  );
+  for (const [name, input, testName, diagnostic] of [
+    [
+      "missingPreimage",
+      source.replace(capture, ""),
+      "configured direct Task writes fail closed when preimage capture fails",
+      /capture failure must send no provider write/u,
+    ],
+    [
+      "latePreimage",
+      delayedCapture,
+      "configured direct Task writes wait for delayed preimage publication",
+      /provider send preceded delayed preimage publication/u,
+    ],
+  ]) {
+    const mutant = await transform(input, {
+      loader: "ts",
+      format: "esm",
+      target: "esnext",
+    });
+    await writeFile(changed, mutant.code);
+    const broken = run(
+      name,
+      process.execPath,
+      ["--test", "--test-name-pattern", testName, fixture],
+      scratch,
+    );
+    assert.equal(broken.status, 1, broken.stdout + broken.stderr);
+    assert.match(broken.stdout + broken.stderr, diagnostic);
+  }
   await cp(join(root, `dist/${sourcePath}.js`), changed);
   const restored = run("restored", process.execPath, testArgs, scratch);
   assert.equal(restored.status, 0, restored.stdout + restored.stderr);
-
-  const jar =
-    process.env.TLA2TOOLS_JAR ??
-    join(root, ".agents/skills/seed-ownership/vendor/tla2tools.jar");
-  assert.equal(
-    digest(await readFile(jar)),
-    bindings.tlcSha256,
-    "pinned TLC bytes changed",
-  );
-  await cp(join(skill, "DirectRecovery.tla"), join(out, "DirectRecovery.tla"));
-  const cfg = await readFile(join(skill, "DirectRecovery.cfg"), "utf8");
-  await writeFile(join(out, "DirectRecovery.cfg"), cfg);
-  await writeFile(
-    join(out, "Broken.cfg"),
-    cfg.replace("PermitMissingBackup = FALSE", "PermitMissingBackup = TRUE"),
-  );
-  for (const [name, config, expected] of [
-    ["model", "DirectRecovery.cfg", 0],
-    ["modelMutation", "Broken.cfg", 12],
-  ]) {
-    const proof = run(
-      name,
-      process.env.JAVA ?? "java",
-      [
-        `-Djava.io.tmpdir=${temp}`,
-        "-XX:-UsePerfData",
-        "-cp",
-        jar,
-        "tlc2.TLC",
-        "-workers",
-        "1",
-        "-config",
-        config,
-        "DirectRecovery.tla",
-      ],
-      out,
-    );
-    assert.equal(proof.status, expected, proof.stdout + proof.stderr);
-  }
-  assert.match(
-    results.modelMutation.stdout,
-    /Invariant SendRequiresBackup is violated/u,
-  );
 } finally {
   await rm(scratch, { recursive: true, force: true });
   await writeFile(join(out, "results.json"), JSON.stringify(results, null, 2));

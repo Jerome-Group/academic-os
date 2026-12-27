@@ -5,7 +5,9 @@ import { writtenControlPaths } from "./control-paths.js";
 import {
   contextualAssessments,
   contextualWorkspaces,
+  type PersonalDefinition,
   readDefinitionIdentity,
+  readPersonalIdentity,
   type ValidatedDefinition,
   validateDefinitionShape,
 } from "./definition-shape.js";
@@ -23,9 +25,9 @@ export function isCompatibleContractVersion(
 
 export type { ValidatedDefinition } from "./definition-shape.js";
 
-export interface DefinitionValidation {
+export interface DefinitionValidation<Identity = ValidatedDefinition> {
   findings: Finding[];
-  definition?: ValidatedDefinition;
+  definition?: Identity;
 }
 
 export function readDefinitionContractVersion(
@@ -49,6 +51,31 @@ export function validateDefinition(
   expectedSemester: string,
   expectedContractVersion: number = supportedContractVersion,
 ): DefinitionValidation {
+  return validateDefinitionRecord(
+    source,
+    expectedContractVersion,
+    readDefinitionIdentity,
+    (identity) =>
+      validateSelectedIdentity(identity, expectedCode, expectedSemester),
+  );
+}
+
+export function validatePersonalDefinition(
+  source: string | undefined,
+): DefinitionValidation<PersonalDefinition> {
+  return validateDefinitionRecord(
+    source,
+    supportedContractVersion,
+    readPersonalIdentity,
+  );
+}
+
+function validateDefinitionRecord<Identity extends PersonalDefinition>(
+  source: string | undefined,
+  expectedContractVersion: number,
+  readIdentity: (value: Record<string, unknown>) => Identity | undefined,
+  validateSelection?: (identity: Identity) => Finding,
+): DefinitionValidation<Identity> {
   if (source === undefined) {
     return {
       findings: [
@@ -96,7 +123,7 @@ export function validateDefinition(
     return { findings };
   }
 
-  const identity = readDefinitionIdentity(value);
+  const identity = readIdentity(value);
   const shapeProblems = validateDefinitionShape(value, identity);
   findings.push(
     shapeProblems.length === 0
@@ -110,37 +137,8 @@ export function validateDefinition(
       : failedControl("MF-DEFINITION-001", definitionPath, shapeProblems),
   );
 
-  if (identity !== undefined) {
-    const expectedTerm = semesterNumber(expectedSemester);
-    const contradictions = [
-      ...(identity.code === expectedCode
-        ? []
-        : [
-            `module.code is ${identity.code}; selected module is ${expectedCode}.`,
-          ]),
-      ...(expectedTerm === undefined || identity.semester === expectedTerm
-        ? []
-        : [
-            `offering.semester is ${identity.semester}; selected semester ${expectedSemester} denotes semester ${expectedTerm}.`,
-          ]),
-    ];
-    findings.push(
-      contradictions.length === 0
-        ? controlFinding(
-            "MF-DEFINITION-001",
-            definitionPath,
-            "pass",
-            `Definition identifies ${identity.code}, ${identity.academicYear} semester ${identity.semester}.`,
-            "Definition identity and offering agree with the selected module.",
-          )
-        : controlFinding(
-            "MF-DEFINITION-001",
-            definitionPath,
-            "requires-decision",
-            contradictions.join(" "),
-            "Selected-folder and Definition evidence contradict each other.",
-          ),
-    );
+  if (identity !== undefined && validateSelection !== undefined) {
+    findings.push(validateSelection(identity));
   }
 
   const evidenceProblems = validateContextEvidence(value);
@@ -166,6 +164,41 @@ export function validateDefinition(
     findings,
     ...(identity === undefined ? {} : { definition: identity }),
   };
+}
+
+function validateSelectedIdentity(
+  identity: ValidatedDefinition,
+  expectedCode: string,
+  expectedSemester: string,
+): Finding {
+  const expectedTerm = semesterNumber(expectedSemester);
+  const contradictions = [
+    ...(identity.code === expectedCode
+      ? []
+      : [
+          `module.code is ${identity.code}; selected module is ${expectedCode}.`,
+        ]),
+    ...(expectedTerm === undefined || identity.semester === expectedTerm
+      ? []
+      : [
+          `offering.semester is ${identity.semester}; selected semester ${expectedSemester} denotes semester ${expectedTerm}.`,
+        ]),
+  ];
+  return contradictions.length === 0
+    ? controlFinding(
+        "MF-DEFINITION-001",
+        definitionPath,
+        "pass",
+        `Definition identifies ${identity.code}, ${identity.academicYear} semester ${identity.semester}.`,
+        "Definition identity and offering agree with the selected module.",
+      )
+    : controlFinding(
+        "MF-DEFINITION-001",
+        definitionPath,
+        "requires-decision",
+        contradictions.join(" "),
+        "Selected-folder and Definition evidence contradict each other.",
+      );
 }
 
 function validateVersions(

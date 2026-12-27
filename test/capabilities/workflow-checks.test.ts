@@ -123,7 +123,14 @@ async function stageWorkflow(fixture: string, areas: string[]) {
   return { root, tests };
 }
 
-const servicesAreas = ["calendar", "tasks", "operations", "launchd", "cli"];
+const servicesAreas = [
+  "calendar",
+  "tasks",
+  "operations",
+  "launchd",
+  "finish",
+  "cli",
+];
 
 function verifyInstalledWorkflow(
   installation: string,

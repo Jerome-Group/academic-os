@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "seed-templates/AGENTS.template.md": "d294a6a82585c853ce5961806c6f2c03288fc5c2",
-    "seed-templates/research-project/AGENTS.template.md": "7893f47d605397d2ffb010533143aa593cc104fc",
+    "seed-templates/AGENTS.template.md": "079d8aede40fa5b699519df54adc6673cf0f5e23",
+    "seed-templates/research-project/AGENTS.template.md": "80e4c330eea7d9a7be78ac54b3aa74895e34104c",
     "src/cohort/plan-cohort-audit.ts": "86540eafc48ff8d236406534e46dc126453abdbe",
     "src/commands/pinned-refresh-command.ts": "41fe16ee172ace3192618eacde3f198e9e23d048",
     "src/contract/pinned-documents.ts": "d3971b31cc8be083f16a941020e4cccd0443be94",

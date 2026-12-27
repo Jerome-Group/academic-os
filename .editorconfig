@@ -1,6 +1,3 @@
-# The settings an editor can apply before any formatter exists in this repository, so a file's
-# whitespace is never a review topic (CODING_STANDARDS §2). A language's own formatter wins
-# where the two disagree — add it to CI and delete the rule here rather than keeping both.
 root = true
 
 [*]

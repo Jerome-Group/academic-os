@@ -347,6 +347,19 @@ test("native evaluation stages every teaching dialogue and selects its copied so
     assert.equal(reader.status, 0, `${id}: ${reader.stderr}`);
     const checked = JSON.parse(reader.stdout);
     assert.equal(checked.sourceMap.selection?.name, target, id);
+    if (id === "annotated-lecture-resume") {
+      const [source] = checked.sourceMap.units[0].source.lectures;
+      assert.equal(
+        source,
+        "10 Learning Materials/10 Lecture Materials/11 Fixed-point tests.pdf",
+      );
+      const bytes = await readFile(join(staged.learnerRoot, source));
+      assert.equal(bytes.subarray(0, 5).toString("ascii"), "%PDF-");
+      assert.equal(
+        fixture.inputs[source].sha256,
+        createHash("sha256").update(bytes).digest("hex"),
+      );
+    }
     if (id === "pdf-assessment-adjacent") {
       const sources = checked.sourceMap.units[0].source.tutorials[0].sources;
       const scheme = sources.find(

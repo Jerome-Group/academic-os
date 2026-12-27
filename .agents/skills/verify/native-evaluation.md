@@ -13,10 +13,12 @@ Use `list` for case names and turn counts. Edit the [Module and Research
 cases](../../../scripts/evaluation-cases.mjs), [single-turn teaching
 cases](../../../scripts/teaching-scenarios.mjs), or [teaching
 dialogues](../../../scripts/teaching-dialogues.mjs) and stage a fresh trial.
-The dialogues cover fast annotated lecture and resumption after a selected proof
-step, interrupted tutorial with changing help levels, grading then answering one
-question while a sibling stays independent, visual transfer, and a complete
-in-chat math repair. Edit the [PDF assessment](../../../scripts/pdf-assessment.mjs)
+Stage `annotated-lecture-resume` for a fast annotated PDF lecture in two-page
+groups. Check that every new result survives the fast pace, an interruption and
+resumption. Stage `tutorial-interruption` for one-at-a-time help and full
+solutions before advancing and wrapping up. Check that feedback credits the same
+hypotheses the tutor taught. Other dialogues cover scoped grading, visual
+transfer and in-chat math repair. Edit the [PDF assessment](../../../scripts/pdf-assessment.mjs)
 to change the issued question, scheme, attempt or prior result.
 
 For paired replay, pass a compatible archived checkout as the last `stage`

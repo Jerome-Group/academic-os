@@ -1,3 +1,4 @@
+import { pdf } from "./pdf-assessment.mjs";
 import { dialogues } from "./teaching-dialogues.mjs";
 
 const lessons = [
@@ -216,7 +217,8 @@ function stageLesson({
   exercises = "Questions 2 and 3",
   scopedFiles,
 }) {
-  const notes = `10 Learning Materials/10 Lecture Materials/${unit}.md`;
+  const lectureIsPdf = Array.isArray(lecture);
+  const notes = `10 Learning Materials/10 Lecture Materials/${unit}.${lectureIsPdf ? "pdf" : "md"}`;
   const allowed = "10 Learning Materials/10 Lecture Materials/Allowed sheet.md";
   const alternate = `10 Learning Materials/10 Lecture Materials/${unit} clean.md`;
   const tutorial = `20 Tutorials/${block}.md`;
@@ -267,7 +269,7 @@ function stageLesson({
     "00 Module Admin/00 Module Profile.md":
       "# Mathematical methods\n\nUse the current numbered handout and its annotations. Keep the course notation.\n",
     "00 Module Admin/40 Source Map.json": `${JSON.stringify(map, null, 2)}\n`,
-    [notes]: `# ${unit}\n${lecture}\n`,
+    [notes]: lectureIsPdf ? pdf(lecture) : `# ${unit}\n${lecture}\n`,
     ...(prior && {
       [`70 Learning/${sheet ? "20 Tutorials" : "10 Lectures"}/records/0001-session.md`]: `---\ndate: 2030-02-01\nunits: [${unit}]\ntarget: ${sheet ? block : unit}\nkind: session\nstatus: partial\n---\n\n${prior}\n`,
     }),

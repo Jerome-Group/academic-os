@@ -58,9 +58,9 @@ material and cite the transcript and time.
   through the end of the requested part. Check earned and possible totals.
   Explain earned and lost credit. If your own example omitted a required
   condition, correct it openly and apply the same standard to both proofs.
-  At the first unsupported line, compare the attempted test with the valid
-  criterion in course notation. Show how the error changes the result and
-  work the correction on this example.
+  At the first unsupported step, show what the written line computes or
+  leaves unproved. Work that step correctly beside it in course notation.
+  Compare both results explicitly. Avoid guessing an unwritten method.
   Label estimates and justify qualitative feedback. Keep attempts intact and
   separate from keys. A grade alone establishes no mastery.
 - For chat alone, leave academic files, records and Tasks unchanged. Carry

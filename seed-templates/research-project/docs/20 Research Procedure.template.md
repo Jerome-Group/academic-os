@@ -89,9 +89,10 @@ dependencies. Distinguish source claims, independent reasoning and unverified st
 Use `20 Exercises/` for supervisor exercises and assigned problem sets. One numbered folder
 per set can span several sessions. Preserve an existing Owner attempt as `_Attempt`. When asked
 to grade it, lead with the total and per-part credit. Reconcile every scoring line
-through the end of the requested part with earned and possible totals. Trace the first unsupported inference
-and compare the attempted test with the valid criterion in course notation. Apply it
-to this example and show the correction. Explain earned and lost marks. Justify
+through the end of the requested part with earned and possible totals.
+At the first unsupported step, show what the written line computes or leaves unproved.
+Work that step correctly beside it in course notation. Compare both results explicitly.
+Avoid guessing an unwritten method. Explain earned and lost marks. Justify
 estimates and qualitative assessments. Use
 `60 Templates/graded-feedback.tex` for durable feedback when part of the session.
 

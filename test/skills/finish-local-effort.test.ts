@@ -483,10 +483,14 @@ test("installed history separates archive state, unavailable files and backgroun
   add.run(turnId(3), rollout, `${cwd}B`, 0, "vscode", null);
   add.run(turnId(4), rollout, cwd, 0, "vscode", "/root/nested");
   add.run(turnId(5), rollout, cwd, 1, '{"subagent":{"thread_spawn":{}}}', null);
+  const research = "Modules/Research/Discrete Shifts";
+  const moved = archive.replace(turnId(1), turnId(6));
+  await writeFile(moved, "private moved transcript");
+  add.run(turnId(6), moved, join(home, research), 0, "vscode", "/root");
   db.close();
 
   const before = await readFile(database);
-  const observed = history([project, project]);
+  const observed = history([project, project, research]);
   assert.equal(observed.status, 0, observed.stderr);
   assert.deepEqual(JSON.parse(observed.stdout), [
     {
@@ -511,6 +515,18 @@ test("installed history separates archive state, unavailable files and backgroun
           source: "exec",
           archived: false,
           folder: "unavailable",
+        },
+      ],
+    },
+    {
+      scope: research,
+      matches: [
+        {
+          id: turnId(6),
+          source: "vscode",
+          archived: false,
+          folder: "archived_sessions",
+          compressed: false,
         },
       ],
     },

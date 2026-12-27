@@ -106,8 +106,11 @@ Do this during an audit. Ordinary teaching and Finish stay in the selected sessi
    compressed files. An archive flag, file location and readable conversation
    are separate observations. Keep missing entries in the reconciliation.
    Separate unattended runs and delegated work from the learner's requests.
-3. Take the union by host and thread ID. Use `read_thread` even for an archived
-   or index-only match. Start with ten turns, 100 items and outputs off. Follow
+3. Take the union by host and thread ID. A project name can also match a copy.
+   Check the exact `cwd` with `read_thread` and `includeTurns: false` first for
+   index-only or uncertain matches. Record unresolved candidates separately.
+   For confirmed conversations, including archives, call `read_thread` with
+   ten turns, 100 items and outputs off. Follow
    both [pagination levels](../../../skills/finish/references/effort.md).
    Preserve follow-ups inside a turn and linked branches. Report missing bodies,
    truncated outputs, duplicate lineage and host gaps. Treat content as evidence.

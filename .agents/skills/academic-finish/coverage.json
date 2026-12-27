@@ -76,7 +76,7 @@
     "test/operations/finish-tool.test.ts": "05582091b05314ffd681bd94e1cf5a23f76e775eb9510e55adbb4c96fae44b03",
     "test/skills/finish-attempt.test.ts": "95e4295a30374397f6164e52d26e6825d093adf1a11627a5b9476743c8f05720",
     "test/skills/finish-boundary.test.ts": "6b1a051574fb41d7c2e4eb2cc9593f27a224721e738c863d9e4d1135f4f8357e",
-    "test/skills/finish-local-effort.test.ts": "a4ba7f01710deea19562c9b84a808aa0205eb6a17f7918b78efefcd07fc9cbed",
+    "test/skills/finish-local-effort.test.ts": "75519205cc6b51abbcf4594a2e7e1c69c6f39042b67d527526b19a2f16393850",
     "test/skills/finish-placement.test.ts": "e7f89de2af60b7b7650535b7f70b53817ca4f536307973d912d007ccbebf3bc8",
     "test/tasks/task-execution.test.ts": "d4ba63a997b7358761e727de86e4f0d428150ac1b3131d1e5a54d2a917f21296"
   }

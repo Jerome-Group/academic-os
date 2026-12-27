@@ -4,8 +4,6 @@ import { resolvePrivateRoots } from "../mounted/resolve-private-roots.js";
 import { OperationalError } from "../operational-error.js";
 import type { ServiceConfig } from "./types.js";
 
-// Private state is what the Owner's coursework and this public repository must both never carry,
-// so every command that writes any resolves its root through here rather than trusting the path.
 export async function resolveStateRoot(
   config: Pick<ServiceConfig, "driveMount" | "stateRoot">,
 ): Promise<string> {

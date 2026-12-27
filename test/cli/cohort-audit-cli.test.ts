@@ -673,29 +673,46 @@ it("audits Drive Research meeting metadata using the corresponding mounted note"
     import.meta.url,
   );
   const folder = "application/vnd.google-apps.folder";
-  const result = await runCliWithEnvironment(
-    {
-      NODE_OPTIONS: `--import=${preload.href}`,
-      ACADEMIC_OS_FAKE_AUDIT_PLACEHOLDER: unrelated,
-      ACADEMIC_OS_FAKE_AUDIT_DRIVE_FOLDERS: JSON.stringify({
-        "drive-research": [
-          { id: "meetings", name: "20 Supervisor Meetings", mimeType: folder },
-        ],
-        meetings: [{ id: "meeting", name: meeting, mimeType: folder }],
-        meeting: [
-          { id: "note", name: "Meeting.md", mimeType: "text/markdown" },
-        ],
-      }),
-    },
-    "audit",
-    "--config",
-    configPath,
-    "--research-project",
-    "example-project",
-    "--inventory",
-    "drive-api",
-    "--json",
-  );
+  const audit = (placeholder: string) =>
+    runCliWithEnvironment(
+      {
+        NODE_OPTIONS: `--import=${preload.href}`,
+        ACADEMIC_OS_FAKE_AUDIT_PLACEHOLDER: placeholder,
+        ACADEMIC_OS_FAKE_AUDIT_DRIVE_FOLDERS: JSON.stringify({
+          "drive-research": [
+            {
+              id: "meetings",
+              name: "20 Supervisor Meetings",
+              mimeType: folder,
+            },
+          ],
+          meetings: [{ id: "meeting", name: meeting, mimeType: folder }],
+          meeting: [
+            { id: "note", name: "Meeting.md", mimeType: "text/markdown" },
+          ],
+        }),
+      },
+      "audit",
+      "--config",
+      configPath,
+      "--research-project",
+      "example-project",
+      "--inventory",
+      "drive-api",
+      "--json",
+    );
+  if (process.platform === "darwin") {
+    const parent = join(project, "70 Research");
+    await rm(join(parent, "CLAIMS.md"), { force: true });
+    const blocked = await audit(parent);
+    assert.equal(blocked.exitCode, 2, blocked.stdout + blocked.stderr);
+    assert.equal(
+      JSON.parse(blocked.stdout).error.code,
+      "unresolved-placeholder",
+    );
+    assert.deepEqual(await readdir(config.stateRoot), []);
+  }
+  const result = await audit(unrelated);
   assert.equal(result.exitCode, 1, result.stdout + result.stderr);
   assert.notEqual(result.stdout, "", result.stderr);
   const report = JSON.parse(result.stdout);

@@ -8,7 +8,7 @@
     "src/config/load-local-config.ts": "3f3e2bca4f822691142101ede35615bec551268717c2286958f2ab44400ccdd5",
     "src/config/parse-config.ts": "51d1818daa855ce16b30d2d2c7d78911d935e3bf3db9c585ac6fdaf2f94587dc",
     "src/config/resolve-shelf-root.ts": "79f5b442301e4c917c27907a2f3c6dbe994de40e57d881209a0339a230c0d0ef",
-    "src/config/resolve-state-root.ts": "14b563625968b578ed25673af50a9cd23440e06d76e302eeb5d794b1c1bf345e",
+    "src/config/resolve-state-root.ts": "5c8fdad28e10d73efe86876742ae7a3f84be825f2e5e6fbe7683a879f57e0afe",
     "src/config/schemas/configuration-1.schema.json": "0551e5a3626652532458dece3bc4dd506dff43d4494a6a247f0856a38ab3d945",
     "src/controls/strict-json.ts": "f35dc2621678e97238054fde8ee3cb46d2672f5d4c33aa729b01c45bb3a3fb6c",
     "src/mounted/existing-directory.ts": "e766a9cd2aded66eb3c9289c7a35995beb91d740e04e0f69513a2fb0f39544ed",

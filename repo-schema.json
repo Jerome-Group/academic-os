@@ -160,6 +160,7 @@
         "properties": {
           "sources": [
             "src/observation/compare-audit-observations.ts",
+            "src/observation/compare-observation-findings.ts",
             "src/observation/compare-research-audit-observations.ts",
             "src/observation/create-audit-observation.ts",
             "src/observation/create-research-audit-observation.ts",
@@ -176,7 +177,14 @@
         }
       },
       "protected_runtime": {
+        "test/cli/audit-cli.test.ts": [
+          "uses scoped Drive inventory and resumes only same-source history"
+        ],
+        "test/cli/cohort-audit-cli.test.ts": [
+          "audits Drive Research meeting metadata using the corresponding mounted note"
+        ],
         "test/observation/compare-audit-observations.test.ts": [
+          "rejects missing, partial and mismatched inventory provenance before comparison",
           "partitions every pair of finding subsets without promoting non-actionable rows",
           "identifies a contract change instead of ordinary drift"
         ],

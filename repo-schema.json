@@ -137,7 +137,9 @@
           "copied Finish parks unsafe local rollouts before releasing excerpts",
           "copied Finish groups multipart user evidence and refuses malformed UTF-8",
           "copied Finish checks compressed rollout evidence against decoder availability",
-          "installed history separates archive state, unavailable files and background work by project"
+          "installed history separates archive state, unavailable files and background work by project",
+          "compact installed history keeps audit candidates and counts background rows without their identities",
+          "compact history distinguishes background and attached editor rows from user sessions"
         ],
         "test/skills/finish-boundary.test.ts": [
           "the copied Finish skill discovers its references and usable runtime examples"

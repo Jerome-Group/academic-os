@@ -17,12 +17,18 @@ const rootThread = `(agent_path IS NULL OR agent_path = '/root')
   AND CASE WHEN json_valid(source) THEN json_type(source, '$.subagent') IS NULL
            ELSE source <> 'subagent' END`;
 
-const sourceKinds = {
-  vscode: "interactive",
-  cli: "interactive",
-  exec: "exec",
-  other: "unknown",
-};
+function compactKind(row, source) {
+  if (row.is_root === 0) return "delegated";
+  if (row.attached_thread_parent_id != null) return "attached";
+  if (source === "exec") return "exec";
+  if (row.thread_source === "background") return "background";
+  if (
+    source === "other" ||
+    ("thread_source" in row && row.thread_source !== "user")
+  )
+    return "unknown";
+  return "interactive";
+}
 
 function validScope(scope) {
   return (
@@ -71,9 +77,17 @@ function validRow(row) {
 async function inventory(home, scopes, compact) {
   const missing = new Set();
   const inspect = (db) => {
+    const columns = compact
+      ? db
+          .prepare("PRAGMA table_info(threads)")
+          .all()
+          .map(({ name }) => name)
+      : [];
     const threads = db.prepare(
       `SELECT id, cwd, source, archived, rollout_path
        ${compact ? `, (${rootThread}) AS is_root` : ""}
+       ${columns.includes("thread_source") ? ", thread_source" : ""}
+       ${columns.includes("attached_thread_parent_id") ? ", attached_thread_parent_id" : ""}
        FROM threads WHERE instr(cwd || '/', ?) > 0
        ${compact ? "" : `AND ${rootThread}`} ORDER BY id`,
     );
@@ -85,19 +99,22 @@ async function inventory(home, scopes, compact) {
         interactive: 0,
         exec: 0,
         delegated: 0,
+        attached: 0,
+        background: 0,
         unknown: 0,
       };
       for (const row of threads.iterate(`/${scope}/`)) {
         if (!validRow(row)) throw new Error();
-        const source = ["vscode", "cli", "exec"].includes(row.source)
+        let source = ["vscode", "cli", "exec"].includes(row.source)
           ? row.source
           : "other";
         if (compact) {
-          const kind = row.is_root === 0 ? "delegated" : sourceKinds[source];
+          const kind = compactKind(row, source);
           counts.total++;
           counts.archived += row.archived;
           counts[kind]++;
-          if (kind === "delegated" || kind === "exec") continue;
+          if (kind !== "interactive" && kind !== "unknown") continue;
+          if (kind === "unknown") source = "other";
         }
         const rollout = missingRollout(home, row);
         if (rollout.missing) missing.add(row.id);

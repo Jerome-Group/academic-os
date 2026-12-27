@@ -74,7 +74,8 @@ rsync -a "$release/skills/finish/" "${machine}:~/.agents/skills/finish/"
 - `/research-project` resolves the exact synced folder and follows its router.
 - `/finish` uses Node 24 for its bundled helpers and the installed CLI or Operations MCP for
   configured work. Check skill discovery and helper paths from the installed copy.
-  For an authorized audit, verify the [installed history lookup](../skills/finish/references/history.md).
+  Install Finish for authorized history audits, even when Learn or Research is installed separately.
+  Verify the [installed history lookup](../skills/finish/references/history.md).
 
 Check copied digests and refresh each client's skill catalog. For a remote execution host, check
 its own installation. Preserve held paths and report unavailable hosts.

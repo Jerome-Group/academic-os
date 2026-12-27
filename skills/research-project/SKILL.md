@@ -7,8 +7,8 @@ argument-hint: "[project identity --] [what to work on]"
 
 # Research project
 
-For an authorized workflow audit, use the installed Finish
-[history procedure](../finish/references/history.md).
+For an authorized workflow audit, use [Finish history](../finish/references/history.md).
+If installed separately, locate Finish in the skill catalog.
 
 Use the project's live instructions. When the first call already returned the
 current-project lookup below, check that result and continue from it.

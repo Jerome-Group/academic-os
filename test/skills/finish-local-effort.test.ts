@@ -593,6 +593,8 @@ test("compact installed history keeps audit candidates and counts background row
         interactive: 2,
         exec: 430,
         delegated: 2,
+        attached: 0,
+        background: 0,
         unknown: 2,
       },
       matches: [
@@ -614,6 +616,8 @@ test("compact installed history keeps audit candidates and counts background row
         interactive: 0,
         exec: 0,
         delegated: 0,
+        attached: 0,
+        background: 0,
         unknown: 0,
       },
       matches: [],
@@ -854,6 +858,34 @@ test("installed history recovers bounded ordered text from a missing archived pr
   assert.deepEqual(
     await Promise.all(stateSidecars.map((file) => readFile(file))),
     stateBefore,
+  );
+});
+
+test("compact history distinguishes background and attached editor rows from user sessions", async (t) => {
+  const { state, db, scope, history } = await projectionFixture(t);
+  db.close();
+  const insert = state.prepare(`INSERT INTO threads
+    (id, cwd, source, rollout_path, thread_source, attached_thread_parent_id)
+    SELECT ?, cwd, source, rollout_path, ?, ? FROM threads WHERE id = ?`);
+  insert.run(turnId(2), "background", null, threadId);
+  insert.run(turnId(3), "user", threadId, threadId);
+  insert.run(turnId(4), "unrecognized", null, threadId);
+  state.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  const result = history(["--compact", scope]);
+  assert.equal(result.status, 0, result.stderr);
+  const [summary] = JSON.parse(result.stdout);
+  assert.equal(summary.counts.interactive, 1);
+  assert.equal(summary.counts.attached, 1);
+  assert.equal(summary.counts.background, 1);
+  assert.equal(summary.counts.unknown, 1);
+  assert.deepEqual(
+    Object.fromEntries(
+      summary.matches.map(({ id, source }: { id: string; source: string }) => [
+        id,
+        source,
+      ]),
+    ),
+    { [threadId]: "vscode", [turnId(4)]: "other" },
   );
 });
 

@@ -49,9 +49,9 @@ replay through a trusted decoder and groups multipart user messages within the
 existing preview bound. It refuses incomplete or linked archives, malformed
 UTF-8, interruption, compaction, incomplete clocks and a stale review token.
 A local segment with an inherited prefix needs the full thread. The copied
-history lookup checks exact project scope, archived sessions, missing files
+history lookup checks scope path components, archived sessions, missing files
 and separate background runs without opening transcripts. Compact inventory
-checks category counts, candidate identity privacy across 430 exact exec rows,
+separates delegated, attached, background and 430 exec rows. Check
 output bytes, checkpointed lookup and refusal with a pending unpaired WAL.
 The projected-history replay verifies metadata-only lookup, a bounded ordered text page for an exact
 missing archived root, and refusal for a wrong workspace, delegation, links,

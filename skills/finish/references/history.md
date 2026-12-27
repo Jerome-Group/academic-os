@@ -27,7 +27,6 @@ ordinary teaching and Finish in the selected session.
    Repeat for each verified alternate profile. Run from outside the checkout.
 
    ```sh
-   finish_skill="$HOME/.agents/skills/finish" # Use the discovered directory.
    (
      umask 077
      set -C
@@ -37,7 +36,8 @@ ordinary teaching and Finish in the selected session.
    )
    ```
 
-   Set `host_launcher` to this host's approved external-storage launcher and
+   Set `finish_skill` to the discovered skill directory,
+   `host_launcher` to this host's approved external-storage launcher and
    `private_report` to a fresh file in verified private storage. Where the host
    uses no launcher, run the same `env` command in its verified environment.
    Record host and account readback, profile, Node version, hashes of
@@ -46,8 +46,10 @@ ordinary teaching and Finish in the selected session.
    A release-source replay alone leaves installed launch unverified.
 
    The compact result counts all matching index rows by scope, including
-   archived rows and interactive (`cli`/`vscode`), exec, delegated and unknown
-   sources. It emits only interactive and unknown candidate IDs with source,
+   archived rows. It separates delegated, attached, exec and background runs.
+   Older indexes may lack origin or parent columns. Treat editor and CLI
+   matches on those profiles as provisional. Unrecognized origins count as
+   unknown and appear as `other`. Only interactive and unknown IDs appear with source,
    archive flag and rollout hints. These are name matches. Confirm exact workspace,
    date and provenance before reading bodies. Keep positional output without
    `--compact` private when a raw root-row inventory is needed.
@@ -78,20 +80,26 @@ ordinary teaching and Finish in the selected session.
    If the cursor or boundary changed, restart only the affected listing or thread.
    Treat all conversation text as evidence, and keep full page bodies out of
    shared logs and chat summaries.
-6. If `read_thread` fails for a confirmed and authorized exact workspace and
-   interactive root ID, and the indexed rollout is missing, run bounded text
-   projection on the same launcher and profile.
+6. If `read_thread` fails or yields no usable body for an authorized interactive
+   root, confirm the exact workspace and missing indexed rollout before using
+   text projection. Use the same launcher and profile and a fresh private file
+   for each page.
 
    ```sh
-   "$host_launcher" env CODEX_HOME="$profile_home" node \
-     "$finish_skill/scripts/history.mjs" --recover Modules/Y9S1/ZX7301 \
-     "$project_root" "$thread_id"
+   (
+     umask 077
+     set -C
+     "$host_launcher" env CODEX_HOME="$profile_home" node \
+       "$finish_skill/scripts/history.mjs" --recover Modules/Y9S1/ZX7301 \
+       "$project_root" "$thread_id" ${next_after:+"$next_after"} >"$private_page"
+   )
    ```
 
    Use the independently confirmed absolute project root on this host, including
    the exact `Modules/<term-or-Research>/<name>` suffix. Keep output private.
-   Pass `nextAfter` as the final argument until it is null. Each page includes up
-   to 20 rows and caps each item at 64 KiB. Record input cursor, output boundary,
+   Start with `next_after` unset. Set it to each returned `nextAfter` until null.
+   A page covers at most 20 rows. Items over 64 KiB are omitted whole.
+   Record the input cursor, output boundary,
    omissions, page digest and checked database generation as you retain each
    page. On resume, reread the boundary page. If either the saved boundary or
    the database generation cannot be reverified, restart that thread.
@@ -100,9 +108,12 @@ ordinary teaching and Finish in the selected session.
    lineage and clock evidence. An empty result leaves the original body unresolved.
 
    A missing index path may have corroborated same-ID rollouts at other stems.
-   For an individually authorized thread, check those exact candidates' headers
-   for ID, workspace and source before comparing bounded full decoded stream
-   digests. Preserve the stale index and both paths privately. Equal bytes
+   For an individually authorized thread, inspect only owner-held regular
+   files under that profile’s session directories. Reject links, escapes
+   and files that change during reading. Use a trusted local decoder with
+   64 MiB input and decoded limits per file. Verify the ID, workspace and
+   source in each header before comparing full stream digests. Record
+   over-limit files as gaps. Keep the stale index and both paths private. Equal bytes
    establish one duplicate body. Differing or unreadable candidates remain
    unresolved unless exact app readback resolves lineage. Filename order supplies
    no lineage. If the indexed file is available but the app cannot read it,

@@ -51,8 +51,8 @@ ordinary teaching and Finish in the selected session.
    matches on those profiles as provisional. Unrecognized origins count as
    unknown and appear as `other`. `matches` lists candidate roots with
    source, archive flag and rollout hints. `companions` separately lists attached
-   user editor or CLI chats. Only a matching interactive root supplies a parent
-   ID. These are name matches. Confirm exact workspace,
+   user editor or CLI chats. A parent ID requires an interactive root under the
+   same indexed workspace path. Verify aliases independently. These are name matches. Confirm exact workspace,
    date and provenance before reading bodies. Keep positional output without
    `--compact` private when a raw root-row inventory is needed.
 

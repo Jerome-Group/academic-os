@@ -94,6 +94,9 @@ async function inventory(home, scopes, compact) {
     return scopes.map((scope) => {
       const matches = [];
       const companions = [];
+      const roots = new Map();
+      const suffix = `/${scope}/`;
+      const workspace = (cwd) => cwd.slice(0, `${cwd}/`.lastIndexOf(suffix));
       const counts = {
         total: 0,
         archived: 0,
@@ -104,7 +107,7 @@ async function inventory(home, scopes, compact) {
         background: 0,
         unknown: 0,
       };
-      for (const row of threads.iterate(`/${scope}/`)) {
+      for (const row of threads.iterate(suffix)) {
         if (!validRow(row)) throw new Error();
         let source = ["vscode", "cli", "exec"].includes(row.source)
           ? row.source
@@ -114,6 +117,7 @@ async function inventory(home, scopes, compact) {
           counts.total++;
           counts.archived += row.archived;
           counts[kind]++;
+          if (kind === "interactive") roots.set(row.id, workspace(row.cwd));
           if (
             kind === "attached" &&
             row.thread_source === "user" &&
@@ -124,6 +128,7 @@ async function inventory(home, scopes, compact) {
               id: row.id,
               archived: row.archived === 1,
               parentId: row.attached_thread_parent_id,
+              prefix: workspace(row.cwd),
             });
           }
           if (kind !== "interactive" && kind !== "unknown") continue;
@@ -140,15 +145,12 @@ async function inventory(home, scopes, compact) {
       }
       if (!compact) return { scope, matches };
       if (!companions.length) return { scope, counts, matches };
-      const roots = new Set(
-        matches.filter(({ source }) => source !== "other").map(({ id }) => id),
-      );
       return {
         scope,
         counts,
         matches,
-        companions: companions.map(({ parentId, ...entry }) =>
-          roots.has(parentId) ? { ...entry, parentId } : entry,
+        companions: companions.map(({ parentId, prefix, ...entry }) =>
+          roots.get(parentId) === prefix ? { ...entry, parentId } : entry,
         ),
       };
     });

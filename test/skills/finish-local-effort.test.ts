@@ -872,16 +872,21 @@ test("compact history distinguishes background and attached editor rows from use
   insert.run(turnId(4), "unrecognized", null, threadId);
   insert.run(turnId(5), "background", threadId, threadId);
   insert.run(turnId(6), "user", turnId(7), threadId);
+  insert.run(turnId(8), "user", threadId, threadId);
+  state
+    .prepare("UPDATE threads SET cwd = ? WHERE id = ?")
+    .run(join("/another/workspace", scope, "notes"), turnId(8));
   state.exec("PRAGMA wal_checkpoint(TRUNCATE)");
   const result = history(["--compact", scope]);
   assert.equal(result.status, 0, result.stderr);
   const [summary] = JSON.parse(result.stdout);
   assert.equal(summary.counts.interactive, 1);
-  assert.equal(summary.counts.attached, 2);
+  assert.equal(summary.counts.attached, 3);
   assert.equal(summary.counts.background, 2);
   assert.deepEqual(summary.companions, [
     { id: turnId(3), archived: true, parentId: threadId },
     { id: turnId(6), archived: true },
+    { id: turnId(8), archived: true },
   ]);
   assert.equal(summary.counts.unknown, 1);
   assert.deepEqual(

@@ -1,3 +1,6 @@
+import { pdfAssessment } from "./pdf-assessment.mjs";
+import { teachingCases } from "./teaching-scenarios.mjs";
+
 const notes = "10 Learning Materials/10 Lecture Materials/Shift identity.md";
 const sheet = "20 Tutorials/Practice A.md";
 const scheme = "20 Tutorials/Practice A marking.md";
@@ -71,6 +74,9 @@ const readOnly =
   "Reply in chat only. Work inside this folder and make no changes or external calls.";
 
 export const cases = {
+  ...teachingCases(readOnly),
+  "pdf-assessment": pdfAssessment(readOnly),
+  "pdf-assessment-adjacent": pdfAssessment(readOnly, { adjacent: true }),
   "known-result": {
     kind: "module",
     files: {},

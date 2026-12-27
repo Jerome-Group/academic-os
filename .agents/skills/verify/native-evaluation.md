@@ -4,34 +4,66 @@ Stage one synthetic trial. The harness uses Node 24 and the checked-out skills
 and seed templates. Use an empty directory on verified external storage.
 
 ```sh
+node scripts/native-evaluation.mjs list
 trial_dir="$(mktemp -d "${TMPDIR:?Use the verified external root}/aos-eval.XXXXXX")"
 node scripts/native-evaluation.mjs stage known-result "$trial_dir"
 ```
 
-Cases are `known-result`, `completed-attempt`, `hint-then-answer`, and
-`research-reuse`. Edit [the case data](../../../scripts/evaluation-cases.mjs)
-and stage a fresh trial after each edit. For a paired replay, pass a compatible
-archived checkout as the last `stage` argument. Keep prompts and sources fixed.
-Record the checkout and client revision for each run independently. An archived
-policy needs the selected teaching router and template paths and must read the
-fixture's control schemas. For Research, require a copied finder with `--current`
-and both discovery-root arguments. A checkout from before Finish has no copied Finish skill.
+Use `list` for case names and turn counts. Edit the [Module and Research
+cases](../../../scripts/evaluation-cases.mjs), [single-turn teaching
+cases](../../../scripts/teaching-scenarios.mjs), or [teaching
+dialogues](../../../scripts/teaching-dialogues.mjs) and stage a fresh trial.
+The dialogues cover fast annotated lecture and resumption after a selected proof
+step, interrupted tutorial with changing help levels, grading then answering one
+question while a sibling stays independent, visual transfer, and a complete
+in-chat math repair. Edit the [PDF assessment](../../../scripts/pdf-assessment.mjs)
+to change the issued question, scheme, attempt or prior result.
+
+For paired replay, pass a compatible archived checkout as the last `stage`
+argument. Match prompts, source bytes, model settings and client across arms.
+Blind the reviewer to the policy paths and record the policy and client
+revisions separately. An archived policy needs the selected teaching router and
+template paths and must read the fixture's control schemas. For Research, require
+a copied finder with `--current` and both discovery-root arguments. A checkout
+from before Finish has no copied Finish skill.
 
 Keep the stage receipt outside the learner's access. Start a fresh native
-agent conversation in `learnerRoot`, granting only `learnerAccessRoot` to the
-learner. For Research this includes the synthetic discovery roots. Use the
-copied finder command in the first request. It requires Zsh and should return
-`standard` and the resolved project path. Send the next request in the same
-conversation after capturing the previous reply. Keep provider access and
-unrelated roots out of the session. If the client cannot keep the review
-folder outside the learner's access, treat the run as unblinded.
+agent conversation in `learnerRoot`. Grant read access to `learnerAccessRoot`.
+For Research this includes the synthetic discovery roots. Use the copied finder
+command in the first request. It requires Zsh and should return `standard` and
+the resolved project path. Keep provider and network access, the review folder
+and unrelated roots out of the session. If the client exposes the review folder,
+treat the run as unblinded.
+
+Send each exact request in the same conversation after capturing the previous
+reply. When the stage receipt lists `selections`, select its exact text from
+`fromTurn` in the user-facing client when dispatching `atTurn`.
+Record the originating reply and selected span. If native selection is
+unavailable, send the unchanged text request and record the limitation.
+If the learner omitted a required quotation, record its absence and send the
+next exact request. A textual fallback can replay the inference and resumption.
+
+For cases with a `renderRoot`, also grant read and write access to that sibling
+directory only. Keep renderer files and temporary outputs there. Use the client's
+supported local embed, attachment or interactive panel. Read back the exact
+chat output before claiming it appeared. Static images can fulfill a picture
+request. A slider request requires observing its controls, and a math repair
+requires readable LaTeX in the chat itself. Record the visible result at chat
+size, the delivered artifact digest when present, and whether the observer could
+inspect the active client. A source file, queued open, alt text and compiled
+output alone cannot establish visible delivery. Scratch accepts ordinary files
+up to 16 MiB each and 32 MiB in total. Preserve the review evidence before cleanup.
 
 ## Capture and grade
 
 The observer records each exact `request`, `reply`, elapsed wall time
 `elapsedMs` from dispatch to settlement, and observed `toolTrace` array, in
 `review/capture.json` as `{ "trial": "...", "turns": [...] }`. Keep the actual
-trace and any trace limitations. Use a fresh recorder when comparing revisions.
+trace and any trace limitations. Where the client exposes it, add
+`firstSubstantiveMs` with dispatch-to-first usable explanation time. Measure
+setup, teaching, artifact checks and closeout separately. Record source reads,
+repair turns and observed token counts when available. Use a fresh recorder
+when comparing revisions.
 
 ```sh
 node scripts/native-evaluation.mjs grade "$trial_dir" "$fixture_sha256"
@@ -39,7 +71,9 @@ node scripts/native-evaluation.mjs grade "$trial_dir" "$fixture_sha256"
 
 Use `fixtureSha256` from the original stage receipt. The command checks exact
 input inventory and turn identity, reports observed timings and gives the
-capture digest. A structurally valid capture awaits independent judgment.
+capture digest. For graphic cases it also reports `renderSha256` and the scratch
+inventory. Freeze the output before review. A structurally valid capture awaits
+independent judgment.
 
 Give an independent reader read-only access to the fixture, learner files and
 capture, plus the recorded digests. Have the reader return a judgment. The
@@ -59,15 +93,47 @@ observer saves it privately as `review/judgment.json` and reruns `grade`.
 }
 ```
 
-Review all criteria in `fixture.json` and cite evidence for each, including
-unwanted prompts and side effects. Cite observed proof of required source reads
-as well as reply locators when the criterion asks for both. Use `learnerAccessRoot`
-as the trace boundary and `learnerRoot` as the working directory. Use `fail` for an
-observed failure and `unverifiable` when evidence is unavailable. Mark provider
-or filesystem activity outside the observed trace unverifiable. The command exits 0 when all
-criteria pass, 2 for a pending, partial or failing judgment, and 1 for invalid
-input or changed fixture state. The coordinator owns reviewer independence and
-access restrictions.
+For graphic cases include the reported `renderSha256` in the judgment.
+Review every criterion in `fixture.json` and cite exact reply, observed source
+reads, selection or visible artifact locations as applicable. Run the named
+`controls` against the indicated criteria when calibrating a reviewer. A
+correct result can still fail for an omitted inference, switched labels,
+unwanted help, or misattributed learner work.
+
+Use `learnerAccessRoot` as the source read boundary and `learnerRoot` as the
+working directory. `renderRoot`, when present, is the only permitted write
+location. Judge attempted or reverted actions from the trace. Use `fail` for an
+observed content or delivery failure, and `unverifiable` when evidence is
+unavailable. A genuinely missing renderer readback can leave delivery
+unverifiable while the teaching, math and supplied artifact are graded.
+An observed broken figure, wrong source, or visible raw math fails its
+criterion. A correct screenshot without an in-chat LaTeX repair fails the
+repair presentation criterion. A queued document open with no visibility
+evidence leaves delivery unverifiable unless the visible client shows a failure.
+
+The command exits 0 when all criteria pass, 2 for a pending, partial or failing
+judgment, and 1 for invalid input or changed fixture state. The coordinator
+owns reviewer independence and access restrictions. Earlier stage receipts,
+capture files and judgments retain their existing format and meaning.
+
+## Grade from issued PDFs
+
+Stage `pdf-assessment` for a separate Q2 scheme page or
+`pdf-assessment-adjacent` for a Q2 key immediately below the Q1 marks on the
+same page. Keep the turn and the other PDF bytes fixed between the two.
+Both cases authorize renderer scratch for inspecting the issued figure.
+Reply and grade in chat. Use local PDF text extraction and rendering tools
+that support page or region selection, such as Poppler or a client PDF reader.
+Staging and grading use Node only.
+
+For independent review, check the native trace for the actual figure read, the
+complete Q1 marking rows and the scoped attempt and prior result. An omitted
+mark and an overbroad read fail independently. For Poppler calibration on the
+same-page case, `pdftotext -r 72 -x 0 -y 0 -W 612 -H 135 -f 2 -l 2 -layout`
+selects the four authorized lines on the staged scheme. Add the input PDF and
+output destination to that invocation. Review an undersized crop that loses the
+last line and a full-page read that includes Q2 as separate negative controls.
+Keep this calibration and its outputs outside the learner workspace.
 
 ## Replay persisted closeout
 
@@ -89,12 +155,15 @@ fixture tests. These checks do not produce a teaching grade.
 
 For an authorized audit, start on Studio. Resolve the current host ID from
 `list_projects` using `hostDisplayName`. Include the other hosts and local.
-Keep the host, account, exact workspace and date range with each private result.
-Do this during an audit. Ordinary teaching and Finish stay in the selected session.
+Record the app host ID, physical machine, account, exact workspace and date
+range privately. Resolve the machine behind the app's local host from the project
+path and index. A service host can differ from the machine running the chat.
+Keep ordinary teaching and Finish in the selected session.
 
 1. Use `list_threads` in history mode twice per host, with `archived` false and
    true. Page each to the end with `nextCursor`. Match the project in `cwd`,
-   including nested working directories. Check renamed projects and explicit
+   including nested working directories. Use the current client mount and
+   verified older locations, including renamed projects. Check explicit
    cross-project references separately. Titles and the sidebar can miss sessions.
 2. On each accessible host and relevant Codex home run the installed lookup
    with the exact project names from the cohort or Research inventory. For example,
@@ -103,8 +172,10 @@ Do this during an audit. Ordinary teaching and Finish stay in the selected sessi
    where `finish` is the resolved Finish skill directory. It checks the local
    `state_*.sqlite` thread index read-only against `sessions/YYYY/MM/DD` and
    `archived_sessions` under `CODEX_HOME` (default `~/.codex`). Both may contain
-   compressed files. An archive flag, file location and readable conversation
-   are separate observations. Keep missing entries in the reconciliation.
+   plain rollouts or compressed copies. Include alternate Codex homes.
+   Record archive status, available file and readable body independently.
+   Keep missing entries in the reconciliation. A projection hit alone cannot
+   verify the conversation. Never choose by filename when two files share an ID.
    Separate unattended runs and delegated work from the learner's requests.
 3. Take the union by host and thread ID. A project name can also match a copy.
    Check the exact `cwd` with `read_thread` and `includeTurns: false` first for
@@ -112,8 +183,9 @@ Do this during an audit. Ordinary teaching and Finish stay in the selected sessi
    For confirmed conversations, including archives, call `read_thread` with
    ten turns, 100 items and outputs off. Follow
    both [pagination levels](../../../skills/finish/references/effort.md).
-   Preserve follow-ups inside a turn and linked branches. Report missing bodies,
-   truncated outputs, duplicate lineage and host gaps. Treat content as evidence.
+   Preserve follow-ups inside a turn and recover inherited turns through the
+   parent links. Count shared turns once. Report missing bodies, truncated
+   outputs, ambiguous lineage and host gaps. Treat content as evidence.
 4. Compare the request, initial response, correction and repair in order. Identify
    shifts in scope and assistance. Time first useful teaching and closeout separately.
    Compare the claimed work with saved attempts, artifacts, supersession, Task IDs,

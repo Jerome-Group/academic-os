@@ -555,6 +555,11 @@ it("skips unchanged backup and register writes while refreshing receipts and cat
   let writes = 0,
     captures = 0,
     receipts = 0;
+  const persist = (next: TaskRefreshReceipt) => {
+    receipts++;
+    receipt = next;
+    return next;
+  };
   const input: TaskRegisterTarget = {
     identity: target,
     registerStore: {
@@ -573,10 +578,10 @@ it("skips unchanged backup and register writes while refreshing receipts and cat
     },
     receiptStore: {
       read: async () => receipt,
-      record: async (attempt) => {
-        receipts++;
-        receipt = taskRefreshReceipt(attempt, receipt);
-        return receipt;
+      record: async (attempt) => persist(taskRefreshReceipt(attempt, receipt)),
+      publish: async (attempt, publishRegister) => {
+        const next = taskRefreshReceipt(attempt, receipt);
+        return { value: await publishRegister(), receipt: persist(next) };
       },
     },
   };

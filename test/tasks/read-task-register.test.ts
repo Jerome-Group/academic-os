@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { sha256 } from "../../src/checksum.js";
 import { moduleTaskProvenanceKeys } from "../../src/contract/task-register.js";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
@@ -338,13 +339,13 @@ describe("verified Task-register reads and private receipts", () => {
       resume.resolve();
     }
 
+    const refused = (await older).report;
     assert.equal(newer.report.freshness, "fresh");
     assert.deepEqual(newer.report.changes, {
       added: 0,
       updated: 0,
       cancelled: 0,
     });
-    const refused = (await older).report;
     assert.equal(refused.freshness, "stale");
     assert.match(refused.failure?.message ?? "", /newer Task observation/u);
     const receipt = await f.receiptStore.read();
@@ -436,10 +437,9 @@ describe("verified Task-register reads and private receipts", () => {
           read: () => f.registerStore.read(),
           async write(register) {
             await f.registerStore.write(register);
-            await writeFile(
-              join(f.stateRoot, "task-refresh-receipts"),
-              "occupied",
-              { flag: "wx" },
+            const key = sha256(JSON.stringify([identity.kind, identity.key]));
+            await mkdir(
+              join(f.stateRoot, "task-refresh-receipts", `${key}.json`),
             );
           },
         },

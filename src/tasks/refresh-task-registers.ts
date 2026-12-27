@@ -210,24 +210,49 @@ export async function refreshTaskTargetSnapshot(
           changed ? undefined : previousReceipt,
         )
       : undefined;
-    if (changed) {
+    const publishRegister = async () => {
+      if (changed) {
+        if (
+          prepare !== undefined &&
+          !isDeepStrictEqual(await target.registerStore.read(), bound.register)
+        )
+          throw new Error(
+            "The Task register changed during verified publication.",
+          );
+        await target.registerStore.write(merged.register);
+      }
+      const readback = structuredClone(await target.registerStore.read());
+      if (readback !== undefined) register = readback;
       if (
-        prepare !== undefined &&
-        !isDeepStrictEqual(await target.registerStore.read(), bound.register)
+        readback === undefined ||
+        !isDeepStrictEqual(readback, merged.register)
       )
-        throw new Error(
-          "The Task register changed during verified publication.",
+        throw new OperationalError(
+          "operational-failure",
+          "The Task register changed or disappeared during refresh readback; refresh again.",
         );
-      await target.registerStore.write(merged.register);
-    }
-    const readback = structuredClone(await target.registerStore.read());
-    if (readback !== undefined) register = readback;
-    if (readback === undefined || !isDeepStrictEqual(readback, merged.register))
-      throw new OperationalError(
-        "operational-failure",
-        "The Task register changed or disappeared during refresh readback; refresh again.",
-      );
-    const generation = taskRegisterGeneration(readback);
+      return readback;
+    };
+    const generation = taskRegisterGeneration(merged.register);
+    const { value: readback, receipt } =
+      target.receiptStore === undefined
+        ? { value: await publishRegister(), receipt: undefined }
+        : await target.receiptStore.publish(
+            {
+              schemaVersion: 1,
+              target: target.identity,
+              listId: bound.listId,
+              observedAt,
+              freshness: "fresh",
+              ...(recoveryId ? { recoveryId } : {}),
+              generation,
+              providerSnapshot,
+              ...(target.configBinding === undefined
+                ? {}
+                : { configBinding: target.configBinding }),
+            },
+            publishRegister,
+          );
     const report: TaskTargetRefreshReport = {
       target: target.identity,
       freshness: "fresh",
@@ -237,22 +262,8 @@ export async function refreshTaskTargetSnapshot(
       generation,
       providerSnapshot,
       observedAt,
+      ...(receipt === undefined ? {} : { receipt }),
     };
-    if (target.receiptStore !== undefined) {
-      report.receipt = await target.receiptStore.record({
-        schemaVersion: 1,
-        target: target.identity,
-        listId: bound.listId,
-        observedAt,
-        freshness: "fresh",
-        ...(recoveryId ? { recoveryId } : {}),
-        generation,
-        providerSnapshot,
-        ...(target.configBinding === undefined
-          ? {}
-          : { configBinding: target.configBinding }),
-      });
-    }
     return { report, tasks: readback.tasks };
   } catch (error) {
     const report: TaskTargetRefreshReport = {

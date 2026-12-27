@@ -20,6 +20,7 @@ import {
   taskRefreshReceipt,
 } from "./task-refresh-receipt.js";
 import type {
+  TaskRefreshAttempt,
   TaskRefreshReceipt,
   TaskRefreshReceiptStore,
   TaskTargetIdentity,
@@ -61,57 +62,61 @@ export function createFileTaskRefreshReceiptStore(input: {
       );
     return receipt;
   };
+  const publish = async <T>(
+    attempt: TaskRefreshAttempt,
+    publishRegister: () => Promise<T>,
+  ) => {
+    if (!sameTarget(attempt.target, input.target))
+      throw failure("Task-refresh receipt target does not match its store.");
+    const directory = await directoryFor(true);
+    if (directory === undefined)
+      throw failure("Task-refresh receipt storage is unavailable.");
+    const destination = join(directory, `${key}.json`);
+    const owned = await withJournalMutationOwner(
+      { stateRoot: dirname(directory), journalPath: destination },
+      async (canonicalPath) => {
+        const previous = await readReceipt(canonicalPath);
+        if (
+          previous !== undefined &&
+          !sameTarget(previous.target, input.target)
+        )
+          throw failure(
+            "Stored Task-refresh receipt has a different target identity.",
+          );
+        const receipt = taskRefreshReceipt(attempt, previous);
+        const value = await publishRegister();
+        const bytes = `${JSON.stringify(receipt, null, 2)}\n`;
+        const temporary = join(directory, `.${key}-${randomUUID()}.tmp`);
+        try {
+          const file = await open(temporary, "wx", 0o600);
+          try {
+            await file.writeFile(bytes);
+            await file.sync();
+          } finally {
+            await file.close();
+          }
+          await rename(temporary, canonicalPath);
+          const parent = await open(directory, constants.O_RDONLY);
+          try {
+            await parent.sync();
+          } finally {
+            await parent.close();
+          }
+          if ((await readFile(canonicalPath, "utf8")) !== bytes)
+            throw failure("Task-refresh receipt publication failed readback.");
+          return { value, receipt };
+        } finally {
+          await rm(temporary, { force: true });
+        }
+      },
+    );
+    if (owned.kind === "refused") throw failure(owned.evidence);
+    return owned.value;
+  };
   return {
     read,
-    record: async (attempt) => {
-      if (!sameTarget(attempt.target, input.target))
-        throw failure("Task-refresh receipt target does not match its store.");
-      const directory = await directoryFor(true);
-      if (directory === undefined)
-        throw failure("Task-refresh receipt storage is unavailable.");
-      const destination = join(directory, `${key}.json`);
-      const owned = await withJournalMutationOwner(
-        { stateRoot: dirname(directory), journalPath: destination },
-        async (canonicalPath) => {
-          const temporary = join(directory, `.${key}-${randomUUID()}.tmp`);
-          try {
-            const previous = await readReceipt(canonicalPath);
-            if (
-              previous !== undefined &&
-              !sameTarget(previous.target, input.target)
-            )
-              throw failure(
-                "Stored Task-refresh receipt has a different target identity.",
-              );
-            const receipt = taskRefreshReceipt(attempt, previous);
-            const bytes = `${JSON.stringify(receipt, null, 2)}\n`;
-            const file = await open(temporary, "wx", 0o600);
-            try {
-              await file.writeFile(bytes);
-              await file.sync();
-            } finally {
-              await file.close();
-            }
-            await rename(temporary, canonicalPath);
-            const parent = await open(directory, constants.O_RDONLY);
-            try {
-              await parent.sync();
-            } finally {
-              await parent.close();
-            }
-            if ((await readFile(canonicalPath, "utf8")) !== bytes)
-              throw failure(
-                "Task-refresh receipt publication failed readback.",
-              );
-            return receipt;
-          } finally {
-            await rm(temporary, { force: true });
-          }
-        },
-      );
-      if (owned.kind === "refused") throw failure(owned.evidence);
-      return owned.value;
-    },
+    publish,
+    record: async (attempt) => (await publish(attempt, async () => {})).receipt,
   };
 }
 

@@ -85,6 +85,11 @@ send, including when the Task journal has no operation to reconcile.
 
 Run `node --test dist/test/cli/tasks-refresh-cli.test.js dist/test/tasks/file-task-recovery-store.test.js dist/test/tasks/task-operation-journal-file.test.js`.
 An older observation must leave the current receipt and its last success intact.
+Run `node --test dist/test/tasks/read-task-register.test.js` to replay an older
+refresh paused after capture. A newer no-change pull succeeds and its receipt
+matches the unchanged register once both calls finish. Holding the real receipt
+owner in another process blocks a register overwrite while an independent target
+refreshes in the same state root.
 The restore probe advances the clock during local publication and checks the
 receipt against the original provider observation time.
 

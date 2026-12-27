@@ -53,6 +53,7 @@ the current Singapore date even when their registers have not changed.
 Local due work remains visible if a study record is unreadable. Morning
 checks each Task register against a verified pull from the last hour. An
 unchanged pull reads back the register and the selected recovery snapshot.
+An older refresh cannot overwrite the register after a newer receipt is recorded.
 Recovery listings and captures reuse small in-memory summaries after checking
 each private file and its bytes. A snapshot selected for reuse or pruning is
 read and validated again.

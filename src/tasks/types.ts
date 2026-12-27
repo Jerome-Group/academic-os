@@ -269,5 +269,9 @@ export interface TaskRefreshReceipt extends TaskRefreshAttempt {
 
 export interface TaskRefreshReceiptStore {
   read(): Promise<TaskRefreshReceipt | undefined>;
+  publish<T>(
+    attempt: TaskRefreshAttempt,
+    publishRegister: () => Promise<T>,
+  ): Promise<{ value: T; receipt: TaskRefreshReceipt }>;
   record(attempt: TaskRefreshAttempt): Promise<TaskRefreshReceipt>;
 }

@@ -80,8 +80,13 @@ changed transcripts release no excerpts or result. Check multipart previews,
 strict UTF-8, and matching projections for indexed compressed rollouts when the
 host provides a trusted decoder. A partial local file with inherited history
 must refer the operator to the complete thread. Run the [history lookup](../native-evaluation.md#review-learning-history)
-against the copied fixture. Check exact project scope, archived and compressed
-locations, missing or mismatched paths, and a separate background run. Page the
+against the copied fixture. Check scope path components, archived and compressed
+locations, and missing or mismatched paths. For `--compact` require complete scope
+counts and separate root and companion candidates. Include a user companion
+with an absent parent, attached and background editor rows, unknown origins and
+an older index without origin fields. Confirm workspace identity separately.
+Compare emitted bytes with positional inventory. Check a closed,
+checkpointed index and refusal for an incomplete pending WAL. Page the
 projection for the missing archived root and check order, omissions and equal
 database bytes. Refuse another workspace with the same scope, linked paths,
 delegation, available rollouts and unsupported projection storage.

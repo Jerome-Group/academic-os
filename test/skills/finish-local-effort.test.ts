@@ -538,6 +538,135 @@ test("installed history separates archive state, unavailable files and backgroun
   assert.deepEqual(await readFile(database), before);
 });
 
+test("compact installed history keeps audit candidates and counts background rows without their identities", async (t) => {
+  const { database, home, rollout, history, run } = await fixture(
+    t,
+    jsonl(meta, ...syntheticTurn(1, "Private question", "Private response")),
+  );
+  const scope = "Modules/Y9S1/ZX1234";
+  const research = "Modules/Research/Discrete Shifts";
+  const cwd = join(home, scope);
+  const db = new DatabaseSync(database);
+  db.exec(`ALTER TABLE threads ADD COLUMN cwd TEXT;
+    ALTER TABLE threads ADD COLUMN archived INTEGER DEFAULT 0;
+    ALTER TABLE threads ADD COLUMN source TEXT DEFAULT 'vscode';
+    ALTER TABLE threads ADD COLUMN agent_path TEXT;`);
+  db.prepare("UPDATE threads SET cwd = ?").run(join(cwd, "workroom"));
+  const add = db.prepare("INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?)");
+  const archive = join(
+    home,
+    "archived_sessions",
+    basename(rollout).replace(threadId, turnId(1)),
+  );
+  await mkdir(dirname(archive));
+  await writeFile(`${archive}.zst`, "Private compressed transcript");
+  add.run(turnId(1), archive, cwd, 1, "cli", null);
+  add.run(turnId(2), rollout, cwd, 0, "private unknown source", null);
+  add.run(turnId(3), rollout, cwd, 1, null, "/root");
+  add.run(turnId(4), rollout, cwd, 1, '{"subagent":{"thread_spawn":{}}}', null);
+  add.run(turnId(5), rollout, cwd, 0, "exec", "/root/nested");
+  add.run(turnId(6), rollout, `${cwd}B`, 0, "vscode", null);
+  for (let index = 0; index < 430; index++) {
+    const suffix = index.toString(16).padStart(12, "0");
+    add.run(`02abc000-0000-7000-8000-${suffix}`, rollout, cwd, 0, "exec", null);
+  }
+  db.close();
+
+  const before = await readFile(database);
+  const startedRaw = performance.now();
+  const raw = history([scope, research]);
+  const rawMs = performance.now() - startedRaw;
+  const startedCompact = performance.now();
+  const compact = history(["--compact", scope, scope, research]);
+  const compactMs = performance.now() - startedCompact;
+  assert.equal(raw.status, 0, raw.stderr);
+  assert.equal(compact.status, 0, compact.stderr);
+  const [rawScope] = JSON.parse(raw.stdout);
+  assert.equal(rawScope.matches.length, 433);
+  const result = JSON.parse(compact.stdout);
+  assert.deepEqual(result, [
+    {
+      scope,
+      counts: {
+        total: 436,
+        archived: 3,
+        interactive: 2,
+        exec: 430,
+        delegated: 2,
+        attached: 0,
+        background: 0,
+        unknown: 2,
+      },
+      matches: [
+        ...rawScope.matches.slice(0, 3),
+        {
+          id: turnId(3),
+          source: "other",
+          archived: true,
+          folder: "unavailable",
+          projection: "unavailable",
+        },
+      ],
+    },
+    {
+      scope: research,
+      counts: {
+        total: 0,
+        archived: 0,
+        interactive: 0,
+        exec: 0,
+        delegated: 0,
+        attached: 0,
+        background: 0,
+        unknown: 0,
+      },
+      matches: [],
+    },
+  ]);
+  assert.deepEqual(result[0]?.matches[1], {
+    id: turnId(1),
+    source: "cli",
+    archived: true,
+    folder: "archived_sessions",
+    compressed: true,
+  });
+  assert.doesNotMatch(compact.stdout, /Private|private|workroom|02abc000/u);
+  const rawBytes = Buffer.byteLength(raw.stdout);
+  const compactBytes = Buffer.byteLength(compact.stdout);
+  assert.ok(compactBytes < rawBytes / 10);
+  t.diagnostic(
+    `copied CLI stdout raw=${rawBytes} bytes compact=${compactBytes} bytes, one call each raw=${rawMs.toFixed(2)} ms compact=${compactMs.toFixed(2)} ms`,
+  );
+  assert.deepEqual(await readFile(database), before);
+  for (const args of [["--compact"], ["--compact", "--recover", scope]]) {
+    const refused = history(args);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, "");
+  }
+
+  const open = new DatabaseSync(database);
+  open.exec("PRAGMA journal_mode=WAL; PRAGMA wal_checkpoint(TRUNCATE)");
+  assert.equal(history(["--compact", scope, research]).stdout, compact.stdout);
+  open.close();
+  const names = (await readdir(home)).sort();
+  assert.ok(!names.includes("state_5.sqlite-wal"));
+  assert.ok(!names.includes("state_5.sqlite-shm"));
+  const checkpointed = await readFile(database);
+  assert.equal(history(["--compact", scope, research]).stdout, compact.stdout);
+  assert.equal(history([scope]).status, 1);
+  assert.equal(run(["local"]).status, 1);
+  assert.deepEqual((await readdir(home)).sort(), names);
+
+  const wal = `${database}-wal`;
+  await writeFile(wal, "pending WAL without SHM");
+  const refused = history(["--compact", scope]);
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stdout, "");
+  assert.match(refused.stderr, /History index unavailable/u);
+  assert.equal(await readFile(wal, "utf8"), "pending WAL without SHM");
+  assert.deepEqual(await readFile(database), checkpointed);
+});
+
 async function projectionFixture(
   t: TestContext,
   collation: "BINARY" | "RTRIM" = "BINARY",
@@ -670,6 +799,17 @@ test("installed history recovers bounded ordered text from a missing archived pr
     /Begin audit|First response|message|private/u,
   );
 
+  const compact = history(["--compact", scope]);
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.deepEqual(
+    JSON.parse(compact.stdout)[0].matches,
+    JSON.parse(metadata.stdout)[0].matches,
+  );
+  assert.doesNotMatch(
+    compact.stdout,
+    /Begin audit|First response|message|private/u,
+  );
+
   const stateSidecars = [`${database}-wal`, `${database}-shm`];
   const stateBefore = await Promise.all(
     stateSidecars.map((file) => readFile(file)),
@@ -718,6 +858,45 @@ test("installed history recovers bounded ordered text from a missing archived pr
   assert.deepEqual(
     await Promise.all(stateSidecars.map((file) => readFile(file))),
     stateBefore,
+  );
+});
+
+test("compact history distinguishes background and attached editor rows from user sessions", async (t) => {
+  const { state, db, scope, history } = await projectionFixture(t);
+  db.close();
+  const insert = state.prepare(`INSERT INTO threads
+    (id, cwd, source, rollout_path, thread_source, attached_thread_parent_id)
+    SELECT ?, cwd, source, rollout_path, ?, ? FROM threads WHERE id = ?`);
+  insert.run(turnId(2), "background", null, threadId);
+  insert.run(turnId(3), "user", threadId, threadId);
+  insert.run(turnId(4), "unrecognized", null, threadId);
+  insert.run(turnId(5), "background", threadId, threadId);
+  insert.run(turnId(6), "user", turnId(7), threadId);
+  insert.run(turnId(8), "user", threadId, threadId);
+  state
+    .prepare("UPDATE threads SET cwd = ? WHERE id = ?")
+    .run(join("/another/workspace", scope, "notes"), turnId(8));
+  state.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  const result = history(["--compact", scope]);
+  assert.equal(result.status, 0, result.stderr);
+  const [summary] = JSON.parse(result.stdout);
+  assert.equal(summary.counts.interactive, 1);
+  assert.equal(summary.counts.attached, 3);
+  assert.equal(summary.counts.background, 2);
+  assert.deepEqual(summary.companions, [
+    { id: turnId(3), archived: true, parentId: threadId },
+    { id: turnId(6), archived: true },
+    { id: turnId(8), archived: true },
+  ]);
+  assert.equal(summary.counts.unknown, 1);
+  assert.deepEqual(
+    Object.fromEntries(
+      summary.matches.map(({ id, source }: { id: string; source: string }) => [
+        id,
+        source,
+      ]),
+    ),
+    { [threadId]: "vscode", [turnId(4)]: "other" },
   );
 });
 

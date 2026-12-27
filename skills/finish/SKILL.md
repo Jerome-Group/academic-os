@@ -1,9 +1,12 @@
 ---
 name: finish
-description: Close or resume an Academic OS Module, Research, or explicit personal teaching session when the Owner says /finish, finish, wrap up, or close out the session. Use for its next accepted work and any pending Task timing. A request to finish a specific proof, answer, or file stays with that activity.
+description: Close or resume an Academic OS Module, Research, or explicit personal teaching session when the Owner says /finish, finish, wrap up, or close out the session. Use for its next accepted work and any pending Task timing. A request to finish a specific proof, answer, or file stays with that activity. For an authorized Module or Research workflow audit, use the history reference.
 ---
 
 # Finish academic work
+
+For an authorized workflow audit, go directly to the
+[Studio-first history procedure](references/history.md).
 
 1. **Reconstruct.** Follow the latest scope. For a full wrap-up, recover every
    activity since the last verified handoff, including earlier attempts, changes

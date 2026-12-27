@@ -191,10 +191,10 @@ Omit `--action` for the full draft-7 schema with local references. Use
 ## Evaluate academic workflows
 
 For an authorized workflow audit, [find current and archived study chats](.agents/skills/verify/native-evaluation.md#review-learning-history)
-by exact project on each host. The installed Finish history command defaults to
-metadata and reports whether retained text-message entries exist when an indexed
-rollout is missing. An authorized audit can request bounded projection-only text
-for one exact thread and confirmed workspace.
+by exact project, starting on Studio. The installed Finish history command
+offers `--compact` for scope counts, candidate roots and separate user companions.
+An authorized audit can request bounded projection-only text for one exact
+thread and confirmed workspace when its indexed rollout is missing.
 
 Stage a synthetic, blinded Module or Research trial with
 `node scripts/native-evaluation.mjs stage known-result <empty-external-workspace>`.

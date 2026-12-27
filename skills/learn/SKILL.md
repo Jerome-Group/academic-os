@@ -7,6 +7,9 @@ argument-hint: '[module code | "absolute teaching-folder path"] [what to work on
 
 # Learn
 
+For an authorized workflow audit, use [Finish history](../finish/references/history.md).
+If installed separately, locate Finish in the skill catalog.
+
 For a named lecture, practice question or grade in an established Module, use
 its resolved absolute root and exact unit or block (`Practice A` for `Practice A Q4`).
 If given only this skill's path, `cat` it and run the reader in the same call.

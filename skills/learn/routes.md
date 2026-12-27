@@ -89,3 +89,6 @@ latest scope and practice preferences. When writing or revising teaching TeX, us
 
 For `/finish`, “finish”, or a wrap-up request, load the installed Finish skill with the exact
 scope and live Teaching Procedure. Carry forward existing record and Task bindings.
+
+For an authorized workflow audit, use the installed Finish
+[history procedure](../finish/references/history.md).

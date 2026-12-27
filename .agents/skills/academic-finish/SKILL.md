@@ -50,8 +50,10 @@ existing preview bound. It refuses incomplete or linked archives, malformed
 UTF-8, interruption, compaction, incomplete clocks and a stale review token.
 A local segment with an inherited prefix needs the full thread. The copied
 history lookup checks exact project scope, archived sessions, missing files
-and separate background runs without opening transcripts. The projected-history
-replay verifies metadata-only lookup, a bounded ordered text page for an exact
+and separate background runs without opening transcripts. Compact inventory
+checks category counts, candidate identity privacy across 430 exact exec rows,
+output bytes, checkpointed lookup and refusal with a pending unpaired WAL.
+The projected-history replay verifies metadata-only lookup, a bounded ordered text page for an exact
 missing archived root, and refusal for a wrong workspace, delegation, links,
 available rollouts and unknown projection storage. Its fixtures retain equal
 SQLite bytes and distinguish absent messages from an unavailable projection.

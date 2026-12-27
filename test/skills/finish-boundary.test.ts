@@ -59,6 +59,7 @@ test("the copied Finish skill discovers its references and usable runtime exampl
       "SKILL.md",
       "references/artifacts.md",
       "references/effort.md",
+      "references/history.md",
       "references/local.md",
       "references/native-task-clock.md",
       "references/operations.md",
@@ -68,6 +69,16 @@ test("the copied Finish skill discovers its references and usable runtime exampl
       .map((path) => join(installed, path))
       .sort(),
   );
+  const historyPath = join(installed, "references", "history.md");
+  for (const route of ["learn/routes.md", "research-project/SKILL.md"]) {
+    const copied = join(fixture, route);
+    await mkdir(dirname(copied), { recursive: true });
+    await cp(join("skills", route), copied);
+    const markdown = await readFile(copied, "utf8");
+    const link = /\[history procedure\]\(([^)]+)\)/u.exec(markdown)?.[1];
+    assert.ok(link);
+    assert.equal(join(dirname(copied), link), historyPath);
+  }
   const localPath = join(installed, "references", "local.md");
   assert.ok(visited.has(localPath));
   const local = await readFile(localPath, "utf8");

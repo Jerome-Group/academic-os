@@ -403,6 +403,7 @@ export const cliCapabilities: Capability[] = [
     null,
     [
       "test/cli/calendar-refresh-cli.test.ts",
+      "test/cli/calendar-refresh-forward-cli.test.ts",
       "test/cli/calendar-refresh-binding-cli.test.ts",
     ],
   ),

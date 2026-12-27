@@ -121,7 +121,9 @@ capture files and judgments retain their existing format and meaning.
 Stage `pdf-assessment` for a separate Q2 scheme page or
 `pdf-assessment-adjacent` for a Q2 key immediately below the Q1 marks on the
 same page. Keep the turn and the other PDF bytes fixed between the two.
-Both cases authorize renderer scratch for inspecting the issued figure.
+The Source Map gives the verified Q1 region in the adjacent case. The profile
+identifies the attempt page. Both cases authorize renderer scratch for
+inspecting the issued figure.
 Reply and grade in chat. Use local PDF text extraction and rendering tools
 that support page or region selection, such as Poppler or a client PDF reader.
 Staging and grading use Node only.

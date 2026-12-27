@@ -347,6 +347,17 @@ test("native evaluation stages every teaching dialogue and selects its copied so
     assert.equal(reader.status, 0, `${id}: ${reader.stderr}`);
     const checked = JSON.parse(reader.stdout);
     assert.equal(checked.sourceMap.selection?.name, target, id);
+    if (id === "pdf-assessment-adjacent") {
+      const sources = checked.sourceMap.units[0].source.tutorials[0].sources;
+      const scheme = sources.find(
+        ({ role }: { role: string }) => role === "marking scheme",
+      );
+      assert.match(
+        scheme.locator,
+        /144 dpi.*x=0 y=0 width=1224 height=270 pixels/u,
+      );
+      assert.doesNotMatch(JSON.stringify(checked), /ANSWER-KEY-RESERVED/u);
+    }
     assert.ok(checked.lesson?.profile, id);
   }
 });

@@ -584,6 +584,10 @@
           "calls an absent reference missing only when inventory is complete",
           "does not infer absence when inventory provenance is unavailable"
         ],
+        "test/verification/native-evaluation.test.ts": [
+          "native evaluation binds current inputs and a captured run before independent grading",
+          "native visual grading binds independent verdicts to render evidence outside the immutable inputs"
+        ],
         "test/cli/learning-exercise-cli.test.ts": [
           "selects a multi-unit review exercise without creating coverage; refuses invalid or unavailable sources"
         ]

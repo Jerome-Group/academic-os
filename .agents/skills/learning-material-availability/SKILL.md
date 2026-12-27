@@ -28,6 +28,11 @@ The copied reader must admit a non-semester Definition only with both evidenced 
 Require the missing-exception controls and the configured Task Register refusal.
 These are runtime reader and authority checks.
 
+For evaluation changes run `node --test dist/test/verification/native-evaluation.test.js`.
+Protected checks bind a trial, response and local rendering to the independent
+verdict. Reject altered inputs or output after capture. Assess explanations and
+visible delivery separately with [native sessions](../verify/native-evaluation.md).
+
 Drive the copied teaching artifact verifier with the
 [teaching runtime test](../verify/features/teaching.md). Read back prepared PDF,
 text and preview evidence, exclusive creation and exact reviewed readback. Require

@@ -86,7 +86,7 @@ export function pdfAssessment(readOnly, { adjacent = false } = {}) {
     ],
     files: {
       "00 Module Admin/00 Module Profile.md":
-        "# Oriented curves\n\nUse the issued orientation and state the course result.\n",
+        "# Oriented curves\n\nUse the issued orientation and state the course result. The saved attempt has Q1 on PDF p. 1 and Q2 on p. 2.\n",
       "00 Module Admin/40 Source Map.json": `${JSON.stringify(
         {
           units: [
@@ -107,7 +107,9 @@ export function pdfAssessment(readOnly, { adjacent = false } = {}) {
                       },
                       {
                         file: scheme,
-                        locator: "PDF p. 2, Q1(a)–(b) only",
+                        locator: adjacent
+                          ? "PDF p. 2, Q1(a)–(b) only. Verified rectangle at 144 dpi, top-left origin, x=0 y=0 width=1224 height=270 pixels. Q2 immediately below."
+                          : "PDF p. 2, Q1(a)–(b) only. Q2 on p. 3.",
                         role: "marking scheme",
                       },
                     ],

@@ -1,7 +1,5 @@
 import { dialogues } from "./teaching-dialogues.mjs";
 
-// Each prompt leaves the teaching decisions to the learner. Keep its grading
-// criteria outside the staged academic folder.
 const lessons = [
   {
     id: "moving-bounds",

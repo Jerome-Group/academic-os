@@ -21,6 +21,10 @@ import type { FinishIntent, SessionRecord } from "./request.js";
 
 const maximumControlBytes = 8 * 1024 * 1024;
 
+function recordDirectoryRecovery(relative: string) {
+  return `Leave the paths and nearby copies untouched. Wait for the Owner or authorized storage recovery to restore the original directory at ${relative}. Then inspect and resume the original receipt.`;
+}
+
 export async function recordDirectory(root: string, relative: string) {
   let path = root;
   for (const component of relative.split("/")) {
@@ -30,10 +34,14 @@ export async function recordDirectory(root: string, relative: string) {
       throw new FinishProblem(
         "pending",
         "record-directory-missing",
-        `Make the academic directory available at ${relative}, then resume.`,
+        recordDirectoryRecovery(relative),
       );
     if (!info.isDirectory() || (await realpath(path)) !== path)
-      throw new Error(`Finish requires an ordinary directory at ${relative}.`);
+      throw new FinishProblem(
+        "conflict",
+        "unsafe-record-evidence",
+        `Records require an ordinary directory. ${recordDirectoryRecovery(relative)}`,
+      );
   }
   await ensureMaterialized(path, "entry");
   return path;

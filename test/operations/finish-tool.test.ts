@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   copyFile,
+  lstat,
   mkdir,
   mkdtemp,
   readdir,
   readFile,
+  readlink,
   realpath,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -388,11 +391,17 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
   });
   assert.equal(ambiguousEffect.status, 2);
   assert.match(ambiguousEffect.report.error.message, /record\.openTask/u);
+  const recordHome = join(f.moduleRoot, records);
+  const unavailableHome = join(dirname(recordHome), ".unavailable-records");
+  const priorName = "0001-prior.md";
+  const priorBody = "---\ndate: 2030-02-04\n---\n# Prior record\n";
+  await f.saveModule(`${records}/${priorName}`, priorBody);
+  await rename(recordHome, unavailableHome);
   const pending = await f.cliRequest(intent);
   assert.equal(pending.status, 2);
   assert.equal(pending.report.outcome, "pending");
-  assert.equal(pending.report.issue.code, "record-unverified");
-  assert.deepEqual(await readdir(join(f.moduleRoot, records)), []);
+  assert.equal(pending.report.issue.code, "record-directory-missing");
+  assert.equal(pending.report.receipt.phase, "prepared");
   assertNoStoragePaths(pending.report, f.root);
 
   const resume = {
@@ -401,10 +410,39 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
     sessionId: intent.sessionId,
     activityId: intent.activityId,
   };
+  const discovered = await f.cliRequest(inspect);
+  assert.equal(discovered.status, 0);
+  assert.equal(discovered.report.page.pendingCount, 1);
+  const [parked] = discovered.report.pending;
+  assert.equal(parked.digest, pending.report.receipt.digest);
+  assert.equal(parked.sessionId, resume.sessionId);
+  assert.equal(parked.activityId, resume.activityId);
+  assert.equal(discovered.report.latestRecord, undefined);
   assert.deepEqual(await f.mcpRequest(resume), {
     failed: true,
     report: pending.report,
   });
+  await assert.rejects(lstat(recordHome), { code: "ENOENT" });
+  assert.deepEqual(await readdir(unavailableHome), [priorName]);
+  assert.equal(
+    await readFile(join(unavailableHome, priorName), "utf8"),
+    priorBody,
+  );
+
+  await symlink(unavailableHome, recordHome);
+  const unsafe = await f.cliRequest(resume);
+  assert.equal(unsafe.status, 2);
+  assert.equal(unsafe.report.outcome, "conflict");
+  assert.equal(unsafe.report.issue.code, "unsafe-record-evidence");
+  assert.equal(unsafe.report.receipt.digest, parked.digest);
+  assert.equal(await readlink(recordHome), unavailableHome);
+  assert.deepEqual(await readdir(unavailableHome), [priorName]);
+  await rm(recordHome);
+  await rename(unavailableHome, recordHome);
+  const restored = await f.mcpRequest(resume);
+  assert.equal(restored.failed, true);
+  assert.equal(restored.report.issue.code, "record-unverified");
+  assert.equal(restored.report.receipt.digest, parked.digest);
   await f.saveModule(source, sourceText);
   await f.saveModule(
     registerPath,
@@ -416,14 +454,16 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
   const unresolved = await f.cliRequest(resume);
   assert.equal(unresolved.status, 2);
   assert.equal(unresolved.report.issue.code, "record-open-task-unverified");
-  assert.deepEqual(await readdir(join(f.moduleRoot, records)), []);
+  assert.deepEqual(await readdir(recordHome), [priorName]);
   await f.saveModule(registerPath, register);
   const applied = await f.mcpRequest(resume);
   assert.equal(applied.failed, false, JSON.stringify(applied));
   assert.equal(applied.report.outcome, "applied");
   assert.equal(applied.report.receipt.phase, "done");
+  assert.equal(applied.report.receipt.digest, parked.digest);
   const record = applied.report.latestRecord;
-  assert.match(record.path, /^70 Learning\/10 Lectures\/records\/0001-/u);
+  assert.match(record.path, /^70 Learning\/10 Lectures\/records\/0002-/u);
+  assert.equal(await readFile(join(recordHome, priorName), "utf8"), priorBody);
   const body = await readFile(join(f.moduleRoot, record.path), "utf8");
   assert.equal(sha256(body), record.sha256);
   assert.ok(body.includes(JSON.stringify(openTask)));
@@ -524,8 +564,9 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
     status: 2,
     report: noTasks.report,
   });
-  assert.deepEqual(await readdir(join(f.moduleRoot, records)), [
-    record.path.split("/").at(-1),
+  assert.deepEqual((await readdir(recordHome)).sort(), [
+    priorName,
+    basename(record.path),
   ]);
 });
 

@@ -367,15 +367,15 @@ export async function publishRecord(input: {
       await verifyNumber();
       await verifyPredecessor();
     };
-    const destination = join(root, path);
-    if (
-      !allocation.published &&
-      !existing &&
-      !(await optionalLstat(destination))
-    ) {
-      await withPublisher(state.directory, (binary) =>
-        stageExclusive(
-          binary,
+    return await withPublisher(state.directory, async (publisher) => {
+      const destination = join(root, path);
+      if (
+        !allocation.published &&
+        !existing &&
+        !(await optionalLstat(destination))
+      ) {
+        await stageExclusive(
+          publisher,
           destination,
           (file) => file.writeFile(body, "utf8"),
           async (staged) => {
@@ -388,83 +388,83 @@ export async function publishRecord(input: {
             )
               throw reportDrift();
           },
-        ),
-      );
-    }
-    await exactReadback();
-    if (!allocation.published) {
-      const handle = await open(
-        directory,
-        constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
-      );
-      try {
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      database
-        .prepare(
-          "UPDATE publications SET published = 1 WHERE root = ? AND digest = ?",
-        )
-        .run(root, digest);
-    }
-    if (research) {
-      const map = join(root, researchMapPath);
-      const current = await recordText(root, researchMapPath);
-      const linked = projectRecordLink(current, research, path) === current;
-      if (allocation.verified || existing) {
-        if (!linked)
-          throw new Error(
-            "Finish Research Map links have drifted. Restore the exact meeting, unit and record links before retrying.",
-          );
-      } else {
-        let before = allocation.mapBefore;
-        if (before === null)
-          throw new Error("Finish Research Map recovery preimage is missing.");
-        let after = projectRecordLink(before, research, path);
-        const changed = current !== before && current !== after;
-        if (changed) {
-          await requireNoPendingExchange(map);
-          if (!linked) {
-            before = current;
-            after = projectRecordLink(current, research, path);
-            database
-              .prepare(
-                "UPDATE publications SET mapBefore = ? WHERE root = ? AND digest = ?",
-              )
-              .run(before, root, digest);
-            const saved = lookup.get(root, digest) as
-              | RecordAllocation
-              | undefined;
-            if (saved?.mapBefore !== before)
-              throw new Error(
-                "Finish could not verify its Research Map recovery preimage.",
-              );
-          }
-        }
-        if (!linked || !changed) {
-          await withPublisher(state.directory, async (binary) => {
-            await requireRecordAuthority(root, intent);
-            await replaceText(binary, map, before, after);
-          });
-        }
-        const observed = await recordText(root, researchMapPath);
-        if (projectRecordLink(observed, research, path) !== observed)
-          throw new Error(
-            "Finish could not verify the Research Map links. Inspect the map and retry the same intent.",
-          );
+        );
       }
       await exactReadback();
-    }
-    await requireRecordAuthority(root, intent);
-    if (!allocation.verified) {
-      database
-        .prepare(
-          "UPDATE publications SET verified = 1 WHERE root = ? AND digest = ?",
-        )
-        .run(root, digest);
-    }
-    return { path, sha256: bodyHash };
+      if (!allocation.published) {
+        const handle = await open(
+          directory,
+          constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+        );
+        try {
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+        database
+          .prepare(
+            "UPDATE publications SET published = 1 WHERE root = ? AND digest = ?",
+          )
+          .run(root, digest);
+      }
+      if (research) {
+        const map = join(root, researchMapPath);
+        const current = await recordText(root, researchMapPath);
+        const linked = projectRecordLink(current, research, path) === current;
+        if (allocation.verified || existing) {
+          if (!linked)
+            throw new Error(
+              "Finish Research Map links have drifted. Restore the exact meeting, unit and record links before retrying.",
+            );
+        } else {
+          let before = allocation.mapBefore;
+          if (before === null)
+            throw new Error(
+              "Finish Research Map recovery preimage is missing.",
+            );
+          let after = projectRecordLink(before, research, path);
+          const changed = current !== before && current !== after;
+          if (changed) {
+            await requireNoPendingExchange(map);
+            if (!linked) {
+              before = current;
+              after = projectRecordLink(current, research, path);
+              database
+                .prepare(
+                  "UPDATE publications SET mapBefore = ? WHERE root = ? AND digest = ?",
+                )
+                .run(before, root, digest);
+              const saved = lookup.get(root, digest) as
+                | RecordAllocation
+                | undefined;
+              if (saved?.mapBefore !== before)
+                throw new Error(
+                  "Finish could not verify its Research Map recovery preimage.",
+                );
+            }
+          }
+          if (!linked || !changed) {
+            await requireRecordAuthority(root, intent);
+            await replaceText(publisher, map, before, after);
+          }
+          const observed = await recordText(root, researchMapPath);
+          if (projectRecordLink(observed, research, path) !== observed)
+            throw new Error(
+              "Finish could not verify the Research Map links. Inspect the map and retry the same intent.",
+            );
+        }
+        await exactReadback();
+      }
+      await requireRecordAuthority(root, intent);
+      if (!allocation.verified) {
+        database
+          .prepare(
+            "UPDATE publications SET verified = 1 WHERE root = ? AND digest = ?",
+          )
+          .run(root, digest);
+      }
+      return { path, sha256: bodyHash };
+    });
   } finally {
     state.database.close();
   }

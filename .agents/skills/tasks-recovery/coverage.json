@@ -37,7 +37,7 @@
     "src/tasks/task-execution.ts": "2a29c823fae4d76600e481361af102c02f2d33c4a41bf647bcf6945ba4fb9d53",
     "src/tasks/task-failure.ts": "d3464a464a7ed0a89fede873065368b529bd8b1596a560c3decfe9329e05afa9",
     "src/tasks/task-observation-privacy.ts": "0c562098628826844fc7dbf7611d065df28ed2d79ebc59314620b2a79cfb64a6",
-    "src/tasks/task-operation-journal-file.ts": "78474118ac165c4dece990ea981cdd24ddf72212f50c1041ccdb1a3ffa725b6c",
+    "src/tasks/task-operation-journal-file.ts": "d736aa27e72fdc3443f081010e96e1bd07ebfeaf86f83bef0323e795c6c8308e",
     "src/tasks/task-recovery-files.ts": "3180a36ca4540b9522e99592d3b85c88b9f111f137139db1d369cda06456fb18",
     "src/tasks/task-recovery-types.ts": "476f3d219d386a2a19dc944ed9017261f587fdd2a5796c046b78d5bd49f89dbc",
     "src/tasks/task-refresh-receipt.ts": "c67b5649a66dc25388366ba26680761b77fcb4c9b6fa59ac0cdd5b92080eaef0",
@@ -63,7 +63,7 @@
     "test/tasks/research-task-register-store.test.ts": "dc50feb7ace8498eef2dabf92569bc2b919c747d96c9be7b02b98eb46baf5176",
     "test/tasks/task-execution.test.ts": "d4ba63a997b7358761e727de86e4f0d428150ac1b3131d1e5a54d2a917f21296",
     "test/tasks/task-lifecycle-execution.test.ts": "73cf5a6f0081796f79040f7b1d35d1f067290c50722ecec4a187083650b21c4b",
-    "test/tasks/task-operation-journal-file.test.ts": "3bf77b9cbf85f5df68f6794613e745a780c9a9f68867662f2c3c26920b42bdfb",
+    "test/tasks/task-operation-journal-file.test.ts": "b7da430c2f398a6d077decec352efd76dadf7e2f5434d85b40c3f67f34236f8a",
     "test/tasks/task-restore.test.ts": "628e870045d4232fd67722f4acf72960d7cb18cb44e43e60b37ae88a92bdb1b4"
   },
   "sourceBlobs": {

@@ -126,6 +126,9 @@ and flags ambiguous or altered records. Pass `recordCursor` for the exact area a
 Byte-identical historical copies count once. A numeric correction must resolve within its
 work scope when several records share the number. New records use the next unused number
 above the existing records.
+
+A durable Finish receipt holds the original intent during a storage interruption.
+After authorized storage recovery, [resume that receipt](skills/finish/references/recovery.md).
 For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
 on the configured CLI to read live controls and the prior record in one call.
 The Finish skill shows how to display those controls while retaining the full
@@ -148,7 +151,9 @@ reservations before placing new work or moving a witnessed Task. Adjacent slots
 stay separate when each fits the editor and the combined span exceeds the editor's limit. A move forecast
 can exclude the exact prior placement while retaining other busy time. A standing
 closeout request and verified work
-can authorize completion of the exact Task. Set and verify Task start and end times
+can authorize completion of the exact Task. Finish durably reserves a Task
+create's source occurrence before sending and syncs each operation checkpoint.
+Set and verify Task start and end times
 through computer use in signed-in Chrome on the authorized Mac mini, including
 actual intervals on completed Tasks. If the provider version changes, reopen
 the exact Task and verify both boundaries again. Preserve a manually changed

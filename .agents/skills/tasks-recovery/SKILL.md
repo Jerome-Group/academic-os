@@ -32,6 +32,11 @@ for action-level controls. Contradictory GET or full LIST, stale backup, termina
 unsupported targets, and a changed local register must block an applied result.
 Date-only due dates and notes must agree with the provider and verified mirror. An
 unknown creation retains its occurrence reservation and cannot send again.
+The first write under each new journal owner syncs the reservation. Later
+checkpoints revalidate the private file and reuse that publication only while
+its bytes and revision still match. Operation phase writes sync independently.
+The file-journal test exercises new ownership, same-byte replacement,
+same-inode change, deletion, and invalid reservation refusal.
 Configured tests confirm explicit adoption of an exact ID through Finish
 resume, `tasks_apply_plan`, and the original direct Module or Research create.
 For direct calls, repeat the original fields and occurrence with

@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import {
+  lstat,
   mkdir,
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
+  unlink,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -26,6 +30,7 @@ import {
   findTaskCreationSource,
   readTaskCreationHistory,
   readTaskOperationPlan,
+  readTaskOperationRecord,
   TaskOperationOwnershipError,
 } from "../../src/tasks/task-operation-journal-file.js";
 
@@ -134,6 +139,66 @@ it("persists uncertainty and a returned identity before independent recovery", a
       name.endsWith(".lock"),
     ),
     false,
+  );
+});
+
+it("reuses a synced source reservation only within its owner and unchanged revision", async (t) => {
+  const f = await fixture(t);
+  const { target, sourceOccurrenceId } = f.record.plan;
+  assert(sourceOccurrenceId);
+  const scope = {
+    ...f.scope,
+    sourceOccurrence: { target, id: sourceOccurrenceId },
+  };
+  const claimKey = sha256(
+    JSON.stringify([target.kind, target.key, sourceOccurrenceId]),
+  );
+  const path = join(f.root, "task-operations", `source-${claimKey}.json`);
+  const inode = async () => (await lstat(path, { bigint: true })).ino;
+  const uncertain = { ...f.record, phase: "uncertain" as const };
+  const contents = JSON.stringify({ operationId: scope.operationId });
+  let initial: bigint | undefined;
+  await f.journal.withOwner(scope, async (session) => {
+    await session.write(f.record);
+    initial = await inode();
+    await session.write(uncertain);
+    assert.equal(await inode(), initial);
+  });
+
+  await assert.rejects(
+    f.journal.withOwner(scope, async (session) => {
+      await session.write(uncertain);
+      const first = await inode();
+      assert.notEqual(first, initial);
+      const replacement = `${path}.replacement`;
+      await writeFile(replacement, contents, { mode: 0o600 });
+      const replaced = (await lstat(replacement, { bigint: true })).ino;
+      await rename(replacement, path);
+      await session.write(uncertain);
+      assert.notEqual(await inode(), replaced);
+
+      const edited = await inode();
+      await utimes(path, 0, 0);
+      await session.write(uncertain);
+      assert.notEqual(await inode(), edited);
+
+      await unlink(path);
+      await session.write(uncertain);
+      assert.equal(await readFile(path, "utf8"), contents);
+
+      const malformed = '{"operationId":17}';
+      await writeFile(path, malformed);
+      await assert.rejects(
+        session.write({ ...uncertain, taskId: "known" }),
+        /Invalid source occurrence reservation/u,
+      );
+      assert.equal(await readFile(path, "utf8"), malformed);
+    }),
+    /Invalid source occurrence reservation/u,
+  );
+  assert.deepEqual(
+    await readTaskOperationRecord(f.root, scope.operationId),
+    uncertain,
   );
 });
 

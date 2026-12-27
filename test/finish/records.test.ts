@@ -831,17 +831,32 @@ test("resumes allocated numbering without overwriting a competing record", async
 
 test("resumes a record after failed Map dispatch and preserves newer owner edits", async (t) => {
   const fixture = await researchFixture(t);
+  const map = join(fixture.root, researchMap);
+  const original = await readFile(map, "utf8");
   await withCompiler(
     fixture.base,
     `
-if [ -e "$AOS_TEST_CC_MARKER" ]; then exit 7; fi
-: > "$AOS_TEST_CC_MARKER"
-exec "$AOS_TEST_REAL_CC" "$@"
+"$AOS_TEST_REAL_CC" "$@" || exit "$?"
+for arg do output="$arg"; done
+mv "$output" "$output.real"
+cat > "$output" <<'NATIVE'
+#!/bin/sh
+case "$3" in
+  .swap-*) exit 7 ;;
+esac
+exec "$0.real" "$@"
+NATIVE
+chmod 700 "$output"
 `,
-    () => assert.rejects(publishRecord(fixture), /working C compiler/u),
+    () =>
+      assert.rejects(
+        publishRecord(fixture),
+        /Could not confirm academic publication/u,
+      ),
   );
   const names = await readdir(join(fixture.root, learning, "records"));
   assert.deepEqual(names, ["0001-closure-example-3.md"]);
+  assert.equal(await readFile(map, "utf8"), original);
   const latest = {
     threads: [{ ...mapSeed.threads[0], progress: "New owner edit." }],
   };
@@ -979,7 +994,6 @@ async function withCompiler(
     ...variables,
     PATH: `${bin}${delimiter}${process.env.PATH}`,
     AOS_TEST_REAL_CC: realCompiler,
-    AOS_TEST_CC_MARKER: join(bin, "compiled"),
   };
   const previous = Object.keys(values).map(
     (key) => [key, process.env[key]] as const,

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { BigIntStats } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -96,6 +97,7 @@ export function createFileTaskOperationJournal(
           }
           if (sourcePath !== undefined)
             await checkOccurrence(sourcePath, scope.operationId);
+          let publishedOccurrence: OccurrencePublication | undefined;
           const path = join(directory, `${sha256(scope.operationId)}.json`);
           const read = () => readJournal(path, scope.operationId, scope.listId);
           let active = true;
@@ -132,12 +134,26 @@ export function createFileTaskOperationJournal(
                     const previous = await read();
                     assertTransition(previous, checked);
                     if (sourcePath !== undefined) {
-                      await checkOccurrence(sourcePath, scope.operationId);
-                      await replaceSynced(
-                        directory,
+                      const current = await checkOccurrence(
                         sourcePath,
-                        JSON.stringify({ operationId: scope.operationId }),
+                        scope.operationId,
+                        publishedOccurrence,
                       );
+                      if (!current) {
+                        const contents = JSON.stringify({
+                          operationId: scope.operationId,
+                        });
+                        const revision = await replaceSynced(
+                          directory,
+                          sourcePath,
+                          contents,
+                          true,
+                        );
+                        publishedOccurrence =
+                          revision === undefined
+                            ? undefined
+                            : { contents, revision };
+                      }
                     }
                     await replaceSynced(
                       directory,
@@ -466,17 +482,23 @@ async function replaceSynced(
   directory: string,
   path: string,
   contents: string,
-): Promise<void> {
+  trackRevision = false,
+): Promise<string | undefined> {
   const temporary = join(directory, `.${randomUUID()}.tmp`);
   try {
     const file = await open(temporary, "wx", 0o600);
+    let revision: string | undefined;
     try {
       await file.writeFile(contents, "utf8");
       await file.sync();
+      if (trackRevision) {
+        await rename(temporary, path);
+        revision = occurrenceRevision(await file.stat({ bigint: true }));
+      }
     } finally {
       await file.close();
     }
-    await rename(temporary, path);
+    if (!trackRevision) await rename(temporary, path);
     const parent = await open(directory, "r");
     try {
       await parent.sync();
@@ -485,6 +507,7 @@ async function replaceSynced(
     }
     if ((await readPrivateFile(path, 1024 * 1024)) !== contents)
       throw new Error("Task journal publication did not verify.");
+    return revision;
   } finally {
     await unlink(temporary).catch((error: unknown) => {
       if (!hasCode(error, "ENOENT")) throw error;
@@ -492,12 +515,31 @@ async function replaceSynced(
   }
 }
 
+interface OccurrencePublication {
+  contents: string;
+  revision: string;
+}
+
+function occurrenceRevision(info: BigIntStats): string {
+  const { dev, ino, ctimeNs, mtimeNs, birthtimeNs, mode, uid, nlink, size } =
+    info;
+  return [dev, ino, ctimeNs, mtimeNs, birthtimeNs, mode, uid, nlink, size].join(
+    "/",
+  );
+}
+
 async function checkOccurrence(
   path: string,
   operationId: string,
-): Promise<void> {
+  published?: OccurrencePublication,
+): Promise<boolean> {
   try {
-    const reserved: unknown = JSON.parse(await readPrivateFile(path, 4096));
+    const before =
+      published === undefined
+        ? undefined
+        : occurrenceRevision(await lstat(path, { bigint: true }));
+    const contents = await readPrivateFile(path, 4096);
+    const reserved: unknown = JSON.parse(contents);
     if (
       typeof reserved !== "object" ||
       reserved === null ||
@@ -540,8 +582,15 @@ async function checkOccurrence(
           "A source occurrence already belongs to an operation that may have applied.",
         );
     }
+    return (
+      published !== undefined &&
+      contents === published.contents &&
+      before === published.revision &&
+      occurrenceRevision(await lstat(path, { bigint: true })) === before
+    );
   } catch (error) {
     if (!hasCode(error, "ENOENT")) throw error;
+    return false;
   }
 }
 

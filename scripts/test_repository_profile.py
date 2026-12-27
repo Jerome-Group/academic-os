@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Exercise proof selection and fail-closed Academic OS evidence readback."""
 
+from contextlib import redirect_stdout
+import errno
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -271,6 +274,74 @@ class Owner(unittest.TestCase):
                 [result.read_text() for result in scratch.glob("*/result")],
                 [f"test_{owner}" for owner in expected],
             )
+
+    def test_proof_admission_requires_owned_scratch_cleanup(self):
+        verify = gate["verify"]
+        outside = self.write("outside", "preserve")
+        real_rmdir = os.rmdir
+
+        for scenario, expected_attempts, expected_errno in (
+            ("finder-once", 2, None),
+            ("finder-persistent", 3, errno.ENOTEMPTY),
+            ("io-failure", 1, errno.EIO),
+            ("replaced", 1, None),
+        ):
+            output = self.root / scenario
+            attempts = []
+
+            def runtime(_plan, _coordinates, checkout, *_args):
+                (checkout.parent / "outside-link").symlink_to(outside)
+
+            def rmdir(path, *, dir_fd=None):
+                workspace = Path(path)
+                if workspace.parent == output and workspace.name.startswith(".build-"):
+                    attempts.append(workspace)
+                    self.assertFalse((output / "report.json").exists())
+                    if scenario == "io-failure":
+                        raise OSError(errno.EIO, "scratch device error", path)
+                    if scenario == "finder-persistent" or len(attempts) == 1:
+                        (workspace / ".DS_Store").touch()
+                    if scenario == "replaced":
+                        try:
+                            real_rmdir(path, dir_fd=dir_fd)
+                        except OSError as error:
+                            self.assertEqual(error.errno, errno.ENOTEMPTY)
+                            workspace.rename(output / "original")
+                            workspace.mkdir()
+                            (workspace / "unowned").write_text("preserve")
+                            raise
+                return real_rmdir(path, dir_fd=dir_fd)
+
+            def git(*args, **kwargs):
+                if args[0] == "rev-parse":
+                    return self.coordinates["head" if args[1] == "HEAD" else "tree"]
+
+            with self.subTest(scenario=scenario), patch.dict(verify.__globals__, {
+                "profile": lambda: {"subsystems": {"owner": {"host_runtime": {"fixture": ["case"]}}}},
+                "require_template_baseline": lambda *_args: None,
+                "proof_selection": lambda *_args: ["owner"],
+                "git": git,
+                "require_candidate": lambda *_args: None,
+                "template_command": lambda *_args: ([], b"template", self.coordinates["base"]),
+                "run_check": lambda *_args, **_kwargs: {"passed": True},
+                "run_runtime": runtime,
+            }), patch("os.rmdir", side_effect=rmdir), redirect_stdout(io.StringIO()):
+                if scenario == "replaced":
+                    with self.assertRaisesRegex(ValueError, "scratch was replaced"):
+                        verify(output, self.coordinates["base"], host_runtime=True)
+                    self.assertEqual((attempts[0] / "unowned").read_text(), "preserve")
+                    self.assertTrue((output / "original" / ".DS_Store").is_file())
+                elif expected_errno is None:
+                    verify(output, self.coordinates["base"], host_runtime=True)
+                else:
+                    with self.assertRaises(OSError) as error:
+                        verify(output, self.coordinates["base"], host_runtime=True)
+                    self.assertEqual(error.exception.errno, expected_errno)
+                self.assertEqual(len(attempts), expected_attempts)
+                passed = scenario == "finder-once"
+                self.assertEqual(attempts[0].exists(), not passed)
+                self.assertEqual(json.loads((output / "report.json").read_text())["passed"], passed)
+                self.assertEqual(outside.read_text(), "preserve")
 
     def test_squash_refuses_missing_stale_failed_or_changed_host_evidence(self):
         cases = {"test/host.test.ts": ["retained recovery"]}

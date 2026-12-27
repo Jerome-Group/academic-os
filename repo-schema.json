@@ -1001,6 +1001,7 @@
         ],
         "test/operations/final-study-tool.test.ts": [
           "configured final study preserves a legacy attempt and reconciles renamed and recreated reviews",
+          "configured Final Study projects only the current exact Attempt Task binding",
           "rejects incompatible switch and completion timing before any mutation"
         ],
         "test/cli/tasks-apply-plan-cli.test.ts": [

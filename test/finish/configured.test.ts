@@ -434,7 +434,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
         completed: completedAt,
       },
     ];
-    await f.moduleWrite(moduleRegister, {
+    const register = {
       list_id: listId,
       tasks: [
         {
@@ -452,7 +452,8 @@ describe("configured Finish", { concurrency: 3 }, () => {
           provenance: { assessment: questions },
         },
       ],
-    });
+    };
+    await f.moduleWrite(moduleRegister, register);
     const forward = {
       ...f.moduleIntent,
       actual: undefined,
@@ -493,6 +494,40 @@ describe("configured Finish", { concurrency: 3 }, () => {
       task: { name: "track", listId, taskId: "original-review" },
       record: { ...forward.record, covered: "Preparation only." },
     } as const;
+    await t.test(
+      "a published partial entry yields to its exact administrative successor",
+      async (t) => {
+        const prior = await fixture(t);
+        await prior.moduleWrite(questions, pdf);
+        await mkdir(
+          join(prior.moduleRoot, "70 Learning/40 Past Papers/records"),
+          { recursive: true },
+        );
+        await prior.moduleWrite(moduleRegister, register);
+        prior.provider.tasks = structuredClone(f.provider.tasks);
+        const partial = await prior.run({
+          ...correction,
+          retirement: undefined,
+          task: undefined,
+          activityId: "earlier-review",
+          evidenceRef: "earlier-review",
+          record: { ...correction.record, status: "partial" },
+        });
+        const predecessor = partial.receipt?.record;
+        assert(predecessor, JSON.stringify(partial));
+        const successor = await prior.run({
+          ...correction,
+          retirement: { ...correction.retirement, predecessor },
+        });
+        assert.equal(successor.outcome, "applied", JSON.stringify(successor));
+        const fresh = await prior.run({
+          action: "inspect",
+          target: moduleTarget,
+          recordCursor: { area: "40 Past Papers", target: questions },
+        });
+        assert.equal(fresh.latestRecord?.path, successor.receipt?.record?.path);
+      },
+    );
     await assert.rejects(
       f.run({
         ...forward,

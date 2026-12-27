@@ -23,6 +23,8 @@ description: Close or resume an Academic OS Module, Research, or explicit person
    and exclude overlapping time. Leave unsupported durations unknown.
    Retain an exact verified open Task for partial work. Complete only the exact
    Task whose full work and completion are authorized.
+   For a final paper, [record study evidence](references/operations.md#other-commit-shapes)
+   separately from [closing an unwanted Task](references/operations.md#retire-a-final-task).
 4. **Read back.** Verify [publication and the exact Task](references/operations.md#verify).
    Preserve receipts privately. Use [planning](references/planning.md) for
    accepted next work. Every Task placement, move, duration change or actual-time

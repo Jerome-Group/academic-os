@@ -326,7 +326,8 @@ export async function latestPriorRecord(
           matches(entry.identity) &&
           (!("predecessor" in resolution) ||
             resolution.predecessor.path !== expected.path ||
-            resolution.predecessor.legacy?.sha256 !== expected.sha256)
+            (resolution.predecessor.legacy ?? resolution.predecessor.claim)
+              ?.sha256 !== expected.sha256)
         )
           throw new FinishProblem(
             "conflict",

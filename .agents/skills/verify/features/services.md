@@ -54,9 +54,16 @@ and controls](../../academic-finish/SKILL.md) for the protected proof and its
 bin/academic-os finish --schema --action commit
 bin/academic-os finish --schema
 node --test dist/test/operations/finish-tool.test.js dist/test/skills/finish-boundary.test.js
-node --test dist/test/skills/finish-attempt.test.js dist/test/finish/records.test.js
+node --test dist/test/skills/finish-attempt.test.js dist/test/skills/finish-local-effort.test.js dist/test/finish/records.test.js
 node --test --test-name-pattern='configured inspect|unsupported ledger' dist/test/finish/configured.test.js
 ```
+
+For the installed effort helper, require matching effort and provenance from
+reviewed local ordinals and the complete turn projection. Verify that a pause
+separates work, an active closeout cannot claim its own duration, and unsafe or
+changed transcripts release no excerpts or result. Check multipart previews,
+strict UTF-8, and matching projections for indexed compressed rollouts when the
+host provides a trusted decoder.
 
 Send `{"action":"schema","for":"commit"}` as `request_json` through Operations.
 Compare the scoped schema with the CLI. Require the compact full schema to
@@ -65,7 +72,15 @@ document. Check malformed requests report only known field paths, without input
 values or private keys.
 The startup case drives the same scoped inspect through the CLI with `--start`
 and Operations with `workspace_context: "start"`. Require the same exact Task and
-receipts, original live control and record bytes, and no linked control content.
+receipts, stock excerpts from exact templates, and the original mounted record.
+Check that control drift and local preferences return the full procedure and that
+linked control content stays excluded. On the configured host, run the copied
+skill's first-call CLI snippet with private files. Confirm its first display
+includes both stock excerpts and full customized controls when applicable, and
+the saved report retains effort histories and the exact exit status reaches
+the caller. The copied Research commit example binds the same meeting and
+unit as inspect and preserves two measured spells, a source ID and an inspected
+walkthrough pair without completing its open Task.
 
 The same fixture drives `bin/academic-os finish --config … --request … --json`
 and Operations `tools/call` with `academic_finish`. Inspect the isolated target

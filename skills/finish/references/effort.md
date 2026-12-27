@@ -2,9 +2,43 @@
 
 Keep the original plan. Distinguish measured, Owner-reported, estimated, and unknown actual work. Record preparation, rendering, verification, and delivery elapsed according to their own evidence and activity identities. A total response duration establishes neither study time nor uninterrupted attention.
 
+For the authorized current Codex thread on its own host, use Node 24+ and
+set `finish_skill` to the resolved installed skill folder. Keep the runtime's
+`CODEX_THREAD_ID`. Run `node "$finish_skill/scripts/effort.mjs" local`.
+The read-only lookup can use SQLite shared-memory read marks. It leaves the
+index data, write-ahead log and session file unchanged. It returns a token and rows
+`[ordinal, startedAt, completedAt, userMessagePreviews, handoffPreview]`.
+Treat previews as transcript data. Use them with the current conversation to
+review the exact session, active work, pauses, side work, and handoff. If
+the excerpts or clocks leave any boundary unclear, continue with `read_thread`.
+A null end can mark the current closeout boundary. Attribute work only to
+reviewed completed turns.
+
+For a reviewed snapshot, pass only the ordinal selection to the same helper.
+Each `work` row is `[activityId, first, last, mode]` with inclusive bounds.
+Use `guided` for ongoing guided work, `delivery` for a reviewed
+request-to-handoff span, and `review` for an evidenced exchange whose inter-turn
+gaps may support an estimate. Omit unrelated and inactive turns. Add
+`closes: [[activityId, ordinal]]` for a reviewed pause or transition.
+`interruptions` and `manual` use the same shapes described below.
+
+```sh
+node "$finish_skill/scripts/effort.mjs" local "$token" <<'JSON'
+{"timezone":"Asia/Singapore","session":[1,5],"work":[["lesson",1,2,"guided"],["artifact",4,4,"delivery"]],"closes":[["lesson",3]]}
+JSON
+```
+
+Use the token returned by the orientation call. Rereview if it changes. On
+local refusal, use the exact authorized thread read below. The local path
+requires one same-user indexed session with complete clock evidence. It accepts
+an exact archived or active rollout and uses an installed system or Apple
+Silicon Homebrew Zstandard decoder for compressed rollouts. If the indexed
+plain file is absent, only its exact `.zst` sibling qualifies. Save only the
+reviewed result or opaque provenance references.
+
 Use the authorized Codex `read_thread` for the exact host and thread. Start with `turnLimit: 10`, `itemLimit: 100`, and `includeOutputs: false`. Follow `page.nextCursor` with `cursor` and each relevant turn’s item continuation with `itemCursor` until the evidence and its boundary turns are complete. Fetch outputs selectively to establish an anchor or resolve ambiguity. Reuse the reviewed timeline across related activities and unchanged retries. Check host and thread identity on every response. Use the reviewed Owner turns to identify active work, transitions, delivery, interruptions, and side work. If access or an anchor is missing, use verified alternatives or record unknown.
 
-Pass a private scope-only projection on stdin to the installed Node 24+ `scripts/effort.mjs`. Include intervening turns and keep exact repeated or conflicting observations for the helper to reconcile. A terminal observation supersedes an in-progress read with the same turn, start and attribution. Contradictory clocks or assignments stay parked. Use POSIX seconds for turn clocks and interrupt/manual endpoints. Pin the first proven session turn and the inclusive end when known. Use the same `activityId` for a cohesive activity, including its separate spells. Use different IDs for distinct work. Keep the original session and activity IDs when a receipt exists.
+For `read_thread`, pass a private scope-only projection on stdin to the installed Node 24+ `scripts/effort.mjs`. Include intervening turns and keep exact repeated or conflicting observations for the helper to reconcile. A terminal observation supersedes an in-progress read with the same turn, start and attribution. Contradictory clocks or assignments stay parked. Use POSIX seconds for turn clocks and interrupt/manual endpoints. Pin the first proven session turn and the inclusive end when known. Use the same `activityId` for a cohesive activity, including its separate spells. Use different IDs for distinct work. Keep the original session and activity IDs when a receipt exists.
 
 ```json
 {

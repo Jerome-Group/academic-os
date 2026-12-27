@@ -636,13 +636,34 @@ async function readProjection() {
   }
 }
 
+const [mode, reviewToken, ...extra] = process.argv.slice(2);
 try {
-  process.stdout.write(`${JSON.stringify(project(await readProjection()))}\n`);
+  let result;
+  if (mode === "local" && extra.length === 0) {
+    const { readLocalEffort, orient, selectLocal } = await import(
+      "./local-effort.mjs"
+    );
+    const selection =
+      reviewToken === undefined ? undefined : await readProjection();
+    const snapshot = await readLocalEffort();
+    if (reviewToken === undefined) result = orient(snapshot);
+    else if (reviewToken === snapshot.token)
+      result = project(selectLocal(snapshot, selection));
+    else throw new Error("LOCAL_EVIDENCE_CHANGED");
+  } else {
+    requireInput(mode === undefined);
+    result = project(await readProjection());
+  }
+  process.stdout.write(`${JSON.stringify(result)}\n`);
 } catch (error) {
   const code =
-    error.message === "PROJECTION_TOO_LARGE"
-      ? error.message
-      : "INVALID_PROJECTION";
+    mode === "local"
+      ? error.message === "LOCAL_EVIDENCE_CHANGED"
+        ? error.message
+        : "LOCAL_EVIDENCE_UNAVAILABLE"
+      : error.message === "PROJECTION_TOO_LARGE"
+        ? error.message
+        : "INVALID_PROJECTION";
   process.stderr.write(`${JSON.stringify({ error: code })}\n`);
   process.exitCode = 1;
 }

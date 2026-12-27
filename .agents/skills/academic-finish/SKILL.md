@@ -42,13 +42,24 @@ TLA2TOOLS="$PWD/.agents/skills/seed-ownership/vendor/tla2tools.jar" \
 ## Bindings and limits
 
 The copied Finish replay verifies reference discovery and runs the effort helper.
+The local Codex evidence path resolves one read-only indexed session and reuses
+the same projector. The replay checks identical provenance through the two
+inputs, an active closeout boundary and a pause. It checks indexed compressed
+replay through a trusted decoder and groups multipart user messages within the
+existing preview bound. It refuses incomplete or linked archives, malformed
+UTF-8, interruption, compaction, incomplete clocks and a stale review token.
+Local transcript reading adds no custody transition.
 The local route binds its checkpoints to the live workspace journal. The model
 and configured runtime proof do not attest live local journal or editor behavior.
 
 - `start-context.ts` batches read-only, target-bound controls and a matching
   prior record. The replay checks the same inspection on CLI and Operations,
-  full custom procedure bytes, and linked-control refusal. Startup adds no
-  custody transition. The normal commit and native witness guards still apply.
+  stock closeout excerpts, full custom procedure bytes, local preference fallback,
+  and linked-control refusal. Stock presentation adds no authority. Startup adds no
+  custody transition. The copied skill keeps the private CLI report and displays
+  its controls in the first call. Its checked Research example keeps the
+  inspect/recovery coordinates, two spells and the open Task association. The
+  normal commit and native witness guards still apply.
 - `request-schema.ts` derives scoped discovery and safe invalid field paths
   from the checked Finish shape. The CLI and Operations fixture checks
   discovery without configuration, expands the compact full CLI schema to its

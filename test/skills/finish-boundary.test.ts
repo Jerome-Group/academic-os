@@ -108,15 +108,33 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     (example) =>
       example.action === "commit" && "researchProject" in example.target,
   );
-  assert(research?.action === "commit" && research.actual?.kind === "reported");
-  assert.notEqual(research.evidenceRef, research.actual.ownerTurn);
+  assert(
+    research?.action === "commit" &&
+      research.actual?.kind === "measured" &&
+      research.record?.status === "partial" &&
+      "meeting" in research.record.scope,
+  );
+  assert.equal(research.kind, "research-learning");
+  assert.equal(research.actual.intervals.length, 2);
+  assert(
+    Date.parse(research.actual.intervals[0]?.end ?? "") <
+      Date.parse(research.actual.intervals[1]?.start ?? ""),
+  );
+  assert.equal(research.record.scope.basis, "source");
+  assert(research.record.sources[0]?.sourceId);
+  const [tex, pdf] = research.record.artifacts;
+  assert(tex?.role === "walkthrough" && tex.path.endsWith(".tex"));
+  assert(pdf?.role === "walkthrough" && pdf.inspected);
+  assert.equal(pdf.path, tex.path.replace(/\.tex$/u, ".pdf"));
   const researchInspect = examples.find(
     (example) =>
       example.action === "inspect" && "researchProject" in example.target,
   );
   assert(researchInspect?.action === "inspect");
   assert.deepEqual(researchInspect.target, research.target);
-  assert.equal(researchInspect.taskId, research.record?.openTask?.taskId);
+  const { area, meeting, unit } = research.record.scope;
+  assert.deepEqual(researchInspect.recordCursor, { area, meeting, unit });
+  assert.equal(researchInspect.taskId, research.record.openTask?.taskId);
   assert.equal(research.task, undefined);
 
   const recovery = await readRequests("recovery.md");

@@ -1143,6 +1143,100 @@ test("Finish startup batches exact Module and Research context through CLI and O
   );
 
   const editedPath = "docs/20 Teaching Procedure.md";
+  const structure = "docs/00 Structure and Naming.md";
+  const modulePreferences = "70 Learning/templates/preferences.md";
+  const localPreferences = "70 Learning/preferences.local.md";
+  const researchProcedurePath = "docs/20 Research Procedure.md";
+  const researchPreferences = "60 Templates/preferences.md";
+  const stock = async (project: boolean, path: string) => {
+    const scope = project ? "research-project/" : "";
+    const template = path.replace(/\.md$/u, ".template.md");
+    const body = await readFile(
+      new URL(`../../../seed-templates/${scope}${template}`, import.meta.url),
+      "utf8",
+    );
+    return project
+      ? body.replaceAll("{{PROJECT_NAME}}", "Unavailable Project")
+      : body.replaceAll("MODULE_CODE", target.module);
+  };
+  const moduleProcedure = await stock(false, editedPath);
+  await rm(join(f.moduleRoot, localPreferences));
+  for (const path of ["AGENTS.md", structure, editedPath, modulePreferences])
+    await f.saveModule(path, await stock(false, path));
+  for (const path of [
+    "AGENTS.md",
+    structure,
+    researchProcedurePath,
+    researchPreferences,
+  ])
+    await writeFile(join(projectRoot, path), await stock(true, path));
+
+  for (const [request, procedurePath, procedure, included, omitted] of [
+    [
+      moduleRequest,
+      editedPath,
+      moduleProcedure,
+      "### 7. Close out",
+      "## Direct teaching",
+    ],
+    [
+      researchRequest,
+      researchProcedurePath,
+      await stock(true, researchProcedurePath),
+      "## Session closeout",
+      "## Research promotion",
+    ],
+  ] as const) {
+    const compact = (await start(request)).workspace;
+    const documents = new Map(
+      compact.documents.map((document: { path: string }) => [
+        document.path,
+        document,
+      ]),
+    );
+    const selected = documents.get(procedurePath) as Record<string, string>;
+    assert.deepEqual(compact.issues, []);
+    assert.equal(selected.stock, true);
+    assert.equal(selected.sha256, sha256(procedure));
+    assert.equal(selected.text, undefined);
+    assert(selected.excerpt);
+    assert(selected.excerpt.includes(included));
+    assert(!selected.excerpt?.includes(omitted));
+    const guide = documents.get(structure) as Record<string, string>;
+    const guideText = await stock(request === researchRequest, structure);
+    assert.equal(guide.stock, true);
+    assert.equal(guide.sha256, sha256(guideText));
+    assert(guide.excerpt);
+    assert(
+      guide.excerpt.includes(
+        researchRequest === request ? "## Meeting layout" : "## Placing a file",
+      ),
+    );
+    assert(
+      selected.excerpt.length + guide.excerpt.length <
+        (procedure.length + guideText.length) * 0.7,
+    );
+  }
+
+  await f.saveModule(localPreferences, files[localPreferences]);
+  const local = (await start(moduleRequest)).workspace;
+  assert.deepEqual(
+    local.documents.find(({ path }: { path: string }) => path === editedPath),
+    {
+      path: editedPath,
+      text: moduleProcedure,
+      sha256: sha256(moduleProcedure),
+    },
+  );
+  await rm(join(f.moduleRoot, localPreferences));
+  const drift = `${moduleProcedure} `;
+  await f.saveModule(editedPath, drift);
+  const edited = (await start(moduleRequest)).workspace;
+  assert.deepEqual(
+    edited.documents.find(({ path }: { path: string }) => path === editedPath),
+    { path: editedPath, text: drift, sha256: sha256(drift) },
+  );
+
   const large = "Retain the custom procedure.\n".repeat(1500);
   await f.saveModule(editedPath, large);
   const bounded = await start(moduleRequest);

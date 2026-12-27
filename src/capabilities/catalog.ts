@@ -94,6 +94,7 @@ const finishTests = [
   "test/finish/records.test.ts",
   "test/skills/finish-attempt.test.ts",
   "test/skills/finish-boundary.test.ts",
+  "test/skills/finish-local-effort.test.ts",
 ];
 
 export const cliCapabilities: Capability[] = [

@@ -8,12 +8,16 @@ import { optionalLstat } from "../mounted/seed-file.js";
 import { recordText } from "./record-evidence.js";
 import type { RecordCursor } from "./request.js";
 import type { FinishReport } from "./run-finish.js";
+import { stockStartControls } from "./stock-start-controls.js";
 
 const contextLimit = 32 * 1024;
 const researchPreferences = "60 Templates/preferences.md";
 const localPreferences = "70 Learning/preferences.local.md";
 
-type Document = { path: string; sha256: string; text?: string };
+type Document = { path: string; sha256: string } & (
+  | { text?: string }
+  | { stock: true; excerpt: string }
+);
 type ContextIssue = {
   path: string;
   issue: "unavailable" | "read-mounted" | "changed" | "select-source-manually";
@@ -47,9 +51,10 @@ export async function startContext(
         ]),
   ];
   const inputs = await Promise.all(controls.map((path) => observe(path)));
+  let local = false;
   if (!research) {
     const localPath = join(root, localPreferences);
-    const local = await optionalLstat(localPath).then(Boolean, () => true);
+    local = await optionalLstat(localPath).then(Boolean, () => true);
     if (local) inputs.push(await observe(localPreferences));
   }
 
@@ -83,10 +88,23 @@ export async function startContext(
   const definition = await observe(paths.definition, report.definitionSha256);
   if (!definition) return { cursor, documents, issues };
 
+  const stock =
+    !local && issues.length === 0
+      ? await stockStartControls(root, cursor, inputs)
+      : undefined;
   let remaining = contextLimit;
   for (const input of [...inputs, definition, prior]) {
     if (!input) continue;
     const { path, sha256: hash, text } = input;
+    const excerpt = stock?.get(path);
+    if (excerpt) {
+      const size = Buffer.byteLength(JSON.stringify(excerpt));
+      if (size <= remaining) {
+        remaining -= size;
+        documents.push({ path, sha256: hash, stock: true, excerpt });
+        continue;
+      }
+    }
     const size = Buffer.byteLength(JSON.stringify(text));
     if (size > remaining) {
       documents.push({ path, sha256: hash });

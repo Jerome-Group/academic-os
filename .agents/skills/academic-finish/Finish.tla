@@ -134,7 +134,7 @@ PrepareClock(approval) ==
     /\ problem = "none" \/ (problem = "manual" /\
                                 (approval \/ Fault = "overwrite-manual"))
     /\ clock' = clock + 1
-    /\ unapproved' = unapproved \/ (problem = "manual" /\ ~approval)
+    /\ unapproved' = (unapproved \/ (problem = "manual" /\ ~approval))
     /\ result' = "pending"
     /\ problem' = "none"
     /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact>>
@@ -167,7 +167,7 @@ Drift ==
        \/ /\ task = "settled"
           /\ HasTask
           /\ clock = 2 * Slots
-          /\ problem' = "clock"
+          /\ problem' = "version"
     /\ result' = "none"
     /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact,
                    clock, unapproved>>
@@ -180,8 +180,16 @@ Refuse ==
     /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact,
                    clock, unapproved, problem>>
 
+ReopenNative ==
+    /\ problem = "version"
+    /\ problem' \in {"none", "manual"}
+    /\ clock' = IF problem' = "manual" THEN clock - 2 ELSE clock - 1
+    /\ result' = "pending"
+    /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact,
+                   unapproved>>
+
 Reconcile ==
-    /\ problem # "none"
+    /\ problem \notin {"none", "version"}
     /\ problem' = "none"
     /\ result' = "none"
     /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact,
@@ -190,14 +198,15 @@ Reconcile ==
 Reread ==
     /\ intent = "selected"
     /\ task = "settled"
-    /\ problem = "none"
+    /\ problem = "none" \/ (Fault = "stale-witness" /\ problem = "version")
     /\ result' = IF clock = 2 * Slots THEN "applied" ELSE "pending"
     /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact,
                    clock, unapproved, problem>>
 
 Next == Prepare \/ RejectChangedIntent \/ PublishRecord \/ ReadRecord \/ BindTask
-        \/ RejectChangedSnapshot \/ ArmTask \/ InterruptBeforeSend \/ SendTask \/ VerifyTask \/ Settle \/ PrepareObservedClock
-        \/ PrepareApprovedClock \/ WitnessClock \/ Drift \/ Refuse \/ Reconcile \/ Reread
+        \/ RejectChangedSnapshot \/ ArmTask \/ InterruptBeforeSend \/ SendTask
+        \/ VerifyTask \/ Settle \/ PrepareObservedClock \/ PrepareApprovedClock
+        \/ WitnessClock \/ Drift \/ Refuse \/ ReopenNative \/ Reconcile \/ Reread
 
 BoundIntentPreserved == intent # "different"
 BoundSnapshotPreserved == snapshot # "different"

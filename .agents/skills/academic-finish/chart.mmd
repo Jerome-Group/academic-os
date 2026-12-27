@@ -1,38 +1,40 @@
+---
+title: "Academic OS Finish"
+---
 stateDiagram-v2
-    state "Select the exact activity" as select
-    state "Intended work checkpointed" as intent
-    state "Published record needs readback" as published
-    state "Numbered record verified" as record
-    state "Exact Task plan bound" as bound
-    state "Bound Task preimage changed" as stale
-    state "Unknown provider Task identity" as unknown
-    state "Exact Task readback required" as readback
-    state "Task and record effects settled with timing pending" as timing
-    state "Manual placement needs approval" as manual
-    state "Exact native placement prepared" as prepared
-    state "Native timing needs reconciliation" as drift
-    state "Required evidence recorded" as verified
-
-    [*] --> select
-    select --> intent : persist intent
-    intent --> published : publish exact record bytes
-    published --> record : resume and read original bytes
-    intent --> bound : bind the exact Task plan
-    record --> bound : bind the exact Task plan
-    bound --> stale : detect a stale Task preimage
-    stale --> bound : reconcile the exact evidence
-    bound --> unknown : park the unknown create
-    intent --> readback : use the known Task identity
-    bound --> readback : use the known Task identity
-    record --> verified : settle record-only closeout
-    readback --> timing : settle verified effects
-    timing --> prepared : bind the native placement
-    timing --> manual : observe a manual placement
-    manual --> prepared : bind with current explicit approval
-    manual --> timing : reconcile the exact evidence
-    prepared --> timing : witness one slot and keep timing pending
-    prepared --> verified : witness the final interval
-    prepared --> drift : detect an invalid or drifted clock
-    verified --> drift : detect an invalid or drifted clock
-    drift --> prepared : reconcile the exact evidence
-    drift --> verified : reconcile the exact evidence
+  s0: Select the exact activity
+  s1: Intended work checkpointed
+  s2: Published record needs readback
+  s3: Exact Task plan bound
+  s4: Exact Task readback required
+  s5: Numbered record verified
+  s6: Bound Task preimage changed
+  s7: Task and record effects settled with timing pending
+  s8: Unknown provider Task identity
+  s9: Required evidence recorded
+  s10: Manual placement needs approval
+  s11: Exact native placement prepared
+  s12: Native timing needs reconciliation
+  [*] --> s0
+  s0 --> s1: persist intent
+  s1 --> s4: use the known Task identity
+  s1 --> s2: publish exact record bytes
+  s1 --> s3: bind the exact Task plan
+  s2 --> s5: resume and read original bytes
+  s3 --> s6: detect a stale Task preimage
+  s4 --> s7: settle verified effects
+  s5 --> s3: bind the exact Task plan
+  s3 --> s8: park the unknown create
+  s3 --> s4: use the known Task identity
+  s6 --> s3: reconcile the exact evidence
+  s5 --> s9: settle record-only closeout
+  s7 --> s10: observe a manual placement
+  s7 --> s11: bind the native placement
+  s10 --> s11: bind with current explicit approval
+  s10 --> s7: reconcile the exact evidence
+  s11 --> s12: detect an invalid or drifted clock
+  s11 --> s9: witness the final interval
+  s12 --> s11: reconcile the exact evidence or rebind the observed placement
+  s9 --> s12: detect an invalid or drifted clock
+  s12 --> s10: observe a manual placement on reopening
+  s11 --> s7: witness one slot and keep timing pending

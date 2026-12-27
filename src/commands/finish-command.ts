@@ -18,33 +18,45 @@ export async function runFinishCommand(
   const usage = finishUsage.join("\n");
   const { values, flags } = readFinishArguments(arguments_, usage);
   const action = values.get("--action");
+  const inline = flags.has("--inline");
   if (flags.has("--help")) {
-    if (values.size > 0 || flags.has("--schema"))
+    if (
+      values.size > 0 ||
+      flags.has("--schema") ||
+      inline ||
+      flags.has("--start")
+    )
       throw new OperationalError("invalid-arguments", usage);
     process.stdout.write(`${usage}\n`);
     return;
   }
   if (flags.has("--schema")) {
-    if (values.size !== (action === undefined ? 0 : 1))
+    if (
+      flags.has("--start") ||
+      values.size !== (action === undefined ? 0 : 1) ||
+      (inline && action !== undefined)
+    )
       throw new OperationalError("invalid-arguments", usage);
-    const schema = finishRequestJsonSchema(action);
+    const schema = finishRequestJsonSchema(action, { inline });
     if (!schema) throw new OperationalError("invalid-arguments", usage);
-    process.stdout.write(`${JSON.stringify(schema, null, action ? 0 : 2)}\n`);
+    process.stdout.write(`${JSON.stringify(schema, null, inline ? 2 : 0)}\n`);
     return;
   }
-  if (action !== undefined)
+  if (action !== undefined || inline)
     throw new OperationalError("invalid-arguments", usage);
   const configPath = values.get("--config");
   const requestPath = values.get("--request");
   if (!configPath || !requestPath)
     throw new OperationalError("invalid-arguments", usage);
 
+  const start = flags.has("--start");
   const report = await submitFinish(
     configPath,
     parseFinishDocument(await readFinishFile(requestPath)),
+    start,
   );
   process.stdout.write(
-    json
+    json || start
       ? `${JSON.stringify(report, null, 2)}\n`
       : `Finish: ${report.outcome}${report.issue ? ` [${report.issue.code}] ${report.issue.next}` : ""}\n`,
   );
@@ -57,7 +69,7 @@ function readFinishArguments(args: string[], usage: string) {
       arguments: args,
       command: "finish",
       valueFlags: ["--action", "--config", "--request"],
-      booleanFlags: ["--json", "--schema", "--help"],
+      booleanFlags: ["--json", "--schema", "--inline", "--start", "--help"],
       usage,
     });
   } catch {

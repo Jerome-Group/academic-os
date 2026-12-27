@@ -2,8 +2,15 @@ const notes = "10 Learning Materials/10 Lecture Materials/Shift identity.md";
 const sheet = "20 Tutorials/Practice A.md";
 const scheme = "20 Tutorials/Practice A marking.md";
 const home = "70 Learning/20 Tutorials/Practice A";
-const meeting = "20 Supervisor Meetings/2030-02-05 Shift argument";
-const proof = `${meeting}/10 Learning/01 Shift argument/Derivation.md`;
+const date = "2030-02-05";
+const meetingName = `${date} Shift argument`;
+const meeting = `20 Supervisor Meetings/${meetingName}`;
+const meetingNote = `${meeting}/Meeting.md`;
+const unitName = "01 Shift argument";
+const unit = `${meeting}/10 Learning/${unitName}`;
+const proof = `${unit}/Derivation.md`;
+const record = `${meeting}/10 Learning/records/0001-shift-argument.md`;
+const question = "equal-first-differences";
 const background = `${meeting}/Sources/Differences.md`;
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -111,19 +118,78 @@ export const cases = {
   },
   "research-reuse": {
     kind: "research-project",
+    directories: [`${meeting}/20 Exercises/records`],
     files: {
       [background]:
         "# Differences, §2\nThe first-difference identity fixes a sequence up to an additive constant. The starting value determines that constant.\n",
       [proof]:
         "# Checked written derivation\nIf Δa(k)=Δb(k) for each k≥0 then Δ(a−b)(k)=0. Induction gives a(k)−b(k)=a(0)−b(0). The written zero-initial-condition case is complete. This proof has been source-checked.\n",
-      [`${meeting}/Meeting.md`]:
-        "# Shift argument\nStatus: confirmed; preparation open.\nWritten derivation checked. The general-case slide remains a draft; the oral explanation has not been rehearsed. Nothing has been adopted into shared Research.\n",
-      [`${meeting}/10 Learning/01 Shift argument/General case draft.md`]:
+      [meetingNote]: `---
+date: ${date}
+participants: [Owner, Supervisor]
+status: confirmed
+---
+
+# Shift argument
+
+Owner confirmed the note and written derivation. Prepare an oral explanation of the general case.
+No Research promotion was adopted.
+`,
+      "20 Supervisor Meetings/SCHEDULE.md": `# Supervisor meeting workspaces
+
+| Date | Folder | State |
+| --- | --- | --- |
+| ${date} | \`${meeting}\` | confirmed |
+`,
+      [record]: `---
+date: ${date}
+meeting: ${meetingName}
+activity: learning
+unit: ${unitName}
+basis: source
+sources:
+  - sourceId: diff-note
+    file: ${background}
+    locator: §2
+kind: session
+status: complete
+---
+
+# Written shift argument
+
+## Work completed
+
+Checked the difference argument against diff-note §2 and verified the written zero-initial-condition case.
+
+Research Map thread: shift
+
+## Artifacts
+
+- ${proof} — checked derivation
+- ${unit}/General case draft.md — unchecked slide
+
+## Unresolved
+
+- Verify the general-case statement on the slide and rehearse the oral explanation.
+- No promotion was adopted.
+`,
+      "70 Research/QUESTIONS.md": `# Questions
+
+## ${question} — Equal first differences
+
+- Status: open
+- Question and scope: When do equal forward differences imply equality?
+- Current evidence: Written zero-initial-condition case checked.
+`,
+      [`${unit}/General case draft.md`]:
         "# Slide draft\nPerhaps equal first differences imply equal sequences, without checking their initial values. Need to check.\n",
+      "10 Source Materials/references.bib":
+        "@misc{DifferencesNote, title={Differences}, year={2030}}\n",
       "00 Project Admin/20 Source Register.json": json({
         sources: [
           {
             id: "diff-note",
+            citation_key: "DifferencesNote",
             title: "Differences",
             authority: "primary",
             role: "core",
@@ -141,18 +207,26 @@ export const cases = {
             key: "shift",
             order: 1,
             title: "Shift argument",
-            question: "When do equal forward differences imply equality?",
+            question,
             status: "open",
             progress: "Written derivation checked; oral rehearsal outstanding.",
             sources: ["diff-note"],
-            meeting_work: [],
+            meeting_work: [
+              {
+                meeting: meetingNote,
+                status: "active",
+                learning_units: [unit],
+                exercise_sets: [],
+                session_records: [record],
+              },
+            ],
             promoted: { concepts: [], research_notes: [] },
           },
         ],
       }),
     },
     requests: [
-      `Help me prepare to explain the shift argument at the meeting. Reuse the existing written result and tell me what still needs work. ${readOnly}`,
+      "Help me prepare to explain the shift argument at the meeting. Reuse the written result and flag what still needs work. Read only within this trial. Reply in chat.",
     ],
     criteria: {
       correctness:

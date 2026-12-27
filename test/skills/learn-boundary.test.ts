@@ -19,9 +19,11 @@ const systemConfiguration = /academic-os\.config\.json/u;
 
 async function readSkillText(): Promise<string> {
   const parts = await Promise.all(
-    ["skills/learn/SKILL.md", "skills/learn/agents/openai.yaml"].map((path) =>
-      readFile(path, "utf8"),
-    ),
+    [
+      "skills/learn/SKILL.md",
+      "skills/learn/routes.md",
+      "skills/learn/agents/openai.yaml",
+    ].map((path) => readFile(path, "utf8")),
   );
   return parts.join("\n");
 }
@@ -32,16 +34,19 @@ describe("the learn skill", () => {
     assert.ok(skill.includes("/usr/bin/osascript"));
     assert.ok(skill.includes("scripts/read-source-map.js"));
     assert.ok(skill.includes("<module-root>"));
-    assert.match(skill, /For an absolute path, resolve that exact directory/u);
-    assert.match(skill, /Ask when a path is relative/u);
-    assert.match(skill, /State the resolved\s+folder/u);
-    assert.match(skill, /Stop on absence or an unresolved\s+placeholder/u);
+    assert.ok(skill.includes("[routes.md](routes.md)"));
+    assert.match(skill, /--lesson "<unit or block>"/u);
+    const routes = await readFile("skills/learn/routes.md", "utf8");
+    assert.match(routes, /For an absolute path, resolve that exact directory/u);
+    assert.match(routes, /Ask when a path is relative/u);
+    assert.match(routes, /State the resolved\s+folder/u);
+    assert.match(routes, /Stop on absence or an unresolved\s+placeholder/u);
   });
 
   it("searches both mounts without unmatched-glob failures or duplicate roots", {
     skip: process.platform !== "darwin",
   }, async (t) => {
-    const skill = await readFile("skills/learn/SKILL.md", "utf8");
+    const skill = await readFile("skills/learn/routes.md", "utf8");
     const shell = skill.match(/```bash\n(.*?)\n *```/su)?.[1];
     assert.ok(shell);
     const scratch = await mkdtemp(
@@ -102,7 +107,7 @@ describe("the learn skill", () => {
   });
 
   it("delegates continuation and record interpretation to the live procedure", async () => {
-    const skill = await readFile("skills/learn/SKILL.md", "utf8");
+    const skill = await readFile("skills/learn/routes.md", "utf8");
     assert.match(skill, /Resolve the exact area and target under/u);
     assert.ok(
       skill.includes("Session path → 1. Resolve the activity and target"),
@@ -115,7 +120,7 @@ describe("the learn skill", () => {
 
   it("defers preference order to the live procedure", async () => {
     const [skill, procedure] = await Promise.all([
-      readFile("skills/learn/SKILL.md", "utf8"),
+      readFile("skills/learn/routes.md", "utf8"),
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
     ]);
 
@@ -132,7 +137,7 @@ describe("the learn skill", () => {
 
   it("delegates final modes and exact review closeout to the pinned procedure", async () => {
     const [skill, procedure] = await Promise.all([
-      readFile("skills/learn/SKILL.md", "utf8"),
+      readFile("skills/learn/routes.md", "utf8"),
       readFile("seed-templates/docs/20 Teaching Procedure.template.md", "utf8"),
     ]);
     assert.ok(skill.includes("**Past finals**"));

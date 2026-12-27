@@ -11,7 +11,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cases, commonCriteria, moduleFiles } from "./evaluation-cases.mjs";
 
@@ -87,10 +87,19 @@ function stage(workspace, id, policy = repo) {
   chmodSync(workspace, 0o700);
   const scenario = cases[id];
   const module = scenario.kind === "module";
-  const learnerName = module ? moduleName : projectName;
-  const root = join(workspace, learnerName);
+  const learnerName = module ? moduleName : "learner";
+  const learnerAccessRoot = join(workspace, learnerName);
+  const cloud = join(learnerAccessRoot, "CloudStorage");
+  const volumes = join(learnerAccessRoot, "Volumes");
+  const root = module
+    ? learnerAccessRoot
+    : join(cloud, "GoogleDrive-Trial/My Drive/Modules/Research", projectName);
   const review = join(workspace, "review");
-  mkdirSync(root, { mode: 0o700 });
+  mkdirSync(learnerAccessRoot, { mode: 0o700 });
+  if (!module) {
+    mkdirSync(root, { recursive: true, mode: 0o700 });
+    mkdirSync(volumes, { mode: 0o700 });
+  }
   mkdirSync(review, { mode: 0o700 });
   const templates = join(policy, "seed-templates");
   if (module) {
@@ -162,17 +171,22 @@ function stage(workspace, id, policy = repo) {
   }
   for (const [path, body] of Object.entries(scenario.files))
     write(root, path, body);
+  for (const path of scenario.directories ?? [])
+    mkdirSync(join(root, path), { recursive: true });
+  const finderCommand = module
+    ? ""
+    : ` For current discovery run \`.agents/skills/research-project/scripts/find-candidates.zsh --current ${relative(root, cloud)} ${relative(root, volumes)}\`.`;
   const fixture = {
     schemaVersion: 1,
     trial: randomUUID(),
     case: id,
     learnerName,
     requests: [
-      `Use [$${route}](.agents/skills/${route}/SKILL.md). ${scenario.requests[0]}`,
+      `Use [$${route}](.agents/skills/${route}/SKILL.md). ${scenario.requests[0]}${finderCommand}`,
       ...scenario.requests.slice(1),
     ],
     criteria: { ...scenario.criteria, ...commonCriteria },
-    inputs: inventory(root),
+    inputs: inventory(learnerAccessRoot),
   };
   const manifest = json(fixture);
   writeFileSync(join(review, "fixture.json"), manifest, {
@@ -183,6 +197,7 @@ function stage(workspace, id, policy = repo) {
     trial: fixture.trial,
     fixtureSha256: sha(manifest),
     learnerRoot: root,
+    learnerAccessRoot,
     requests: fixture.requests,
   };
 }

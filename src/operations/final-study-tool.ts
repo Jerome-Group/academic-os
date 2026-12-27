@@ -222,7 +222,12 @@ export function finalStudyTool(
       const verified =
         row?.status === expectedStatus &&
         row.mode === study.mode &&
-        row.provenance?.assessment === paper.questions;
+        (row.provenance?.assessment === paper.questions ||
+          (action === "complete-review" &&
+            row.provenance?.assessment === undefined &&
+            refreshed.reviewRecords.some(
+              ({ taskId }) => taskId === row.taskId,
+            )));
       return {
         failed: !verified,
         report: {

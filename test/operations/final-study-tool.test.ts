@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { taskRegisterPath } from "../../src/contract/task-register.js";
+import { GoogleUserRequester } from "../../src/google-user-requester.js";
 import { createMcpDispatcher } from "../../src/operations/dispatch-mcp-message.js";
 import {
   createConfiguredOperationsTools,
@@ -133,7 +134,10 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       method: "tools/call",
       params: {
         name,
-        arguments: { semester: "Y2S1", module: "XX1234", ...args },
+        arguments:
+          name === "academic_finish"
+            ? args
+            : { semester: "Y2S1", module: "XX1234", ...args },
       },
     });
     assert.ok(reply?.result, JSON.stringify(reply));
@@ -437,5 +441,167 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
       ({ taskId }: { taskId: string }) => taskId === "same-id",
     ),
     false,
+  );
+  await t.test("preserves an intervening local assessment edit", async () => {
+    const paper = `${finals}/XX1234_Final_2019-2020_Questions.pdf`;
+    const taskId = "intervening";
+    await writeFile(join(moduleRoot, paper), "Synthetic questions");
+    const state = JSON.parse(await readFile(provider, "utf8"));
+    state.tasks["module-list"].push({
+      id: taskId,
+      title: "XX1234 19/20 Final",
+      status: "needsAction",
+    });
+    await writeFile(provider, JSON.stringify(state));
+    await inspect(paper);
+    const priorWrites = await writes();
+    const request = GoogleUserRequester.prototype.request;
+    for (const requestedPaper of [`review ${paper}`, paper]) {
+      const original = await readFile(register, "utf8");
+      let lists = 0;
+      const interference = t.mock.method(
+        GoogleUserRequester.prototype,
+        "request",
+        async function (
+          this: GoogleUserRequester,
+          options: Parameters<typeof request>[0],
+        ) {
+          const result = await request.call(this, options);
+          if (
+            options.method === "GET" &&
+            String(options.url).endsWith("/lists/module-list/tasks") &&
+            ++lists === 3
+          ) {
+            const changed = JSON.parse(await readFile(register, "utf8"));
+            const row = changed.tasks.find(
+              (row: { task_id: string }) => row.task_id === taskId,
+            );
+            row.provenance = { assessment: later };
+            await writeFile(register, JSON.stringify(changed));
+          }
+          return result;
+        },
+      );
+      try {
+        const result = await call(
+          "tasks_final_study",
+          {
+            action: "switch",
+            request: requestedPaper,
+            task_id: taskId,
+          },
+          true,
+        );
+        assert.deepEqual(await writes(), priorWrites);
+        assert.equal(result.operation.code, "stale-final-selection");
+        assert.equal(
+          (await status()).find(
+            (row: { task_id: string }) => row.task_id === taskId,
+          ).provenance.assessment,
+          later,
+        );
+        await writeFile(register, original);
+      } finally {
+        interference.mock.restore();
+      }
+    }
+  });
+
+  await t.test(
+    "verifies actual timing for an already-completed legacy review",
+    async () => {
+      const paper = `${finals}/XX1234_Final_2020-2021_Questions.pdf`;
+      const taskId = "legacy-review";
+      const completed = "2026-08-27T01:30:00.000Z";
+      const interval = {
+        start: "2026-08-27T09:00+08:00",
+        end: "2026-08-27T09:25+08:00",
+        timezone: "Asia/Singapore",
+      };
+      await writeFile(join(moduleRoot, paper), "Synthetic questions");
+      await recordReview("0006", taskId, paper);
+      const priorWrites = await writes();
+      const state = JSON.parse(await readFile(provider, "utf8"));
+      state.tasks["module-list"].push({
+        id: taskId,
+        title: "XX1234 20/21 Final Review",
+        status: "completed",
+        completed,
+        due: "2026-08-27T00:00:00.000Z",
+      });
+      await writeFile(provider, JSON.stringify(state));
+      const args = {
+        action: "complete-review",
+        request: `review ${paper}`,
+        task_id: taskId,
+        timing_json: JSON.stringify({
+          actual: {
+            kind: "measured",
+            intervals: [
+              {
+                ...interval,
+                evidence: { source: "timer", ref: "fixture-legacy-review" },
+              },
+            ],
+          },
+        }),
+      };
+      const pending = await call("tasks_final_study", args, true);
+      assert.equal(pending.outcome, "pending");
+      const receipt = pending.operation.timing.receipt;
+      const clock = {
+        action: "clock",
+        target: { semester: "Y2S1", module: "XX1234" },
+        sessionId: receipt.sessionId,
+        activityId: receipt.activityId,
+        digest: receipt.digest,
+        slot: 0,
+        taskId,
+        source: "computer-use",
+        nonrecurring: true,
+        interval,
+      };
+      const finishClock = (request: object, pending = false) =>
+        call(
+          "academic_finish",
+          { request_json: JSON.stringify(request) },
+          pending,
+        );
+      const prepared = await finishClock(
+        {
+          ...clock,
+          stage: "prepare",
+          before: null,
+          observedAt: new Date().toISOString(),
+        },
+        true,
+      );
+      const witness = await finishClock({
+        ...clock,
+        stage: "witness",
+        binding: prepared.clock.slots[0].binding,
+        observedAt: new Date().toISOString(),
+      });
+      assert.equal(witness.clock.slots[0].current, true);
+      const recorded = await call("tasks_final_study", args);
+      const repeated = await call("tasks_final_study", args);
+      for (const result of [recorded, repeated]) {
+        assert.equal(result.outcome, "already-completed");
+        assert.equal(result.taskId, taskId);
+        assert.equal(result.timing.clock.state, "witnessed");
+        assert.equal(result.timing.task.completedAt, completed);
+        assert.equal(result.timing.receipt.digest, receipt.digest);
+        assert.equal(result.entry.tasks[0].provenance, undefined);
+      }
+      const registerWithConflict = JSON.parse(await readFile(register, "utf8"));
+      const historicalRow = registerWithConflict.tasks.find(
+        (row: { task_id: string }) => row.task_id === taskId,
+      );
+      historicalRow.provenance = { assessment: later };
+      await writeFile(register, JSON.stringify(registerWithConflict));
+      const refused = await call("tasks_final_study", args, true);
+      assert.equal(refused.failure.code, "invalid-target");
+      assert.deepEqual(await writes(), priorWrites);
+    },
   );
 });

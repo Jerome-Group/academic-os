@@ -281,7 +281,7 @@ list and occurrence or Task ID. Supply the intended calendar day and any agreed 
 the plan, then complete the native clock workflow. Resume pending work with the original IDs.
 
 ```sh
-academic-os finish --schema
+academic-os finish --schema --action plan
 academic-os finish --config "$config" --request "$finish_request" --json
 ```
 

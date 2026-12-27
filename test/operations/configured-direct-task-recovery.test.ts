@@ -965,6 +965,28 @@ test("configured direct change checks registration and refuses assigned Tasks", 
   assert.equal((await f.providerWrites()).length, 0);
 });
 
+test("configured timing-only Task changes retain the planned interval for native editing", async (t) => {
+  for (const kind of ["module", "research-project"] as const) {
+    await t.test(kind, async (child) => {
+      const f = await fixture(child, kind);
+      const plan = {
+        kind: "minutes",
+        date: "2026-08-27",
+        minutes: 45,
+        basis: "override",
+      };
+      const { report } = await f.call("change", undefined, {
+        title: undefined,
+        timing_json: JSON.stringify({ plan }),
+      });
+      assert.equal(report.code, "native-clock-pending", JSON.stringify(report));
+      assert.deepEqual(report.timing.receipt.plan, plan);
+      assert.equal(report.taskId, taskId);
+      assert.deepEqual(await f.providerWrites(), []);
+    });
+  }
+});
+
 test("configured Task reschedule preserves provider date until the exact native clock is witnessed", async (t) => {
   const f = await fixture(t, "module");
   const timing_json = JSON.stringify({

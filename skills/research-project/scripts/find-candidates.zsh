@@ -70,7 +70,6 @@ if $current; then
   exit 0
 fi
 
-# Named local-router lookup is separate from the standard candidate list.
 if [[ -n "$local_identity" ]]; then
   normalize_identity "$local_identity"
   wanted="$REPLY"
@@ -84,7 +83,6 @@ if [[ -n "$local_identity" ]]; then
       admin="$candidate/00 Project Admin"
       canonical="$admin/10 Project Definition.json"
       if [[ -e "$canonical" || -L "$canonical" ]]; then
-        # The standard route checks Definition authority and validity.
         [[ -d "$candidate" ]] && continue
       fi
       if ! local_router "$candidate"; then

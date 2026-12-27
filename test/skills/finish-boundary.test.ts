@@ -34,13 +34,29 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     if (visited.has(path)) return;
     visited.add(path);
     const markdown = await readFile(path, "utf8");
-    for (const [, link] of markdown.matchAll(/\]\(([^)]+\.md)\)/gu)) {
+    for (const [, link] of markdown.matchAll(
+      /\]\(([^)#]+\.md)(?:#[^)]*)?\)/gu,
+    )) {
       assert.ok(link);
       await readReferences(join(dirname(path), link));
     }
   }
   await readReferences(join(installed, "SKILL.md"));
-  assert.equal(visited.size, 6);
+  assert.deepEqual(
+    [...visited].sort(),
+    [
+      "SKILL.md",
+      "references/artifacts.md",
+      "references/effort.md",
+      "references/local.md",
+      "references/native-task-clock.md",
+      "references/operations.md",
+      "references/planning.md",
+      "references/recovery.md",
+    ]
+      .map((path) => join(installed, path))
+      .sort(),
+  );
   const localPath = join(installed, "references", "local.md");
   assert.ok(visited.has(localPath));
   const local = await readFile(localPath, "utf8");
@@ -52,17 +68,72 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     /verify both endpoints, identity, and completion status/u,
   );
 
-  const operations = await readFile(
-    join(installed, "references", "operations.md"),
-    "utf8",
+  async function readRequests(reference: string) {
+    const text = await readFile(
+      join(installed, "references", reference),
+      "utf8",
+    );
+    return jsonExamples(text).map(parseFinishRequest);
+  }
+  const examples = [
+    ...jsonExamples(skill).map(parseFinishRequest),
+    ...(await readRequests("operations.md")),
+  ];
+  const moduleInspect = examples.find(
+    (example) => example.action === "inspect" && "module" in example.target,
   );
-  const examples = jsonExamples(operations).map(parseFinishRequest);
-  assert(examples.some((example) => example.action === "inspect"));
-  assert(examples.some((example) => example.action === "resume"));
-  const plan = examples.find((example) => example.action === "plan");
-  const commit = examples.find(
+  const module = examples.find(
     (example) => example.action === "commit" && "module" in example.target,
   );
+  assert(
+    moduleInspect?.action === "inspect" &&
+      module?.action === "commit" &&
+      module.actual?.kind === "measured" &&
+      module.record?.status === "partial",
+  );
+  assert.deepEqual(moduleInspect.target, module.target);
+  assert.equal(moduleInspect.taskId, module.record.openTask?.taskId);
+  assert.equal(module.task, undefined);
+  assert.equal(module.actual.intervals.length, 2);
+  assert(
+    Date.parse(module.actual.intervals[0]?.end ?? "") <
+      Date.parse(module.actual.intervals[1]?.start ?? ""),
+  );
+  assert(module.record.sources[0]?.locator);
+  assert(module.record.artifacts.some(({ role }) => role === "attempt"));
+  assert(module.record.artifacts.some(({ inspected }) => inspected));
+  assert(module.record.outstanding.length > 0);
+
+  const research = examples.find(
+    (example) =>
+      example.action === "commit" && "researchProject" in example.target,
+  );
+  assert(research?.action === "commit" && research.actual?.kind === "reported");
+  assert.notEqual(research.evidenceRef, research.actual.ownerTurn);
+  const researchInspect = examples.find(
+    (example) =>
+      example.action === "inspect" && "researchProject" in example.target,
+  );
+  assert(researchInspect?.action === "inspect");
+  assert.deepEqual(researchInspect.target, research.target);
+  assert.equal(researchInspect.taskId, research.record?.openTask?.taskId);
+  assert.equal(research.task, undefined);
+
+  const recovery = await readRequests("recovery.md");
+  const resume = recovery.find(({ action }) => action === "resume");
+  assert(resume?.action === "resume");
+  assert.deepEqual(resume.target, research.target);
+  assert.equal(resume.sessionId, research.sessionId);
+  assert.equal(resume.activityId, research.activityId);
+
+  const planning = await readRequests("planning.md");
+  assert(
+    planning.some(
+      (example) => example.action === "inspect" && example.forecast,
+    ),
+  );
+  const plan = planning.find(({ action }) => action === "plan");
+  const commit = planning.find(({ action }) => action === "commit");
   assert(plan?.action === "plan" && commit?.action === "commit");
   assert.deepEqual(plan.target, commit.target);
   assert.equal(plan.sessionId, commit.sessionId);
@@ -73,12 +144,6 @@ test("the copied Finish skill discovers its references and usable runtime exampl
   assert.equal(commit.task?.name, "complete");
   assert(commit.record?.sources[0]?.file);
   assert(commit.record?.artifacts.some(({ inspected }) => inspected));
-  const research = examples.find(
-    (example) =>
-      example.action === "commit" && "researchProject" in example.target,
-  );
-  assert(research?.action === "commit" && research.actual?.kind === "reported");
-  assert.notEqual(research.evidenceRef, research.actual.ownerTurn);
 
   const native = await readFile(
     join(installed, "references", "native-task-clock.md"),

@@ -399,8 +399,9 @@ const clockRequestSchema = z.discriminatedUnion("stage", [
   z.strictObject({
     ...clockCoordinates,
     stage: z.literal("release"),
-    binding: sha256,
+    binding: sha256.optional(),
     observed: nativeIntervalSchema.nullable(),
+    retainRef: id.optional(),
   }),
 ]);
 

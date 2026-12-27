@@ -7,7 +7,9 @@ import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 
 import { readConfiguredTaskPlan } from "../../src/tasks/configured-task-executor.js";
+import { createDirectTaskOperation } from "../../src/tasks/direct-task-operation.js";
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
+import { refreshTaskTarget } from "../../src/tasks/refresh-task-registers.js";
 import { executeTaskPlan } from "../../src/tasks/task-execution.js";
 import {
   parseTaskExecutionPlan,
@@ -128,6 +130,41 @@ it("applies once and replays the same operation without another provider mutatio
   assert.equal((await f.run()).outcome, "applied");
   assert.deepEqual(f.counts(), { creates: 1, patches: 0, deletes: 0 });
   assert.equal(f.register().tasks[0]?.provenance?.source, "fixture-source");
+});
+
+it("reconciles an exact direct cancel after lost reply and scheduled refresh", async (t) => {
+  const f = await fixture(t);
+  assert.equal((await f.run()).outcome, "applied");
+  const writer = {
+    ...f.writer,
+    deleteTask: async (request: Parameters<typeof f.writer.deleteTask>[0]) => {
+      await f.writer.deleteTask(request);
+      throw new Error("Synthetic lost reply.");
+    },
+  };
+  const apply = createDirectTaskOperation({
+    reader: f.reader,
+    readPlan: (operationId) => readConfiguredTaskPlan(f.stateRoot, operationId),
+    applyPlan: (plan) => f.run({ plan, writer }),
+  });
+  const request = {
+    target: f.target,
+    operation: { name: "cancel" as const, taskId: "created-1" },
+    options: { operationId: "cancel-one" },
+  };
+  assert.equal((await apply(request)).outcome, "uncertain");
+  assert.equal(
+    (await refreshTaskTarget(f.target, f.reader)).freshness,
+    "fresh",
+  );
+  assert.equal(f.register().tasks[0]?.status, "cancelled");
+  assert.equal((await apply(request)).outcome, "applied");
+  assert.equal((await apply(request)).outcome, "applied");
+  assert.equal(
+    (await apply({ ...request, options: { operationId: "other" } })).code,
+    "task-cancelled",
+  );
+  assert.equal(f.counts().deletes, 1);
 });
 
 it("reconciliation-only execution refuses a fresh provider send", async (t) => {

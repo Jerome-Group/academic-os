@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Ajv } from "ajv";
+import { parse } from "yaml";
 import { sha256 } from "../../src/checksum.js";
 import type { FinishIntent } from "../../src/finish/request.js";
 import { MAX_FINISH_REQUEST_BYTES } from "../../src/finish/surface.js";
@@ -572,16 +573,46 @@ test("Finish CLI and Operations expose exact inspection beyond the first Task pa
 
 test("Finish discovers action schemas without a target and reports only known invalid fields", async (t) => {
   const f = await fixture(t);
+  await rm(f.configPath);
   const full = f.cli("--schema");
   assert.equal(full.status, 0, full.stderr);
-  await rm(f.configPath);
+  const inline = f.cli("--schema", "--inline");
+  assert.equal(inline.status, 0, inline.stderr);
+  assert.ok(
+    Buffer.byteLength(full.stdout) < Buffer.byteLength(inline.stdout) / 3,
+  );
+  const fullSchema = JSON.parse(full.stdout);
+  const { definitions, ...rootSchema } = fullSchema;
+  assert.ok(Object.keys(definitions).length);
+  const expanded = JSON.parse(
+    JSON.stringify(rootSchema, (_key, value) => {
+      if (!value?.$ref) return value;
+      assert.match(value.$ref, /^#\/definitions\/s[0-9]+$/u);
+      const definition = definitions[value.$ref.split("/").at(-1)];
+      assert.ok(definition);
+      return definition;
+    }),
+  );
+  const inlineSchema = JSON.parse(inline.stdout);
+  assert.deepEqual(expanded, inlineSchema);
+  const strictAjv = new Ajv({ strict: true, validateFormats: false });
+  for (const schema of [fullSchema, inlineSchema]) {
+    const validate = strictAjv.compile(schema);
+    assert.equal(validate(inspect), true);
+    assert.equal(
+      validate({ ...inspect, target: { ...target, module: false } }),
+      false,
+    );
+    assert.equal(validate({ ...inspect, unexpected: true }), false);
+  }
+
   const ajv = new Ajv({ strict: false, validateFormats: false });
   for (const action of ["inspect", "plan", "commit", "resume", "clock"]) {
     const selection = { action: "schema", for: action };
     const reply = await f.mcp({ request_json: JSON.stringify(selection) });
     assert.equal(reply.isError, false);
     const text = reply.content[0].text;
-    assert.ok(Buffer.byteLength(text) < Buffer.byteLength(full.stdout) / 2);
+    assert.ok(Buffer.byteLength(text) < Buffer.byteLength(full.stdout));
     const report = JSON.parse(text);
     assert.equal(report.outcome, "schema");
     const cli = f.cli("--schema", "--action", action);
@@ -662,6 +693,8 @@ test("Finish discovers action schemas without a target and reports only known in
   }
   assert.equal(f.cli("--schema", "--action", privateValue).status, 2);
   assert.equal(f.cli("--schema", "--config", f.configPath).status, 2);
+  assert.equal(f.cli("--inline").status, 2);
+  assert.equal(f.cli("--schema", "--inline", "--action", "inspect").status, 2);
   assert.deepEqual(await readdir(f.stateRoot), []);
 });
 
@@ -904,6 +937,10 @@ test("Finish exercise sets accept unit background and require exact questions to
   );
   const saved = accepted.report.latestRecord;
   const bytes = await readFile(join(f.moduleRoot, saved.path), "utf8");
+  const header = parse(bytes.split("---\n")[1] ?? "");
+  assert.deepEqual(header.units, [unit]);
+  assert.equal(header.unit, undefined);
+  assert.equal(header.target, block);
   for (const file of [questions, marking, source])
     assert.ok(bytes.includes(file));
 
@@ -964,4 +1001,197 @@ test("Finish exercise sets accept unit background and require exact questions to
   assert.equal(replay.status, 0);
   assert.deepEqual(replay.report.latestRecord, corrected.report.latestRecord);
   assert.equal((await readdir(join(f.moduleRoot, tutorials))).length, 2);
+});
+
+test("Finish startup batches exact Module and Research context through CLI and Operations", async (t) => {
+  const f = await fixture(t);
+  const procedure =
+    "# Edited Teaching Procedure\n\nKeep this custom review in full.\n";
+  const files = {
+    "AGENTS.md": "# Synthetic Module router\n",
+    "00 Module Admin/00 Module Profile.md": "# Synthetic Profile\n",
+    "docs/00 Structure and Naming.md": "# Synthetic structure\n",
+    "docs/20 Teaching Procedure.md": procedure,
+    "70 Learning/templates/preferences.md": "# Shared preferences\n",
+    "70 Learning/preferences.local.md": "# Owner's exact preference\n",
+  };
+  for (const [path, text] of Object.entries(files))
+    await f.saveModule(path, text);
+  const record = `${records}/0001-example.md`;
+  const prior =
+    "---\ndate: 2026-12-24\ntarget: 01 Example\n---\n\nExact prior work.\n";
+  await f.saveModule(record, prior);
+  const moduleRequest = {
+    ...inspect,
+    recordCursor: { area: "10 Lectures", target: "01 Example" },
+    taskId: "synthetic-task",
+  };
+
+  const projectRoot = join(
+    f.root,
+    "Drive",
+    "Unavailable Research",
+    "Unavailable Project",
+  );
+  const meeting = "2026-12-25 Example discussion";
+  const meetingNote = `20 Supervisor Meetings/${meeting}/Meeting.md`;
+  const researchRecord = `20 Supervisor Meetings/${meeting}/10 Learning/records/0001-example.md`;
+  const researchPrior =
+    "---\ndate: 2026-12-24\nunit: 01 Example\n---\n\nExact research work.\n";
+  const researchProcedure =
+    "# Edited Research Procedure\n\nRetain my custom research preparation.\n";
+  const projectFiles = {
+    "AGENTS.md": "# Synthetic Research router\n",
+    "00 Project Admin/00 Project Profile.md": "# Synthetic Project Profile\n",
+    "00 Project Admin/10 Project Definition.json": JSON.stringify({
+      contract_version: 4,
+      project: {
+        key: "example",
+        folder: "Unavailable Project",
+        title: "Synthetic Project",
+        status: "active",
+      },
+      profile: "generic",
+      evidence: { identity: "owner-supplied", confirmation: "confirmed" },
+    }),
+    "00 Project Admin/30 Task Register.json": JSON.stringify({
+      list_id: "research-list",
+      tasks: [],
+    }),
+    "docs/00 Structure and Naming.md": "# Synthetic structure\n",
+    "docs/20 Research Procedure.md": researchProcedure,
+    "60 Templates/preferences.md": "# Research preferences\n",
+    [meetingNote]: "# Meeting\n\nOriginal meeting evidence.\n",
+    [researchRecord]: researchPrior,
+  };
+  for (const [path, text] of Object.entries(projectFiles)) {
+    const destination = join(projectRoot, path);
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, text);
+  }
+  const researchRequest = {
+    action: "inspect",
+    target: { researchProject: "example" },
+    recordCursor: { area: "10 Learning", meeting, unit: "01 Example" },
+  };
+  const start = async (request: unknown) => {
+    await writeFile(f.requestPath, JSON.stringify(request));
+    const result = f.cli(
+      "--config",
+      f.configPath,
+      "--request",
+      f.requestPath,
+      "--start",
+    );
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const mcp = await f.mcp({
+      request_json: JSON.stringify(request),
+      workspace_context: "start",
+    });
+    assert.equal(mcp.isError, false, mcp.content[0].text);
+    const packet = JSON.parse(result.stdout);
+    assert.deepEqual(packet, JSON.parse(mcp.content[0].text));
+    const { workspace, ...inspection } = packet;
+    assert.deepEqual(inspection, (await f.mcpRequest(request)).report);
+    assertNoStoragePaths(packet, f.root);
+    return packet;
+  };
+  const module = await start(moduleRequest);
+  assert.deepEqual(module.workspace.cursor, moduleRequest.recordCursor);
+  assert.deepEqual(module.workspace.issues, []);
+  assert.equal(module.tasks.entries[0].taskId, "synthetic-task");
+  assert.equal(module.workspace.sourceMap.selection.name, "01 Example");
+  assert.deepEqual(
+    module.workspace.documents.find(
+      ({ path }: { path: string }) => path === record,
+    ),
+    {
+      path: record,
+      text: prior,
+      sha256: sha256(prior),
+    },
+  );
+  for (const [path, text] of Object.entries(files)) {
+    assert.deepEqual(
+      module.workspace.documents.find(
+        (entry: { path: string }) => entry.path === path,
+      ),
+      { path, text, sha256: sha256(text) },
+    );
+  }
+
+  const research = await start(researchRequest);
+  assert.deepEqual(research.workspace.cursor, researchRequest.recordCursor);
+  assert.deepEqual(research.workspace.issues, []);
+  assert.equal(research.workspace.sourceMap, undefined);
+  assert.equal(
+    research.workspace.sourceRegister,
+    "00 Project Admin/20 Source Register.json",
+  );
+  for (const [path, text] of [
+    [meetingNote, projectFiles[meetingNote]],
+    [researchRecord, researchPrior],
+    ["docs/20 Research Procedure.md", researchProcedure],
+  ] as const) {
+    assert.deepEqual(
+      research.workspace.documents.find(
+        (entry: { path: string }) => entry.path === path,
+      ),
+      { path, text, sha256: sha256(text) },
+    );
+  }
+  assert.deepEqual(await readdir(f.stateRoot), []);
+  assert.equal(
+    await readFile(join(projectRoot, researchRecord), "utf8"),
+    researchPrior,
+  );
+
+  const editedPath = "docs/20 Teaching Procedure.md";
+  const large = "Retain the custom procedure.\n".repeat(1500);
+  await f.saveModule(editedPath, large);
+  const bounded = await start(moduleRequest);
+  assert.deepEqual(
+    bounded.workspace.documents.find(
+      (entry: { path: string }) => entry.path === editedPath,
+    ),
+    {
+      path: editedPath,
+      sha256: sha256(large),
+    },
+  );
+  assert.deepEqual(bounded.workspace.issues, [
+    { path: editedPath, issue: "read-mounted" },
+  ]);
+
+  await rm(join(f.moduleRoot, editedPath));
+  const privateSource = join(f.root, "outside-source.md");
+  await writeFile(privateSource, "PRIVATE UNRELATED FILE");
+  await symlink(privateSource, join(f.moduleRoot, editedPath));
+  const refused = await start(moduleRequest);
+  assert(!JSON.stringify(refused).includes("PRIVATE UNRELATED FILE"));
+  assert.deepEqual(refused.workspace.issues, [
+    { path: editedPath, issue: "unavailable" },
+  ]);
+
+  const wrongAction = {
+    ...moduleRequest,
+    action: "resume",
+    sessionId: "s",
+    activityId: "a",
+  };
+  const wrongCursor = {
+    ...moduleRequest,
+    recordCursor: researchRequest.recordCursor,
+  };
+  for (const request of [inspect, wrongAction, wrongCursor]) {
+    const result = await f.mcp({
+      request_json: JSON.stringify(request),
+      workspace_context: "start",
+    });
+    assert.equal(result.isError, true);
+    assert.equal(
+      JSON.parse(result.content[0].text).failure.code,
+      "invalid-arguments",
+    );
+  }
 });

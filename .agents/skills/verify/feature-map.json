@@ -41,7 +41,7 @@
     },
     "services": {
       "entryPoint": "bin/academic-os capabilities verify --workflow services --json",
-      "observation": "Check Finish through CLI and Operations, including scoped request discovery and exact Task inspection. Check Calendar and Task refresh, exact register reads with full recovery and freshness, and refusal outside scope.",
+      "observation": "Check Finish through CLI and Operations, including scoped request discovery, live closeout context and exact Task inspection. Check Calendar and Task refresh, exact register reads with full recovery and freshness, and refusal outside scope.",
       "workflows": ["services"],
       "formalSkills": [
         "academic-finish",

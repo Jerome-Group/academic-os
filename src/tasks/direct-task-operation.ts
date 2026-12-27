@@ -50,12 +50,20 @@ export function createDirectTaskOperation(port: {
   readPlan(operationId: string): Promise<TaskExecutionPlan | undefined>;
   applyPlan(
     plan: TaskExecutionPlan,
-    timing?: TaskTiming,
-    reconcileCreate?: TaskCreateReconciliation,
+    options: Pick<DirectTaskOptions, "timing" | "reconcileCreate"> & {
+      expectedRegisterGeneration?: string;
+    },
   ): Promise<TaskMutationReport>;
 }): ApplyDirectTaskOperation {
   return async ({ target, operation: requested, options = {}, finalStudy }) => {
     const { timing, reconcileCreate } = options;
+    const applyOptions = {
+      ...(timing && { timing }),
+      ...(reconcileCreate && { reconcileCreate }),
+      ...(finalStudy && {
+        expectedRegisterGeneration: finalStudy.registerGeneration,
+      }),
+    };
     const operation = taskTimingOperation(requested, timing);
     if (reconcileCreate && operation.name !== "create")
       throw new OperationalError(
@@ -129,17 +137,6 @@ export function createDirectTaskOperation(port: {
       code,
     });
 
-    if (operation.name !== "create") {
-      const rows = register.tasks.filter(
-        ({ taskId }) => taskId === operation.taskId,
-      );
-      const [row] = rows;
-      if (row === undefined) return refusal("unregistered-task");
-      if (rows.length !== 1) return refusal("ambiguous-task");
-      if (row.status === "cancelled") return refusal("task-cancelled");
-      if (row.status === "completed" && operation.name !== "complete")
-        return refusal("task-completed");
-    }
     if (
       finalStudy !== undefined &&
       (finalStudy.listId !== listId ||
@@ -152,6 +149,22 @@ export function createDirectTaskOperation(port: {
       persisted = await port.readPlan(operationId);
     } catch {
       return refusal("journal-unavailable", "failed");
+    }
+    if (operation.name !== "create") {
+      const rows = register.tasks.filter(
+        ({ taskId }) => taskId === operation.taskId,
+      );
+      const [row] = rows;
+      if (row === undefined) return refusal("unregistered-task");
+      if (rows.length !== 1) return refusal("ambiguous-task");
+      if (persisted === undefined && row.status === "cancelled")
+        return refusal("task-cancelled");
+      if (
+        persisted === undefined &&
+        row.status === "completed" &&
+        operation.name !== "complete"
+      )
+        return refusal("task-completed");
     }
     if (persisted !== undefined) {
       candidate.expectedSnapshot = persisted.expectedSnapshot;
@@ -168,7 +181,7 @@ export function createDirectTaskOperation(port: {
         timing
       )
         return refusal("create-reconciliation-timing-unverified");
-      return port.applyPlan(persisted, timing, reconcileCreate);
+      return port.applyPlan(persisted, applyOptions);
     }
     if (reconcileCreate) return refusal("create-reconciliation-mismatch");
     if (candidate.operation.name === "create")
@@ -180,6 +193,6 @@ export function createDirectTaskOperation(port: {
     } catch {
       return refusal("preflight-unavailable");
     }
-    return port.applyPlan(candidate, timing);
+    return port.applyPlan(candidate, applyOptions);
   };
 }

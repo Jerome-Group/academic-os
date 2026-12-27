@@ -6,16 +6,21 @@ Use Chrome computer use on the authorized Mac mini for initial scheduling, resch
    witnessed plan can be replaced by its evidenced actual interval when the editor still matches
    the prior witness. From Studio, Pro, or another client, use the Mini’s computer-use connection. If that connection or its signed-in editor is unavailable, park the clock and continue independent work.
 2. For the Finish `clock` action, use `stage: "prepare"` with the exact `target`, `sessionId`, `activityId`, receipt `digest`, `slot`, `taskId`, `source: "computer-use"`, `nonrecurring: true`, fresh `observedAt` and desired `interval`. A native interval contains `start`, `end` with offsets, and named `timezone`. Supply `before: null` for an all-day or unscheduled Task, or its observed current interval. For an approved replacement, use `replaceRef` and the conflict's exact `replacementObservation` token. Preserve observed duration for a date-only reschedule.
-3. Match the prepare response to the current receipt digest, slot, Task ID, and intended interval before editing. Require the binding on that successful prepare response. A normal `native-clock-pending` issue after prepare means the witness remains due. A conflict or any other issue leaves the edit parked even if a historical binding appears in the response. Recheck the editor and enter the agreed start and end. For actual work use the evidenced spell's dates and editable wall-clock minutes. Use separate dates for a supported cross-midnight span. Save once, then reopen the same Task and verify both endpoints, the original completion status, and the exact identity. If the native day changed, including a first date, or the mirror is stale, refresh the exact register row with `tasks_read_register` or `research_tasks_read_register` and `task_id`. Confirm the returned Task ID, day, and completion timestamp where applicable. Capture a fresh `stage: "witness"` using the same coordinates and verified interval with the prepare result's `clock.slots[].binding` for that slot and a new `observedAt`. A prior witness is historical. Use fresh native and provider readbacks for a current claim.
+3. Match the prepare response to the current receipt digest, slot, Task ID, and intended interval before editing. Require the binding on that successful prepare response. A normal `native-clock-pending` issue after prepare means the witness remains due. A conflict or any other issue leaves the edit parked even if a historical binding appears in the response. Recheck the editor. If both boundaries already match, leave the Task unchanged and proceed to readback. Otherwise enter the agreed start and end. For actual work use the evidenced spell's dates and editable wall-clock minutes. Use separate dates for a supported cross-midnight span. After any edit save once. Reopen the same Task and verify both endpoints, the original completion status, and the exact identity. If the native day changed, including a first date, or the mirror is stale, refresh the exact register row with `tasks_read_register` or `research_tasks_read_register` and `task_id`. Confirm the returned Task ID, day, and completion timestamp where applicable. Capture a fresh `stage: "witness"` using the same coordinates and verified interval with the prepare result's `clock.slots[].binding` for that slot and a new `observedAt`. A prior witness is historical. Use fresh native and provider readbacks for a current claim.
 4. Use the parent clock's exact `occurrenceId` as `source_occurrence_id` in `tasks_create` or `research_tasks_create` for the same list. Omit `do_date` and `timing_json`. Reuse the same create arguments after interruption. An unknown create outcome needs reconciliation before using a Task ID. If the parent is already completed, call `tasks_complete` or `research_tasks_complete` with the verified continuation Task ID and omit `timing_json`. This verifies status on the continuation. Prepare and witness its time through the parent slot using that Task ID. Preserve the original Task, the separate completion evidence, and the unscheduled gaps. The parent holds the actual effort.
 5. If the clock reports `unsupported-native-interval`, retain every evidenced spell. A single closeout can prepare up to 128 native slots. If the editor cannot express the interval, the Task is recurring or assigned with restrictions, identity or write outcome is uncertain, or the machine/account is unavailable, retain the verified independent effects and the pending clock. Never reopen a completed Task just to enable editing. After an uncertain save, read the native item before editing again. On the next authorized session, retry on the same identity when the prerequisite is restored.
 
 If the mirror records an unrelated manual note or deadline change after prepare,
 reopen the exact Task. Repeat prepare with the freshly observed interval. If
-the interval is the original or intended placement and identity and completion
-still agree, use the renewed binding to witness. Leave manual timing changes
-in place until reconciled. Each saved slot's provider identity and date must
-still agree before the final witness settles the split. Register inserted
+an unwitnessed slot still shows its original or intended placement and its
+identity and completion agree, use the renewed binding to witness. For a
+previously witnessed slot, a changed provider version calls for a fresh native
+readback. If the editor still matches both intended boundaries, renew the
+binding and witness without editing. Any other placement requires fresh exact
+Owner approval before replacement, including a return to all-day. A later
+timing intent displaces the older plan while retaining its historical witness.
+Before settling a split, verify the original Task and each slot's current
+provider version and date. Register inserted
 spells separately. When new actual evidence corrects a boundary of the same
 split spell, supply its exact previous and corrected intervals in
 `clockCorrections: [{before, after}]` on the superseding commit. Match each old
@@ -47,6 +52,18 @@ and token in `stage: "release"`. Set `interval` to the held interval,
 `observed` to the actual editor interval or null for all-day or unscheduled,
 and provide a fresh `observedAt`. This records a readback without a browser
 save. A later verified placement of that same Task also resolves the old hold.
+
+When actual work needs fewer slots than the plan, check every
+`clock.surplusContinuations` entry before matching the actual time. Recover a
+missing Task ID through the original create. Confirm any prior cancellation
+against the register and provider. Never cancel a Task merely to fit the new
+schedule. For an authorized schedule clear, use the native editor, reopen the
+Task and refresh the exact register row. Confirm the Task is unscheduled and
+status and notes are preserved. Submit `stage: "release"` with the listed plan
+digest, slot, Task ID, interval, binding if present, `observed: null` and fresh
+`observedAt`. If the Owner retained a different placement, reread both endpoints
+and supply that interval in `observed` and the exact approval in `retainRef`.
+Resume the actual receipt. Leave any unresolved placement pending.
 
 ## Prepare and witness example
 

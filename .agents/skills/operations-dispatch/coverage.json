@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/operations/dispatch-mcp-message.ts": "e66153e02db7d8f559574a14d7ee9c014e8cace2",
+    "src/operations/dispatch-mcp-message.ts": "7e781cdb03293a9fc61d734d9336378f9496d0db",
     "src/operations/index.ts": "3026bf13d427e0e3c8d6a21bf2df93a114264ba9",
     "src/operations/json-object.ts": "42f0aac35c86e703501ed38530c6245c6c34a1e4",
     "src/operations/module-records-tool.ts": "ab2aabc105feefd839e4400192d2dda06c0bfa16",

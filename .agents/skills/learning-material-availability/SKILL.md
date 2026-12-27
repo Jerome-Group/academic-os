@@ -14,8 +14,8 @@ On macOS, run `node --test dist/test/skills/learn-source-map.test.js`. The copie
 reader validates the full map before projecting a unique `--target`. Reject an
 invalid unit outside the selected target and retain full output for ambiguous names.
 Drive `--lesson` through the same copied-reader test. Verify live controls, the
-stock-tail projection, full-text fallback for customized procedures and the
-linked-control refusal. The inventory model below has the same bounds.
+exact stock markers, stock-tail projection, full-text fallback for customized
+controls and the malformed or linked control refusal. The inventory model below has the same bounds.
 The copied reader must admit a non-semester Definition only with both evidenced exceptions.
 Require the missing-exception controls and the configured Task Register refusal.
 These are runtime reader and authority checks.

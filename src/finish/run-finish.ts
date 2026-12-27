@@ -64,7 +64,7 @@ export type FinishReport = {
   forecast?: NonNullable<JournalInspection["forecast"]>;
 };
 
-function summarizeReceipt(receipt: Receipt) {
+function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
   const {
     intent,
     digest,
@@ -76,7 +76,12 @@ function summarizeReceipt(receipt: Receipt) {
     taskResult,
     record,
   } = receipt;
-  const clock = summarizeClock(receipt, receipt.clockSlots);
+  const clock = summarizeClock(
+    receipt,
+    receipt.clockSlots,
+    undefined,
+    clockHistoryOnly,
+  );
   const observedPlan =
     clock?.grade === "planned" && clock.state === "witnessed"
       ? clock.slots.flatMap((slot) => (slot.interval ? [slot.interval] : []))
@@ -235,8 +240,18 @@ export async function runFinish(
       });
       Object.assign(report, summarizeEffort(view));
       if (view.forecast) report.forecast = view.forecast;
-      report.recent = view.recent.map(summarizeReceipt);
-      report.pending = view.pending.map(summarizeReceipt);
+      const clockReceipts = new Map<string, Promise<Receipt>>();
+      const summarize = async (receipt: Receipt) => {
+        if (!receipt.plannedSurplus?.length) return summarizeReceipt(receipt);
+        let checked = clockReceipts.get(receipt.digest);
+        if (!checked) {
+          checked = tasks.reconcilePlannedSurplus(receipt);
+          clockReceipts.set(receipt.digest, checked);
+        }
+        return summarizeReceipt(await checked);
+      };
+      report.recent = await Promise.all(view.recent.map(summarize));
+      report.pending = await Promise.all(view.pending.map(summarize));
       report.page = {
         recentCount: view.recentCount,
         recentOffset: request.recentOffset ?? 0,
@@ -503,6 +518,20 @@ export async function runFinish(
         if (request.action === "clock" && request.stage === "release") {
           const old = journal.clockRevision(current.intent, request.digest);
           if (!old) throw taskProblem("conflict", "native-clock-mismatch");
+          const latest = await tasks.reconcilePlannedSurplus(
+            journal.clockReceipt(current),
+          );
+          const surplus = [
+            ...(latest.unresolvedContinuations ?? []),
+            ...(latest.plannedSurplus?.filter(
+              ({ releasedPlacement }) => releasedPlacement !== undefined,
+            ) ?? []),
+          ].find(
+            ({ digest, slot, taskId }) =>
+              digest === request.digest &&
+              slot === request.slot &&
+              taskId === request.taskId,
+          );
           current = journal.clockReceipt(old);
           const released = current;
           const result = await applyClock(
@@ -510,8 +539,14 @@ export async function runFinish(
             current,
             journal.clock,
             tasks,
-            () => assertEffectAuthority(released),
-            old.digest !== previous?.digest,
+            async () => {
+              await assertEffectAuthority(released);
+              if (surplus) await assertEffectAuthority(latest);
+            },
+            {
+              displaced: old.digest !== previous?.digest,
+              ...(surplus && { surplus }),
+            },
           );
           current = { ...current, clockSlots: result.saved };
           report.receipt = summarizeReceipt(current);
@@ -532,6 +567,7 @@ export async function runFinish(
               "inactive-task-target",
               "Read historical Tasks without placing a new planned interval.",
             );
+          current = await tasks.reconcilePlannedSurplus(current);
           const clockReceipt = current;
           const result = await applyClock(
             request,
@@ -644,7 +680,9 @@ export async function runFinish(
         await assertAuthority();
         current = journal.done(current, settled);
         const view = journal.inspect(request.target, request.sessionId);
-        current = journal.clockReceipt(current, { effort: view });
+        current = await tasks.reconcilePlannedSurplus(
+          journal.clockReceipt(current, { effort: view }),
+        );
         report.receipt = summarizeReceipt(current);
         if (current.record)
           report.latestRecord = {
@@ -672,6 +710,15 @@ export async function runFinish(
     return report;
   } catch (error) {
     if (!(error instanceof FinishProblem)) throw error;
+    if (
+      current &&
+      ["native-clock-provider-drift", "native-clock-manual-edit"].includes(
+        error.code,
+      )
+    ) {
+      report.receipt = summarizeReceipt(current, true);
+      if (report.receipt.clock) report.clock = report.receipt.clock;
+    }
     return {
       ...report,
       ...(current && !report.receipt && { receipt: summarizeReceipt(current) }),

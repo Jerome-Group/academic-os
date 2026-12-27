@@ -3,9 +3,14 @@ import { finishRequestSchema } from "./request.js";
 
 const schemaOptions = { target: "draft-7", io: "input" } as const;
 
-export function finishRequestJsonSchema(action?: string) {
-  if (action === undefined)
-    return z.toJSONSchema(finishRequestSchema, schemaOptions);
+export function finishRequestJsonSchema(
+  action?: string,
+  { inline = false } = {},
+) {
+  if (action === undefined) {
+    const schema = z.toJSONSchema(finishRequestSchema, schemaOptions);
+    return inline ? schema : shareRepeatedSchemas(schema);
+  }
 
   const branch = finishRequestSchema.options.find((option) =>
     "shape" in option
@@ -22,6 +27,57 @@ export function finishRequestJsonSchema(action?: string) {
 
 type Field = string | number;
 type Schema = z.core.JSONSchema.JSONSchema;
+type SchemaNode = Schema | boolean;
+
+function mapChildren(schema: Schema, visit: (child: Schema) => Schema): Schema {
+  const map = (child: SchemaNode) =>
+    typeof child === "boolean" ? child : visit(child);
+  const { properties, items, anyOf, oneOf, ...keywords } = schema;
+  return {
+    ...keywords,
+    ...(properties && {
+      properties: Object.fromEntries(
+        Object.entries(properties).map(([name, child]) => [name, map(child)]),
+      ),
+    }),
+    ...(items !== undefined && {
+      items: Array.isArray(items) ? items.map(map) : map(items),
+    }),
+    ...(anyOf && { anyOf: anyOf.map(visit) }),
+    ...(oneOf && { oneOf: oneOf.map(visit) }),
+  };
+}
+
+// Share complete schema nodes to keep draft-7 keyword constraints together.
+function shareRepeatedSchemas(schema: Schema): Schema {
+  if (schema.definitions) return schema;
+  const counts = new Map<string, number>();
+  const names = new Map<string, string>();
+  const definitions: Record<string, Schema> = {};
+
+  function count(child: Schema): Schema {
+    const key = JSON.stringify(child);
+    if (key.length >= 40 && !child.$ref && !child.$id)
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    mapChildren(child, count);
+    return child;
+  }
+
+  function share(child: Schema): Schema {
+    const key = JSON.stringify(child);
+    if ((counts.get(key) ?? 0) < 2) return mapChildren(child, share);
+    let name = names.get(key);
+    if (!name) {
+      name = `s${names.size}`;
+      names.set(key, name);
+      definitions[name] = mapChildren(child, share);
+    }
+    return { $ref: `#/definitions/${name}` };
+  }
+
+  count(schema);
+  return { ...mapChildren(schema, share), definitions };
+}
 
 function collectPaths(
   schema: Schema | boolean,

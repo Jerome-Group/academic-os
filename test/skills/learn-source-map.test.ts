@@ -308,6 +308,54 @@ test(
     });
     assert.deepEqual(await snapshot(module), before);
 
+    const [stockRouter, stockPreferences] = await Promise.all([
+      readFile("seed-templates/AGENTS.template.md", "utf8").then((text) =>
+        text.replaceAll("MODULE_CODE", "AB1234"),
+      ),
+      readFile(
+        "seed-templates/70 Learning/templates/preferences.template.md",
+        "utf8",
+      ),
+    ]);
+    await Promise.all([
+      writeFile(join(module, router), stockRouter),
+      writeFile(join(module, procedure), stock),
+      writeFile(join(module, preferences), stockPreferences),
+    ]);
+    const compact = await readLesson();
+    assert.equal(compact.status, 0, compact.stderr);
+    assert.deepEqual(JSON.parse(compact.stdout), {
+      ...JSON.parse(targeted.stdout),
+      lesson: {
+        router: { path: router, stock: true },
+        profile: { path: profile, text: "Active Profile\n" },
+        procedure: { path: procedure, stock: true },
+        preferences: { path: preferences, stock: true },
+      },
+    });
+
+    const editedRouter = `${stockRouter}\nRead the named local guidance first.\n`;
+    const editedPreferences = stockPreferences.replace("Module's", "course’s");
+    await Promise.all([
+      writeFile(join(module, router), editedRouter),
+      writeFile(join(module, procedure), customized),
+      writeFile(join(module, preferences), editedPreferences),
+    ]);
+    const edited = await readLesson();
+    assert.equal(edited.status, 0, edited.stderr);
+    assert.deepEqual(JSON.parse(edited.stdout).lesson, {
+      ...checked.lesson,
+      router: { path: router, text: editedRouter },
+      preferences: { path: preferences, text: editedPreferences },
+    });
+
+    await writeFile(join(module, preferences), Buffer.from([0xc0, 0xaf]));
+    const malformed = await readLesson();
+    assert.equal(malformed.status, 1, malformed.stderr);
+    assert.equal(malformed.stdout, "");
+    assert.match(malformed.stderr, /Control contains invalid UTF-8/u);
+    await writeFile(join(module, preferences), editedPreferences);
+
     await writeFile(
       join(module, localPreferences),
       "Keep this personal preference.\n",

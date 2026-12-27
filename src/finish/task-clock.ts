@@ -44,6 +44,8 @@ function required(receipt: Receipt) {
       slots: [],
       limitation: "ambiguous-continuation" as const,
     };
+  if (receipt.unresolvedContinuations?.length)
+    return { ...rule, slots: [], limitation: "surplus-continuation" as const };
   return rule;
 }
 
@@ -135,12 +137,9 @@ export function actualClockIdentities(
       }),
     };
   });
-  // A missing old spell may still own a Task or an unknown create. Never
-  // reassign it to a changed spell, including a merge or a boundary change.
-  return retained.size !== previous.length ||
-    corrected.size !== corrections.length
-    ? { spells: previous, conflict: true }
-    : { spells };
+  const unmatchedSpell =
+    retained.size !== previous.length || corrected.size !== corrections.length;
+  return unmatchedSpell ? { spells: previous, conflict: true } : { spells };
 }
 
 function slotOccurrence(receipt: Receipt, slot: number) {
@@ -155,6 +154,58 @@ function slotOccurrence(receipt: Receipt, slot: number) {
   return slot !== 0 || receipt.clockRoute?.occupied
     ? continuationOccurrence(receipt, slot)
     : undefined;
+}
+
+export type PlannedContinuation = {
+  occurrenceId: string;
+  digest: string;
+  slot: number;
+  interval: NativeInterval;
+  taskId?: string;
+  binding?: string;
+  releasedPlacement?: NativeInterval | null;
+  releasedProviderVersion?: string;
+};
+
+export function plannedClockContinuations(
+  receipt: Receipt,
+  saved: ClockSlot[],
+): PlannedContinuation[] {
+  const rule = required(receipt);
+  return rule.slots.flatMap((candidate, slot) => {
+    if (slot === 0 || !("interval" in candidate)) return [];
+    const savedSlot = saved.find((item) => item.slot === slot);
+    return [
+      {
+        occurrenceId: continuationOccurrence(receipt, slot),
+        digest: receipt.digest,
+        slot,
+        interval: candidate.interval,
+        ...(savedSlot && {
+          taskId: savedSlot.taskId,
+          binding: savedSlot.binding.token,
+          ...(savedSlot.binding.released && {
+            releasedPlacement: savedSlot.binding.released.observed,
+            releasedProviderVersion: savedSlot.binding.released.providerVersion,
+          }),
+        }),
+      },
+    ];
+  });
+}
+
+export function surplusClockContinuations(
+  receipt: Receipt,
+  planned: Iterable<PlannedContinuation>,
+) {
+  const requiredOccurrences = new Set(
+    required(receipt).slots.map((_slot, index) =>
+      slotOccurrence(receipt, index),
+    ),
+  );
+  return [...planned].filter(
+    ({ occurrenceId }) => !requiredOccurrences.has(occurrenceId),
+  );
 }
 
 export function includesClockContinuation(
@@ -172,14 +223,25 @@ export function includesClockContinuation(
   );
 }
 
+function boundPreimage(slot: ClockSlot) {
+  const { binding } = slot;
+  return (binding.history?.[0]?.binding ?? binding).before;
+}
+
 export function summarizeClock(
   receipt: Receipt,
   saved: ClockSlot[] = [],
   observedSlot?: number,
+  historicalOnly = false,
 ) {
   const original = receipt.taskLink;
   if (!original || receipt.phase !== "done") return undefined;
   const { grade, slots, limitation } = required(receipt);
+  const displaced =
+    grade === "planned" &&
+    (receipt.clockRoute?.newer ||
+      receipt.clockRoute?.occupied ||
+      saved.some(({ binding }) => binding.released));
   const placements = slots.map((candidate, slot) => {
     const existing = saved.find(
       (item) =>
@@ -187,10 +249,18 @@ export function summarizeClock(
         matchesClockCandidate(
           candidate,
           item.binding.interval,
-          item.binding.before,
+          boundPreimage(item),
         ),
     );
     const occurrenceId = slotOccurrence(receipt, slot);
+    const witness = existing?.witness;
+    const historic = displaced || historicalOnly;
+    const historicalWitnesses = [
+      ...(existing?.binding.history?.flatMap(({ witness }) =>
+        witness ? [witness.observedAt] : [],
+      ) ?? []),
+      ...(witness && historic ? [witness.observedAt] : []),
+    ];
     return {
       ...candidate,
       slot,
@@ -203,32 +273,34 @@ export function summarizeClock(
           releasedAt: existing.binding.released.observedAt,
         }),
         before: existing.binding.before,
-        ...(existing.binding.history?.some(({ witness }) => witness) && {
-          historicalWitnesses: existing.binding.history.flatMap(
-            ({ witness }) => (witness ? [witness.observedAt] : []),
-          ),
-        }),
-        ...(existing.witness && {
-          witnessedAt: existing.witness.observedAt,
-          current: observedSlot === slot,
-        }),
+        ...(historicalWitnesses.length > 0 && { historicalWitnesses }),
+        ...(witness &&
+          !historic && {
+            witnessedAt: witness.observedAt,
+            current: observedSlot === slot,
+          }),
       }),
     };
   });
   const complete =
     placements.length > 0 &&
-    placements.every(({ witnessedAt }) => witnessedAt !== undefined);
+    placements.every(
+      ({ witnessedAt, releasedAt }) =>
+        witnessedAt !== undefined && releasedAt === undefined,
+    );
   return {
-    state: complete
-      ? ("witnessed" as const)
-      : grade === "planned" &&
-          (receipt.clockRoute?.newer || receipt.clockRoute?.occupied)
-        ? ("superseded" as const)
+    state: displaced
+      ? ("superseded" as const)
+      : complete
+        ? ("witnessed" as const)
         : ("pending" as const),
     source: "computer-use" as const,
     grade,
     listId: original.listId,
     ...(limitation && { limitation }),
+    ...(receipt.unresolvedContinuations?.length && {
+      surplusContinuations: receipt.unresolvedContinuations,
+    }),
     slots: placements,
   };
 }
@@ -240,6 +312,12 @@ export function clockPending(receipt: Receipt) {
       "conflict",
       "native-clock-continuation-reconciliation",
       "Keep the prior Task and native interval for each evidenced spell. Reconcile changed or removed spells before placing any replacement Task.",
+    );
+  if (limitation === "surplus-continuation")
+    return new FinishProblem(
+      "conflict",
+      "native-clock-surplus-continuation",
+      "Recover any unknown create using its existing Task ID and owner evidence. Verify cancellation of an unused open Task or attest release with the listed coordinates after an authorized native schedule clear. If the owner keeps a different native placement, attest it with their evidence reference. Preserve status and notes.",
     );
   if (limitation === "ambiguous-intervals")
     return new FinishProblem(
@@ -285,7 +363,7 @@ export async function applyClock(
   clock: ClockStore,
   tasks: TaskPort,
   recheckAuthority: () => Promise<void>,
-  displacedRevision = false,
+  releaseScope: { displaced?: boolean; surplus?: PlannedContinuation } = {},
 ) {
   const original = receipt.taskLink;
   if (
@@ -295,8 +373,9 @@ export async function applyClock(
   )
     return mismatch();
   if (request.stage === "release") {
+    const surplus = releaseScope.surplus;
     if (
-      !displacedRevision &&
+      !releaseScope.displaced &&
       !receipt.clockRoute?.newer &&
       !receipt.clockRoute?.occupied
     )
@@ -305,38 +384,80 @@ export async function applyClock(
       .read(receipt.digest)
       .find((item) => item.slot === request.slot);
     if (
-      !slot ||
-      slot.witness ||
-      slot.taskId !== request.taskId ||
-      slot.binding.token !== request.binding ||
-      !sameNativeInterval(slot.binding.interval, request.interval) ||
+      (surplus
+        ? !sameNativeInterval(surplus.interval, request.interval) ||
+          (request.observed !== null && !request.retainRef)
+        : !slot ||
+          slot.witness !== undefined ||
+          request.retainRef !== undefined) ||
+      (slot
+        ? slot.taskId !== request.taskId ||
+          slot.binding.token !== request.binding ||
+          !sameNativeInterval(slot.binding.interval, request.interval)
+        : request.binding !== undefined) ||
       sameNativeInterval(request.interval, request.observed)
     )
       return mismatch();
     assertFresh(request.observedAt);
-    if (Date.parse(request.observedAt) < Date.parse(slot.binding.observedAt))
+    const previousObservation =
+      slot?.binding.released?.observedAt ??
+      slot?.witness?.observedAt ??
+      slot?.binding.observedAt;
+    if (
+      previousObservation &&
+      Date.parse(request.observedAt) < Date.parse(previousObservation)
+    )
       return mismatch();
+    const occurrenceId =
+      surplus?.occurrenceId ?? slotOccurrence(receipt, request.slot);
     const [readback] = await tasks.nativeObservations(receipt, [
-      coordinates(receipt, slot),
+      { taskId: request.taskId, ...(occurrenceId && { occurrenceId }) },
     ]);
     if (
       !readback ||
+      (surplus &&
+        request.observed === null &&
+        readback.task.doDate !== undefined) ||
       (request.observed !== null &&
         nativeDay(request.observed) !== readback.task.doDate) ||
-      (slot.binding.status !== undefined &&
+      (!surplus &&
+        slot?.binding.status !== undefined &&
         (readback.task.status !== slot.binding.status ||
           readback.task.completedAt !== slot.binding.completedAt))
     )
       return mismatch();
     await recheckAuthority();
+    const release = {
+      observed: request.observed,
+      observedAt: request.observedAt,
+      providerVersion: readback.providerVersion,
+      ...(request.retainRef && { retainRef: request.retainRef }),
+    };
+    if (slot)
+      return {
+        saved:
+          slot.binding.released && !surplus
+            ? clock.read(receipt.digest)
+            : clock.release(
+                receipt.digest,
+                slot,
+                release,
+                surplus !== undefined,
+              ),
+        task: readback.task,
+      };
+    const link = { listId: original.listId, taskId: request.taskId };
+    const binding = nativeBinding(
+      { ...request, stage: "prepare", before: null },
+      readback,
+      link,
+    );
     return {
-      saved: slot.binding.released
-        ? clock.read(receipt.digest)
-        : clock.release(receipt.digest, slot, {
-            observed: request.observed,
-            observedAt: request.observedAt,
-            providerVersion: readback.providerVersion,
-          }),
+      saved: clock.bind(receipt.digest, required(receipt).slots.length, {
+        ...link,
+        slot: request.slot,
+        binding: { ...binding, released: release },
+      }),
       task: readback.task,
     };
   }
@@ -360,8 +481,11 @@ export async function applyClock(
     !matchesClockCandidate(
       candidate,
       request.interval,
-      existing?.binding.before ??
-        (request.stage === "prepare" ? request.before : null),
+      existing
+        ? boundPreimage(existing)
+        : request.stage === "prepare"
+          ? request.before
+          : null,
     )
   )
     return mismatch();
@@ -384,12 +508,15 @@ export async function applyClock(
     request.stage === "witness" && saved.length === slots.length
       ? saved.filter((item) => item.slot !== request.slot && item.witness)
       : [];
+  const readbacks = [
+    { taskId: link.taskId, ...(occurrenceId && { occurrenceId }) },
+    ...priorWitnesses.map((item) => coordinates(receipt, item)),
+  ];
+  const finalWitness =
+    request.stage === "witness" && priorWitnesses.length === slots.length - 1;
   const [observed, ...priorObservations] = await tasks.nativeObservations(
     receipt,
-    [
-      { taskId: link.taskId, ...(occurrenceId && { occurrenceId }) },
-      ...priorWitnesses.map((item) => coordinates(receipt, item)),
-    ],
+    finalWitness ? withOriginal(readbacks, original.taskId) : readbacks,
   );
   if (!observed) return mismatch();
   verifyWitnessedSlots(priorWitnesses, priorObservations);
@@ -414,26 +541,49 @@ export async function applyClock(
         (existing.binding.status !== undefined &&
           (existing.binding.status !== observed.task.status ||
             existing.binding.completedAt !== observed.task.completedAt)) ||
+        !sameNativeInterval(existing.binding.interval, request.interval)
+      )
+        return mismatch();
+
+      const onTarget = sameNativeInterval(request.interval, request.before);
+      if (existing.witness) {
+        if (
+          onTarget &&
+          existing.witness.providerVersion === observed.providerVersion
+        )
+          return { saved, task: observed.task };
+        if (
+          Date.parse(request.observedAt) <=
+          Date.parse(existing.witness.observedAt)
+        )
+          return mismatch();
+        const replaceRef = onTarget
+          ? undefined
+          : approveReplacement(request, observed, link, existing);
+        const binding = nativeBinding(request, observed, link, replaceRef);
+        return {
+          saved: clock.rebind(receipt.digest, existing, binding),
+          task: observed.task,
+        };
+      }
+
+      if (
         (request.before === null &&
           existing.binding.providerDay !== undefined &&
           (observed.task.doDate ?? null) !== existing.binding.providerDay) ||
-        !sameNativeInterval(existing.binding.interval, request.interval) ||
         (!sameNativeInterval(existing.binding.before, request.before) &&
-          !sameNativeInterval(existing.binding.interval, request.before))
+          !onTarget)
       )
         return mismatch();
       if (existing.binding.providerIdentity === observed.providerIdentity)
         return { saved, task: observed.task };
       if (
         Date.parse(request.observedAt) <=
-        Date.parse(existing.witness?.observedAt ?? existing.binding.observedAt)
+        Date.parse(existing.binding.observedAt)
       )
         return mismatch();
       const binding = nativeBinding(
-        {
-          ...request,
-          before: existing.binding.before,
-        },
+        { ...request, before: existing.binding.before },
         observed,
         link,
         existing.binding.replaceRef,
@@ -444,34 +594,12 @@ export async function applyClock(
       };
     }
     const previous = clock.previous(link.listId, link.taskId, receipt.digest);
-    let approvedReplacement: string | undefined;
-    if (
+    const approvedReplacement =
       (request.before !== null || previous !== undefined) &&
       !sameNativeInterval(request.before, request.interval) &&
       !(previous && sameNativeInterval(previous.interval, request.before))
-    ) {
-      const replacementObservation = sha256(
-        JSON.stringify([
-          receipt.digest,
-          request.slot,
-          link,
-          request.before,
-          request.interval,
-          observed.providerVersion,
-        ]),
-      );
-      if (
-        !request.replaceRef ||
-        request.replacementObservation !== replacementObservation
-      )
-        throw new FinishProblem(
-          "conflict",
-          "native-clock-manual-edit",
-          "Preserve the observed placement. If the owner explicitly approves replacing this exact interval, supply the approval reference and this observation token.",
-          replacementObservation,
-        );
-      approvedReplacement = request.replaceRef;
-    }
+        ? approveReplacement(request, observed, link)
+        : undefined;
     return {
       saved: clock.bind(receipt.digest, slots.length, {
         ...link,
@@ -495,11 +623,16 @@ export async function applyClock(
   )
     return mismatch();
 
+  if (existing.witness) verifyWitnessedSlots([existing], [observed]);
+
   return {
-    saved: clock.witness(receipt.digest, request.slot, {
-      observedAt: request.observedAt,
-      providerVersion: observed.providerVersion,
-    }),
+    saved:
+      existing.witness?.observedAt === request.observedAt
+        ? saved
+        : clock.witness(receipt.digest, request.slot, {
+            observedAt: request.observedAt,
+            providerVersion: observed.providerVersion,
+          }),
     task: observed.task,
     observedSlot: request.slot,
   };
@@ -508,6 +641,38 @@ export async function applyClock(
 type NativeObservation = Awaited<
   ReturnType<TaskPort["nativeObservations"]>
 >[number];
+
+function approveReplacement(
+  request: Extract<ClockRequest, { stage: "prepare" }>,
+  observed: NativeObservation,
+  link: { listId: string; taskId: string },
+  existing?: ClockSlot,
+) {
+  const replacementObservation = sha256(
+    JSON.stringify([
+      request.digest,
+      request.slot,
+      link,
+      request.before,
+      request.interval,
+      observed.providerVersion,
+      ...(existing?.witness
+        ? [existing.binding.token, existing.witness.observedAt]
+        : []),
+    ]),
+  );
+  if (
+    !request.replaceRef ||
+    request.replacementObservation !== replacementObservation
+  )
+    throw new FinishProblem(
+      "conflict",
+      "native-clock-manual-edit",
+      "Preserve the observed placement. If the owner explicitly approves replacing this exact interval, supply the approval reference and this observation token.",
+      replacementObservation,
+    );
+  return request.replaceRef;
+}
 
 function nativeBinding(
   request: Extract<ClockRequest, { stage: "prepare" }>,
@@ -541,6 +706,15 @@ function coordinates(receipt: Receipt, item: ClockSlot) {
   return { taskId: item.taskId, ...(occurrenceId && { occurrenceId }) };
 }
 
+function withOriginal<T extends { taskId: string }>(
+  coordinates: T[],
+  taskId: string,
+) {
+  return coordinates.some((item) => item.taskId === taskId)
+    ? coordinates
+    : [...coordinates, { taskId }];
+}
+
 function verifyWitnessedSlots(
   saved: ClockSlot[],
   observations: NativeObservation[],
@@ -549,11 +723,11 @@ function verifyWitnessedSlots(
     const observed = observations[index];
     if (
       observed?.task.doDate !== nativeDay(item.binding.interval) ||
-      observed.providerIdentity !== item.binding.providerIdentity
+      observed.providerVersion !== item.witness?.providerVersion
     )
       conflict(
         "native-clock-provider-drift",
-        "Preserve the Task. Reopen the exact native Task and reconcile the saved placement before continuing.",
+        "Preserve the Task. Reopen its native editor, prepare from the freshly observed interval, then verify the exact boundaries before witnessing again.",
       );
   }
 }
@@ -562,11 +736,13 @@ export async function verifyClockReceipt(receipt: Receipt, tasks: TaskPort) {
   const saved = receipt.clockSlots?.filter((item) => item.witness) ?? [];
   const originalTaskId = receipt.taskLink?.taskId;
   if (!saved.length || !originalTaskId) return;
-  const originalWitness = saved.some((item) => item.taskId === originalTaskId);
-  const observations = await tasks.nativeObservations(receipt, [
-    ...saved.map((item) => coordinates(receipt, item)),
-    ...(originalWitness ? [] : [{ taskId: originalTaskId }]),
-  ]);
+  const observations = await tasks.nativeObservations(
+    receipt,
+    withOriginal(
+      saved.map((item) => coordinates(receipt, item)),
+      originalTaskId,
+    ),
+  );
   verifyWitnessedSlots(saved, observations);
   return observations.find(({ task }) => task.taskId === originalTaskId)?.task;
 }

@@ -5,7 +5,8 @@ export function state({ intent, record, task, kind, clock, problem }) {
   if (task === "unknown") return "Unknown provider Task identity";
   if (task === "settled") {
     const slots = kind === "record" ? 0 : kind === "completed" ? 2 : 1;
-    if (problem === "clock") return "Native timing needs reconciliation";
+    if (problem === "clock" || problem === "version")
+      return "Native timing needs reconciliation";
     if (clock === 2 * slots) return "Required evidence recorded";
     if (problem === "manual") return "Manual placement needs approval";
     if (clock % 2) return "Exact native placement prepared";
@@ -22,7 +23,8 @@ export function state({ intent, record, task, kind, clock, problem }) {
   return "Intended work checkpointed";
 }
 
-export function step(action, _from, to) {
+export function step(action, from, to) {
+  if (state(from) === state(to)) return null;
   return {
     Prepare: "persist intent",
     PublishRecord: "publish exact record bytes",
@@ -41,7 +43,7 @@ export function step(action, _from, to) {
       to.kind === "record"
         ? "settle record-only closeout"
         : "settle verified effects",
-    PrepareObservedClock: "bind the native placement",
+    "PrepareClock(FALSE)": "bind the native placement",
     PrepareApprovedClock: "bind with current explicit approval",
     WitnessClock:
       to.result === "applied"
@@ -50,9 +52,13 @@ export function step(action, _from, to) {
     Drift:
       to.problem === "manual"
         ? "observe a manual placement"
-        : to.problem === "clock"
+        : to.problem === "clock" || to.problem === "version"
           ? "detect an invalid or drifted clock"
           : "detect a stale Task preimage",
+    ReopenNative:
+      to.problem === "manual"
+        ? "observe a manual placement on reopening"
+        : "rebind the observed placement",
     Reconcile: "reconcile the exact evidence",
   }[action];
 }

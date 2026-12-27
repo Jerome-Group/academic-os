@@ -300,7 +300,7 @@ export async function requireModuleRecordScope(
       ? [legacyTutorial.replace(/_Questions$/iu, ""), legacyTutorial]
       : (paperFolders ??
         (scope.area === "10 Lectures" ? units.map(({ unit }) => unit) : []));
-  return { folders, paper, finals, missingIssuedQuestions };
+  return { folders, paper, finals, missingIssuedQuestions, exerciseSet };
 }
 
 function sameUnits(selected: readonly string[], expected: readonly string[]) {

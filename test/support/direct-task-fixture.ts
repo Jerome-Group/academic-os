@@ -34,7 +34,7 @@ export function directTaskFixture(
   return createDirectTaskOperation({
     reader: list.reader,
     readPlan: (operationId) => readConfiguredTaskPlan(stateRoot, operationId),
-    applyPlan: (plan, _timing, reconcileCreate) =>
+    applyPlan: (plan, { reconcileCreate }) =>
       executeTaskPlan({
         ...list,
         plan,

@@ -178,28 +178,15 @@ export function createTaskTools(port: TaskToolPort): OperationTool[] {
           description: `Update local ${name} provenance; omitted keys are preserved.`,
         })),
       ],
-      call: async (values) => {
-        const change = {
+      call: async (values) =>
+        await operate(port, values, {
+          name: "change",
+          taskId: required(values, "task_id"),
           ...optional(values, "title"),
           ...optionalDoDate(values),
           ...optional(values, "notes"),
           ...moduleProvenance(values),
-        };
-        if (
-          Object.keys(change).length === 0 &&
-          !parseTaskTiming(values.get("timing_json"))?.plan
-        ) {
-          throw new OperationalError(
-            "invalid-arguments",
-            "tasks_change takes a title, do_date, notes, provenance or timing_json plan.",
-          );
-        }
-        return await operate(port, values, {
-          name: "change",
-          taskId: required(values, "task_id"),
-          ...change,
-        });
-      },
+        }),
     },
     {
       name: "tasks_complete",
@@ -322,28 +309,15 @@ function createResearchProjectTaskTools(
           description: `Update local ${name} provenance; omitted keys are preserved.`,
         })),
       ],
-      call: async (values) => {
-        const change = {
+      call: async (values) =>
+        await operateResearchProject(port, values, {
+          name: "change",
+          taskId: required(values, "task_id"),
           ...optional(values, "title"),
           ...optionalDoDate(values),
           ...optional(values, "notes"),
           ...researchProvenance(values),
-        };
-        if (
-          Object.keys(change).length === 0 &&
-          !parseTaskTiming(values.get("timing_json"))?.plan
-        ) {
-          throw new OperationalError(
-            "invalid-arguments",
-            "research_tasks_change takes a title, do_date, notes, provenance or timing_json plan.",
-          );
-        }
-        return await operateResearchProject(port, values, {
-          name: "change",
-          taskId: required(values, "task_id"),
-          ...change,
-        });
-      },
+        }),
     },
     {
       name: "research_tasks_complete",
@@ -425,6 +399,19 @@ function directOptions(
   operation: TaskOperation,
 ): DirectTaskOptions {
   const timing = parseTaskTiming(values.get("timing_json"));
+  if (
+    operation.name === "change" &&
+    operation.title === undefined &&
+    operation.doDate === undefined &&
+    operation.notes === undefined &&
+    operation.provenance === undefined &&
+    !timing?.plan
+  ) {
+    throw new OperationalError(
+      "invalid-arguments",
+      "A Task change takes a title, do_date, notes, provenance or timing_json plan.",
+    );
+  }
   const operationId = values.get("operation_id");
   const reconcileCreate = parseCreateEvidence(
     values.get(reconcileCreateField.name),

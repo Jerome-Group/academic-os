@@ -5,7 +5,21 @@ import { validatePersonalDefinition } from "../conformance/validate-definition.j
 import { galleryWeekPaths } from "../contract/media-gallery.js";
 import { sha256, TextDecoder, TextEncoder, withModule } from "./macos.mjs";
 
-function readLessonControls(read, decoder) {
+function matchesStockControl(name, module, bytes, text) {
+  const stock = ACADEMIC_OS_STOCK_LESSON_CONTROLS[name];
+  if (!stock) return false;
+  const { codeAt, sha256: expected } = stock;
+  if (codeAt === undefined) return sha256(bytes) === expected;
+  if (!text.startsWith(module, codeAt)) return false;
+  const template = `${text.slice(0, codeAt)}MODULE_CODE${text.slice(codeAt + module.length)}`;
+  const encoder = new TextEncoder();
+  return (
+    sha256(encoder.encode(template)) === expected &&
+    encoder.encode(text).equals(bytes)
+  );
+}
+
+function readLessonControls(read, decoder, module) {
   const paths = {
     router: moduleControlPaths.agents,
     profile: moduleControlPaths.profile,
@@ -25,8 +39,9 @@ function readLessonControls(read, decoder) {
     if (bytes ? !after?.equals(bytes) : after !== undefined)
       throw new Error(`Lesson control changed during observation: ${path}.`);
     if (text === undefined) continue;
-    lesson[name] =
-      name === "procedure"
+    lesson[name] = matchesStockControl(name, module, bytes, text)
+      ? { path, stock: true }
+      : name === "procedure"
         ? { path, ...directProcedure(text) }
         : { path, text };
   }
@@ -45,6 +60,7 @@ function directProcedure(text) {
 }
 
 function readModuleSourceMap(root, personal, target, lesson) {
+  const module = root.split("/").at(-1);
   return withModule(root, (read) => {
     const definitionPath = moduleControlPaths.definition;
     const definitionBytes = personal ? read(definitionPath) : undefined;
@@ -65,7 +81,7 @@ function readModuleSourceMap(root, personal, target, lesson) {
     const map = readSourceMap(source);
     if (map.kind !== "valid") throw new Error(map.finding.evidence);
     const lessonControls = lesson
-      ? readLessonControls(read, decoder)
+      ? readLessonControls(read, decoder, module)
       : undefined;
     const after = read(path);
     if (after === undefined || !after.equals(bytes))
@@ -82,7 +98,7 @@ function readModuleSourceMap(root, personal, target, lesson) {
       }),
       schemaVersion: 1,
       outcome: "read",
-      module: root.split("/").at(-1),
+      module,
       ...(lessonControls && { lesson: lessonControls }),
       sourceMap: {
         path,

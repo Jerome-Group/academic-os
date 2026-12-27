@@ -186,7 +186,7 @@ export async function publishRecord(input: {
         sources,
         priorNumber,
         digest,
-        moduleScope?.paper?.title,
+        moduleScope,
         includeReviewTask,
       );
     const pinnedHash = allocation?.sha256 ?? existing?.sha256;
@@ -433,7 +433,7 @@ function renderRecord(
   sources: SessionRecord["sources"],
   supersedes: string | undefined,
   digest: string,
-  canonicalFinalTitle: string | undefined,
+  moduleScope: Awaited<ReturnType<typeof requireModuleRecordScope>> | undefined,
   includeReviewTask: boolean,
 ) {
   const { scope } = record;
@@ -449,11 +449,11 @@ function renderRecord(
           basis: scope.basis,
         }
       : {
-          ...(scope.units.length === 1
+          ...(!moduleScope?.exerciseSet && scope.units.length === 1
             ? { unit: scope.units[0] }
             : { units: scope.units }),
           target: finalReview
-            ? canonicalFinalTitle
+            ? moduleScope?.paper?.title
             : (scope.target ?? intent.title),
           ...(finalReview
             ? {

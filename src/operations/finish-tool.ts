@@ -28,8 +28,20 @@ export function createFinishTool(configPath: string): OperationTool {
         description:
           'UTF-8 Finish request encoded as a JSON string, at most 1 MiB. Open with {"action":"inspect","target":{"semester":"Y2S1","module":"MH2100"}} or use {"target":{"researchProject":"example"},"action":"inspect"}.',
       },
+      {
+        name: "workspace_context",
+        maxLength: 5,
+        description:
+          'Set to "start" on the first exact inspect request with a work cursor. Returns live workspace controls and matching prior record. Leave omitted on other calls.',
+      },
     ],
     call: async (input) => {
+      const start = input.has("workspace_context");
+      if (start && input.get("workspace_context") !== "start")
+        throw new OperationalError(
+          "invalid-arguments",
+          'Set workspace_context to "start" or leave it omitted.',
+        );
       const request_json = input.get("request_json");
       if (!request_json?.isWellFormed())
         throw new OperationalError(
@@ -47,14 +59,14 @@ export function createFinishTool(configPath: string): OperationTool {
         const schema = selection.success
           ? finishRequestJsonSchema(selection.data.for)
           : undefined;
-        if (!schema)
+        if (!schema || start)
           throw new OperationalError(
             "invalid-arguments",
             'For schema discovery, send only {"action":"schema","for":"commit"} and select inspect, plan, commit, resume or clock.',
           );
         return { report: { outcome: "schema", schema }, failed: false };
       }
-      const report = await submitFinish(configPath, request);
+      const report = await submitFinish(configPath, request, start);
       return { report, failed: finishFailed(report) };
     },
   };

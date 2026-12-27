@@ -107,9 +107,12 @@ export const cliCapabilities: Capability[] = [
     usage: finishUsage,
     options: {
       "--request": "Ordinary UTF-8 JSON file with unique keys, up to 1 MiB.",
+      "--start":
+        "Inspect one exact work cursor with live workspace controls and its matching prior record.",
       "--schema":
-        "Print the Finish request shape without loading configuration.",
+        "Print the full, compact draft-7 request schema without loading configuration.",
       "--action": "With --schema, show only the selected Finish action.",
+      "--inline": "With --schema, expand and indent the full schema.",
     },
     result:
       "JSON reports inspected or applied (exit 0), pending or conflict with evidence and next step (exit 2). Inspect accepts taskId for an exact Task and recordCursor for an exact work scope.",
@@ -710,7 +713,7 @@ export function capabilityIndex(actionId?: string) {
     surface: "mcp",
     invocation: "MCP tools/call academic_finish with request_json",
     usage: [
-      "academic_finish(request_json: string)",
+      'academic_finish(request_json: string, workspace_context?: "start")',
       'For discovery, send {"action":"schema","for":"commit"} as request_json.',
     ],
     prerequisites: [
@@ -718,6 +721,7 @@ export function capabilityIndex(actionId?: string) {
     ],
     reads: [
       "configured Definition, prior records, private Finish receipts and exact Task readback when configured",
+      "live workspace controls for the exact work cursor when workspace_context is start",
     ],
     writes: finishWrites,
     riskFlags: [

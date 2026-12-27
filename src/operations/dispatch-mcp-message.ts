@@ -16,8 +16,6 @@ const METHOD_NOT_FOUND = -32601;
 const INVALID_PARAMS = -32602;
 const INTERNAL_ERROR = -32603;
 
-// The one failure the protocol answers with `method not found`; every other refusal this surface
-// makes is about a request's parameters.
 class UnknownMethod extends Error {}
 
 export type McpDispatcher = (

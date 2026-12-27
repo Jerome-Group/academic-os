@@ -117,6 +117,64 @@ test("keeps split gaps and all approved minutes, including a native overnight in
   ]);
 });
 
+test("places all approved split work in adjacent windows beyond one editable slot", async (t) => {
+  const { run, view } = await fixture(t);
+  const first = { start: wall("09:00"), end: wall("03:00", "2027-01-10") };
+  const second = {
+    start: first.end,
+    end: wall("15:00", "2027-01-10"),
+  };
+  const input = {
+    timezone,
+    now: wall("08:57"),
+    availability: {
+      calendar: view(),
+      nativeTasks: view(),
+      reservations: view(),
+    },
+    work: [
+      {
+        id: "approved-work",
+        minutes: 1_500,
+        minimumMinutes: 60,
+        windows: [second, first],
+      },
+    ],
+  };
+  assert.deepEqual(run(input), {
+    status: "proposed",
+    placements: [
+      {
+        id: "approved-work",
+        plan: plan(
+          { ...first, timezone },
+          { ...second, end: wall("10:00", "2027-01-10"), timezone },
+        ),
+      },
+    ],
+  });
+
+  const exact = {
+    start: wall("02:00", "2027-01-10"),
+    end: wall("04:00", "2027-01-10"),
+    timezone,
+  };
+  assert.deepEqual(
+    run({
+      ...input,
+      work: [
+        {
+          id: "fixed-work",
+          minutes: 120,
+          exact,
+          windows: [second, first],
+        },
+      ],
+    }).placements,
+    [{ id: "fixed-work", plan: plan(exact) }],
+  );
+});
+
 test("rejects incomplete availability, impossible clocks and durations that would need shortening", async (t) => {
   const { run, view } = await fixture(t);
   const windows = [span("09:00", "09:40")];

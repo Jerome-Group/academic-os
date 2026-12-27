@@ -40,7 +40,10 @@ import {
 import {
   actualClockIdentities,
   type ClockIdentities,
+  type PlannedContinuation,
+  plannedClockContinuations,
   plansClock,
+  surplusClockContinuations,
 } from "./task-clock.js";
 import {
   clearPublishedTaskTimingHandoff,
@@ -93,6 +96,8 @@ export type Receipt = {
   phase: z.infer<typeof phaseSchema>;
   clockSlots?: ClockSlot[];
   clockIdentities?: ClockIdentities;
+  plannedSurplus?: PlannedContinuation[];
+  unresolvedContinuations?: PlannedContinuation[];
   clockRoute?: ClockRoute;
   clockOverlaps?: { planned: boolean; actual: boolean };
 };
@@ -591,6 +596,7 @@ function clockReceipt(
   const knownMissing = historicalPlans.get(id);
   const clockRoute = clock.route(receipt);
   let clockIdentities: ClockIdentities | undefined;
+  const planned = new Map<string, PlannedContinuation>();
   if (!plansClock(receipt) && receipt.taskLink) {
     if (receipt.revision > 1) {
       const prior = database
@@ -601,11 +607,26 @@ function clockReceipt(
         .iterate(...activityKey(receipt.intent), receipt.revision);
       for (const row of prior) {
         const previous = readStored(row).receipt;
-        clockIdentities = actualClockIdentities(
-          previous,
-          clockIdentities,
-          clock.route(previous).occupied,
-        );
+        if (plansClock(previous)) {
+          if (
+            previous.plan.kind !== "intervals" ||
+            !isDeepStrictEqual(receipt.taskLink, previous.taskLink)
+          )
+            continue;
+          for (const item of plannedClockContinuations(
+            previous,
+            clock.read(previous.digest),
+          )) {
+            if (item.taskId || !planned.has(item.occurrenceId))
+              planned.set(item.occurrenceId, item);
+          }
+        } else {
+          clockIdentities = actualClockIdentities(
+            previous,
+            clockIdentities,
+            clock.route(previous).occupied,
+          );
+        }
       }
     }
     clockIdentities = actualClockIdentities(
@@ -614,8 +635,20 @@ function clockReceipt(
       clockRoute.occupied,
     );
   }
+  const plannedSurplus =
+    planned.size > 0
+      ? surplusClockContinuations(
+          {
+            ...receipt,
+            clockRoute,
+            ...(clockIdentities && { clockIdentities }),
+          },
+          planned.values(),
+        )
+      : undefined;
   return {
     ...receipt,
+    ...(plannedSurplus?.length && { plannedSurplus }),
     ...(knownMissing &&
       receipt.plan.kind === "minutes" &&
       !plansClock(receipt) && { plan: knownMissing }),
@@ -937,18 +970,20 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
       "SELECT * FROM revisions WHERE target = ? AND record IS NOT NULL ORDER BY session, activity, revision DESC",
     )
     .iterate(targetKey(target));
-  let latestActivity: readonly [string, string] | undefined;
+  let latestPublishedActivity: readonly [string, string] | undefined;
   for (const row of rows) {
     const { digest, intent, record } = readStored(row).receipt;
     if (!record || !intent.record || claims.has(record.path))
       throw new Error("Finish journal record identity check failed.");
     const { sessionId, activityId, actual, date } = intent;
-    if (latestActivity?.[0] === sessionId && latestActivity[1] === activityId) {
+    if (
+      latestPublishedActivity?.[0] === sessionId &&
+      latestPublishedActivity[1] === activityId
+    ) {
       claims.set(record.path, undefined);
       continue;
     }
-    // A prepared replacement leaves the last published revision in effect.
-    latestActivity = [sessionId, activityId];
+    latestPublishedActivity = [sessionId, activityId];
     const measured = actual?.kind === "measured" ? actual.intervals : [];
     const scope = intent.record.scope;
     const academicName =

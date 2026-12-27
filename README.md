@@ -65,7 +65,8 @@ target. For learning or Research continuation, follow the relevant mounted recor
 sources. Use a scoped Finish cursor when it saves a wider search or recovers a needed
 receipt. A direct explanation is the default. For a named chat lesson, the copied reader's
 `--lesson` option checks the live controls and selects the Source Map target in one call.
-Read the relevant material, attempt and permitted grading sources together. Worked
+It marks exact stock controls as checked and returns local teaching guidance. Read the
+relevant material, attempt and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
@@ -83,6 +84,8 @@ Say “finish”, ask to wrap up, or invoke [`/finish`](skills/finish/) to close
 or Research session, including explicit personal teaching and custom local Research routes. The skill verifies work, resumes interrupted steps, and reconciles exact
 Tasks and accepted next work. Inspect uses session dates to find where to resume
 and flags ambiguous or altered records. Pass `recordCursor` for the exact area and work.
+For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
+on the configured CLI to read the live procedures and prior record in the same call.
 Mounted records preserve actual work intervals and their evidence basis. A partial closeout
 can retain the exact open Task from the mounted register for the next session.
 Pass a known `taskId` to return only its
@@ -92,8 +95,12 @@ can exclude the exact prior placement while retaining other busy time. A standin
 closeout request and verified work
 can authorize completion of the exact Task. Set and verify Task start and end times
 through computer use in signed-in Chrome on the authorized Mac mini, including
-actual intervals on completed Tasks. A verified split
-keeps its Task identities and timing under the parent Finish receipt. Inspect in
+actual intervals on completed Tasks. If the provider version changes, reopen
+the exact Task and verify both boundaries again. Preserve a manually changed
+placement until the owner approves its exact replacement. A verified split
+keeps its Task identities and timing under the parent Finish receipt. If the
+actual work uses fewer Tasks, reconcile each unused planned Task before
+closing out the actual clock. Inspect in
 Finish to resume interrupted direct Task timing, including date-only reschedules
 and timing for already-completed Tasks. Recover a create with unknown identity
 only after confirming the exact Task ID.
@@ -101,6 +108,8 @@ For exercise sets, include the mapped issued questions and any lecture or textbo
 sources used from the set’s declared units.
 For a single request shape, send `{"action":"schema","for":"commit"}` as the
 Operations tool's `request_json`, or run `academic-os finish --schema --action commit`.
+Omit `--action` for the full draft-7 schema with local references. Use
+`--schema --inline` for the expanded document.
 [Finish and Tasks operations](docs/operator-guide.md#finish-a-study-session)
 
 ## Evaluate academic workflows
@@ -108,7 +117,7 @@ Operations tool's `request_json`, or run `academic-os finish --schema --action c
 Stage a synthetic, blinded Module or Research trial with
 `node scripts/native-evaluation.mjs stage known-result <empty-external-workspace>`.
 The [evaluation guide](.agents/skills/verify/native-evaluation.md)
-covers independent grading, captured evidence, and the isolated Finish replay.
+covers isolated Research discovery, independent grading, captured evidence, and the Finish replay.
 
 ## File saved material
 

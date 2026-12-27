@@ -7,6 +7,7 @@ import { createFileTaskLifecycleStore } from "../../src/tasks/file-task-lifecycl
 import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
 import { createFileTaskRestoreJournal } from "../../src/tasks/file-task-restore-journal.js";
+import { refreshTaskTarget } from "../../src/tasks/refresh-task-registers.js";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import type { TaskLifecycleEntry } from "../../src/tasks/task-lifecycle.js";
 import { createFileTaskOperationJournal } from "../../src/tasks/task-operation-journal-file.js";
@@ -449,9 +450,29 @@ it("hands off the historical day before placing a scheduled restoration in the n
   const task = f.live.find(({ id }) => id === restored.taskId);
   assert.ok(task);
   assert.equal(task.due, undefined);
-  const replay = await f.run({ deferNativeTiming: true });
-  assert.equal(replay.taskId, restored.taskId);
-  assert.equal(replay.originalDoDate, date);
+  task.due = `${date}T00:00:00Z`;
+  assert.equal(
+    (await refreshTaskTarget(f.target, f.reader)).freshness,
+    "fresh",
+  );
+  const refreshed = structuredClone(f.register());
+  assert.equal(
+    refreshed.tasks.find(({ taskId }) => taskId === task.id)?.doDate,
+    date,
+  );
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const replay = await f.run({ deferNativeTiming: true });
+    assert.equal(replay.outcome, "applied");
+    assert.equal(replay.taskId, restored.taskId);
+    assert.equal(replay.originalDoDate, date);
+    assert.deepEqual(f.register(), refreshed);
+  }
+  task.due = "2026-10-29T00:00:00Z";
+  assert.equal(
+    (await f.run({ deferNativeTiming: true })).code,
+    "readback-conflict",
+  );
+  assert.deepEqual(f.register(), refreshed);
   assert.equal(f.counts().creates, 1);
 });
 

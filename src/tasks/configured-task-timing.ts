@@ -193,6 +193,7 @@ export async function applyConfiguredTaskMutation(input: {
   executionMode?: "evidenced";
   reconcileOnly?: true;
   expectedDefinitionDigest?: string;
+  expectedRegisterGeneration?: string;
   requesters?: FinishTaskRequesters;
   reconcileCreate?: TaskCreateReconciliation;
 }): Promise<TaskMutationReport> {
@@ -251,11 +252,18 @@ export async function applyConfiguredTaskMutation(input: {
           code: "native-clock-continuation-timing-owned-by-parent",
         };
       return await withConfiguredFinishContinuation(
-        { configPath, target: scopeOf(plan.target), listId, occurrenceId },
-        async (authority) => {
+        {
+          configPath,
+          target: scopeOf(plan.target),
+          listId,
+          occurrenceId,
+          ...(reconcileCreate && { reconcileSurplus: true }),
+        },
+        async (authority, reconcileOnly) => {
           const result = await applyConfiguredTaskPlan({
             ...input,
             plan,
+            ...(reconcileOnly && { reconcileOnly }),
             authorizeContinuation:
               authority ?? (async () => "native-clock-continuation-mismatch"),
           });
@@ -264,9 +272,10 @@ export async function applyConfiguredTaskMutation(input: {
             ...result,
             outcome: "pending",
             code: "native-clock-continuation-pending",
-            next: authority
-              ? "Attach this exact Task ID to the parent Finish clock slot and verify both boundaries in the native editor."
-              : "Preserve the verified Task ID. Reconcile the parent Finish clock before editing this Task.",
+            next:
+              authority && !reconcileOnly
+                ? "Attach this exact Task ID to the parent Finish clock slot and verify both boundaries in the native editor."
+                : "Preserve the verified Task ID. Reconcile the parent Finish clock before editing this Task.",
           };
         },
       );

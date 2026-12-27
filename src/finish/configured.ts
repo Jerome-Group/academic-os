@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { ZodError } from "zod";
+import { sha256 } from "../checksum.js";
 import { OperationalError } from "../operational-error.js";
 import { resumePendingTaskTiming } from "../tasks/configured-task-timing.js";
 import { definitionSha256, resolveFinishTarget } from "./finish-target.js";
@@ -7,11 +8,13 @@ import {
   configuredFinishTasks,
   type FinishTaskRequesters,
 } from "./finish-tasks.js";
-import { withFinishContinuation } from "./journal.js";
+import { type Receipt, withFinishContinuation } from "./journal.js";
+import { recordText } from "./record-evidence.js";
 import { parseFinishRequest, type Target } from "./request.js";
 import { finishRequestErrorMessage } from "./request-schema.js";
 import { type FinishReport, runFinish } from "./run-finish.js";
 
+import { startContext } from "./start-context.js";
 import { includesClockContinuation } from "./task-clock.js";
 
 export type { FinishReport } from "./run-finish.js";
@@ -20,8 +23,20 @@ export async function runConfiguredFinish(input: {
   configPath: string;
   request: unknown;
   requesters?: FinishTaskRequesters;
-}): Promise<FinishReport> {
+  start?: boolean;
+}): Promise<
+  FinishReport & { workspace?: Awaited<ReturnType<typeof startContext>> }
+> {
   const request = parseRequest(input.request);
+  const cursor =
+    input.start && request.action === "inspect" && request.recordCursor;
+  if (
+    input.start &&
+    (!cursor || "meeting" in cursor !== "researchProject" in request.target)
+  )
+    throw new FinishRequestError(
+      "Finish startup requires an inspect request with an exact work cursor for its target.",
+    );
   const target = await resolveFinishTarget(input.configPath, request.target);
   if (request.action === "resume") {
     const recovered = await resumePendingTaskTiming(
@@ -32,7 +47,7 @@ export async function runConfiguredFinish(input: {
     );
     if (recovered) return recovered;
   }
-  return runFinish(
+  const report = await runFinish(
     request,
     target,
     input.configPath,
@@ -43,6 +58,9 @@ export async function runConfiguredFinish(input: {
       input.requesters,
     ),
   );
+  return cursor
+    ? { ...report, workspace: await startContext(target.root, cursor, report) }
+    : report;
 }
 
 function parseRequest(input: unknown) {
@@ -55,8 +73,11 @@ function parseRequest(input: unknown) {
 }
 
 export class FinishRequestError extends OperationalError {
-  constructor(error: ZodError) {
-    super("invalid-arguments", finishRequestErrorMessage(error));
+  constructor(error: ZodError | string) {
+    super(
+      "invalid-arguments",
+      typeof error === "string" ? error : finishRequestErrorMessage(error),
+    );
   }
 }
 
@@ -65,10 +86,13 @@ type ContinuationInput = {
   target: Target;
   listId: string;
   occurrenceId: string;
+  reconcileSurplus?: true;
 };
 type ContinuationAuthority = () => Promise<string | undefined>;
 
-export function isConfiguredFinishContinuation(input: ContinuationInput) {
+export function isConfiguredFinishContinuation(
+  input: Omit<ContinuationInput, "reconcileSurplus">,
+) {
   return withConfiguredFinishContinuation(
     input,
     async (authority) =>
@@ -78,21 +102,35 @@ export function isConfiguredFinishContinuation(input: ContinuationInput) {
 
 export async function withConfiguredFinishContinuation<T>(
   input: ContinuationInput,
-  run: (authority?: ContinuationAuthority) => Promise<T>,
+  run: (authority?: ContinuationAuthority, reconcileOnly?: true) => Promise<T>,
 ) {
   if (!/^finish-clock:[a-f0-9]{64}$/u.test(input.occurrenceId)) return run();
   const selected = await resolveFinishTarget(input.configPath, input.target);
   if (!selected.active || !selected.writable) return run();
+  const isCurrent = (receipt: Receipt) =>
+    includesClockContinuation(receipt, input.occurrenceId);
   return withFinishContinuation(
     selected.stateRoot,
     input.target,
     input.listId,
-    (receipt) => includesClockContinuation(receipt, input.occurrenceId),
+    (receipt) =>
+      isCurrent(receipt) ||
+      (input.reconcileSurplus === true &&
+        !receipt.clockOverlaps?.actual &&
+        !receipt.clockIdentities?.conflict &&
+        receipt.plannedSurplus?.some(
+          ({ occurrenceId }) => occurrenceId === input.occurrenceId,
+        ) === true),
     async (parent) => {
       if (!parent) return run();
       const expected = parent.intent.definitionSha256;
-      if ((await definitionSha256(selected)) !== expected) return run();
-      return run(async () => {
+      const record = parent.record;
+      if (
+        (await definitionSha256(selected)) !== expected ||
+        !(await parentRecordMatches(selected.root, record))
+      )
+        return run();
+      async function recheck() {
         const current = await resolveFinishTarget(
           input.configPath,
           input.target,
@@ -118,7 +156,19 @@ export async function withConfiguredFinishContinuation<T>(
           return "target-configuration-changed";
         if ((await definitionSha256(current)) !== expected)
           return "definition-changed";
-      });
+        if (!(await parentRecordMatches(current.root, record)))
+          return "record-drift";
+      }
+      return run(recheck, isCurrent(parent) ? undefined : true);
     },
   );
+}
+
+async function parentRecordMatches(root: string, record: Receipt["record"]) {
+  if (!record) return true;
+  try {
+    return sha256(await recordText(root, record.path)) === record.sha256;
+  } catch {
+    return false;
+  }
 }

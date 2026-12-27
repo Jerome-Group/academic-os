@@ -23,6 +23,7 @@ logs. The protected proof requires TLC exit 12 and the exact invariant name.
 | `resend.cfg` | An unacknowledged create sends twice | `AtMostOneProviderSend` |
 | `wrong-readback.cfg` | Contradictory Task readback counts as settlement | `SettledTaskHasExactReadback` |
 | `overwrite-manual.cfg` | A manual placement is prepared without exact approval | `ManualPlacementProtected` |
+| `stale-witness.cfg` | A changed provider version keeps a prior native readback current | `AppliedRequiresNativeClock` |
 | `date-only.cfg` | A verified date and Task receipt count as finished timing | `AppliedRequiresNativeClock` |
 
 The [chart](chart.mmd) groups the [model](Finish.tla) by observable stage. It
@@ -43,9 +44,14 @@ The copied Finish replay verifies reference discovery and runs the effort helper
 The local route binds its checkpoints to the live workspace journal. The model
 and configured runtime proof do not attest live local journal or editor behavior.
 
+- `start-context.ts` batches read-only, target-bound controls and a matching
+  prior record. The replay checks the same inspection on CLI and Operations,
+  full custom procedure bytes, and linked-control refusal. Startup adds no
+  custody transition. The normal commit and native witness guards still apply.
 - `request-schema.ts` derives scoped discovery and safe invalid field paths
-  from the checked Finish shape. The CLI and Operations fixture exercises
-  discovery without configuration and rejects private values and field names.
+  from the checked Finish shape. The CLI and Operations fixture checks
+  discovery without configuration, expands the compact full CLI schema to its
+  inline equivalent, and rejects private values and field names.
 - `run-finish.ts` and `journal.ts` bind the selected intent, read back the
   required publication before Task work, retain the exact Task plan, and
   checkpoint independently verified effects. `records.ts` and
@@ -105,9 +111,15 @@ and configured runtime proof do not attest live local journal or editor behavior
   allows a manual replacement only after current exact approval. Its split case
   witnesses two slots in parent-first order under one Finish receipt. An
   observable timing conflict parks the current result and preserves past
-  receipts. Runtime regressions cover retained continuation identities through
-  a correction, the full split's provider readback, rebinding after unrelated
-  metadata drift, and native release of an uncertain superseded hold. Client attestations are synthetic in the fixture.
+  receipts. After a provider version change, reopen the native editor. A matching
+  placement needs fresh readback. A changed one needs exact approval or restoration
+  of the expected value. The model reopens the final slot.
+  Configured replays also cover earlier slots, original Task status, retained
+  continuation identities, notes edits, all-day reversion and superseded plans.
+  Shorter actuals require verified disposition of unused occurrences. The tests
+  resume an unknown create without sending again, preserve prior witnessed
+  times through release, and block a first continuation send when the parent
+  record changes or disappears. Editor observations are synthetic.
 - Bounds cover one selected activity in five representative cases, zero to two
   clock slots, one relevant fault at a time and arbitrary retry length. The model
   abstracts authority and byte, provider and mirror checks as observations. The

@@ -223,19 +223,26 @@ describe("the research-project skill", () => {
         },
       );
 
-    assert.equal(
-      (await current(project)).stdout,
-      `standard\n${await realpath(project)}\n`,
-    );
-    assert.equal((await current(research)).stdout, "");
-    assert.equal((await current(unrelated)).stdout, "");
-    assert.equal((await current(join(project, "00 Project Admin"))).stdout, "");
+    const finder = join(installed, finderPath);
+    const selection = await execFileAsync(finder, [cloud, volumes], {
+      cwd: unrelated,
+    });
+    const selectedRoot = selection.stdout.trimEnd();
+    assert.equal(selectedRoot, await realpath(project));
+    for (const cwd of [
+      research,
+      unrelated,
+      join(project, "00 Project Admin"),
+    ]) {
+      assert.equal((await current(cwd)).stdout, "");
+      assert.equal(
+        (await current(selectedRoot)).stdout,
+        `standard\n${selectedRoot}\n`,
+      );
+    }
 
     await mkdir(join(project, "00 Module Admin"));
-    await assert.rejects(
-      current(project),
-      /No ordinary current Research router/u,
-    );
+    await assert.rejects(current(selectedRoot), { code: 2 });
     await rm(join(project, "00 Module Admin"), { recursive: true });
 
     for (const [relative, content] of Object.entries(controls)) {

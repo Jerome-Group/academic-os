@@ -29,12 +29,11 @@ export async function configuredTaskTools(
       reader,
       readPlan: async (operationId) =>
         readConfiguredTaskPlan(await resolveStateRoot(config), operationId),
-      applyPlan: (plan, timing, reconcileCreate) =>
+      applyPlan: (plan, options) =>
         applyConfiguredTaskMutation({
           configPath,
           plan,
-          ...(timing && { timing }),
-          ...(reconcileCreate && { reconcileCreate }),
+          ...options,
           executionMode: "evidenced",
         }),
     }),

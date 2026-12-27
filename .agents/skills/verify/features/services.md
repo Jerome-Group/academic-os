@@ -50,14 +50,21 @@ and controls](../../academic-finish/SKILL.md) for the protected proof and its
 
 ```sh
 bin/academic-os finish --schema --action commit
+bin/academic-os finish --schema
 node --test dist/test/operations/finish-tool.test.js dist/test/skills/finish-boundary.test.js
 node --test dist/test/skills/finish-attempt.test.js dist/test/finish/records.test.js
 node --test --test-name-pattern='configured inspect|unsupported ledger' dist/test/finish/configured.test.js
 ```
 
 Send `{"action":"schema","for":"commit"}` as `request_json` through Operations.
-Compare the scoped schema with the CLI and check malformed requests report only
-known field paths, without input values or private keys.
+Compare the scoped schema with the CLI. Require the compact full schema to
+compile with strict draft-7 validation and expand to the `--schema --inline`
+document. Check malformed requests report only known field paths, without input
+values or private keys.
+The startup case drives the same scoped inspect through the CLI with `--start`
+and Operations with `workspace_context: "start"`. Require the same exact Task and
+receipts, original live control and record bytes, and no linked control content.
+
 The same fixture drives `bin/academic-os finish --config … --request … --json`
 and Operations `tools/call` with `academic_finish`. Inspect the isolated target
 without Tasks credentials. Interrupt record verification, then require the CLI
@@ -94,12 +101,17 @@ The scoped cursor follows the last measured spell across a split and reads an
 owner correction that supersedes a Finish record.
 
 Run the configured Final Review case and the Operations final-study fixture to
-check the same paper and Task rules on both paths.
+check the same paper and Task rules on both paths. An intervening assessment
+edit must survive with zero provider writes. An exact completed review record
+can bind a legacy Task without assessment provenance. After witnessing its
+timing, replay must preserve the original completion timestamp and receipt.
+Conflicting provenance must refuse. Timing-only Module and Research changes
+must retain the requested plan with zero provider writes.
 
 ```sh
 node --test --test-name-pattern='configured Finish completes only' dist/test/finish/configured.test.js
 node --test dist/test/operations/final-study-tool.test.js
-node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion' dist/test/operations/configured-direct-task-recovery.test.js
+node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion|timing-only Task changes' dist/test/operations/configured-direct-task-recovery.test.js
 ```
 
 The configured Finish fixtures cover Task readback interruption, immutable
@@ -117,7 +129,11 @@ resume to refuse it. Check that a split continuation keeps only the parent
 timing receipt. For a lost create, reject wrong digests and preimage IDs before
 accepting exact Owner evidence. Check that an incorrect witness leaves timing pending or conflicted,
 manual drift requires exact approval, and a split closeout needs every slot
-with one effort receipt. The copied skill fixture parses its
+with one effort receipt. Recheck the mounted parent bytes before each new
+continuation send. For an actual shorter than the plan, park any surplus
+allocated occurrence. Verify recovery, canceled rows or native release with
+completion and historical witness preserved, and no repeated create send.
+The copied skill fixture parses its
 shipped examples and executes its effort helper. Require discovery of the
 local closeout reference, which binds publication, native witness and unknown
 send recovery to the existing local journal. The copied skill fixture checks

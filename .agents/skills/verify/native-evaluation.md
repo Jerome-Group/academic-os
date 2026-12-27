@@ -14,14 +14,17 @@ and stage a fresh trial after each edit. For a paired replay, pass a compatible
 archived checkout as the last `stage` argument. Keep prompts and sources fixed.
 Record the checkout and client revision for each run independently. An archived
 policy needs the selected teaching router and template paths and must read the
-fixture's control schemas. A checkout from before Finish has no copied Finish skill.
+fixture's control schemas. For Research, require a copied finder with `--current`
+and both discovery-root arguments. A checkout from before Finish has no copied Finish skill.
 
 Keep the stage receipt outside the learner's access. Start a fresh native
-agent conversation whose accessible files are the returned learner root. Give
-the learner only that folder and the first request. Send the next request in
-the same conversation after capturing the previous reply. Keep both provider
-access and unrelated roots out of the session. If the client cannot keep the
-review folder outside the learner's access, treat the run as unblinded.
+agent conversation in `learnerRoot`, granting only `learnerAccessRoot` to the
+learner. For Research this includes the synthetic discovery roots. Use the
+copied finder command in the first request. It requires Zsh and should return
+`standard` and the resolved project path. Send the next request in the same
+conversation after capturing the previous reply. Keep provider access and
+unrelated roots out of the session. If the client cannot keep the review
+folder outside the learner's access, treat the run as unblinded.
 
 ## Capture and grade
 

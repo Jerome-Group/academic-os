@@ -35,6 +35,7 @@ import {
   readTaskCreationHistory,
   readTaskOperationPlan,
 } from "./task-operation-journal-file.js";
+import { taskRegisterGeneration } from "./task-refresh-receipt.js";
 
 export function readConfiguredTaskPlan(stateRoot: string, operationId: string) {
   return readTaskOperationPlan(stateRoot, operationId);
@@ -45,6 +46,7 @@ export async function applyConfiguredTaskPlan(input: {
   plan: unknown;
   executionMode?: "evidenced";
   verifyAuthority?: () => Promise<string | undefined>;
+  expectedRegisterGeneration?: string;
   retainTiming?: () => Promise<string | undefined>;
   authorizeContinuation?: () => Promise<string | undefined>;
   allowContinuationCompletion?: boolean;
@@ -123,10 +125,22 @@ export async function applyConfiguredTaskPlan(input: {
         );
 
       const retainTiming = continuation ? undefined : input.retainTiming;
-      const verifyEffectAuthority = async () =>
-        (await input.authorizeContinuation?.()) ??
-        (await input.verifyAuthority?.()) ??
-        (await retainTiming?.());
+      const expectedGeneration = input.expectedRegisterGeneration;
+      const verifyEffectAuthority = async () => {
+        if (expectedGeneration !== undefined) {
+          const register = await target.registerStore.read();
+          if (
+            !register ||
+            taskRegisterGeneration(register) !== expectedGeneration
+          )
+            return "stale-final-selection";
+        }
+        return (
+          (await input.authorizeContinuation?.()) ??
+          (await input.verifyAuthority?.()) ??
+          (await retainTiming?.())
+        );
+      };
 
       executed = await executeTaskPlan({
         plan,
@@ -151,7 +165,9 @@ export async function applyConfiguredTaskPlan(input: {
             (await input.authorizeContinuation?.()) ??
             (await lifecycleChecks.beforeWrite?.(observed)),
           beforeSend: verifyEffectAuthority,
-          ...(retainTiming && { beforeReadback: verifyEffectAuthority }),
+          ...((retainTiming || expectedGeneration !== undefined) && {
+            beforeReadback: verifyEffectAuthority,
+          }),
           ...((input.verifyAuthority || input.reconcileCreate) && {
             beforeFinalize: async (taskId) => {
               const conflict =

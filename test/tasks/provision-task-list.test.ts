@@ -138,9 +138,9 @@ it("re-observes an uncertain create and refuses a second send while it is invisi
   let creates = 0;
   const input = {
     target: {
-      kind: "module" as const,
-      key: "semester/module",
-      title: "Module",
+      kind: "research-project" as const,
+      key: "fixture-project",
+      title: "Original title",
     },
     state,
     apply: true,
@@ -163,10 +163,34 @@ it("re-observes an uncertain create and refuses a second send while it is invisi
     provisionTaskList(input),
     /previous Task-list create remains unresolved/u,
   );
+  const retitled = {
+    ...input,
+    target: { ...input.target, title: "Updated title" },
+  };
+  const retryFailure = await provisionTaskList(retitled).catch(
+    (error: unknown) => error,
+  );
+  assert.equal(creates, 1);
+  assert.match(
+    String(retryFailure),
+    /previous Task-list create remains unresolved/u,
+  );
+  lists.push({ id: "unrelated", title: "Updated title" });
+  await assert.rejects(
+    provisionTaskList(retitled),
+    /previous Task-list create remains unresolved/u,
+  );
+  await assert.rejects(
+    provisionTaskList({
+      ...input,
+      target: { ...input.target, key: "another-project" },
+    }),
+    /different target has an unresolved create/u,
+  );
   assert.equal(register, undefined);
   assert.equal(creates, 1);
-  lists.push({ id: "observed", title: "Module" });
-  assert.equal((await provisionTaskList(input)).list.action, "adopted");
+  lists.push({ id: "observed", title: "Original title" });
+  assert.equal((await provisionTaskList(retitled)).list.action, "adopted");
   assert.deepEqual(register, { listId: "observed", tasks: [] });
   assert.equal(creates, 1);
 });
@@ -209,7 +233,10 @@ it("retains a known create ID when reader visibility or local binding is delayed
   );
   assert.equal(register, undefined);
   lists.push({ id: "known", title: "Retitled" });
-  const result = await provisionTaskList(input);
+  const result = await provisionTaskList({
+    ...input,
+    target: { ...input.target, title: "Retitled" },
+  });
   assert.equal(result.list.listId, "known");
   assert.deepEqual(register, { listId: "known", tasks: [] });
   assert.equal(creates, 1);

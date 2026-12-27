@@ -261,6 +261,7 @@ async function verifyAndFinish(
   let source: RestoreSource;
   let live: LiveTask[];
   let observedAt: string;
+  let restoredDoDate: string | undefined;
   let register: TaskRegister;
   let state: TaskLifecycleState;
   try {
@@ -290,15 +291,13 @@ async function verifyAndFinish(
     live = await input.reader.listTasks({ listId: plan.listId });
     observedAt = new Date().toISOString();
     taskExecutionSnapshot(live);
+    const listed = live.find((task) => task.id === taskId);
     if (
-      !matches(
-        source,
-        taskId,
-        live.find((task) => task.id === taskId),
-        record.phase === "applied",
-      )
+      !matches(source, taskId, listed, record.phase === "applied") ||
+      liveDoDate(listed?.due) !== liveDoDate(readback?.due)
     )
       refuse("final-snapshot-conflict");
+    if (record.phase === "applied") restoredDoDate = liveDoDate(listed?.due);
     await assertMissing(input, source, live, taskId);
   } catch (error) {
     const response = refused(plan, error, "readback-unavailable", taskId);
@@ -324,7 +323,7 @@ async function verifyAndFinish(
       (current) => {
         if (!isDeepStrictEqual(register, current))
           refuse("register-changed-during-restore");
-        return restoreProvenance(current, source, taskId);
+        return restoreProvenance(current, source, taskId, restoredDoDate);
       },
     );
     if (refreshed.report.freshness !== "fresh")
@@ -556,6 +555,7 @@ function restoreProvenance(
   register: TaskRegister,
   source: RestoreSource,
   taskId: string,
+  restoredDoDate: string | undefined,
 ): TaskRegister {
   const rows = register.tasks.filter((item) => item.taskId === taskId);
   if (rows.length > 1) refuse("ambiguous-restored-register");
@@ -565,7 +565,7 @@ function restoreProvenance(
     (current.title !== source.task.title ||
       current.status !==
         (source.task.status === "completed" ? "completed" : "open") ||
-      current.doDate !== undefined ||
+      (current.doDate !== undefined && current.doDate !== restoredDoDate) ||
       (current.notes !== undefined && current.notes !== ""))
   )
     refuse("restored-register-changed");

@@ -27,6 +27,7 @@ const originalBindingSchema = z.strictObject({
       observedAt: clockTimestamp,
       providerVersion: hash,
       observed: nativeIntervalSchema.nullable(),
+      retainRef: z.string().min(1).max(512).optional(),
     })
     .optional(),
 });
@@ -153,10 +154,9 @@ export function clockStore(database: DatabaseSync) {
         SELECT r.plan_origin, r.digest, c.binding
         FROM revisions r JOIN native_clock c ON c.digest = r.digest
         WHERE (? IS NULL OR r.plan_origin = ?) AND ${planned("r")}
-          AND json_type(c.binding, '$.released') IS NULL
           AND (
             (? = 1 AND r.current = 1 AND json_extract(r.plan, '$.kind') = 'minutes'
-              AND NOT ${displacedPlacement("r")})
+              AND json_type(c.binding, '$.released') IS NULL AND NOT ${displacedPlacement("r")})
             OR EXISTS (
               SELECT count(*) FROM native_clock verified WHERE verified.digest = r.digest
               HAVING count(verified.witness) = max(verified.required)
@@ -210,7 +210,8 @@ export function clockStore(database: DatabaseSync) {
     previous(listId: string, taskId: string, digest: string) {
       const row = database
         .prepare(
-          "SELECT binding FROM native_clock WHERE task_list = ? AND task_id = ? AND digest <> ? AND witness IS NOT NULL ORDER BY rowid DESC LIMIT 1",
+          `SELECT binding FROM native_clock WHERE task_list = ? AND task_id = ? AND digest <> ? AND witness IS NOT NULL
+           AND json_type(binding, '$.released') IS NULL ORDER BY rowid DESC LIMIT 1`,
         )
         .get(listId, taskId, digest);
       return row && nativeBindingSchema.parse(JSON.parse(text(row, "binding")));
@@ -253,10 +254,11 @@ export function clockStore(database: DatabaseSync) {
       digest: string,
       slot: ClockSlot,
       released: NonNullable<ClockBinding["released"]>,
+      witnessedSurplus = false,
     ) {
       database
         .prepare(
-          "UPDATE native_clock SET binding = ? WHERE digest = ? AND slot = ? AND witness IS NULL",
+          "UPDATE native_clock SET binding = ? WHERE digest = ? AND slot = ? AND (witness IS NULL OR ? = 1)",
         )
         .run(
           JSON.stringify(
@@ -264,6 +266,7 @@ export function clockStore(database: DatabaseSync) {
           ),
           digest,
           slot.slot,
+          witnessedSurplus ? 1 : 0,
         );
       return read(digest);
     },

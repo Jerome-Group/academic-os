@@ -16,11 +16,17 @@ work request. Without a separator, honor an explicit project selection, includin
 a bare project identity. Treat ordinary instructions such as “Start the next
 unit like last time” as the work request.
 
-Without an explicit project selection, run this skill's
-`scripts/find-candidates.zsh --current` from the session working directory. A
-`standard` or `local` line followed by a folder path identifies the current
-project root. On empty output, ask for the project identity. On refusal, report
-what needs repair. If the request may refer to a different project, clarify scope.
+Clarify scope if the intended project is ambiguous. For ongoing work without
+an explicit selection, reuse the active Research root already
+verified in this conversation. Run `scripts/find-candidates.zsh --current` with
+that root as its working directory. Require the same root and route kind.
+Reload the live controls below and verify the established project identity.
+Stop and report what needs repair if any of those checks fail.
+
+With no established route or explicit selection, run the same finder from the
+session working directory. A `standard` or `local` line followed by a folder
+path identifies the current project root. Ask for the project identity on empty
+output. On refusal, report what needs repair.
 
 For explicit selection, run `scripts/find-candidates.zsh` and the same finder
 with `--local "<project identity>"`. The standard list deduplicates resolved

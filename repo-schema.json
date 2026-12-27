@@ -39,7 +39,8 @@
           ".agents/skills/academic-finish/resend.cfg",
           ".agents/skills/academic-finish/wrong-readback.cfg",
           ".agents/skills/academic-finish/overwrite-manual.cfg",
-          ".agents/skills/academic-finish/date-only.cfg"
+          ".agents/skills/academic-finish/date-only.cfg",
+          ".agents/skills/academic-finish/stale-witness.cfg"
         ],
         "control_expectations": {
           ".agents/skills/academic-finish/replace-intent.cfg": "BoundIntentPreserved",
@@ -47,7 +48,8 @@
           ".agents/skills/academic-finish/resend.cfg": "AtMostOneProviderSend",
           ".agents/skills/academic-finish/wrong-readback.cfg": "SettledTaskHasExactReadback",
           ".agents/skills/academic-finish/overwrite-manual.cfg": "ManualPlacementProtected",
-          ".agents/skills/academic-finish/date-only.cfg": "AppliedRequiresNativeClock"
+          ".agents/skills/academic-finish/date-only.cfg": "AppliedRequiresNativeClock",
+          ".agents/skills/academic-finish/stale-witness.cfg": "AppliedRequiresNativeClock"
         }
       },
       "protected_runtime": {
@@ -64,7 +66,10 @@
           "prepared record with an allocation requires identical replay",
           "the documented plan closes on one stable activity and Task",
           "unavailable source and stale Definition preserve independent progress without preparing a Task",
-          "configured Tasks refuse stale notes, renamed list and changed prepared snapshot",
+          "configured Tasks refuse stale notes, mismatched list ID and changed prepared snapshot",
+          "configured Finish keeps the bound Task and native timing after the owner renames its list",
+          "witnessed native time requires fresh approval after a manual return to all-day",
+          "a newer same-Task plan displaces an older witnessed plan",
           "configured authority changes after the Task preimage are rejected before send",
           "an unacknowledged create retains the immutable plan and never sends a second POST",
           "date scaffolding on creation requires native boundaries and survives a lost reply",
@@ -72,6 +77,13 @@
           "native reschedule keeps duration, refuses manual drift and checks refreshed provider day",
           "moving an already witnessed plan carries its duration or an explicit replacement to the new day",
           "split actual intervals bind separate occurrences while preserving completion",
+          "split continuation rechecks published parent bytes before the first send",
+          "short actual work requires reconciliation of an allocated planned continuation",
+          "short actual work recovers an unknown surplus create without a second send",
+          "short actual work preserves an owner-retained manual placement",
+          "short actual work accepts an independently verified surplus cancellation",
+          "short actual work ignores an unallocated planned continuation",
+          "short actual work checks the original surplus identity after a restore",
           "parked timed work in another session blocks native edits and continuations until corrected"
         ],
         "test/finish/journal.test.ts": [
@@ -266,6 +278,9 @@
         "test/cheatsheet/manifest-json.test.ts": [
           "reads one exact JSON manifest and rejects ambiguous releases without rewriting evidence",
           "rejects YAML, ambiguous keys, unsafe values and non-scalar manifest text"
+        ],
+        "test/cheatsheet/prepare.test.ts": [
+          "prepares a copied helper from the direct JSON files in unit order"
         ]
       },
       "host_runtime": {
@@ -977,6 +992,18 @@
           "validates checksums and rejects unsafe files without pruning or repairing them",
           "revalidates warm recovery listings and isolates returned summaries",
           "rechecks snapshots before deduplicating and before unlinking obsolete files"
+        ],
+        "test/tasks/task-execution.test.ts": [
+          "reconciles an exact direct cancel after lost reply and scheduled refresh"
+        ],
+        "test/tasks/task-restore.test.ts": [
+          "hands off the historical day before placing a scheduled restoration in the native editor"
+        ],
+        "test/tasks/refresh-task-target.test.ts": [
+          "keeps the mirror unchanged when an existing freshness receipt is unreadable"
+        ],
+        "test/tasks/provision-task-list.test.ts": [
+          "re-observes an uncertain create and refuses a second send while it is invisible"
         ]
       }
     },

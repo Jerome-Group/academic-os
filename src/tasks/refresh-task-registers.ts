@@ -191,10 +191,7 @@ export async function refreshTaskTargetSnapshot(
         : source.live;
     if (previousObservation === undefined)
       observedAt = new Date().toISOString();
-    // An unreadable receipt is diagnosed at publication. It is not an observation.
-    const previousReceipt = await target.receiptStore
-      ?.read()
-      .catch(() => undefined);
+    const previousReceipt = await target.receiptStore?.read();
     assertTaskObservationCurrent(observedAt, previousReceipt);
     const providerSnapshot = taskExecutionSnapshot(live);
     const merged = mergeLiveTasks(

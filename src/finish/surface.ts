@@ -25,9 +25,13 @@ export function parseFinishDocument(bytes: Uint8Array): unknown {
   }
 }
 
-export async function submitFinish(configPath: string, request: unknown) {
+export async function submitFinish(
+  configPath: string,
+  request: unknown,
+  start = false,
+) {
   try {
-    return await runConfiguredFinish({ configPath, request });
+    return await runConfiguredFinish({ configPath, request, start });
   } catch (error) {
     if (error instanceof FinishRequestError) throw error;
     if (!(error instanceof OperationalError))

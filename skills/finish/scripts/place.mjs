@@ -31,12 +31,13 @@ function range({ start, end }) {
   return result;
 }
 
-function merge(ranges) {
+function merge(ranges, joinAdjacent = true) {
   const merged = [];
   for (const [start, end] of ranges.sort(([a], [b]) => a - b)) {
     const last = merged.at(-1);
-    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
-    else merged.push([start, end]);
+    if (last && (start < last[1] || (joinAdjacent && start === last[1]))) {
+      last[1] = Math.max(last[1], end);
+    } else merged.push([start, end]);
   }
   return merged;
 }
@@ -157,7 +158,7 @@ function splitSlots(free, duration, minimum, slot, finishBefore) {
   return [];
 }
 
-function allocate(free, item, slot) {
+function allocate(workingRanges, free, item, slot) {
   if (item.exact) {
     const [start, end] = item.exact;
     if (free.some(([from, to]) => from <= start && end <= to))
@@ -173,14 +174,23 @@ function allocate(free, item, slot) {
     }
   }
   if (item.minimumMinutes) {
+    const minimum = item.minimumMinutes * minute;
+    const finishBefore = contiguous
+      ? instant(contiguous.end) - minute
+      : Infinity;
+    const separated =
+      workingRanges.length > free.length
+        ? splitSlots(workingRanges, duration, minimum, slot, finishBefore)
+        : [];
     const split = splitSlots(
       free,
       duration,
-      item.minimumMinutes * minute,
+      minimum,
       slot,
-      contiguous ? instant(contiguous.end) - minute : Infinity,
+      separated.length ? instant(separated.at(-1).end) - minute : finishBefore,
     );
     if (split.length) return split;
+    if (separated.length) return separated;
   }
   return contiguous ? [contiguous] : [];
 }
@@ -248,7 +258,7 @@ function plan({ timezone, now, availability, work }) {
       id,
       minutes,
       minimumMinutes,
-      windows: merge(searchWindows),
+      windows: merge(searchWindows, false),
       exact: fixed,
     };
   });
@@ -302,8 +312,9 @@ function plan({ timezone, now, availability, work }) {
       placements.push({ id, reason: "prerequisite-unplaced", blockedBy });
       continue;
     }
-    const free = available(item.windows, busy, earliest);
-    const intervals = allocate(free, item, clock.slot);
+    const workingRanges = available(item.windows, busy, earliest);
+    const free = merge(workingRanges);
+    const intervals = allocate(workingRanges, free, item, clock.slot);
     if (intervals.length) {
       earliest = instant(intervals.at(-1).end);
       placements.push({ id, plan: { kind: "intervals", intervals } });

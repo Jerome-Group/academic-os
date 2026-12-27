@@ -5,7 +5,8 @@ export function importsUsage(command: ImportsOperation): string {
 }
 
 export const finishUsage = [
-  "Usage: academic-os finish --config <private-config> --request <json-file> [--json]",
-  "       academic-os finish --schema [--action <inspect|plan|commit|resume|clock>]",
+  "Usage: academic-os finish --config <private-config> --request <json-file> [--json] [--start]",
+  "       academic-os finish --schema --action <inspect|plan|commit|resume|clock>",
+  "       academic-os finish --schema [--inline]",
   "       academic-os finish --help",
 ];

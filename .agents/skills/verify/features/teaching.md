@@ -26,9 +26,11 @@ tests for ordered units, ambiguous inputs and missing sources. Run
 `node --test dist/test/skills/learn-{source-map,boundary}.test.js` on macOS.
 Require `--target` to return the named unit, tutorial block or exercise set with its
 ordered scope and source roles. Require `--lesson` to return the same selection with
-the live router, Profile, procedure and preferences in one copied-reader call. Compare
-the direct section with the live prefix, retain legacy and edited tails verbatim, and
-refuse linked lesson controls and missing required controls. Verify case, spacing and numeric padding. A name
+the live router, Profile, procedure and preferences in one copied-reader call. Require
+compact markers for the exact stock router, procedure and shared preferences, retaining
+the local Profile and overrides. Compare a customized direct section with the live
+prefix, retain legacy and edited tails verbatim, and refuse malformed, linked and
+missing required controls. Verify case, spacing and numeric padding. A name
 with colliding spellings or no match returns the full map. A malformed unit outside
 the selected scope must still block the read. Require the copied
 reader to accept an explicit term-based course and an evidenced non-semester workspace.

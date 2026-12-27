@@ -1,4 +1,4 @@
-import { mkdir, unlink } from "node:fs/promises";
+import { mkdir, opendir, unlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { sha256 } from "../checksum.js";
 import { resolveStateRoot } from "../config/resolve-state-root.js";
@@ -43,25 +43,49 @@ export async function provisionTaskList(
     if (!hasCode(error, "EEXIST")) throw error;
   });
   await requireDirectory(directory);
-  const titlePath = join(directory, `title-${sha256(input.target.title)}.json`);
-  const targetKey = sha256(
-    JSON.stringify([input.target.kind, input.target.key]),
-  );
-  const byTitle = await withJournalMutationOwner(
-    { stateRoot, journalPath: titlePath },
-    () =>
-      withJournalMutationOwner(
-        { stateRoot, journalPath: join(directory, `target-${targetKey}.json`) },
+  const identity = targetIdentity(input.target);
+  const targetPath = join(directory, `target-${sha256(identity)}.json`);
+  const byTarget = await withJournalMutationOwner(
+    { stateRoot, journalPath: targetPath },
+    async () => {
+      const titlePath =
+        (await findTargetIntent(directory, identity)) ??
+        join(directory, titleIntentName(input.target.title));
+      return withJournalMutationOwner(
+        { stateRoot, journalPath: titlePath },
         () => observeAndProvision(input, titlePath),
-      ),
+      );
+    },
   );
-  if (byTitle.kind === "refused") throw provisionFailure(byTitle.evidence);
-  if (byTitle.value.kind === "refused")
-    throw provisionFailure(byTitle.value.evidence);
-  return byTitle.value.value;
+  if (byTarget.kind === "refused") throw provisionFailure(byTarget.evidence);
+  if (byTarget.value.kind === "refused")
+    throw provisionFailure(byTarget.value.evidence);
+  return byTarget.value.value;
 }
 
-// The bound ID remains authoritative after retitle. Use the title for first binding.
+async function findTargetIntent(directory: string, identity: string) {
+  let match: string | undefined;
+  for await (const entry of await opendir(directory)) {
+    if (!/^title-[a-f0-9]{64}\.json$/u.test(entry.name)) continue;
+    const path = join(directory, entry.name);
+    if ((await readIntent(path)) !== identity) continue;
+    if (match !== undefined)
+      throw provisionFailure(
+        "This target has multiple unresolved Task-list creates; verify each before retrying.",
+      );
+    match = path;
+  }
+  return match;
+}
+
+function titleIntentName(title: string) {
+  return `title-${sha256(title)}.json`;
+}
+
+function targetIdentity(target: TaskTargetIdentity) {
+  return JSON.stringify([target.kind, target.key]);
+}
+
 async function observeAndProvision(
   input: ProvisionInput,
   intentPath?: string,
@@ -71,7 +95,7 @@ async function observeAndProvision(
   const lists = await input.reader.listTaskLists();
   const intent =
     intentPath === undefined ? undefined : await readIntent(intentPath);
-  const identity = JSON.stringify([input.target.kind, input.target.key]);
+  const identity = targetIdentity(input.target);
   const knownIdPath = intentPath === undefined ? undefined : `${intentPath}.id`;
   const knownId =
     knownIdPath === undefined ? undefined : await readIntent(knownIdPath);
@@ -113,7 +137,13 @@ async function observeAndProvision(
     );
   const named =
     knownId === undefined
-      ? lists.filter((list) => list.title === title)
+      ? lists.filter(
+          (list) =>
+            list.title !== undefined &&
+            (intentPath === undefined
+              ? list.title === title
+              : titleIntentName(list.title) === basename(intentPath)),
+        )
       : lists.filter(({ id }) => id === knownId);
   if (named.length > 1) {
     throw new OperationalError(

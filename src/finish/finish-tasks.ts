@@ -33,17 +33,24 @@ import {
   sameTaskProviderIdentity,
   type TaskProviderIdentity,
 } from "../tasks/task-lifecycle.js";
-import { supersedeUnsentFinishPlan } from "../tasks/task-operation-journal-file.js";
+import {
+  readTaskCreationHistory,
+  supersedeUnsentFinishPlan,
+} from "../tasks/task-operation-journal-file.js";
 import type {
   LiveTask,
   TaskRegister,
   TaskRegisterEntry,
 } from "../tasks/types.js";
+import { nativeDay } from "./clock-interval.js";
 import { FinishProblem } from "./finish-problem.js";
 import type { FinishTarget } from "./finish-target.js";
 import type { Receipt } from "./journal.js";
 import type { FinishIntent, Target } from "./request.js";
-import { isClockContinuationOccurrence } from "./task-clock.js";
+import {
+  isClockContinuationOccurrence,
+  type PlannedContinuation,
+} from "./task-clock.js";
 
 export type FinishTaskRequesters = {
   read: TasksRequester;
@@ -71,7 +78,7 @@ function listConflict() {
   return new FinishProblem(
     "conflict",
     "task-list-mismatch",
-    "Reconcile the exact configured list title and ID with the target's Task register.",
+    "Reconcile the bound provider list ID with the target's Task register.",
   );
 }
 
@@ -85,6 +92,32 @@ function mirrorMatches(row: TaskRegisterEntry, live: LiveTask) {
     row.doDate === liveDoDate(live.due) &&
     (row.notes ?? "") === (live.notes ?? "")
   );
+}
+
+function nativeProviderSnapshot(listId: string, task: LiveTask) {
+  const status = observedStatus(task);
+  const providerIdentity = sha256(
+    JSON.stringify({
+      listId,
+      taskId: task.id,
+      title: task.title ?? "",
+      status,
+      completedAt: (status === "completed" && task.completed) || undefined,
+      notes: task.notes,
+      deadline: task.deadline,
+    }),
+  );
+  return {
+    providerIdentity,
+    providerVersion: sha256(
+      JSON.stringify({
+        providerIdentity,
+        doDate: liveDoDate(task.due),
+        etag: task.etag,
+        updated: task.updated,
+      }),
+    ),
+  };
 }
 
 export function configuredFinishTasks(
@@ -129,17 +162,10 @@ export function configuredFinishTasks(
         credential,
         requesters?.read,
       ).listTaskLists();
-      const byTitle = lists.filter(
-        ({ title }) => title === taskTarget.identity.title,
-      );
-      const byId = lists.filter(({ id }) => id === listId);
-      if (
-        byTitle.length !== 1 ||
-        byId.length !== 1 ||
-        byTitle[0]?.id !== listId
-      )
-        throw listConflict();
-      return credential;
+      const matching = lists.filter(({ id }) => id === listId);
+      const [bound] = matching;
+      if (matching.length !== 1 || !bound) throw listConflict();
+      return { credential, title: bound.title ?? taskTarget.identity.title };
     } catch (error) {
       if (error instanceof FinishProblem) throw error;
       throw unavailable();
@@ -147,14 +173,14 @@ export function configuredFinishTasks(
   }
 
   async function observe(listId: string) {
-    const credential = await identifyList(listId);
+    const { credential, title } = await identifyList(listId);
     try {
       const reader = createGoogleTaskRefreshReader(
         credential,
         requesters?.read,
       );
       const live = await observeLiveTaskList(reader, listId);
-      return { live, snapshot: taskExecutionSnapshot(live) };
+      return { live, snapshot: taskExecutionSnapshot(live), title };
     } catch {
       throw unavailable();
     }
@@ -172,18 +198,21 @@ export function configuredFinishTasks(
     return register;
   }
 
+  const readLifecycle = () =>
+    createFileTaskLifecycleStore({
+      stateRoot,
+      excludedRoots: [
+        config.driveMount,
+        fileURLToPath(new URL("../../../", import.meta.url)),
+      ],
+    }).read();
+
   async function requireCanonical(
     link: TaskProviderIdentity,
     status: "open" | "completed",
   ) {
     try {
-      const state = await createFileTaskLifecycleStore({
-        stateRoot,
-        excludedRoots: [
-          config.driveMount,
-          fileURLToPath(new URL("../../../", import.meta.url)),
-        ],
-      }).read();
+      const state = await readLifecycle();
       const entry = state.entries.find(
         (entry) =>
           entry.target.kind === taskTarget.identity.kind &&
@@ -337,6 +366,7 @@ export function configuredFinishTasks(
     async inspect(prioritized: Set<string>, offset = 0, taskId?: string) {
       const register = await readRegister();
       const listId = register?.listId;
+      let title = taskTarget.identity.title;
       const rows =
         register?.tasks.filter((row) => row.taskId !== undefined) ?? [];
       const rowIds = new Set(rows.map(({ taskId }) => taskId));
@@ -346,7 +376,8 @@ export function configuredFinishTasks(
       let issue: string | undefined;
       if (listId !== undefined && config.tasks) {
         try {
-          const { live } = await observe(listId);
+          const { live, title: providerTitle } = await observe(listId);
+          title = providerTitle;
           liveById = new Map(live.map((task) => [task.id, task]));
           freshness =
             rows.every((row) => {
@@ -379,7 +410,7 @@ export function configuredFinishTasks(
             )
           : rows.filter((row) => row.taskId === taskId);
       return {
-        title: taskTarget.identity.title,
+        title,
         listId: listId ?? null,
         freshness,
         ...(issue && { issue }),
@@ -457,6 +488,114 @@ export function configuredFinishTasks(
 
     verify: verifyTask,
 
+    async reconcilePlannedSurplus(receipt: Receipt): Promise<Receipt> {
+      const listId = receipt.taskLink?.listId;
+      const surplus = receipt.plannedSurplus;
+      if (!listId || !surplus?.length) return receipt;
+      const { identity } = taskTarget;
+      const [lifecycle, creates] = await Promise.all([
+        readLifecycle(),
+        readTaskCreationHistory(stateRoot, { target: identity, listId }),
+      ]);
+      const unresolved = surplus.flatMap<PlannedContinuation>(
+        ({
+          taskId: boundTaskId,
+          binding,
+          releasedPlacement,
+          releasedProviderVersion,
+          ...slot
+        }) => {
+          const operations = creates.filter(
+            ({ plan, phase }) =>
+              plan.sourceOccurrenceId === slot.occurrenceId &&
+              phase !== "rejected" &&
+              phase !== "superseded" &&
+              phase !== "prepared",
+          );
+          const entry = lifecycle.entries.find(
+            ({ target, occurrenceId }) =>
+              target.kind === identity.kind &&
+              target.key === identity.key &&
+              occurrenceId === slot.occurrenceId,
+          );
+          const identities =
+            entry?.providers.flatMap(({ canonical, aliases }) => [
+              canonical,
+              ...aliases.map(({ identity }) => identity),
+            ]) ?? [];
+          const taskIds = new Set([
+            ...(boundTaskId ? [boundTaskId] : []),
+            ...operations.flatMap(({ taskId }) => (taskId ? [taskId] : [])),
+            ...identities.flatMap((identity) =>
+              identity.listId === listId ? [identity.taskId] : [],
+            ),
+          ]);
+          const needsIdentity =
+            operations.some(({ taskId }) => taskId === null) ||
+            identities.some((identity) => identity.listId !== listId) ||
+            (entry !== undefined && taskIds.size === 0);
+          return [
+            ...(needsIdentity ? [slot] : []),
+            ...[...taskIds].map((taskId) => ({
+              ...slot,
+              taskId,
+              ...(taskId === boundTaskId && binding && { binding }),
+              ...(taskId === boundTaskId &&
+                releasedPlacement !== undefined && {
+                  releasedPlacement,
+                  releasedProviderVersion,
+                }),
+            })),
+          ];
+        },
+      );
+      if (!unresolved.length) return receipt;
+      const resolved = new Set<PlannedContinuation>();
+      if (unresolved.some(({ taskId }) => taskId !== undefined)) {
+        const register = await boundList(listId);
+        const { live } = await observe(listId);
+        if (!isDeepStrictEqual(register, await boundList(listId)))
+          throw new FinishProblem(
+            "conflict",
+            "stale-task-register",
+            "Reinspect the register after the concurrent change.",
+          );
+        const liveById = new Map(live.map((task) => [task.id, task]));
+        const rows = new Map(register.tasks.map((row) => [row.taskId, row]));
+        for (const candidate of unresolved) {
+          const { taskId, releasedPlacement, releasedProviderVersion } =
+            candidate;
+          if (taskId === undefined) continue;
+          const row = rows.get(taskId);
+          const observed = liveById.get(taskId);
+          const cancelled =
+            row?.status === "cancelled" && (!observed || observed.deleted);
+          const releasedDay = releasedPlacement
+            ? nativeDay(releasedPlacement)
+            : undefined;
+          const released =
+            releasedPlacement !== undefined &&
+            row &&
+            observed &&
+            !observed.deleted &&
+            row.doDate === releasedDay &&
+            row.status === observedStatus(observed) &&
+            mirrorMatches(row, observed) &&
+            nativeProviderSnapshot(listId, observed).providerVersion ===
+              releasedProviderVersion;
+          if (cancelled || released) resolved.add(candidate);
+        }
+      }
+      return {
+        ...receipt,
+        unresolvedContinuations: unresolved
+          .filter((candidate) => !resolved.has(candidate))
+          .map(
+            ({ releasedProviderVersion: _version, ...candidate }) => candidate,
+          ),
+      };
+    },
+
     async nativeObservations(
       receipt: Receipt,
       coordinates: { taskId: string; occurrenceId?: string }[],
@@ -480,28 +619,9 @@ export function configuredFinishTasks(
             );
           }
 
-          const providerIdentity = sha256(
-            JSON.stringify({
-              listId,
-              taskId,
-              title: readback.title,
-              status: readback.status,
-              completedAt: readback.completedAt,
-              notes: observed.notes,
-              deadline: observed.deadline,
-            }),
-          );
           return {
             task: readback,
-            providerIdentity,
-            providerVersion: sha256(
-              JSON.stringify({
-                providerIdentity,
-                doDate: readback.doDate,
-                etag: observed.etag,
-                updated: observed.updated,
-              }),
-            ),
+            ...nativeProviderSnapshot(listId, observed),
           };
         }),
       );

@@ -168,8 +168,10 @@ export async function readFinalStudyRecords(
       if (
         entry.study?.retirement &&
         predecessor &&
-        ((predecessor.taskId !== undefined &&
-          predecessor.taskId !== entry.study.taskId) ||
+        ((predecessor.taskListId !== undefined &&
+          predecessor.taskListId !== entry.study.taskListId) ||
+          (predecessor.taskId !== undefined &&
+            predecessor.taskId !== entry.study.taskId) ||
           predecessor.studyEvidence === "attempted" ||
           predecessor.studyEvidence === "reviewed")
       )

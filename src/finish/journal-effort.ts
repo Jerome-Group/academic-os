@@ -90,7 +90,8 @@ function effortEntries(database: DatabaseSync, currentOnly = false) {
                   json_extract(intent, '$.action') AS action,
                   json_extract(intent, '$.actual') AS actual
               FROM revisions AS r
-              WHERE phase = 'done' AND (? = 0 OR current = 1) AND revision = (
+              WHERE phase = 'done' AND json_type(intent, '$.retirement') IS NULL
+                AND (? = 0 OR current = 1) AND revision = (
                 SELECT max(revision) FROM revisions
                 WHERE phase = 'done' AND target = r.target AND session = r.session AND activity = r.activity
               )

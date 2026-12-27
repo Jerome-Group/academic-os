@@ -167,7 +167,12 @@ and configured runtime proof do not attest live local journal or editor behavior
   transitions without clock placement. Its exact owner reference, Task mode,
   legacy predecessor digest and typed study disposition are runtime guards.
   The configured replay refuses missing authority, actual effort, a wrong
-  Task mode and changed predecessor bytes. It verifies one status-only send
+  Task mode, a conflicting list and changed predecessor bytes. Verify the
+  same session recovers an unallocated typo and an unsent stale snapshot,
+  with unchanged effort and one unambiguous successor. An attempted paper
+  needs its own artifact, matching Task and exact edition. A changed paper
+  before send or a wrong Task must leave provider state untouched.
+  The retirement replay verifies one status-only send
   and zero sends when recording an already-completed Task. The Operations
   resolver case checks that ordinary status and legacy complete headers grant
   no academic credit, and review evidence never changes the registered mode.

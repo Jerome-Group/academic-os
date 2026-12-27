@@ -227,6 +227,42 @@ async function finalStudyFixture(t: TestContext) {
   };
 }
 
+test("configured Final Study projects only the current exact Attempt Task binding", async (t) => {
+  const { records, questions, paperTitle, inspect, writes, renameOnProvider } =
+    await finalStudyFixture(t);
+  await mkdir(records, { recursive: true });
+  const path = join(records, "0101-practice.md");
+  const closeout = [
+    "---",
+    `target: ${paperTitle}`,
+    "kind: session",
+    "mode: final-attempt",
+    "status: complete",
+    "study_evidence: attempted",
+    "task_id: legacy",
+  ].join("\n");
+  for (const { listId, matched } of [
+    { listId: "foreign-list", matched: false },
+    { listId: "module-list", matched: true },
+    { listId: "module-list", matched: false },
+  ]) {
+    await writeFile(
+      path,
+      `${closeout}\ntask_list_id: ${listId}\nsources:\n  - file: ${questions}\n---\nSynthetic attempt record.\n`,
+    );
+    const { entry } = await inspect(questions);
+    assert.equal(entry.attempted, true);
+    assert.equal(entry.covered, true);
+    assert.equal(entry.attemptTaskCompleted, false);
+    assert.equal(entry.studyRecords.length, 1);
+    const [record] = entry.studyRecords;
+    assert.equal(record.taskId, matched ? "legacy" : undefined);
+    assert.equal(record.taskListId, matched ? listId : undefined);
+    if (matched) await renameOnProvider("legacy", `${paperTitle} Review`);
+  }
+  assert.deepEqual(await writes(), []);
+});
+
 test("configured final study requires a bound replacement of review evidence", async (t) => {
   const {
     records,

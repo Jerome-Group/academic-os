@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../checksum.js";
 import { resolveTasksConfig } from "../config/index.js";
 import {
+  acceptsFinalAttemptTask,
   acceptsFinalReviewTask,
   classifyFinalTask,
   parseFinalStudyRequest,
@@ -615,10 +616,10 @@ export function configuredFinishTasks(
       };
     },
 
-    async verifyRetirementBeforePublication(receipt: Receipt) {
-      const retirement = receipt.intent.retirement;
-      const link = receipt.taskLink;
-      if (!retirement || !link) throw retirementConflict();
+    async verifyRetirementBeforePublication(intent: FinishIntent) {
+      const { retirement, task: link } = intent;
+      if (!retirement || !link || !("taskId" in link))
+        throw retirementConflict();
       if (retirement.action === "close-open" && !selected.active)
         throw new FinishProblem(
           "conflict",
@@ -646,7 +647,7 @@ export function configuredFinishTasks(
           : !readback.completedAt)
       )
         throw retirementConflict();
-      await requireFinalTaskBinding(selected.root, receipt.intent, row, true);
+      await requireFinalTaskBinding(selected.root, intent, row, true);
     },
 
     async prepare(receipt: Receipt): Promise<TaskExecutionPlan> {
@@ -812,16 +813,19 @@ export function configuredFinishTasks(
           const { operation } = plan;
           if (
             blocked ||
-            (!intent.retirement && intent.kind !== "final-review") ||
+            (!intent.retirement &&
+              intent.kind !== "final-review" &&
+              intent.record?.studyEvidence !== "attempted") ||
             operation.name !== "complete"
           )
             return blocked;
           try {
             const register = await boundList(plan.listId);
-            const row = register.tasks.find(
+            const matches = register.tasks.filter(
               ({ taskId }) => taskId === operation.taskId,
             );
-            if (!row || row.status === "cancelled")
+            const [row] = matches;
+            if (matches.length !== 1 || !row || row.status === "cancelled")
               return "task-identity-conflict";
             await requireFinalTaskBinding(selected.root, intent, row, true);
           } catch (error) {
@@ -853,10 +857,15 @@ async function requireFinalTaskBinding(
   row: TaskRegisterEntry,
   completes: boolean,
 ) {
-  if (!("module" in intent.target) || (!completes && !intent.retirement))
+  const attempt = intent.record?.studyEvidence === "attempted";
+  if (
+    !("module" in intent.target) ||
+    (!completes && !intent.retirement && !attempt)
+  )
     return;
   if (
     !intent.retirement &&
+    !attempt &&
     intent.kind !== "final-review" &&
     parseFinalStudyRequest(row.title).mode !== "review"
   )
@@ -866,10 +875,17 @@ async function requireFinalTaskBinding(
       ? retirementConflict()
       : new FinishProblem(
           "conflict",
-          "final-review-task-mismatch",
-          "Select the exact Final Review Task for the issued questions in this completed record.",
+          attempt
+            ? "final-attempt-task-mismatch"
+            : "final-review-task-mismatch",
+          attempt
+            ? "Select the exact Final Attempt Task for the issued questions in this completed record."
+            : "Select the exact Final Review Task for the issued questions in this completed record.",
         );
-  if ((!intent.retirement && intent.kind !== "final-review") || !intent.record)
+  if (
+    (!intent.retirement && !attempt && intent.kind !== "final-review") ||
+    !intent.record
+  )
     throw mismatch();
   const { sources, scope } = intent.record;
   const papers = await readFinalPapers(root, intent.target.module).catch(() => {
@@ -899,10 +915,12 @@ async function requireFinalTaskBinding(
     return;
   }
   if (
-    !acceptsFinalReviewTask(
-      selection,
-      "target" in scope && scope.target === paper.questions,
-    )
+    !(attempt
+      ? acceptsFinalAttemptTask(selection)
+      : acceptsFinalReviewTask(
+          selection,
+          "target" in scope && scope.target === paper.questions,
+        ))
   )
     throw mismatch();
 }

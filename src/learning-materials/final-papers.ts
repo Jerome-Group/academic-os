@@ -138,6 +138,12 @@ export function classifyFinalTask(
   return { mode, match: "unrelated" };
 }
 
+export function acceptsFinalAttemptTask(
+  selection: ReturnType<typeof classifyFinalTask>,
+): boolean {
+  return selection.mode === "attempt" && selection.match === "matched";
+}
+
 export function acceptsFinalReviewTask(
   selection: ReturnType<typeof classifyFinalTask>,
   exactPaper: boolean,

@@ -362,6 +362,13 @@ describe("configured Finish", { concurrency: 3 }, () => {
         ],
       },
     };
+    const fresh = await f.run({
+      ...legacy,
+      task: { name: "complete", listId, taskId },
+    });
+    assert.equal(fresh.issue?.code, "final-attempt-evidence-required");
+    assert.equal(fresh.receipt, undefined);
+    assert.equal(f.provider.writes().length, 0);
     const publication = await publishRecord({
       root: f.moduleRoot,
       stateRoot: f.stateRoot,
@@ -406,6 +413,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
       "---",
       `target: ${title}`,
       "kind: session",
+      "date: 2026-12-26",
       "status: complete",
       "mode: final-review",
       "task_id: original-review",
@@ -503,16 +511,32 @@ describe("configured Finish", { concurrency: 3 }, () => {
       retirement: { ...forward.retirement, mode: "review" },
     });
     assert.equal(wrongMode.issue?.code, "retirement-task-mismatch");
+    assert.equal(wrongMode.receipt, undefined);
+    const foreign = historical.replace(
+      "task_id:",
+      "task_list_id: other-list\ntask_id:",
+    );
+    await f.moduleWrite(path, foreign);
     const wrongPredecessor = await f.run({
       ...correction,
-      activityId: "wrong-predecessor",
-      evidenceRef: "wrong-predecessor",
+      retirement: {
+        ...correction.retirement,
+        predecessor: { path, sha256: sha256(foreign) },
+      },
+    });
+    assert.equal(wrongPredecessor.issue?.code, "record-unverified");
+    assert.equal(wrongPredecessor.receipt?.record, undefined);
+    await f.moduleWrite(path, historical);
+    const mistyped = await f.run({
+      ...correction,
+      supersedes: wrongPredecessor.receipt?.digest,
       retirement: {
         ...correction.retirement,
         predecessor: { path, sha256: sha256("wrong bytes") },
       },
     });
-    assert.equal(wrongPredecessor.issue?.code, "record-unverified");
+    assert.equal(mistyped.issue?.code, "record-unverified");
+    assert.equal(mistyped.receipt?.revision, 2);
     assert.deepEqual(
       await readFinalReviewRecords(
         f.moduleRoot,
@@ -522,19 +546,70 @@ describe("configured Finish", { concurrency: 3 }, () => {
       [],
     );
     assert.equal(f.provider.writes().length, 0);
-    const result = await f.run(JSON.parse(JSON.stringify(forward)));
-    assert.equal(result.outcome, "applied", JSON.stringify(result));
-    assert.equal(result.task?.taskId, taskId);
-    assert.equal(result.clock, undefined);
-    assert.equal(
-      (await f.run(JSON.parse(JSON.stringify(forward)))).receipt?.record?.path,
-      result.receipt?.record?.path,
-    );
-    const recorded = await f.run(JSON.parse(JSON.stringify(correction)));
+    const inspect = () =>
+      f.run({
+        action: "inspect",
+        target: moduleTarget,
+        recordCursor: { area: "40 Past Papers", target: questions },
+      });
+    const before = await inspect();
+    const recovered = { ...correction, supersedes: mistyped.receipt?.digest };
+    const recorded = await f.run(recovered);
     assert.equal(recorded.outcome, "applied", JSON.stringify(recorded));
     assert.equal(recorded.task?.completedAt, completedAt);
     assert.equal(recorded.clock, undefined);
     assert.equal(await readFile(join(f.moduleRoot, path), "utf8"), historical);
+    const after = await inspect();
+    assert.equal(after.latestRecord?.path, recorded.receipt?.record?.path);
+    assert.deepEqual(after.effort, before.effort);
+    assert.equal(after.pending?.length ?? 0, 0);
+    const duplicate = await f.run({
+      ...correction,
+      activityId: "other-activity",
+      evidenceRef: "other-evidence",
+    });
+    assert.equal(duplicate.issue?.code, "finish-intent-conflict");
+    const forbidden = await f.run({
+      ...correction,
+      supersedes: recorded.receipt?.digest,
+    });
+    assert.equal(forbidden.issue?.code, "finish-intent-conflict");
+    await f.moduleWrite(path, `${historical}Manual edit.\n`);
+    assert(
+      (await inspect()).observations?.some(
+        ({ code }) => code === "prior-record-drift",
+      ),
+    );
+    await f.moduleWrite(path, historical);
+
+    const prepared = f.provider.listCount + 2;
+    f.provider.afterList = async (count) => {
+      if (count === prepared)
+        f.provider.tasks[0] = {
+          ...originalTask,
+          title,
+          etag: "changed-before-send",
+        };
+    };
+    const stale = await f.run(forward);
+    assert.equal(stale.issue?.code, "stale-snapshot", JSON.stringify(stale));
+    assert.equal(stale.receipt?.phase, "planned");
+    assert.equal(f.provider.writes().length, 0);
+    const retried = { ...forward, supersedes: stale.receipt?.digest };
+    const changed = await f.run({
+      ...retried,
+      retirement: { ...forward.retirement, ownerRef: "another request" },
+    });
+    assert.equal(changed.issue?.code, "finish-intent-conflict");
+    const result = await f.run(retried);
+    assert.equal(result.outcome, "applied", JSON.stringify(result));
+    assert.equal(result.task?.taskId, taskId);
+    assert.equal(result.clock, undefined);
+    assert.notEqual(result.receipt?.record?.path, stale.receipt?.record?.path);
+    assert.equal(
+      (await f.run(retried)).receipt?.record?.path,
+      result.receipt?.record?.path,
+    );
     assert.deepEqual(
       f.provider.writes().map(({ data }) => data),
       [{ status: "completed" }],
@@ -562,8 +637,8 @@ describe("configured Finish", { concurrency: 3 }, () => {
         taskId,
       ]),
       [
-        ["attempt", "unknown", "close-open", taskId],
         ["review", "preparation", "record-completed", "original-review"],
+        ["attempt", "unknown", "close-open", taskId],
       ],
     );
     assert.equal(
@@ -826,6 +901,165 @@ describe("configured Finish", { concurrency: 3 }, () => {
         assert.equal(f.provider.tasks[0]?.completed, completedAt);
       }
       assert.equal(f.provider.writes().length, Number(eligible));
+    }
+  });
+
+  test("configured Final Attempt binds typed completion to its exact registered paper and Task", async (t) => {
+    const { questions, title } = issuedFinal;
+    const alternate = questions.replace("2024-2025", "2023-2024");
+    const sameYear = questions.replace("_Questions", "_Semester_1_Questions");
+    const area = "70 Learning/40 Past Papers";
+    const path = `${area}/MH2100_Final_2024-2025/MH2100_Final_2024-2025_Attempt.md`;
+    const pdf = "%PDF-1.4\nSynthetic fixture\n";
+    const attempt = "Synthetic original attempt.\n";
+
+    for (const scenario of [
+      { name: "matched", taskTitle: title, assessment: questions },
+      {
+        name: "wrong paper",
+        taskTitle: title.replace("24/25", "23/24"),
+        assessment: alternate,
+      },
+      {
+        name: "wrong mode",
+        taskTitle: `${title} Review`,
+        assessment: questions,
+      },
+      { name: "ambiguous title", taskTitle: title, assessment: undefined },
+      {
+        name: "prepared binding drift",
+        taskTitle: title,
+        assessment: undefined,
+      },
+    ]) {
+      await t.test(scenario.name, async (t) => {
+        const f = await fixture(t);
+        await f.moduleWrite(questions, pdf);
+        await f.moduleWrite(alternate, pdf);
+        const drift = scenario.name === "prepared binding drift";
+        if (!drift) await f.moduleWrite(sameYear, pdf);
+        await f.moduleWrite(path, attempt);
+        await mkdir(join(f.moduleRoot, area, "records"), { recursive: true });
+        const { taskTitle, assessment } = scenario;
+        f.provider.tasks = [
+          { id: taskId, title: taskTitle, status: "needsAction" },
+        ];
+        await f.moduleWrite(moduleRegister, {
+          list_id: listId,
+          tasks: [
+            {
+              task_id: taskId,
+              title: taskTitle,
+              status: "open",
+              ...(assessment && { provenance: { assessment } }),
+            },
+          ],
+        });
+        const intent: FinishIntent = {
+          ...f.moduleIntent,
+          title,
+          kind: "past-assessment",
+          record: {
+            ...f.moduleRecord,
+            scope: { area: "40 Past Papers", units: [], target: questions },
+            studyEvidence: "attempted",
+            sources: [
+              { file: questions, locator: "Whole paper", sha256: sha256(pdf) },
+            ],
+            artifacts: [{ path, role: "attempt", sha256: sha256(attempt) }],
+          },
+        };
+        const eligible = scenario.name === "matched" || drift;
+        if (scenario.name === "matched") {
+          await assert.rejects(
+            f.run({
+              ...intent,
+              task: {
+                name: "create",
+                listId,
+                title: taskTitle,
+                sourceOccurrenceId: "queue-another-task",
+                doDate: intent.date,
+              },
+            }),
+            { code: "invalid-arguments" },
+          );
+          assert.equal(f.provider.writes().length, 0);
+        }
+        if (drift) {
+          f.provider.afterList = async (count) => {
+            if (count === 3)
+              await f.moduleWrite(definitionPath, `${f.definition}\n`);
+          };
+          const interrupted = await f.run(intent);
+          assert.equal(interrupted.issue?.code, "definition-changed");
+          assert.equal(interrupted.receipt?.phase, "planned");
+          delete f.provider.afterList;
+          await f.moduleWrite(definitionPath, f.definition);
+          await f.moduleWrite(sameYear, pdf);
+          const refused = await f.resume(intent);
+          assert.equal(refused.issue?.code, "final-attempt-task-mismatch");
+          assert.deepEqual(
+            refused.receipt?.record,
+            interrupted.receipt?.record,
+          );
+          assert.equal(f.provider.writes().length, 0);
+          await unlink(join(f.moduleRoot, sameYear));
+        }
+        const result = drift ? await f.resume(intent) : await f.run(intent);
+        assert.equal(
+          result.issue?.code,
+          eligible ? "native-clock-pending" : "final-attempt-task-mismatch",
+        );
+        assert.equal(f.provider.writes().length, Number(eligible));
+        assert.equal(
+          f.provider.tasks[0]?.status,
+          eligible ? "completed" : "needsAction",
+        );
+        assert.ok(result.receipt?.record, JSON.stringify(result));
+        const publication = result.receipt.record;
+        const papers = await readFinalPapers(f.moduleRoot, moduleTarget.module);
+        assert.deepEqual(
+          await readFinalStudyRecords(f.moduleRoot, questions, papers),
+          [
+            {
+              path: publication.path,
+              mode: "attempt",
+              studyEvidence: "attempted",
+              ...(eligible && { taskId, taskListId: listId }),
+            },
+          ],
+        );
+        assert.deepEqual(
+          await readFinalStudyRecords(f.moduleRoot, alternate, papers),
+          [],
+        );
+        const resumed = await f.resume(intent);
+        assert.equal(resumed.issue?.code, result.issue?.code);
+        assert.deepEqual(resumed.receipt?.record, publication);
+        assert.equal(f.provider.writes().length, Number(eligible));
+        assert.equal(
+          sha256(await readFile(join(f.moduleRoot, publication.path), "utf8")),
+          publication.sha256,
+        );
+        if (!eligible) return;
+        await f.moduleWrite(moduleRegister, {
+          list_id: listId,
+          tasks: [
+            {
+              task_id: taskId,
+              title: taskTitle,
+              status: "completed",
+              provenance: { assessment: alternate },
+            },
+          ],
+        });
+        const changed = await f.resume(intent);
+        assert.equal(changed.issue?.code, "final-attempt-task-mismatch");
+        assert.deepEqual(changed.receipt?.record, publication);
+        assert.equal(f.provider.tasks[0]?.completed, completedAt);
+        assert.equal(f.provider.writes().length, 1);
+      });
     }
   });
 

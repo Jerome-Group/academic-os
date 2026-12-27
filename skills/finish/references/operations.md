@@ -217,8 +217,11 @@ supporting sources. For Final Review, use the canonical title, exact issued
 questions file, inspected Solutions and Concepts pairs, and the paper-specific
 Task binding from `tasks_final_study`. Set `record.studyEvidence: "reviewed"`
 only for a finished review of the selected paper. For a finished practice
-attempt, set `record.studyEvidence: "attempted"` and include the original
-attempt artifact. Preparation and partial work use their own evidence values.
+attempt, set `record.studyEvidence: "attempted"` and cite the exact issued
+questions and original attempt artifact. Complete only the matched Attempt
+Task in the configured list. A title shared by multiple papers needs exact
+assessment provenance. Check the same Task and paper in Final Study after
+closeout. Preparation and partial work use their own evidence values.
 Keep artifacts in the named work folder,
 removing the `_Questions` suffix from its filename stem when creating it. Use
 `unaided` only for exact unaided evidence. Omit a retained plan and use its
@@ -253,13 +256,17 @@ the reviewed SHA-256 yourself for a legacy retirement predecessor.
   `retirement.action: "record-completed"` and `task.name: "track"` for an
   already-completed Task. Both require the exact `task.listId` and `task.taskId`.
 - A historical correction can include `retirement.predecessor: {path, sha256}`
-  for a same-paper, same-mode record. Its Task ID, when present, must agree.
+  for a same-paper, same-mode record. Existing Task and list IDs must agree.
   Ambiguous predecessors and typed completed study evidence require separate
   reconciliation. Finish appends a new numbered record and preserves old bytes.
 - Omit plan, actual effort, clock corrections and duration. The retirement
   receipt describes the status and record. Existing clock evidence stays with
   its original receipt. Resume the same activity and verify its record digest
   and Task status or existing completion timestamp before reporting settlement.
+- For a bad predecessor digest before allocation, correct it on the same activity
+  with the exact prepared digest as `supersedes`. For a provably unsent stale
+  plan, keep the request identical and set `supersedes` to that plan's receipt
+  digest. Never revise settled retirement or change authority on retry.
 
 `tasks_final_study` exposes matching records separately from Task registration.
 A legacy `status: complete` supplies no academic credit on its own. The resolver

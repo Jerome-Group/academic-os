@@ -289,6 +289,16 @@ const finishIntentSchema = z
     if (record?.studyEvidence) {
       const { studyEvidence } = record;
       if (
+        (studyEvidence === "reviewed" || studyEvidence === "attempted") &&
+        (task?.name === "create" || task?.name === "change")
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["task", "name"],
+          message:
+            "Finished study can only complete or track an existing Task.",
+        });
+      if (
         retirement ||
         record.scope.area !== "40 Past Papers" ||
         (intent.kind !== "final-review" && intent.kind !== "past-assessment") ||
@@ -324,7 +334,6 @@ const finishIntentSchema = z
         actual ||
         workload !== undefined ||
         intent.clockCorrections ||
-        intent.supersedes ||
         intent.kind !==
           (retirement.mode === "review" ? "final-review" : "past-assessment") ||
         task?.name !==
@@ -335,7 +344,7 @@ const finishIntentSchema = z
           code: "custom",
           path: ["retirement"],
           message:
-            "Retirement requires one exact Module past-paper Task, partial or parked coverage, and no effort, scheduling or activity revision.",
+            "Retirement requires one exact Module past-paper Task, partial or parked coverage, and no effort or scheduling.",
         });
     }
     if (

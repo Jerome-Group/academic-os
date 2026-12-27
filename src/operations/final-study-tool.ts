@@ -378,6 +378,7 @@ function finalRegisterEntry(
 ) {
   const tasks: FinalTask[] = [];
   const unresolved: UnresolvedFinalTask[] = [];
+  const validAttemptTaskIds = new Set<string>();
   for (const row of rows) {
     if (!row.taskId) continue;
     const task = { ...row, taskId: row.taskId };
@@ -393,6 +394,12 @@ function finalRegisterEntry(
     );
     if (match === "matched") {
       tasks.push({ ...task, mode });
+      if (
+        mode === "attempt" &&
+        row.status !== "cancelled" &&
+        (assessment === undefined || assessment === paper.questions)
+      )
+        validAttemptTaskIds.add(task.taskId);
     } else if (match === "ambiguous") {
       unresolved.push({ ...task, mode });
     } else if (match === "conflict") {
@@ -407,20 +414,25 @@ function finalRegisterEntry(
       ...unresolved.filter(({ mode }) => mode === "review"),
     ].map(({ taskId }) => taskId),
   );
-  const reviewRecords = studyRecords.flatMap(
-    ({ path, taskId, taskListId, studyEvidence }) =>
-      studyEvidence === "reviewed"
-        ? [
-            {
-              path,
-              ...(taskId &&
-                validReviewTaskIds.has(taskId) &&
-                (taskListId === undefined || taskListId === listId) && {
-                  taskId,
-                }),
-            },
-          ]
-        : [],
+  const scopedStudyRecords = studyRecords.map<FinalStudyRecord>((record) => {
+    const { taskId, taskListId, ...work } = record;
+    if (record.studyEvidence === "reviewed") {
+      return taskId &&
+        validReviewTaskIds.has(taskId) &&
+        (taskListId === undefined || taskListId === listId)
+        ? record
+        : work;
+    }
+    if (record.studyEvidence === "attempted") {
+      return taskId && taskListId === listId && validAttemptTaskIds.has(taskId)
+        ? record
+        : work;
+    }
+    return record;
+  });
+  const reviewRecords = scopedStudyRecords.flatMap(
+    ({ path, taskId, studyEvidence }) =>
+      studyEvidence === "reviewed" ? [{ path, ...(taskId && { taskId }) }] : [],
   );
   const reviewed = reviewRecords.length > 0;
   const attempted = studyRecords.some(
@@ -435,7 +447,7 @@ function finalRegisterEntry(
     covered: reviewed || attempted,
     reviewed,
     attempted,
-    studyRecords,
+    studyRecords: scopedStudyRecords,
     reviewRecords,
     retirements: tasks.flatMap(({ taskId, mode, status }) =>
       studyRecords

@@ -26,6 +26,7 @@ import {
   withPublisher,
 } from "../curation/publication.js";
 import {
+  acceptsFinalAttemptTask,
   acceptsFinalReviewTask,
   classifyFinalTask,
 } from "../learning-materials/final-papers.js";
@@ -88,15 +89,16 @@ export async function prepareRecordEvidence(
   return { record, research, area, home, directory, sources, moduleScope };
 }
 
-async function includesReviewTask(
+async function registeredFinalTaskMatches(
   root: string,
   stateRoot: string,
   intent: FinishIntent,
   moduleScope: Awaited<ReturnType<typeof requireModuleRecordScope>> | undefined,
 ): Promise<boolean> {
   const { record, task, target } = intent;
+  const attempt = record?.studyEvidence === "attempted";
   if (
-    intent.kind !== "final-review" ||
+    (intent.kind !== "final-review" && !attempt) ||
     !("module" in target) ||
     !task ||
     !("taskId" in task) ||
@@ -122,10 +124,12 @@ async function includesReviewTask(
     row.title,
     row.provenance?.assessment,
   );
-  return acceptsFinalReviewTask(
-    selection,
-    "target" in record.scope && record.scope.target === paper.questions,
-  );
+  return attempt
+    ? acceptsFinalAttemptTask(selection)
+    : acceptsFinalReviewTask(
+        selection,
+        "target" in record.scope && record.scope.target === paper.questions,
+      );
 }
 
 async function requireOpenTask(
@@ -172,7 +176,9 @@ export async function publishRecord(input: {
   const previous = legacy ?? input.previous;
   const { record, research, area, home, directory, sources, moduleScope } =
     await prepareRecordEvidence(root, intent);
-  const previousDigest = input.previousDigest ?? intent.supersedes;
+  const previousDigest = legacy
+    ? undefined
+    : (input.previousDigest ?? intent.supersedes);
   const priorNumber =
     previous && numberedRecordId(posix.basename(previous.path));
   if (
@@ -193,7 +199,7 @@ export async function publishRecord(input: {
       "SELECT path, sha256, published, verified, mapBefore FROM publications WHERE root = ? AND digest = ?",
     );
     let allocation = lookup.get(root, digest) as RecordAllocation | undefined;
-    const render = (includeReviewTask: boolean) =>
+    const render = (includeFinalTask: boolean) =>
       renderRecord(
         intent,
         record,
@@ -201,18 +207,24 @@ export async function publishRecord(input: {
         priorNumber,
         digest,
         moduleScope,
-        includeReviewTask,
+        includeFinalTask,
       );
     const pinnedHash = allocation?.sha256 ?? existing?.sha256;
-    const includeReviewTask =
-      intent.kind === "final-review" &&
+    const includeFinalTask =
+      (intent.kind === "final-review" ||
+        record.studyEvidence === "attempted") &&
       (pinnedHash !== undefined ||
-        (await includesReviewTask(root, input.stateRoot, intent, moduleScope)));
-    let body = render(includeReviewTask);
+        (await registeredFinalTaskMatches(
+          root,
+          input.stateRoot,
+          intent,
+          moduleScope,
+        )));
+    let body = render(includeFinalTask);
     let bodyHash = sha256(body);
     if (
       pinnedHash !== undefined &&
-      includeReviewTask &&
+      includeFinalTask &&
       bodyHash !== pinnedHash
     ) {
       body = render(false);
@@ -242,8 +254,11 @@ export async function publishRecord(input: {
         );
         if (
           !prior ||
+          "task_disposition" in prior.fields ||
           earlier.questions !== moduleScope?.paper?.questions ||
           earlier.mode !== later.mode ||
+          (prior.fields.task_list_id !== undefined &&
+            prior.fields.task_list_id !== intent.task?.listId) ||
           (prior.fields.task_id !== undefined &&
             prior.fields.task_id !==
               (intent.task && "taskId" in intent.task
@@ -531,7 +546,7 @@ function renderRecord(
   supersedes: string | undefined,
   digest: string,
   moduleScope: Awaited<ReturnType<typeof requireModuleRecordScope>> | undefined,
-  includeReviewTask: boolean,
+  includeFinalTask: boolean,
 ) {
   const { scope } = record;
   const research = "meeting" in scope;
@@ -562,10 +577,16 @@ function renderRecord(
           ...(finalReview || finalAttempt
             ? {
                 mode: finalReview ? "final-review" : "final-attempt",
-                ...((retirement || includeReviewTask) &&
+                ...((retirement || includeFinalTask) &&
                 intent.task &&
                 "taskId" in intent.task
-                  ? { task_id: intent.task.taskId }
+                  ? {
+                      task_id: intent.task.taskId,
+                      ...(studyEvidence !== undefined &&
+                        !retirement && {
+                          task_list_id: intent.task.listId,
+                        }),
+                    }
                   : {}),
               }
             : {}),

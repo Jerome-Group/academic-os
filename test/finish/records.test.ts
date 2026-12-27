@@ -454,6 +454,34 @@ test("publishes a complete Final Review through the existing past-paper reader",
     [],
   );
   const result = await publishRecord({ ...fixture, intent });
+  const otherQuestions = `30 Assessments/40 Finals/${other}_Questions.pdf`;
+  await assert.rejects(
+    publishRecord({
+      ...fixture,
+      previous: result,
+      intent: admitted({
+        ...intent,
+        supersedes: intentDigest(intent),
+        record: {
+          ...intent.record,
+          scope: { area: "40 Past Papers", units: [], target: otherQuestions },
+          sources: [
+            {
+              file: otherQuestions,
+              locator: "Question 1",
+              sha256: sha256(pdf),
+            },
+          ],
+          artifacts: crossPaper,
+        },
+      }),
+    }),
+    /exact Finish receipt/u,
+  );
+  assert.deepEqual(
+    await readFinalReviewRecords(fixture.root, otherQuestions, papers),
+    [],
+  );
   assert.deepEqual(
     await readFinalReviewRecords(fixture.root, questions, papers),
     [{ path: result.path }],

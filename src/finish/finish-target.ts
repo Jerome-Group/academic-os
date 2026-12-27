@@ -32,6 +32,7 @@ import {
   finalAssessmentDirectory,
   matchFinalPapers,
   readFinalPapers,
+  selectFinalPaper,
 } from "../learning-materials/final-papers.js";
 import {
   resolveConfiguredResearchProjectRoots,
@@ -236,10 +237,23 @@ export async function latestPriorRecord(
       "Select a record area belonging to the requested academic target.",
     );
   let catalog = papers;
+  function publishedIdentity(identity: RecordIdentity) {
+    if (!catalog || !identity.citations?.length) return identity;
+    const { issued, paper } = selectFinalPaper(
+      catalog,
+      identity.target ?? "",
+      identity.citations,
+    );
+    if (!issued.length) return bindRecordQuestions(identity, catalog);
+    return {
+      ...identity,
+      questions: issued.length === 1 ? paper?.questions : undefined,
+    };
+  }
   const inScope = (claim: RecordClaim) =>
     (!selectedArea || claim.path.startsWith(`${selectedArea}/records/`)) &&
     (!cursor || !sessionId || sessionId === claim.sessionId) &&
-    matches(bindRecordQuestions(claim.identity, catalog));
+    matches(publishedIdentity(claim.identity));
 
   const supersededPaths = new Set<string>();
   for await (const area of selectedArea
@@ -282,7 +296,7 @@ export async function latestPriorRecord(
           path,
           number,
           claim,
-          identity: bindRecordQuestions(claim?.identity ?? {}, catalog),
+          identity: publishedIdentity(claim?.identity ?? {}),
           supersedes: [],
         });
       } else {

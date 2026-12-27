@@ -9,6 +9,7 @@ import {
   finalAcademicYears,
   finalAssessmentDirectory,
   type IssuedFinal,
+  isNamedFinal,
   matchesFinalTitle,
   parseFinalQuestionsPath,
   parseFinalStudyRequest,
@@ -93,6 +94,25 @@ export function matchFinalPapers(
   const path = papers.filter((paper) => paper.questions === name);
   if (path.length) return path;
   return papers.filter((paper) => matchesFinalTitle(name, paper));
+}
+
+export function selectFinalPaper(
+  finals: readonly FinalPaper[],
+  target: string,
+  citations: readonly string[],
+) {
+  const named = matchFinalPapers(finals, parseFinalStudyRequest(target).name);
+  const issued = finals.filter((paper) => citations.includes(paper.questions));
+  const candidates =
+    issued.length > 0
+      ? issued.filter(
+          (paper) =>
+            named.includes(paper) ||
+            (named.length === 0 && !isNamedFinal(target)),
+        )
+      : named;
+  const paper = candidates.length === 1 ? candidates[0] : undefined;
+  return { issued, paper };
 }
 
 export function classifyFinalTask(

@@ -5,13 +5,11 @@ import { writtenControlPaths } from "../conformance/control-paths.js";
 import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import { readSourceMap } from "../conformance/source-map.js";
 import { selectSourceMapTarget } from "../conformance/source-map-target.js";
-import { isNamedFinal } from "../contract/final-paper-identity.js";
 import {
   finalAssessmentDirectory,
   finalPaperWorkFolders,
-  matchFinalPapers,
-  parseFinalStudyRequest,
   readFinalPapers,
+  selectFinalPaper,
 } from "../learning-materials/final-papers.js";
 import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import { hashMaterializedSource } from "../mounted/hash-materialized-source.js";
@@ -211,19 +209,11 @@ export async function requireModuleRecordScope(
     (await optionalLstat(join(root, finalAssessmentDirectory)))
       ? await readFinalPapers(root, module, map.document.finals ?? [])
       : [];
-  const named = matchFinalPapers(finals, parseFinalStudyRequest(target).name);
-  const issued = finals.filter((paper) =>
-    record.sources.some(({ file }) => file === paper.questions),
+  const { issued, paper } = selectFinalPaper(
+    finals,
+    target,
+    record.sources.map(({ file }) => file),
   );
-  const candidates =
-    issued.length > 0
-      ? issued.filter(
-          (paper) =>
-            named.includes(paper) ||
-            (named.length === 0 && !isNamedFinal(target)),
-        )
-      : named;
-  const paper = candidates.length === 1 ? candidates[0] : undefined;
   if (
     issued.length > 1 ||
     (issued.length > 0 && !paper) ||

@@ -29,7 +29,9 @@ async function finalStudyFixture(t: TestContext) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const driveMount = join(root, "Drive");
   const stateRoot = join(root, "State");
-  const moduleRoot = join(driveMount, "Semester", "XX1234");
+  const module = "XX1234";
+  const moduleRoot = join(driveMount, "Semester", module);
+  const paperTitle = `${module} 21/22 Final`;
   const finals = "30 Assessments/40 Finals";
   const stem = `${finals}/XX1234_XX4321_Final_2021-2022`;
   const questions = `${stem}_Questions.pdf`;
@@ -52,13 +54,13 @@ async function finalStudyFixture(t: TestContext) {
       tasks: [
         {
           task_id: "legacy",
-          title: "XX1234 21/22 Final",
+          title: paperTitle,
           status: "open",
           notes: "Prior grading notes.",
         },
         {
           task_id: "same-id",
-          title: "XX1234 21/22 Final",
+          title: paperTitle,
           status: "open",
           provenance: { source: "Prior session plan" },
         },
@@ -88,7 +90,7 @@ async function finalStudyFixture(t: TestContext) {
   const providerTasks = [
     {
       id: "legacy",
-      title: "XX1234 21/22 Final",
+      title: paperTitle,
       status: "needsAction",
       notes: "Prior grading notes.",
     },
@@ -205,6 +207,7 @@ async function finalStudyFixture(t: TestContext) {
     moduleRoot,
     finals,
     questions,
+    paperTitle,
     solutions,
     later,
     register,
@@ -223,8 +226,16 @@ async function finalStudyFixture(t: TestContext) {
 }
 
 test("configured final study requires a bound replacement of review evidence", async (t) => {
-  const { records, questions, later, call, inspect, writes, recordReview } =
-    await finalStudyFixture(t);
+  const {
+    records,
+    questions,
+    later,
+    call,
+    inspect,
+    writes,
+    recordReview,
+    paperTitle,
+  } = await finalStudyFixture(t);
   await mkdir(records, { recursive: true });
   await recordReview("0002", "same-id", questions);
   await recordReview("0003", "new-id", later);
@@ -250,7 +261,7 @@ test("configured final study requires a bound replacement of review evidence", a
     "",
     "mode: final-review\n",
     `sources:\n  - file: ${questions}\n`,
-    "target: XX1234 21/22 Final\nmode: final-review\n",
+    `target: ${paperTitle}\nmode: final-review\n`,
   ]) {
     await append(fields);
     for (const args of [

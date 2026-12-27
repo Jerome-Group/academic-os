@@ -333,7 +333,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
 
   test("configured Finish completes only the explicitly selected Final Review paper and Task", async (t) => {
     const finals = "30 Assessments/40 Finals";
-    const stem = `${moduleTarget.module}_Final_2024`;
+    const stem = `${moduleTarget.module}_Final_2024_Makeup`;
     const paperTitle = `${moduleTarget.module} 24/25 Final`;
     const reviewTitle = `${paperTitle} Review`;
     const questions = `${finals}/${stem}_Questions.pdf`;
@@ -342,6 +342,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
       "exact provenance resolves a colliding review title",
       async (t) => {
         await check(t, reviewTitle, questions, true, {
+          selectedPaper: paperTitle,
           replay: true,
         });
       },
@@ -538,6 +539,12 @@ describe("configured Finish", { concurrency: 3 }, () => {
       }
       const result = await f.run(intent);
       assert.ok(result.receipt?.record, JSON.stringify(result));
+      const inspection = await f.run({
+        action: "inspect",
+        target: moduleTarget,
+        recordCursor: { area: "40 Past Papers", target: questions },
+      });
+      assert.equal(inspection.latestRecord?.path, result.receipt.record.path);
       const papers = await readFinalPapers(f.moduleRoot, "MH2100");
       assert.deepEqual(
         await readFinalReviewRecords(f.moduleRoot, questions, papers),

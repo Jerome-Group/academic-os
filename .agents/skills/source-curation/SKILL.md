@@ -9,7 +9,7 @@ Use [verify](../verify/SKILL.md) for the build and private scratch. With umask
 077, run the filing CLI fixtures from that build:
 
 ```sh
-node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|fences a scheduled publication|Research receipts' \
+node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts' \
   dist/test/cli/imports-file-cli.test.js
 ```
 
@@ -61,7 +61,10 @@ restores the map. The recovery fixture removes the derived index, map links
 and copy to check replay, and the Research fixture checks read-only receipts.
 The reviewed-decision fixture fails register publication after the copy and
 map move, confirms
-`interrupted`, and previews repairs to a missing copy or link. The schedule
+`interrupted`, and previews repairs to a missing copy or link. The disputed-scope
+fixture checks unknown units and omitted shared exercise-set units before the
+Course materials bootstrap. Each dispute leaves the Source Map and register
+bytes intact and the copy absent. A valid retry bootstraps the unit once. The schedule
 fixture edits the receipt after the staged copy sync and before its native
 move. It checks that the copy stays absent until the manual retry.
 

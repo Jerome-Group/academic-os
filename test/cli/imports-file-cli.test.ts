@@ -813,6 +813,100 @@ const spawn=proc.spawn;proc.spawn=(file,args,options)=>{
   ]);
 });
 
+it("keeps disputed placements out of the Source Map and admits valid Course materials bootstrap", async (t) => {
+  const f = await fixture(t);
+  await f.publish([{ ...f.site, items: [issued] }]);
+  const edition = key(issued.body);
+  const path = join(f.root, "review.json");
+  const shared = {
+    block: "Practice A",
+    exercises: "Practice A",
+    units: ["Handout 4", "Handout 5"],
+    sources: [
+      {
+        role: "questions",
+        file: "20 Tutorials/Practice Questions.txt",
+        locator: "All",
+      },
+    ],
+  };
+  const original = { ...JSON.parse(empty), exercise_sets: [shared] };
+  const originalMap = JSON.stringify(original);
+  await writeFile(f.map, originalMap);
+
+  const save = (units: string[]) =>
+    writeFile(
+      path,
+      JSON.stringify([
+        {
+          decision: "curated",
+          edition,
+          evidence: "Issued hints checked.",
+          placement: {
+            destination,
+            role: "hints",
+            units,
+            section: "tutorials",
+            locator: "Whole file",
+            block: shared.block,
+          },
+        },
+      ]),
+    );
+  const file = (code: number, ...flags: string[]) =>
+    f.file(code, "--site", "lecture", "--decisions", path, ...flags);
+
+  for (const { units, reason } of [
+    {
+      units: ["Course materials", "Unknown unit"],
+      reason: /Confirm which current Source Map units teach this material/u,
+    },
+    {
+      units: ["Course materials", "Handout 4"],
+      reason: /Exercise set Practice A spans additional units/u,
+    },
+  ]) {
+    await save(units);
+    for (const flags of [["--preview"], []]) {
+      const result = await file(2, ...flags);
+      assert.deepEqual(result.reviewed, [{ edition, status: "disputed" }]);
+      assert.match(result.gaps.join(" "), reason);
+      assert.equal(await read(f.map), originalMap);
+      assert.equal(await read(f.register), "");
+      await assert.rejects(lstat(f.copy), { code: "ENOENT" });
+    }
+  }
+
+  await save(["Course materials", ...shared.units]);
+  assert.deepEqual((await file(0, "--preview")).reviewed, [
+    { edition, status: "planned" },
+  ]);
+  assert.equal(await read(f.map), originalMap);
+  assert.deepEqual((await file(0)).reviewed, [{ edition, status: "applied" }]);
+  assert.equal(await read(f.copy), issued.body);
+  const appliedMap = await read(f.map);
+  const appliedRegister = await read(f.register);
+  const map = JSON.parse(appliedMap);
+  assert.deepEqual(
+    map.units.map(({ unit }: { unit: string }) => unit),
+    [...shared.units, "Course materials"],
+  );
+  assert.deepEqual(map.exercise_sets, [
+    {
+      ...shared,
+      units: [...shared.units, "Course materials"],
+      sources: [
+        ...shared.sources,
+        { file: destination, role: "hints", locator: "Whole file" },
+      ],
+    },
+  ]);
+  assert.equal(moduleDecisions(appliedRegister).size, 1);
+  assert.deepEqual((await file(0)).reviewed, [{ edition, status: "matched" }]);
+  assert.equal(await read(f.map), appliedMap);
+  assert.equal(await read(f.register), appliedRegister);
+});
+
 it("files unscoped standalone questions without mapping units or exposing worked text", async (t) => {
   const f = await fixture(t);
   const finals = "30 Assessments/40 Finals";

@@ -34,21 +34,24 @@ const observationFlags = eventOnly | nonBlocking;
 const directoryFlags = observationFlags | directoryOnly | noFollow;
 const utf8Bom = $.NSData.alloc.initWithBase64EncodedStringOptions("77u/", 0);
 
-function attributeRequest(fileAttributes) {
+export function attributeRequest(fileAttributes, common = 0x02040c0a) {
   const bytes = new DataView(new ArrayBuffer(24));
   bytes.setUint16(0, 5, true); // ATTR_BIT_MAP_COUNT
-  // Device, type, modification and change times, flags, file ID.
-  bytes.setUint32(4, 0x02040c0a, true);
+  bytes.setUint32(4, common, true);
   bytes.setUint32(16, fileAttributes, true);
   const fields = String.fromCharCode(...new Uint8Array(bytes.buffer));
   return $(fields).dataUsingEncoding($.NSISOLatin1StringEncoding);
 }
 
-function smallBytes(data) {
-  // Latin-1 maps each native byte to a single JS code unit.
-  const text = ObjC.unwrap(
+export function latin1(data) {
+  return ObjC.unwrap(
     $.NSString.alloc.initWithDataEncoding(data, $.NSISOLatin1StringEncoding),
   );
+}
+
+function smallBytes(data) {
+  // Latin-1 maps each native byte to a single JS code unit.
+  const text = latin1(data);
   return new DataView(
     Uint8Array.from(text, (byte) => byte.charCodeAt(0)).buffer,
   );
@@ -137,7 +140,7 @@ function walk(root, path, use) {
   }
 }
 
-function readEntry(root, path) {
+function readEntry(root, path, limit) {
   return walk(root, path, (parent, name, confirmDirectories) => {
     const observed = openEntry(parent, name, observationFlags | noFollow, path);
     if (observed < 0) return undefined;
@@ -145,7 +148,7 @@ function readEntry(root, path) {
       if (inspect(observed, path).type !== fileType)
         throw new Error(`Control is not a regular file: ${path}.`);
       const before = inspect(observed, path, true);
-      if (before.size > BigInt(byteLimit))
+      if (limit === undefined && before.size > BigInt(byteLimit))
         throw new Error(`Control exceeds 8 MiB: ${path}.`);
       const fd = openEntry(parent, name, nonBlocking | noFollow, path);
       if (fd < 0) throw new Error(`Control disappeared while reading ${path}.`);
@@ -155,7 +158,9 @@ function readEntry(root, path) {
           throw new Error(`Control changed before reading ${path}.`);
         const handle =
           $.NSFileHandle.alloc.initWithFileDescriptorCloseOnDealloc(fd, false);
-        const bytes = handle.readDataOfLength(Number(before.size) + 1);
+        const size = Math.min(Number(before.size), limit ?? byteLimit);
+        const complete = BigInt(size) === before.size;
+        const bytes = handle.readDataOfLength(size + Number(complete));
         const check = openEntry(
           parent,
           name,
@@ -164,7 +169,7 @@ function readEntry(root, path) {
         );
         try {
           if (
-            Number(bytes.length) !== Number(before.size) ||
+            Number(bytes.length) !== size ||
             check < 0 ||
             !inspect(check, path, true).data.isEqualToData(before.data)
           )
@@ -173,7 +178,8 @@ function readEntry(root, path) {
         } finally {
           if (check >= 0) $.close(check);
         }
-        return new Buffer(bytes);
+        const buffer = new Buffer(bytes);
+        return limit === undefined ? buffer : { buffer, complete };
       } finally {
         $.close(fd);
       }
@@ -219,6 +225,27 @@ function listTranscripts(root, fd, path) {
   return list;
 }
 
+export function observeDirectory(root, path, use) {
+  return walk(root, `${path}/.`, (directory, _, confirm) => {
+    const fd = openEntry(
+      directory,
+      ".",
+      directoryOnly | nonBlocking | noFollow,
+      path,
+    );
+    if (fd < 0) return undefined;
+    try {
+      const before = inspect(fd, path).data;
+      const result = use(fd, (name, limit) => readEntry(fd, name, limit));
+      if (!inspect(fd, path).data.isEqualToData(before)) return undefined;
+      confirm();
+      return result;
+    } finally {
+      $.close(fd);
+    }
+  });
+}
+
 export function withModule(root, read) {
   if (
     !/^\/(?:[^/\0]+\/)*[^/\0]+$/u.test(root) ||
@@ -239,6 +266,7 @@ export function withModule(root, read) {
     const result = read(
       (path) => readEntry(fd, path),
       (path) => listTranscripts(root, fd, path),
+      fd,
     );
     const check = openRoot(root);
     try {
@@ -257,6 +285,12 @@ class Buffer {
   constructor(data) {
     this.data = data;
     this.byteLength = Number(data.length);
+  }
+
+  subarray(start, end) {
+    return new Buffer(
+      this.data.subdataWithRange($.NSMakeRange(start, end - start)),
+    );
   }
 
   equals(other) {

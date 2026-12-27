@@ -224,7 +224,7 @@ export const cliCapabilities: Capability[] = [
       "copied learn skill and a physical readable Module root",
     ],
     reads: [
-      "ordered Source Map JSON, lesson controls, explicit personal Definition or one Media Gallery week",
+      "ordered Source Map JSON, lesson controls, bounded numbered records, explicit personal Definition or one Media Gallery week",
     ],
     writes: [],
     riskFlags: [],
@@ -237,7 +237,7 @@ export const cliCapabilities: Capability[] = [
     status: "supported",
     health: "not-observed",
     result:
-      "Returns the Source Map and digest with optional target selection, checked live lesson controls or a personal Definition, or dated transcript paths for one week.",
+      "Returns the Source Map and digest with optional target selection, checked live lesson controls and prior record paths or a personal Definition, or dated transcript paths for one week.",
   },
   {
     id: "learn verify-artifacts",
@@ -270,12 +270,14 @@ export const cliCapabilities: Capability[] = [
     id: "research-project find-candidates",
     surface: "script",
     invocation:
-      'skills/research-project/scripts/find-candidates.zsh [--local "<project identity>"]',
+      'skills/research-project/scripts/find-candidates.zsh [--current | --learning-chat | --exercise-chat | --local "<project identity>"]',
     prerequisites: [
       "macOS zsh",
       "copied Research skill and a supported Drive mount",
     ],
-    reads: ["Research roots and exact candidate control metadata"],
+    reads: [
+      "Research roots, candidate control metadata and live standard Research chat controls",
+    ],
     writes: [],
     riskFlags: [],
     preview: null,
@@ -284,7 +286,7 @@ export const cliCapabilities: Capability[] = [
     status: "supported",
     health: "not-observed",
     result:
-      "Lists standard Research candidates or finds an exact local-router candidate. Ambiguous and broken named local routes exit 2.",
+      "Lists candidates, finds an exact local or current root, or batches a current standard root with live chat controls. Ambiguous named or broken current routes exit 2. A refused control batch exits nonzero.",
   },
   {
     ...cli("config validate", [], [], null, [

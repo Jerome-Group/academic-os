@@ -149,7 +149,16 @@ describe("the research-project skill", () => {
     );
 
     await makeRouter(second);
-    assert.equal((await current()).stdout, `local\n${await realpath(first)}\n`);
+    const expectedLocal = `local\n${await realpath(first)}\n`;
+    assert.equal((await current()).stdout, expectedLocal);
+    const chat = await execFileAsync(
+      finder,
+      ["--learning-chat", cloud, volumes],
+      {
+        cwd: first,
+      },
+    );
+    assert.equal(chat.stdout, expectedLocal);
     await assert.rejects(
       named("Example Notes"),
       /Ambiguous local Research identity/u,
@@ -263,6 +272,183 @@ describe("the research-project skill", () => {
       current(project),
       /No ordinary current Research router/u,
     );
+  });
+
+  it("batches standard chat controls and preserves customized routing and procedures", {
+    skip: process.platform !== "darwin",
+  }, async (t) => {
+    const fixture = await realpath(
+      await mkdtemp(join(tmpdir(), "research-chat-")),
+    );
+    t.after(() => rm(fixture, { recursive: true, force: true }));
+    const installed = join(fixture, "copied research skill");
+    await cp("skills/research-project", installed, { recursive: true });
+    const cloud = join(fixture, "cloud");
+    const volumes = join(fixture, "volumes");
+    const name = "Synthetic Project";
+    const root = join(volumes, "Disk/My Drive/Modules/Research", name);
+    const router = "AGENTS.md";
+    const profile = "00 Project Admin/00 Project Profile.md";
+    const definition = "00 Project Admin/10 Project Definition.json";
+    const procedure = "docs/20 Research Procedure.md";
+    const preferences = "60 Templates/preferences.md";
+    const templates = "seed-templates/research-project";
+    const definitionText = (
+      await readFile(
+        join(templates, "00 Project Admin/10 Project Definition.template.json"),
+        "utf8",
+      )
+    ).replaceAll("{{PROJECT_NAME}}", name);
+    const files = new Map([
+      [
+        router,
+        (
+          await readFile(join(templates, "AGENTS.template.md"), "utf8")
+        ).replaceAll("{{PROJECT_NAME}}", name),
+      ],
+      [profile, "# Synthetic Project — Local Profile\n"],
+      [definition, definitionText],
+      [
+        procedure,
+        await readFile(
+          join(templates, "docs/20 Research Procedure.template.md"),
+          "utf8",
+        ),
+      ],
+      [preferences, "# Locally evidenced preferences\n"],
+    ]);
+    for (const [path, text] of files) {
+      await mkdir(dirname(join(root, path)), { recursive: true });
+      await writeFile(join(root, path), text);
+    }
+    const find = (mode: string) =>
+      execFileAsync(
+        join(installed, finderPath),
+        [`--${mode}-chat`, cloud, volumes],
+        {
+          cwd: root,
+          env: { HOME: fixture, PATH: "", TMPDIR: fixture },
+        },
+      );
+    const packet = async (mode: string) => {
+      const { stdout } = await find(mode);
+      const [route, folder, data, end] = stdout.split("\n");
+      assert.equal(route, "standard");
+      assert.equal(folder, root);
+      assert.equal(end, "");
+      assert.ok(data);
+      const result = JSON.parse(data);
+      assert.equal(result.schemaVersion, 1);
+      assert.equal(result.route, mode);
+      return result.controls;
+    };
+
+    const originalProcedure = files.get(procedure) ?? "";
+    const [beforeExercises, exercisesAndLater] =
+      originalProcedure.split("\n## Exercises\n");
+    assert.ok(exercisesAndLater);
+    const learning = await packet("learning");
+    assert.deepEqual(learning.router, { path: router, stock: true });
+    assert.deepEqual(learning.profile, {
+      path: profile,
+      text: files.get(profile),
+    });
+    assert.deepEqual(learning.definition, {
+      path: definition,
+      text: files.get(definition),
+    });
+    assert.deepEqual(learning.preferences, {
+      path: preferences,
+      text: files.get(preferences),
+    });
+    assert.deepEqual(learning.procedure, {
+      path: procedure,
+      scope: "learning",
+      text: beforeExercises,
+    });
+    const exercise = await packet("exercise");
+    assert.equal(exercise.preferences, undefined);
+    assert.deepEqual(exercise.procedure, {
+      path: procedure,
+      scope: "exercise",
+      text:
+        originalProcedure.split("\n## Learning\n")[0] +
+        "\n## Exercises\n" +
+        exercisesAndLater.split("\n## Session closeout\n")[0],
+    });
+
+    for (const scope of [learning, exercise]) {
+      assert.match(
+        scope.procedure.text,
+        /If the Owner requests hints or independent practice/u,
+      );
+      assert.match(scope.procedure.text, /grade lifts the limit/u);
+      assert.match(scope.procedure.text, /attempt independent from keys/u);
+      assert.doesNotMatch(scope.procedure.text, /^## Session closeout$/mu);
+    }
+
+    const editedProcedure =
+      originalProcedure +
+      "\n## Local teaching instruction\nAlways use the stated convention.\n";
+    await writeFile(join(root, procedure), editedProcedure);
+    assert.deepEqual((await packet("exercise")).procedure, {
+      path: procedure,
+      text: editedProcedure,
+    });
+
+    const editedRouter =
+      files.get(router) +
+      "\n## Local grading route\nRead the grading protocol.\n";
+    await writeFile(join(root, router), editedRouter);
+    await rm(join(root, procedure));
+    assert.deepEqual(await packet("exercise"), {
+      router: { path: router, text: editedRouter },
+      profile: { path: profile, text: files.get(profile) },
+      definition: { path: definition, text: files.get(definition) },
+    });
+
+    for (const [invalidDefinition, reason, mode] of [
+      ["{", /invalid Research Definition.*JSON/u, "learning"],
+      [
+        '{"contract_version":4}',
+        /invalid Research Definition.*lacks/u,
+        "exercise",
+      ],
+      [
+        definitionText.replace(name, "Different Project"),
+        /Research Definition.*folder.*current/u,
+        "learning",
+      ],
+      [
+        definitionText.replace(
+          '"contract_version": 4',
+          '"contract_version": 5, "contract_version": 4',
+        ),
+        /invalid Research Definition.*Duplicate object key/u,
+        "exercise",
+      ],
+    ] as const) {
+      await writeFile(join(root, definition), invalidDefinition);
+      await assert.rejects(find(mode), (error: Error & { stdout?: string }) => {
+        assert.match(error.message, reason);
+        assert.equal(error.stdout, "");
+        return true;
+      });
+    }
+
+    await writeFile(join(root, profile), Buffer.from([0xff]));
+    await assert.rejects(
+      find("learning"),
+      /invalid Research Definition.*Duplicate object key/u,
+    );
+    await writeFile(join(root, profile), files.get(profile) ?? "");
+    await writeFile(join(root, definition), definitionText);
+    assert.equal((await packet("exercise")).router.text, editedRouter);
+
+    await writeFile(join(root, router), files.get(router) ?? "");
+    await assert.rejects(find("exercise"), /Missing Research lesson control/u);
+    await symlink(join(root, preferences), join(root, procedure));
+    await assert.rejects(find("exercise"), /ordinary control|regular file/u);
   });
 
   it("documents canonical identity fields and the invocation separator", async () => {

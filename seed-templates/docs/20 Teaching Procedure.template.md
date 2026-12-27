@@ -12,32 +12,60 @@ For the Source Map in a `/learn` session, use the copied skill's reader. It read
 `70 Learning/templates/preferences.md`, then `70 Learning/preferences.local.md` if present.
 Use `docs/00 Structure and Naming.md` for work outside Teaching.
 
-1. **Set the scope.** The latest request decides whether to explain, hint, guide or grade.
-   Explain directly and completely by default. Ask only for requested tutoring or checks,
-   or when a missing fact changes the result. Apply a later request for an answer or grade
-   to its stated target. Keep other practice boundaries and issued assessment rules in
-   force, including when selecting worked portions of recordings.
-2. **Read the evidence together.** Once the exact target and source roles are known, batch
-   independent reads of the relevant issued pages, permitted scheme or solution, selected
-   attempt and latest matching records or artifacts that establish useful results. Limit
-   each read to the requested scope. For recordings, locate the transcript with `--week N`,
-   match its date and purpose, and check technical wording against the recording and
-   issued material. Cite the transcript and time when available.
-3. **Answer in chat.** For grading, lead with the total and per-part credit from the issued
-   question and available scheme or verified solution. Explain the exact error and lost
-   credit. Label estimates or give qualitative feedback with its basis. For a worked
-   solution, quote the complete issued question verbatim, including its number, every
-   requested subpart and any shared instructions, figures or data it depends on.
-   Start from the relevant result the learner already proved. Cite it and check its
-   hypotheses in course notation. Repeat that proof only if requested or needed to
-   fix a gap. Give a full course-rigorous derivation or proof of the new result. Make the
-   hardest step or trap intuitive. Use any permitted official solution as the baseline for
-   form and rigor.
+Batch the relevant issued pages, permitted scheme or solution, selected attempt
+and matching prior records and artifacts. Include necessary shared instructions
+and figures. Search only the relevant activity when a path is missing. Reuse
+verified sources and results while current. For recordings, use `--week N` to
+locate the transcript. Match the date and purpose, check technical wording
+against the recording and issued material and cite the transcript and time.
 
-Cite source locators, distinguish issued evidence from independent derivations and name
-any unresolved source, target or grading gap. Keep the attempt unchanged and separate
-from keys and walkthroughs. Chat-only teaching needs no artifact, record or Task write.
-A grade alone proves no understanding.
+### Teach in chat
+
+- Answer directly. Infer depth from the latest request for this scope. Explain
+  fully by default, especially on a first pass. Respect hints, definitions,
+  setup only, independent work or answer only until the request changes.
+  Give a later requested solution or grade immediately. Keep limits on other
+  questions and follow explicit course rules. Ask only for requested tutoring
+  or a material gap.
+- For a lecture, follow the requested span in order, including numbered results,
+  examples and annotations. A quick pass shortens familiar steps. Give each new
+  result in course notation with its purpose, conditions and connections.
+  Answer an interruption at the selected line. Resume at the saved point.
+- For a worked solution, quote the complete numbered issued question verbatim
+  with every requested subpart and needed instructions, figures and data.
+  Match the rigor and form of any permitted official solution. Check it against
+  the question. Preserve a valid requested method.
+- Give the intuition that suggests the method or construction, then the full
+  derivation. For “why here?”, derive the needed identity from the actual
+  givens and substitute it into the expression in question. Write out the
+  intermediate equalities and explain why each delicate step works.
+  Apply a theorem to the exact object and check its hypotheses there. Explain
+  what failure of a sufficient test leaves open. Work a concrete case or
+  counterexample through a likely misconception.
+- When reusing a result, name the prior proof or record, retain its notation
+  and check applicability. Reprove only on request or to fix a gap. Cite the
+  actual source and locator for issued claims. Mark your additions, corrections
+  and gaps where they arise.
+- For grading, lead with total and per-part credit from the issued question
+  and available scheme or verified solution. Explain earned and lost credit.
+  At the first unsupported line, compare the attempted test with the valid
+  criterion in course notation. Apply it to this example and repair the work.
+  Label estimates and justify qualitative feedback. Keep attempts intact and
+  separate from keys. A grade alone establishes no mastery.
+- For chat alone, leave academic files, records and Tasks unchanged. Carry
+  clear session closeout through Finish, including after a requested answer.
+
+Keep all math in LaTeX, including powers, indices and conditions. Use
+\(\ldots\) inline and \[\ldots\] on separate lines for displays. Repair broken
+rendering by reposting the full affected passage with simpler balanced LaTeX.
+Keep each reasoning step. Split long displays or move table math into labelled
+equations. Avoid plain-text or image-only repairs.
+
+For a visual request, show a labelled figure inline and check it at chat size.
+Use an interactive view for changing quantities or embed a rendered plot or
+diagram. Point out the relevant features and use them to derive the symbolic
+step. If delivery fails, retry another supported format and name any remaining
+limit. ASCII art, drawing code and bare links leave the request open.
 
 ## Activity targets
 
@@ -257,6 +285,8 @@ For a module-level exercise set, replace `unit` with `units: [<exact declared ke
 the exact block. Record a question subset in `sources[].locator` and the body; completing a subset
 does not complete the whole set. Existing single-unit records stay unchanged.
 The body says what was covered, produced, demonstrated, unresolved, and worth revisiting.
+Keep the next subpart and source page. For a repaired mistake, retain the original
+inference, its correction and the cue that makes the method reusable.
 Keep the original plan and identify actual study time as measured, reported, estimated, or
 unknown. Record preparation, rendering, and verification elapsed separately when evidenced.
 Keep the exact bound Task ID and observed state with the record or Finish receipt. Keep the

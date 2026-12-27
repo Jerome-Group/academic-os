@@ -4,6 +4,7 @@ import { selectSourceMapTarget } from "../conformance/source-map-target.js";
 import { validatePersonalDefinition } from "../conformance/validate-definition.js";
 import { galleryWeekPaths } from "../contract/media-gallery.js";
 import { sha256, TextDecoder, TextEncoder, withModule } from "./macos.mjs";
+import { readPriorWork } from "./prior-work.mjs";
 
 function matchesStockControl(name, module, bytes, text) {
   const stock = ACADEMIC_OS_STOCK_LESSON_CONTROLS[name];
@@ -20,7 +21,7 @@ function matchesStockControl(name, module, bytes, text) {
   );
 }
 
-function readLessonControls(read, decoder, module) {
+function readLessonControls(read, decoder, module, fd, selected, map) {
   const paths = {
     router: moduleControlPaths.agents,
     profile: moduleControlPaths.profile,
@@ -36,15 +37,21 @@ function readLessonControls(read, decoder, module) {
   });
   const lesson = {};
   for (const { name, path, bytes, text } of controls) {
-    const after = read(path);
-    if (bytes ? !after?.equals(bytes) : after !== undefined)
-      throw new Error(`Lesson control changed during observation: ${path}.`);
     if (text === undefined) continue;
     lesson[name] = matchesStockControl(name, module, bytes, text)
       ? { path, stock: true }
       : name === "procedure"
         ? { path, ...directProcedure(text) }
         : { path, text };
+  }
+  if (selected && lesson.router.stock && lesson.procedure.stock) {
+    const priorWork = readPriorWork(fd, selected, map, decoder);
+    if (priorWork) lesson.priorWork = priorWork;
+  }
+  for (const { path, bytes } of controls) {
+    const after = read(path);
+    if (bytes ? !after?.equals(bytes) : after !== undefined)
+      throw new Error(`Lesson control changed during observation: ${path}.`);
   }
   return lesson;
 }
@@ -62,7 +69,7 @@ function directProcedure(text) {
 
 function readModuleSourceMap(root, personal, target, lesson) {
   const module = root.split("/").at(-1);
-  return withModule(root, (read) => {
+  return withModule(root, (read, _, fd) => {
     const definitionPath = moduleControlPaths.definition;
     const definitionBytes = personal ? read(definitionPath) : undefined;
     const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -81,8 +88,10 @@ function readModuleSourceMap(root, personal, target, lesson) {
     const source = bytes === undefined ? undefined : decoder.decode(bytes);
     const map = readSourceMap(source);
     if (map.kind !== "valid") throw new Error(map.finding.evidence);
+    const selected =
+      target === undefined ? undefined : selectSourceMapTarget(map, target);
     const lessonControls = lesson
-      ? readLessonControls(read, decoder, module)
+      ? readLessonControls(read, decoder, module, fd, selected, map)
       : undefined;
     const after = read(path);
     if (after === undefined || !after.equals(bytes))
@@ -106,7 +115,7 @@ function readModuleSourceMap(root, personal, target, lesson) {
         sha256: sha256(bytes),
         units: map.units,
         exerciseSets: map.exerciseSets,
-        ...(target !== undefined && selectSourceMapTarget(map, target)),
+        ...selected,
       },
     };
   });

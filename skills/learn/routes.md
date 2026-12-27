@@ -29,6 +29,27 @@ and other listed special cases, even when grading one question. For ordinary
 Module chat, return to the [`--lesson` command](SKILL.md) with the resolved
 root and exact unit or block.
 
+## Read the selected sources
+
+- Start with the requested source or annotation. For an original document request,
+  open the exact file in chat. Confirm visible delivery when observable and distinguish
+  a queued open from a visible tab. Begin explaining from checked bytes while a tab,
+  provider or build is pending.
+- Batch independent reads of mapped ordinary files inside the resolved Module.
+  Use the issued question and shared instructions to locate the requested part.
+  Check printed and physical pagination before quoting. For entirely permitted pages
+  run `pdftotext -f FIRST -l LAST -layout FILE -`. Inspect renders for figures,
+  signs, notation and layout.
+- When a page mixes permitted and reserved answers, isolate the permitted region
+  before displaying text or pixels. Use a verified part boundary and crop with
+  `-x X -y Y -W WIDTH -H HEIGHT` on that page. If the boundary is uncertain,
+  skip that key and grade from the question and checked reasoning. Label estimates.
+- If the map gives a legacy path or omits an attempt, scheme or prior record,
+  search the exact activity folder, the issued source's directory or the relevant
+  area's `records/`. Use the target and its mapped unit names to find candidates.
+  Use record scope, date, supersession and source evidence to check applicable results.
+  Batch remaining reads whose paths are known while narrowing any missing path.
+
 ## Other source routes
 
 For an exact link lookup, check identity and access and return the link. Use the Source
@@ -68,7 +89,9 @@ wider search or recover needed receipts, use `action: "inspect"` with the config
 Module `target` and `recordCursor: {area, target}` for the exact work name or issued paper
 questions path. A broad latest record is a clue when the activity is unclear.
 Skip inspect for a straightforward mounted read or a local-only route. Reuse exact
-current source and record reads.
+current source and record reads. Resume the exact paper, edition, activity, subpart
+and attempt page span. A cited comparison paper has its own progress. Preserve the
+active practice boundary across pauses and linked selections.
 
 If the cursor is missing, ambiguous, stale or unavailable, check the numbered Markdown
 in the relevant area's `records/`. Use verified scope, session dates, supersession and

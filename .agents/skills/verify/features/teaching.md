@@ -27,16 +27,31 @@ tests for ordered units, ambiguous inputs and missing sources. Run
 `node --test dist/test/skills/learn-{source-map,boundary}.test.js` on macOS.
 Require `--target` to return the named unit, tutorial block or exercise set with its
 ordered scope and source roles. Require `--lesson` to return the same selection with
-the live router, Profile, procedure and preferences in one copied-reader call. Require
-compact markers for the exact stock router, procedure and shared preferences, retaining
-the local Profile and overrides. Compare a customized direct section with the live
+the live router, Profile, procedure and preferences in the first source call. If the
+client supplies only the skill path, load the skill in that call and skip a broad inventory.
+Require compact markers for the current stock router and the exact stock procedure
+and shared preferences, retaining the local Profile and overrides. Compare a customized direct section with the live
 prefix, retain legacy and edited tails verbatim, and refuse malformed, linked and
 missing required controls. Verify case, spacing and numeric padding. A name
 with colliding spellings or no match returns the full map. A malformed unit outside
 the selected scope must still block the read. Require the copied
-reader to accept an explicit term-based course and an evidenced non-semester workspace.
+reader to identify prior records with stock controls. Require exact paths for
+lectures and tutorials and keep even short answer text out of the packet. Verify
+that distinct records remain visible and identical copies collapse. For a replacement
+with a changed source or locator, keep the old path separate from current work. Unresolved
+evidence, links or an area above the bound must signal fallback. Require the copied reader to accept an explicit
+term-based course and an evidenced non-semester workspace.
 Remove either required exception and check the refusal. The configured Task Register
 must refuse the same non-semester Definition.
+
+Run `node --test dist/test/skills/research-project-boundary.test.js` on macOS.
+Drive both copied Research chat modes from an isolated standard project root.
+Verify the selected root, exact Profile and Definition bytes, stock router marker
+and route-specific stock procedure. A custom router must be returned verbatim and
+govern further reads. An edited procedure must be returned in full. The learning
+mode retains preferences. Both stock modes include the shared independent-practice
+and grading boundaries. Require malformed, duplicate-key, wrong-folder and linked
+controls to refuse the batch. Verify Definition refusal precedes Profile decoding.
 
 On a fresh copy of a saved partial Module and Research session, continue with only the
 target and mounted evidence. Compare the selected record with a broad Finish inspect
@@ -63,6 +78,12 @@ TeX and Poppler. It checks every column start and both normal and continuation
 placement across the two-page specimen.
 
 ## Evidence
+
+For a named PDF lesson or grade, check the issued page and figure locators, permitted
+scheme pages, exact attempt, and prior record scope, date and source evidence. Replay
+a legacy map path via the exact activity. For a restricted adjacent question, check
+the observed reads and the reply. Use paired native runs on the same synthetic
+material to measure source rounds and time through the graded response.
 
 Run the shipped source reader with `--week N` for N = 1 and 13 on a synthetic
 Module. Compare dates, purposes and Markdown or TXT paths. A lesson with a

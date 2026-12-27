@@ -5,16 +5,25 @@ Ask the Owner about academic judgment, original work and material risk.
 
 ## Start here
 
-Read `00 Module Admin/00 Module Profile.md` for local rules and sources. Before creating,
-moving or naming files, read `docs/00 Structure and Naming.md`.
+For a named lecture unit or practice block here, run the installed `/learn` reader
+on the absolute Module path. It checks the live Profile and
+`00 Module Admin/40 Source Map.json`. If given just the skill path, read
+its `SKILL.md` in that first source call too.
 
-For teaching, use the installed `/learn` reader for `00 Module Admin/40 Source Map.json`.
+```sh
+/usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" --lesson "<unit or block>"
+```
+
+For other work, read `00 Module Admin/00 Module Profile.md` for local rules and
+sources. Before creating, moving or naming files, read `docs/00 Structure and Naming.md`.
 
 ## Routes
 
 - **Curation** — Use `docs/10 Curation Procedure.md` for manual filing and recovery.
-- **Teaching** — Use the exact target and latest request. Follow `docs/20 Teaching Procedure.md`
-  for teaching. Use the installed Finish skill with that procedure for session closeout.
+- **Teaching** — Follow `docs/20 Teaching Procedure.md` for the exact target and latest
+  request. When the Owner clearly ends study or hands in a finished attempt for
+  processing, use the installed Finish skill with that procedure. Keep an answer
+  or grading request alone in chat.
 - **Cheatsheets** — Use `/cheatsheet` and `docs/40 Cheatsheet Procedure.md` for creation,
   revision and package review. Start from the installed template and inspect the render.
 - **Tutorials** — Keep issued sheets in `20 Tutorials/`. Work in `70 Learning/20 Tutorials/`

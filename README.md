@@ -79,10 +79,17 @@ target. For learning or Research continuation, follow the relevant mounted recor
 sources. Use a scoped Finish cursor when it saves a wider search or recovers a needed
 receipt. A direct explanation is the default. Once the Module folder is resolved,
 the copied reader's `--lesson` option checks the live controls and selects the named
-chat lesson's Source Map target in one call.
-It marks exact stock controls as checked and returns local teaching guidance. Read the
-relevant material, attempt and permitted grading sources together. Worked
+chat lesson's Source Map target in the first source call. If the client supplies only
+the skill path, load the skill in that same call. The reader marks exact stock controls
+as checked and returns local teaching guidance. For stock Module controls it can
+also locate prior records for the exact activity without exposing their contents.
+Read the relevant PDF pages, figures,
+attempt, prior records and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.
+Lessons follow the requested span in source order and explain how to choose a method.
+Grading starts with credit and traces the first unsupported step. Module and Research
+explanations use LaTeX in chat, repair broken displays in place and show requested
+figures inline when the client supports them.
 For changed teaching TeX, the [installed artifact verifier](skills/learn/artifacts.md)
 builds isolated PDF candidates and page previews in one batch. Review the math and
 rendering, then publish the inspected PDF bytes at unused names beside their sources.
@@ -207,6 +214,10 @@ including an evidenced standalone workspace without an academic term. Use
 [`/research-project`](skills/research-project/) with your request from a Research project root,
 or supply `project identity -- request` to select a project explicitly. Ask for a direct
 explanation, a hint, independent practice or feedback on your attempt.
+For a current standard Research project, a chat-only lesson or grade validates
+the closed version-4 Definition and its folder before loading the live controls
+with the folder lookup in one call. It scopes exact stock guidance to the activity,
+includes the shared practice boundaries, and follows customized controls in full.
 
 ## Contracts
 

@@ -13,16 +13,25 @@ const boundary = procedure.indexOf("\n## Activity targets\n");
 if (boundary < 0)
   throw new Error("Teaching procedure is missing Activity targets.");
 const tail = procedure.slice(boundary + 1);
+const skill = await readFile("skills/learn/SKILL.md", "utf8");
+const chat = "### Teach in chat\n";
+const direct = procedure.slice(procedure.indexOf(chat), boundary).trimEnd();
+if (!direct.startsWith(chat) || !skill.trimEnd().endsWith(direct))
+  throw new Error(
+    "Keep Teach in chat in the learn skill and the Teaching Procedure identical.",
+  );
 const stockControlsCoveredByChatRules = {
   router: {
     codeAt: 2,
-    sha256: "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
+    sha256: "f5455995b354c007daa93c1578c6182319d1a7b7ddcdbe26f372e837cceee25b",
+    legacySha256:
+      "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
   },
   procedure: {
     codeAt: 31,
-    sha256: "b1d4b23f02c1faab3afd1691cdf699f2aea85a9248da954a6aa62c191811766f",
+    sha256: "5a194e2027711a22d32981553386125316c215f4b60b5ce0b8d2ddd487a3a268",
     legacySha256:
-      "0b4bca824095f1d3a209e00801df02e08497440d12dcf2a90616dfbcc0a717cb",
+      "b1d4b23f02c1faab3afd1691cdf699f2aea85a9248da954a6aa62c191811766f",
   },
   preferences: {
     sha256: "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",

@@ -1295,7 +1295,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
     });
     const home = "70 Learning/40 Past Papers/records";
     const raw = (name: string) =>
-      `---\ndate: 2026-11-26\nkind: session\nstatus: complete\nmode: final-review\nstudy_evidence: reviewed\ntask_id: ${name}\nsources:\n  - file: ${file(2025)}\n---\n`;
+      `---\ndate: 2026-11-26\nkind: session\nstatus: complete\nmode: final-review\nstudy_evidence: reviewed\ntarget: ${code} 2025 Final\ntask_id: ${name}\nsources:\n  - file: ${file(2025)}\n---\n`;
     const prior = "0001-earlier.md";
     const later = "0002-later.md";
     await f.moduleWrite(`${home}/${prior}`, raw("earlier"));
@@ -1329,6 +1329,14 @@ describe("configured Finish", { concurrency: 3 }, () => {
       await readFile(join(f.moduleRoot, home, prior), "utf8"),
       raw("earlier"),
     );
+    const copy = "0001-earlier (1).md";
+    const replica = { ...entry, record: copy };
+    await f.moduleWrite(`${home}/${copy}`, raw("earlier"));
+    await write([replica]);
+    await assert.rejects(tasks(2025), /file-renames/u);
+    await write([entry, replica]);
+    assert.deepEqual(await tasks(2024), ["earlier"]);
+    assert.equal((await inspect()).latestRecord?.path, `${home}/${prior}`);
     for (const invalid of [
       [entry, entry],
       [{ ...entry, sha256: sha256(raw("later")) }],
@@ -1421,6 +1429,16 @@ describe("configured Finish", { concurrency: 3 }, () => {
       (await inspect("Alpha")).latestRecord,
       fromCli.latestRecord,
     );
+    await f.moduleWrite(
+      supplement,
+      body(
+        "Alpha",
+        "26",
+        "Independent attempt.",
+        "historical_append: " + JSON.stringify(evidence) + "\n",
+      ).replace("final-review", "final-attempt"),
+    );
+    assert.equal((await inspect("Alpha")).latestRecord, undefined);
     await f.moduleWrite(supplement, body("Alpha", "26", "Separate work."));
     assert.equal((await inspect("Alpha")).latestRecord, undefined);
     await f.moduleWrite(supplement, body("Alpha", "21", "Earlier work."));

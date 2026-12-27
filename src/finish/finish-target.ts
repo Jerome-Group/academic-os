@@ -152,7 +152,14 @@ export type PriorRecord = {
   fileMoves?: { from: string; to: string }[];
 };
 
-type DatedRecord = PriorRecord & { date: string; historicalAppend?: boolean };
+type DatedRecord = PriorRecord & {
+  date: string;
+  historicalAppend?: boolean;
+  mode?: string | undefined;
+  script?: string | undefined;
+  administrative?: boolean;
+  taskId?: string | undefined;
+};
 type RecordClaim = DatedRecord & {
   predecessor?: { path: string; sha256: string };
   digest: string;
@@ -184,7 +191,7 @@ function legacyRecord(
   renames?: RecordRenames,
 ) {
   const header = locatedRecord(path, body, renames);
-  const fileMoves = renames?.get(basename(path))?.moves;
+  const fileMoves = renames?.records.get(basename(path))?.moves;
   if (!header || /<!-- academic-finish:/u.test(body)) throw unavailable();
   const { fields, content } = header;
   const date = fields.date;
@@ -204,6 +211,15 @@ function legacyRecord(
     hash(append.key) &&
     hash(append.evidence_sha256) &&
     !supersedes.length;
+  const scripts = Array.isArray(fields.sources)
+    ? fields.sources.flatMap((source) =>
+        isRecord(source) &&
+        typeof source.file === "string" &&
+        source.file.endsWith("_Attempt.pdf")
+          ? [source.file]
+          : [],
+      )
+    : [];
   const sha = sha256(body);
   return {
     sha256: sha,
@@ -214,6 +230,13 @@ function legacyRecord(
       ...(next && { next }),
       ...(fileMoves && { fileMoves }),
       historicalAppend,
+      mode: typeof fields.mode === "string" ? fields.mode : undefined,
+      taskId: typeof fields.task_id === "string" ? fields.task_id : undefined,
+      script: scripts.length === 1 ? scripts[0] : undefined,
+      administrative:
+        fields.task_disposition === "administrative-retirement" &&
+        fields.study_evidence === "unknown" &&
+        fields.status === "parked",
     },
     supersedes,
     identity: recordIdentity(fields, area.endsWith("/40 Past Papers"), papers),
@@ -428,7 +451,24 @@ export async function latestPriorRecord(
     latest.every(({ path }) => !claims.has(path))
   ) {
     const work = latest.filter(({ historicalAppend }) => !historicalAppend);
-    if (work.length === 1) latest = work;
+    const [original] = work;
+    if (
+      original &&
+      work.length === 1 &&
+      latest.every((item) => {
+        if (item === original || item.administrative) return true;
+        if (item.taskId && original.taskId && item.taskId !== original.taskId)
+          return false;
+        if (item.mode && original.mode) return item.mode === original.mode;
+        return (
+          item.mode === "final-attempt" &&
+          !original.mode &&
+          item.script &&
+          item.script === original.script
+        );
+      })
+    )
+      latest = work;
   }
   let winner = latest[0];
   if (latest.length > 1) {

@@ -104,7 +104,8 @@ and configured runtime proof do not attest live local journal or editor behavior
   edition, the new record keeps its own Task, and missing, duplicate, stale or
   cross-edition mappings fail. Check that an exact paper resumes the working
   record alongside a historical appendix but refuses tied independent work.
-  These are runtime guards.
+  Reject mismatched replicas and independent attempt and review ties. Confirm
+  a printed title follows the exact original citation. These are runtime guards.
   The numbered-record replay groups exact historical copies, resolves a numeric
   replacement within its work scope, and preserves unrelated original bytes
   and Final Review Task evidence. A mixed-source replay binds the issued paper by

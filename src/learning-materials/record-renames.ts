@@ -10,6 +10,8 @@ import type { PaperBinding } from "../contract/numbered-record-identity.js";
 import { isDirectoryName, isRecord } from "../conformance/value-shape.js";
 import {
   numberedRecordId,
+  recordNumberKey,
+  recordIdentity,
   readRecordHeader,
 } from "../contract/numbered-record.js";
 import { readStrictJson } from "../controls/strict-json.js";
@@ -40,7 +42,15 @@ const ledger = z.strictObject({
   version: z.literal(1),
   records: z.array(entry),
 });
-export type RecordRenames = ReadonlyMap<string, z.infer<typeof entry>>;
+type Entry = z.infer<typeof entry> & { originals: PaperBinding[] };
+export type RecordRenames = {
+  records: ReadonlyMap<string, Entry>;
+  copies: ReadonlyMap<string, ReadonlyMap<string, string>>;
+};
+
+function copyKey(name: string, digest: string) {
+  return recordNumberKey(numberedRecordId(name) ?? invalid()) + ":" + digest;
+}
 
 function invalid(): never {
   throw new OperationalError(
@@ -60,7 +70,8 @@ export async function readRecordRenames(
   if (json.kind !== "read") invalid();
   const parsed = ledger.safeParse(json.value);
   if (!parsed.success) invalid();
-  const records = new Map<string, z.infer<typeof entry>>();
+  const records = new Map<string, Entry>();
+  const copies = new Map<string, ReadonlyMap<string, string>>();
   for (const row of parsed.data.records) {
     if (
       records.has(row.record) ||
@@ -68,6 +79,16 @@ export async function readRecordRenames(
       row.moves.some(({ from, to }) => from === to)
     )
       invalid();
+    const key = copyKey(row.record, row.sha256);
+    const peer = copies.get(key);
+    if (
+      peer &&
+      (peer.size !== row.moves.length ||
+        row.moves.some(({ from, to }) => peer.get(from) !== to))
+    )
+      invalid();
+    copies.set(key, new Map(row.moves.map(({ from, to }) => [from, to])));
+    const originals: PaperBinding[] = [];
     for (const { from, to } of row.moves) {
       const old = parseFinalQuestionsPath(from);
       const current = parseFinalQuestionsPath(to);
@@ -89,10 +110,15 @@ export async function readRecordRenames(
         !finalAcademicYears(old, `${paper.startYear}-${paper.endYear}`)
       )
         invalid();
+      originals.push({
+        ...paper,
+        questions: from,
+        year: old.secondYear ? paper.year : old.firstYear,
+      });
     }
-    records.set(row.record, row);
+    records.set(row.record, { ...row, originals });
   }
-  return records;
+  return { records, copies };
 }
 
 export function requireRenameSources(
@@ -101,7 +127,7 @@ export function requireRenameSources(
 ) {
   if (!index) return;
   const files = new Set(records.map(({ path }) => basename(path)));
-  for (const name of index.keys()) if (!files.has(name)) invalid();
+  for (const name of index.records.keys()) if (!files.has(name)) invalid();
 }
 
 export function locatedRecord(
@@ -110,11 +136,17 @@ export function locatedRecord(
   index?: RecordRenames,
 ) {
   const header = readRecordHeader(body);
-  const row = index?.get(basename(path));
-  if (!row) return header;
+  if (!index) return header;
+  const name = basename(path);
+  const row = index.records.get(name);
+  const digest = sha256(body);
+  if (!row) {
+    if (index.copies.has(copyKey(name, digest))) invalid();
+    return header;
+  }
   if (
     !header ||
-    sha256(body) !== row.sha256 ||
+    digest !== row.sha256 ||
     body.includes("<!-- academic-finish:")
   )
     invalid();
@@ -126,7 +158,13 @@ export function locatedRecord(
     return paths.get(value);
   }
   const { fields } = header;
-  if (fields.target !== undefined) fields.target = resolve(fields.target);
+  if (typeof fields.target === "string") {
+    const original =
+      !paths.has(fields.target) && isNamedFinal(fields.target)
+        ? recordIdentity(fields, true, row.originals).questions
+        : undefined;
+    fields.target = resolve(original ?? fields.target);
+  }
   if (Array.isArray(fields.sources))
     for (const source of fields.sources)
       if (isRecord(source)) source.file = resolve(source.file);

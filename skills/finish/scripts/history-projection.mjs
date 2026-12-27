@@ -77,7 +77,7 @@ export function withCheckpointedHistoryIndex(home, inspect) {
   return withCheckpointedDatabase(join(home, databases[0]), inspect);
 }
 
-export function withProjection(home, inspect) {
+export async function withProjection(home, inspect) {
   const databases = readdirSync(home).filter((name) =>
     /^thread_history_\d+\.sqlite$/u.test(name),
   );
@@ -111,10 +111,11 @@ export function withProjection(home, inspect) {
             index.partial === 0,
         ) &&
         db
-          .prepare("PRAGMA main.index_info('idx_thread_items_page')")
+          .prepare("PRAGMA main.index_xinfo('idx_thread_items_page')")
           .all()
-          .map(({ name }) => name)
-          .join(",") === "thread_id,rollout_ordinal",
+          .filter(({ key }) => key === 1)
+          .map(({ name, coll }) => `${name}:${coll}`)
+          .join(",") === "thread_id:BINARY,rollout_ordinal:BINARY",
     );
     return inspect(db);
   });
@@ -122,7 +123,7 @@ export function withProjection(home, inspect) {
 
 export function projectionStatuses(db, threadIds) {
   const hasMessages = db.prepare(
-    `SELECT 1 FROM thread_items WHERE thread_id = ? AND item_type IN ${messageKinds} LIMIT 1`,
+    `SELECT 1 FROM thread_items WHERE thread_id COLLATE BINARY = ? AND item_type COLLATE BINARY IN ${messageKinds} LIMIT 1`,
   );
   return new Map(
     threadIds.map((id) => [id, hasMessages.get(id) ? "present" : "absent"]),
@@ -173,7 +174,7 @@ export function projectionPage(db, threadId, after) {
         CASE WHEN typeof(item_json) = 'text' AND length(CAST(item_json AS BLOB)) <= ?
           THEN CAST(item_json AS BLOB) END AS item_json
       FROM thread_items
-      WHERE thread_id = ? AND item_type IN ${messageKinds} AND rollout_ordinal > ?
+      WHERE thread_id COLLATE BINARY = ? AND item_type COLLATE BINARY IN ${messageKinds} AND rollout_ordinal > ?
       ORDER BY rollout_ordinal LIMIT ?`,
     )
     .all(maxItemBytes, threadId, after, pageSize + 1);

@@ -538,7 +538,10 @@ test("installed history separates archive state, unavailable files and backgroun
   assert.deepEqual(await readFile(database), before);
 });
 
-async function projectionFixture(t: TestContext) {
+async function projectionFixture(
+  t: TestContext,
+  collation: "BINARY" | "RTRIM" = "BINARY",
+) {
   const { database, home, rollout, history } = await fixture(t, "available");
   const scope = "Modules/Research/Discrete Shifts";
   const root = join(home, "historical drive alias", scope);
@@ -562,7 +565,7 @@ async function projectionFixture(t: TestContext) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode = WAL;
     CREATE TABLE thread_items (
-      thread_id TEXT NOT NULL, turn_id TEXT NOT NULL, item_id TEXT NOT NULL,
+      thread_id TEXT COLLATE ${collation} NOT NULL, turn_id TEXT NOT NULL, item_id TEXT NOT NULL,
       rollout_ordinal INTEGER NOT NULL, item_json TEXT NOT NULL, item_type TEXT NOT NULL,
       PRIMARY KEY (thread_id, turn_id, item_id)
     );
@@ -783,6 +786,12 @@ test("installed history distinguishes absent projected text from storage and sch
   const { home, state, history, scope, path, db, add, recover } =
     await projectionFixture(t);
   add(1, "reasoning", { text: "private reasoning" });
+  function refused() {
+    const result = recover();
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /History projection unavailable/u);
+  }
   function status() {
     const result = history([scope]);
     assert.equal(result.status, 0, result.stderr);
@@ -793,14 +802,14 @@ test("installed history distinguishes absent projected text from storage and sch
   assert.equal(status(), "absent");
   assert.deepEqual(JSON.parse(recover().stdout).messages, []);
   state.exec("UPDATE threads SET archived = 0");
-  assert.equal(recover().stdout, "");
+  refused();
   state.exec(
     "UPDATE threads SET archived = 1; PRAGMA wal_checkpoint(TRUNCATE)",
   );
   await rename(path, `${path}.moved`);
   await symlink(`${path}.moved`, path);
   assert.equal(status(), "unavailable");
-  assert.equal(recover().stdout, "");
+  refused();
   await rm(path);
   await rename(`${path}.moved`, path);
   const before = await readFile(path);
@@ -812,6 +821,24 @@ test("installed history distinguishes absent projected text from storage and sch
   unknown.exec("DROP INDEX idx_thread_items_page");
   unknown.close();
   assert.equal(status(), "unavailable");
-  assert.equal(recover().stdout, "");
+  refused();
   assert.ok(!(await readdir(home)).includes(`${basename(path)}-wal`));
+});
+
+test("installed history refuses a projection index that conflates different thread IDs", async (t) => {
+  const { db, learner, history, scope, recover } = await projectionFixture(
+    t,
+    "RTRIM",
+  );
+  learner(1, "Adjacent thread", `${threadId} `);
+  db.close();
+  const inventory = history([scope]);
+  assert.equal(inventory.status, 0, inventory.stderr);
+  assert.equal(
+    JSON.parse(inventory.stdout)[0].matches[0].projection,
+    "unavailable",
+  );
+  const page = recover();
+  assert.equal(page.status, 1);
+  assert.equal(page.stdout, "");
 });

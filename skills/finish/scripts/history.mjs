@@ -86,16 +86,11 @@ async function inventory(home, scopes) {
       return { scope, matches };
     });
   });
-  let statuses;
-  if (missing.size) {
-    try {
-      statuses = await withProjection(home, (db) =>
+  const statuses = missing.size
+    ? await withProjection(home, (db) =>
         projectionStatuses(db, [...missing]),
-      );
-    } catch {
-      // The initialized gap survives an unreadable, busy or unfamiliar projection.
-    }
-  }
+      ).catch(() => undefined)
+    : undefined;
   return report.map(({ scope, matches }) => ({
     scope,
     matches: matches.map(({ rollout, ...match }) => ({
@@ -107,8 +102,7 @@ async function inventory(home, scopes) {
   }));
 }
 
-function unlinkedWorkspace(path) {
-  // Historical mounts can be missing. Existing workspace components must be directories.
+function existingWorkspaceComponentsAreDirectories(path) {
   let directory = "/";
   for (const component of path.slice(1).split("/")) {
     directory = join(directory, component);
@@ -126,7 +120,7 @@ function recoveryTarget(home, root, id) {
         `SELECT id, cwd, source, archived, rollout_path,
          (${rootThread} AND source IN ('vscode', 'cli')
           AND thread_source = 'user' AND attached_thread_parent_id IS NULL) AS eligible
-       FROM threads WHERE id = ? LIMIT 2`,
+       FROM threads WHERE id COLLATE BINARY = ? LIMIT 2`,
       )
       .all(id);
     const row = rows[0];
@@ -135,7 +129,7 @@ function recoveryTarget(home, root, id) {
       !validRow(row) ||
       row.eligible !== 1 ||
       (row.cwd !== root && !row.cwd.startsWith(`${root}/`)) ||
-      !unlinkedWorkspace(row.cwd) ||
+      !existingWorkspaceComponentsAreDirectories(row.cwd) ||
       !missingRollout(home, row).missing
     ) {
       throw new Error();

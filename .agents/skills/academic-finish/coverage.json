@@ -26,8 +26,8 @@
     "skills/finish/scripts/attempt.mjs": "6fad91a3cdbf2c0c42cae2f564e8dc9c89d06d63113ce9752140b1891af938e5",
     "skills/finish/scripts/compose.mjs": "24ff4146a8c3ed8016b8225e44b1c273430175b15ce911f984fbfea7400ef8ff",
     "skills/finish/scripts/effort.mjs": "000de023a3dcd8c8b60007d89826218fe045f27ad0e8c8958633bd7db8524487",
-    "skills/finish/scripts/history-projection.mjs": "ce56248a346c1f042ffca782d7b97f1af589c64d63b69411ee91402bd343b8d9",
-    "skills/finish/scripts/history.mjs": "99fd2cc950c8820b56837207ccc6c1e8a894577b034cb54471f23f8741c14a06",
+    "skills/finish/scripts/history-projection.mjs": "4440b58c6020545c3b3e6a680e211bd2ec2d4dc82f31bdfbc52a82532dee4c14",
+    "skills/finish/scripts/history.mjs": "3531ac01c8cd61fc4dad884ebfe7572b85e287e437cb6145cd5a554286c9a2de",
     "skills/finish/scripts/inspect.mjs": "2685fb172455ae1c8d5fa41f6acd35e6b684e13964f2d7f47b25950f34b1b1ea",
     "skills/finish/scripts/local-effort.mjs": "fe575504c4618638ba41abefb2fb130766bb9a84f18a926d6469451a5a98f581",
     "skills/finish/scripts/place.mjs": "86eda25ff9e21a8c3489d1ed3337bd8ddd51cbed37bf9a0fed850811ace07d29",
@@ -84,7 +84,7 @@
     "test/operations/finish-tool.test.ts": "125c6694d4ce6959f7eecb4a6422740df808854fb4521aacae0067f45ef62e61",
     "test/skills/finish-attempt.test.ts": "95e4295a30374397f6164e52d26e6825d093adf1a11627a5b9476743c8f05720",
     "test/skills/finish-boundary.test.ts": "86832cefe931c93086c9d0826fd97c3e50c1dfdcd4aacc70bb2f0bdcd3c75520",
-    "test/skills/finish-local-effort.test.ts": "4f183ba8d614a393ee93d943f9f248426b7da900550a69e9fd17f4cb22da4b05",
+    "test/skills/finish-local-effort.test.ts": "52e65dbb6007aa5c38bf52c528965a9d94f7d0ceef7f8fbaec0f667a6d979284",
     "test/skills/finish-placement.test.ts": "e7f89de2af60b7b7650535b7f70b53817ca4f536307973d912d007ccbebf3bc8",
     "test/tasks/task-execution.test.ts": "d4ba63a997b7358761e727de86e4f0d428150ac1b3131d1e5a54d2a917f21296"
   }

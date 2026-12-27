@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import {
-  mkdir,
   link,
+  mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -32,6 +32,13 @@ afterEach(async () => {
 
 const inventory: Inventory = {
   moduleCode: "MH2100",
+  provenance: {
+    source: "synthetic",
+    target: "/synthetic/Modules/Y2S1/MH2100",
+    completeness: "complete",
+    diagnostics: [],
+    excludedTrashedItems: 0,
+  },
   entries: [
     {
       path: "10 Learning Materials",
@@ -60,7 +67,7 @@ const deviation: AuditResult = {
 describe("recordMountedAuditObservation", () => {
   it("reads missing history without creating storage", async () => {
     const target = await mountedTarget();
-    const history = await readMountedAuditHistory(target);
+    const history = await readMountedAuditHistory(target, inventory.provenance);
 
     assert.deepEqual(
       history.diagnostics.map(({ kind }) => kind),
@@ -103,6 +110,25 @@ describe("recordMountedAuditObservation", () => {
       (await observationFiles(dirname(first.observationPath))).length,
       2,
     );
+  });
+
+  it("selects the earliest filename when compatible timestamps tie", async () => {
+    const target = await mountedTarget();
+    const first = await record(target, deviation, "2026-08-11T01:00:00.000Z");
+    const directory = dirname(first.observationPath);
+    await writeFile(
+      join(directory, "z.json"),
+      JSON.stringify({ ...first.observation, findings: [] }),
+    );
+    await writeFile(
+      join(directory, "a.json"),
+      JSON.stringify(first.observation),
+    );
+    await rm(first.observationPath);
+
+    const history = await readMountedAuditHistory(target, inventory.provenance);
+    assert.deepEqual(history.previous?.findings, deviation.findings);
+    assert.deepEqual(history.diagnostics, []);
   });
 
   it("uses older compatible history while reporting corrupt and incompatible entries", async () => {
@@ -187,13 +213,14 @@ describe("recordMountedAuditObservation", () => {
     const first = await record(target, deviation, "2026-08-11T01:00:00.000Z");
     const historyDirectory = dirname(first.observationPath);
     const firstContents = await readFile(first.observationPath, "utf8");
+    let completeTemporary: unknown;
+    let destinationError: unknown;
     const publisher: ObservationPublisher = {
       publish: async (temporary, destination) => {
-        const completeTemporary = JSON.parse(
-          await readFile(temporary, "utf8"),
-        ) as { observedAt: string };
-        assert.equal(completeTemporary.observedAt, "2026-08-11T02:00:00.000Z");
-        await assert.rejects(readFile(destination, "utf8"));
+        completeTemporary = JSON.parse(await readFile(temporary, "utf8"));
+        destinationError = await readFile(destination, "utf8").catch(
+          (error: unknown) => error,
+        );
         throw new Error("synthetic interruption before publication");
       },
     };
@@ -207,6 +234,12 @@ describe("recordMountedAuditObservation", () => {
       ),
       /Observation could not be appended atomically/u,
     );
+    assert.equal(
+      (completeTemporary as { observedAt?: string } | undefined)?.observedAt,
+      "2026-08-11T02:00:00.000Z",
+    );
+    assert.ok(destinationError instanceof Error && "code" in destinationError);
+    assert.equal(destinationError.code, "ENOENT");
     assert.equal(await readFile(first.observationPath, "utf8"), firstContents);
     assert.deepEqual(await observationFiles(historyDirectory), [
       basename(first.observationPath),

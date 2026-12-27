@@ -8,6 +8,9 @@ description: Verify canonical Research Definition reads and separation of course
 Only the ordinary, closed version-4 JSON Definition authorizes reading Research
 controls. The mounted reader checks it again after reading controls and refuses
 if it becomes unavailable, invalid or nonordinary, or its digest changes.
+Optional meeting notes and shared controls require ordinary, contained,
+materialized UTF-8 files. Missing or linked optional files leave absent
+controls for conformance checks.
 Import routing requires the configured Research target and its declared course
 ID to match the private collection. Filing checks receipts within that routed
 course. The binding grants no project-root
@@ -44,6 +47,10 @@ boundaries. The fixture verifies refusal for malformed, duplicate-key, wrong-fol
 and linked controls, and covers the edited-router and edited-procedure fallbacks.
 The live router and agent compare the exact Profile and Definition for agreement
 on project scope.
+
+Replace the optional control reader with a permissive pathname and UTF-8
+read in an owned compiled copy. Require the linked-control and malformed
+UTF-8 fixtures to fail, then restore and rerun.
 
 Run the repository's formal verifier for [coverage.json](coverage.json).
 To regenerate [chart.mmd](chart.mmd), run the Pstack statechart command in

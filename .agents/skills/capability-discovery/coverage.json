@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceHashes": {
     "scripts/check-contract-tests.mjs": "22137346a0d1a41e1273ca4d10091611986149357ce8e2bfb62c30de697b6e7e",
-    "src/capabilities/catalog.ts": "f378fc681a7b16a3b3e49668f8f2b38fa965e16537b3f82795b8d8ba53954468",
+    "src/capabilities/catalog.ts": "0cb6d355467f5cc268fc0fac6758117644fad69f871348eaf2a5fb6dc6ce2498",
     "src/capabilities/checks.ts": "d9f6cd26c09e224a4ab151982868f541234208ecb582961a3949b39e3ca6b0e7",
     "src/capabilities/command.ts": "d8663aa9c1dfaec67bea40b9f02b1e99092dd78c17dc0a5eaf6d2a481ce6e3d5",
     "src/capabilities/teaching-journey-evidence.ts": "8db863e7779e57534ac2f678b52e3c3529d919ef518c9bf2abc05c831cc09840",

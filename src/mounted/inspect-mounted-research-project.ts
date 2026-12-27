@@ -20,18 +20,43 @@ export interface MountedResearchProjectAuditInput {
 export async function inspectMountedResearchProject(
   config: AcademicConfig,
   key: string,
+  readInventory?: () => Promise<ResearchProjectInventory>,
 ): Promise<MountedResearchProjectAuditInput> {
   const target = await resolveConfiguredResearchProjectRoots(config, key, {
     requireProject: true,
   });
-  return inspectResolvedMountedResearchProject(target);
+  return inspectResolvedMountedResearchProject(target, readInventory);
 }
 
 export async function inspectResolvedMountedResearchProject(
   target: ResolvedConfiguredResearchProjectRoots,
+  readInventory?: () => Promise<ResearchProjectInventory>,
 ): Promise<MountedResearchProjectAuditInput> {
-  await ensureMaterialized(target.projectRoot);
-  const inventory: ResearchProjectInventory = {
+  await ensureMaterialized(
+    target.projectRoot,
+    readInventory === undefined ? "tree" : "entry",
+  );
+  const inventory =
+    readInventory === undefined
+      ? await inventoryMountedResearchProject(target)
+      : await readInventory();
+  return {
+    target,
+    inventory,
+    controls: await readResearchProjectControls(
+      target.projectRoot,
+      inventory.entries
+        .filter(({ kind }) => kind === "file")
+        .map(({ path }) => path),
+      readInventory !== undefined,
+    ),
+  };
+}
+
+async function inventoryMountedResearchProject(
+  target: ResolvedConfiguredResearchProjectRoots,
+): Promise<ResearchProjectInventory> {
+  return {
     projectKey: target.project.key,
     entries: await inventoryDirectory(target.projectRoot),
     provenance: {
@@ -41,15 +66,5 @@ export async function inspectResolvedMountedResearchProject(
       diagnostics: [],
       excludedTrashedItems: 0,
     },
-  };
-  return {
-    target,
-    inventory,
-    controls: await readResearchProjectControls(
-      target.projectRoot,
-      inventory.entries
-        .filter(({ kind }) => kind === "file")
-        .map(({ path }) => path),
-    ),
   };
 }

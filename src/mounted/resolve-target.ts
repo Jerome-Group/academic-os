@@ -1,8 +1,7 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
-
-import { isContainedBy } from "./is-contained-by.js";
 import { OperationalError } from "../operational-error.js";
+import { isContainedBy } from "./is-contained-by.js";
 import { resolveConfiguredRoots } from "./resolve-configured-roots.js";
 import type { LocalConfig, ResolvedTarget } from "./types.js";
 
@@ -16,7 +15,8 @@ export async function resolveTarget(
   const candidates = semesterEntries.filter(
     ({ name }) => name.toUpperCase() === config.module,
   );
-  if (candidates.length === 0) {
+  const candidate = candidates[0];
+  if (candidate === undefined) {
     throw new OperationalError(
       "missing-target",
       `Module ${config.module} is not a direct child of ${config.semester}.`,
@@ -32,13 +32,6 @@ export async function resolveTarget(
     );
   }
 
-  const candidate = candidates[0];
-  if (candidate === undefined) {
-    throw new OperationalError(
-      "missing-target",
-      `Module ${config.module} is missing.`,
-    );
-  }
   if (candidate.name !== config.module) {
     throw new OperationalError(
       "case-variant-target",

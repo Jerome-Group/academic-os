@@ -18,13 +18,16 @@ import {
   createGoogleDriveFilesClient,
   inventoryDriveModule,
 } from "../drive/index.js";
+import { ensureMaterialized } from "../mounted/ensure-materialized.js";
 import {
   appendMountedAuditObservation,
   inspectMountedModule,
   inspectMountedResearchProject,
   type LocalConfig,
   OperationalError,
+  readModuleControls,
   readMountedAuditHistory,
+  resolveTarget,
 } from "../mounted/index.js";
 import {
   createJsonAuditReport,
@@ -75,6 +78,17 @@ export async function runAuditCommand(
           parsed.module ?? "",
         )
       : requireLocalConfig(config);
+  if (
+    !("activeSemester" in config) &&
+    parsed.semester !== undefined &&
+    (targetConfig.semester !== parsed.semester ||
+      targetConfig.module !== parsed.module)
+  ) {
+    throw new OperationalError(
+      "invalid-arguments",
+      "Explicit target conflicts with the local configuration.",
+    );
+  }
   await runTargetAudit(targetConfig, parsed, json);
 }
 
@@ -103,13 +117,11 @@ async function runTargetAudit(
   parsed: ReturnType<typeof parseAuditArguments>,
   json: boolean,
 ): Promise<void> {
-  const mounted = await inspectMountedModule(config);
-  const inventory =
+  const { target, inventory, controls } =
     parsed.inventory === "drive-api"
-      ? await readDriveInventory(config)
-      : mounted.inventory;
-  const { target, controls } = mounted;
-  const history = await readMountedAuditHistory(target);
+      ? await inspectDriveModule(config)
+      : await inspectMountedModule(config);
+  const history = await readMountedAuditHistory(target, inventory.provenance);
   const result = planModuleConformance({
     contract: await loadModuleContract(),
     target: {
@@ -190,16 +202,16 @@ async function runResearchProjectAudit(
   inventorySource: "mounted" | "drive-api",
   json: boolean,
 ): Promise<void> {
-  const mounted = await inspectMountedResearchProject(config, key);
-  const inventory =
+  const inspected = await inspectMountedResearchProject(
+    config,
+    key,
     inventorySource === "drive-api"
-      ? await readResearchDriveInventory(config, key)
-      : mounted.inventory;
+      ? () => readResearchDriveInventory(config, key)
+      : undefined,
+  );
   const report = await evaluateResearchProjectAudit({
     contract: await loadResearchProjectContract(),
-    target: mounted.target,
-    inventory,
-    controls: mounted.controls,
+    ...inspected,
   });
   process.stdout.write(
     json
@@ -242,6 +254,14 @@ async function readResearchDriveInventory(
       : { excludedEntries: inventory.excludedEntries }),
     provenance: inventory.provenance,
   };
+}
+
+async function inspectDriveModule(config: LocalConfig) {
+  const target = await resolveTarget(config);
+  await ensureMaterialized(target.moduleRoot, "entry");
+  const inventory = await readDriveInventory(config);
+  const controls = await readModuleControls(target.moduleRoot, true);
+  return { target, inventory, controls };
 }
 
 async function readDriveInventory(config: LocalConfig) {

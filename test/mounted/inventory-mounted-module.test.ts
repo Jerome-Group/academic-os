@@ -251,13 +251,16 @@ describe("inventoryMountedModule", () => {
     await rm(moduleRoot, { recursive: true });
     await symlink(outside, moduleRoot, "dir");
 
-    await expectOperationalError(
+    await assert.rejects(
       () => inventoryMountedModule(config),
-      "symlink-target",
+      (error: unknown) => {
+        recordBehaviorEvidence("MF-ROOT-001", () => {
+          assert.ok(error instanceof OperationalError);
+          assert.equal(error.code, "symlink-target");
+        });
+        return true;
+      },
     );
-    recordBehaviorEvidence("MF-ROOT-001", () => {
-      assert.notEqual(moduleRoot, outside);
-    });
   });
 
   it("rejects semester roots outside the configured Drive mount", async () => {

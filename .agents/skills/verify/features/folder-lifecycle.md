@@ -37,8 +37,9 @@ malformed or cyclic page stops that folder with partial evidence. Run
 ancestor refusal, shortcut loops and independent mounted/API parity. Check that
 shared paths reuse complete pagination, that a failed listing can be retried
 through a later path, and that a new inventory reads the folder again. Compare
-observations only across compatible rule sets and contract versions. Earlier rule sets
-produce `incompatible-history`. See the
+observations only for complete inventories with matching source and target and compatible rule sets.
+A contract version change has a separate result. Repeat a mounted audit after a Drive API audit and verify
+that the older mounted observation supplies the comparison. See the
 [Drive model](../../drive-inventory/SKILL.md) and
 [audit properties](../../audit-observations/SKILL.md).
 

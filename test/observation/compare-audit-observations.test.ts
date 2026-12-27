@@ -3,13 +3,20 @@ import { describe, it } from "node:test";
 
 import type { Finding, Inventory } from "../../src/conformance/index.js";
 import {
+  type AuditObservation,
   compareAuditObservations,
   createAuditObservation,
-  type AuditObservation,
 } from "../../src/observation/index.js";
 
 const inventory: Inventory = {
   moduleCode: "MH2100",
+  provenance: {
+    source: "synthetic",
+    target: "/synthetic/Modules/Y2S1/MH2100",
+    completeness: "complete",
+    diagnostics: [],
+    excludedTrashedItems: 0,
+  },
   entries: [
     {
       path: "10 Learning Materials",
@@ -103,6 +110,55 @@ describe("audit observations", () => {
         assert.deepEqual(keys(result.resolved), keys(subset(before & ~after)));
         assert.deepEqual(keys(result.unchanged), keys(subset(before & after)));
       }
+  });
+
+  it("rejects missing, partial and mismatched inventory provenance before comparison", () => {
+    const previous = observation([missingFinals], "2026-08-11T01:00:00.000Z");
+    const current = observation([], "2026-08-11T02:00:00.000Z", 3);
+    const provenance = previous.inventory.provenance;
+    assert.ok(provenance !== undefined);
+    const noProvenance = {
+      ...previous,
+      inventory: {
+        moduleCode: previous.inventory.moduleCode,
+        entries: previous.inventory.entries,
+      },
+    };
+    for (const incompatible of [
+      noProvenance,
+      {
+        ...previous,
+        inventory: {
+          ...previous.inventory,
+          provenance: { ...provenance, completeness: "partial" as const },
+        },
+      },
+      {
+        ...previous,
+        inventory: {
+          ...previous.inventory,
+          provenance: { ...provenance, source: "mounted" as const },
+        },
+      },
+      {
+        ...previous,
+        inventory: {
+          ...previous.inventory,
+          provenance: { ...provenance, target: "another-target" },
+        },
+      },
+    ]) {
+      assert.deepEqual(compareAuditObservations(current, incompatible), {
+        basis: "no-prior-observation",
+        new: [],
+        unchanged: [],
+        resolved: [],
+      });
+    }
+    assert.equal(
+      compareAuditObservations(noProvenance, noProvenance).basis,
+      "no-prior-observation",
+    );
   });
 
   it("identifies a contract change instead of ordinary drift", () => {

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { researchProjectControlPaths } from "../../src/conformance/research-project-control-paths.js";
 import type { ResearchProjectInitialFile } from "../../src/seed/index.js";
 import {
   initialMeetingNote,
@@ -29,6 +30,39 @@ afterEach(async () => {
 });
 
 describe("academic-os research-project CLI", () => {
+  it("refuses malformed UTF-8 in mounted meeting notes and shared controls", async () => {
+    const { configPath, definitionPath, projectRoot } = await setupFixture({
+      generic: true,
+    });
+    const definition = join(
+      projectRoot,
+      researchProjectControlPaths.definition,
+    );
+    await mkdir(dirname(definition), { recursive: true });
+    await writeFile(definition, await readFile(definitionPath));
+    const bytes = Buffer.from([0xc3, 0x28]);
+    for (const path of [initialMeetingNotePath, "AGENTS.md"]) {
+      const target = join(projectRoot, path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, bytes);
+      const audit = await runCli(
+        "audit",
+        "--config",
+        configPath,
+        "--research-project",
+        "example-project",
+        "--json",
+      );
+      assert.equal(audit.exitCode, 2, audit.stdout + audit.stderr);
+      assert.deepEqual(JSON.parse(audit.stdout).error, {
+        code: "operational-failure",
+        message: `Control cannot be read: ${path}.`,
+      });
+      assert.deepEqual(await readFile(target), bytes);
+      await rm(target);
+    }
+  });
+
   for (const profile of ["ureca", "generic"] as const) {
     for (const home of ["30 Deliverables", "90 Resources"]) {
       it(`refuses an undeclared ${home} category for ${profile} [RP-ROOT-002]`, async () => {

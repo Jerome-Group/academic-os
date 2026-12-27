@@ -52,8 +52,10 @@ Inspect validates the four Module JSON controls and reports their paths, digests
 order. Use `module inspect --personal --root <module-root> --json` for an explicitly
 selected personal folder. Audit reads the active cohort, or an explicit Module (`--semester` and `--module`) or
 Research project. Mounted inventory is the default. Use `--inventory drive-api` with one exact
-configured folder ID. Resolve incomplete inventory before interpreting absence. Audit writes private
-observations beneath `stateRoot/observations/` and leaves academic targets unchanged.
+configured folder ID. Drive API audits read governing controls from the corresponding mount and
+require those controls to be materialized. Resolve incomplete inventory before interpreting absence.
+Audit writes private observations beneath `stateRoot/observations/`. Drift compares only complete
+inventories with the same source and target.
 
 ### Seed
 

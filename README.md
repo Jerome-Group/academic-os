@@ -208,6 +208,10 @@ independent grading, and the Finish replay.
 
 ## Publish Calendar proposals
 
+Set Calendar's `managementHorizon` to an ISO 8601 date and time with an explicit offset,
+such as `2026-10-01T08:00:00+08:00` or `2026-10-01T00:00:00Z`. Use existing directories
+for `driveMount` and `stateRoot`. Keep `stateRoot` outside the Drive mount and repository.
+
 Each ready preview has a fresh approval ID. Review that exact ID. Promotion verifies the provider result and the refreshed
 Owned mirror. Retrying that ID can reconcile verified effects from an interrupted
 publication. A definitively rejected first write can be replaced by a new preview
@@ -265,7 +269,8 @@ folder listings within each inventory. It stops descending when a folder
 repeats an ancestor and reports the affected path. Each shortcut loop produces
 one diagnostic. Conflicting targets for one shortcut make the inventory partial.
 Module and Research audits with `--inventory drive-api` refuse partial inventory
-as unsafe.
+as unsafe. The [audit workflow](docs/operator-guide.md#module-and-research-records)
+compares complete observations for the same inventory source and target.
 
 ## Contracts
 

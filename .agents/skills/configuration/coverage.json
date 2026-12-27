@@ -6,13 +6,18 @@
     "src/config/generated/configuration-1.d.ts": "35c433c57ee277fc42febbb94dc44b66ae7328af953ea452187f9737df283b94",
     "src/config/generated/schema.ts": "1f7792f4464e60bb3b25c9aa5c4f0ff4f3073e18c166cb1addc45e5bdbd7e5d5",
     "src/config/load-local-config.ts": "3f3e2bca4f822691142101ede35615bec551268717c2286958f2ab44400ccdd5",
-    "src/config/parse-config.ts": "8e55ea78726c308d5ada64e4a76aa1d0ac89351b7dc0f26536bf081b9939e323",
-    "src/config/resolve-state-root.ts": "5ccb7ef1995d77ae513bc67d2ba6388a18f845f0e421af965c2d6a2adea2d148",
+    "src/config/parse-config.ts": "51d1818daa855ce16b30d2d2c7d78911d935e3bf3db9c585ac6fdaf2f94587dc",
+    "src/config/resolve-shelf-root.ts": "79f5b442301e4c917c27907a2f3c6dbe994de40e57d881209a0339a230c0d0ef",
+    "src/config/resolve-state-root.ts": "14b563625968b578ed25673af50a9cd23440e06d76e302eeb5d794b1c1bf345e",
     "src/config/schemas/configuration-1.schema.json": "0551e5a3626652532458dece3bc4dd506dff43d4494a6a247f0856a38ab3d945",
     "src/controls/strict-json.ts": "f35dc2621678e97238054fde8ee3cb46d2672f5d4c33aa729b01c45bb3a3fb6c",
-    "src/mounted/resolve-configured-roots.ts": "5d64f1d468471cf5bfa46beb210644034fe9f87ba67fe38901ddd6a84556113a",
-    "src/mounted/resolve-target.ts": "49d0c793fd7fb28363372c068e0a3da9a3cf088db45d8bc0031239131c42c67e",
-    "test/config/configuration-boundary.test.ts": "249054c8c3ec41921321456ed999171bc837ea33f9fade21ac1b2221030976eb",
+    "src/mounted/existing-directory.ts": "e766a9cd2aded66eb3c9289c7a35995beb91d740e04e0f69513a2fb0f39544ed",
+    "src/mounted/resolve-configured-research-project-roots.ts": "e851a172d8aa7246040baea2bf0a15c6c98314307564576a6b4f5533c3df1ef5",
+    "src/mounted/resolve-configured-roots.ts": "a2580801af7f1a8b3198e93320dfabf84d9aa137f95d2e5d94ef3df2a2b4805c",
+    "src/mounted/resolve-private-roots.ts": "0b6c0d8c7f8f83ac22e0d93e247c5ac608584c80b17acb982fb39d28db656936",
+    "src/mounted/resolve-target.ts": "c59071ff120f3dbee01c810ba5799663efe5056bfcb3d5925479ae1ebf8aab5d",
+    "test/cli/calendar-state-root-cli.test.ts": "ee9dab8f7a3b66bea266079a754b0bc3b90a3e66ac253c1ca3594dec8be2291d",
+    "test/config/configuration-boundary.test.ts": "84bfff1e801a9d5fcec71f2953e2f61f579e86a4dc553f8d8b44041c80a1f6d4",
     "test/config/configuration-cli.test.ts": "59adf7f9b76319ed7ba27a43256cd5de350365d260267c2874be9241c57228d1"
   }
 }

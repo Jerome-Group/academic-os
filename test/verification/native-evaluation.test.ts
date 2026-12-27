@@ -140,11 +140,12 @@ test("native Research evaluation discovers its isolated project and resolves the
       encoding: "utf8",
       timeout: 4000,
     });
-  assert.ok(requests[0].includes(`Pass \`${roots[0]}\` and \`${roots[1]}\``));
-  assert.doesNotMatch(
-    requests[0],
-    /--(?:current|learning-chat|exercise-chat)\b/u,
+  const request: string = requests[0];
+  assert.deepEqual(
+    Array.from(request.matchAll(/`(\.\.\/[^`]+)`/gu), (match) => match[1]),
+    roots,
   );
+  assert.doesNotMatch(request, /--(?:current|learning-chat|exercise-chat)\b/u);
   await t.test(
     "copied current finder",
     { skip: !existsSync("/bin/zsh") },

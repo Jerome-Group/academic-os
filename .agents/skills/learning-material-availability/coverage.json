@@ -40,6 +40,6 @@
     "scripts/pdf-assessment.mjs": "b8d654145fa5d3ffb536004b87514655647884ee",
     "scripts/teaching-dialogues.mjs": "9c1f0eed94b83bcb99e6a738bb1531aafc6befe5",
     "scripts/teaching-scenarios.mjs": "e66f098eead5cb88d2b99bb161242c84a2299e8e",
-    "test/verification/native-evaluation.test.ts": "aaf4aa301b1ceec57b74b50e334652b828ab1603"
+    "test/verification/native-evaluation.test.ts": "9003f7a1ebd85007d49950869189bea7b0a69e99"
   }
 }

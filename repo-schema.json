@@ -378,6 +378,7 @@
           "stops a repeated pagination token",
           "returns bounded evidence after a paginated rate limit",
           "stops a repeated ancestor while retaining both valid paths and trash evidence",
+          "refetches partial pagination and reuses complete listings only within one inventory",
           "reports each shortcut loop once at a stable member and retains per-path ancestor diagnostics",
           "rejects conflicting targets for one shortcut in either listing order"
         ],

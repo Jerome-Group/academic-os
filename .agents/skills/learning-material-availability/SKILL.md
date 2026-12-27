@@ -13,11 +13,13 @@ healthy sibling reports available.
 On macOS, run `node --test dist/test/skills/learn-source-map.test.js`. The copied
 reader validates the full map before projecting a unique `--target`. Reject an
 invalid unit outside the selected target and retain full output for ambiguous names.
-Drive `--lesson` through the same copied-reader test. Verify live controls, both
-recognized stock router versions, stock-tail projection, full-text fallback for
+Drive `--lesson` through the same copied-reader test. Verify live controls, the
+current stock router, stock-tail projection, full-text fallback for
 customized controls and the malformed or linked control refusal. Exercise the bounded
 prior-record read with a generic filename, conflicting activity, replacement record,
-and linked or oversized area. Use the
+and linked or oversized area. For upgrades, repeat the selection with the exact
+previously pinned stock controls and verify the same scope and compact markers.
+Use the
 [teaching journey](../verify/features/teaching.md) to check the first source call and
 scope of PDF and prior record reads. The inventory model below has the same bounds.
 The copied reader must admit a non-semester Definition only with both evidenced exceptions.

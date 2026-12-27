@@ -243,6 +243,34 @@ Practice \answer
     ARTIFACT_TEST_DEST: revisedPdf,
     ARTIFACT_TEST_SOURCE: revised,
   };
+  const compiler = join(raceTools, "latexmk");
+  await writeFile(
+    compiler,
+    [
+      "#!/bin/sh",
+      "set -eu",
+      '"$ARTIFACT_TEST_LATEXMK" "$@"',
+      'printf "Late optional input" > "$ARTIFACT_TEST_OPTIONAL"',
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+  const late = run(["check", workspace, scratch, one], {
+    ...raceEnv,
+    ARTIFACT_TEST_LATEXMK: spawnSync("which", ["latexmk"], {
+      env: toolEnv,
+      encoding: "utf8",
+    }).stdout.trim(),
+    ARTIFACT_TEST_OPTIONAL: optional,
+  });
+  assert.equal(late.status, 1, late.stderr || late.stdout);
+  assert.match(
+    JSON.parse(late.stdout).artifacts[0].error,
+    /TeX lookup changed during verification/u,
+  );
+  await rm(compiler);
+  await rm(optional);
+
   const submit = () =>
     run(["publish", "--reviewed", recovered.receipt], raceEnv);
   await intercept(

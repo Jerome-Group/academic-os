@@ -209,7 +209,7 @@ async function inspectDependencies(root, job, build, stem, loadStock, started) {
 
 // The recorder lists successful opens. A local class or an optional preamble
 // can become selectable even while all those files still match.
-async function lookupState(root, source, inputs) {
+async function lookupState(root, source, inputs, started) {
   const directory = dirname(source);
   const local = new Set([source]);
   const installed = new Set();
@@ -234,6 +234,13 @@ async function lookupState(root, source, inputs) {
         (await ordinary(`${path}.tex`, "file", true))
       )
         present.push(`${path}.tex`);
+    }
+  }
+  if (started !== undefined) {
+    for (const name of present) {
+      const path = resolve(directory, name);
+      if ((await ordinary(path, "file")).ctimeNs > started)
+        throw new Error(`TeX lookup changed during verification: ${path}`);
     }
   }
   return createHash("sha256")
@@ -400,7 +407,7 @@ async function inspectArtifact(root, runDirectory, source, index, loadStock) {
       sourceSha256,
       pdfSha256,
       inputs,
-      lookupSha256: await lookupState(root, source, inputs),
+      lookupSha256: await lookupState(root, source, inputs, compileStarted),
       derivatives,
       problems,
       pages,

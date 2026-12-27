@@ -70,7 +70,7 @@
     "src/controls/strict-json.ts": "f35dc2621678e97238054fde8ee3cb46d2672f5d4c33aa729b01c45bb3a3fb6c",
     "src/controls/types.ts": "2f60ad793521ed950613b1b14881f6c350aa6ef061ab3a9bd2a60a8f566f2dbb",
     "src/mounted/inspect-mounted-module.ts": "3b663f2f824bf9398edf176261a053e536036c0e574215f1ce1056c6dbbe9d56",
-    "src/mounted/module-records.ts": "66f04351a9892d8d41e3a1a134001aca5de5aa4a0fc19222bf0db04d3f9ac83e",
+    "src/mounted/module-records.ts": "5e4bec733282a4a5191749c1bca21dbea4ff66cd7e1df6dd64309b512a0112c1",
     "src/mounted/resolve-record-module.ts": "e31e469bef6dd432bb2cd7a16842e6003475cb84216d6ebf150782878865ceed",
     "test/cli/module-inspect-cli.test.ts": "991b02f9069f577bf803e5b7d69175374234291d1598cceac4bfd10a93a688e6",
     "test/conformance/audit-input-contracts.test.ts": "b897d4763cb9ca21a5177a82bc1dc018525a3c43383f0aee47b76033a4b5c9de",

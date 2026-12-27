@@ -100,6 +100,14 @@ export async function readMountedRecordReport(
     root,
     module,
   );
+  if (
+    "personal" in selection &&
+    (await readRecord(root, "definition")).sha256 !== definition.sha256
+  )
+    throw new OperationalError(
+      "invalid-target",
+      "Personal Module Definition changed during inspection. Retry with the current records.",
+    );
   return {
     schemaVersion: 1,
     module,

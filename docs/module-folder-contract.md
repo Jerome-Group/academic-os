@@ -128,6 +128,13 @@ the reported paths, digests and Source Map unit order with the intended result.
 academic-os module inspect --root <module> --json
 ```
 
+For an explicitly selected personal Module, use
+`academic-os module inspect --personal --root "$module_root" --json`.
+The validated Definition identifies the Module and supplies the code used to check
+Textbook Register filenames. A standalone Definition with no academic term requires
+evidenced exceptions for `MF-ROOT-001` and `MF-DEFINITION-001`. Use `--personal` with
+`--root` only.
+
 ### Profile
 
 **MF-PROFILE-001 (deterministic).** `00 Module Profile.md` contains these seven anchor headings,

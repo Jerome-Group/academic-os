@@ -1,7 +1,10 @@
 import { sha256 } from "../checksum.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import { readSourceMap } from "../conformance/source-map.js";
-import { validateDefinition } from "../conformance/validate-definition.js";
+import {
+  validateDefinition,
+  validatePersonalDefinition,
+} from "../conformance/validate-definition.js";
 import { inspectTaskRegister } from "../conformance/validate-task-register.js";
 import { validateTextbookRegister } from "../conformance/validate-textbook-register.js";
 import { OperationalError } from "../operational-error.js";
@@ -19,26 +22,48 @@ async function readRecord(
   return { role, path, source, sha256: sha256(source) };
 }
 
+type RecordSelection =
+  { module: string; semester?: string } | { personal: true };
+
 export async function readModuleTasks(
   root: string,
   module: string,
   semester: string,
 ) {
+  return readSelectedTaskRecords(root, { module, semester });
+}
+
+async function readSelectedTaskRecords(
+  root: string,
+  selection: RecordSelection,
+) {
   const [definition, tasks] = await Promise.all([
     readRecord(root, taskRecords[0]),
     readRecord(root, taskRecords[1]),
   ]);
-  const validated = validateDefinition(definition.source, module, semester);
+  const validated =
+    "personal" in selection
+      ? validatePersonalDefinition(definition.source)
+      : validateDefinition(
+          definition.source,
+          selection.module,
+          selection.semester ?? "",
+        );
   const { finding, valid } = inspectTaskRegister(tasks.source);
   const problems = [...validated.findings, finding].filter(
     (row) => row.status !== "pass",
   );
-  if (problems.length || !valid)
+  if (problems.length || !valid || !validated.definition)
     throw new OperationalError(
       "invalid-target",
       problems.map((row) => `${row.path} ${row.evidence}`).join("\n"),
     );
-  return { definition, tasks, register: valid.register };
+  return {
+    definition,
+    tasks,
+    register: valid.register,
+    module: validated.definition.code,
+  };
 }
 
 export async function readStudyRecords(root: string, module: string) {
@@ -65,10 +90,12 @@ export async function readStudyRecords(root: string, module: string) {
 
 export async function readMountedRecordReport(
   root: string,
-  module: string,
-  semester = "",
+  selection: RecordSelection,
 ) {
-  const { definition, tasks } = await readModuleTasks(root, module, semester);
+  const { definition, tasks, module } = await readSelectedTaskRecords(
+    root,
+    selection,
+  );
   const { map, textbooks, sourceMapUnitOrder } = await readStudyRecords(
     root,
     module,

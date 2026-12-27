@@ -24,9 +24,10 @@
 
 State the resolved folder alongside the answer. Require an ordinary, materialized
 folder and the controls needed for the requested action. Stop on absence or an unresolved
-placeholder that prevents that action. For a named chat lesson, practice question
-or grade in a standard Module, return to the [`--lesson` command](SKILL.md)
-with the resolved root and exact unit or block.
+placeholder that prevents that action. Use the full routes below for named finals
+and other listed special cases, even when grading one question. For ordinary
+Module chat, return to the [`--lesson` command](SKILL.md) with the resolved
+root and exact unit or block.
 
 ## Other source routes
 
@@ -52,6 +53,8 @@ ordinary Module Definition and return its identity and digest. A standalone work
 with no academic term uses its uppercase letters-only filing code and `"unknown"`
 for both `offering.academic_year` and `offering.semester`. Require `MF-ROOT-001` and
 `MF-DEFINITION-001` exceptions with reasons and declared evidence. Use the local route.
+After changing a personal control, verify all four records on the configured host
+with `academic-os module inspect --personal --root "$module_root" --json`.
 
 For recordings, use the reader with `--week N` (1–13) to locate transcripts.
 Select the requested Markdown or TXT transcript by date and purpose. A teaching-week

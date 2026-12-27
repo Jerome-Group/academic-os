@@ -279,7 +279,7 @@ export const cliCapabilities: Capability[] = [
       "test/config/configuration-cli.test.ts",
     ]),
     invocation:
-      "node dist/src/cli.js module inspect --root <module-root> --json",
+      "node dist/src/cli.js module inspect --root <module-root> [--personal] --json",
     prerequisites: [
       "Node >=24",
       buildPrerequisite,
@@ -290,6 +290,8 @@ export const cliCapabilities: Capability[] = [
       "Reports validated records and their SHA-256 digests. Refusals exit 2.",
     options: {
       "--root": "Portable physical module root; exclusive with --config",
+      "--personal":
+        "Requires --root. Identify an explicitly selected personal Module from its validated Definition.",
       "--config":
         "Private config; academic config also requires --semester and --module",
     },

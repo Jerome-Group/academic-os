@@ -46,6 +46,10 @@ bin/academic-os module inspect --root "$module_root" --json
 bin/academic-os routine morning --config "$config" --json
 ```
 
+For an explicitly selected personal folder, run
+`bin/academic-os module inspect --personal --root "$module_root" --json`.
+Inspect uses the validated Definition code even when the folder has a descriptive name.
+
 Morning checks the active Modules and active Research projects separately.
 It stores reusable observations in private local SQLite. Use `--rebuild` to
 refresh them from the academic records. Open items are evaluated against

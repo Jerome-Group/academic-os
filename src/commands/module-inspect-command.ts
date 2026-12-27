@@ -10,14 +10,15 @@ export async function runModuleInspectCommand(
   json: boolean,
 ): Promise<void> {
   const usage =
-    "Usage: academic-os module inspect (--root <module-root> | --config <path> [--semester <semester> --module <module>]) [--json]";
-  const { values } = parseArgumentTokens({
+    "Usage: academic-os module inspect (--root <module-root> [--personal] | --config <path> [--semester <semester> --module <module>]) [--json]";
+  const { flags, values } = parseArgumentTokens({
     arguments: arguments_,
     command: "inspect",
     valueFlags: ["--root", "--config", "--semester", "--module"],
-    booleanFlags: ["--json"],
+    booleanFlags: ["--json", "--personal"],
     usage,
   });
+  const personal = flags.has("--personal");
   const root = values.get("--root");
   const configPath = values.get("--config");
   const semester = values.get("--semester");
@@ -25,18 +26,15 @@ export async function runModuleInspectCommand(
   if (
     (root === undefined) === (configPath === undefined) ||
     (semester === undefined) !== (module === undefined) ||
-    (root !== undefined && semester !== undefined)
+    (root !== undefined && semester !== undefined) ||
+    (personal && !root?.trim())
   )
     throw new OperationalError("invalid-arguments", usage);
-  const target: { root: string; module: string; semester?: string } =
+  const target =
     root === undefined
       ? await inspectConfigured(configPath ?? "", semester, module)
-      : await resolveRecordModule(root);
-  const report = await readMountedRecordReport(
-    target.root,
-    target.module,
-    target.semester,
-  );
+      : await resolveRecordModule(root, personal);
+  const report = await readMountedRecordReport(target.root, target);
   process.stdout.write(
     (json
       ? JSON.stringify(report, null, 2)

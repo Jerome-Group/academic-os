@@ -33,13 +33,14 @@ pointers. Reuse checked controls while current.
   Check the latest allowed scope before reading keys or attempts. For an original
   document request, open the exact file in chat and distinguish queued from visible.
   Teach from checked bytes while the tab is pending.
-- Use mapped physical PDF spans directly. Translate printed page numbers first.
-  Batch `pdftotext -f FIRST -l LAST -layout FILE -` for permitted pages, even
-  when other pages are reserved. Inspect renders for figures and notation.
-  Only on mixed pages, check part boundaries and crop permitted text and
-  pixels before exposing them (`pdftotext` and `pdftoppm` take
-  `-x X -y Y -W WIDTH -H HEIGHT`). If uncertain, leave that key unread and
-  label grades based on checked reasoning as estimates.
+- Read the full physical pages mapped to the requested part together with
+  `pdftotext -f FIRST -l LAST -layout FILE -`. Translate printed numbers first.
+  Render figures and unclear notation. A restriction on a different page
+  requires no crop. Never guess a cut or stop at the first scoring lines.
+- If a page also holds reserved answers, show only the verified region. Use
+  `pdftoppm -singlefile -png -f N -l N -r 144 -x X -y Y -W WIDTH -H HEIGHT FILE`
+  with pixel boundaries checked at 144 dpi. Read that crop visually. If the
+  boundary is uncertain, skip the key and give a justified estimate.
 - Include relevant ordinary files at `lesson.priorWork.path` or `paths`.
   Check their scope, date, source edition and supersession. Use `replacedPaths`
   only to trace corrections before reusing earlier work. Records report coverage.
@@ -80,7 +81,9 @@ preserve course notation and vocabulary, and label reconstructed or unverified s
   actual source and locator for issued claims. Mark your additions, corrections
   and gaps where they arise.
 - For grading, lead with total and per-part credit from the issued question
-  and available scheme or verified solution. Explain earned and lost credit.
+  and available scheme or verified solution. Account for every scoring line
+  through the end of the requested part. Check earned and possible totals.
+  Explain earned and lost credit.
   At the first unsupported line, compare the attempted test with the valid
   criterion in course notation. Apply it to this example and repair the work.
   Label estimates and justify qualitative feedback. Keep attempts intact and

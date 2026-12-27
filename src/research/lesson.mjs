@@ -10,7 +10,7 @@ import {
 const routerDigest =
   "b34ef513f1f8ebfe55ddfc0ddef5f2847486d240f0698d6dd87f651bc83e44e1";
 const procedureDigest =
-  "8207e54f2100806619c94d01b845f5f4582eb72166402a30daa0801be230bd43";
+  "f398b83ede91d836740e64dbc9515e458624e82042323202da2f051eaf2f4ba0";
 const preferencesPath = "60 Templates/preferences.md";
 
 function stockRouter(control, folder) {

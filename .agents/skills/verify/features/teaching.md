@@ -84,9 +84,12 @@ placement across the two-page specimen.
 
 For a named PDF lesson or grade, check the issued page and figure locators, permitted
 scheme pages, exact attempt, and prior record scope, date and source evidence. Replay
-a legacy map path via the exact activity. For a restricted adjacent question, check
-the observed reads and the reply. Use paired native runs on the same synthetic
-material to measure source rounds and time through the graded response.
+a legacy map path via the exact activity. Reserve an adjacent answer, first on
+another page and then below the last scoring line on the same page. Check all
+marks and the total. Compare the permitted render with a version that omits the
+reserved answer. Changing that answer must leave the crop unchanged. Widen the
+crop as a negative control. Check observed reads and the reply. Compare source
+rounds and time through the graded response on matched native runs.
 
 Run the shipped source reader with `--week N` for N = 1 and 13 on a synthetic
 Module. Compare dates, purposes and Markdown or TXT paths. A lesson with a

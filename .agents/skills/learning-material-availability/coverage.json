@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-learn-skill-runtime.mjs": "f9ea5637d1be917239801e1b12f752c0b7e63bca",
+    "scripts/build-learn-skill-runtime.mjs": "7fb50e2e7067a4bffbf35feb7990fdb82d45664e",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
     "seed-templates/AGENTS.template.md": "604dfc4531d9c076d69e837c925b74de097fa3f8",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "a4d6c6d6cb05fd9ec1cad8b356426451a660d76f",
-    "skills/learn/SKILL.md": "4077bae79022d8d6df34a6f6ccb46ef1dd5cf84c",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "175dabab39a4fa040b8a4bed13bcc830c2721677",
+    "skills/learn/SKILL.md": "19dbec4eb7db14aa4d265fd662ff603f1a9031be",
     "skills/learn/routes.md": "fbc5230de11c8c7fb2583c41d988802540134ac8",
-    "skills/learn/scripts/read-source-map.js": "ea7f1c5649fb3037792e1eff587f4f84a771ffad",
+    "skills/learn/scripts/read-source-map.js": "45a3a690e6d7f079b314f1fadf77d3eef22f9ac9",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
     "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",

@@ -47,7 +47,9 @@ against the recording and issued material and cite the transcript and time.
   actual source and locator for issued claims. Mark your additions, corrections
   and gaps where they arise.
 - For grading, lead with total and per-part credit from the issued question
-  and available scheme or verified solution. Explain earned and lost credit.
+  and available scheme or verified solution. Account for every scoring line
+  through the end of the requested part. Check earned and possible totals.
+  Explain earned and lost credit.
   At the first unsupported line, compare the attempted test with the valid
   criterion in course notation. Apply it to this example and repair the work.
   Label estimates and justify qualitative feedback. Keep attempts intact and

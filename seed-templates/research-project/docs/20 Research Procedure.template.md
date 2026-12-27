@@ -19,7 +19,9 @@ ASCII art, drawing code and bare links leave the visual request open.
 If the Owner requests hints or independent practice, respect that limit on the exact question
 or set, including worked examples that would reveal its answer. A later request for an answer
 or grade lifts the limit for its stated scope. Keep the Owner's attempt independent from keys and
-generated walkthroughs.
+generated walkthroughs. Read mapped pages in full when permitted. For a mixed page, inspect
+only a rendered crop with verified boundaries at the chosen resolution. If the boundary
+is unclear, skip the key and justify any estimate.
 
 ## Meeting cycle
 
@@ -84,7 +86,8 @@ dependencies. Distinguish source claims, independent reasoning and unverified st
 
 Use `20 Exercises/` for supervisor exercises and assigned problem sets. One numbered folder
 per set can span several sessions. Preserve an existing Owner attempt as `_Attempt`. When asked
-to grade it, lead with the total and per-part credit. Trace the first unsupported inference
+to grade it, lead with the total and per-part credit. Reconcile every scoring line
+through the end of the requested part with earned and possible totals. Trace the first unsupported inference
 and compare the attempted test with the valid criterion in course notation. Apply it
 to this example and show the correction. Explain earned and lost marks. Justify
 estimates and qualitative assessments. Use

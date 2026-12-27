@@ -48,23 +48,27 @@ folders. Use `/learn` with an absolute path for a personal teaching folder.
 
 ## Load the live route
 
+After explicit selection of a standard project, compare the Definition bytes
+from the live packet or control read below with the discovery copy. If they
+differ, repeat selection before acting.
+
 Use `scripts/find-candidates.zsh --current` for the current-root lookup.
 For chat-only learning or exercises, use `--learning-chat` or `--exercise-chat`
 in that same call when the copied skill includes `scripts/read-lesson.js`.
 On success, a standard result appends a packet after the route and root.
 The reader first validates the closed version-4 Definition against the current
 folder. Compare its exact Definition with the Profile and router for agreement
-on project identity and scope. Apply the returned live controls without rereading. A stock
+on project identity and scope. Use the returned controls directly. A stock
 router marker selects the ordinary Learning or Exercises route. The Owner authors
 mathematics and assessed work. Teach, check and critique. A scoped procedure
 covers this chat route. For broader work, read all required live controls.
 For a custom router, local route or older copy, follow the ordinary route below.
 
-Read the selected folder's ordinary `AGENTS.md`. For a standard project, read or
-reuse the ordinary, contained `00 Project Admin/00 Project Profile.md` and the Definition
-together with the router. Require a valid current-version JSON Definition and
-agreement on identity and scope. Reuse the Definition already read during
-explicit selection. Stop on missing, invalid or linked controls.
+Read the selected folder's ordinary `AGENTS.md`. For a standard project, read
+the contained `00 Project Admin/00 Project Profile.md` and current JSON Definition
+with the router. Reuse a checked packet for that root. Verify the Definition
+version, schema, folder and agreement on identity and scope. Stop on missing,
+invalid or linked controls.
 Read `docs/00 Structure and Naming.md` before standard project file operations.
 
 For a local project, verify that its router points to its own ordinary

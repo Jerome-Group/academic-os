@@ -33,7 +33,7 @@ const stockControlsCoveredByChatRules = {
   procedure: {
     codeAt: 31,
     hashes: [
-      "5a194e2027711a22d32981553386125316c215f4b60b5ce0b8d2ddd487a3a268",
+      "7e83a1882fe05a4916c7132d705b6ae2afa4ab6e18b0e9e4ed06f0e579332cc1",
       "b1d4b23f02c1faab3afd1691cdf699f2aea85a9248da954a6aa62c191811766f",
     ],
   },

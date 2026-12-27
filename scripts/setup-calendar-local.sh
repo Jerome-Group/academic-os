@@ -190,7 +190,6 @@ if confirm "Create the previewed Commitments/Routine calendars and persist exact
   run_cli calendar setup --config "$CONFIG_PATH" --apply --json
 else
   warn "calendar creation was not approved; stopping before any Google write"
-  finish
   exit 0
 fi
 

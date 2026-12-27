@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceHashes": {
     "scripts/generate-config-types.mjs": "3ade91c999f7ea39b9dcdc7776c75a8b26aee9bf893f5263fe0c62d4f0c67ce6",
-    "scripts/setup-calendar-local.sh": "2e6c45f363cdb960a6499919f551dd95a8481eed8c83c3b387e6a2eedda9bf68",
+    "scripts/setup-calendar-local.sh": "3182aaeca57fbd8fb1320b2f2d2ca97c142a077fdc0febc64c5d208ca611d172",
     "src/config/generated/configuration-1.d.ts": "35c433c57ee277fc42febbb94dc44b66ae7328af953ea452187f9737df283b94",
     "src/config/generated/schema.ts": "1f7792f4464e60bb3b25c9aa5c4f0ff4f3073e18c166cb1addc45e5bdbd7e5d5",
     "src/config/load-local-config.ts": "3f3e2bca4f822691142101ede35615bec551268717c2286958f2ab44400ccdd5",

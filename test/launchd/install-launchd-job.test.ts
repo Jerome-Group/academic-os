@@ -4,8 +4,8 @@ import {
   chmod,
   mkdir,
   mkdtemp,
-  readFile,
   readdir,
+  readFile,
   rm,
   stat,
   writeFile,
@@ -13,13 +13,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-
+import type { LaunchctlPort, LaunchdJobPlan } from "../../src/launchd/index.js";
 import {
   installLaunchdJob,
   planLaunchdJob,
   removeLaunchdJob,
 } from "../../src/launchd/index.js";
-import type { LaunchctlPort, LaunchdJobPlan } from "../../src/launchd/index.js";
 
 const temporaryRoots: string[] = [];
 
@@ -32,7 +31,7 @@ afterEach(async () => {
 describe("LaunchAgent installation", () => {
   it("writes the plist and bootstraps it into the user's GUI domain", async () => {
     const plan = await planInTemporaryHome();
-    const launchctl = recordingLaunchctl();
+    const launchctl = recordingLaunchctl({ occupancy: () => "vacant" });
 
     await installLaunchdJob(plan, launchctl.port);
 
@@ -157,15 +156,35 @@ describe("LaunchAgent installation", () => {
 
   it("takes the plist back off disk when launchctl refuses to bootstrap it", async () => {
     const plan = await planInTemporaryHome();
-    const launchctl = recordingLaunchctl({ bootstrapStatus: 1 });
+    const launchctl = recordingLaunchctl({
+      bootstrapStatus: 1,
+      occupancy: () => "vacant",
+    });
 
     await assert.rejects(
       installLaunchdJob(plan, launchctl.port),
       /could not install com\.jerome-group\.academic-os\.nightly-refresh/u,
     );
 
-    assert.equal(await pathExists(plan.plistPath), false);
+    await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
     assert.deepEqual(await leftoverTemporaryFiles(plan), []);
+  });
+
+  it("keeps a first-install plist if bootstrap failure leaves uncertain occupancy", async () => {
+    const plan = await planInTemporaryHome();
+    const launchctl = recordingLaunchctl({
+      bootstrapStatus: 1,
+      occupancy: () => "vacant",
+    });
+
+    await assert.rejects(
+      installLaunchdJob(plan, {
+        ...launchctl.port,
+        waitForUnload: async () => false,
+      }),
+      /could not confirm vacancy.*plist retained/u,
+    );
+    assert.equal(await readFile(plan.plistPath, "utf8"), plan.plist);
   });
 
   it("restores the previous bytes and job after replacement bootstrap fails", async () => {
@@ -326,12 +345,104 @@ describe("LaunchAgent installation", () => {
     await removeLaunchdJob(plan, launchctl.port);
 
     assert.deepEqual(launchctl.calls, [["bootout", plan.serviceTarget]]);
-    assert.equal(await pathExists(plan.plistPath), false);
+    await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
+  });
+
+  it("replaces a retained plist whose label is already vacant", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "unloaded plist bytes");
+    const launchctl = recordingLaunchctl({ occupancy: () => "vacant" });
+
+    await installLaunchdJob(plan, launchctl.port);
+    assert.deepEqual(launchctl.calls, [
+      ["bootstrap", plan.domainTarget, plan.plistPath],
+    ]);
+    assert.equal(await readFile(plan.plistPath, "utf8"), plan.plist);
+  });
+
+  it("removes a retained plist without bootout when the label is vacant", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, plan.plist);
+    const launchctl = recordingLaunchctl({ occupancy: () => "vacant" });
+    await removeLaunchdJob(plan, launchctl.port);
+    assert.deepEqual(launchctl.calls, []);
+    await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
+  });
+
+  it("continues when a failed bootout races with observed vacancy", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "previous bytes");
+    let observations = 0;
+    const launchctl = recordingLaunchctl({
+      bootoutStatus: 1,
+      occupancy: () => (observations++ === 0 ? "registered" : "vacant"),
+    });
+
+    await removeLaunchdJob(plan, launchctl.port);
+    assert.deepEqual(launchctl.calls, [["bootout", plan.serviceTarget]]);
+    await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
+  });
+
+  it("preserves an orphaned registered job on installation and removal", async () => {
+    const plan = await planInTemporaryHome();
+    const launchctl = recordingLaunchctl();
+
+    await assert.rejects(
+      installLaunchdJob(plan, launchctl.port),
+      /registered.*without its plist/u,
+    );
+    await assert.rejects(
+      removeLaunchdJob(plan, launchctl.port),
+      /registered.*without its plist/u,
+    );
+    assert.deepEqual(launchctl.calls, []);
+    await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
+  });
+
+  it("refuses to change plist or scheduler state when occupancy is unknown", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "unconfirmed plist bytes");
+    const launchctl = recordingLaunchctl({ occupancy: () => "unknown" });
+
+    await assert.rejects(
+      installLaunchdJob(plan, launchctl.port),
+      /could not determine occupancy/u,
+    );
+    await assert.rejects(
+      removeLaunchdJob(plan, launchctl.port),
+      /could not determine occupancy/u,
+    );
+    assert.deepEqual(launchctl.calls, []);
+    assert.equal(
+      await readFile(plan.plistPath, "utf8"),
+      "unconfirmed plist bytes",
+    );
+  });
+
+  it("preserves a previous vacant installation on replacement failure", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, "unloaded plist bytes");
+    const launchctl = recordingLaunchctl({
+      bootstrapStatus: 1,
+      occupancy: () => "vacant",
+    });
+
+    await assert.rejects(
+      installLaunchdJob(plan, launchctl.port),
+      /could not install/u,
+    );
+    assert.deepEqual(launchctl.calls, [
+      ["bootstrap", plan.domainTarget, plan.plistPath],
+    ]);
+    assert.equal(
+      await readFile(plan.plistPath, "utf8"),
+      "unloaded plist bytes",
+    );
   });
 
   it("leaves an absent job alone rather than unloading a service it never installed", async () => {
     const plan = await planInTemporaryHome();
-    const launchctl = recordingLaunchctl({ bootoutStatus: 1 });
+    const launchctl = recordingLaunchctl({ occupancy: () => "vacant" });
 
     await removeLaunchdJob(plan, launchctl.port);
 
@@ -371,6 +482,7 @@ async function seedInstalledPlist(
 
 function recordingLaunchctl(
   outcome: {
+    occupancy?: LaunchctlPort["occupancy"];
     bootoutStatus?: number;
     bootstrapStatus?: number;
     onBootout?: () => void;
@@ -381,6 +493,7 @@ function recordingLaunchctl(
   return {
     calls,
     port: {
+      occupancy: outcome.occupancy ?? (() => "registered"),
       bootout(serviceTarget) {
         calls.push(["bootout", serviceTarget]);
         outcome.onBootout?.();
@@ -399,13 +512,4 @@ function recordingLaunchctl(
 async function leftoverTemporaryFiles(plan: LaunchdJobPlan): Promise<string[]> {
   const entries = await readdir(dirname(plan.plistPath));
   return entries.filter((entry) => entry.endsWith(".tmp"));
-}
-
-async function pathExists(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
 }

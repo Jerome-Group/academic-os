@@ -162,7 +162,9 @@ covers isolated Research discovery, independent grading, captured evidence, and 
 [Configure the private library](docs/import-status-contract.md) once. Run
 `ntulearn pull KEY` for one site or `ntulearn pull all` for the full manual
 import. NTULearn creates the transcripts, equations and board images.
-Academic OS organizes finished files and runs local morning maintenance.
+Academic OS organizes finished files and runs local morning maintenance. The
+[scheduled morning job](docs/operator-guide.md#install-the-0600-launchagent-macos)
+records timeouts and retains the last successful run timestamp.
 To retry just the filing step, use the saved library.
 
 ```sh

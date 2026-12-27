@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
-  access,
+  lstat,
   mkdir,
   readFile,
   rename,
@@ -13,7 +13,10 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import type { LaunchdJobPlan, LaunchdJobTarget } from "./types.js";
 
+type Occupancy = "registered" | "vacant" | "unknown";
+
 export interface LaunchctlPort {
+  occupancy(serviceTarget: string): Occupancy;
   bootstrap(domainTarget: string, plistPath: string): number | null;
   bootout(serviceTarget: string): number | null;
   waitForUnload(serviceTarget: string): Promise<boolean>;
@@ -26,7 +29,17 @@ const unloadTimeoutMs = 15_000;
 type PreviousInstallation =
   { kind: "absent" } | { kind: "saved"; recoveryPath: string };
 
+function observeOccupancy(serviceTarget: string): Occupancy {
+  const check = spawnSync(LAUNCHCTL_PATH, ["print", serviceTarget], {
+    stdio: "ignore",
+    timeout: 2_000,
+  });
+  if (check.status === launchctlServiceNotFound) return "vacant";
+  return check.status === 0 ? "registered" : "unknown";
+}
+
 const systemLaunchctl: LaunchctlPort = {
+  occupancy: observeOccupancy,
   bootstrap: (domainTarget, plistPath) =>
     spawnSync(LAUNCHCTL_PATH, ["bootstrap", domainTarget, plistPath], {
       stdio: "inherit",
@@ -37,12 +50,8 @@ const systemLaunchctl: LaunchctlPort = {
   async waitForUnload(serviceTarget) {
     const deadline = performance.now() + unloadTimeoutMs;
     while (performance.now() < deadline) {
-      const check = spawnSync(LAUNCHCTL_PATH, ["print", serviceTarget], {
-        stdio: "ignore",
-        timeout: 2_000,
-      });
-      if (check.status === launchctlServiceNotFound) return true;
-      if (check.status !== 0) return false;
+      const occupancy = observeOccupancy(serviceTarget);
+      if (occupancy !== "registered") return occupancy === "vacant";
       await delay(100);
     }
     return false;
@@ -55,8 +64,13 @@ export async function installLaunchdJob(
 ): Promise<void> {
   await mkdir(dirname(plan.plistPath), { recursive: true });
   const previous = await savePreviousInstallation(plan.plistPath);
+  let wasRegistered: boolean;
   try {
-    await unloadLaunchdJob(plan, launchctl);
+    wasRegistered = await unloadLaunchdJob(
+      plan,
+      launchctl,
+      previous.kind === "saved",
+    );
   } catch (error) {
     await removeSnapshot(previous, failureMessage(error));
     throw error;
@@ -71,6 +85,11 @@ export async function installLaunchdJob(
     const failure = failureMessage(error);
     if (previous.kind === "absent") {
       if (replacementWritten) {
+        if (!(await launchctl.waitForUnload(plan.serviceTarget)))
+          throw new Error(
+            `${failure} launchctl could not confirm vacancy of ${plan.serviceTarget}; new plist retained.`,
+            { cause: error },
+          );
         try {
           await rm(plan.plistPath, { force: true });
         } catch (cleanupError) {
@@ -92,14 +111,19 @@ export async function installLaunchdJob(
         );
       }
     }
+    if (
+      replacementWritten &&
+      !(await launchctl.waitForUnload(plan.serviceTarget))
+    )
+      throw new Error(
+        `${failure} Previous plist restored; launchctl could not confirm unload of ${plan.serviceTarget}.`,
+        { cause: error },
+      );
+    if (!wasRegistered) {
+      await removeSnapshot(previous, failure);
+      throw error;
+    }
     try {
-      if (
-        replacementWritten &&
-        !(await launchctl.waitForUnload(plan.serviceTarget))
-      )
-        throw new Error(
-          `launchctl could not confirm unload of ${plan.serviceTarget}.`,
-        );
       if (launchctl.bootstrap(plan.domainTarget, plan.plistPath) !== 0)
         throw new Error(`launchctl could not restore ${plan.label}.`);
     } catch (restoreError) {
@@ -154,16 +178,27 @@ export async function removeLaunchdJob(
   target: LaunchdJobTarget,
   launchctl: LaunchctlPort = systemLaunchctl,
 ): Promise<void> {
-  await unloadLaunchdJob(target, launchctl);
+  await unloadLaunchdJob(target, launchctl, await pathExists(target.plistPath));
   await rm(target.plistPath, { force: true });
 }
 
 async function unloadLaunchdJob(
   target: LaunchdJobTarget,
   launchctl: LaunchctlPort,
-): Promise<void> {
-  if (!(await pathExists(target.plistPath))) return;
+  hasPlist: boolean,
+): Promise<boolean> {
+  const occupancy = launchctl.occupancy(target.serviceTarget);
+  if (occupancy === "vacant") return false;
+  if (occupancy === "unknown")
+    throw new Error(
+      `launchctl could not determine occupancy of ${target.serviceTarget}; plist retained.`,
+    );
+  if (!hasPlist)
+    throw new Error(
+      `launchctl registered ${target.serviceTarget} without its plist; restore the original plist or unload the job explicitly.`,
+    );
   if (launchctl.bootout(target.serviceTarget) !== 0) {
+    if (launchctl.occupancy(target.serviceTarget) === "vacant") return false;
     throw new Error(
       `launchctl could not unload ${target.serviceTarget}; plist retained.`,
     );
@@ -172,14 +207,17 @@ async function unloadLaunchdJob(
     throw new Error(
       `launchctl could not confirm unload of ${target.serviceTarget}; plist retained.`,
     );
+  return true;
 }
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await access(path);
+    await lstat(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return false;
+    throw error;
   }
 }
 

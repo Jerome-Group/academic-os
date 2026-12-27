@@ -2,10 +2,12 @@ import { spawnSync } from "node:child_process";
 import { mkdir, open, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-import { loadLocalConfig, resolveStateRoot } from "../config/index.js";
 import { sha256 } from "../checksum.js";
-import { runStateRefreshLaunchdJob } from "./run-state-refresh.js";
+import { loadLocalConfig, resolveStateRoot } from "../config/index.js";
+import {
+  InterruptedRefreshLock,
+  runStateRefreshLaunchdJob,
+} from "./run-state-refresh.js";
 
 async function runFromCommandLine(): Promise<void> {
   const [cliPath, configPath, notificationPath = "/usr/bin/osascript"] =
@@ -28,19 +30,19 @@ async function runFromCommandLine(): Promise<void> {
       stateRoot,
     });
     if (process.exitCode !== 75)
-      await notifyRunnerTransition(
-        stateRoot,
-        configPath,
-        notificationPath,
-        false,
-      );
-  } catch {
+      await notifyRunnerTransition(stateRoot, configPath, notificationPath);
+  } catch (error) {
+    const failure =
+      error instanceof InterruptedRefreshLock
+        ? error.message
+        : "State refresh could not read or save private state. Inspect the configuration and status.";
+    process.stderr.write(`${failure}\n`);
     if (stateRoot !== undefined)
       await notifyRunnerTransition(
         stateRoot,
         configPath,
         notificationPath,
-        true,
+        failure,
       );
     process.exitCode = 1;
   }
@@ -50,12 +52,12 @@ async function notifyRunnerTransition(
   stateRoot: string,
   configPath: string,
   notificationPath: string,
-  failed: boolean,
+  failure?: string,
 ): Promise<void> {
   const directory = join(stateRoot, "state-refresh-launcher");
   const marker = join(directory, `${sha256(configPath)}.failed`);
   try {
-    if (failed) {
+    if (failure) {
       await mkdir(directory, { recursive: true, mode: 0o700 });
       const file = await open(marker, "wx", 0o600);
       await file.close();
@@ -63,9 +65,7 @@ async function notifyRunnerTransition(
   } catch {
     return;
   }
-  const message = failed
-    ? "State refresh could not read or save private state; inspect its configuration, status and run.lock."
-    : "State refresh runner recovered.";
+  const message = failure ?? "State refresh runner recovered.";
   spawnSync(
     notificationPath,
     [

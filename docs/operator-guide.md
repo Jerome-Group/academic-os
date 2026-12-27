@@ -177,8 +177,10 @@ Pass `--storage-policy "$policy"` to preview and install with the external
 storage wrapper. Both pulls run independently with two-minute timeouts.
 Read each exit code and last successful pull in
 `stateRoot/state-refresh/status.json` and investigate failures with the direct commands.
-Keep journals, originals and interrupted lock evidence before retrying. For uninstall use the same
-installer with `--remove`. Verify the new job and back up any prior descriptor before removing a
+Keep journals, originals and interrupted lock evidence before retrying. A refresh
+skips a lock only when the PID and process start time match. A changed, unreadable
+or legacy PID-only lock requires inspection before exact-lock removal.
+For uninstall use the same installer with `--remove`. Verify the new job and back up any prior descriptor before removing a
 redundant schedule.
 
 ## Calendar propose
@@ -413,7 +415,10 @@ launchctl kickstart "gui/$(id -u)/com.jerome-group.academic-os.morning-routine"
 ```
 
 The installer checks the Singapore schedule. Verify the loaded job, its private receipt under
-`stateRoot/morning-launcher/` and the latest report. To remove it, pass `--remove` to the installer.
+`stateRoot/morning-launcher/` and the latest report. The launcher stops its
+process group after 60 minutes and records `timed-out` with exit 124. The receipt
+retains the timestamp of the last successful run. To remove the job, pass
+`--remove` to the installer.
 
 ## Operate safely
 

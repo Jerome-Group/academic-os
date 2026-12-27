@@ -2188,10 +2188,15 @@ describe("configured Finish", { concurrency: 3 }, () => {
       await readdir(join(f.projectRoot, projectWork, "10 Learning", "records")),
       ["0001-01-sets.md"],
     );
-    for (const area of ["10 Learning", "20 Exercises"]) {
+    const prior = "20 Supervisor Meetings/2026-12-24 Later";
+    for (const [area, number, marker] of [
+      ["10 Learning", "0001", "null"],
+      ["10 Learning", "0002", ""],
+      ["20 Exercises", "0001", "none"],
+    ]) {
       await f.projectWrite(
-        `20 Supervisor Meetings/2026-12-24 Later/${area}/records/0001-earlier.md`,
-        "---\ndate: 2026-12-24\n---\n## Next\nEarlier work.\n",
+        `${prior}/${area}/records/${number}-earlier.md`,
+        `---\ndate: 2026-12-24\nsupersedes: ${marker}\n---\n## Next\nEarlier work.\n`,
       );
     }
     const next = await f.run({
@@ -2199,7 +2204,11 @@ describe("configured Finish", { concurrency: 3 }, () => {
       target: researchTarget,
       taskId: "created-task",
     });
-    assert.equal(next.latestRecord?.next, "Compare the next case.");
+    assert.equal(
+      next.latestRecord?.next,
+      "Compare the next case.",
+      JSON.stringify(next.observations),
+    );
     assert.equal(next.tasks?.freshness, "fresh");
     assert.equal(next.tasks?.entries[0]?.taskId, "created-task");
     assert.equal(
@@ -2212,6 +2221,17 @@ describe("configured Finish", { concurrency: 3 }, () => {
         })
       ).issue?.code,
       "native-clock-pending",
+    );
+    await f.projectWrite(
+      `${prior}/20 Exercises/records/0002-uncertain.md`,
+      "---\ndate: 2026-12-24\nsupersedes: [0001, null]\n---\n",
+    );
+    const blocked = await f.run({ action: "inspect", target: researchTarget });
+    assert.equal(blocked.latestRecord, undefined);
+    assert(
+      blocked.observations?.some(
+        ({ code }) => code === "prior-record-unavailable",
+      ),
     );
     assert.equal(f.provider.writes().length, 1);
   });

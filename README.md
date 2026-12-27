@@ -136,7 +136,8 @@ Say “finish”, ask to wrap up, or invoke [`/finish`](skills/finish/) to close
 or Research session, including explicit personal teaching and custom local Research routes. The skill verifies work, resumes interrupted steps, and reconciles exact
 Tasks and accepted next work. Inspect uses session dates to find where to resume
 and flags ambiguous or altered records. Pass `recordCursor` for the exact area and work.
-Byte-identical historical copies count once. A numeric correction must resolve within its
+Byte-identical historical copies count once. Old records may omit `supersedes`, leave it
+blank or use `null` or `none` for no replacement. A numeric correction must resolve within its
 work scope when several records share the number. New records use the next unused number
 above the existing records.
 
